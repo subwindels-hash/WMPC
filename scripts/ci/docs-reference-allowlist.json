@@ -51,6 +51,11 @@
       "reference": "services/wmpc.service.ts",
       "justification": "Historical statement in docs/mobile/redesign-report.md recording that this legacy mobile service was deliberately removed; the reference is not presented as an active artifact.",
       "owner": "mobile-platform"
+    },
+    {
+      "reference": "mobile/android",
+      "justification": "Build output: docs/mobile/build-runbook.md describes the native Android project that `expo prebuild` (mobile/scripts/prebuild-native.cjs) generates on demand. It is git-ignored (.gitignore: mobile/android/), so it is intentionally absent from the working tree.",
+      "owner": "mobile-platform"
     }
   ],
   "scripts": []
