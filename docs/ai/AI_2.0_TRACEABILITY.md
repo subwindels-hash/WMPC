@@ -24,8 +24,8 @@ row names a file and a test that would fail if the behaviour regressed.
 | Support answers grounded in WMPC content | **DONE** — Help/FAQ/blog/forum retrieval with source links |
 | Role permissions enforced server-side | **DONE** for the tool runtime; **PARTIAL** for per-persona assistants (§8) |
 | Commerce uses authoritative services | **DONE for the cart** (this phase); checkout/payments remain human flows |
-| Automated tests | **310 passed, 5 DB-gated skipped, 0 failed** (20 files) |
-| Web + mobile behaviour verified | **NOT DONE** — no browser/mobile execution in this environment |
+| Automated tests | **backend 310 passed / 5 DB-gated skipped / 0 failed** (20 files); **frontend 1460 passed / 0 failed** (155 files) |
+| Web + mobile behaviour verified | **PARTIAL** — web UI + jsdom tests shipped; no real browser/camera/mobile execution |
 | Typecheck / production build | **BLOCKED** — memory ceiling, see §13 |
 
 ---
@@ -97,9 +97,16 @@ are presented as *candidates* with a similarity score and an explicit "does not
 confirm the item is the same product" caveat; an unavailable STT/OCR provider
 fails gracefully with a code (`STT_UNAVAILABLE`).
 
-**Not done:** the web/React surface does not yet call
-`POST /ai/assistant/public/multimodal/turn`. The capability is real on the
-server and unreachable from the UI — see §13, item 3.
+**Now reachable from the web UI.** `AssistantModalityControls.tsx` (rendered by
+`PlatformAssistantPanel`) provides photo upload, barcode/QR entry and on-device
+speech input, and posts to `POST /ai/assistant/public/multimodal/turn`. The
+controls are driven by `GET /ai/assistant/capabilities`: when the deployment has
+no indexed images the photo button is **disabled and the reason is shown**
+instead of silently doing nothing. Results are merged into the same answer view,
+including the safety note, the transcript and any `unavailable` reason.
+
+**Still not done:** native mobile input (no device execution here), and a camera
+capture flow beyond the browser file picker.
 
 ## 6. AI-assisted shopping (§6) — DONE for the cart, PARTIAL overall
 
@@ -185,8 +192,8 @@ PostgreSQL.
 | 6 | Support answers grounded in WMPC content | **DONE** | `published_content` 1.00 |
 | 7 | Customer/Vendor/Admin/SA permissions server-side | **PARTIAL** | runtime enforces; persona UX absent (§8) |
 | 8 | Commerce/payments use authoritative services | **DONE** | cart via `windels.gateway`; payments refused |
-| 9 | Tests and regression suites pass | **DONE** | 310 passed / 0 failed / 5 DB-gated |
-| 10 | Web and mobile behaviour verified | **NOT DONE** | no browser/mobile execution available |
+| 9 | Tests and regression suites pass | **DONE** | backend 310 passed / 0 failed / 5 DB-gated; frontend 1460 passed / 0 failed |
+| 10 | Web and mobile behaviour verified | **PARTIAL** | web: 12 jsdom tests over the panel + modality controls, 1460 frontend tests green; mobile/camera/real-browser execution: **NOT DONE** |
 | 11 | Report root causes, files, results, limits, costs | **DONE** | this document |
 
 ## 13. Remaining limitations and infrastructure
@@ -199,9 +206,10 @@ PostgreSQL.
    **Needs a ≥8 GB runner.** Until it passes, this branch is not release-ready.
 2. **Five DB-harness tests have never run** (`assistantGroundingDb.test.ts`).
    They need `WMPC_RUN_DB_TESTS=1` and a real `DATABASE_URL`.
-3. **The new multimodal, preferences and capabilities endpoints have no UI.**
-   `PlatformAssistantPanel.tsx` still calls only `/turn` and `/public/turn`.
-   Users cannot reach the consent toggle, image/QR input or capability badges.
+3. **The multimodal, preferences and capabilities endpoints now have a UI**
+   (`AssistantModalityControls.tsx`), covered by 12 jsdom tests. What remains
+   unverified is real-device behaviour: no browser, camera or mobile build was
+   executed here (§12 item 10).
 4. **No Vendor/Admin persona surfaces** (§8): the tools exist, the UX does not.
 5. **Voice output is client-side only**; server STT/OCR depend on configuration
    and report `STT_UNAVAILABLE` when absent.
@@ -242,6 +250,35 @@ The three turns that separate PR #140 from this branch are exactly the new
 behaviours: `add it to my cart`, `what is in my cart`, `that is too expensive`
 (intent **and** task failure before, pass after).
 
+## 14b. Phase 4 — surfacing the multimodal and consent capabilities
+
+The three endpoints that previously had no UI are now wired into the search page:
+
+| Capability | Where | Test |
+|---|---|---|
+| Photo search (disabled + reason when no index) | `AssistantModalityControls.tsx` | capability honesty (3) |
+| Barcode/QR lookup | same | sends `{kind:'barcode'}` to the multimodal turn |
+| On-device voice input | same | "no on-device speech recognition" path |
+| AI personalization consent | same, signed-in only | re-reads consent after saving; no flip on failure |
+| Rendering of safety note / transcript / unavailable | `PlatformAssistantPanel.tsx` | panel integration |
+
+**A vacuous test was caught and fixed.** The first version asserted that the
+"Confirm action" button disappeared after a modality result — it did, but only
+because `pendingApproval` became false, not because the stale
+`sessionId`/`messageId` were cleared. A mutation test (restoring the old ids)
+still passed, proving the assertion had no teeth. The merge logic was extracted
+into an exported `mergeModalityResult` and is now tested directly; re-running the
+same mutation **fails** as it should.
+
+**Pre-existing frontend failures were found and resolved honestly.** The full
+suite was NOT green before this phase: `GlobalAiAgentChat.test.tsx` had 2 failing
+tests asserting `history: []` and `history: ['…']` — stale expectations from
+before history became role-tagged. Verified pre-existing by stashing this
+phase's changes and re-running. The assertions now check the intended shape
+(role-tagged, carrying the previous turn). One `ProductDetailLayout` timeout was
+observed only under full-suite parallel load and does not reproduce in isolation
+either with or without this phase's changes — flaky, not caused by it.
+
 ## 15. Reproduce
 
 ```bash
@@ -259,4 +296,9 @@ npx vitest run \
   tests/aiAgentRuntime.test.ts tests/barcodeSearch.test.ts tests/imageSearch.test.ts \
   tests/aiGovernanceRepairs.test.ts
 # → 20 files: 310 passed, 5 skipped (DB-gated), 0 failed
+
+cd ../frontend
+npm install
+npx tsc --noEmit              # whole-app typecheck, exit 0
+npx vitest run                # → 155 files: 1460 passed, 0 failed
 ```

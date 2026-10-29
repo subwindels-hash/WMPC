@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import api, { getAccessToken } from '@/lib/api';
+import AssistantModalityControls, { type ModalityResult } from './AssistantModalityControls';
 
 /**
  * Platform assistant panel — the single AI surface on the search page.
@@ -68,6 +69,12 @@ interface AssistantResponse {
   grounding: { source: string; counts: Record<string, number>; toolCalls: string[] };
   runtime: { available: boolean; provider: string; model: string; error?: string };
   blocked?: { reason: string; escalated: boolean };
+  /** Set when a modality could not run (e.g. STT not configured). */
+  unavailable?: { code: string; detail?: string };
+  /** Safety caveat for scans/matches — rendered, never swallowed. */
+  safetyNote?: string;
+  /** What speech recognition heard, so the user can check it. */
+  transcript?: string;
 }
 
 const PERMISSION_STYLES: Record<Permission, string> = {
@@ -107,6 +114,48 @@ function ItemRow({ item, label }: { item: AssistantItem; label: string }) {
   );
 }
 
+/**
+ * Merge a photo/barcode/voice result into the current answer view.
+ *
+ * The `sessionId`/`messageId` of the previous text turn are deliberately
+ * dropped. Keeping them would leave an id pair that can be POSTed to the
+ * confirm endpoint for an action the user can no longer see, so both the ids
+ * and the approval flags are reset together. Exported so the invariant is
+ * tested directly rather than inferred from whether a button rendered.
+ */
+export function mergeModalityResult(previous: AssistantResponse | null, payload: ModalityResult): AssistantResponse {
+  const shaped = payload as unknown as AssistantResponse;
+  return {
+    ...(previous ?? emptyResponse()),
+    sessionId: null,
+    messageId: null,
+    answer: payload.answer ?? 'That input did not return an answer.',
+    intent: 'multimodal',
+    permission: 'READ',
+    groups: shaped?.groups ?? { products: [], services: [], providers: [], bookings: [] },
+    actions: shaped?.actions ?? [],
+    requiresConfirmation: false,
+    pendingApproval: false,
+    blocked: undefined,
+    fallbackSearch: previous?.fallbackSearch ?? { query: '', url: '/search' },
+    grounding: shaped?.grounding ?? { source: 'multimodal', counts: {}, toolCalls: [] },
+    runtime: { available: false, provider: 'NONE', model: 'deterministic' },
+    ...(payload.unavailable ? { unavailable: payload.unavailable } : {}),
+    ...(payload.safetyNote ? { safetyNote: payload.safetyNote } : {}),
+    ...(payload.transcript ? { transcript: payload.transcript } : {}),
+  };
+}
+
+function emptyResponse(): AssistantResponse {
+  return {
+    sessionId: null, messageId: null, answer: '', intent: 'multimodal', permission: 'READ',
+    groups: { products: [], services: [], providers: [], bookings: [] }, actions: [],
+    requiresConfirmation: false, pendingApproval: false,
+    fallbackSearch: { query: '', url: '/search' }, grounding: { source: 'multimodal', counts: {}, toolCalls: [] },
+    runtime: { available: false, provider: 'NONE', model: 'deterministic' },
+  };
+}
+
 export default function PlatformAssistantPanel({ initialQuery = '', autoRun = false }: { initialQuery?: string; autoRun?: boolean }) {
   const [query, setQuery] = useState(initialQuery);
   const [busy, setBusy] = useState(false);
@@ -142,6 +191,18 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
     } finally {
       setBusy(false);
     }
+  }
+
+  /**
+   * Fold a photo/barcode/voice result into the SAME answer view.
+   *
+   * A modality result carries no session, so `sessionId`/`messageId` are
+   * cleared: an approval from a previous turn must never be confirmed against
+   * an answer that has been replaced.
+   */
+  function handleModalityResult(payload: ModalityResult) {
+    setResult((previous) => mergeModalityResult(previous, payload));
+    setError(null);
   }
 
   async function confirm() {
@@ -216,11 +277,30 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
         </button>
       </form>
 
+      <AssistantModalityControls
+        disabled={busy}
+        onError={setError}
+        onResult={handleModalityResult}
+      />
+
       {error && <p role="alert" className="mt-3 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
 
       {result && (
         <div className="mt-3 space-y-3">
+          {result.transcript && (
+            <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-[11px] text-neutral-700">
+              Heard: “{result.transcript}”
+            </p>
+          )}
           <p className="whitespace-pre-line text-sm leading-6 text-gray-800">{result.answer || 'No answer was returned. Use normal search below — it returns the same listings.'}</p>
+          {result.safetyNote && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">{result.safetyNote}</p>
+          )}
+          {result.unavailable && (
+            <p role="status" className="rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-[11px] text-neutral-700">
+              {result.unavailable.detail || result.unavailable.code}
+            </p>
+          )}
 
           {result.blocked && (
             <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
