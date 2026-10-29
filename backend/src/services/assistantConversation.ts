@@ -2,7 +2,7 @@ import { isGiftCardQuery, giftCardSelection, normalizeCatalogueQuery } from './c
 import { detectCartIntent } from './assistantCart.js';
 import { correctToken, detectDiscoveryIntent, meaningfulTokens, normalizeText, parseDiscoveryFilters, type AvailabilityFilter } from './discoveryIntent.js';
 
-export interface ConversationState { kind: 'PRODUCT' | 'SERVICE' | 'PROVIDER'; query: string; minPrice?: number; maxPrice?: number; city?: string; sort?: 'price_asc'; availability?: AvailabilityFilter; inStockOnly?: boolean; availableOnly?: boolean; productType?: string; currency?: string; denomination?: number; verifiedOnly?: boolean; broaden?: boolean }
+export interface ConversationState { kind: 'PRODUCT' | 'SERVICE' | 'PROVIDER'; query: string; minPrice?: number; maxPrice?: number; city?: string; /** Where it must be DELIVERED (distinct from `city`, which filters vendor location). */ deliveryCity?: string; sort?: 'price_asc' | 'rating'; availability?: AvailabilityFilter; inStockOnly?: boolean; availableOnly?: boolean; productType?: string; currency?: string; denomination?: number; verifiedOnly?: boolean; broaden?: boolean }
 /** Unified intent groups (§14): routing decides the group before any retrieval. */
 export type AssistantIntentGroup = 'conversation' | 'general_assistance' | 'product_discovery' | 'comparison_pricing' | 'stock_availability' | 'vendor_discovery' | 'service_discovery' | 'booking_digital' | 'checkout_payments' | 'shipping_tracking' | 'returns_disputes' | 'account_navigation' | 'vendor_onboarding' | 'website_content' | 'safety_reviews' | 'clarification';
 export interface ConversationDecision { intent: string; answer?: string; state?: ConversationState; knowledge?: string; group?: AssistantIntentGroup;
@@ -221,12 +221,41 @@ const SUPPORT_TOPICS: SupportTopic[] = [
   { intent: 'tickets_courses', group: 'booking_digital', knowledge: 'accessing courses tickets events subscription', patterns: [/\b(event ticket|my ticket|course|masterclass|subscription)\b.*\b(where|access|expire|expires|when|find|see)\b/, /\bwhen.*subscription.*expir/, /\b(where|when|how)\b.*\b(event ticket|my ticket|course|masterclass|subscription)\b/] },
 ];
 
-export function classifySupportTopic(rawText: string, previous?: ConversationState): ConversationDecision | undefined {
+/**
+ * Delivery speed for the products already in context (§4).
+ *
+ * "Which delivers fastest to Abuja?" is a question about the current candidate
+ * set, not a request for generic shipping guidance, so it keeps the search
+ * subject and records the DESTINATION separately from `state.city` (which
+ * filters vendors by where they are located — a different question).
+ *
+ * Deliberately narrow: a shopper complaining about a delivery ("my order never
+ * arrived") is an order problem, and must not be turned into a delivery
+ * comparison. Likewise this never fires without a product in context — with no
+ * candidates there is nothing to compare, and generic guidance is correct.
+ */
+export function deliveryEstimateDecision(rawText: string, previous?: ConversationState): ConversationDecision | undefined {
+  if (!previous?.query) return undefined;
+  if (DELIVERY_PROBLEM.test(rawText)) return undefined;
+  if (!DELIVERY_ASK.test(rawText)) return undefined;
+  const destination = rawText.match(/\b(?:to|in|for|at)\s+([a-z][a-z\s'’-]{2,30}?)(?:\s+(?:please|by|before|on)\b|[?.!,]|$)/i)?.[1]?.trim();
+  return { intent: 'delivery_estimate', group: 'shipping_tracking', state: { ...previous, ...(destination ? { deliveryCity: destination } : {}) } };
+}
+
+const DELIVERY_ASK = /\b(deliver(?:s|y|ed)?|arrive|arrives|shipping|ship|fastest|quickest|soonest|eta)\b/i;
+/** Complaint/diagnosis language about a shipment already in flight. */
+const DELIVERY_PROBLEM = /\b(not arrived|never arrived|hasn't arrived|has not arrived|didn't arrive|late|delayed|delay|missing|damaged|lost|stuck|track|tracking|where is|where's|my order|my package|my parcel|my delivery|not delivered|complaint|refund)\b/i;
+
+export function classifySupportTopic(rawText: string, previous?: ConversationState, original?: string): ConversationDecision | undefined {
   // intentText() may pluralize nouns toward its vocabulary (vendor→vendors,
   // deliver→delivery); match topics against a de-pluralized form so those
   // corrections cannot break word-boundary patterns.
   const text = rawText.replace(/\b(vendors|products|services|orders|payments|tickets|courses|listings|items|appointments|subscriptions|downloads|reviews|fees|commissions|payouts)\b/g, match => match.slice(0, -1)).replace(/\bdelivery to\b/g, 'deliver to');
   if (/^(find|show|search|list|get|browse)\b/.test(text) && /\b(vendor|vendors|seller|sellers|store|stores)\b/.test(text)) return undefined;
+  // A delivery question about the products in context outranks generic
+  // shipping guidance — the shopper wants these items compared, not policy.
+  const delivery = deliveryEstimateDecision(original ?? rawText, previous);
+  if (delivery) return delivery;
   for (const topic of SUPPORT_TOPICS) {
     if (topic.patterns.some(pattern => pattern.test(text))) return { intent: topic.intent, group: topic.group, knowledge: topic.knowledge, state: previous };
   }
@@ -398,7 +427,7 @@ function understandSingle(message: string, previous?: ConversationState, context
   // Support topics come BEFORE generic order wording, so "my order arrived
   // damaged" is a damaged-delivery problem (returns/disputes guidance) and not
   // a request to track an order that was never lost.
-  const support = classifySupportTopic(text, previous);
+  const support = classifySupportTopic(text, previous, message);
   if (support) return support;
   if (/\b(order|package|shipped|tracking)\b/.test(text) && /\b(track|where|arrive|arrived|shipped|tracking)\b/.test(text)) return { intent: /how/.test(text) ? 'tracking_help' : 'order_tracking', answer: /how/.test(text) ? 'Sign in and open Orders, then select your order to see its recorded status and available tracking details.' : undefined };
   // The user's own orders, bookings, refunds or wallet balance. This is an
@@ -411,6 +440,14 @@ function understandSingle(message: string, previous?: ConversationState, context
     const ratingsSubject = subjectTokens(message).filter(token => !['rating', 'ratings', 'review', 'reviews', 'vendor', 'vendors', 'seller', 'sellers', 'product', 'products', 'item', 'items'].includes(token));
     if (!ratingsSubject.length) return { intent: 'safety_reviews', group: 'safety_reviews', knowledge: 'comparing products vendors reviews ratings verification trust', state: previous };
   }
+  // Quality follow-up ("Show me the best ones", "which is highest rated?").
+  // Before this, the superlative token had no subject of its own and the turn
+  // reset to "What products are you looking for?" — discarding the search the
+  // shopper was looking at. Ranking is by the listings' own ratings only.
+  if (previous?.query && /\b(best|top|highest[\s-]?rated|top[\s-]?rated|well[\s-]?rated|most popular|recommended)\b/i.test(message) && !/\b(price|cheap|affordable|budget|under|below)\b/i.test(message)) {
+    return { intent: 'comparison', group: 'comparison_pricing', state: { ...previous, sort: 'rating' } };
+  }
+
   // Comparison / recommendation against a live search context (§4). Facts
   // come from the rerun catalogue search; nothing about durability, quality
   // or reviews is asserted beyond what listings themselves carry.

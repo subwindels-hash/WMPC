@@ -4,6 +4,8 @@ import { applyPreferences, hasPreferences, isPreferenceStatement, parseStatedPre
 import { detectCartIntent, resolveCartTarget, targetTokens, type CartDecision } from './assistantCart.js';
 import { authorizeStaffRequest, claimsStaffAuthority, detectStaffRequest, personaCapabilities, resolvePersona, type StaffRequest } from './assistantPersona.js';
 import { recordAssistantTurn, recordToolError, assistantTelemetrySnapshot } from './assistantTelemetry.js';
+import { rankByDelivery, composeDeliveryAnswer } from './assistantDelivery.js';
+import { resolveDestination, deliveryRulesFor } from './assistantDeliveryQuery.js';
 
 /** Public history may be legacy user-only strings or role-tagged turns. */
 export type AssistantHistoryEntry = string | { role: 'user' | 'assistant'; text?: string; content?: string; message?: string };
@@ -566,6 +568,50 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
         }
       } catch (error) { recordToolError('knowledge.search', error); answer = 'Published content search is temporarily unavailable. Please try again or contact Customer Care.'; source = 'retrieval_error'; }
     }
+  } else if (!answer && decision.state && decision.intent === 'delivery_estimate') {
+    // §4: "Which delivers fastest to Abuja?" — answered from the current
+    // subject, not by starting a new search and not with generic guidance.
+    // The same query and filters are re-run so the candidates are the ones the
+    // shopper was just shown; every delivery figure comes from the vendor's
+    // own ProductShippingLocation rows.
+    source = 'discovery.public';
+    try {
+      const state = decision.state;
+      const destinationText = state.deliveryCity;
+      if (!destinationText) {
+        answer = 'Happy to compare delivery for these — which city or state should I check? Delivery windows are set by each vendor’s shipping rules, so the answer depends on where it’s going.';
+        source = 'conversation';
+      } else {
+        const place = await resolveDestination(destinationText);
+        if (!place) {
+          answer = `I couldn’t match “${destinationText}” to a delivery location. Tell me the city and state (for example “Abuja, FCT”) and I’ll check the vendors’ shipping rules.`;
+          source = 'conversation';
+        } else {
+          groundingToolCalls.push('discovery.search', 'shipping.rules');
+          const result = await searchDiscovery({ q: state.query, entityTypes: [state.kind], minPrice: state.minPrice, maxPrice: state.maxPrice, city: state.city, sort: state.sort, availability: state.availability, inStockOnly: state.inStockOnly, availableOnly: state.availableOnly, verifiedOnly: state.verifiedOnly, productType: state.productType, currency: state.currency, denomination: state.denomination, limit: 6, strictErrors: true });
+          const candidates = result.items.filter(item => item.entityType === 'PRODUCT');
+          if (!candidates.length) {
+            answer = `I don’t have a current match for “${state.query}” to check delivery against. Tell me the product and destination and I’ll compare the vendors’ delivery windows.`;
+            source = 'catalogue.empty';
+          } else {
+            const options = candidates.map(item => ({ id: item.id, title: item.title, vendor: item.vendorName ?? null }));
+            const destination = { cityId: place.cityId, stateId: place.stateId, countryId: place.countryId };
+            const rules = await deliveryRulesFor(options, destination);
+            const rows = rankByDelivery(options, rules);
+            const composed = composeDeliveryAnswer(rows, place.label);
+            groups.products = candidates.map(compactProduct);
+            // Only products with a real window are offered as a next step —
+            // the rest carry no delivery data to act on.
+            for (const row of rows.filter(r => r.status === 'RANKED').slice(0, 3)) {
+              const item = candidates.find(c => c.id === row.id);
+              if (item?.url) actions.push({ type: 'OPEN_SEARCH', label: `View ${row.title}`, permission: 'READ', requiresConfirmation: false, url: item.url });
+            }
+            answer = composed.answer;
+            source = composed.ranked ? 'shipping.rules' : 'shipping.rules.unavailable';
+          }
+        }
+      }
+    } catch (error) { recordToolError('shipping.rules', error); answer = 'I couldn’t check delivery rules just now. Please try again, or open the product to see its delivery options.'; source = 'retrieval_error'; }
   } else if (!answer && decision.state && isRepeatedEmptySearch(trimmed, turns)) {
     // Loop guard: the identical search was just run and the catalogue had
     // no match. Re-running it and serving the identical error helps no one;
@@ -584,7 +630,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
       // An empty catalogue result is answered as an empty catalogue result.
       // Unrelated Help/blog/forum content is NEVER substituted for missing
       // listings — only an explicit knowledge/policy intent retrieves those.
-      answer = result.items.length ? (decision.intent === 'price_feedback' ? `Understood — here are the cheapest matches for “${state.query}”, lowest price first. Tell me your maximum budget and I’ll filter to it:\n` : decision.intent === 'comparison' ? 'Here is the current comparison from live WMPC listings (cheapest first where priced). Only prices, ratings and details shown on the listings are used — I can’t verify durability or quality beyond that:\n' : decision.intent === 'more_options' ? 'Here are more options — I widened the search (price and location filters removed) so nothing relevant is hidden by the earlier filters:\n' : decision.intent === 'retry_request' ? 'I ran that search again. Here is what the catalogue currently returns:\n' : '') + deterministicAnswer({ message: trimmed, ...groups, comparison: [] })
+      answer = result.items.length ? (decision.intent === 'price_feedback' ? `Understood — here are the cheapest matches for “${state.query}”, lowest price first. Tell me your maximum budget and I’ll filter to it:\n` : decision.intent === 'comparison' ? (state.sort === 'rating' ? 'Here are the listings in your current search ordered by their ratings — highest rated first, with unrated listings after them. These are the ratings shown on WMPC listings; I can’t verify durability or quality beyond that:\n' : 'Here is the current comparison from live WMPC listings (cheapest first where priced). Only prices, ratings and details shown on the listings are used — I can’t verify durability or quality beyond that:\n') : decision.intent === 'more_options' ? 'Here are more options — I widened the search (price and location filters removed) so nothing relevant is hidden by the earlier filters:\n' : decision.intent === 'retry_request' ? 'I ran that search again. Here is what the catalogue currently returns:\n' : '') + deterministicAnswer({ message: trimmed, ...groups, comparison: [] })
         : state.broaden ? `I widened the search for “${state.query}” — removed the price and location filters and checked more listings — and still couldn’t find a match. Try a broader description or a category name, and I’ll search again. Nothing is being claimed to exist until it appears in the catalogue.`
         : state.kind === 'SERVICE' ? 'I couldn’t find a matching service right now. Would you like to try another service name or explore a similar category?'
         : state.kind === 'PROVIDER' ? 'I couldn’t find a matching vendor right now. Would you like to try another vendor name or explore a similar category?'

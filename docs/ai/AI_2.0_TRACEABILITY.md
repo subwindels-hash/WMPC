@@ -89,6 +89,11 @@ Budget refinement, "best ones", corrections, comparisons, "show me more",
 Context is per session and per account; the public surface keeps no history
 server-side.
 
+The brief's own four-turn chain now runs end to end, including its last turn:
+*"Which delivers fastest to Abuja?"* is answered from the vendor's real
+`ProductShippingLocation` rows for the products already in context — see
+§14d.
+
 ## 5. Multimodal (§5) — PARTIAL
 
 **Exists:** `assistantMultimodal.service.ts` adapts the existing voice, image,
@@ -339,6 +344,62 @@ now routed.
 `Invoice` model has `customer_id`, so that is self-service — `invoice_help` is
 now a customer capability with customer-scoped reads.
 
+## 14d. Phase 6 — delivery comparison for the products in context
+
+The brief's worked example (§4) ends with *"Which delivers fastest to Abuja?"*
+That turn previously fell through to the generic `shipping_guidance` knowledge
+intent: a correct-sounding answer about WMPC delivery policy that never looked
+at the products the shopper was deciding between. The example was documented but
+not implemented.
+
+**Root causes, both real:**
+
+1. **No delivery capability over the candidate set.** Shipping data existed and
+   was already authoritative at checkout (`ProductShippingLocation` →
+   `isShippingAllowed` in `shipment.service`), but the assistant had no read
+   path into it. `deliveryFramework.service` was investigated and rejected — it
+   is software-delivery governance (repos, pipelines, releases), unrelated to
+   marketplace shipping.
+2. **"Show me the best ones" discarded the search.** The superlative carried no
+   subject of its own, so the turn reset to *"What products are you looking
+   for?"* — losing the black-shoes-under-₦50,000 context the brief depends on.
+
+**What was added:**
+
+- `assistantDelivery.ts` — pure ranking and wording. Ranked by the vendor's own
+  window, ties broken on the earliest start day, stable across identical data.
+  A product with **no** shipping rows is reported as *unconfigured* (which is
+  what checkout treats as worldwide), never as undeliverable; a product with
+  rules that do not cover the destination is *uncovered*. Neither is given an
+  invented date range.
+- `assistantDeliveryQuery.ts` — resolves a place name to `City`/`State` ids and
+  reads the covering rule, preferring city over state over country over
+  worldwide, and honouring a matching `EXCLUDE`. Same tenant-scoped read path as
+  the rest of the assistant.
+- `delivery_estimate` intent, routed at the **top of `classifySupportTopic`** so
+  it outranks generic shipping guidance when a product is in context. The
+  destination is stored as `state.deliveryCity`, deliberately separate from
+  `state.city` (which filters vendors by where they are located — a different
+  question with a different answer).
+- A complaint guard: *"my parcel never arrived"*, *"the delivery is late, I want
+  a refund"* stay order problems and are never turned into a delivery
+  comparison.
+- "Best ones" now refines the existing search with the catalogue's existing
+  `rating` sort, and the comparison copy changes to match ("highest rated
+  first") instead of claiming a price ordering.
+- The turn records `discovery.search` and `shipping.rules` as grounding tools,
+  and offers a product link only for listings that have a real delivery window.
+
+**Honesty rules pinned by test:** no window → "I won't guess a timeframe";
+unknown place → "I couldn't match …"; shipping read fails → says it could not
+check rather than claiming a result; empty catalogue → says so instead of
+ranking nothing; and every answer ends by noting checkout confirms the date.
+
+**Verification (falsification, not just green):** disabling the service branch
+fails **8 of 10** end-to-end turn tests; removing the sort fails 3; deleting the
+`EXCLUDE` check, the complaint guard and the "best ones" branch each fail 1–2.
+All mutations were reverted and the suite re-run green.
+
 ## 15. Reproduce
 
 ```bash
@@ -352,11 +413,13 @@ npx vitest run \
   tests/assistantMixedIntent.test.ts tests/assistantMultimodal.test.ts \
   tests/assistantPersonalization.test.ts tests/assistantCommerce.test.ts \
   tests/assistantTelemetry.test.ts tests/assistantPersona.test.ts \
+  tests/assistantDelivery.test.ts tests/assistantDeliveryQuery.test.ts \
+  tests/assistantDeliveryTurn.test.ts \
   tests/assistantGroundingDb.test.ts \
   tests/discoveryIntent.test.ts tests/aiPlatformAssistant.test.ts \
   tests/aiAgentRuntime.test.ts tests/barcodeSearch.test.ts tests/imageSearch.test.ts \
   tests/aiGovernanceRepairs.test.ts
-# → 21 files: 333 passed, 5 skipped (DB-gated), 0 failed
+# → 24 files: 388 passed, 5 skipped (DB-gated), 0 failed
 
 cd ../frontend
 npm install
