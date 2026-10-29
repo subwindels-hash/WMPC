@@ -4,6 +4,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import crypto from 'crypto';
+import { requireLegacyServiceTestMode } from './nigeria-providers/launchGate.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -76,6 +77,7 @@ function roundPrice(price: number): number {
  * the same query always returns the same offers (crash/retry faithful).
  */
 export async function searchFlights(input: { origin: string; destination: string; date: string; cabin?: string; adults?: number }): Promise<FlightOffer[]> {
+  requireLegacyServiceTestMode();
   const origin = String(input.origin ?? '').trim().toUpperCase();
   const destination = String(input.destination ?? '').trim().toUpperCase();
   const cabin = CABINS.includes(String(input.cabin ?? '').toUpperCase()) ? String(input.cabin).toUpperCase() : 'ECONOMY';
@@ -156,6 +158,7 @@ export async function ensureAirlineCatalog(): Promise<void> {
 
 /** List the airline partner catalog. */
 export async function listAirlines() {
+  requireLegacyServiceTestMode();
   return withTenantContext(flightBookingPlatformContext(), async (dbtx) =>
     dbtx.flightAirline.findMany({ where: { is_active: true }, orderBy: { name: 'asc' } })
   );
@@ -187,6 +190,7 @@ export interface FlightPassenger { name: string; type: 'ADULT' | 'CHILD' | 'INFA
  * in payFlightBooking via the existing WMPC wallet service-order flow.
  */
 export async function createFlightBooking(userId: number, input: { offerRef: string; passengers: FlightPassenger[] }) {
+  requireLegacyServiceTestMode();
   const offer = await recomputeOffer(input.offerRef);
   if (!offer) throw createError(404, 'OFFER_NOT_FOUND', 'Flight offer not found or no longer available');
   if (!Array.isArray(input.passengers) || input.passengers.length === 0 || input.passengers.length > 9) {
@@ -235,6 +239,7 @@ function issueTicket(bookingId: number) {
  * retry replays the same order instead of charging twice.
  */
 export async function payFlightBooking(userId: number, bookingId: number) {
+  requireLegacyServiceTestMode();
   return withTenantContext(getServiceContext('flightBooking.service'), async (dbtx) => {
     const db = dbtx;
     const booking = await db.flightBooking.findUnique({ where: { id: bookingId } });
@@ -303,6 +308,7 @@ export async function payFlightBooking(userId: number, bookingId: number) {
 
 /** Re-poll a PROCESSING booking's service order and issue the ticket on success. */
 export async function confirmFlightBooking(userId: number, bookingId: number) {
+  requireLegacyServiceTestMode();
   return withTenantContext(getServiceContext('flightBooking.service'), async (dbtx) => {
     const db = dbtx;
     const booking = await db.flightBooking.findUnique({ where: { id: bookingId } });

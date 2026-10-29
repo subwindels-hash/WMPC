@@ -224,14 +224,10 @@ export async function adminSaveReloadlyConfig(req: Request, res: Response, next:
 }
 export async function adminTestReloadly(_req: Request, res: Response, next: NextFunction) {
   try {
-    const { reloadlyProvider } = await import('../services/nigeria-providers/reloadly.provider.js');
-    const configured = await reloadlyProvider.isConfigured();
-    const result = await reloadlyProvider.purchase({
-      orderId: 0, requestId: `TEST-${Date.now()}`, requestedAt: new Date(),
-      serviceType: 'INTERNATIONAL_AIRTIME', destination: '+2348012345678', productCode: 'INTERNATIONAL',
-      amount: 1, currency: 'USD',
-    });
-    successResponse(res, { configured, result: { status: result.status, externalRef: result.externalRef, message: result.message } });
+    const { loadConfig } = await import('../services/nigeria-providers/reloadly.config.js');
+    // Never send a real top-up from a connection-test button.
+    const config = await loadConfig();
+    successResponse(res, { configured: config.configured, enabled: config.enabled, connectionTested: false, message: 'Configuration check only; no provider transaction was submitted.' });
   } catch (error) { next(error); }
 }
 
