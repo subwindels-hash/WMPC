@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -62,7 +63,7 @@ export async function addClause(contractId: number, clauseNumber: number, title:
   });}
 
 export async function listClauses(contractId: number) {
-  return prisma.contractClause.findMany({ where: { contract_id: contractId }, orderBy: { clause_number: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.contractClause.findMany({ where: { contract_id: contractId }, orderBy: { clause_number: 'asc' } }));
 }
 
 export async function versionContract(contractId: number, version: number, changeSummary: string, createdBy?: number, contentUrl?: string) {
@@ -75,7 +76,7 @@ export async function versionContract(contractId: number, version: number, chang
   });}
 
 export async function listVersions(contractId: number) {
-  return prisma.contractVersion.findMany({ where: { contract_id: contractId }, orderBy: { version: 'desc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.contractVersion.findMany({ where: { contract_id: contractId }, orderBy: { version: 'desc' } }));
 }
 
 export async function addApproval(contractId: number, approverId: number, level = 1, comments?: string) {
@@ -88,7 +89,7 @@ export async function addApproval(contractId: number, approverId: number, level 
   });}
 
 export async function listApprovals(contractId: number) {
-  return prisma.contractApproval.findMany({ where: { contract_id: contractId }, orderBy: { level: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.contractApproval.findMany({ where: { contract_id: contractId }, orderBy: { level: 'asc' } }));
 }
 
 export async function addObligation(contractId: number, obligationType: string, description: string, dueDate?: Date, assigneeId?: number) {
@@ -101,7 +102,7 @@ export async function addObligation(contractId: number, obligationType: string, 
   });}
 
 export async function listObligations(contractId: number, status?: string) {
-  return prisma.contractObligation.findMany({ where: { contract_id: contractId, ...(status ? { status } : {}) }, orderBy: { due_date: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.contractObligation.findMany({ where: { contract_id: contractId, ...(status ? { status } : {}) }, orderBy: { due_date: 'asc' } }));
 }
 
 export async function scheduleRenewal(contractId: number, renewalType = 'MANUAL', noticeDays = 30) {
@@ -114,5 +115,5 @@ export async function scheduleRenewal(contractId: number, renewalType = 'MANUAL'
   });}
 
 export async function listRenewals(contractId?: number, status?: string) {
-  return prisma.contractRenewal.findMany({ where: { ...(contractId ? { contract_id: contractId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.contractRenewal.findMany({ where: { ...(contractId ? { contract_id: contractId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' } }));
 }

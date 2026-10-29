@@ -1,8 +1,9 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { catalogPlatformContext } from './storefront.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -29,7 +30,11 @@ async function uniqueBrandSlug(name: string): Promise<string> {
   const base = slugifyBrand(name) || 'brand';
   let slug = base;
   let i = 1;
-  while (await prisma.productBrand.findUnique({ where: { slug } })) {
+  while (
+    await withFreshTenantContext(catalogPlatformContext(), (tx) =>
+      tx.productBrand.findUnique({ where: { slug }, select: { id: true } }),
+    )
+  ) {
     slug = `${base}-${i++}`;
   }
   return slug;
@@ -61,15 +66,19 @@ export async function listBrands(query: { page?: number; limit?: number; search?
   if (query.search) {
     (where as any).name = { contains: query.search, mode: 'insensitive' };
   }
-  const [items, total] = await Promise.all([
-    prisma.productBrand.findMany({ where, orderBy: { name: 'asc' }, skip, take: limit }),
-    prisma.productBrand.count({ where }),
-  ]);
+  const [items, total] = await withTenantContext(catalogPlatformContext(), (tx) =>
+    Promise.all([
+      tx.productBrand.findMany({ where, orderBy: { name: 'asc' }, skip, take: limit }),
+      tx.productBrand.count({ where }),
+    ]),
+  );
   return { items, meta: paginationMeta(page, limit, total) };
 }
 
 export async function getBrand(id: number) {
-  const brand = await prisma.productBrand.findUnique({ where: { id }, include: { categories: true } });
+  const brand = await withTenantContext(catalogPlatformContext(), (tx) =>
+    tx.productBrand.findUnique({ where: { id }, include: { categories: true } }),
+  );
   if (!brand) throw createError(404, 'NOT_FOUND', 'Brand not found');
   return brand;
 }

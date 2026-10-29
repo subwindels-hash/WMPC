@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -61,7 +62,7 @@ export async function upsertErrorBudget(service: string, period: string, sloTarg
   });}
 
 export async function listErrorBudgets(service?: string) {
-  return prisma.errorBudget.findMany({ where: service ? { service } : {}, orderBy: { period: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.errorBudget.findMany({ where: service ? { service } : {}, orderBy: { period: 'desc' }, take: 50 }));
 }
 
 export async function createRca(incidentId: string, service: string, symptoms?: string[], rootCause?: string, fix?: string) {
@@ -74,5 +75,5 @@ export async function createRca(incidentId: string, service: string, symptoms?: 
   });}
 
 export async function listRcas(service?: string, status?: string) {
-  return prisma.rootCauseAnalysis.findMany({ where: { ...(service ? { service } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.rootCauseAnalysis.findMany({ where: { ...(service ? { service } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 }));
 }

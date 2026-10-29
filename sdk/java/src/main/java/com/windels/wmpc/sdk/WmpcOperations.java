@@ -11306,6 +11306,282 @@ public final class WmpcOperations
         return client.request("PATCH", "/api/v1/smm/subscriptions/{id}", WmpcClient.of("id", id), Map.of(), body);
     }
 
+    /** GET /api/v1/sms-api/account · operationId: sms_account_2 · public endpoint (no bearer token required) */
+    public Object sms_account_2()
+    {
+        return client.request("GET", "/api/v1/sms-api/account", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms-api/account · operationId: sms_requestAccount_2 · public endpoint (no bearer token required) */
+    public Object sms_requestAccount_2(String body)
+    {
+        return client.request("POST", "/api/v1/sms-api/account", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms-api/balance · operationId: sms_balance_2 · public endpoint (no bearer token required) */
+    public Object sms_balance_2()
+    {
+        return client.request("GET", "/api/v1/sms-api/balance", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/sms-api/campaigns · operationId: sms_campaigns_2 · public endpoint (no bearer token required) */
+    public Object sms_campaigns_2()
+    {
+        return client.request("GET", "/api/v1/sms-api/campaigns", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/sms-api/campaigns/{id} · operationId: sms_campaign_2 · public endpoint (no bearer token required) */
+    public Object sms_campaign_2(String id)
+    {
+        return client.request("GET", "/api/v1/sms-api/campaigns/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms-api/campaigns/{id}/cancel · operationId: sms_cancel_2 · public endpoint (no bearer token required) */
+    public Object sms_cancel_2(String id, String body)
+    {
+        return client.request("POST", "/api/v1/sms-api/campaigns/{id}/cancel", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms-api/campaigns/lookup · operationId: sms_lookupCampaign_2 · public endpoint (no bearer token required) */
+    public Object sms_lookupCampaign_2()
+    {
+        return client.request("GET", "/api/v1/sms-api/campaigns/lookup", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/sms-api/contacts · operationId: sms_contacts_2 · public endpoint (no bearer token required) */
+    public Object sms_contacts_2()
+    {
+        return client.request("GET", "/api/v1/sms-api/contacts", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms-api/contacts · operationId: sms_saveContacts_2 · public endpoint (no bearer token required) */
+    public Object sms_saveContacts_2(String body)
+    {
+        return client.request("POST", "/api/v1/sms-api/contacts", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/sms-api/contacts/opt-out · operationId: sms_optOut_2 · public endpoint (no bearer token required) */
+    public Object sms_optOut_2(String body)
+    {
+        return client.request("POST", "/api/v1/sms-api/contacts/opt-out", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/sms-api/messages · operationId: sms_submit_2 · public endpoint (no bearer token required) */
+    public Object sms_submit_2(String body)
+    {
+        return client.request("POST", "/api/v1/sms-api/messages", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms-api/messages/{id} · operationId: sms_message_2 · public endpoint (no bearer token required) */
+    public Object sms_message_2(String id)
+    {
+        return client.request("GET", "/api/v1/sms-api/messages/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms-api/quote · operationId: sms_quote_2 · public endpoint (no bearer token required) */
+    public Object sms_quote_2(String body)
+    {
+        return client.request("POST", "/api/v1/sms-api/quote", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/sms-api/sandbox/validate · operationId: sms_sandboxValidate · public endpoint (no bearer token required) */
+    public Object sms_sandboxValidate(String body)
+    {
+        return client.request("POST", "/api/v1/sms-api/sandbox/validate", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms-api/sender-ids · operationId: sms_senders_2 · public endpoint (no bearer token required) */
+    public Object sms_senders_2()
+    {
+        return client.request("GET", "/api/v1/sms-api/sender-ids", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms-api/sender-ids · operationId: sms_requestSender_2 · public endpoint (no bearer token required) */
+    public Object sms_requestSender_2(String body)
+    {
+        return client.request("POST", "/api/v1/sms-api/sender-ids", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms-api/transactions · operationId: sms_transactions_2 · public endpoint (no bearer token required) */
+    public Object sms_transactions_2()
+    {
+        return client.request("GET", "/api/v1/sms-api/transactions", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/sms/account · operationId: sms_account · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_account()
+    {
+        return client.request("GET", "/api/v1/sms/account", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms/account · operationId: sms_requestAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_requestAccount(String body)
+    {
+        return client.request("POST", "/api/v1/sms/account", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms/admin/accounts · operationId: sms_accountReviews · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_accountReviews()
+    {
+        return client.request("GET", "/api/v1/sms/admin/accounts", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms/admin/accounts/{id}/review · operationId: sms_reviewAccount · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_reviewAccount(String id, String body)
+    {
+        return client.request("POST", "/api/v1/sms/admin/accounts/{id}/review", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms/admin/finance-estimate · operationId: sms_financeEstimate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_financeEstimate()
+    {
+        return client.request("GET", "/api/v1/sms/admin/finance-estimate", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/sms/admin/issues · operationId: sms_issues · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_issues()
+    {
+        return client.request("GET", "/api/v1/sms/admin/issues", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms/admin/messages/{id}/refund · operationId: sms_refund · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_refund(String id, String body)
+    {
+        return client.request("POST", "/api/v1/sms/admin/messages/{id}/refund", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms/admin/operations · operationId: sms_operations · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_operations()
+    {
+        return client.request("GET", "/api/v1/sms/admin/operations", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/sms/admin/prices · operationId: sms_prices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_prices()
+    {
+        return client.request("GET", "/api/v1/sms/admin/prices", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms/admin/prices · operationId: sms_createPrice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_createPrice(String body)
+    {
+        return client.request("POST", "/api/v1/sms/admin/prices", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/sms/admin/prices/{id}/deactivate · operationId: sms_deactivatePrice · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_deactivatePrice(String id, String body)
+    {
+        return client.request("POST", "/api/v1/sms/admin/prices/{id}/deactivate", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms/admin/provider · operationId: sms_providerConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_providerConfig()
+    {
+        return client.request("GET", "/api/v1/sms/admin/provider", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/sms/admin/provider · operationId: sms_saveProvider · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_saveProvider(String body)
+    {
+        return client.request("PUT", "/api/v1/sms/admin/provider", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms/admin/sender-ids · operationId: sms_approvals · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_approvals()
+    {
+        return client.request("GET", "/api/v1/sms/admin/sender-ids", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms/admin/sender-ids/{id}/review · operationId: sms_reviewSender · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_reviewSender(String id, String body)
+    {
+        return client.request("POST", "/api/v1/sms/admin/sender-ids/{id}/review", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms/balance · operationId: sms_balance · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_balance()
+    {
+        return client.request("GET", "/api/v1/sms/balance", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/sms/campaigns · operationId: sms_campaigns · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_campaigns()
+    {
+        return client.request("GET", "/api/v1/sms/campaigns", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms/campaigns · operationId: sms_submit · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_submit(String body)
+    {
+        return client.request("POST", "/api/v1/sms/campaigns", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms/campaigns/{id} · operationId: sms_campaign · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_campaign(String id)
+    {
+        return client.request("GET", "/api/v1/sms/campaigns/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms/campaigns/{id}/cancel · operationId: sms_cancel · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_cancel(String id, String body)
+    {
+        return client.request("POST", "/api/v1/sms/campaigns/{id}/cancel", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms/campaigns/lookup · operationId: sms_lookupCampaign · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_lookupCampaign()
+    {
+        return client.request("GET", "/api/v1/sms/campaigns/lookup", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/sms/contacts · operationId: sms_contacts · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_contacts()
+    {
+        return client.request("GET", "/api/v1/sms/contacts", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms/contacts · operationId: sms_saveContacts · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_saveContacts(String body)
+    {
+        return client.request("POST", "/api/v1/sms/contacts", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/sms/contacts/opt-out · operationId: sms_optOut · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_optOut(String body)
+    {
+        return client.request("POST", "/api/v1/sms/contacts/opt-out", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms/messages/{id} · operationId: sms_message · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_message(String id)
+    {
+        return client.request("GET", "/api/v1/sms/messages/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms/quote · operationId: sms_quote · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_quote(String body)
+    {
+        return client.request("POST", "/api/v1/sms/quote", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms/sender-ids · operationId: sms_senders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_senders()
+    {
+        return client.request("GET", "/api/v1/sms/sender-ids", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/sms/sender-ids · operationId: sms_requestSender · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_requestSender(String body)
+    {
+        return client.request("POST", "/api/v1/sms/sender-ids", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/sms/transactions · operationId: sms_transactions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object sms_transactions()
+    {
+        return client.request("GET", "/api/v1/sms/transactions", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/store/settings · operationId: store_getStoreSettings · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object store_getStoreSettings()
     {

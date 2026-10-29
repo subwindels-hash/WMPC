@@ -1,15 +1,41 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../config/prismaAdapter.js';
 import * as twoFactorService from '../services/twoFactor.service.js';
+import { authIdentityContext } from '../services/authContext.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { verifyPassword } from '../utils/hash.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
-import { withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantContext, getServiceContext, type RequestContext } from '../config/database.js';
 
-const prisma = new PrismaClient(prismaClientOptions());
+function securityUserContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'security.user',
+    requestId: undefined,
+  };
+}
+
+function securityAdminPlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'security.admin',
+    requestId: undefined,
+  };
+}
+
+async function resolveSecurityUserTenant(userId: number): Promise<number | null> {
+  const user = await withTenantContext(authIdentityContext(), (tx) =>
+    tx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
+  );
+  return user?.tenant_id ?? null;
+}
 
 // ---- Step 24 — Security center: 2FA, login activity, devices ----
 
@@ -38,10 +64,14 @@ export async function disableTwoFactor(req: Request, res: Response, next: NextFu
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const data = z.object({ password: z.string().min(1) }).parse(req.body);
-    const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user.userId } });
+    const userId = req.user.userId;
+    const user = await withTenantContext(authIdentityContext(), (tx) =>
+      tx.user.findUnique({ where: { id: userId }, select: { password_hash: true } }),
+    );
+    if (!user) throw createError(404, 'USER_NOT_FOUND', 'User not found');
     const valid = await verifyPassword(data.password, user.password_hash);
     if (!valid) throw createError(403, 'INVALID_PASSWORD', 'Password is incorrect');
-    const result = await twoFactorService.disableTwoFactor(req.user.userId, true);
+    const result = await twoFactorService.disableTwoFactor(userId, true);
     successResponse(res, result);
   } catch (error) {
     next(error);
@@ -51,10 +81,14 @@ export async function disableTwoFactor(req: Request, res: Response, next: NextFu
 export async function getTwoFactorStatus(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const user = await prisma.user.findUniqueOrThrow({
-      where: { id: req.user.userId },
-      select: { two_factor_enabled: true },
-    });
+    const userId = req.user.userId;
+    const user = await withTenantContext(authIdentityContext(), (tx) =>
+      tx.user.findUnique({
+        where: { id: userId },
+        select: { two_factor_enabled: true },
+      }),
+    );
+    if (!user) throw createError(404, 'USER_NOT_FOUND', 'User not found');
     successResponse(res, { enabled: user.two_factor_enabled });
   } catch (error) {
     next(error);
@@ -64,12 +98,16 @@ export async function getTwoFactorStatus(req: Request, res: Response, next: Next
 export async function getLoginActivity(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const userId = req.user.userId;
     const { page, limit, skip } = getPagination(req.query as never);
-    const where = { user_id: req.user.userId };
-    const [items, total] = await Promise.all([
-      prisma.loginActivity.findMany({ where, orderBy: { created_at: 'desc' }, skip, take: limit }),
-      prisma.loginActivity.count({ where }),
-    ]);
+    const where = { user_id: userId };
+    const tenantId = await resolveSecurityUserTenant(userId);
+    const [items, total] = await withTenantContext(securityUserContext(tenantId), (tx) =>
+      Promise.all([
+        tx.loginActivity.findMany({ where, orderBy: { created_at: 'desc' }, skip, take: limit }),
+        tx.loginActivity.count({ where }),
+      ]),
+    );
     successResponse(res, items, 200, paginationMeta(page, limit, total));
   } catch (error) {
     next(error);
@@ -79,10 +117,14 @@ export async function getLoginActivity(req: Request, res: Response, next: NextFu
 export async function getDevices(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const devices = await prisma.deviceFingerprint.findMany({
-      where: { user_id: req.user.userId },
-      orderBy: { last_seen: 'desc' },
-    });
+    const userId = req.user.userId;
+    const tenantId = await resolveSecurityUserTenant(userId);
+    const devices = await withTenantContext(securityUserContext(tenantId), (tx) =>
+      tx.deviceFingerprint.findMany({
+        where: { user_id: userId },
+        orderBy: { last_seen: 'desc' },
+      }),
+    );
     successResponse(res, devices);
   } catch (error) {
     next(error);
@@ -114,13 +156,15 @@ export async function revokeDevice(req: Request, res: Response, next: NextFuncti
 
 export async function adminIpOverview(req: Request, res: Response, next: NextFunction) {
   try {
-    const result = await prisma.loginActivity.groupBy({
-      by: ['ip_address'],
-      _count: true,
-      where: { success: false },
-      orderBy: { ip_address: 'desc' },
-      take: 50,
-    });
+    const result = await withTenantContext(securityAdminPlatformContext(), (tx) =>
+      tx.loginActivity.groupBy({
+        by: ['ip_address'],
+        _count: true,
+        where: { success: false },
+        orderBy: { ip_address: 'desc' },
+        take: 50,
+      }),
+    );
     const rows = result.filter((r) => r.ip_address);
     successResponse(res, rows);
   } catch (error) {

@@ -416,18 +416,28 @@ export async function hideMessage(messageId: number, moderatorId: number) {
 export async function adminListFlagged(query: { page?: number; limit?: number; status?: ModerationStatus }) {
   const { page, limit, skip } = getPagination(query);
   const where = { moderation_status: query.status ?? 'FLAGGED' as ModerationStatus };
-  const [items, total] = await Promise.all([
-    prisma.chatMessage.findMany({
-      where,
-      include: {
-        conversation: { select: { id: true, type: true } },
-        sender: { select: { id: true, email: true, first_name: true, last_name: true } },
-      },
-      orderBy: { created_at: 'desc' },
-      skip,
-      take: limit,
-    }),
-    prisma.chatMessage.count({ where }),
-  ]);
+  const adminCtx: RequestContext = {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'chat.admin',
+    requestId: undefined,
+  };
+  const [items, total] = await withTenantContext(adminCtx, (tx) =>
+    Promise.all([
+      tx.chatMessage.findMany({
+        where,
+        include: {
+          conversation: { select: { id: true, type: true } },
+          sender: { select: { id: true, email: true, first_name: true, last_name: true } },
+        },
+        orderBy: { created_at: 'desc' },
+        skip,
+        take: limit,
+      }),
+      tx.chatMessage.count({ where }),
+    ]),
+  );
   return { items, meta: paginationMeta(page, limit, total) };
 }

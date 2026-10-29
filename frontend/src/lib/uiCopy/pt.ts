@@ -231,6 +231,7 @@ Partners\tParceiros
 App store\tLoja de aplicações
 Developer platform\tPlataforma para programadores
 API Documentation\tDocumentação da API
+SMS API guide\tGuia da API de SMS
 Theme studio\tEstúdio de temas
 Integration marketplace\tMercado de integrações
 AI agent marketplace\tMercado de agentes de IA

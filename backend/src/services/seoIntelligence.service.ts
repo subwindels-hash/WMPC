@@ -3,6 +3,7 @@ import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { catalogPlatformContext } from './storefront.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -144,16 +145,18 @@ export function seoHealthScore(product: {
  */
 export async function runSeoAudit() {
   try {
-    const [productsNoDesc, productsNoImages, activeCount] = await Promise.all([
-      prisma.product.count({ where: { status: 'ACTIVE', OR: [{ description: null }, { description: '' }] } }),
-      prisma.product.count({
-        where: {
-          status: 'ACTIVE',
-          OR: [{ images: { equals: Prisma.DbNull } }, { images: { equals: [] } }],
-        },
-      }),
-      prisma.product.count({ where: { status: 'ACTIVE' } }),
-    ]);
+    const [productsNoDesc, productsNoImages, activeCount] = await withTenantContext(catalogPlatformContext(), (tx) =>
+      Promise.all([
+        tx.product.count({ where: { status: 'ACTIVE', OR: [{ description: null }, { description: '' }] } }),
+        tx.product.count({
+          where: {
+            status: 'ACTIVE',
+            OR: [{ images: { equals: Prisma.DbNull } }, { images: { equals: [] } }],
+          },
+        }),
+        tx.product.count({ where: { status: 'ACTIVE' } }),
+      ]),
+    );
     return {
       pagesMissingMetadata: 0, // handled at the Next.js layer (metadata + buildMetadata)
       pagesMissingSchema: 0,   // schema is emitted server-side by key route wrappers
@@ -177,10 +180,12 @@ export async function runSeoAudit() {
 
 /** Get AI-generated SEO for a product from the DB. */
 export async function getProductSeo(productId: number) {
-  const product = await prisma.product.findUnique({
-    where: { id: productId },
-    include: { category: { select: { name: true } } },
-  });
+  const product = await withTenantContext(catalogPlatformContext(), (tx) =>
+    tx.product.findUnique({
+      where: { id: productId },
+      include: { category: { select: { name: true } } },
+    }),
+  );
   // A missing product used to come back as 200 with `data: null`, which the UI
   // and any API consumer had to disambiguate from "this product has no SEO
   // metadata yet". Every other single-resource read in this service 404s.

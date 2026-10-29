@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -55,7 +56,7 @@ export async function createPartner(name: string, partnerType: string, contactEm
   });}
 
 export async function listPartners(partnerType?: string, status?: string) {
-  return prisma.partnerAccount.findMany({ where: { ...(partnerType ? { partner_type: partnerType } : {}), ...(status ? { status } : {}) }, orderBy: { name: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.partnerAccount.findMany({ where: { ...(partnerType ? { partner_type: partnerType } : {}), ...(status ? { status } : {}) }, orderBy: { name: 'asc' } }));
 }
 
 export async function certifyPartner(partnerId: number, certification: string, level = 'BRONZE', expiresAt?: Date) {
@@ -68,5 +69,5 @@ export async function certifyPartner(partnerId: number, certification: string, l
   });}
 
 export async function listCertifications(partnerId?: number) {
-  return prisma.partnerCertification.findMany({ where: partnerId ? { partner_id: partnerId } : {}, orderBy: { issued_at: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.partnerCertification.findMany({ where: partnerId ? { partner_id: partnerId } : {}, orderBy: { issued_at: 'desc' }, take: 50 }));
 }

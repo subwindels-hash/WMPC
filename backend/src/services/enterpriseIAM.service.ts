@@ -1,10 +1,22 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, type RequestContext } from '../config/database.js';
 import crypto from 'crypto';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from './adminAudit.service.js';
+import { resolveAdminReadContext } from './admin.service.js';
 const prisma = new PrismaClient(prismaClientOptions());
+
+function iamPublicContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'enterpriseIAM.sso',
+    requestId: undefined,
+  };
+}
 // Session 16 — Step 146: Enterprise IAM — SSO/OIDC configuration + approval-based
 // temporary privilege elevation (the TemporaryElevation table existed with zero
 // usage — Deep Batch 2 wired the full lifecycle).
@@ -22,7 +34,14 @@ export async function upsertSsoConfig(input: { provider: string; displayName: st
     create: { provider: input.provider, display_name: input.displayName, client_id: input.clientId, client_secret_hash: secretHash, scopes: input.scopes ?? ['openid', 'profile', 'email'], redirect_url: input.redirectUrl, is_enabled: input.isEnabled ?? false },
   });
   });}
-export async function listSsoConfigs() { return prisma.ssoConfig.findMany({ select: { id: true, provider: true, display_name: true, client_id: true, scopes: true, redirect_url: true, is_enabled: true }, orderBy: { provider: 'asc' } }); }
+export async function listSsoConfigs() {
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.ssoConfig.findMany({
+      select: { id: true, provider: true, display_name: true, client_id: true, scopes: true, redirect_url: true, is_enabled: true },
+      orderBy: { provider: 'asc' },
+    }),
+  );
+}
 export async function toggleSso(provider: string, enabled: boolean) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -142,11 +161,13 @@ export async function expireOverdueElevations(now = new Date()) {
 
 /** List elevations (optionally by user/status). */
 export async function listElevations(opts: { userId?: number; status?: string } = {}) {
-  return prisma.temporaryElevation.findMany({
-    where: { ...(opts.userId ? { user_id: opts.userId } : {}), ...(opts.status ? { status: opts.status } : {}) },
-    orderBy: { created_at: 'desc' },
-    take: 100,
-  });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.temporaryElevation.findMany({
+      where: { ...(opts.userId ? { user_id: opts.userId } : {}), ...(opts.status ? { status: opts.status } : {}) },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    }),
+  );
 }
 
 // ---- SAML / OIDC Redirect & Callback Handshake (Step 146) ----
@@ -195,7 +216,9 @@ export function verifySsoCallbackState(
 
 /** Initiate an SSO authorization redirect for an enabled provider. */
 export async function initiateSsoRedirect(provider: string, returnTo = '/dashboard') {
-  const cfg = await prisma.ssoConfig.findUnique({ where: { provider } });
+  const cfg = await withTenantContext(iamPublicContext(), (tx) =>
+    tx.ssoConfig.findUnique({ where: { provider } }),
+  );
   if (!cfg) throw createError(404, 'SSO_PROVIDER_NOT_FOUND', `SSO provider ${provider} not configured`);
   if (!cfg.is_enabled) throw createError(400, 'SSO_PROVIDER_DISABLED', `SSO provider ${provider} is disabled`);
   const state = crypto.randomBytes(16).toString('hex');
@@ -209,7 +232,9 @@ export async function completeSsoCallback(
   provider: string,
   input: { code: string; state: string; expectedState?: string; issuedAtMs?: number; email?: string; userId?: number },
 ) {
-  const cfg = await prisma.ssoConfig.findUnique({ where: { provider } });
+  const cfg = await withTenantContext(iamPublicContext(), (tx) =>
+    tx.ssoConfig.findUnique({ where: { provider } }),
+  );
   if (!cfg || !cfg.is_enabled) throw createError(400, 'SSO_PROVIDER_UNAVAILABLE', 'SSO provider not enabled');
   if (!input.code?.trim()) throw createError(400, 'MISSING_AUTH_CODE', 'Authorization code is required');
   if (input.expectedState) {

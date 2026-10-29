@@ -40,6 +40,12 @@ const PLATFORM_GLOBAL_TABLES = [
   'permissions', 'platform_features', 'platform_feature_audits',
   'platform_feature_states', 'platform_settings', 'roles', 'rotation_policies',
   'secret_entries', 'states', 'tenants',
+  // SMS API platform configuration (2026-10). A provider connection carries the
+  // platform's own gateway credentials and the price rule is the platform-wide
+  // rate card with no per-tenant scope, so both are platform-global by design.
+  // Every tenant-scoped SMS table (accounts, sender IDs, contacts, campaigns,
+  // messages) does carry tenant_id and is covered by this module's assertions.
+  'sms_price_rules', 'sms_provider_configs',
 ];
 
 describe('webhooks/integrations + final unbound tables finish module', () => {

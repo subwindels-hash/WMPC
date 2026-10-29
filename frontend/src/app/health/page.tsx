@@ -19,8 +19,8 @@ const SECTIONS = [
 export default function HealthHomePage() {
   const [availability, setAvailability] = useState<string | null>(null);
   useEffect(() => {
-    api.get('/pharmacy/availability').then((r) => {
-      const rows = r.data?.data ?? r.data ?? [];
+    api.get('/pharmacy').then((r) => {
+      const rows = r.data?.data?.availability ?? r.data?.availability ?? [];
       const active = Array.isArray(rows) ? rows.filter((x: { status?: string }) => x.status === 'ACTIVE').length : 0;
       setAvailability(active ? `Healthcare services are currently enabled in ${active} countr${active === 1 ? 'y' : 'ies'}. Availability is checked again for your country on each service page.` : 'Healthcare trading is not enabled in any country yet. You can still browse education, learn how verification works, and providers can apply — regulated services switch on country-by-country after licensing.');
     }).catch(() => setAvailability(null));

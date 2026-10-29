@@ -12844,6 +12844,125 @@ CREATE TABLE "invoice_items" (
   CONSTRAINT "invoice_items_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: SmsProviderConfig
+CREATE TABLE "sms_provider_configs" (
+  "id" SERIAL NOT NULL,
+  "code" TEXT NOT NULL,
+  "api_url" TEXT NOT NULL,
+  "secret_key_ref" TEXT,
+  "is_enabled" BOOLEAN NOT NULL DEFAULT false,
+  "agreement_reference" TEXT,
+  "timeout_ms" INTEGER NOT NULL DEFAULT 15000,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "sms_provider_configs_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmsPriceRule
+CREATE TABLE "sms_price_rules" (
+  "id" SERIAL NOT NULL,
+  "provider_id" INTEGER NOT NULL,
+  "message_type" TEXT NOT NULL,
+  "user_id" INTEGER,
+  "min_monthly_segments" INTEGER NOT NULL DEFAULT 0,
+  "retail_kobo" INTEGER NOT NULL,
+  "wholesale_kobo" INTEGER NOT NULL,
+  "cost_reference" TEXT NOT NULL,
+  "below_cost_reason" TEXT,
+  "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "created_by" INTEGER NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "sms_price_rules_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmsAccount
+CREATE TABLE "sms_accounts" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "review_note" TEXT,
+  "reviewed_by" INTEGER,
+  "reviewed_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "sms_accounts_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmsSenderId
+CREATE TABLE "sms_sender_ids" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "name" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "review_note" TEXT,
+  "reviewed_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "sms_sender_ids_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmsContact
+CREATE TABLE "sms_contacts" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "phone" TEXT NOT NULL,
+  "display_name" TEXT,
+  "consent_source" TEXT,
+  "consent_at" TIMESTAMP(3),
+  "opted_out_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "sms_contacts_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmsCampaign
+CREATE TABLE "sms_campaigns" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "sender_id" INTEGER NOT NULL,
+  "provider_id" INTEGER NOT NULL,
+  "idempotency_key" TEXT NOT NULL,
+  "request_hash" TEXT NOT NULL,
+  "encrypted_body" TEXT NOT NULL,
+  "message_type" TEXT NOT NULL,
+  "encoding" TEXT NOT NULL,
+  "segments" INTEGER NOT NULL,
+  "recipient_count" INTEGER NOT NULL,
+  "billable_segments" INTEGER NOT NULL,
+  "retail_kobo" INTEGER NOT NULL,
+  "wholesale_kobo" INTEGER NOT NULL,
+  "total_kobo" INTEGER NOT NULL,
+  "price_rule_id" INTEGER NOT NULL,
+  "scheduled_at" TIMESTAMP(3) NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "sms_campaigns_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: SmsMessage
+CREATE TABLE "sms_messages" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "campaign_id" INTEGER NOT NULL,
+  "recipient" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'QUEUED',
+  "retail_kobo" INTEGER NOT NULL,
+  "provider_reference" TEXT NOT NULL,
+  "provider_request_id" TEXT,
+  "provider_status" TEXT,
+  "actual_cost_kobo" INTEGER,
+  "refunded_at" TIMESTAMP(3),
+  "claimed_at" TIMESTAMP(3),
+  "last_polled_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "sms_messages_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -17122,6 +17241,46 @@ CREATE INDEX "invoice_items_invoice_id_idx" ON "invoice_items" ("invoice_id");
 
 CREATE INDEX "invoice_items_tenant_id_idx" ON "invoice_items" ("tenant_id");
 
+CREATE UNIQUE INDEX "sms_provider_configs_code_key" ON "sms_provider_configs" ("code");
+
+CREATE INDEX "sms_price_rules_provider_id_message_type_is_active_idx" ON "sms_price_rules" ("provider_id", "message_type", "is_active");
+
+CREATE INDEX "sms_price_rules_user_id_idx" ON "sms_price_rules" ("user_id");
+
+CREATE UNIQUE INDEX "sms_accounts_user_id_key" ON "sms_accounts" ("user_id");
+
+CREATE INDEX "sms_accounts_tenant_id_idx" ON "sms_accounts" ("tenant_id");
+
+CREATE INDEX "sms_accounts_status_created_at_idx" ON "sms_accounts" ("status", "created_at");
+
+CREATE UNIQUE INDEX "sms_sender_ids_user_id_name_key" ON "sms_sender_ids" ("user_id", "name");
+
+CREATE INDEX "sms_sender_ids_tenant_id_idx" ON "sms_sender_ids" ("tenant_id");
+
+CREATE INDEX "sms_sender_ids_status_idx" ON "sms_sender_ids" ("status");
+
+CREATE UNIQUE INDEX "sms_contacts_user_id_phone_key" ON "sms_contacts" ("user_id", "phone");
+
+CREATE INDEX "sms_contacts_tenant_id_idx" ON "sms_contacts" ("tenant_id");
+
+CREATE UNIQUE INDEX "sms_campaigns_user_id_idempotency_key_key" ON "sms_campaigns" ("user_id", "idempotency_key");
+
+CREATE INDEX "sms_campaigns_user_id_created_at_idx" ON "sms_campaigns" ("user_id", "created_at");
+
+CREATE INDEX "sms_campaigns_tenant_id_idx" ON "sms_campaigns" ("tenant_id");
+
+CREATE UNIQUE INDEX "sms_messages_provider_reference_key" ON "sms_messages" ("provider_reference");
+
+CREATE UNIQUE INDEX "sms_messages_campaign_id_recipient_key" ON "sms_messages" ("campaign_id", "recipient");
+
+CREATE INDEX "sms_messages_status_created_at_idx" ON "sms_messages" ("status", "created_at");
+
+CREATE INDEX "sms_messages_user_id_created_at_idx" ON "sms_messages" ("user_id", "created_at");
+
+CREATE INDEX "sms_messages_provider_request_id_idx" ON "sms_messages" ("provider_request_id");
+
+CREATE INDEX "sms_messages_tenant_id_idx" ON "sms_messages" ("tenant_id");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -17845,6 +18004,14 @@ ALTER TABLE "invoices" ADD CONSTRAINT "invoices_vendor_id_fkey" FOREIGN KEY ("ve
 ALTER TABLE "invoices" ADD CONSTRAINT "invoices_customer_id_fkey" FOREIGN KEY ("customer_id") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "invoice_items" ADD CONSTRAINT "invoice_items_invoice_id_fkey" FOREIGN KEY ("invoice_id") REFERENCES "invoices" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "sms_price_rules" ADD CONSTRAINT "sms_price_rules_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "sms_provider_configs" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "sms_campaigns" ADD CONSTRAINT "sms_campaigns_sender_id_fkey" FOREIGN KEY ("sender_id") REFERENCES "sms_sender_ids" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "sms_campaigns" ADD CONSTRAINT "sms_campaigns_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "sms_provider_configs" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "sms_messages" ADD CONSTRAINT "sms_messages_campaign_id_fkey" FOREIGN KEY ("campaign_id") REFERENCES "sms_campaigns" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- ------------------------------------------------------------
 -- Objects the Prisma DSL cannot express (declared in

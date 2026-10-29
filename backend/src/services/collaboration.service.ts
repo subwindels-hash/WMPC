@@ -2,6 +2,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
+import { resolveAdminReadContext, resolveUserReadContext } from './admin.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -64,8 +65,10 @@ export async function createWorkspace(name: string, workspaceType = 'TEAM', owne
   });}
 
 export async function listWorkspaces(userId: number) {
-  const memberships = await prisma.workspaceMember.findMany({ where: { user_id: userId } });
-  return prisma.workspace.findMany({ where: { id: { in: memberships.map(m => m.workspace_id) }, is_archived: false }, orderBy: { name: 'asc' } });
+  return withTenantContext(await resolveUserReadContext(userId), async (tx) => {
+    const memberships = await tx.workspaceMember.findMany({ where: { user_id: userId } });
+    return tx.workspace.findMany({ where: { id: { in: memberships.map(m => m.workspace_id) }, is_archived: false }, orderBy: { name: 'asc' } });
+  });
 }
 
 export async function addWorkspaceMember(workspaceId: number, userId: number, role = 'MEMBER') {
@@ -78,7 +81,9 @@ export async function addWorkspaceMember(workspaceId: number, userId: number, ro
   });}
 
 export async function listWorkspaceMembers(workspaceId: number) {
-  return prisma.workspaceMember.findMany({ where: { workspace_id: workspaceId } });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.workspaceMember.findMany({ where: { workspace_id: workspaceId } }),
+  );
 }
 
 export async function openSession(workspaceId: number, sessionType: string, recordingUrl?: string) {
@@ -103,7 +108,9 @@ export async function sendMessage(sessionId: number, userId: number, content: st
   });}
 
 export async function listMessages(sessionId: number, limit = 100) {
-  return prisma.collaborationMessage.findMany({ where: { session_id: sessionId }, orderBy: { sent_at: 'asc' }, take: limit });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.collaborationMessage.findMany({ where: { session_id: sessionId }, orderBy: { sent_at: 'asc' }, take: limit }),
+  );
 }
 
 export async function createWhiteboard(sessionId: number, name: string, createdBy?: number, boardData?: Record<string, unknown>) {
@@ -116,7 +123,9 @@ export async function createWhiteboard(sessionId: number, name: string, createdB
   });}
 
 export async function listWhiteboards(sessionId: number) {
-  return prisma.whiteboard.findMany({ where: { session_id: sessionId }, orderBy: { updated_at: 'desc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.whiteboard.findMany({ where: { session_id: sessionId }, orderBy: { updated_at: 'desc' } }),
+  );
 }
 
 export async function addMeetingNote(sessionId: number, noteType: string, content: string, createdBy?: number) {
@@ -129,5 +138,7 @@ export async function addMeetingNote(sessionId: number, noteType: string, conten
   });}
 
 export async function listMeetingNotes(sessionId: number) {
-  return prisma.meetingNote.findMany({ where: { session_id: sessionId }, orderBy: { created_at: 'desc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.meetingNote.findMany({ where: { session_id: sessionId }, orderBy: { created_at: 'desc' } }),
+  );
 }

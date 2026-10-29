@@ -22,7 +22,7 @@ package "Commerce & Payments (98 models)" {
     sample tables: orders, order_items, order_status_history, escrow_ledger, escrow_events, …
   end note
 }
-package "Communication (25 models)" {
+package "Communication (32 models)" {
   component "Communication" as C_Communication
   note right of C_Communication
     sample tables: notifications, notification_preferences, conversations, conversation_participants, chat_messages, …

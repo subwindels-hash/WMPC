@@ -590,7 +590,9 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // tenant-scoped. Its two PUBLIC/homepage reads deliberately use
     // monetizationPlatformContext() — the same platform-global read posture as
     // listBanners — so they are (correctly) not part of this census.
-    expect(spans).toBe(1204);
+    // Re-pinned 2026-10-28 (PR #131 Bulk SMS reseller foundation on main
+    // 84e33c63): 1204 -> 1205 spans, files unchanged at 250.
+    expect(spans).toBe(1205);
     expect(files).toBe(250);
   });
 
@@ -1080,9 +1082,10 @@ describe('module 14 — search/geo read posture', () => {
     expect(svc).toContain("serviceIdentity: 'searchIntelligence.index'");
   });
 
-  it('location.service: 5 product-location public reads run platform-scoped', () => {
+  it('location.service: 7 product-location public/admin/guard reads run platform-scoped', () => {
     const svc = read('src/services/location.service.ts');
-    expect((svc.match(/withTenantContext\(locationPlatformContext\(\)/g) ?? []).length).toBe(5);
+    // 5 public reads + locationAnalytics (admin Force-RLS counts) + assertOwnsProduct (in-tx/standalone guard) = 7
+    expect((svc.match(/withTenantContext\(locationPlatformContext\(\)/g) ?? []).length).toBe(7);
     for (const fn of ['getProductDisplayRules', 'getRegionPricing', 'effectivePrice', 'enrichWithRegionPricing', 'filterByLocation']) {
       const start = svc.indexOf(`export async function ${fn}`);
       const next = svc.indexOf('\nexport ', start + 10);
@@ -1135,7 +1138,8 @@ describe('module 14 — search/geo read posture', () => {
 describe('module 15 — food/vendor-storefront read posture', () => {
   it('food.service: public menu read platform-scoped, vendor reads tenant-ambient, guards identity-scoped', () => {
     const svc = read('src/services/food.service.ts');
-    expect((svc.match(/withTenantContext\(foodPlatformContext\(\)/g) ?? []).length).toBe(3); // getVendorMenu + listFoodVendors + getFoodVendorContact
+    // 3 (getVendorMenu + listFoodVendors + getFoodVendorContact) + 4 FORCE-RLS helpers (checkFoodDeliveryRadius + resolveVendorOriginCoords + assertFoodOrderWithinRadius + uniqueMenuSlug) = 7
+    expect((svc.match(/withTenantContext\(foodPlatformContext\(\)/g) ?? []).length).toBe(7);
     // listMenus + listKitchenQueue (vendor's OWN data, authenticated)
     expect((svc.match(/withTenantContext\(getServiceContext\('food\.service'\)/g) ?? []).length).toBe(8); // 6 pre-existing writers + listMenus + listKitchenQueue
     // assertFoodVendor identity read
@@ -1353,9 +1357,9 @@ describe('module 18 — chat/notification read posture', () => {
 // docs/ops/embedded-pg-evidence-2026-08-12.md §15.
 // ------------------------------------------------------------------
 describe('module 19 — shipment/logistics read posture', () => {
-  it('shipment.service: public reads (getShipment, trackByNumber) run platform-scoped', () => {
+  it('shipment.service: public reads (getShipment, trackByNumber) + checkout shipping-fee/zone run platform-scoped', () => {
     const svc = read('src/services/shipment.service.ts');
-    expect((svc.match(/withTenantContext\(shipmentPlatformContext\(\)/g) ?? []).length).toBe(4); // getShipment + getShipmentByOrder(order resolve) + trackByNumber + validateShippingZone
+    expect((svc.match(/withTenantContext\(shipmentPlatformContext\(\)/g) ?? []).length).toBe(5); // getShipment + getShipmentByOrder(order resolve) + trackByNumber + validateShippingZone + resolveOrderShippingFee
     expect(svc).toContain("serviceIdentity: 'shipment.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
   });
@@ -1535,16 +1539,16 @@ describe('module 22 — subscription/billing read posture', () => {
 // docs/ops/embedded-pg-evidence-2026-08-12.md §19.
 // ------------------------------------------------------------------
 describe('module 23 — affiliate/commission read posture', () => {
-  it('affiliate.service: public reads (getProgram, listPrograms, getLinkByCode + vendor-control catalog reads) run platform-scoped', () => {
+  it('affiliate.service: public/admin reads (getProgram, listPrograms, getLinkByCode + vendor-control catalog reads + adminListReferrals) run platform-scoped', () => {
     const svc = read('src/services/affiliate.service.ts');
-    expect((svc.match(/withTenantContext\(affiliatePlatformContext\(\)/g) ?? []).length).toBe(5);
+    expect((svc.match(/withTenantContext\(affiliatePlatformContext\(\)/g) ?? []).length).toBe(6); // 5 + adminListReferrals
     expect(svc).toContain("serviceIdentity: 'affiliate.public'");
     expect(svc).toContain("platformRole: 'SUPER_ADMIN'");
   });
 
-  it('affiliate.service: user-owned reads (myLinks, myReferrals) run under the record-derived tenant', () => {
+  it('affiliate.service: user-owned reads (myLinks, myReferrals, myPayouts) run under the record-derived tenant', () => {
     const svc = read('src/services/affiliate.service.ts');
-    expect((svc.match(/withTenantContext\(affiliateUserContext\(await resolveAffiliateUserTenant\(/g) ?? []).length).toBe(2);
+    expect((svc.match(/withTenantContext\(affiliateUserContext\(await resolveAffiliateUserTenant\(/g) ?? []).length).toBe(3); // myLinks + myReferrals + myPayouts
     expect(svc).toContain('export async function resolveAffiliateUserTenant(userId: number): Promise<number | null>');
   });
 

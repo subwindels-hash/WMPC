@@ -2,6 +2,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
+import { resolveAdminReadContext, resolveUserReadContext } from './admin.service.js';
 import { hasConflict as canonicalHasConflict } from './schedulingCalendar.service.js';
 import {
   encryptSecret as canonicalEncryptSecret,
@@ -26,7 +27,9 @@ export async function createEvent(ownerId: number, input: { title: string; descr
   return prisma.calendarEvent.create({ data: withTenantId({ owner_id: ownerId, title: input.title, description: input.description, event_type: input.eventType ?? 'MEETING', start_time: start, end_time: end, timezone: input.timezone ?? 'Africa/Lagos', attendees: (input.attendees ?? []) as Prisma.InputJsonValue }) });
   });}
 export async function listEvents(ownerId: number, from?: Date, to?: Date) {
-  return prisma.calendarEvent.findMany({ where: { owner_id: ownerId, ...(from || to ? { start_time: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}) }, orderBy: { start_time: 'asc' }, take: 100 });
+  return withTenantContext(await resolveUserReadContext(ownerId), (tx) =>
+    tx.calendarEvent.findMany({ where: { owner_id: ownerId, ...(from || to ? { start_time: { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) } } : {}) }, orderBy: { start_time: 'asc' }, take: 100 }),
+  );
 }
 /** Check for scheduling conflicts (overlap). Pure — delegates to the canonical scheduling engine. */
 export function hasConflict(a: { start: Date; end: Date }, b: { start: Date; end: Date }): boolean {
@@ -43,7 +46,11 @@ export async function createForm(input: { name: string; slug?: string; descripti
   const slug = input.slug || input.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   return prisma.dynamicForm.create({ data: withTenantId({ name: input.name, slug, description: input.description, fields: (input.fields ?? []) as Prisma.InputJsonValue }) });
   });}
-export async function listForms() { return prisma.dynamicForm.findMany({ where: { is_active: true }, orderBy: { name: 'asc' } }); }
+export async function listForms() {
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.dynamicForm.findMany({ where: { is_active: true }, orderBy: { name: 'asc' } }),
+  );
+}
 export async function submitForm(formId: number, userId: number | null, data: Record<string, unknown>) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
@@ -93,4 +100,8 @@ export async function createAdr(creatorId: number, input: { title: string; conte
 
   return prisma.architectureDecision.create({ data: withTenantId({ title: input.title, context: input.context, decision: input.decision, consequences: input.consequences, tags: input.tags ?? [], created_by: creatorId }) });
   });}
-export async function listAdrs(status?: string) { return prisma.architectureDecision.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' } }); }
+export async function listAdrs(status?: string) {
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.architectureDecision.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' } }),
+  );
+}

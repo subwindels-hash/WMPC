@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (793 models).
+' Machine-derived from prisma/schema.prisma (800 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -10171,6 +10171,104 @@ entity "invoice_items" as InvoiceItem {
   * sort_order : Int
   * created_at : DateTime
 }
+entity "sms_provider_configs" as SmsProviderConfig {
+  * id : Int
+  * code : String
+  * api_url : String
+  * secret_key_ref : String
+  * is_enabled : Boolean
+  * agreement_reference : String
+  * timeout_ms : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "sms_price_rules" as SmsPriceRule {
+  * id : Int
+  * provider_id : Int
+  * message_type : String
+  * user_id : Int
+  * min_monthly_segments : Int
+  * retail_kobo : Int
+  * wholesale_kobo : Int
+  * cost_reference : String
+  * below_cost_reason : String
+  * is_active : Boolean
+  * created_by : Int
+  * created_at : DateTime
+}
+entity "sms_accounts" as SmsAccount {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * status : String
+  * review_note : String
+  * reviewed_by : Int
+  * reviewed_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "sms_sender_ids" as SmsSenderId {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * name : String
+  * status : String
+  * review_note : String
+  * reviewed_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "sms_contacts" as SmsContact {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * phone : String
+  * display_name : String
+  * consent_source : String
+  * consent_at : DateTime
+  * opted_out_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "sms_campaigns" as SmsCampaign {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * sender_id : Int
+  * provider_id : Int
+  * idempotency_key : String
+  * request_hash : String
+  * encrypted_body : String
+  * message_type : String
+  * encoding : String
+  * segments : Int
+  * recipient_count : Int
+  * billable_segments : Int
+  * retail_kobo : Int
+  * wholesale_kobo : Int
+  * total_kobo : Int
+  * price_rule_id : Int
+  * scheduled_at : DateTime
+  * created_at : DateTime
+}
+entity "sms_messages" as SmsMessage {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * campaign_id : Int
+  * recipient : String
+  * status : String
+  * retail_kobo : Int
+  * provider_reference : String
+  * provider_request_id : String
+  * provider_status : String
+  * actual_cost_kobo : Int
+  * refunded_at : DateTime
+  * claimed_at : DateTime
+  * last_polled_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
@@ -10895,4 +10993,12 @@ Invoice ||--o| User : "customer"
 Invoice ||--o{ InvoiceItem : "items"
 Invoice ||--o{ PaymentTransaction : "payments"
 InvoiceItem ||--|| Invoice : "invoice"
+SmsProviderConfig ||--o{ SmsPriceRule : "prices"
+SmsProviderConfig ||--o{ SmsCampaign : "campaigns"
+SmsPriceRule ||--|| SmsProviderConfig : "provider"
+SmsSenderId ||--o{ SmsCampaign : "campaigns"
+SmsCampaign ||--|| SmsSenderId : "sender"
+SmsCampaign ||--|| SmsProviderConfig : "provider"
+SmsCampaign ||--o{ SmsMessage : "messages"
+SmsMessage ||--|| SmsCampaign : "campaign"
 @enduml

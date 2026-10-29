@@ -269,10 +269,18 @@ export async function adminToggleCountry(iso2: string, field: 'display' | 'shipp
   return prisma.country.update({ where: { id: country.id }, data: field === 'display' ? { enabled_for_display: enabled } : { enabled_for_shipping: enabled } });
   });}
 export async function locationAnalytics() {
-  const [totalCountries, enabledDisplay, enabledShipping, productsWithDisplayRules, productsWithShippingRules, regionPricingCount, vendorDefaultsCount] = await Promise.all([
-    prisma.country.count(), prisma.country.count({ where: { enabled_for_display: true } }), prisma.country.count({ where: { enabled_for_shipping: true } }),
-    prisma.productDisplayLocation.groupBy({ by: ['product_id'], _count: true }), prisma.productShippingLocation.groupBy({ by: ['product_id'], _count: true }),
-    prisma.productRegionPricing.count(), prisma.vendorDefaultLocation.count(),
+  const [totalCountries, enabledDisplay, enabledShipping, [productsWithDisplayRules, productsWithShippingRules, regionPricingCount, vendorDefaultsCount]] = await Promise.all([
+    prisma.country.count(),
+    prisma.country.count({ where: { enabled_for_display: true } }),
+    prisma.country.count({ where: { enabled_for_shipping: true } }),
+    withTenantContext(locationPlatformContext(), (tx) =>
+      Promise.all([
+        tx.productDisplayLocation.groupBy({ by: ['product_id'], _count: true }),
+        tx.productShippingLocation.groupBy({ by: ['product_id'], _count: true }),
+        tx.productRegionPricing.count(),
+        tx.vendorDefaultLocation.count(),
+      ]),
+    ),
   ]);
   return { totalCountries, enabledForDisplay: enabledDisplay, enabledForShipping: enabledShipping, productsWithDisplayRules: productsWithDisplayRules.length, productsWithShippingRules: productsWithShippingRules.length, regionPricingCount, vendorDefaultsCount };
 }
@@ -300,7 +308,9 @@ export async function filterByLocation(productIds: number[], customer: CustomerL
   });}
 function toVendorDefault(d: any) { return { displayWorldwide: d.display_worldwide, displayCountries: d.display_countries as number[], displayStates: d.display_states as number[], displayCities: d.display_cities as number[], displayRuleType: d.display_rule_type as 'INCLUDE' | 'EXCLUDE' }; }
 async function assertOwnsProduct(vendorId: number, productId: number) {
-  const product = await prisma.product.findFirst({ where: { id: productId, vendor_id: vendorId } });
+  const product = await withTenantContext(locationPlatformContext(), (tx) =>
+    tx.product.findFirst({ where: { id: productId, vendor_id: vendorId } }),
+  );
   if (!product) throw createError(403, 'FORBIDDEN', 'You do not own this product');
 }
 

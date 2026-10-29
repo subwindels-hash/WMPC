@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -95,7 +96,7 @@ export async function createRule(input: { name: string; domain?: string; conditi
   });}
 
 export async function listRules(domain?: string) {
-  return prisma.businessRule.findMany({ where: domain ? { domain, is_active: true } : { is_active: true }, orderBy: { priority: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.businessRule.findMany({ where: domain ? { domain, is_active: true } : { is_active: true }, orderBy: { priority: 'asc' } }));
 }
 
 export async function createVersion(ruleId: number, condition: Record<string, unknown>, action: Record<string, unknown>, changelog?: string, createdBy?: number) {

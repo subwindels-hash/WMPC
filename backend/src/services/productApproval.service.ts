@@ -1,7 +1,8 @@
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, getTenantContext } from '../config/database.js';
 import { PrismaClient, ProductStatus } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
+import { catalogPlatformContext } from './storefront.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -71,9 +72,20 @@ export async function adminApprove(productId: number, adminId: number, approve: 
   });}
 
 export async function statusHistory(productId: number) {
-  return prisma.productStatusHistory.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' } });
+  return withTenantContext(catalogPlatformContext(), (tx) =>
+    tx.productStatusHistory.findMany({ where: { product_id: productId }, orderBy: { created_at: 'desc' } }),
+  );
 }
 
 export async function pendingReviewList() {
-  return prisma.product.findMany({ where: { status: 'PENDING_REVIEW' }, orderBy: { updated_at: 'asc' }, take: 100, include: { vendor: { select: { id: true, first_name: true, last_name: true } } } });
+  const reqCtx = getTenantContext();
+  const ctx = reqCtx && reqCtx.tenantId != null ? reqCtx : catalogPlatformContext();
+  return withTenantContext(ctx, (tx) =>
+    tx.product.findMany({
+      where: { status: 'PENDING_REVIEW' },
+      orderBy: { updated_at: 'asc' },
+      take: 100,
+      include: { vendor: { select: { id: true, first_name: true, last_name: true } } },
+    }),
+  );
 }

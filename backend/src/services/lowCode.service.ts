@@ -53,7 +53,11 @@ export async function createApp(input: { name: string; slug: string; description
   });}
 
 export async function listApps(ownerId?: number) {
-  return prisma.lowCodeApp.findMany({ where: ownerId ? { owner_id: ownerId } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  const { resolveAdminReadContext, resolveUserReadContext } = await import('./admin.service.js');
+  const ctx = ownerId ? await resolveUserReadContext(ownerId) : resolveAdminReadContext();
+  return withTenantContext(ctx, (tx) =>
+    tx.lowCodeApp.findMany({ where: ownerId ? { owner_id: ownerId } : {}, orderBy: { created_at: 'desc' }, take: 50 }),
+  );
 }
 
 export async function addObject(appId: number, name: string, fields: Array<Record<string, unknown>>) {

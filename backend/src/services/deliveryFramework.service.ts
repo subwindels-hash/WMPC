@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
@@ -197,7 +198,7 @@ export async function createPipelineStage(name: string, stage = 'code', gatePass
   });}
 
 export async function listPipelines(stage?: string) {
-  return prisma.devSecOpsPipeline.findMany({ where: stage ? { stage } : {}, orderBy: [{ stage: 'asc' }, { name: 'asc' }] });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.devSecOpsPipeline.findMany({ where: stage ? { stage } : {}, orderBy: [{ stage: 'asc' }, { name: 'asc' }] }));
 }
 
 export async function setGatePassed(pipelineId: number, passed: boolean) {
@@ -228,5 +229,5 @@ export async function completeEvolutionReview(reviewId: number) {
   });}
 
 export async function listEvolutionReviews(reviewType?: string) {
-  return prisma.evolutionReview.findMany({ where: reviewType ? { review_type: reviewType } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.evolutionReview.findMany({ where: reviewType ? { review_type: reviewType } : {}, orderBy: { created_at: 'desc' }, take: 50 }));
 }

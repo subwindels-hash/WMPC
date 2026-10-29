@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -79,7 +80,7 @@ export async function createIntegration(input: { name: string; type: string; con
   });}
 
 export async function listIntegrations() {
-  return prisma.erpIntegration.findMany({ orderBy: { created_at: 'desc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.erpIntegration.findMany({ orderBy: { created_at: 'desc' } }));
 }
 
 export async function logSync(integrationId: number, entityType: string, entityId: number | undefined, direction: string, status: string, payload?: Record<string, unknown>, error?: string) {
@@ -101,7 +102,7 @@ export async function createMappingRule(integrationId: number, sourceField: stri
   });}
 
 export async function listMappingRules(integrationId: number) {
-  return prisma.erpMappingRule.findMany({ where: { integration_id: integrationId } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.erpMappingRule.findMany({ where: { integration_id: integrationId } }));
 }
 
 export async function createConflict(integrationId: number, entityType: string, entityId: number | undefined, localData: Record<string, unknown>, remoteData: Record<string, unknown>, strategy = 'manual') {

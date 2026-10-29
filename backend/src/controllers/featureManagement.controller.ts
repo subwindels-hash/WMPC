@@ -1,8 +1,8 @@
-import { prismaClientOptions } from '../config/prismaAdapter.js';
-
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as svc from '../services/featureManagement.service.js';
+import { resolveAdminReadContext } from '../services/admin.service.js';
+import { withTenantContext } from '../config/database.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -14,5 +14,12 @@ export async function killSwitch(req: Request, res: Response, next: NextFunction
 export async function listKillSwitches(req: Request, res: Response, next: NextFunction) { try { successResponse(res, await svc.listKillSwitches(req.query.flagId?Number(req.query.flagId):undefined)); } catch (e) { next(e); } }
 const auditSchema = z.object({ url:z.string(), wcagVersion:z.string().optional(), level:z.string().optional(), issues:z.array(z.object({ rule:z.string(), impact:z.string(), description:z.string() })).optional() });
 export async function createAccessibilityAudit(req: Request, res: Response, next: NextFunction) { try { const d=auditSchema.parse(req.body); successResponse(res, await svc.createAccessibilityAudit(d.url,d.wcagVersion,d.level,d.issues),201); } catch (e) { next(e); } }
-export async function sustainabilityMetrics(req: Request, res: Response, next: NextFunction) { try { const { PrismaClient } = await import('@prisma/client'); const prisma=new PrismaClient(prismaClientOptions()); successResponse(res, await prisma.sustainabilityMetric.findMany({ orderBy:{created_at:'desc'}, take:50 })); } catch (e) { next(e); } }
+export async function sustainabilityMetrics(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const rows = await withTenantContext(resolveAdminReadContext(), (tx) =>
+      tx.sustainabilityMetric.findMany({ orderBy: { created_at: 'desc' }, take: 50 }),
+    );
+    successResponse(res, rows);
+  } catch (e) { next(e); }
+}
 export async function carbonFootprint(req: Request, res: Response, next: NextFunction) { try { const { scope, source, co2eKg, period }=z.object({ scope:z.string(), source:z.string(), co2eKg:z.number(), period:z.string() }).parse(req.body); successResponse(res, await svc.recordCarbonFootprint(scope,source,co2eKg,period),201); } catch (e) { next(e); } }

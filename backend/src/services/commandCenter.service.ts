@@ -113,7 +113,10 @@ export async function addWidget(dashboardId: number, widgetType: string, config?
   });}
 
 export async function listWidgets(dashboardId: number) {
-  return prisma.commandCenterWidget.findMany({ where: { dashboard_id: dashboardId, is_visible: true }, orderBy: { position: 'asc' } });
+  const { resolveAdminReadContext } = await import('./admin.service.js');
+  return withTenantContext(resolveAdminReadContext(), (tx) =>
+    tx.commandCenterWidget.findMany({ where: { dashboard_id: dashboardId, is_visible: true }, orderBy: { position: 'asc' } }),
+  );
 }
 
 export function buildCommandDispatchPlan(
@@ -180,5 +183,9 @@ export async function executeCommand(userId: number, commandText: string) {
   });}
 
 export async function listExecutions(userId?: number, status?: string) {
-  return prisma.commandExecution.findMany({ where: { ...(userId ? { user_id: userId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 });
+  const { resolveAdminReadContext, resolveUserReadContext } = await import('./admin.service.js');
+  const ctx = userId ? await resolveUserReadContext(userId) : resolveAdminReadContext();
+  return withTenantContext(ctx, (tx) =>
+    tx.commandExecution.findMany({ where: { ...(userId ? { user_id: userId } : {}), ...(status ? { status } : {}) }, orderBy: { created_at: 'desc' }, take: 50 }),
+  );
 }

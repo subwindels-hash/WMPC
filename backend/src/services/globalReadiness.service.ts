@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -61,5 +62,5 @@ export async function upsertReadinessScore(period: string, scores: Record<string
   });}
 
 export async function listReadinessScores() {
-  return prisma.globalReadinessScore.findMany({ orderBy: { period: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.globalReadinessScore.findMany({ orderBy: { period: 'desc' }, take: 50 }));
 }

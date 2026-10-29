@@ -153,6 +153,13 @@ describe('tenant RLS migration integrity', () => {
     // vendor_invoicing_rls installs ENABLE + FORCE + tenant_isolation for both
     // from a FOREACH loop, so completeness returns to 100% rather than the
     // expectation being relaxed.
-    expect(tenantBoundTables.size).toBe(768);
+    //
+    // 768 -> 773 for the SMS API vertical (sms_accounts, sms_sender_ids,
+    // sms_contacts, sms_campaigns, sms_messages). Re-counted against both the
+    // Prisma schema and a live database before re-pinning: 800 models ->
+    // 773 tables carrying tenant_id, and 773 distinct tables carry a
+    // `tenant_isolation` policy (pg_policies), so the number moved because the
+    // system grew, not to silence the guard.
+    expect(tenantBoundTables.size).toBe(773);
   });
 });

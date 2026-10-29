@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -71,7 +72,7 @@ export async function createDecisionTable(name: string, domain: string, columns?
   });}
 
 export async function listDecisionTables(domain?: string) {
-  return prisma.decisionTable.findMany({ where: domain ? { domain, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.decisionTable.findMany({ where: domain ? { domain, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } }));
 }
 
 export async function createDecisionTree(name: string, domain: string, nodes?: Array<Record<string, unknown>>) {
@@ -84,5 +85,5 @@ export async function createDecisionTree(name: string, domain: string, nodes?: A
   });}
 
 export async function listDecisionTrees(domain?: string) {
-  return prisma.decisionTree.findMany({ where: domain ? { domain, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.decisionTree.findMany({ where: domain ? { domain, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } }));
 }

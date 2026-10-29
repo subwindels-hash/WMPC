@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -50,5 +51,5 @@ export async function createStandard(step: number, category: string, title: stri
   });}
 
 export async function listStandards(category?: string) {
-  return prisma.engineeringStandard.findMany({ where: category ? { category, status: 'ACTIVE' } : { status: 'ACTIVE' }, orderBy: [{ category: 'asc' }, { step: 'asc' }], take: 200 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.engineeringStandard.findMany({ where: category ? { category, status: 'ACTIVE' } : { status: 'ACTIVE' }, orderBy: [{ category: 'asc' }, { step: 'asc' }], take: 200 }));
 }

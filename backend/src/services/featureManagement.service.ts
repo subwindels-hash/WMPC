@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -98,7 +99,7 @@ export async function triggerKillSwitch(flagId: number, reason: string, triggere
   });}
 
 export async function listKillSwitches(flagId?: number) {
-  return prisma.killSwitch.findMany({ where: flagId ? { flag_id: flagId } : {}, orderBy: { triggered_at: 'desc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.killSwitch.findMany({ where: flagId ? { flag_id: flagId } : {}, orderBy: { triggered_at: 'desc' } }));
 }
 
 export async function createAccessibilityAudit(url: string, wcagVersion = '2.2', level = 'AA', issues: Array<{ rule: string; impact: string; description: string }> = []) {

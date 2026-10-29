@@ -7541,6 +7541,190 @@ class WmpcOperations:
         """PATCH /api/v1/smm/subscriptions/{id} · operationId: smmPanel_updateSubscription · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PATCH", "/api/v1/smm/subscriptions/{id}", path_params={"id": id}, body=body)
 
+    def sms_account_2(self) -> object:
+        """GET /api/v1/sms-api/account · operationId: sms_account_2 · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/sms-api/account")
+
+    def sms_requestAccount_2(self, body: object) -> object:
+        """POST /api/v1/sms-api/account · operationId: sms_requestAccount_2 · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/sms-api/account", body=body)
+
+    def sms_balance_2(self) -> object:
+        """GET /api/v1/sms-api/balance · operationId: sms_balance_2 · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/sms-api/balance")
+
+    def sms_campaigns_2(self) -> object:
+        """GET /api/v1/sms-api/campaigns · operationId: sms_campaigns_2 · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/sms-api/campaigns")
+
+    def sms_campaign_2(self, id: str) -> object:
+        """GET /api/v1/sms-api/campaigns/{id} · operationId: sms_campaign_2 · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/sms-api/campaigns/{id}", path_params={"id": id})
+
+    def sms_cancel_2(self, id: str, body: object) -> object:
+        """POST /api/v1/sms-api/campaigns/{id}/cancel · operationId: sms_cancel_2 · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/sms-api/campaigns/{id}/cancel", path_params={"id": id}, body=body)
+
+    def sms_lookupCampaign_2(self) -> object:
+        """GET /api/v1/sms-api/campaigns/lookup · operationId: sms_lookupCampaign_2 · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/sms-api/campaigns/lookup")
+
+    def sms_contacts_2(self) -> object:
+        """GET /api/v1/sms-api/contacts · operationId: sms_contacts_2 · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/sms-api/contacts")
+
+    def sms_saveContacts_2(self, body: object) -> object:
+        """POST /api/v1/sms-api/contacts · operationId: sms_saveContacts_2 · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/sms-api/contacts", body=body)
+
+    def sms_optOut_2(self, body: object) -> object:
+        """POST /api/v1/sms-api/contacts/opt-out · operationId: sms_optOut_2 · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/sms-api/contacts/opt-out", body=body)
+
+    def sms_submit_2(self, body: object) -> object:
+        """POST /api/v1/sms-api/messages · operationId: sms_submit_2 · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/sms-api/messages", body=body)
+
+    def sms_message_2(self, id: str) -> object:
+        """GET /api/v1/sms-api/messages/{id} · operationId: sms_message_2 · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/sms-api/messages/{id}", path_params={"id": id})
+
+    def sms_quote_2(self, body: object) -> object:
+        """POST /api/v1/sms-api/quote · operationId: sms_quote_2 · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/sms-api/quote", body=body)
+
+    def sms_sandboxValidate(self, body: object) -> object:
+        """POST /api/v1/sms-api/sandbox/validate · operationId: sms_sandboxValidate · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/sms-api/sandbox/validate", body=body)
+
+    def sms_senders_2(self) -> object:
+        """GET /api/v1/sms-api/sender-ids · operationId: sms_senders_2 · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/sms-api/sender-ids")
+
+    def sms_requestSender_2(self, body: object) -> object:
+        """POST /api/v1/sms-api/sender-ids · operationId: sms_requestSender_2 · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/sms-api/sender-ids", body=body)
+
+    def sms_transactions_2(self) -> object:
+        """GET /api/v1/sms-api/transactions · operationId: sms_transactions_2 · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/sms-api/transactions")
+
+    def sms_account(self) -> object:
+        """GET /api/v1/sms/account · operationId: sms_account · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/account")
+
+    def sms_requestAccount(self, body: object) -> object:
+        """POST /api/v1/sms/account · operationId: sms_requestAccount · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/sms/account", body=body)
+
+    def sms_accountReviews(self) -> object:
+        """GET /api/v1/sms/admin/accounts · operationId: sms_accountReviews · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/admin/accounts")
+
+    def sms_reviewAccount(self, id: str, body: object) -> object:
+        """POST /api/v1/sms/admin/accounts/{id}/review · operationId: sms_reviewAccount · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/sms/admin/accounts/{id}/review", path_params={"id": id}, body=body)
+
+    def sms_financeEstimate(self) -> object:
+        """GET /api/v1/sms/admin/finance-estimate · operationId: sms_financeEstimate · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/admin/finance-estimate")
+
+    def sms_issues(self) -> object:
+        """GET /api/v1/sms/admin/issues · operationId: sms_issues · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/admin/issues")
+
+    def sms_refund(self, id: str, body: object) -> object:
+        """POST /api/v1/sms/admin/messages/{id}/refund · operationId: sms_refund · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/sms/admin/messages/{id}/refund", path_params={"id": id}, body=body)
+
+    def sms_operations(self) -> object:
+        """GET /api/v1/sms/admin/operations · operationId: sms_operations · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/admin/operations")
+
+    def sms_prices(self) -> object:
+        """GET /api/v1/sms/admin/prices · operationId: sms_prices · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/admin/prices")
+
+    def sms_createPrice(self, body: object) -> object:
+        """POST /api/v1/sms/admin/prices · operationId: sms_createPrice · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/sms/admin/prices", body=body)
+
+    def sms_deactivatePrice(self, id: str, body: object) -> object:
+        """POST /api/v1/sms/admin/prices/{id}/deactivate · operationId: sms_deactivatePrice · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/sms/admin/prices/{id}/deactivate", path_params={"id": id}, body=body)
+
+    def sms_providerConfig(self) -> object:
+        """GET /api/v1/sms/admin/provider · operationId: sms_providerConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/admin/provider")
+
+    def sms_saveProvider(self, body: object) -> object:
+        """PUT /api/v1/sms/admin/provider · operationId: sms_saveProvider · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/sms/admin/provider", body=body)
+
+    def sms_approvals(self) -> object:
+        """GET /api/v1/sms/admin/sender-ids · operationId: sms_approvals · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/admin/sender-ids")
+
+    def sms_reviewSender(self, id: str, body: object) -> object:
+        """POST /api/v1/sms/admin/sender-ids/{id}/review · operationId: sms_reviewSender · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/sms/admin/sender-ids/{id}/review", path_params={"id": id}, body=body)
+
+    def sms_balance(self) -> object:
+        """GET /api/v1/sms/balance · operationId: sms_balance · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/balance")
+
+    def sms_campaigns(self) -> object:
+        """GET /api/v1/sms/campaigns · operationId: sms_campaigns · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/campaigns")
+
+    def sms_submit(self, body: object) -> object:
+        """POST /api/v1/sms/campaigns · operationId: sms_submit · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/sms/campaigns", body=body)
+
+    def sms_campaign(self, id: str) -> object:
+        """GET /api/v1/sms/campaigns/{id} · operationId: sms_campaign · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/campaigns/{id}", path_params={"id": id})
+
+    def sms_cancel(self, id: str, body: object) -> object:
+        """POST /api/v1/sms/campaigns/{id}/cancel · operationId: sms_cancel · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/sms/campaigns/{id}/cancel", path_params={"id": id}, body=body)
+
+    def sms_lookupCampaign(self) -> object:
+        """GET /api/v1/sms/campaigns/lookup · operationId: sms_lookupCampaign · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/campaigns/lookup")
+
+    def sms_contacts(self) -> object:
+        """GET /api/v1/sms/contacts · operationId: sms_contacts · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/contacts")
+
+    def sms_saveContacts(self, body: object) -> object:
+        """POST /api/v1/sms/contacts · operationId: sms_saveContacts · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/sms/contacts", body=body)
+
+    def sms_optOut(self, body: object) -> object:
+        """POST /api/v1/sms/contacts/opt-out · operationId: sms_optOut · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/sms/contacts/opt-out", body=body)
+
+    def sms_message(self, id: str) -> object:
+        """GET /api/v1/sms/messages/{id} · operationId: sms_message · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/messages/{id}", path_params={"id": id})
+
+    def sms_quote(self, body: object) -> object:
+        """POST /api/v1/sms/quote · operationId: sms_quote · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/sms/quote", body=body)
+
+    def sms_senders(self) -> object:
+        """GET /api/v1/sms/sender-ids · operationId: sms_senders · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/sender-ids")
+
+    def sms_requestSender(self, body: object) -> object:
+        """POST /api/v1/sms/sender-ids · operationId: sms_requestSender · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/sms/sender-ids", body=body)
+
+    def sms_transactions(self) -> object:
+        """GET /api/v1/sms/transactions · operationId: sms_transactions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/sms/transactions")
+
     def store_getStoreSettings(self) -> object:
         """GET /api/v1/store/settings · operationId: store_getStoreSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/store/settings")

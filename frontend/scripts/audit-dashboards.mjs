@@ -101,6 +101,30 @@ const browser = await chromium.launch({
   ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader'],
 });
+// Capability-gate contract: these endpoints answer 503 when the feature is
+// switched off for the environment or when an optional provider probe says the
+// runtime is unavailable. Their pages must render without the capability and
+// tell the user why, so the response is recorded as a gate (still reported in
+// the JSON and the summary) rather than as an unexplained HTTP failure.
+// Anything outside this list — including a 500 on these same paths — stays a
+// failure.
+const CAPABILITY_GATES = [
+  { path: '/api/v1/ai-agent/runtime/health', statuses: [503], code: 'AI_RUNTIME_UNAVAILABLE' },
+  { path: '/api/v1/gift-card-trading/payouts/banks', statuses: [503], code: 'GIFT_CARD_TRADING_DISABLED' },
+  { path: '/api/v1/gift-card-trading/payouts/withdrawability', statuses: [503], code: 'GIFT_CARD_TRADING_DISABLED' },
+];
+function capabilityGate(url, status) {
+  const pathname = url.slice(baseURL.length).split('?')[0];
+  return CAPABILITY_GATES.find((gate) => gate.path === pathname && gate.statuses.includes(status)) ?? null;
+}
+// A cancelled same-origin RSC prefetch is the router dropping a speculative
+// fetch (navigation finished first), not a broken request.
+function isAbortedPrefetch(request) {
+  return request.failure()?.errorText === 'net::ERR_ABORTED'
+    && request.url().startsWith(baseURL)
+    && /[?&]_rsc=/.test(request.url());
+}
+
 const results = [];
 let active = null;
 try {
@@ -125,11 +149,17 @@ try {
       if (message.type() === 'error') active?.consoleErrors.push(message.text().slice(0, 1000));
     });
     page.on('response', (response) => {
-      if (response.url().startsWith(baseURL) && response.status() >= 400) {
-        active?.httpErrors.push({ status: response.status(), method: response.request().method(), url: response.url().slice(baseURL.length) });
-      }
+      if (!active || !response.url().startsWith(baseURL) || response.status() < 400) return;
+      const entry = { status: response.status(), method: response.request().method(), url: response.url().slice(baseURL.length) };
+      const gate = capabilityGate(response.url(), response.status());
+      if (gate) active.capabilityGates.push({ ...entry, code: gate.code });
+      else active.httpErrors.push(entry);
     });
-    page.on('requestfailed', (request) => active?.requestFailures.push({ url: request.url(), error: request.failure()?.errorText }));
+    page.on('requestfailed', (request) => {
+      if (!active) return;
+      if (isAbortedPrefetch(request)) active.abortedPrefetches.push({ url: request.url() });
+      else active.requestFailures.push({ url: request.url(), error: request.failure()?.errorText });
+    });
 
     for (const entry of selected.filter((item) => item.role === role)) {
       active = {
@@ -144,6 +174,8 @@ try {
         pageErrors: [],
         consoleErrors: [],
         httpErrors: [],
+        capabilityGates: [],
+        abortedPrefetches: [],
         requestFailures: [],
         navigationError: null,
         overflow: null,
@@ -189,6 +221,17 @@ try {
 }
 
 const failures = results.filter((result) => result.navigationError || result.pageErrors.length || result.httpErrors.length || result.requestFailures.length || result.finalUrl !== result.route || (result.workspace && !result.workspaceOpened));
+const gated = results.filter((result) => result.capabilityGates?.length).map((result) => ({ route: result.route, role: result.role, gates: result.capabilityGates }));
+const aborted = results.reduce((total, result) => total + (result.abortedPrefetches?.length ?? 0), 0);
 console.log(`Evidence written to ${output}`);
-console.log(JSON.stringify({ dashboardRoutes: selected.length, dynamicWorkflowRoutesPending: dynamicDashboardRoutes, totalPages: manifest.length, failures: failures.length, output }, null, 2));
+console.log(JSON.stringify({
+  dashboardRoutes: selected.length,
+  dynamicWorkflowRoutesPending: dynamicDashboardRoutes,
+  totalPages: manifest.length,
+  failures: failures.length,
+  failedRoutes: failures.map((result) => `${result.role} ${result.route}`),
+  capabilityGatedRoutes: gated,
+  abortedPrefetches: aborted,
+  output,
+}, null, 2));
 if (failOnError && failures.length) process.exitCode = 1;

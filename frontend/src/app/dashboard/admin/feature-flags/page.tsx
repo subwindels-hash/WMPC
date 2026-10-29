@@ -122,9 +122,9 @@ function Manager() {
         ) : (
           <div className="space-y-2">
             {flags.map((f) => (
-              <div key={f.id} className="flex items-center justify-between rounded-lg border border-gray-100 p-3">
-                <div>
-                  <p className="font-medium text-gray-900">{f.label} <code className="text-xs text-gray-400">{f.key}</code></p>
+              <div key={f.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 p-3">
+                <div className="min-w-0">
+                  <p className="font-medium text-gray-900">{f.label} <code className="break-all text-xs text-gray-400">{f.key}</code></p>
                   <p className="text-xs text-gray-500">Rollout: {f.rollout_percentage}% · {f.enabled ? 'enabled' : 'disabled'}</p>
                 </div>
                 <div className="flex gap-2">

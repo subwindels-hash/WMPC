@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -43,7 +44,7 @@ export async function createCertification(name: string, releaseVersion: string) 
   });}
 
 export async function listCertifications(status?: string) {
-  return prisma.platformCertification.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.platformCertification.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 }));
 }
 
 export async function addChecklistItem(certificationId: number, item: string, evidenceUrl?: string) {
@@ -69,5 +70,5 @@ export async function certify(certificationId: number) {
   });}
 
 export async function listChecklist(certificationId: number) {
-  return prisma.certificationChecklist.findMany({ where: { certification_id: certificationId } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.certificationChecklist.findMany({ where: { certification_id: certificationId } }));
 }

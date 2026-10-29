@@ -13,16 +13,16 @@
     "scope": "Historical successful hosted run; does not validate the current marketplace refresh."
   },
   "verifiedInventory": {
-    "prismaModels": 793,
+    "prismaModels": 800,
     "prismaEnums": 98,
-    "rlsTenantTables": 768,
-    "openApiPaths": 1652,
-    "openApiOperations": 2077,
-    "graphQlQueries": 914,
-    "graphQlMutations": 1163,
-    "backendTestsPassed": 3709,
-    "frontendTestsPassed": 1386,
-    "frontendStaticPages": 301
+    "rlsTenantTables": 773,
+    "openApiPaths": 1689,
+    "openApiOperations": 2123,
+    "graphQlQueries": 939,
+    "graphQlMutations": 1184,
+    "backendTestsPassed": 3744,
+    "frontendTestsPassed": 1428,
+    "frontendStaticPages": 304
   },
   "certifiedCapabilities": [],
   "phases": [

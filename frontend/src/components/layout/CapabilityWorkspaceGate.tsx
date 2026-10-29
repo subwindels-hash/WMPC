@@ -19,9 +19,9 @@ export default function CapabilityWorkspaceGate({ workspace }: { workspace?: Rea
   }
 
   return (
-    <section className="rounded-2xl border border-primary-200 bg-white p-6 shadow-sm">
+    <section className="min-w-0 overflow-hidden rounded-2xl border border-primary-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary-700">Interactive Workspace</p>
           <h2 className="mt-1 text-base font-extrabold text-slate-900">Live module console</h2>
           <p className="mt-0.5 text-xs text-slate-600">
@@ -36,7 +36,7 @@ export default function CapabilityWorkspaceGate({ workspace }: { workspace?: Rea
           {open ? 'Hide interactive console' : 'Open interactive console'}
         </button>
       </div>
-      {open ? <div className="mt-6 border-t border-slate-200 pt-6">{workspace}</div> : null}
+      {open ? <div className="mt-6 min-w-0 overflow-x-auto border-t border-slate-200 pt-6">{workspace}</div> : null}
     </section>
   );
 }

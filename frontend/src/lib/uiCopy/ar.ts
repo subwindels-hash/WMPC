@@ -231,6 +231,7 @@ Partners\tالشركاء
 App store\tمتجر التطبيقات
 Developer platform\tمنصة المطورين
 API Documentation\tتوثيق واجهة البرمجة
+SMS API guide\tدليل واجهة برمجة الرسائل النصية
 Theme studio\tاستوديو القوالب
 Integration marketplace\tسوق التكاملات
 AI agent marketplace\tسوق وكلاء الذكاء الاصطناعي

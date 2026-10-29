@@ -200,12 +200,29 @@ async function run() {
   if (!product) {
     console.log('SKIP  no purchasable product in the seed — order flow not exercised');
   } else {
-    const order = await call('POST', '/orders', {
+    // Wallet-funded checkout must refuse a zero-balance wallet with the exact
+    // INSUFFICIENT_BALANCE contract rather than creating an unpaid order. The
+    // workflow order below therefore uses a pending gateway method, which is the
+    // path a shopper actually takes when they have not topped up yet.
+    await call('POST', '/orders', {
       token: customer,
       body: {
         vendorId: product.vendor_id,
         items: [{ productId: product.id, productName: product.name, quantity: 1, unitPrice: Number(product.price) }],
         paymentMethod: 'WALLET',
+        shippingAddress: { street: '12 Audit Close', city: 'Abuja', state: 'FCT', country: 'Nigeria', postalCode: '900001' },
+        notes: `${MARK}-wallet-probe`,
+        idempotencyKey: `${MARK}-wallet-probe`,
+      },
+      expect: [400, 402],
+      label: 'wallet purchase without balance is rejected',
+    });
+    const order = await call('POST', '/orders', {
+      token: customer,
+      body: {
+        vendorId: product.vendor_id,
+        items: [{ productId: product.id, productName: product.name, quantity: 1, unitPrice: Number(product.price) }],
+        paymentMethod: 'PAYSTACK',
         shippingAddress: { street: '12 Audit Close', city: 'Abuja', state: 'FCT', country: 'Nigeria', postalCode: '900001' },
         notes: MARK,
         idempotencyKey: `${MARK}-order`,
@@ -230,8 +247,16 @@ async function run() {
   section('customer wallet');
   await call('GET', '/wallet', { token: customer, expect: 200, label: 'wallet balance' });
   await call('GET', '/wallet/transactions?limit=5', { token: customer, expect: 200, label: 'wallet ledger' });
-  await call('POST', '/wallet/withdraw', { token: customer, body: { amount: -100, destination: 'audit' }, expect: 400, label: 'negative withdrawal rejected' });
-  await call('POST', '/wallet/withdraw', { token: customer, body: { amount: 999999999, destination: 'audit' }, expect: [400, 402], label: 'overdraft rejected' });
+  // The legacy direct-withdrawal endpoint is retired: it must answer 410 with the
+  // verified instant-withdrawal redirect instead of behaving like a live route.
+  const legacyWithdrawal = await call('POST', '/wallet/withdraw', { token: customer, body: { amount: -100, destination: 'audit' }, expect: 410, label: 'legacy direct withdrawal retired' });
+  if (!/gift-card-trading\/payouts\/withdrawals/.test(legacyWithdrawal.json?.error?.message ?? '')) {
+    results.push({ label: 'retired withdrawal names its replacement', ok: false, message: legacyWithdrawal.json?.error?.message ?? 'no redirect message' });
+    console.log('FAIL  retired withdrawal names its replacement');
+  }
+  // The live withdrawal flow must still validate input and refuse overdrafts.
+  await call('POST', '/gift-card-trading/payouts/withdrawals', { token: customer, body: { amount: -100, bankAccountId: 0 }, expect: [400, 404, 422], label: 'negative instant withdrawal rejected' });
+  await call('POST', '/gift-card-trading/payouts/withdrawals', { token: customer, body: { amount: 999999999, bankAccountId: 0 }, expect: [400, 402, 404, 409, 422], label: 'instant withdrawal overdraft rejected' });
 
   section('wishlist & notifications');
   if (product) {
@@ -323,12 +348,25 @@ async function run() {
   if (pending?.id) {
     await call('PUT', `/refunds/${pending.id}/approve`, { token: customer, body: {}, expect: 403, label: 'customer cannot approve refunds' });
     const approved = await call('PUT', `/refunds/${pending.id}/approve`, { token: admin, body: { note: `${MARK} audit approval` }, expect: [200, 400], label: 'admin approves refund' });
-    if (approved.ok) {
-      const after = await call('GET', '/refunds', { token: admin, expect: 200, label: 'refunds re-read' });
-      const row = after.json?.data?.find?.((r) => r.id === pending.id);
+    const after = await call('GET', '/refunds', { token: admin, expect: 200, label: 'refunds re-read' });
+    const row = after.json?.data?.find?.((r) => r.id === pending.id);
+    if (approved.status === 200) {
       if (row && !['APPROVED', 'PROCESSED', 'COMPLETED'].includes(row.status)) {
         results.push({ label: 'refund approval persisted', ok: false, message: `status ${row.status}` });
         console.log(`FAIL  refund status after approval -> ${row.status}`);
+      }
+    } else {
+      // Fail-closed path: a gateway-paid order after escrow release refuses the
+      // in-app approval (no funds moved) and the refund must stay PENDING — never
+      // silently marked processed.
+      const code = approved.json?.error?.code ?? '';
+      if (!['GATEWAY_REFUND_REQUIRED', 'INVALID_STATUS'].includes(code)) {
+        results.push({ label: 'refund refusal is explicit', ok: false, message: `unexpected code ${code}: ${approved.json?.error?.message ?? ''}` });
+        console.log(`FAIL  refund refusal code -> ${code}`);
+      }
+      if (row && row.status !== 'PENDING') {
+        results.push({ label: 'refused refund stays pending', ok: false, message: `status ${row.status}` });
+        console.log(`FAIL  refused refund status -> ${row.status}`);
       }
     }
   }

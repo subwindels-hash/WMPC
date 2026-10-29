@@ -781,7 +781,9 @@ export async function checkFoodDeliveryRadius(
   vendorId: number,
   distanceKm: number | null
 ): Promise<{ allowed: boolean; reason: string }> {
-  const setting = await prisma.vendorStoreSetting.findUnique({ where: { vendor_id: vendorId } });
+  const setting = await withTenantContext(foodPlatformContext(), (tx) =>
+    tx.vendorStoreSetting.findUnique({ where: { vendor_id: vendorId } }),
+  );
   const delivery = (setting?.settings as Record<string, unknown> | undefined)?.DELIVERY as
     | { shipping_mode?: string; local_radius_km?: number | null }
     | undefined;
@@ -826,7 +828,9 @@ export function radiusDecision(
  * state). Returns null when no geo point is configured.
  */
 export async function resolveVendorOriginCoords(vendorId: number): Promise<{ lat: number; lng: number } | null> {
-  const defaults = await prisma.vendorDefaultLocation.findUnique({ where: { vendor_id: vendorId } });
+  const defaults = await withTenantContext(foodPlatformContext(), (tx) =>
+    tx.vendorDefaultLocation.findUnique({ where: { vendor_id: vendorId } }),
+  );
   const cityId = defaults?.shipping_cities?.[0];
   if (cityId) {
     const city = await prisma.city.findUnique({ where: { id: cityId }, select: { lat: true, lng: true } });
@@ -851,10 +855,12 @@ export async function assertFoodOrderWithinRadius(
   vendorId: number,
   address: { lat?: number | string; lng?: number | string }
 ): Promise<void> {
-  const vendor = await prisma.user.findUnique({
-    where: { id: vendorId },
-    select: { vendor_profile: { select: { vendor_type: true } } },
-  });
+  const vendor = await withTenantContext(foodPlatformContext(), (tx) =>
+    tx.user.findUnique({
+      where: { id: vendorId },
+      select: { vendor_profile: { select: { vendor_type: true } } },
+    }),
+  );
   if (vendor?.vendor_profile?.vendor_type !== 'FOOD') return;
 
   let distanceKm: number | null = null;
@@ -877,7 +883,11 @@ async function uniqueMenuSlug(vendorId: number, name: string): Promise<string> {
   const base = (name || 'menu').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 60) || 'menu';
   let slug = base;
   let i = 1;
-  while (await prisma.foodMenu.findUnique({ where: { vendor_id_slug: { vendor_id: vendorId, slug } } })) {
+  while (
+    await withTenantContext(foodPlatformContext(), (tx) =>
+      tx.foodMenu.findUnique({ where: { vendor_id_slug: { vendor_id: vendorId, slug } }, select: { id: true } }),
+    )
+  ) {
     slug = `${base}-${i++}`;
   }
   return slug;

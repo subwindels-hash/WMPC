@@ -1,9 +1,32 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, getTenantContext, onPostCommit, type RequestContext } from '../config/database.js';
+import { authIdentityContext } from './authContext.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
+
+function disputePlatformContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'dispute.platform',
+    requestId: undefined,
+  };
+}
+
+function disputeUserContext(tenantId: number | null, userId: number): RequestContext {
+  return {
+    tenantId,
+    userId,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'dispute.user',
+    requestId: undefined,
+  };
+}
 
 // ============================================================
 // Session 7 — Customer disputes / trust & safety (Step 74)
@@ -51,12 +74,24 @@ export async function listDisputes(opts: { status?: string; userId?: number } = 
   const where: Record<string, unknown> = {};
   if (opts.status) where.status = opts.status;
   if (opts.userId) where.OR = [{ opened_by: opts.userId }, { order: { customer_id: opts.userId } }, { order: { vendor_id: opts.userId } }];
-  return prisma.dispute.findMany({
-    where,
-    include: { order: { select: { id: true, order_number: true, customer_id: true, vendor_id: true } } },
-    orderBy: { created_at: 'desc' },
-    take: 100,
-  });
+  let ctx: RequestContext;
+  if (opts.userId) {
+    const u = await withTenantContext(authIdentityContext(), (tx) =>
+      tx.user.findUnique({ where: { id: opts.userId }, select: { tenant_id: true } }),
+    );
+    ctx = disputeUserContext(u?.tenant_id ?? null, opts.userId);
+  } else {
+    const reqCtx = getTenantContext();
+    ctx = reqCtx && reqCtx.tenantId != null ? reqCtx : disputePlatformContext();
+  }
+  return withTenantContext(ctx, (tx) =>
+    tx.dispute.findMany({
+      where,
+      include: { order: { select: { id: true, order_number: true, customer_id: true, vendor_id: true } } },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    }),
+  );
 }
 
 export async function resolveDispute(disputeId: number, resolverId: number, roleName: string, to: string, resolution?: string) {

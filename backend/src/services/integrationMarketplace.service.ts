@@ -1,6 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { resolveAdminReadContext } from './admin.service.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -50,7 +51,7 @@ export async function registerConnector(name: string, provider: string, configSc
   });}
 
 export async function listConnectors(provider?: string) {
-  return prisma.integrationConnector.findMany({ where: provider ? { provider, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.integrationConnector.findMany({ where: provider ? { provider, is_active: true } : { is_active: true }, orderBy: { name: 'asc' } }));
 }
 
 export async function installConnector(connectorId: number, tenantId: number | undefined, config: Record<string, unknown>) {
@@ -69,5 +70,5 @@ export async function installConnector(connectorId: number, tenantId: number | u
   });}
 
 export async function listInstallations(status?: string) {
-  return prisma.connectorInstallation.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 });
+  return withTenantContext(resolveAdminReadContext(), (tx) => tx.connectorInstallation.findMany({ where: status ? { status } : {}, orderBy: { created_at: 'desc' }, take: 50 }));
 }

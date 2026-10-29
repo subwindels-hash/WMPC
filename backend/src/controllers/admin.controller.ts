@@ -90,9 +90,8 @@ import * as platformSettingService from '../services/platformSetting.service.js'
 import * as emailTemplateService from '../services/emailTemplate.service.js';
 import * as adminReportingService from '../services/adminReporting.service.js';
 import { recordAdminAudit } from '../services/adminAudit.service.js';
-import { PrismaClient } from '@prisma/client';
-import { prismaClientOptions } from '../config/prismaAdapter.js';
-const s6Prisma = new PrismaClient(prismaClientOptions());
+import { withTenantContext } from '../config/database.js';
+import { resolveAdminReadContext } from '../services/admin.service.js';
 
 function requireAdmin(req: Request): void {
   if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
@@ -142,7 +141,9 @@ export async function upsertEmailTemplate(req: Request, res: Response, next: Nex
     requireAdmin(req);
     const data = templateSchema.parse(req.body);
     // Step 61 audit: capture prior template subject for review.
-    const previous = await s6Prisma.emailTemplate.findUnique({ where: { name: req.params.name } });
+    const previous = await withTenantContext(resolveAdminReadContext(), (tx) =>
+      tx.emailTemplate.findUnique({ where: { name: req.params.name } }),
+    );
     const tpl = await emailTemplateService.upsertTemplate(req.user!.userId, req.params.name, data.subject, data.body, data.description);
     await recordAdminAudit(req.user!.userId, 'email_template_upsert', 'email_template', tpl.id ?? null, {
       name: req.params.name,
@@ -187,10 +188,12 @@ export async function getAuditLog(req: Request, res: Response, next: NextFunctio
     const where: Record<string, unknown> = {};
     if (typeof req.query.action_type === 'string') where.action_type = req.query.action_type;
     if (typeof req.query.entity_type === 'string') where.entity_type = req.query.entity_type;
-    const [items, total] = await Promise.all([
-      s6Prisma.auditLog.findMany({ where, orderBy: { created_at: 'desc' }, skip: (page - 1) * limit, take: limit }),
-      s6Prisma.auditLog.count({ where }),
-    ]);
+    const [items, total] = await withTenantContext(resolveAdminReadContext(), (tx) =>
+      Promise.all([
+        tx.auditLog.findMany({ where, orderBy: { created_at: 'desc' }, skip: (page - 1) * limit, take: limit }),
+        tx.auditLog.count({ where }),
+      ]),
+    );
     successResponse(res, items, 200, { pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
   } catch (e) { next(e); }
 }
@@ -198,7 +201,9 @@ export async function getAuditLog(req: Request, res: Response, next: NextFunctio
 export async function exportAuditLogCsv(req: Request, res: Response, next: NextFunction) {
   try {
     requireAdmin(req);
-    const items = await s6Prisma.auditLog.findMany({ orderBy: { created_at: 'desc' }, take: 5000 });
+    const items = await withTenantContext(resolveAdminReadContext(), (tx) =>
+      tx.auditLog.findMany({ orderBy: { created_at: 'desc' }, take: 5000 }),
+    );
     const header = ['id', 'created_at', 'user_id', 'role', 'action_type', 'entity_type', 'entity_id', 'ip_address'];
     const escape = (v: unknown) => {
       const s = v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
@@ -222,7 +227,7 @@ export async function getSystemHealth(req: Request, res: Response, next: NextFun
     // DB
     const dbStart = Date.now();
     try {
-      await s6Prisma.$queryRaw`SELECT 1`;
+      await withTenantContext(resolveAdminReadContext(), (tx) => tx.$queryRaw`SELECT 1`);
       checks.database = { ok: true, latencyMs: Date.now() - dbStart };
     } catch (err) {
       checks.database = { ok: false, note: 'database query failed' };
@@ -325,7 +330,7 @@ export async function getOperationsOverview(req: Request, res: Response, next: N
     const databaseStartedAt = Date.now();
     let databaseReachable = false;
     try {
-      await s6Prisma.$queryRaw`SELECT 1`;
+      await withTenantContext(resolveAdminReadContext(), (tx) => tx.$queryRaw`SELECT 1`);
       databaseReachable = true;
     } catch {
       databaseReachable = false;
@@ -348,14 +353,16 @@ export async function getOperationsOverview(req: Request, res: Response, next: N
     }
 
     const [activeAlerts, activeCriticalAlerts, activeHighAlerts, criticalSupportTickets, openSupportTickets, providerRows] = databaseReachable
-      ? await Promise.all([
-          s6Prisma.operationalAlert.findMany({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] } }, orderBy: { created_at: 'desc' }, take: 20 }),
-          s6Prisma.operationalAlert.count({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] }, severity: 'CRITICAL' } }),
-          s6Prisma.operationalAlert.count({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] }, severity: 'HIGH' } }),
-          s6Prisma.supportTicket.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] }, priority: 'CRITICAL' } }),
-          s6Prisma.supportTicket.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
-          s6Prisma.providerHealthMetric.findMany({ orderBy: { created_at: 'desc' }, take: 200 }),
-        ])
+      ? await withTenantContext(resolveAdminReadContext(), (tx) =>
+          Promise.all([
+            tx.operationalAlert.findMany({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] } }, orderBy: { created_at: 'desc' }, take: 20 }),
+            tx.operationalAlert.count({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] }, severity: 'CRITICAL' } }),
+            tx.operationalAlert.count({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] }, severity: 'HIGH' } }),
+            tx.supportTicket.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] }, priority: 'CRITICAL' } }),
+            tx.supportTicket.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
+            tx.providerHealthMetric.findMany({ orderBy: { created_at: 'desc' }, take: 200 }),
+          ]),
+        )
       : [[], 0, 0, 0, 0, []] as const;
 
     const latestProviders = new Map<string, { provider: string; availability: number; failureRate: number; latencyMs: number | null; period: string; recordedAt: Date }>();
@@ -398,29 +405,42 @@ export async function getLaunchReadiness(req: Request, res: Response, next: Next
     // DR + launch-readiness checklist gates over existing systems.
     const checks: Record<string, { ok: boolean; detail?: string }> = {};
 
-    // DB
+    // DB + core counts
+    let roleCount = 0;
+    let flagCount = 0;
+    let settingCount = 0;
+    let tplCount = 0;
     try {
-      await s6Prisma.$queryRaw`SELECT 1`;
-      const userCount = await s6Prisma.user.count();
-      checks.database = { ok: true, detail: `${userCount} users` };
+      const counts = await withTenantContext(resolveAdminReadContext(), async (tx) => {
+        await tx.$queryRaw`SELECT 1`;
+        const [users, roles, flags, settings, tpls] = await Promise.all([
+          tx.user.count(),
+          tx.role.count(),
+          tx.featureFlag.count(),
+          tx.platformSetting.count(),
+          tx.emailTemplate.count(),
+        ]);
+        return { users, roles, flags, settings, tpls };
+      });
+      roleCount = counts.roles;
+      flagCount = counts.flags;
+      settingCount = counts.settings;
+      tplCount = counts.tpls;
+      checks.database = { ok: true, detail: `${counts.users} users` };
     } catch {
       checks.database = { ok: false, detail: 'database unreachable' };
     }
 
     // Seed (roles present)
-    const roleCount = await s6Prisma.role.count();
     checks.seed = { ok: roleCount >= 5, detail: `${roleCount}/5 roles` };
 
     // Feature flags configured
-    const flagCount = await s6Prisma.featureFlag.count();
     checks.featureFlags = { ok: true, detail: `${flagCount} flags` };
 
     // Platform settings seeded
-    const settingCount = await s6Prisma.platformSetting.count();
     checks.platformSettings = { ok: settingCount >= 5, detail: `${settingCount} settings` };
 
     // Email templates
-    const tplCount = await s6Prisma.emailTemplate.count();
     checks.emailTemplates = { ok: true, detail: `${tplCount} templates` };
 
     // Session 12 — Step 125 location-module readiness gates: the headline of
@@ -428,13 +448,15 @@ export async function getLaunchReadiness(req: Request, res: Response, next: Next
     // launch gate verifies the module's own prerequisites (hierarchy seeded +
     // the 4 migration feature flags for rollback). Pure `locationModuleReady`.
     try {
-      const [countryCount, locationFlagCount, zoneRateCount] = await Promise.all([
-        s6Prisma.country.count(),
-        s6Prisma.featureFlag.count({
-          where: { key: { in: ['location_control_v1', 'geo_filtering_v1', 'geo_ip_detection_v1', 'region_pricing_v1'] } },
-        }),
-        s6Prisma.shippingZoneRate.count(),
-      ]);
+      const [countryCount, locationFlagCount, zoneRateCount] = await withTenantContext(resolveAdminReadContext(), (tx) =>
+        Promise.all([
+          tx.country.count(),
+          tx.featureFlag.count({
+            where: { key: { in: ['location_control_v1', 'geo_filtering_v1', 'geo_ip_detection_v1', 'region_pricing_v1'] } },
+          }),
+          tx.shippingZoneRate.count(),
+        ]),
+      );
       const { locationModuleReady } = await import('../services/location.service.js');
       checks.locationModule = {
         ok: locationModuleReady(countryCount, locationFlagCount),
@@ -492,11 +514,13 @@ export async function exportFinancialSummaryCsv(req: Request, res: Response, nex
   try {
     requireAdmin(req);
     const days = req.query.days ? Number(req.query.days) : 30;
-    const orders = await s6Prisma.order.findMany({
-      where: { status: { notIn: ['CANCELLED'] } },
-      orderBy: { created_at: 'desc' },
-      take: 5000,
-    });
+    const orders = await withTenantContext(resolveAdminReadContext(), (tx) =>
+      tx.order.findMany({
+        where: { status: { notIn: ['CANCELLED'] } },
+        orderBy: { created_at: 'desc' },
+        take: 5000,
+      }),
+    );
     const header = ['order_number', 'created_at', 'status', 'currency', 'subtotal', 'discount_amount', 'shipping_fee', 'tax_amount', 'total_amount'];
     const escape = (v: unknown) => {
       const s = v === null || v === undefined ? '' : String(v);

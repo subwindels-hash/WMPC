@@ -6,6 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store';
 import { fetchAutocomplete } from '@/store/session3Slices';
 import Link from 'next/link';
+import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import {
   VOICE_ERROR_MESSAGES,
   canCaptureVoice,
@@ -155,9 +156,12 @@ export default function SearchBar() {
 
   return (
     <div className="relative w-full min-w-0 flex-1 max-w-xl" ref={boxRef}>
-      <form onSubmit={submit} className="flex min-w-0 items-center gap-2 bg-gray-100 rounded-full px-4 py-2">
+      <form
+        onSubmit={submit}
+        className="flex h-10 w-full min-w-0 items-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-100/90 pl-3.5 pr-1.5 transition-colors focus-within:border-primary-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-primary-100"
+      >
         <label className="sr-only" htmlFor="navbar-search">Search WMPC</label>
-        <span aria-hidden="true" className="text-gray-400">🔍</span>
+        <MarketplaceIcon name="search" className="h-4 w-4 shrink-0 text-slate-400" />
         <input
           id="navbar-search"
           value={q}
@@ -166,45 +170,59 @@ export default function SearchBar() {
           placeholder="Search products, services, providers and businesses…"
           maxLength={200}
           autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent text-sm focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
         />
-        <button
-          type="button"
-          onClick={toggleVoice}
-          aria-pressed={listening}
-          aria-label={listening ? 'Stop listening' : 'Voice search'}
-          title="Voice search"
-          className={`min-h-9 min-w-9 text-sm ${listening ? 'text-rose-500 animate-pulse' : 'text-gray-400 hover:text-gray-600'}`}
-        >
-          🎤
-        </button>
-        <button
-          type="button"
-          onClick={openImageSearch}
-          aria-label="Search by photo"
-          title="Search by image"
-          className="min-h-9 min-w-9 text-sm text-gray-400 hover:text-gray-600"
-        >
-          📷
-        </button>
-        <button
-          type="button"
-          onClick={() => openMode('barcode')}
-          aria-label="Scan a barcode or QR code"
-          title="Barcode / QR search"
-          className="min-h-9 min-w-9 text-sm text-gray-400 hover:text-gray-600"
-        >
-          ▮▮▮
-        </button>
-        <button
-          type="button"
-          onClick={() => openMode('ai', q.trim() ? `q=${encodeURIComponent(q.trim())}` : undefined)}
-          aria-label="Ask the WMPC AI assistant"
-          title="Ask WMPC AI"
-          className="min-h-9 min-w-9 text-sm text-gray-400 hover:text-gray-600"
-        >
-          ✨
-        </button>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <button
+            type="button"
+            onClick={toggleVoice}
+            aria-pressed={listening}
+            aria-label={listening ? 'Stop listening' : 'Voice search'}
+            title="Voice search"
+            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors ${
+              listening ? 'animate-pulse bg-rose-50 text-rose-600' : 'text-slate-500 hover:bg-slate-200/70 hover:text-slate-700'
+            }`}
+          >
+            <MarketplaceIcon name="mic" className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={openImageSearch}
+            aria-label="Search by photo"
+            title="Search by image"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-700"
+          >
+            <MarketplaceIcon name="camera" className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => openMode('barcode')}
+            aria-label="Scan a barcode or QR code"
+            title="Barcode / QR search"
+            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-700 sm:inline-flex"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              className="h-4 w-4"
+            >
+              <path d="M4 6v12M8 6v12M12 6v12M16 6v12M20 6v12" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => openMode('ai', q.trim() ? `q=${encodeURIComponent(q.trim())}` : undefined)}
+            aria-label="Ask the WMPC AI assistant"
+            title="Ask WMPC AI"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-primary-700"
+          >
+            <MarketplaceIcon name="sparkles" className="h-4 w-4" />
+          </button>
+        </div>
       </form>
 
       {status && (
