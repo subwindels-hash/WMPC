@@ -18,8 +18,8 @@ import { createError } from '../middleware/errorHandler.js';
 // ============================================================
 
 const integrationBody = z.object({
-  config: z.record(z.unknown()).optional(),
-  credentials: z.record(z.string()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
+  credentials: z.record(z.string(), z.string()).optional(),
 });
 
 const secretBody = z.object({
@@ -34,7 +34,7 @@ const secretStateBody = z.object({
 });
 
 const settingBody = z.object({
-  value: z.record(z.unknown()),
+  value: z.record(z.string(), z.unknown()),
   category: z.string().max(40).optional(),
 });
 

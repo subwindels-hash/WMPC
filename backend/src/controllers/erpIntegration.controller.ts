@@ -6,7 +6,7 @@ import { withTenantContext } from '../config/database.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
-const createSchema = z.object({ name: z.string().min(1), type: z.string().min(1), connectionType: z.string().optional(), config: z.record(z.unknown()) });
+const createSchema = z.object({ name: z.string().min(1), type: z.string().min(1), connectionType: z.string().optional(), config: z.record(z.string(), z.unknown()) });
 
 export async function createIntegration(req: Request, res: Response, next: NextFunction) {
   try {
@@ -28,7 +28,7 @@ export async function listSyncLogs(req: Request, res: Response, next: NextFuncti
   } catch (e) { next(e); }
 }
 
-const mappingSchema = z.object({ sourceField: z.string(), targetField: z.string(), transformation: z.record(z.unknown()).optional(), validation: z.record(z.unknown()).optional() });
+const mappingSchema = z.object({ sourceField: z.string(), targetField: z.string(), transformation: z.record(z.string(), z.unknown()).optional(), validation: z.record(z.string(), z.unknown()).optional() });
 export async function createMapping(req: Request, res: Response, next: NextFunction) {
   try { const data = mappingSchema.parse(req.body); successResponse(res, await svc.createMappingRule(Number(req.params.id), data.sourceField, data.targetField, data.transformation, data.validation), 201); } catch (e) { next(e); }
 }
@@ -42,7 +42,7 @@ export async function listConflicts(req: Request, res: Response, next: NextFunct
   } catch (e) { next(e); }
 }
 
-const resolveSchema = z.object({ strategy: z.string(), resolvedData: z.record(z.unknown()).optional() });
+const resolveSchema = z.object({ strategy: z.string(), resolvedData: z.record(z.string(), z.unknown()).optional() });
 export async function resolveConflict(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Auth required');

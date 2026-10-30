@@ -9,7 +9,7 @@ export async function createAiCommunityAssistant(req: Request, res: Response, ne
     const schema = z.object({
       query: z.string(),
       response: z.string(),
-      context: z.record(z.unknown()).optional(),
+      context: z.record(z.string(), z.unknown()).optional(),
     });
     const data = schema.parse(req.body);
     successResponse(res, await svc.createAiCommunityAssistant(data), 201);
@@ -37,7 +37,7 @@ export async function updateAiCommunityAssistant(req: Request, res: Response, ne
     const schema = z.object({
       query: z.string().optional(),
       response: z.string().optional(),
-      context: z.record(z.unknown()).optional(),
+      context: z.record(z.string(), z.unknown()).optional(),
     });
     const data = schema.parse(req.body);
     successResponse(res, await svc.updateAiCommunityAssistant(id, data));

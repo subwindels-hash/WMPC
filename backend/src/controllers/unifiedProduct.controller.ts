@@ -17,7 +17,7 @@ export async function setType(req: Request, res: Response, next: NextFunction) {
   } catch (e) { next(e); }
 }
 
-const variationSchema = z.object({ sku: z.string().optional(), name: z.string().min(1), attributes: z.record(z.unknown()), priceAdjustment: z.number().optional(), stock: z.number().int().optional(), weightGrams: z.number().int().optional() });
+const variationSchema = z.object({ sku: z.string().optional(), name: z.string().min(1), attributes: z.record(z.string(), z.unknown()), priceAdjustment: z.number().optional(), stock: z.number().int().optional(), weightGrams: z.number().int().optional() });
 export async function createVariation(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
@@ -34,7 +34,7 @@ export async function createAttribute(req: Request, res: Response, next: NextFun
 }
 
 // Type-specific extension endpoints
-const extSchema = z.record(z.unknown());
+const extSchema = z.record(z.string(), z.unknown());
 export async function createServiceExt(req: Request, res: Response, next: NextFunction) {
   try { if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required'); successResponse(res, await svc.createServiceExtension(req.user.userId, Number(req.params.id), extSchema.parse(req.body)), 201); } catch (e) { next(e); }
 }

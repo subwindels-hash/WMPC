@@ -9,8 +9,8 @@ export async function createAiModelVersion(req: Request, res: Response, next: Ne
       modelId: z.number(),
       version: z.string(),
       description: z.string().optional(),
-      config: z.record(z.unknown()).optional(),
-      performanceMetrics: z.record(z.number()).optional(),
+      config: z.record(z.string(), z.unknown()).optional(),
+      performanceMetrics: z.record(z.string(), z.number()).optional(),
       isActive: z.boolean().optional(),
     });
     const data = schema.parse(req.body);
@@ -40,8 +40,8 @@ export async function updateAiModelVersion(req: Request, res: Response, next: Ne
       modelId: z.number().optional(),
       version: z.string().optional(),
       description: z.string().optional(),
-      config: z.record(z.unknown()).optional(),
-      performanceMetrics: z.record(z.number()).optional(),
+      config: z.record(z.string(), z.unknown()).optional(),
+      performanceMetrics: z.record(z.string(), z.number()).optional(),
       isActive: z.boolean().optional(),
     });
     const data = schema.parse(req.body);

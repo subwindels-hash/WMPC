@@ -10,7 +10,7 @@ const WORKFLOW_TRIGGERS = ['ORDER_CREATED', 'ORDER_PAID', 'ORDER_DELIVERED', 'PR
 const wfSchema = z.object({
   name: z.string().trim().min(1).max(200),
   trigger: z.enum(WORKFLOW_TRIGGERS),
-  nodes: z.array(z.record(z.unknown())).optional(),
+  nodes: z.array(z.record(z.string(), z.unknown())).optional(),
 });
 
 export async function create(req: Request, res: Response, next: NextFunction) {

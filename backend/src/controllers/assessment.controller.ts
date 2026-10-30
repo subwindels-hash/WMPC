@@ -8,7 +8,7 @@ export async function createAssessment(req: Request, res: Response, next: NextFu
     const schema = z.object({
       programId: z.number(),
       title: z.string(),
-      questions: z.array(z.record(z.unknown())).optional(),
+      questions: z.array(z.record(z.string(), z.unknown())).optional(),
       passingScore: z.number().int().min(0).max(100).optional(),
       durationMin: z.number().int().min(1).optional(),
     });
@@ -37,7 +37,7 @@ export async function updateAssessment(req: Request, res: Response, next: NextFu
     const schema = z.object({
       programId: z.number().optional(),
       title: z.string().optional(),
-      questions: z.array(z.record(z.unknown())).optional(),
+      questions: z.array(z.record(z.string(), z.unknown())).optional(),
       passingScore: z.number().int().min(0).max(100).optional(),
       durationMin: z.number().int().min(1).optional(),
     });

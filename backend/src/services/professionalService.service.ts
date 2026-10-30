@@ -687,7 +687,7 @@ export async function getServiceAvailability(productId: number, options: { from?
     for (const time of (schedule.slots ?? DEFAULT_SLOTS)) {
       const start = zonedSlot(dateISO, time, timezone);
       const end = new Date(start.getTime() + durationMinutes * 60_000);
-      if (end.getTime() <= now.getTime()) {
+      if (start.getTime() <= now.getTime()) {
         slots.push({ start: start.toISOString(), end: end.toISOString(), available: false, reason: 'PAST' });
         continue;
       }

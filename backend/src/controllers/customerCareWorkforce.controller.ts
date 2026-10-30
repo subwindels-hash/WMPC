@@ -23,7 +23,7 @@ export async function listConversations(req: Request, res: Response, next: NextF
 }
 export async function appendMessage(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ from: z.string(), agentId: z.number().optional(), text: z.string(), intent: z.string().optional(), attachments: z.array(z.record(z.unknown())).optional() }).parse(req.body);
+    const d = z.object({ from: z.string(), agentId: z.number().optional(), text: z.string(), intent: z.string().optional(), attachments: z.array(z.record(z.string(), z.unknown())).optional() }).parse(req.body);
     successResponse(res, await svc.appendCareMessage(Number(req.params.id), d), 201);
   } catch (e) { next(e); }
 }
@@ -58,7 +58,7 @@ export async function updateConversation(req: Request, res: Response, next: Next
 }
 export async function createEscalation(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ conversationId: z.number().optional(), reason: z.string(), history: z.array(z.object({ from: z.string(), text: z.string() })), customer: z.record(z.unknown()).optional(), references: z.record(z.unknown()).optional(), aiAnalysis: z.record(z.unknown()).optional() }).parse(req.body);
+    const d = z.object({ conversationId: z.number().optional(), reason: z.string(), history: z.array(z.object({ from: z.string(), text: z.string() })), customer: z.record(z.string(), z.unknown()).optional(), references: z.record(z.string(), z.unknown()).optional(), aiAnalysis: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.createEscalation(d), 201);
   } catch (e) { next(e); }
 }

@@ -14,6 +14,18 @@ import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 type AgentVendorLink = { vendor_id: number; name: string; is_verified?: boolean; vendor_type?: string; store_url: string };
 type AgentProductLink = { url?: string; sourceKey?: string; priceUnit?: string; product_id: number; name: string; price?: number; currency?: string; image?: string; vendor_name?: string; stock?: number };
 type AgentServiceLink = { product_id: number; name: string; price?: number; url?: string; vendor_id: number; vendor_name: string; is_verified_vendor?: boolean; product_type?: string };
+type AgentContentCard = {
+  title: string;
+  contentType: string;
+  description: string;
+  url: string;
+  publishedAt?: string | null;
+  category?: string | null;
+  parentCategory?: string | null;
+  navigationPath?: string | null;
+  author?: string | null;
+  requiresAuth?: boolean;
+};
 type ChatMessage = {
   id?: string;
   role: 'user' | 'agent';
@@ -21,9 +33,17 @@ type ChatMessage = {
   vendors?: AgentVendorLink[];
   products?: AgentProductLink[];
   services?: AgentServiceLink[];
+  contentItems?: AgentContentCard[];
   pages?: PageFeature[];
   pendingApproval?: { sessionId: number; messageId: number };
 };
+
+function isBackendWebsiteDiscoveryRequest(message: string): boolean {
+  const text = message.trim().toLowerCase();
+  return /\b(?:posts?|blog|blogs|articles?|artikles?|subcategories|subcatgories|categories|catgories|forum|discussions?|summarize|summarise|summary|explain|in the (?:main )?menu|navigation path|what does|link to|about us|privacy policy|privasy|admin|super[\s-]?admin)\b/.test(
+    text,
+  ) || /\band\s+(?:explain|articles?|posts?|pages?)\b/.test(text);
+}
 
 // A navigation question ("where is…", "how do I change…") is answered from the
 // shared site catalogue instead of paying for a model round-trip, and a request
@@ -172,10 +192,11 @@ export default function GlobalAiAgentChat() {
       const discoveryIntent = /where|find|open|go|page|how do i|how can i|does wmpc have|manage|want to|looking for|track|sell|password/i.test(text);
       const explicitPageNavigation = isExplicitPageNavigationRequest(text);
       const marketplaceSearchIntent = isMarketplaceSearchRequest(text);
-      // A product/vendor/service search is a request for results, not for a
-      // generic search page; only an explicit page/navigation question may take
-      // the catalogue shortcut in that case.
-      const answerWithPage = discoveryIntent && (!marketplaceSearchIntent || explicitPageNavigation);
+      // A product/vendor/service search or rich website content discovery request
+      // goes to authoritative backend orchestration; only simple client route
+      // shortcuts take the local page-discovery shortcut.
+      const backendWebsiteDiscovery = isBackendWebsiteDiscoveryRequest(text);
+      const answerWithPage = !backendWebsiteDiscovery && discoveryIntent && (!marketplaceSearchIntent || explicitPageNavigation);
       if (answerWithPage && pageMatches.length) {
         const first = pageMatches[0];
         const prefix = !authenticated && /order|wallet|account|return|delivery|track/i.test(text)
@@ -229,9 +250,14 @@ export default function GlobalAiAgentChat() {
       const products = (rows.products ?? []).map((row: any) => ({ product_id: row.id, name: row.title, price: row.price, currency: row.currency, url: row.url, sourceKey: row.sourceKey, priceUnit: row.priceUnit, image: row.image, vendor_name: row.vendor, stock: row.stock }));
       const services = (rows.services ?? []).map((row: any) => ({ product_id: row.id, name: row.title, price: row.price, vendor_id: 0, vendor_name: row.provider ?? '', url: row.url }));
       const vendors = (rows.providers ?? []).map((row: any) => ({ vendor_id: row.id, name: row.title, store_url: row.url, is_verified: row.verified }));
-      const links = (data.actions ?? []).filter((row: any) => row.url).map((row: any) => ({ route: row.url, name: row.label, description: '' }));
+      const rawContent = (data.contentResults ?? rows.content ?? []) as AgentContentCard[];
+      const contentItems = rawContent.filter((item) => item && item.url && !item.url.startsWith('/api/'));
+      const contentUrlSet = new Set(contentItems.map((item) => item.url));
+      const links = (data.actions ?? [])
+        .filter((row: any) => row.url && !row.url.startsWith('/api/') && !contentUrlSet.has(row.url))
+        .map((row: any) => ({ route: row.url, name: row.label, description: '' }));
       const pendingApproval = authenticated && data.sessionId && data.messageId && data.pendingApproval ? { sessionId: data.sessionId, messageId: data.messageId } : undefined;
-      setMessages(current => [...current, { role: 'agent', text: data.answer, vendors, products, services, pages: links, pendingApproval }]);
+      setMessages(current => [...current, { role: 'agent', text: data.answer, vendors, products, services, contentItems, pages: links, pendingApproval }]);
     } catch (error) {
       const failure = describeFailure(error, true);
       setNotice(failure);
@@ -304,6 +330,35 @@ export default function GlobalAiAgentChat() {
               <p>{message.text}</p>
               {message.pendingApproval && (
                 <button type="button" onClick={() => void confirmPreparedAction(message.pendingApproval!)} disabled={busy || !authenticated} className="mt-2 rounded-lg bg-emerald-700 px-3 py-2 text-[11px] font-bold text-white disabled:opacity-50">Confirm this action</button>
+              )}
+              {message.contentItems && message.contentItems.length > 0 && (
+                <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">WMPC Website Content</p>
+                  {message.contentItems.map((item) => (
+                    <Link
+                      key={`${item.contentType}-${item.url}-${item.title}`}
+                      href={item.requiresAuth && !authenticated ? '/login' : item.url}
+                      onClick={() => setOpen(false)}
+                      className="block rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-[11px] text-slate-800 hover:border-slate-400 hover:bg-slate-100"
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#131A22]">{item.title}</span>
+                        <span className="shrink-0 rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-800">
+                          {item.contentType.replace('_', ' ')}
+                        </span>
+                      </span>
+                      {item.description && <span className="mt-0.5 block line-clamp-2 text-[11px] text-slate-700">{item.description}</span>}
+                      {(item.category || item.publishedAt || item.navigationPath) && (
+                        <span className="mt-1 block text-[10px] text-slate-600">
+                          {[item.category, item.publishedAt ? item.publishedAt.slice(0, 10) : null, item.navigationPath]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      )}
+                      <span className="mt-0.5 block text-[10px] font-semibold text-[#232F3E]">{item.url} →</span>
+                    </Link>
+                  ))}
+                </div>
               )}
               {message.pages && message.pages.length > 0 && (
                 <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2">

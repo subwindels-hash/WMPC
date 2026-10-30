@@ -89,10 +89,12 @@ describe('sweep schedulers are wired to the entry point, not to module import', 
     // prescription retention) makes 18, the gift-card exchange-rate +
     // denomination-ladder sweep (2026-10-26) makes 19, and the vendor-invoice
     // overdue sweep (2026-10-27: SENT/VIEWED/PARTIALLY_PAID past due_date ->
-    // OVERDUE, both parties reminded once) makes 20, and the invoice-payment
+    // OVERDUE, both parties reminded once) makes 20, the invoice-payment
     // recovery sweep (2026-10-27: re-apply SUCCESS invoice transactions whose
-    // balance update failed) makes 21.
-    expect(count).toBe(21);
+    // balance update failed) makes 21, and the website content index sweep
+    // (2026-10-30: scheduled CMS/builder publish sync + static overlay
+    // recovery) makes 22.
+    expect(count).toBe(22);
   });
 
   it('keeps the previously orphaned sweeps inside the function body', () => {
@@ -129,9 +131,11 @@ describe('sweep schedulers are wired to the entry point, not to module import', 
   it('leaves every scheduler unref()d so it cannot hold the process open', () => {
     const src = fs.readFileSync(path.resolve(SWEEPS), 'utf8');
     const intervals = (src.match(/setInterval\(/g) ?? []).length;
+    const timeouts = (src.match(/setTimeout\(/g) ?? []).length;
+    const schedulers = intervals + timeouts;
     const unrefs = (src.match(/\.unref\(\)/g) ?? []).length;
     expect(intervals).toBeGreaterThan(0);
-    expect(unrefs).toBe(intervals);
+    expect(unrefs).toBe(schedulers);
   });
 
   it('unref()s EVERY scheduler across jobs and queue, with no outlier', () => {

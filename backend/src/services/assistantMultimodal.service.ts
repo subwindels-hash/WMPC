@@ -84,7 +84,7 @@ export async function answerBarcodeScan(code: string, options: { format?: string
     product: null, additionalMatches: [], alternatives: [], qr, analyticsLabel: 'error',
     message: `The barcode lookup service is unavailable right now (${(error as Error).message}). This does not mean the product is missing.`,
   }));
-  const grounded = [result.product, ...result.additionalMatches, ...result.alternatives].filter(Boolean) as Array<Record<string, unknown>>;
+  const grounded = [result.product, ...result.additionalMatches, ...result.alternatives].filter(Boolean) as unknown as Array<Record<string, unknown>>;
   const items = grounded.map(row => ({ id: row.id, title: row.name ?? row.title, price: row.price ?? null, currency: row.currency ?? 'NGN', stock: row.stock ?? null, url: `/products/${String(row.id)}`, source: 'barcode' }));
   // QR safety comes from the barcode service's own classification: WMPC never
   // opens an external URL and never executes a scheme. Anything that is not an
@@ -99,7 +99,7 @@ export async function answerBarcodeScan(code: string, options: { format?: string
       modality: 'barcode', ok: false, answer: result.message || 'That code does not match any published WMPC listing. Nothing is implied about the product beyond the catalogue not containing it.', items, ...(safetyNote ? { safetyNote } : {}),
     };
   }
-  const row = result.product as Record<string, unknown>;
+  const row = result.product as unknown as Record<string, unknown>;
   const lines = [
     `Scanned ${result.format.replace(/_/g, ' ')} ${result.code} — found “${String(row.name ?? 'listing')}” on WMPC.`,
     `Price ${price(row.price, row.currency)}, ${row.stock == null ? 'availability shown on the listing' : `stock ${String(row.stock)}`}.`,

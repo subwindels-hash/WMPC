@@ -1,0 +1,24 @@
+title = "WMPC Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "SHA-256 source-file review digests in backend/docs/api-reference-review.json"
+condition = "AND"
+paths = [
+  '''^backend/docs/api-reference-review\.json$''',
+]
+regexTarget = "line"
+regexes = [
+  '''^\s*"(src|docs)/[^"]+":\s*"[0-9a-f]{64}",?\s*$''',
+]
+
+[[allowlists]]
+description = "Documentation prose and public sandbox placeholder prefixes regenerated into portal catalogs"
+regexTarget = "match"
+regexes = [
+  '''^credentials, DR/observability\s*$''',
+  '''^key_prefix["']:\s*["']wmck_9f21c0ab["']$''',
+  '''Authorization:\s*Bearer\s+wmck_your_sandbox_key''',
+]

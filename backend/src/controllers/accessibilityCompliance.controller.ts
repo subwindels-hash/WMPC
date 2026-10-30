@@ -11,7 +11,7 @@ export async function createAccessibilityCompliance(req: Request, res: Response,
       wcagVersion: z.string().optional(),
       level: z.string().optional(),
       status: z.string().optional(),
-      issues: z.array(z.record(z.unknown())).optional(),
+      issues: z.array(z.record(z.string(), z.unknown())).optional(),
     });
     const data = schema.parse(req.body);
     successResponse(res, await svc.createAccessibilityCompliance(data), 201);
@@ -42,7 +42,7 @@ export async function updateAccessibilityCompliance(req: Request, res: Response,
       wcagVersion: z.string().optional(),
       level: z.string().optional(),
       status: z.string().optional(),
-      issues: z.array(z.record(z.unknown())).optional(),
+      issues: z.array(z.record(z.string(), z.unknown())).optional(),
     });
     const data = schema.parse(req.body);
     successResponse(res, await svc.updateAccessibilityCompliance(id, data));

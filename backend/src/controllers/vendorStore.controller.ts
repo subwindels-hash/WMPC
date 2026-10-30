@@ -10,11 +10,11 @@ import { createError } from '../middleware/errorHandler.js';
 
 const updateByCategorySchema = z.object({
   category: z.string().min(1),
-  value: z.record(z.unknown()),
+  value: z.record(z.string(), z.unknown()),
 });
 
 const updateBulkSchema = z.object({
-  categories: z.record(z.unknown()),
+  categories: z.record(z.string(), z.unknown()),
 });
 
 export async function getStoreSettings(req: Request, res: Response, next: NextFunction) {

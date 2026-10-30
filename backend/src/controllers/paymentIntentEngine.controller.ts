@@ -23,7 +23,7 @@ function resolveScopedTenant(req: Request, explicitTenantId?: number): number | 
 
 export async function createIntent(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ intentKey: z.string(), tenantId: z.number().optional(), customerId: z.number().optional(), merchantId: z.number().optional(), orderId: z.number().optional(), productType: z.string().optional(), amount: z.number(), currency: z.string().optional(), paymentMethod: z.string().optional(), customerCountry: z.string().optional(), merchantCountry: z.string().optional(), riskLevel: z.string().optional(), metadata: z.record(z.unknown()).optional() }).parse(req.body);
+    const d = z.object({ intentKey: z.string(), tenantId: z.number().optional(), customerId: z.number().optional(), merchantId: z.number().optional(), orderId: z.number().optional(), productType: z.string().optional(), amount: z.number(), currency: z.string().optional(), paymentMethod: z.string().optional(), customerCountry: z.string().optional(), merchantCountry: z.string().optional(), riskLevel: z.string().optional(), metadata: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     const tenantId = resolveScopedTenant(req, d.tenantId);
     if (req.user?.roleName === 'CUSTOMER' && d.customerId != null && d.customerId !== req.user.userId) {
       throw createError(403, 'FORBIDDEN', 'Cannot create a payment intent for another customer');
@@ -68,7 +68,7 @@ export async function listAttempts(req: Request, res: Response, next: NextFuncti
 }
 export async function upsertProvider(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ tenantId: z.number().optional(), provider: z.string(), isActive: z.boolean().optional(), countries: z.array(z.string()).optional(), currencies: z.array(z.string()).optional(), methods: z.array(z.string()).optional(), feePercent: z.number().optional(), fixedFee: z.number().optional(), settlementSupported: z.boolean().optional(), config: z.record(z.unknown()).optional() }).parse(req.body);
+    const d = z.object({ tenantId: z.number().optional(), provider: z.string(), isActive: z.boolean().optional(), countries: z.array(z.string()).optional(), currencies: z.array(z.string()).optional(), methods: z.array(z.string()).optional(), feePercent: z.number().optional(), fixedFee: z.number().optional(), settlementSupported: z.boolean().optional(), config: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     const tenantId = resolveScopedTenant(req, d.tenantId);
     successResponse(res, await svc.upsertProviderAccount({ ...d, tenantId }), 201);
   } catch (e) { next(e); }
@@ -159,7 +159,7 @@ export async function resolveDispute(req: Request, res: Response, next: NextFunc
 }
 export async function ingestWebhook(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ provider: z.string(), eventId: z.string().optional(), eventType: z.string().optional(), signatureValid: z.boolean(), payload: z.record(z.unknown()) }).parse(req.body);
+    const d = z.object({ provider: z.string(), eventId: z.string().optional(), eventType: z.string().optional(), signatureValid: z.boolean(), payload: z.record(z.string(), z.unknown()) }).parse(req.body);
     successResponse(res, await svc.ingestWebhook(d), 201);
   } catch (e) { next(e); }
 }

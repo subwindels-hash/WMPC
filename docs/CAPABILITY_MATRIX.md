@@ -9,7 +9,7 @@ Every figure below is measured from the repository at generation time.
 No count in this file is maintained by hand, and no status tier can be
 claimed without the evidence described in "How a tier is earned".
 
-Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-10-29.
+Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-10-30.
 
 ## How a tier is earned
 
@@ -102,10 +102,10 @@ which is the correct reading while hosted blockers remain open.
 | Migrations | 126 | `backend/prisma/migrations/` |
 | Mounted API route groups | 227 | `backend/src/routes/index.ts` |
 | Route modules | 226 | `backend/src/routes/*.routes.ts` |
-| Service modules | 432 | `backend/src/services/` |
+| Service modules | 445 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 406 | `backend/tests/` |
-| Frontend test files | 159 | `frontend/tests/` |
+| Backend test files | 425 | `backend/tests/` |
+| Frontend test files | 162 | `frontend/tests/` |
 | Browser E2E specs | 8 | `frontend/e2e/` |
 | Frontend pages | 294 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 9 | `.github/workflows/` |

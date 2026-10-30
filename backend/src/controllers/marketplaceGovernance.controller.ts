@@ -5,7 +5,7 @@ import { successResponse } from '../utils/response.js';
 
 export async function createReviewCase(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ listingType: z.string(), listingId: z.number(), reviewType: z.string(), findings: z.array(z.record(z.unknown())).optional() }).parse(req.body);
+    const d = z.object({ listingType: z.string(), listingId: z.number(), reviewType: z.string(), findings: z.array(z.record(z.string(), z.unknown())).optional() }).parse(req.body);
     successResponse(res, await svc.createReviewCase(d.listingType, d.listingId, d.reviewType, d.findings), 201);
   } catch (e) { next(e); }
 }

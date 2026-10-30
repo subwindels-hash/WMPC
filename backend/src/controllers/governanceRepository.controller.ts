@@ -5,7 +5,7 @@ import { successResponse } from '../utils/response.js';
 
 export async function createSchema(req: Request, res: Response, next: NextFunction) {
   try {
-    const { entityType, name, fields } = z.object({ entityType: z.string(), name: z.string(), fields: z.array(z.record(z.unknown())).optional() }).parse(req.body);
+    const { entityType, name, fields } = z.object({ entityType: z.string(), name: z.string(), fields: z.array(z.record(z.string(), z.unknown())).optional() }).parse(req.body);
     successResponse(res, await svc.createMetadataSchema(entityType, name, fields ?? []), 201);
   } catch (e) { next(e); }
 }
@@ -23,7 +23,7 @@ export async function listPolicies(req: Request, res: Response, next: NextFuncti
 }
 export async function createSop(req: Request, res: Response, next: NextFunction) {
   try {
-    const { title, category, steps } = z.object({ title: z.string(), category: z.string().optional(), steps: z.array(z.record(z.unknown())).optional() }).parse(req.body);
+    const { title, category, steps } = z.object({ title: z.string(), category: z.string().optional(), steps: z.array(z.record(z.string(), z.unknown())).optional() }).parse(req.body);
     successResponse(res, await svc.createSop(title, category ?? 'operations', steps ?? []), 201);
   } catch (e) { next(e); }
 }
@@ -32,7 +32,7 @@ export async function listSops(req: Request, res: Response, next: NextFunction) 
 }
 export async function createChecklist(req: Request, res: Response, next: NextFunction) {
   try {
-    const { name, regulation, items } = z.object({ name: z.string(), regulation: z.string(), items: z.array(z.record(z.unknown())).optional() }).parse(req.body);
+    const { name, regulation, items } = z.object({ name: z.string(), regulation: z.string(), items: z.array(z.record(z.string(), z.unknown())).optional() }).parse(req.body);
     successResponse(res, await svc.createChecklist(name, regulation, items ?? []), 201);
   } catch (e) { next(e); }
 }

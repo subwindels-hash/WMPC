@@ -11,7 +11,7 @@ const createSchema = z.object({
   discountValue: z.number(),
   scope: z.string().optional(),
   scopeId: z.number().optional(),
-  conditions: z.record(z.unknown()).optional(),
+  conditions: z.record(z.string(), z.unknown()).optional(),
   startsAt: z.string().optional(),
   endsAt: z.string().optional(),
   usageLimit: z.number().int().optional(),

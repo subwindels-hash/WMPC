@@ -635,8 +635,8 @@ type LegacyOrderView = Awaited<ReturnType<typeof customerOrderView>>;
 type LegacyGatewayReplay = { order: LegacyOrderView; payment: { intentId: number; status: PaymentIntent['status']; reference: string; authorizationUrl: string | null }; replay: true };
 async function replayRetiredSmsOrder(userId: number, input: ServicePurchaseInput): Promise<LegacyOrderView>;
 async function replayRetiredSmsOrder(userId: number, input: ServicePurchaseInput, gateway: string): Promise<LegacyGatewayReplay>;
-async function replayRetiredSmsOrder(userId: number, input: ServicePurchaseInput, gateway?: string) {
-  return withTenantContext(getServiceContext('nigerianService.service'), async (tx) => {
+async function replayRetiredSmsOrder(userId: number, input: ServicePurchaseInput, gateway?: string): Promise<LegacyOrderView | LegacyGatewayReplay> {
+  return withTenantContext(getServiceContext('nigerianService.service'), async (tx): Promise<LegacyOrderView | LegacyGatewayReplay> => {
     const key = normalizeIdempotencyKey(input.idempotencyKey);
     const order = await tx.nigerianServiceOrder.findUnique({ where: { user_id_idempotency_key: { user_id: userId, idempotency_key: key } } });
     if (!order || order.service_type !== 'BULK_SMS') throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'Use the WMPC Bulk SMS workspace; this legacy catalog entry cannot deliver messages.');
@@ -653,10 +653,10 @@ async function replayRetiredSmsOrder(userId: number, input: ServicePurchaseInput
       const intent = order.payment_intent_id ? await tx.paymentIntent.findUnique({ where: { id: order.payment_intent_id } }) : null;
       if (intent && intent.customer_id === userId && ['SUCCEEDED', 'FAILED', 'CANCELLED', 'REFUNDED'].includes(intent.status)) {
         return { order: await customerOrderView(order), payment: { intentId: intent.id, status: intent.status,
-          reference: intent.intent_key, authorizationUrl: null }, replay: true };
+          reference: intent.intent_key, authorizationUrl: null }, replay: true as const };
       }
     } else if (['SUCCESS', 'FAILED', 'REFUNDED'].includes(order.status)) {
-      return customerOrderView(order);
+      return await customerOrderView(order);
     }
     throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'This incomplete legacy SMS order requires operator reconciliation; no new delivery or charge was attempted.');
   });

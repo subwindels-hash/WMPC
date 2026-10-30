@@ -502,7 +502,7 @@ export async function upsertMyMedicine(req: Request, res: Response, next: NextFu
       strength: z.string().max(80).optional(),
       dosageForm: z.string().max(80).optional(),
       packageSize: z.string().max(80).optional(),
-      ingredients: z.record(z.any()).optional(),
+      ingredients: z.record(z.string(), z.any()).optional(),
       activeIngredients: z.array(z.string().max(120)).max(40).optional(),
       approvedIndications: z.string().max(4000).optional(),
       warnings: z.string().max(4000).optional(),
@@ -518,7 +518,7 @@ export async function upsertMyMedicine(req: Request, res: Response, next: NextFu
       coldChainRequired: z.boolean().optional(),
       maxQuantityPerOrder: z.number().int().positive().max(1000).optional(),
       leafletUrl: z.string().url().max(500).optional(),
-      approvedInformation: z.record(z.any()).optional(),
+      approvedInformation: z.record(z.string(), z.any()).optional(),
       regulatoryStatus: z.string().max(40).optional(),
     }).strict().parse(req.body);
     successResponse(res, await catalogue.upsertMedicineListing(userId(req), body), 201);
@@ -602,7 +602,7 @@ export async function reviewPrescription(req: Request, res: Response, next: Next
         status: z.enum(['APPROVED', 'REJECTED', 'SUBSTITUTED']).optional(),
         note: z.string().max(600).optional(),
       })).max(40).optional(),
-      checklist: z.record(z.union([z.boolean(), z.string()])).optional(),
+      checklist: z.record(z.string(), z.union([z.boolean(), z.string()])).optional(),
       notes: z.string().max(2000).optional(),
       rejectionCode: z.string().max(60).optional(),
       claim: z.boolean().optional(),

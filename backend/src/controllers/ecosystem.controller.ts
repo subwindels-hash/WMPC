@@ -5,9 +5,9 @@ import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const appSchema = z.object({ name: z.string().min(1), appType: z.string().optional(), developer: z.string().min(1), description: z.string().optional(), permissions: z.array(z.string()).optional() });
-const themeSchema = z.object({ name: z.string().min(1), config: z.record(z.unknown()).optional() });
+const themeSchema = z.object({ name: z.string().min(1), config: z.record(z.string(), z.unknown()).optional() });
 const tenantSchema = z.object({ name: z.string().min(1), plan: z.string().optional(), domain: z.string().optional() });
-const ruleSchema = z.object({ name: z.string().min(1), domain: z.string().optional(), condition: z.record(z.unknown()).optional(), action: z.record(z.unknown()).optional(), priority: z.number().int().optional() });
+const ruleSchema = z.object({ name: z.string().min(1), domain: z.string().optional(), condition: z.record(z.string(), z.unknown()).optional(), action: z.record(z.string(), z.unknown()).optional(), priority: z.number().int().optional() });
 
 export async function createApp(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth'); successResponse(res, await svc.createApp(appSchema.parse(req.body)), 201); } catch (e) { next(e); } }
 export async function listApps(req: Request, res: Response, next: NextFunction) { try { successResponse(res, await svc.listApps({ appType: typeof req.query.type === 'string' ? req.query.type : undefined, verifiedOnly: req.query.verified === 'true' })); } catch (e) { next(e); } }

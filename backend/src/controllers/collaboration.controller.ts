@@ -29,7 +29,7 @@ export async function openSession(req: Request, res: Response, next: NextFunctio
 }
 export async function sendMessage(req: Request, res: Response, next: NextFunction) {
   try {
-    const { sessionId, content, messageType, metadata } = z.object({ sessionId: z.number(), content: z.string(), messageType: z.string().optional(), metadata: z.record(z.unknown()).optional() }).parse(req.body);
+    const { sessionId, content, messageType, metadata } = z.object({ sessionId: z.number(), content: z.string(), messageType: z.string().optional(), metadata: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.sendMessage(sessionId, (req as any).user?.userId ?? 0, content, messageType, metadata), 201);
   } catch (e) { next(e); }
 }
@@ -38,7 +38,7 @@ export async function listMessages(req: Request, res: Response, next: NextFuncti
 }
 export async function createWhiteboard(req: Request, res: Response, next: NextFunction) {
   try {
-    const { sessionId, name, boardData } = z.object({ sessionId: z.number(), name: z.string(), boardData: z.record(z.unknown()).optional() }).parse(req.body);
+    const { sessionId, name, boardData } = z.object({ sessionId: z.number(), name: z.string(), boardData: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.createWhiteboard(sessionId, name, (req as any).user?.userId, boardData), 201);
   } catch (e) { next(e); }
 }

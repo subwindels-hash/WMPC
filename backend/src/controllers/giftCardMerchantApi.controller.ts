@@ -22,7 +22,7 @@ export async function createIntent(req: Request, res: Response, next: NextFuncti
       order_id: z.string().max(128).optional(),
       customer_reference: z.string().max(128).optional(),
       description: z.string().max(500).optional(),
-      metadata: z.record(z.unknown()).optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
       idempotency_key: z.string().min(8).max(128),
     }).parse(req.body);
     successResponse(res, await svc.createPaymentIntent({

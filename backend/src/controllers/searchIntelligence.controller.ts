@@ -26,7 +26,7 @@ export async function createSuggestion(req: Request, res: Response, next: NextFu
 }
 export async function saveSearch(req: Request, res: Response, next: NextFunction) {
   try {
-    const { name, query, filters } = z.object({ name: z.string(), query: z.string(), filters: z.record(z.unknown()).optional() }).parse(req.body);
+    const { name, query, filters } = z.object({ name: z.string(), query: z.string(), filters: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.saveSearch((req as any).user?.userId ?? 0, name, query, filters), 201);
   } catch (e) { next(e); }
 }

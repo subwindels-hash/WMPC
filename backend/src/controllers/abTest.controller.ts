@@ -10,10 +10,10 @@ export async function createAbTest(req: Request, res: Response, next: NextFuncti
       pageId: z.number().optional(),
       variants: z.array(z.object({
         name: z.string(),
-        blocks: z.record(z.unknown()),
+        blocks: z.record(z.string(), z.unknown()),
         weight: z.number(),
       })),
-      trafficSplit: z.record(z.number()).optional(),
+      trafficSplit: z.record(z.string(), z.number()).optional(),
     });
     const data = schema.parse(req.body);
     successResponse(res, await svc.createAbTest(data), 201);
@@ -42,10 +42,10 @@ export async function updateAbTest(req: Request, res: Response, next: NextFuncti
       pageId: z.number().optional(),
       variants: z.array(z.object({
         name: z.string(),
-        blocks: z.record(z.unknown()),
+        blocks: z.record(z.string(), z.unknown()),
         weight: z.number(),
       })).optional(),
-      trafficSplit: z.record(z.number()).optional(),
+      trafficSplit: z.record(z.string(), z.number()).optional(),
       status: z.string().optional(),
       winnerVariant: z.string().optional(),
     });

@@ -4,6 +4,7 @@ import { withTenantId, withTenantContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { notifyWebsiteContentChanged } from './websiteContentIndex.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -291,7 +292,7 @@ export async function listCategories(now: Date = new Date()) {
 export async function createCategory(name: string) {
   const trimmed = name.trim();
   if (!trimmed) throw createError(400, 'INVALID_INPUT', 'Category name is required');
-  return withTenantContext(blogPlatformContext(), async (dbtx) => {
+  const created = await withTenantContext(blogPlatformContext(), async (dbtx) => {
     const slug = slugify(trimmed) || `cat-${Date.now()}`;
     try {
       return await dbtx.blogCategory.create({ data: withTenantId({ name: trimmed, slug }) });
@@ -302,6 +303,8 @@ export async function createCategory(name: string) {
       throw error;
     }
   });
+  if (created?.id) await notifyWebsiteContentChanged({ entityType: 'BLOG_CATEGORY', entityId: created.id, action: 'UPSERT', tenantId: created.tenant_id ?? null });
+  return created;
 }
 
 export interface BlogListOptions {
@@ -454,7 +457,7 @@ export async function createPost(authorId: number, input: BlogPostInput) {
   const publication = resolvePublication(null, { status: input.status, publishedAt: input.publishedAt });
   const requestedAuthor = input.authorId ?? authorId;
 
-  return withTenantContext(blogPlatformContext(), async (dbtx) => {
+  const created = await withTenantContext(blogPlatformContext(), async (dbtx) => {
     await assertStaffAuthor(dbtx, requestedAuthor);
     const slug = input.slug ? await ensureUniqueSlug(normalizeSlug(input.slug)) : await uniqueSlug(input.title);
     return dbtx.blogPost.create({
@@ -476,6 +479,15 @@ export async function createPost(authorId: number, input: BlogPostInput) {
       include: { author: { select: AUTHOR_SELECT }, category: { select: CATEGORY_SELECT } },
     });
   });
+  if (created?.id) {
+    await notifyWebsiteContentChanged({
+      entityType: 'BLOG_POST',
+      entityId: created.id,
+      action: created.status === 'PUBLISHED' ? 'UPSERT' : 'UNPUBLISH',
+      tenantId: created.tenant_id ?? null,
+    });
+  }
+  return created;
 }
 
 /** Editable post fields: camelCase API input → snake_case DB column. Pure (unit-tested). */
@@ -540,5 +552,15 @@ export async function updatePost(slug: string, authorId: number, roleName: strin
       data: patch,
       include: { author: { select: AUTHOR_SELECT }, category: { select: CATEGORY_SELECT } },
     });
+  }).then(async (updated) => {
+    if (updated?.id) {
+      await notifyWebsiteContentChanged({
+        entityType: 'BLOG_POST',
+        entityId: updated.id,
+        action: updated.status === 'PUBLISHED' ? 'UPSERT' : 'UNPUBLISH',
+        tenantId: updated.tenant_id ?? null,
+      });
+    }
+    return updated;
   });
 }

@@ -245,12 +245,6 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/account/external-gift-cards', label: 'My gift cards', group: 'My Account', description: 'View and manage gift cards purchased from external brands.', menu: true, authOnly: true },
 
   // ── Additional public pages ────────────────────────────────────────────
-  // Home, sign-in and registration are real destinations the assistant must be
-  // able to name ("take me to sign in"), but they stay out of the generated
-  // mega menu and footer: the header already carries them.
-  { href: '/', label: 'Home', group: 'Company', description: 'The WMPC home page — featured products, live deals and every marketplace department in one place.', menu: false },
-  { href: '/login', label: 'Sign in', group: 'My Account', description: 'Sign in to your WMPC account to reach your orders, wallet, messages and saved items.', menu: false },
-  { href: '/register', label: 'Join free', group: 'My Account', description: 'Create a free WMPC account to shop, track orders, save favourites and start selling.', menu: false },
   { href: '/governance-charter', label: 'Governance charter', group: 'Company', description: 'How WMPC governs marketplace decisions, policies and platform change.', menu: true },
   { href: '/governance-repository', label: 'Governance repository', group: 'Company', description: 'The published record of marketplace policies, decisions and standards.', menu: true },
   { href: '/low-code', label: 'Low-code builder', group: 'Platform', description: 'Build forms, approvals and marketplace workflows without custom code.', menu: false },

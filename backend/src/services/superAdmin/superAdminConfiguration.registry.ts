@@ -63,6 +63,7 @@ export type IntegrationGroup =
   | 'ai'
   | 'media'
   | 'security'
+  | 'logistics'
   | 'compliance';
 
 export interface ApiIntegrationDescriptor {

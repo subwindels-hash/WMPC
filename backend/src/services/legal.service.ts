@@ -5,6 +5,7 @@ import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { authIdentityContext } from './auth.service.js';
 import { buildSubjectAccessExport, eraseUserData } from './dataSubjectRights.service.js';
+import { notifyWebsiteContentChanged } from './websiteContentIndex.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -101,13 +102,17 @@ export async function publishDocument(
   const prisma = dbtx;
 
   const effectiveAt = input.effectiveAt ?? new Date();
+  const prevDocs = await prisma.legalDocument.findMany({
+    where: { type: input.type as LegalDocumentType, is_active: true },
+    select: { id: true, tenant_id: true },
+  });
   return (async (tx) => {
     // Deactivate previous active version of the same type (only one active per type).
     await tx.legalDocument.updateMany({
       where: { type: input.type as LegalDocumentType, is_active: true },
       data: { is_active: false },
     });
-    return tx.legalDocument.create({
+    const created = await tx.legalDocument.create({
       data: withTenantId({
         type: input.type as LegalDocumentType,
         version: input.version,
@@ -118,7 +123,26 @@ export async function publishDocument(
         updated_by: adminId,
       }),
     });
+    return { created, prevDocs };
   })(dbtx);
+  }).then(async ({ created, prevDocs }) => {
+    for (const prev of prevDocs) {
+      await notifyWebsiteContentChanged({
+        entityType: 'LEGAL_DOCUMENT',
+        entityId: prev.id,
+        action: 'UNPUBLISH',
+        tenantId: prev.tenant_id ?? null,
+      });
+    }
+    if (created?.id) {
+      await notifyWebsiteContentChanged({
+        entityType: 'LEGAL_DOCUMENT',
+        entityId: created.id,
+        action: 'UPSERT',
+        tenantId: created.tenant_id ?? null,
+      });
+    }
+    return created;
   });}
 
 // ---- Acceptance ----

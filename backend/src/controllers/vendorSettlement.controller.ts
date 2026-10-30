@@ -103,7 +103,7 @@ export async function checkEligibility(req: Request, res: Response, next: NextFu
     // Session 31 DB2 — empty/omitted flags = auto-derive the 12 gates from real
     // records (fail-closed on unconfirmable gates); explicit flags = human
     // confirmation overriding derived state.
-    const d = z.object({ flags: z.record(z.boolean()).optional(), dueDate: z.string().optional() }).parse(req.body ?? {});
+    const d = z.object({ flags: z.record(z.string(), z.boolean()).optional(), dueDate: z.string().optional() }).parse(req.body ?? {});
     successResponse(res, await svc.checkEligibility(Number(req.params.id), d.flags ?? {}, d.dueDate ? new Date(d.dueDate) : new Date()));
   } catch (e) { next(e); }
 }
@@ -146,7 +146,7 @@ export async function holdSettlement(req: Request, res: Response, next: NextFunc
   try {
     assertSettlementAdmin(req);
     // Session 31 DB2 — optional riskFlags map to the 9-code risk taxonomy.
-    const d = z.object({ reason: z.string(), riskFlags: z.record(z.boolean()).optional() }).parse(req.body ?? {});
+    const d = z.object({ reason: z.string(), riskFlags: z.record(z.string(), z.boolean()).optional() }).parse(req.body ?? {});
     successResponse(res, await svc.holdSettlement(Number(req.params.id), d.reason, 'ADMIN', (req as any).user?.userId, d.riskFlags));
   } catch (e) { next(e); }
 }

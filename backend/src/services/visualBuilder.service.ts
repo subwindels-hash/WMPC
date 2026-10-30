@@ -6,6 +6,7 @@ import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { createAuditLog } from './auditLog.service.js';
 import { buildStoreSettings } from './vendorStore.service.js';
+import { notifyWebsiteContentChanged } from './websiteContentIndex.service.js';
 import {
   emptyTree, headingOutline, querySchema, sanitizeCustomCss, sanitizeSeo, sanitizeTree, slugify,
   validateDocumentTree, walkTree, WIDGET_REGISTRY,
@@ -409,6 +410,9 @@ export async function publishDocument(actor: BuilderActor, id: number, opts: { l
     await pruneVersions(dbtx, id);
     await audit(actor, 'builder_document_published', id, { version: nextVersion, warnings: validation.warnings.length });
     return { ...documentView(published), version: nextVersion, warnings: validation.warnings };
+  }).then(async (res) => {
+    await notifyWebsiteContentChanged({ entityType: 'BUILDER_PAGE', entityId: id, action: 'UPSERT', tenantId: row.tenant_id ?? null });
+    return res;
   });
 }
 
@@ -423,6 +427,9 @@ export async function unpublishDocument(actor: BuilderActor, id: number) {
     });
     await audit(actor, 'builder_document_unpublished', id, {});
     return documentView(saved);
+  }).then(async (res) => {
+    await notifyWebsiteContentChanged({ entityType: 'BUILDER_PAGE', entityId: id, action: 'UNPUBLISH', tenantId: row.tenant_id ?? null });
+    return res;
   });
 }
 
@@ -482,6 +489,9 @@ export async function deleteDocument(actor: BuilderActor, id: number) {
     const saved = await dbtx.builderDocument.update({ where: { id }, data: { status: 'ARCHIVED' } });
     await audit(actor, 'builder_document_archived', id, { slug: row.slug, kind: row.kind });
     return documentView(saved);
+  }).then(async (res) => {
+    await notifyWebsiteContentChanged({ entityType: 'BUILDER_PAGE', entityId: id, action: 'DELETE', tenantId: row.tenant_id ?? null });
+    return res;
   });
 }
 

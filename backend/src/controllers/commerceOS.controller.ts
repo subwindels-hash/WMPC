@@ -4,13 +4,13 @@ import * as svc from '../services/commerceOS.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
-const agentSchema = z.object({ name: z.string().min(1), agentType: z.string().optional(), description: z.string().optional(), config: z.record(z.unknown()).optional() });
-const taskSchema = z.object({ agentId: z.number().int(), input: z.record(z.unknown()) });
-const completeTaskSchema = z.object({ output: z.record(z.unknown()), costUnits: z.number().int() });
+const agentSchema = z.object({ name: z.string().min(1), agentType: z.string().optional(), description: z.string().optional(), config: z.record(z.string(), z.unknown()).optional() });
+const taskSchema = z.object({ agentId: z.number().int(), input: z.record(z.string(), z.unknown()) });
+const completeTaskSchema = z.object({ output: z.record(z.string(), z.unknown()), costUnits: z.number().int() });
 const identitySchema = z.object({ userId: z.number().int(), did: z.string().min(1), walletAddress: z.string().optional(), verificationLevel: z.string().optional() });
-const credSchema = z.object({ credential: z.record(z.unknown()) });
-const contractSchema = z.object({ title: z.string().min(1), contractType: z.string().optional(), counterparty: z.string().min(1), value: z.number().optional(), fileUrl: z.string().optional(), startDate: z.string().optional(), endDate: z.string().optional(), metadata: z.record(z.unknown()).optional() });
-const dashSchema = z.object({ name: z.string().min(1), description: z.string().optional(), widgets: z.array(z.record(z.unknown())).optional() });
+const credSchema = z.object({ credential: z.record(z.string(), z.unknown()) });
+const contractSchema = z.object({ title: z.string().min(1), contractType: z.string().optional(), counterparty: z.string().min(1), value: z.number().optional(), fileUrl: z.string().optional(), startDate: z.string().optional(), endDate: z.string().optional(), metadata: z.record(z.string(), z.unknown()).optional() });
+const dashSchema = z.object({ name: z.string().min(1), description: z.string().optional(), widgets: z.array(z.record(z.string(), z.unknown())).optional() });
 const alertSchema = z.object({ severity: z.string().optional(), source: z.string().optional(), title: z.string().min(1), description: z.string().min(1), entityType: z.string().optional(), entityId: z.number().int().optional() });
 
 export async function registerAgent(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth'); successResponse(res, await svc.registerAgent(agentSchema.parse(req.body)), 201); } catch (e) { next(e); } }

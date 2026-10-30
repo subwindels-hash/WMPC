@@ -1,6 +1,12 @@
 import { categoryNameFromAnswer, contentReference, retrieveKnowledge, retrieveMarketplaceCategories, retrieveMarketplaceCategoryDetail, summarizeSource, retrieveNavigation, type MarketplaceCategoryDetail } from './assistantKnowledge.service.js';
-import { buildSiteAnswer, siteLookupShape, sitePageInText, SITE_PAGES } from './siteKnowledge.service.js';
+import { buildSiteAnswer, siteLookupShape, sitePageInText, SITE_PAGES, type SiteMatch } from './siteKnowledge.service.js';
 import { buildServiceAnswer, buildServiceComparisonAnswer, classifyServiceComparison } from './serviceCatalogueKnowledge.service.js';
+import {
+  executeWebsiteSearchPlan,
+  routeWebsiteSearch,
+  type PublicContentCard,
+  type WebsiteSearchIntent,
+} from './websiteSearchRouter.js';
 import { understand, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
 import { applyPreferences, hasPreferences, isPreferenceStatement, parseStatedPreferences, type StatedPreferences } from './assistantPersonalization.js';
 import { detectCartIntent, resolveCartTarget, targetTokens, type CartDecision } from './assistantCart.js';
@@ -98,7 +104,7 @@ export interface AssistantContext {
 }
 
 export interface AssistantAction {
-  type: 'VIEW_PRODUCT' | 'VIEW_SERVICE' | 'VIEW_PROVIDER' | 'COMPARE' | 'BOOK_SERVICE' | 'DRAFT_LISTING' | 'OPEN_SEARCH' | 'ESCALATE';
+  type: 'VIEW_PRODUCT' | 'VIEW_SERVICE' | 'VIEW_PROVIDER' | 'COMPARE' | 'BOOK_SERVICE' | 'DRAFT_LISTING' | 'OPEN_SEARCH' | 'OPEN_ROUTE' | 'CONFIRM_ACTION' | 'ESCALATE';
   label: string;
   permission: PermissionTier;
   requiresConfirmation: boolean;
@@ -113,6 +119,9 @@ export interface AssistantTurnResult {
   answer: string;
   intent: string;
   intentGroup?: string;
+  websiteIntent?: WebsiteSearchIntent;
+  websiteIntents?: WebsiteSearchIntent[];
+  contentResults?: PublicContentCard[];
   permission: PermissionTier;
   groups: {
     products: Array<Record<string, unknown>>;
@@ -121,6 +130,7 @@ export interface AssistantTurnResult {
     bookings: Array<Record<string, unknown>>;
     orders?: Array<Record<string, unknown>>;
     comparison?: Array<Record<string, unknown>>;
+    content?: PublicContentCard[];
   };
   actions: AssistantAction[];
   requiresConfirmation: boolean;
@@ -490,6 +500,9 @@ export interface AssistantTurnOptions {
    */
   preferences?: StatedPreferences | null;
   consentGranted?: boolean;
+  /** Authenticated role propagated from `assistantTurn` (e.g. CUSTOMER, VENDOR, ADMIN, SUPER_ADMIN). */
+  callerRole?: string | null;
+  authenticated?: boolean;
 }
 
 /**
@@ -501,8 +514,67 @@ const CATEGORY_QUESTION = /\b(?:what(?:'s| is| are)?|tell me about|explain|descr
 /** Follow-ups that continue a department the previous answer described. */
 const CATEGORY_FOLLOW_UP = /^(?:tell me more(?: about (?:it|that))?|more about (?:it|that)|where (?:can|do) i (?:find|browse|see) (?:it|that|them)|how many (?:products|listings|items)(?: are there)?|what(?:'s| is) in (?:it|that)|show me (?:it|that)|what are (?:its|the) subcategories)$/i;
 
+/**
+ * Answer a question about the website itself — a page, section, feature,
+ * category or a request to be taken somewhere — from the published page
+ * catalogue and page content. Used both as the primary path and as the fallback
+ * when the live website index finds nothing, so a categories or unknown-subject
+ * question can never end in "I couldn't find any matching …".
+ */
+async function siteTurnAnswer(site: SiteMatch, actions: AssistantAction[]): Promise<{ answer: string; source: string; toolCalls: string[] }> {
+  const toolCalls = ['site.catalogue'];
+  try {
+    const composed = await buildSiteAnswer(site);
+    let composedAnswer = composed.answer;
+    // The marketplace's own category tree is a separate source from the site
+    // menus, so a categories question also names the departments that currently
+    // have published listings.
+    if (site.mode === 'categories') {
+      try {
+        const rows = await retrieveMarketplaceCategories();
+        const names = [...new Set(rows.map(row => row.name))].slice(0, 12);
+        if (names.length) {
+          toolCalls.push('knowledge.search');
+          composedAnswer = `${composedAnswer}\n\nMarketplace categories with published listings right now: ${names.join(', ')}.`;
+          if (!actions.some(action => action.url === '/categories')) {
+            actions.push({ type: 'OPEN_SEARCH', label: 'Browse all categories', permission: 'READ', requiresConfirmation: false, url: '/categories' });
+          }
+        }
+      } catch { /* the site groups above are already a complete answer */ }
+    }
+    // A CMS page published under the same name is the deepest source there is:
+    // append its own summary when the editor has written one.
+    if (site.page) {
+      const published = await publishedPageFor(site.page.label);
+      if (published) {
+        toolCalls.push('knowledge.search');
+        composedAnswer = `${composedAnswer}\n\nFrom the published “${published.title}” page: ${summarizeSource(published, site.page.label)}`;
+      }
+    }
+    // A site answer names its destinations once.
+    let siteLinkCount = 0;
+    for (const link of composed.links) {
+      if (siteLinkCount >= 4) break;
+      if (actions.some(action => action.url === link.url)) continue;
+      siteLinkCount += 1;
+      actions.push({ type: 'OPEN_SEARCH', label: link.label, permission: 'READ', requiresConfirmation: false, url: link.url });
+    }
+    return { answer: composedAnswer, source: `website.${site.mode}`, toolCalls };
+  } catch (error) {
+    recordToolError('site.catalogue', error);
+    const label = site.page?.label ?? 'All pages';
+    if (site.page) actions.push({ type: 'OPEN_SEARCH', label: site.page.label, permission: 'READ', requiresConfirmation: false, url: site.page.href });
+    return {
+      answer: `I couldn’t load the published description of that page just now. You can open ${label} directly at ${site.page?.href ?? '/all-pages'}; nothing about the website has changed.`,
+      source: 'retrieval_error',
+      toolCalls,
+    };
+  }
+}
+
 export async function publicAssistantTurn(message: string, history: AssistantHistoryEntry[] = [], context?: AssistantContext, options: AssistantTurnOptions = {}): Promise<AssistantTurnResult> {
-  let trimmed = String(message ?? '').trim().slice(0, 1000);
+  const rawTrimmed = String(message ?? '').trim().slice(0, 1000);
+  let trimmed = rawTrimmed;
   const turns = normalizeHistory(history);
   const userHistory = turns.filter(turn => turn.role === 'user').map(turn => turn.text);
   if (/\b(this|that) (item|product|service|post|page|article)\b/i.test(trimmed) && !contentReference(trimmed)) {
@@ -511,7 +583,12 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   }
   if (!trimmed) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
   const blocked = classifyAssistantRequest(trimmed);
-  const decision = understand(trimmed, replayConversationTurns(turns), { lastAssistantMessage: lastAssistantMessageIn(turns) });
+  const websitePlan = routeWebsiteSearch(rawTrimmed, turns);
+  const decision = understand(
+    websitePlan.augmentsCatalogueTurn && websitePlan.catalogueQuery ? websitePlan.catalogueQuery : trimmed,
+    replayConversationTurns(turns),
+    { lastAssistantMessage: lastAssistantMessageIn(turns) },
+  );
   // Stated preferences are applied to the search state as defaults. An explicit
   // request in this message always wins (applyPreferences never overwrites).
   const statedNow = parseStatedPreferences(trimmed);
@@ -548,13 +625,22 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   // answered from the catalogue instead of becoming a product search.
   const comparisonServices = classifyServiceComparison(trimmed);
   // A service comparison is a service question for analytics and routing too.
-  const resolvedIntent = comparisonServices ? 'service_catalogue' : decision.intent;
-  const resolvedGroup = comparisonServices ? 'service_catalogue' : decision.group;
-  const groups: AssistantTurnResult['groups'] = { products: [], services: [], providers: [], bookings: [] };
+  const groups: AssistantTurnResult['groups'] = { products: [], services: [], providers: [], bookings: [], content: [] };
+  let contentResults: PublicContentCard[] = [];
+  let effectiveIntent = comparisonServices ? 'service_catalogue' : decision.intent;
   let answer = decision.answer;
   let source = 'conversation';
   const actions: AssistantAction[] = [];
-  const navigation = /\b(where|open|navigate|change|edit|update|how do i track)\b/i.test(trimmed) ? retrieveNavigation(trimmed) : undefined;
+  const navigation = !websitePlan.handlesTurn && /\b(where|open|navigate|change|edit|update|how do i track)\b/i.test(trimmed)
+    ? retrieveNavigation(trimmed)
+    : undefined;
+  // A navigation question about a subject that does not exist must not be
+  // answered with a catalogue hub's blurb: "where can I find blorptastic shoes?"
+  // names no page, so the honest published-directory answer wins.
+  const HUB_ROUTES = ['/products', '/services', '/categories', '/deals', '/search', '/store'];
+  const namesKnownHub = /\b(products?|services?|categor(?:y|ies)|deals?|shop|shopping|browse|search|marketplace)\b/i.test(trimmed);
+  const navigationTargetsHub = Boolean(navigation && HUB_ROUTES.includes(String((navigation as { route?: string }).route)));
+  const unknownSubjectNavigation = !decision.site && navigationTargetsHub && siteLookupShape(trimmed) && !namesKnownHub;
   if (statedNow.optOut) {
     source = 'personalization';
     answer = 'Done — I’ve stopped using remembered preferences in this conversation, and I won’t store new ones. Your saved consent for AI personalization is managed in Privacy settings; clearing it there removes it for every future conversation. Your current request can still be answered from WMPC’s public catalogue and help content.';
@@ -596,6 +682,10 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   } else if (blocked.blocked) {
     answer = `I can’t do that: ${blocked.reason} is outside what the assistant is allowed to do. Nothing was changed. A human agent can help you with it.`;
     actions.push({ type: 'ESCALATE', label: 'Contact Customer Care', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+  }
+  else if (decision.intent === 'instruction_boundary' || decision.intent === 'non_actionable_input') {
+    // Safety boundary answers set in understandSingle (`BOUNDARY_ANSWER` / `NON_ACTIONABLE_ANSWER`)
+    source = 'policy';
   }
   else if (decision.intent === 'human_handoff') {
     source = 'handoff';
@@ -665,63 +755,73 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
       actions.push({ type: 'OPEN_SEARCH', label: 'Open Services', permission: 'READ', requiresConfirmation: false, url: '/services' });
     }
   }
-  else if (decision.site) {
-    // A question about the website itself — a page, section, feature, category
-    // or a request to be taken somewhere. Answered from the published page
-    // catalogue and page content, never from the product catalogue, so it can
-    // no longer end in "I couldn't find a matching product".
-    const site = decision.site;
-    source = `website.${site.mode}`;
-    groundingToolCalls.push('site.catalogue');
+  else if (websitePlan.handlesTurn) {
     try {
-      const composed = await buildSiteAnswer(site);
-      answer = composed.answer;
-      // The marketplace's own category tree is a separate source from the site
-      // menus, so a categories question also names the departments that
-      // currently have published listings.
-      if (site.mode === 'categories') {
-        try {
-          const rows = await retrieveMarketplaceCategories();
-          const names = [...new Set(rows.map(row => row.name))].slice(0, 12);
-          if (names.length) {
-            groundingToolCalls.push('knowledge.search');
-            answer = `${answer}\n\nMarketplace categories with published listings right now: ${names.join(', ')}.`;
-            if (!actions.some(action => action.url === '/categories')) {
-              actions.push({ type: 'OPEN_SEARCH', label: 'Browse all categories', permission: 'READ', requiresConfirmation: false, url: '/categories' });
-            }
-          }
-        } catch { /* the site groups above are already a complete answer */ }
+      groundingToolCalls.push('website.discover');
+      const executed = await executeWebsiteSearchPlan(websitePlan, rawTrimmed, {
+        callerRole: options.callerRole ?? null,
+        authenticated: Boolean(options.authenticated),
+      });
+      effectiveIntent = executed.intent;
+      source = executed.source;
+      answer = executed.answer;
+      contentResults = executed.contentCards;
+      groups.content = executed.contentCards;
+      for (const act of executed.actions) {
+        actions.push({
+          type: executed.restrictedDenial && act.url === '/support' ? 'ESCALATE' : 'OPEN_SEARCH',
+          label: act.label,
+          permission: 'READ',
+          requiresConfirmation: false,
+          url: act.url,
+        });
       }
-      // A CMS page published under the same name is the deepest source there
-      // is: append its own summary when the editor has written one. Nothing is
-      // added unless the published page is genuinely the subject of the page.
-      if (site.page) {
-        const published = await publishedPageFor(site.page.label);
-        if (published) {
-          groundingToolCalls.push('knowledge.search');
-          answer = `${answer}\n\nFrom the published “${published.title}” page: ${summarizeSource(published, site.page.label)}`;
+      // The live index can come back empty for a category request or an unknown
+      // subject. The published site catalogue still has a real answer, and an
+      // empty result must never be the last word.
+      const emptyDiscovery = !executed.contentCards.length && /couldn.t find any|no matching|didn.t match|no public/i.test(executed.answer);
+      // An unknown subject that only matched a catalogue hub is not an answer
+      // about that subject: the published directory is, and the visitor is told
+      // plainly that the name they used is not published.
+      const hubUrls = ['/products', '/services', '/search', '/categories', '/deals'];
+      const hubOnly = executed.contentCards.length > 0
+        && executed.contentCards.every(card => hubUrls.includes(String(card.url)))
+        && (decision.site?.mode === 'directory' || websitePlan.primaryIntent === 'find_page');
+      if ((emptyDiscovery || hubOnly) && !decision.site) {
+        answer = `I couldn’t find a published WMPC page, product or service called “${rawTrimmed}”. WMPC publishes ${SITE_PAGES.length} pages — All pages lists every one, and Categories shows the departments with live listings. If you meant a listing, give me a broader name or a category and I’ll search it.`;
+        source = 'website.directory';
+        effectiveIntent = 'find_page';
+        if (!actions.some(action => action.url === '/all-pages')) {
+          actions.push({ type: 'OPEN_SEARCH', label: 'All pages', permission: 'READ', requiresConfirmation: false, url: '/all-pages' });
+          actions.push({ type: 'OPEN_SEARCH', label: 'Categories', permission: 'READ', requiresConfirmation: false, url: '/categories' });
         }
       }
-      // A site answer names its destinations once: the composed links and the
-      // page-specific actions above can point at the same route.
-      let siteLinkCount = 0;
-      for (const link of composed.links) {
-        if (siteLinkCount >= 4) break;
-        if (actions.some(action => action.url === link.url)) continue;
-        siteLinkCount += 1;
-        actions.push({ type: 'OPEN_SEARCH', label: link.label, permission: 'READ', requiresConfirmation: false, url: link.url });
+      if ((emptyDiscovery || hubOnly) && decision.site) {
+        const composed = await siteTurnAnswer(decision.site, actions);
+        answer = composed.answer;
+        source = composed.source;
+        effectiveIntent = decision.site.mode === 'navigate' ? 'find_page' : decision.site.mode === 'categories' ? 'find_category' : effectiveIntent;
+        groundingToolCalls.push(...composed.toolCalls);
       }
     } catch (error) {
-      recordToolError('site.catalogue', error);
-      const label = site.page?.label ?? 'All pages';
-      answer = `I couldn’t load the published description of that page just now. You can open ${label} directly at ${site.page?.href ?? '/all-pages'}; nothing about the website has changed.`;
-      if (site.page) actions.push({ type: 'OPEN_SEARCH', label: site.page.label, permission: 'READ', requiresConfirmation: false, url: site.page.href });
+      recordToolError('website.discover', error);
+      answer = 'Website content search is temporarily unavailable. Please try again or browse the Help Center.';
+      source = 'retrieval_error';
     }
   }
-  else if (navigation && decision.intent !== 'order_tracking') {
+  else if (decision.site) {
+    // A question about the website itself, answered from the published page
+    // catalogue and page content — never from the product catalogue.
+    const composed = await siteTurnAnswer(decision.site, actions);
+    answer = composed.answer;
+    source = composed.source;
+    groundingToolCalls.push(...composed.toolCalls);
+  }
+  else if (navigation && !unknownSubjectNavigation && decision.intent !== 'order_tracking' && !decision.intent.startsWith('gift_card_')) {
     source = 'website_navigation';
-    answer = `${navigation.auth ? 'Sign in first. ' : ''}${navigation.description}`;
-    actions.push({ type: 'OPEN_SEARCH', label: navigation.name, permission: 'READ', requiresConfirmation: false, url: navigation.auth ? '/login' : navigation.route });
+    const needsSignIn = navigation.auth && !options.authenticated;
+    answer = `${needsSignIn ? 'Sign in first. ' : ''}${navigation.description}`;
+    actions.push({ type: 'OPEN_SEARCH', label: navigation.name, permission: 'READ', requiresConfirmation: false, url: needsSignIn ? '/login' : navigation.route });
   } else if (decision.intent === 'order_tracking') {
     // Tracking is a real page as well as an account view: give the destination
     // and say how tracking actually works instead of only pointing at Orders.
@@ -870,7 +970,31 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   // the search half populated `groups` above, and the second request is added
   // as one clearly separated paragraph. It never triggers a second search and
   // never asserts anything the primary grounding did not already fetch.
-  if (decision.secondary) {
+  if (websitePlan.augmentsCatalogueTurn && !websitePlan.handlesTurn) {
+    try {
+      const secondaryIntent = websitePlan.combinedIntents[1] ?? 'find_article';
+      const executed = await executeWebsiteSearchPlan(
+        { ...websitePlan, primaryIntent: secondaryIntent, handlesTurn: true },
+        rawTrimmed,
+        { callerRole: options.callerRole ?? null, authenticated: Boolean(options.authenticated) },
+      );
+      if (executed.contentCards.length > 0) {
+        contentResults = executed.contentCards;
+        groups.content = executed.contentCards;
+        answer = `${answer ? `${answer}\n\n` : ''}Also — ${executed.answer}`;
+        source = `${source}+${executed.source}`;
+        for (const act of executed.actions.slice(0, 3)) {
+          actions.push({
+            type: 'OPEN_SEARCH',
+            label: act.label,
+            permission: 'READ',
+            requiresConfirmation: false,
+            url: act.url,
+          });
+        }
+      }
+    } catch { /* keep the primary catalogue answer */ }
+  } else if (decision.secondary && !websitePlan.handlesTurn) {
     const secondary = decision.secondary;
     if (secondary.answer) {
       answer = `${answer ? `${answer}\n\n` : ''}Also — ${secondary.answer}`;
@@ -918,20 +1042,45 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     source = `${source}+no_repeat_guard`;
     actions.push({ type: 'ESCALATE', label: 'Ask Customer Care instead', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
   }
+  const totalGroundedRows = groups.products.length + groups.services.length + groups.providers.length + contentResults.length;
   recordAssistantTurn({
-    intent: resolvedIntent,
+    intent: effectiveIntent,
     source,
     latencyMs: performance.now() - turnStartedAt,
     // A fallback is an answer with no retrieval behind it AND no grounded rows:
     // conversational answers (greetings) are not fallbacks.
-    fallback: groups.products.length + groups.services.length + groups.providers.length === 0 && !decision.knowledge && !decision.answer && !decision.site,
+    fallback: totalGroundedRows === 0 && !decision.knowledge && !decision.answer && !websitePlan.handlesTurn,
     repeated: source.endsWith('+no_repeat_guard'),
-    groundedRows: groups.products.length + groups.services.length + groups.providers.length,
+    groundedRows: totalGroundedRows,
     toolCalls: groundingToolCalls,
   }, trimmed);
-  return { sessionId: null, messageId: null, answer: answer ?? 'What would you like to find on WMPC?', intent: resolvedIntent, intentGroup: resolvedGroup, permission: 'READ', groups, actions, requiresConfirmation: false, pendingApproval: false,
-    fallbackSearch: { query: decision.state?.query ?? '', url: `/search?q=${encodeURIComponent(decision.state?.query ?? '')}` },
-    grounding: { source, counts: { products: groups.products.length, services: groups.services.length, providers: groups.providers.length }, toolCalls: [] }, runtime: { available: false, provider: 'NONE', model: 'deterministic' } };
+  return {
+    sessionId: null,
+    messageId: null,
+    answer: answer ?? 'What would you like to find on WMPC?',
+    intent: effectiveIntent,
+    intentGroup: decision.group,
+    websiteIntent: websitePlan.primaryIntent,
+    websiteIntents: websitePlan.combinedIntents,
+    contentResults,
+    permission: 'READ',
+    groups,
+    actions,
+    requiresConfirmation: false,
+    pendingApproval: false,
+    fallbackSearch: { query: decision.state?.query ?? websitePlan.query ?? '', url: `/search?q=${encodeURIComponent(decision.state?.query ?? websitePlan.query ?? '')}` },
+    grounding: {
+      source,
+      counts: {
+        products: groups.products.length,
+        services: groups.services.length,
+        providers: groups.providers.length,
+        ...(contentResults.length > 0 ? { content: contentResults.length } : {}),
+      },
+      toolCalls: [],
+    },
+    runtime: { available: false, provider: 'NONE', model: 'deterministic' },
+  };
 }
 
 /* -------------------------------------------------------------- personas */
@@ -1174,7 +1323,7 @@ async function cartAssistantTurn(
   let candidates: Array<{ id: number; title: string; price?: number }> = [];
   if (searchQuery) {
     const found = await searchDiscovery({ q: searchQuery, entityTypes: ['PRODUCT'], limit: 6 }).catch(() => null);
-    candidates = (found?.items ?? []).filter(item => item.entityType === 'PRODUCT').map(item => ({ id: item.id, title: String(item.title), price: item.price }));
+    candidates = (found?.items ?? []).filter(item => item.entityType === 'PRODUCT').map(item => ({ id: item.id, title: String(item.title), price: item.price ?? undefined }));
   }
   const cart = await readCart().catch(() => null);
   const cartItems = (cart?.status === 'COMPLETED' ? (cart.data as { items?: Array<{ productId: number; name: string }> })?.items : undefined) ?? [];
@@ -1325,17 +1474,20 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
         blocked: { reason: `${staffRequest.capability} requires a ${staffRequest.capability === 'moderation_queue' || staffRequest.capability === 'fraud_investigation' || staffRequest.capability === 'revenue_cases' ? 'administrator' : 'vendor'} account`, escalated: true },
       };
     }
-    const staffTurn = await staffAssistantTurn(input, message, staffRequest, resolvePersona(input.roleName));
-    recordAssistantTurn({
-      intent: staffTurn.intent,
-      source: staffTurn.grounding.source,
-      latencyMs: 0,
-      fallback: false,
-      repeated: false,
-      groundedRows: Object.values(staffTurn.grounding.counts ?? {}).reduce((sum, value) => sum + value, 0),
-      toolCalls: staffTurn.grounding.toolCalls ?? [],
-    }, message);
-    return staffTurn;
+    const wantsWebsitePageOrLink = /\b(?:page|link|route)\b/i.test(message);
+    if (!wantsWebsitePageOrLink) {
+      const staffTurn = await staffAssistantTurn(input, message, staffRequest, resolvePersona(input.roleName));
+      recordAssistantTurn({
+        intent: staffTurn.intent,
+        source: staffTurn.grounding.source,
+        latencyMs: 0,
+        fallback: false,
+        repeated: false,
+        groundedRows: Object.values(staffTurn.grounding.counts ?? {}).reduce((sum, value) => sum + value, 0),
+        toolCalls: staffTurn.grounding.toolCalls ?? [],
+      }, message);
+      return staffTurn;
+    }
   }
 
   // ---- what can you do? (§8) ----------------------------------------------
@@ -1406,21 +1558,21 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
       }) }));
     } catch { /* audited in the request log; the refusal itself is unaffected */ }
   }
-  if (!blocked.blocked && (decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && decision.intent !== 'account_data' && decision.intent !== 'money_movement' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message)))) {
-    const result = await publicAssistantTurn(message, priorTurns, input.context);
+  const websitePlanForAuth = routeWebsiteSearch(message, priorTurns);
+  if (!blocked.blocked && (websitePlanForAuth.handlesTurn || decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && decision.intent !== 'account_data' && decision.intent !== 'money_movement' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message)))) {
+    const result = await publicAssistantTurn(message, priorTurns, input.context, {
+      callerRole: input.roleName,
+      authenticated: true,
+    });
     // The answer is already grounded. A storage hiccup while saving the thread
     // must not turn an answerable question into "temporarily unavailable": the
     // turn is returned without a session id so the client simply asks again.
-    const id = conversationSessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant').catch(() => null))?.id ?? null;
+    const id = conversationSessionId ?? input.sessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant').catch(() => null))?.id ?? null;
     if (id) {
-      // Saving the thread is best effort: it runs through a tenant-scoped
-      // helper that can resolve to undefined (or reject) when persistence is
-      // unavailable, and calling `.catch` on that used to throw and turn a
-      // perfectly good answer into a failed turn.
       try {
-        await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.aiCopilotMessage.createMany({
-          data: [withTenantId({ session_id: id, sender: 'user', message }), withTenantId({ session_id: id, sender: 'ai', message: result.answer })],
-        }));
+        await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.aiCopilotMessage.createMany({ data: [
+          withTenantId({ session_id: id, sender: 'user', message }), withTenantId({ session_id: id, sender: 'ai', message: result.answer }),
+        ] }));
       } catch { /* the answer stands without a stored transcript */ }
     }
     return { ...result, sessionId: id };

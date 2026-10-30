@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:4427beb2148d",
+  "serialNumber": "urn:uuid:6a637e83cbb8",
   "metadata": {
     "component": {
       "type": "application",
@@ -14114,8 +14114,8 @@
     {
       "type": "library",
       "name": "undici",
-      "version": "8.11.2",
-      "purl": "pkg:npm/undici@8.11.2",
+      "version": "8.12.3",
+      "purl": "pkg:npm/undici@8.12.3",
       "licenses": [
         {
           "license": "MIT"
@@ -19672,8 +19672,8 @@
     {
       "type": "library",
       "name": "body-parser",
-      "version": "2.3.0",
-      "purl": "pkg:npm/body-parser@2.3.0",
+      "version": "2.4.0",
+      "purl": "pkg:npm/body-parser@2.4.0",
       "licenses": [
         {
           "license": "MIT"
@@ -21220,8 +21220,8 @@
     {
       "type": "library",
       "name": "decode-uri-component",
-      "version": "0.2.2",
-      "purl": "pkg:npm/decode-uri-component@0.2.2",
+      "version": "0.5.1",
+      "purl": "pkg:npm/decode-uri-component@0.5.1",
       "licenses": [
         {
           "license": "MIT"
@@ -23075,8 +23075,8 @@
     {
       "type": "library",
       "name": "follow-redirects",
-      "version": "1.16.0",
-      "purl": "pkg:npm/follow-redirects@1.16.0",
+      "version": "1.16.2",
+      "purl": "pkg:npm/follow-redirects@1.16.2",
       "licenses": [
         {
           "license": "MIT"
@@ -26183,8 +26183,8 @@
     {
       "type": "library",
       "name": "launch-editor",
-      "version": "2.14.1",
-      "purl": "pkg:npm/launch-editor@2.14.1",
+      "version": "2.14.2",
+      "purl": "pkg:npm/launch-editor@2.14.2",
       "licenses": [
         {
           "license": "MIT"
@@ -27959,8 +27959,8 @@
     {
       "type": "library",
       "name": "node-forge",
-      "version": "1.4.0",
-      "purl": "pkg:npm/node-forge@1.4.0",
+      "version": "1.4.2",
+      "purl": "pkg:npm/node-forge@1.4.2",
       "licenses": [
         {
           "license": "(BSD-3-Clause OR GPL-2.0)"
@@ -29574,8 +29574,8 @@
     {
       "type": "library",
       "name": "qs",
-      "version": "6.16.0",
-      "purl": "pkg:npm/qs@6.16.0",
+      "version": "6.17.1",
+      "purl": "pkg:npm/qs@6.17.1",
       "licenses": [
         {
           "license": "BSD-3-Clause"
@@ -33855,8 +33855,8 @@
     {
       "type": "library",
       "name": "zod",
-      "version": "3.25.76",
-      "purl": "pkg:npm/zod@3.25.76",
+      "version": "4.6.7",
+      "purl": "pkg:npm/zod@4.6.7",
       "licenses": [
         {
           "license": "MIT"

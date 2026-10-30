@@ -26,7 +26,7 @@ export async function createBeta(req: Request, res: Response, next: NextFunction
 }
 export async function joinBeta(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ feedback: z.array(z.record(z.unknown())).optional() }).parse(req.body);
+    const d = z.object({ feedback: z.array(z.record(z.string(), z.unknown())).optional() }).parse(req.body);
     successResponse(res, await svc.joinBeta(Number(req.params.id), d.feedback), 201);
   } catch (e) { next(e); }
 }

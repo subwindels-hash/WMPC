@@ -470,10 +470,10 @@ interface CreateOrderInput {
    * the quote's amount and a tampered/expired/mismatched quote fails the
    * order. A client-supplied shipping amount is never used either way.
    */
-  deliveryQuoteRef?: string;
+  deliveryQuoteRef?: string | null;
   /** The delivery fee the browser displayed — validated against the quote. */
-  deliveryShippingFee?: number;
-  deliveryMethod?: 'HOME_DELIVERY' | 'PICKUP_POINT' | 'VENDOR_PICKUP' | 'WAREHOUSE_FULFILMENT';
+  deliveryShippingFee?: number | null;
+  deliveryMethod?: 'HOME_DELIVERY' | 'PICKUP_POINT' | 'VENDOR_PICKUP' | 'WAREHOUSE_FULFILMENT' | null;
   deliveryProviderCode?: string | null;
   /**
    * Free-text delivery instructions for the courier ("call on arrival", gate
@@ -1019,7 +1019,7 @@ export async function createOrder(input: CreateOrderInput) {
     } | null;
     const parcelSummary = deliveryQuote
       ? {
-          weightGrams: deliveryQuote.parcels.parcels.reduce(
+          weightGrams: deliveryQuote.parcels.parcels.reduce<number>(
             (sum, p) => sum + Number((p as { weightGrams?: number }).weightGrams ?? 0),
             0,
           ),

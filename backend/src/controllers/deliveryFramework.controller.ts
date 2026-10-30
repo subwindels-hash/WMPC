@@ -44,7 +44,7 @@ export async function setGatePassed(req: Request, res: Response, next: NextFunct
 }
 export async function createEvolutionReview(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ reviewType: z.string(), period: z.string(), findings: z.array(z.record(z.unknown())).optional(), actions: z.array(z.record(z.unknown())).optional() }).parse(req.body);
+    const d = z.object({ reviewType: z.string(), period: z.string(), findings: z.array(z.record(z.string(), z.unknown())).optional(), actions: z.array(z.record(z.string(), z.unknown())).optional() }).parse(req.body);
     successResponse(res, await svc.createEvolutionReview(d.reviewType, d.period, d.findings, d.actions), 201);
   } catch (e) { next(e); }
 }

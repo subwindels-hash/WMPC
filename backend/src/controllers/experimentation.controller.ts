@@ -14,7 +14,7 @@ export async function listExperiments(req: Request, res: Response, next: NextFun
 }
 export async function addVariant(req: Request, res: Response, next: NextFunction) {
   try {
-    const { experimentId, name, config, weight } = z.object({ experimentId: z.number(), name: z.string(), config: z.record(z.unknown()).optional(), weight: z.number().optional() }).parse(req.body);
+    const { experimentId, name, config, weight } = z.object({ experimentId: z.number(), name: z.string(), config: z.record(z.string(), z.unknown()).optional(), weight: z.number().optional() }).parse(req.body);
     successResponse(res, await svc.addVariant(experimentId, name, config, weight), 201);
   } catch (e) { next(e); }
 }

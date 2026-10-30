@@ -85,6 +85,7 @@ async function cleanup() {
   await raw(`DELETE FROM disputes WHERE order_id IN (SELECT id FROM orders WHERE vendor_id = ${VENDOR})`);
   await raw(`DELETE FROM escrow_ledger WHERE order_id IN (SELECT id FROM orders WHERE vendor_id = ${VENDOR})`);
   await raw(`DELETE FROM shipments WHERE order_id IN (SELECT id FROM orders WHERE vendor_id = ${VENDOR})`);
+  await raw(`DELETE FROM fulfilment_groups WHERE order_id IN (SELECT id FROM orders WHERE vendor_id = ${VENDOR})`);
   await raw(`DELETE FROM commission_records WHERE order_id IN (SELECT id FROM orders WHERE vendor_id = ${VENDOR})`);
   await raw(`DELETE FROM orders WHERE vendor_id = ${VENDOR}`);
   await raw(`DELETE FROM security_provider_verifications WHERE vendor_id = ${VENDOR}`);

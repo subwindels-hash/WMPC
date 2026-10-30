@@ -31,7 +31,7 @@ export async function addTool(req: Request, res: Response, next: NextFunction) {
 }
 export async function openSession(req: Request, res: Response, next: NextFunction) {
   try {
-    const { agentId, sessionKey, participants, context } = z.object({ agentId: z.number(), sessionKey: z.string(), participants: z.array(z.number()), context: z.record(z.unknown()).optional() }).parse(req.body);
+    const { agentId, sessionKey, participants, context } = z.object({ agentId: z.number(), sessionKey: z.string(), participants: z.array(z.number()), context: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.openSession(agentId, sessionKey, participants, context), 201);
   } catch (e) { next(e); }
 }
@@ -101,7 +101,7 @@ export async function handoff(req: Request, res: Response, next: NextFunction) {
 }
 export async function addPromptVersion(req: Request, res: Response, next: NextFunction) {
   try {
-    const { agentId, version, prompt, config } = z.object({ agentId: z.number(), version: z.number(), prompt: z.string(), config: z.record(z.unknown()).optional() }).parse(req.body);
+    const { agentId, version, prompt, config } = z.object({ agentId: z.number(), version: z.number(), prompt: z.string(), config: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.addPromptVersion(agentId, version, prompt, config, (req as any).user?.userId), 201);
   } catch (e) { next(e); }
 }

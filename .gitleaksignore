@@ -1,0 +1,16 @@
+# Audited non-secret Gitleaks fingerprints (synthetic unit-test fixtures,
+# malformed-PEM rejection test cases, and architecture/runbook prose).
+
+004ccf5b26562d6145638dd61af245e5e05a908b:scripts/release-gate.mjs:private-key:142
+0f4444137b0840e2c7b71a988aaf075c0472a748:CHANNEL_ACTIVATION_GUIDE.md:generic-api-key:151
+1fa0f979a0d6692274296ae4b28df8a55b3c0193:SESSION_13_AUDIT.md:generic-api-key:15
+599dcc8b90950688e794bee58e09660b690855ad:frontend/tests/components/GiftCardStoreFinishes.test.tsx:generic-api-key:1245
+599dcc8b90950688e794bee58e09660b690855ad:frontend/tests/components/GiftCardStoreFinishes.test.tsx:generic-api-key:944
+66a8066ec4ae8b6587f734e41103b58b8c835c9d:backend/tests/giftCardPublicApi.test.ts:generic-api-key:238
+7ba129a53c9979f0aa8982eb26fe9c4910310f5b:backend/tests/whatsApp.assistant.test.ts:generic-api-key:67
+7ba7e392c0a2dfa33064ba75408357a82f6118b9:backend/tests/smmPanelDeletionDb.test.ts:generic-api-key:278
+817c9741b06ab1ed9f30b6839ed6279a2865bc98:backend/tests/windels.gateway.test.ts:generic-api-key:186
+817c9741b06ab1ed9f30b6839ed6279a2865bc98:backend/tests/windels.gateway.test.ts:generic-api-key:195
+de001a0d5b700241f4c5b4919a6db9b8ce0ee140:backend/tests/deliveryEngine.test.ts:generic-api-key:374
+df7b0ede3566d676f1fdcc86c889430cf7e4f1d3:ARCH_DECISION_LOG.md:generic-api-key:432
+f2e9da7985ef93b9649dae94cbe28ccac97d5a32:backend/tests/authProviders.test.ts:private-key:338

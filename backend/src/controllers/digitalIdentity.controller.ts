@@ -5,7 +5,7 @@ import { successResponse } from '../utils/response.js';
 
 export async function createCredential(req: Request, res: Response, next: NextFunction) {
   try {
-    const { identityId, credentialType, issuer, subject, expiresAt, metadata } = z.object({ identityId: z.number(), credentialType: z.string(), issuer: z.string(), subject: z.string(), expiresAt: z.string().optional(), metadata: z.record(z.unknown()).optional() }).parse(req.body);
+    const { identityId, credentialType, issuer, subject, expiresAt, metadata } = z.object({ identityId: z.number(), credentialType: z.string(), issuer: z.string(), subject: z.string(), expiresAt: z.string().optional(), metadata: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.createCredential(identityId, credentialType, issuer, subject, expiresAt ? new Date(expiresAt) : undefined, metadata), 201);
   } catch (e) { next(e); }
 }
@@ -14,7 +14,7 @@ export async function listCredentials(req: Request, res: Response, next: NextFun
 }
 export async function issueVc(req: Request, res: Response, next: NextFunction) {
   try {
-    const { holderUserId, type, issuer, proof, expiresAt } = z.object({ holderUserId: z.number(), type: z.string(), issuer: z.string(), proof: z.record(z.unknown()).optional(), expiresAt: z.string().optional() }).parse(req.body);
+    const { holderUserId, type, issuer, proof, expiresAt } = z.object({ holderUserId: z.number(), type: z.string(), issuer: z.string(), proof: z.record(z.string(), z.unknown()).optional(), expiresAt: z.string().optional() }).parse(req.body);
     successResponse(res, await svc.issueVerifiableCredential(holderUserId, type, issuer, proof, expiresAt ? new Date(expiresAt) : undefined), 201);
   } catch (e) { next(e); }
 }

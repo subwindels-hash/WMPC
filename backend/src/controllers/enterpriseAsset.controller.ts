@@ -5,7 +5,7 @@ import { successResponse } from '../utils/response.js';
 
 export async function createAsset(req: Request, res: Response, next: NextFunction) {
   try {
-    const { name, assetType, serialNumber, location, value, depreciationRate, assignedTo, metadata } = z.object({ name: z.string(), assetType: z.string(), serialNumber: z.string().optional(), location: z.string().optional(), value: z.number().optional(), depreciationRate: z.number().optional(), assignedTo: z.number().optional(), metadata: z.record(z.unknown()).optional() }).parse(req.body);
+    const { name, assetType, serialNumber, location, value, depreciationRate, assignedTo, metadata } = z.object({ name: z.string(), assetType: z.string(), serialNumber: z.string().optional(), location: z.string().optional(), value: z.number().optional(), depreciationRate: z.number().optional(), assignedTo: z.number().optional(), metadata: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.createAsset(name, assetType, { serialNumber, location, value, depreciationRate, assignedTo, metadata }), 201);
   } catch (e) { next(e); }
 }
@@ -35,7 +35,7 @@ export async function recordDepreciation(req: Request, res: Response, next: Next
 }
 export async function conductAudit(req: Request, res: Response, next: NextFunction) {
   try {
-    const { assetId, findings, auditor } = z.object({ assetId: z.number(), findings: z.record(z.unknown()), auditor: z.string().optional() }).parse(req.body);
+    const { assetId, findings, auditor } = z.object({ assetId: z.number(), findings: z.record(z.string(), z.unknown()), auditor: z.string().optional() }).parse(req.body);
     successResponse(res, await svc.conductAudit(assetId, findings, auditor), 201);
   } catch (e) { next(e); }
 }

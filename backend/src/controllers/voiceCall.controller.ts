@@ -21,7 +21,7 @@ export async function endCall(req: Request, res: Response, next: NextFunction) {
 export async function relaySignal(req: Request, res: Response, next: NextFunction) {
   try {
     const kind = req.path.includes('/offer') ? 'offer' : req.path.includes('/answer') ? 'answer' : 'ice';
-    const d = z.object({ description: z.record(z.unknown()).optional(), candidate: z.record(z.unknown()).optional() }).parse(req.body ?? {});
+    const d = z.object({ description: z.record(z.string(), z.unknown()).optional(), candidate: z.record(z.string(), z.unknown()).optional() }).parse(req.body ?? {});
     const relayed = await svc.relayCallSignal(Number(req.params.id), (req as any).user?.userId, kind, d.description ?? d.candidate ?? null);
     const { emitToUser } = await import('../socket/index.js');
     emitToUser(relayed.targetUserId, `call:${kind}`, { callId: relayed.callId, description: d.description, candidate: d.candidate, from: relayed.from });

@@ -14,19 +14,19 @@ export async function listApps(req: Request, res: Response, next: NextFunction) 
 }
 export async function addObject(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ appId: z.number(), name: z.string(), fields: z.array(z.record(z.unknown())).optional() }).parse(req.body);
+    const d = z.object({ appId: z.number(), name: z.string(), fields: z.array(z.record(z.string(), z.unknown())).optional() }).parse(req.body);
     successResponse(res, await svc.addObject(d.appId, d.name, d.fields ?? []), 201);
   } catch (e) { next(e); }
 }
 export async function addPage(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ appId: z.number(), route: z.string(), blocks: z.array(z.record(z.unknown())).optional(), isHome: z.boolean().optional() }).parse(req.body);
+    const d = z.object({ appId: z.number(), route: z.string(), blocks: z.array(z.record(z.string(), z.unknown())).optional(), isHome: z.boolean().optional() }).parse(req.body);
     successResponse(res, await svc.addPage(d.appId, d.route, d.blocks ?? [], d.isHome), 201);
   } catch (e) { next(e); }
 }
 export async function addEndpoint(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ appId: z.number(), method: z.string(), path: z.string(), logic: z.record(z.unknown()).optional() }).parse(req.body);
+    const d = z.object({ appId: z.number(), method: z.string(), path: z.string(), logic: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.addEndpoint(d.appId, d.method, d.path, d.logic), 201);
   } catch (e) { next(e); }
 }

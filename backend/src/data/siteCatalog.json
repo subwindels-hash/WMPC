@@ -1247,27 +1247,6 @@
     "authOnly": true
   },
   {
-    "href": "/",
-    "label": "Home",
-    "group": "Company",
-    "description": "The WMPC home page — featured products, live deals and every marketplace department in one place.",
-    "menu": false
-  },
-  {
-    "href": "/login",
-    "label": "Sign in",
-    "group": "My Account",
-    "description": "Sign in to your WMPC account to reach your orders, wallet, messages and saved items.",
-    "menu": false
-  },
-  {
-    "href": "/register",
-    "label": "Join free",
-    "group": "My Account",
-    "description": "Create a free WMPC account to shop, track orders, save favourites and start selling.",
-    "menu": false
-  },
-  {
     "href": "/governance-charter",
     "label": "Governance charter",
     "group": "Company",

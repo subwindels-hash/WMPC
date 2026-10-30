@@ -5,7 +5,7 @@ import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const createSchema = z.object({ title: z.string().min(1).max(200), slug: z.string().max(80).optional(), template: z.string().max(40).optional() });
-const blocksSchema = z.object({ blocks: z.array(z.object({ type: z.string(), config: z.record(z.unknown()), position: z.number().int() })) });
+const blocksSchema = z.object({ blocks: z.array(z.object({ type: z.string(), config: z.record(z.string(), z.unknown()), position: z.number().int() })) });
 
 export async function listPages(req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await pageBuilder.listPages({ publishedOnly: req.query.published === 'true' })); } catch (e) { next(e); }

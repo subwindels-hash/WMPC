@@ -12,6 +12,7 @@ import { recordListingPrice, normalizeCurrency, getPricingConfig } from './listi
 import type { VariantOptions } from '../utils/variantOptions.js';
 import { CACHE_NAMESPACE, cacheDelete, cacheInvalidatePrefix, cacheKeys, remember } from './cache.service.js';
 import { categoryKey, humaniseCategoryName, resolveCategoryNames } from './categoryNaming.service.js';
+import { notifyWebsiteContentChanged } from './websiteContentIndex.service.js';
 
 // Public catalog display caches. Short TTLs keep flash-sale prices and
 // inventory approximately fresh; checkout and payment never consult this
@@ -512,6 +513,16 @@ export async function createCategory(name: string, parentId?: number) {
       data: withTenantId({ name: label, slug, parent_id: parentId }),
     });
     invalidateCatalogCaches();
+    return created;
+  }).then(async (created) => {
+    if (created?.id) {
+      await notifyWebsiteContentChanged({
+        entityType: 'PRODUCT_CATEGORY',
+        entityId: created.id,
+        action: 'UPSERT',
+        tenantId: created.tenant_id ?? null,
+      });
+    }
     return created;
   });
 }

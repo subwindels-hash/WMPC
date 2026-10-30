@@ -17,7 +17,7 @@ function normalizeRole(role: string): AgentActor['role'] {
 async function verifiedActor(userId: number): Promise<AgentActor> {
   const user = await withTenantContext(authIdentityContext(), db => db.user.findUnique({ where: { id: userId }, select: { role: { select: { name: true } } } }));
   if (!user) throw createError(401, 'UNAUTHORIZED', 'User not found');
-  return { userId, role: normalizeRole(user.role.name) };
+  return { userId, role: normalizeRole(user.role.name), rawRole: user.role.name };
 }
 
 export async function createSession(actorInput: { userId: number; roleName: string }, contextType: string) {

@@ -74,6 +74,28 @@ const PLIST_MIMETYPE_NEW =
   '/* wmpc-patch:xmldom-0-9-mimetype — xmldom 0.9 requires an explicit mimeType ' +
   'and rejects an xml declaration that is not at position 0. */';
 
+const DUC_PKG_OLD = [
+  '\t"type": "module",',
+  '\t"exports": {',
+  '\t\t"types": "./index.d.ts",',
+  '\t\t"default": "./index.js"',
+  '\t},',
+].join('\n');
+const DUC_PKG_NEW = [
+  '\t"main": "./index.js",',
+  '\t"types": "./index.d.ts",',
+  '\t"_wmpcPatch": "wmpc-patch:decode-uri-component-0-5-cjs",',
+].join('\n');
+
+const DUC_ENTRY_OLD = 'export default function decodeUriComponent(encodedURI) {';
+const DUC_ENTRY_NEW = [
+  '/* wmpc-patch:decode-uri-component-0-5-cjs — query-string@7 (@react-navigation/core)',
+  '   calls require("decode-uri-component") as a function; expose both CJS and .default. */',
+  'decodeUriComponent.default = decodeUriComponent;',
+  'module.exports = decodeUriComponent;',
+  'function decodeUriComponent(encodedURI) {',
+].join('\n');
+
 const PATCHES = [
   {
     id: 'node-tar-7-interop',
@@ -91,6 +113,20 @@ const PATCHES = [
     files: ['node_modules/@expo/plist/build/parse.js'],
     find: PLIST_MIMETYPE_OLD,
     replace: PLIST_MIMETYPE_NEW,
+  },
+  {
+    id: 'decode-uri-component-0-5-cjs-pkg',
+    marker: 'wmpc-patch:decode-uri-component-0-5-cjs',
+    files: ['node_modules/decode-uri-component/package.json'],
+    find: DUC_PKG_OLD,
+    replace: DUC_PKG_NEW,
+  },
+  {
+    id: 'decode-uri-component-0-5-cjs-entry',
+    marker: 'wmpc-patch:decode-uri-component-0-5-cjs',
+    files: ['node_modules/decode-uri-component/index.js'],
+    find: DUC_ENTRY_OLD,
+    replace: DUC_ENTRY_NEW,
   },
 ];
 
