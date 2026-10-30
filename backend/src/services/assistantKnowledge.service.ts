@@ -152,6 +152,24 @@ export function summarizeSource(source: KnowledgeSource, query: string): string 
   return `${prefix}${source.title}: ${excerpt}${truncated || excerpt.endsWith('…') ? ` Read more: ${source.url}` : ''}`;
 }
 
+/**
+ * The marketplace's own category tree — the departments that currently have
+ * published listings. Used by the website-comprehension answers so a question
+ * about "categories" names the real departments instead of only the site's
+ * menu groups.
+ */
+export async function retrieveMarketplaceCategories(limit = 12): Promise<Array<{ id: number; name: string; url: string }>> {
+  return withFreshTenantContext(pageBuilderPlatformContext(), async db => {
+    const rows = await db.productCategory.findMany({
+      where: { is_active: true, products: { some: { status: 'ACTIVE' } } },
+      select: { id: true, name: true, slug: true, parent_id: true },
+      orderBy: { name: 'asc' },
+      take: limit,
+    });
+    return rows.map(row => ({ id: row.id, name: row.name, url: `/search?categoryId=${row.id}` }));
+  });
+}
+
 export function searchWebsiteHelp(query: string): KnowledgeSource[] {
   const tokens = meaningfulTokens(query).filter(token => !['how', 'what', 'where', 'tell', 'about', 'policy'].includes(token));
   return publicSources.help.map((row, index) => ({ ...row, id: index + 1, score: tokens.reduce((sum, token) => sum + (containsToken(row.title, token) || row.keywords.some(word => containsToken(word, token) || containsToken(token, word) && word.length > 2) ? 5 : containsToken(row.body, token) ? 1 : 0), 0) }))

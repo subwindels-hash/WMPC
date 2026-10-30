@@ -1,11 +1,14 @@
 import { isGiftCardQuery, giftCardSelection, normalizeCatalogueQuery } from './catalogueQuery.js';
 import { detectCartIntent } from './assistantCart.js';
+import { classifySiteQuestion, type SiteMatch } from './siteKnowledge.service.js';
 import { correctToken, detectDiscoveryIntent, meaningfulTokens, normalizeText, parseDiscoveryFilters, type AvailabilityFilter } from './discoveryIntent.js';
 
-export interface ConversationState { kind: 'PRODUCT' | 'SERVICE' | 'PROVIDER'; query: string; minPrice?: number; maxPrice?: number; city?: string; /** Where it must be DELIVERED (distinct from `city`, which filters vendor location). */ deliveryCity?: string; sort?: 'price_asc' | 'rating'; availability?: AvailabilityFilter; inStockOnly?: boolean; availableOnly?: boolean; productType?: string; currency?: string; denomination?: number; verifiedOnly?: boolean; broaden?: boolean }
+export interface ConversationState { kind: 'PRODUCT' | 'SERVICE' | 'PROVIDER'; query: string; /** The website page the conversation is currently about (`/creator`). Carries informational questions into their follow-ups so the user never repeats the page name. */ siteEntity?: string; minPrice?: number; maxPrice?: number; city?: string; /** Where it must be DELIVERED (distinct from `city`, which filters vendor location). */ deliveryCity?: string; sort?: 'price_asc' | 'rating'; availability?: AvailabilityFilter; inStockOnly?: boolean; availableOnly?: boolean; productType?: string; currency?: string; denomination?: number; verifiedOnly?: boolean; broaden?: boolean }
 /** Unified intent groups (§14): routing decides the group before any retrieval. */
 export type AssistantIntentGroup = 'conversation' | 'general_assistance' | 'product_discovery' | 'comparison_pricing' | 'stock_availability' | 'vendor_discovery' | 'service_discovery' | 'booking_digital' | 'checkout_payments' | 'shipping_tracking' | 'returns_disputes' | 'account_navigation' | 'vendor_onboarding' | 'website_content' | 'safety_reviews' | 'clarification';
 export interface ConversationDecision { intent: string; answer?: string; state?: ConversationState; knowledge?: string; group?: AssistantIntentGroup;
+  /** Set when the question is about the WEBSITE (page, section, feature, category, navigation) and must be answered from site content, never a catalogue search. */
+  site?: SiteMatch;
   /** The other half of a mixed request ("find shoes and track my order"). The
    *  primary half is answered in full; this one is answered as a short follow-up. */
   secondary?: ConversationDecision }
@@ -382,11 +385,34 @@ function understandSingle(message: string, previous?: ConversationState, context
       answer: 'I’m the WMPC assistant — an AI helper built into WINDELS MarketPlace Community. I answer from WMPC’s published catalogue and help content: finding products, services and vendors, comparing live prices, explaining WMPC policies, and helping with orders, delivery and your account. I don’t browse the open web and I won’t invent an answer I can’t ground in WMPC records.',
     };
   }
-  if (PLATFORM_INFO.test(message)) {
-    return { intent: 'platform_info', group: 'website_content', knowledge: 'about wmpc marketplace windels', state: previous };
-  }
   if (HUMAN_HANDOFF.test(message)) {
     return { intent: 'human_handoff', group: 'general_assistance', state: previous };
+  }
+  // Questions about the WEBSITE itself — a page, section, feature, category or a
+  // navigation request — are answered from WMPC's published site content.
+  // Before this, "tell me about Creator Hub" became a product search for
+  // "creator hub" and the honest-but-useless "I couldn't find a matching
+  // product" reply. The classifier is conservative: anything about shopping,
+  // policy, support or account data keeps its existing route.
+  const site = classifySiteQuestion(message, previous?.siteEntity);
+  if (site) {
+    const intent = site.mode === 'categories' ? 'site_categories'
+      : site.mode === 'directory' ? 'site_directory'
+        : site.mode === 'navigate' ? 'site_navigation'
+          : site.mode === 'access' ? 'site_help'
+            : 'site_content';
+    const keep = previous ?? { kind: 'PRODUCT' as const, query: '' };
+    return {
+      intent,
+      group: 'website_content',
+      site,
+      // The page stays the subject of the conversation: "How do I join?" next
+      // turn resolves to this page instead of asking the user to repeat it.
+      state: { ...keep, siteEntity: site.page?.href ?? previous?.siteEntity },
+    };
+  }
+  if (PLATFORM_INFO.test(message)) {
+    return { intent: 'platform_info', group: 'website_content', knowledge: 'about wmpc marketplace windels', state: previous };
   }
   // Money movement is never an assistant action. A question ABOUT how it works
   // stays guidance; a request to move funds is refused with a human path.

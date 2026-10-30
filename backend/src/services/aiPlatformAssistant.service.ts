@@ -1,4 +1,5 @@
-import { contentReference, retrieveKnowledge, summarizeSource, retrieveNavigation } from './assistantKnowledge.service.js';
+import { contentReference, retrieveKnowledge, retrieveMarketplaceCategories, summarizeSource, retrieveNavigation } from './assistantKnowledge.service.js';
+import { buildSiteAnswer, siteLookupShape, SITE_PAGES } from './siteKnowledge.service.js';
 import { understand, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
 import { applyPreferences, hasPreferences, isPreferenceStatement, parseStatedPreferences, type StatedPreferences } from './assistantPersonalization.js';
 import { detectCartIntent, resolveCartTarget, targetTokens, type CartDecision } from './assistantCart.js';
@@ -461,6 +462,23 @@ export function deterministicAnswer(input: {
   return lines.join('\n');
 }
 
+/**
+ * The published CMS page that documents a website page, when an editor wrote
+ * one. Matched on the page title, so unrelated articles are never appended to a
+ * site answer (and a missing DB simply yields nothing).
+ */
+async function publishedPageFor(label: string): Promise<{ type: string; id: number; title: string; body: string; url: string } | undefined> {
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  try {
+    const snippets = await retrieveKnowledge(label);
+    const wanted = normalize(label);
+    return snippets.find(snippet => snippet.type === 'page'
+      && (normalize(snippet.title) === wanted || normalize(snippet.title).includes(wanted) || wanted.includes(normalize(snippet.title))));
+  } catch {
+    return undefined;
+  }
+}
+
 /* ------------------------------------------------------------- public turn */
 
 export interface AssistantTurnOptions {
@@ -547,6 +565,59 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     const target = trading ? '/dashboard/gift-card-trading' : '/gift-cards';
     answer = `Sign in to ${trading ? 'Gift Card Trading to review supported brands, eligibility and a quote; cash exchange is not guaranteed' : decision.intent === 'gift_card_balance' ? 'Gift cards and open your owned card to check its private balance' : 'Gift cards and open your owned card’s secure redemption workflow, or validate it at checkout where accepted'}. Never paste card codes, PINs or security codes into the assistant. Authentication, ownership and validation remain required in that workflow.`;
     actions.push({ type: 'OPEN_SEARCH', label: trading ? 'Gift Card Trading' : 'Gift cards', permission: 'READ', requiresConfirmation: false, url: target });
+  }
+  else if (decision.site) {
+    // A question about the website itself — a page, section, feature, category
+    // or a request to be taken somewhere. Answered from the published page
+    // catalogue and page content, never from the product catalogue, so it can
+    // no longer end in "I couldn't find a matching product".
+    const site = decision.site;
+    source = `website.${site.mode}`;
+    groundingToolCalls.push('site.catalogue');
+    try {
+      const composed = await buildSiteAnswer(site);
+      answer = composed.answer;
+      // The marketplace's own category tree is a separate source from the site
+      // menus, so a categories question also names the departments that
+      // currently have published listings.
+      if (site.mode === 'categories') {
+        try {
+          const rows = await retrieveMarketplaceCategories();
+          const names = [...new Set(rows.map(row => row.name))].slice(0, 12);
+          if (names.length) {
+            groundingToolCalls.push('knowledge.search');
+            answer = `${answer}\n\nMarketplace categories with published listings right now: ${names.join(', ')}.`;
+            if (!actions.some(action => action.url === '/categories')) {
+              actions.push({ type: 'OPEN_SEARCH', label: 'Browse all categories', permission: 'READ', requiresConfirmation: false, url: '/categories' });
+            }
+          }
+        } catch { /* the site groups above are already a complete answer */ }
+      }
+      // A CMS page published under the same name is the deepest source there
+      // is: append its own summary when the editor has written one. Nothing is
+      // added unless the published page is genuinely the subject of the page.
+      if (site.page) {
+        const published = await publishedPageFor(site.page.label);
+        if (published) {
+          groundingToolCalls.push('knowledge.search');
+          answer = `${answer}\n\nFrom the published “${published.title}” page: ${summarizeSource(published, site.page.label)}`;
+        }
+      }
+      // A site answer names its destinations once: the composed links and the
+      // page-specific actions above can point at the same route.
+      let siteLinkCount = 0;
+      for (const link of composed.links) {
+        if (siteLinkCount >= 4) break;
+        if (actions.some(action => action.url === link.url)) continue;
+        siteLinkCount += 1;
+        actions.push({ type: 'OPEN_SEARCH', label: link.label, permission: 'READ', requiresConfirmation: false, url: link.url });
+      }
+    } catch (error) {
+      recordToolError('site.catalogue', error);
+      const label = site.page?.label ?? 'All pages';
+      answer = `I couldn’t load the published description of that page just now. You can open ${label} directly at ${site.page?.href ?? '/all-pages'}; nothing about the website has changed.`;
+      if (site.page) actions.push({ type: 'OPEN_SEARCH', label: site.page.label, permission: 'READ', requiresConfirmation: false, url: site.page.href });
+    }
   }
   else if (navigation && decision.intent !== 'order_tracking') {
     source = 'website_navigation';
@@ -663,9 +734,20 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
       // listings — only an explicit knowledge/policy intent retrieves those.
       answer = result.items.length ? (decision.intent === 'price_feedback' ? `Understood — here are the cheapest matches for “${state.query}”, lowest price first. Tell me your maximum budget and I’ll filter to it:\n` : decision.intent === 'comparison' ? (state.sort === 'rating' ? 'Here are the listings in your current search ordered by their ratings — highest rated first, with unrated listings after them. These are the ratings shown on WMPC listings; I can’t verify durability or quality beyond that:\n' : 'Here is the current comparison from live WMPC listings (cheapest first where priced). Only prices, ratings and details shown on the listings are used — I can’t verify durability or quality beyond that:\n') : decision.intent === 'more_options' ? 'Here are more options — I widened the search (price and location filters removed) so nothing relevant is hidden by the earlier filters:\n' : decision.intent === 'retry_request' ? 'I ran that search again. Here is what the catalogue currently returns:\n' : '') + deterministicAnswer({ message: trimmed, ...groups, comparison: [] })
         : state.broaden ? `I widened the search for “${state.query}” — removed the price and location filters and checked more listings — and still couldn’t find a match. Try a broader description or a category name, and I’ll search again. Nothing is being claimed to exist until it appears in the catalogue.`
+        : siteLookupShape(trimmed) ? `I couldn’t find a published WMPC page, product or service called “${state.query}”. WMPC publishes ${SITE_PAGES.length} pages — All pages lists every one, and Categories shows the departments with live listings. If you meant a listing, give me a broader name or a category and I’ll search it.`
         : state.kind === 'SERVICE' ? 'I couldn’t find a matching service right now. Would you like to try another service name or explore a similar category?'
         : state.kind === 'PROVIDER' ? 'I couldn’t find a matching vendor right now. Would you like to try another vendor name or explore a similar category?'
         : 'I couldn’t find a matching product right now. Would you like to try another product name or explore a similar category?';
+      // A navigation-shaped question that matched no listing is a page
+      // question, so it ends with the published directory instead of a
+      // product dead end.
+      if (!result.items.length && siteLookupShape(trimmed)) {
+        source = 'website.directory';
+        if (!actions.some(action => action.url === '/all-pages')) {
+          actions.push({ type: 'OPEN_SEARCH', label: 'All pages', permission: 'READ', requiresConfirmation: false, url: '/all-pages' });
+          actions.push({ type: 'OPEN_SEARCH', label: 'Categories', permission: 'READ', requiresConfirmation: false, url: '/categories' });
+        }
+      }
       if (state.productType === 'GIFT_CARD') {
         source = 'catalogue.gift_cards';
         const currencies = result.catalogue?.currencies ?? [];
@@ -723,7 +805,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     latencyMs: performance.now() - turnStartedAt,
     // A fallback is an answer with no retrieval behind it AND no grounded rows:
     // conversational answers (greetings) are not fallbacks.
-    fallback: groups.products.length + groups.services.length + groups.providers.length === 0 && !decision.knowledge && !decision.answer,
+    fallback: groups.products.length + groups.services.length + groups.providers.length === 0 && !decision.knowledge && !decision.answer && !decision.site,
     repeated: source.endsWith('+no_repeat_guard'),
     groundedRows: groups.products.length + groups.services.length + groups.providers.length,
     toolCalls: groundingToolCalls,

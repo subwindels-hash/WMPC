@@ -1,0 +1,167 @@
+{
+  "/creator": {
+    "source": "frontend/src/app/creator/page.tsx",
+    "intro": "WMPC creators publish ebooks, courses, templates, audio and photography to a global marketplace. Upload once, get paid on every sale, and let WMPC handle delivery, licensing and buyer protection.",
+    "whatYouCanDo": [
+      {
+        "title": "Ebooks & guides",
+        "detail": "PDF, EPUB and workbook downloads with optional licence keys."
+      },
+      {
+        "title": "Courses & lessons",
+        "detail": "Video or module-based learning with lifetime access control."
+      },
+      {
+        "title": "Templates & assets",
+        "detail": "Design systems, presets, spreadsheets and creative kits."
+      },
+      {
+        "title": "Audio & music",
+        "detail": "Sample packs, sound design and audio production assets."
+      },
+      {
+        "title": "Photography",
+        "detail": "Licensed image packs delivered instantly after purchase."
+      },
+      {
+        "title": "Consulting packs",
+        "detail": "Paid strategy sessions, audits and downloadable playbooks."
+      }
+    ],
+    "tools": [
+      {
+        "title": "Instant delivery",
+        "detail": "Files unlock in the buyer’s digital library the moment payment clears."
+      },
+      {
+        "title": "Licence keys",
+        "detail": "Issue and verify per-seat or per-download licence keys automatically."
+      },
+      {
+        "title": "Download controls",
+        "detail": "Set download limits, expiry windows and access revocation per product."
+      },
+      {
+        "title": "Creator analytics",
+        "detail": "Track sales, downloads, revenue and access grants in one dashboard."
+      }
+    ],
+    "payouts": "Sales settle to your seller balance after delivery, with a full statement per product.",
+    "howToAccess": [
+      "Sign in, or create a WMPC account if you do not have one.",
+      "A creator store is required — review the seller requirements and complete store onboarding to access the publishing workspace.",
+      "Onboarding runs through four steps in the creator dashboard: profile, store, payment and product.",
+      "Then publish a digital product from the creator dashboard."
+    ],
+    "links": [
+      {
+        "label": "Open Creator hub",
+        "url": "/creator"
+      },
+      {
+        "label": "Apply to start selling",
+        "url": "/sell"
+      },
+      {
+        "label": "Explore learning",
+        "url": "/learning"
+      }
+    ]
+  },
+  "/health": {
+    "source": "frontend/src/app/health/page.tsx",
+    "intro": "Medicines, verified providers, consultations, wellness, benefits information and health education in one place. WMPC is a marketplace — care is delivered by independently licensed providers.",
+    "whatYouCanDo": [
+      {
+        "title": "Pharmacy & medicines",
+        "detail": "Order OTC and prescription medicines from verified pharmacies. Prescription items are pharmacist-reviewed before checkout completes."
+      },
+      {
+        "title": "Consultations & appointments",
+        "detail": "Book in-person or virtual visits with verified doctors, clinics and pharmacists — virtual only where telehealth is enabled."
+      },
+      {
+        "title": "Verified providers",
+        "detail": "Pharmacies, clinics, doctors and pharmacists whose licences WMPC has actually reviewed."
+      },
+      {
+        "title": "Wellness programmes",
+        "detail": "Coaching, nutrition, screening and activity programmes run by verified providers."
+      },
+      {
+        "title": "Benefits & insurance",
+        "detail": "Honest information about cover, what WMPC can and cannot bill to insurers today, and how reimbursement works."
+      },
+      {
+        "title": "Health education",
+        "detail": "Short general-information articles for patients, each with clear guidance on when to seek professional care."
+      },
+      {
+        "title": "WMPC Health Assistant",
+        "detail": "Health education and navigation help. It never diagnoses, prescribes, or replaces a professional — and escalates emergencies."
+      },
+      {
+        "title": "My prescriptions",
+        "detail": "Submit prescriptions, follow pharmacist review, and control consent for your health records."
+      },
+      {
+        "title": "Provide care on WMPC",
+        "detail": "Licensed providers apply, submit credentials and are verified before offering services."
+      }
+    ],
+    "notice": "WMPC Health is not an emergency service. Call your local emergency number (Nigeria 112 · UK 999 · US 911) or go to the nearest hospital immediately.",
+    "howToAccess": [
+      "Open WMPC Health from the main menu, or go straight to the area you need.",
+      "Availability is checked again for your country on each service page — regulated services switch on country-by-country after licensing."
+    ],
+    "links": [
+      {
+        "label": "Open WMPC Health",
+        "url": "/health"
+      },
+      {
+        "label": "Consultations & appointments",
+        "url": "/health/consultations"
+      },
+      {
+        "label": "Wellness programmes",
+        "url": "/health/wellness"
+      },
+      {
+        "label": "Health benefits & insurance",
+        "url": "/health/benefits"
+      },
+      {
+        "label": "Health education",
+        "url": "/health/education"
+      },
+      {
+        "label": "WMPC Health FAQ",
+        "url": "/health/faq"
+      },
+      {
+        "label": "How WMPC Health works",
+        "url": "/health/how-it-works"
+      }
+    ]
+  },
+  "/health/benefits": {
+    "source": "frontend/src/app/health/benefits/page.tsx",
+    "intro": "What WMPC can and cannot do with insurers today — stated plainly, with the steps to confirm your own cover.",
+    "live": "healthBenefits",
+    "links": [
+      {
+        "label": "Health benefits & insurance",
+        "url": "/health/benefits"
+      },
+      {
+        "label": "Verified healthcare providers",
+        "url": "/pharmacy/providers"
+      },
+      {
+        "label": "WMPC Health FAQ",
+        "url": "/health/faq"
+      }
+    ]
+  }
+}

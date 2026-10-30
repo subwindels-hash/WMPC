@@ -180,7 +180,10 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
         ? await api.post('/ai/assistant/turn', { message: text, sessionId, context })
         : await api.post('/ai/assistant/public/turn', { message: text, history: visitorHistory.current, context });
       const data = (res.data?.data ?? null) as AssistantResponse | null;
-      visitorHistory.current = [...visitorHistory.current, { role: 'user' as const, text }, ...(data?.answer ? [{ role: 'assistant' as const, text: data.answer }] : [])].slice(-24);
+      // Assistant answers can be long; the turn endpoint accepts 1000 characters
+      // of context per entry, so the stored copy is trimmed to keep every
+      // follow-up request valid.
+      visitorHistory.current = [...visitorHistory.current, { role: 'user' as const, text }, ...(data?.answer ? [{ role: 'assistant' as const, text: data.answer.slice(0, 1000) }] : [])].slice(-24);
       setResult(data);
       if (data?.sessionId) setSessionId(data.sessionId);
     } catch (err) {
