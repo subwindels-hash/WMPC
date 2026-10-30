@@ -23,7 +23,7 @@ function renderWithStore(ui: React.ReactElement, cartOpen = false, authenticated
     preloadedState: {
       cart: { items: [], open: cartOpen },
       auth: {
-        user: authenticated ? { id: 7, email: 'customer@windels.com', roleName: 'CUSTOMER' } : null,
+        user: authenticated ? { id: 7, email: 'customer@windels.com', firstName: 'Chidinma', lastName: 'Eze', roleName: 'CUSTOMER' as const, accountStatus: 'ACTIVE' } : null,
         isAuthenticated: authenticated,
         isLoading: false,
         error: null,
