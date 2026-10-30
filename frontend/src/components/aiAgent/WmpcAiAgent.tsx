@@ -203,7 +203,7 @@ export default function WmpcAiAgent() {
     finally { setBusy(false); }
   }
 
-  return <section className="overflow-hidden rounded-xl border border-[#A8B0BA] bg-white shadow-sm">
+  return <section className="wmpc-moving-gold-border overflow-hidden rounded-xl border border-[#A8B0BA] bg-white shadow-sm">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#A8B0BA] wmpc-metallic-silver px-5 py-4 text-[#131A22]">
       <div><h2 className="text-lg font-semibold text-[#131A22]">WMPC AI Agent</h2><p className="text-xs text-[#232F3E]">Understand → plan → retrieve → use authorized tools → monitor</p></div>
       <div className={`rounded-full px-3 py-1 text-xs font-semibold ${runtime?.available ? 'bg-emerald-100 text-emerald-900' : 'bg-white/90 text-[#131A22]'}`}>{runtime?.available ? `${runtime.provider} · ${runtime.model}` : 'Local model unavailable'}</div>
