@@ -90,7 +90,7 @@ export default function GiftCardVisual({
             className="rounded-full px-2 py-1 text-[7px] font-bold tracking-[0.16em]"
             style={{ color: c.ink, border: `1px solid ${c.accent}66`, background: `${c.accent}1f` }}
           >
-            DIGITAL GIFT CARD
+            {side === 'front' ? 'DIGITAL GIFT CARD' : theme.name.toUpperCase()}
           </span>
         </div>
 
@@ -104,10 +104,26 @@ export default function GiftCardVisual({
             <div className="mt-2 h-[2px] w-16 rounded-full" style={{ background: `linear-gradient(90deg, ${c.accent}, ${c.accentAlt})` }} aria-hidden="true" />
           </div>
         ) : (
-          <div className="rounded-lg p-2" style={{ background: `${c.edge}22`, border: `1px solid ${c.edge}66` }}>
-            <p className="text-[7px] font-semibold tracking-[0.2em]" style={{ color: c.panelMutedInk }}>GIFT CARD CODE</p>
-            <p className="mt-0.5 text-[13px] font-black tracking-[0.14em]" style={{ color: c.panelInk }}>WMPC-••••-••••-••••</p>
-            <p className="mt-1 text-[7px]" style={{ color: c.panelMutedInk }}>Reveal the full code in your secure WMPC account.</p>
+          // The back mirrors the printed artwork: masked code, then the PIN and
+          // serial a buyer needs. Panel ink used to be `panelInk` (near-black,
+          // meant for print on a light plate), which rendered the text almost
+          // invisible on every dark finish — it now uses the face ink tokens.
+          <div className="space-y-1.5">
+            <div className="rounded-lg px-2.5 py-2" style={{ background: `${c.edge}2b`, border: `1px solid ${c.edge}80` }}>
+              <p className="text-[7px] font-semibold tracking-[0.2em]" style={{ color: c.mutedInk }}>GIFT CARD CODE (MASKED)</p>
+              <p className="mt-0.5 text-[12px] font-black tracking-[0.14em]" style={{ color: c.ink }}>WMPC-••••-••••-••••</p>
+              <p className="mt-0.5 text-[7px]" style={{ color: c.mutedInk }}>Revealed only in your secure WMPC account.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <div className="rounded-lg px-2 py-1.5" style={{ background: `${c.edge}2b`, border: `1px solid ${c.edge}80` }}>
+                <p className="text-[7px] font-semibold tracking-[0.18em]" style={{ color: c.mutedInk }}>PIN / SECURITY CODE</p>
+                <p className="mt-0.5 text-[10px] font-black tracking-[0.3em]" style={{ color: c.ink }}>••••</p>
+              </div>
+              <div className="min-w-0 rounded-lg px-2 py-1.5" style={{ background: `${c.edge}2b`, border: `1px solid ${c.edge}80` }}>
+                <p className="text-[7px] font-semibold tracking-[0.18em]" style={{ color: c.mutedInk }}>SERIAL NUMBER</p>
+                <p className="mt-0.5 truncate text-[9px] font-bold tracking-[0.06em]" style={{ color: c.ink }}>{serial ?? 'WMPC-GC-••••••••'}</p>
+              </div>
+            </div>
           </div>
         )}
 
