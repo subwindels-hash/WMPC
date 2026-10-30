@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../src/config/prismaAdapter.js';
+import { syncCategoryCatalogue } from '../src/services/categoryCatalogue.service.js';
 
 // Prisma 6 with engineType="client" makes a driver adapter MANDATORY — the
 // WASM query compiler builds SQL but cannot open a socket on its own. This
@@ -452,21 +453,22 @@ async function main() {
   const customer2Id = createdUsers.get('customer2@windels.com')!;
   const deliveryId = createdUsers.get('delivery@windels.com')!;
 
-  // ---- Product categories ----
-  const categories = [
-    { name: 'Fashion', slug: 'fashion' },
-    { name: 'Electronics', slug: 'electronics' },
-    { name: 'Food & Drinks', slug: 'food-drinks' },
-    { name: 'Digital Products', slug: 'digital-products' },
-    { name: 'Home & Living', slug: 'home-living' },
-  ];
-  for (const c of categories) {
-    await prisma.productCategory.upsert({ where: { slug: c.slug }, update: {}, create: { ...c, tenant_id: defaultTenant.id } });
-  }
+  // ---- Product categories: the full 31-department marketplace catalogue ----
+  // Idempotent and slug-keyed: departments, subcategories and child categories
+  // are created when missing and ADOPTED when a legacy row already covers them
+  // (the original demo seed's `food-drinks` becomes the `grocery-food`
+  // department). No row is deleted and no product's category_id is touched, so
+  // re-seeding a live database preserves every vendor listing.
+  const catalogue = await syncCategoryCatalogue({ client: prisma, tenantId: defaultTenant.id, mode: 'fill' });
   const fashionCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'fashion' } });
-  const foodCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'food-drinks' } });
+  const foodCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'grocery-food' } });
   const digitalCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'digital-products' } });
-  console.log('  → Product categories: 5');
+  console.log(
+    `  → Product categories: ${catalogue.total} (${catalogue.departments} departments, ` +
+    `${catalogue.subcategories} subcategories, ${catalogue.children} child categories) — ` +
+    `created ${catalogue.created}, updated ${catalogue.updated}, unchanged ${catalogue.unchanged}` +
+    `${catalogue.adopted.length ? `, adopted legacy rows: ${catalogue.adopted.join('; ')}` : ''}`,
+  );
 
   // ---- Demo products ----
   const demoProducts = [

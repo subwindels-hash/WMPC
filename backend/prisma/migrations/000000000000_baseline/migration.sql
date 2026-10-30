@@ -663,6 +663,17 @@ CREATE TABLE "product_categories" (
   "slug" TEXT NOT NULL,
   "parent_id" INTEGER,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "description" TEXT,
+  "image_url" TEXT,
+  "image_alt" TEXT,
+  "banner_url" TEXT,
+  "banner_alt" TEXT,
+  "icon" TEXT,
+  "level" INTEGER NOT NULL DEFAULT 1,
+  "sort_order" INTEGER NOT NULL DEFAULT 0,
+  "is_featured" BOOLEAN NOT NULL DEFAULT false,
+  "seo_title" TEXT,
+  "seo_description" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "product_categories_pkey" PRIMARY KEY ("id")
@@ -13632,6 +13643,10 @@ CREATE INDEX "device_fingerprints_tenant_id_idx" ON "device_fingerprints" ("tena
 CREATE UNIQUE INDEX "product_categories_slug_key" ON "product_categories" ("slug");
 
 CREATE INDEX "product_categories_tenant_id_idx" ON "product_categories" ("tenant_id");
+
+CREATE INDEX "product_categories_is_active_sort_order_idx" ON "product_categories" ("is_active", "sort_order");
+
+CREATE INDEX "product_categories_parent_id_sort_order_idx" ON "product_categories" ("parent_id", "sort_order");
 
 CREATE UNIQUE INDEX "products_slug_key" ON "products" ("slug");
 

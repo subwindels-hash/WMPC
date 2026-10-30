@@ -2,12 +2,31 @@ import type { Product } from '@/types/product.types';
 import type { Homepage } from '@/types/store.types';
 import type { CategoryShowcaseConfig } from './ProductCategoriesShowcase';
 
+/**
+ * A category row as served by GET /products/categories. `image` is always the
+ * artwork to display: the category's own card image, or the nearest ancestor's
+ * when the node is a child category (children store no photograph of their
+ * own, so a tile can never render empty or unrelated imagery).
+ */
 export interface HomeCategory {
   id: number;
   name: string;
   slug: string;
   icon?: string;
   image?: string;
+  /** 1 = department, 2 = subcategory, 3 = child category. */
+  level?: number;
+  parent_id?: number | null;
+  description?: string | null;
+  image_alt?: string | null;
+  banner?: string | null;
+  banner_url?: string | null;
+  is_featured?: boolean;
+  sort_order?: number;
+  seo_title?: string | null;
+  seo_description?: string | null;
+  landing_path?: string;
+  children?: HomeCategory[];
 }
 
 export interface HomeLiveStream {

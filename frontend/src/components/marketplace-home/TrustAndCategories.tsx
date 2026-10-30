@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import MarketplaceIcon, { type MarketplaceIconName } from './MarketplaceIcon';
+import CategoryImage from '@/components/marketplace/CategoryImage';
 import type { HomeCategory } from './types';
 
 const TRUST: Array<{ icon: MarketplaceIconName; title: string; text: string; href: string }> = [
@@ -26,10 +27,10 @@ export function PopularCategories({ categories, loading = false, dense = false }
     ? 'grid grid-cols-4 gap-x-2 gap-y-4'
     : 'grid grid-cols-4 gap-x-3 gap-y-5 min-[380px]:grid-cols-5 sm:grid-cols-8';
   const circleClass = dense
-    ? 'mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-slate-50 to-[#E5E7EB] text-xl ring-1 ring-slate-200 transition group-hover:-translate-y-1 group-hover:ring-slate-400'
-    : 'mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-slate-50 to-[#E5E7EB] text-2xl ring-1 ring-slate-200 transition group-hover:-translate-y-1 group-hover:ring-slate-400 sm:h-14 sm:w-14';
+    ? 'mx-auto h-11 w-11 ring-1 ring-slate-200 transition group-hover:-translate-y-1 group-hover:ring-slate-400'
+    : 'mx-auto h-12 w-12 ring-1 ring-slate-200 transition group-hover:-translate-y-1 group-hover:ring-slate-400 sm:h-14 sm:w-14';
   const labelClass = dense
     ? 'mt-1.5 block truncate text-[8px] font-semibold text-slate-700 group-hover:text-primary-700'
     : 'mt-2 block truncate text-[9px] font-semibold text-slate-700 group-hover:text-primary-700';
-  return <section className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><div className="mb-4 flex items-center justify-between"><h2 className="text-sm font-extrabold text-slate-900">Popular Categories</h2><Link href="/products" className="text-[10px] font-bold text-primary-700">View All</Link></div>{loading ? <div className={gridClass}>{Array.from({ length: 8 }).map((_, i) => <div key={i} className="text-center"><div className="mx-auto h-12 w-12 animate-pulse rounded-full bg-slate-100"/><div className="mx-auto mt-2 h-2 w-12 animate-pulse rounded bg-slate-100"/></div>)}</div> : categories.length ? <div className={`my-auto ${gridClass}`}>{categories.slice(0, 8).map(category => <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className="group min-w-0 text-center"><span className={circleClass}>{category.icon || '◈'}</span><span className={labelClass}>{category.name}</span></Link>)}</div> : <div className="rounded-lg bg-slate-50 py-8 text-center text-xs text-slate-500">Categories will appear when the catalog is published.</div>}</section>;
+  return <section className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><div className="mb-4 flex items-center justify-between"><h2 className="text-sm font-extrabold text-slate-900">Popular Categories</h2><Link href="/categories" className="text-[10px] font-bold text-primary-700">View All</Link></div>{loading ? <div className={gridClass}>{Array.from({ length: 8 }).map((_, i) => <div key={i} className="text-center"><div className="mx-auto h-12 w-12 animate-pulse rounded-full bg-slate-100"/><div className="mx-auto mt-2 h-2 w-12 animate-pulse rounded bg-slate-100"/></div>)}</div> : categories.length ? <div className={`my-auto ${gridClass}`}>{categories.slice(0, 12).map(category => <Link key={category.id} href={category.landing_path || (category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`)} className="group min-w-0 text-center"><CategoryImage src={category.image} alt={category.image_alt || `${category.name} on WMPC`} shape="circle" className={circleClass} sizes={dense ? '44px' : '56px'}/><span className={labelClass}>{category.name}</span></Link>)}</div> : <div className="rounded-lg bg-slate-50 py-8 text-center text-xs text-slate-500">Categories will appear when the catalog is published.</div>}</section>;
 }

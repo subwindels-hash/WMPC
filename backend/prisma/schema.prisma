@@ -1033,6 +1033,27 @@ model ProductCategory {
   slug       String            @unique
   parent_id  Int?              @map("parent_id")
   is_active  Boolean           @default(true) @map("is_active")
+  // Full catalogue presentation (Session: 31-department marketplace catalogue).
+  // Every department and subcategory carries its own optimised artwork; child
+  // categories leave image_url NULL and inherit the nearest ancestor's image
+  // through `resolved_image_url` on the read path, so no surface ever renders
+  // a broken or duplicated tile. All columns are nullable/defaulted — the
+  // migration is additive only and existing rows keep serving unchanged.
+  description String?
+  /** Card/tile artwork, e.g. /images/categories/electronics/department.webp */
+  image_url   String?          @map("image_url")
+  image_alt   String?          @map("image_alt")
+  /** Wide artwork for the category landing page hero. */
+  banner_url  String?          @map("banner_url")
+  banner_alt  String?          @map("banner_alt")
+  /** Compact glyph used by rails, chips and the mobile category drawer. */
+  icon        String?
+  /** 1 = department, 2 = subcategory, 3 = child category. Denormalised for fast tier queries. */
+  level       Int              @default(1)
+  sort_order  Int              @default(0) @map("sort_order")
+  is_featured Boolean          @default(false) @map("is_featured")
+  seo_title       String?      @map("seo_title")
+  seo_description String?      @map("seo_description")
   created_at DateTime          @default(now()) @map("created_at")
   updated_at DateTime          @updatedAt @map("updated_at")
 
@@ -1041,6 +1062,8 @@ model ProductCategory {
   products   Product[]
 
   @@index([tenant_id])
+  @@index([is_active, sort_order])
+  @@index([parent_id, sort_order])
   @@map("product_categories")
 
 }

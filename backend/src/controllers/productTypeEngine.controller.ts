@@ -39,6 +39,8 @@ const typedCreateBody = z.object({
   images: z.array(z.string()).optional(),
   videos: z.array(z.string()).max(5).optional(),
   stock: z.number().int().optional(),
+  /** Catalogue category id (department, subcategory or child). */
+  categoryId: z.number().int().positive().optional(),
   assets: z.array(z.object({
     name: z.string().min(1),
     fileUrl: z.string().min(1),

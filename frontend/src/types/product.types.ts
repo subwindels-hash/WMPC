@@ -14,6 +14,21 @@ export interface ProductCategory {
   name: string;
   slug: string;
   children?: ProductCategory[];
+  /** 1 = department, 2 = subcategory, 3 = child category. */
+  level?: number;
+  parent_id?: number | null;
+  description?: string | null;
+  icon?: string | null;
+  /** Card artwork (own, or the nearest ancestor's for child categories). */
+  image?: string | null;
+  image_alt?: string | null;
+  banner?: string | null;
+  banner_url?: string | null;
+  is_featured?: boolean;
+  sort_order?: number;
+  seo_title?: string | null;
+  seo_description?: string | null;
+  landing_path?: string;
 }
 
 export interface ProductVendor {

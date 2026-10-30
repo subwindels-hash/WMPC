@@ -127,10 +127,36 @@ export async function listProducts(req: Request, res: Response, next: NextFuncti
   }
 }
 
-export async function listCategories(_req: Request, res: Response, next: NextFunction) {
+export async function listCategories(req: Request, res: Response, next: NextFunction) {
   try {
-    const categories = await productService.listCategories();
+    // Depth controls the payload the surface actually renders: the homepage
+    // rail needs departments only, the mega-menu needs two tiers, and the
+    // product filter needs the full three-tier tree. All three are trimmed
+    // from one cached read, never re-queried.
+    const query = z.object({
+      depth: z.coerce.number().int().min(1).max(3).default(2),
+      featured: z.enum(['true', 'false', '1', '0']).optional(),
+    }).parse(req.query);
+    const categories = await productService.listCategories({
+      depth: query.depth as 1 | 2 | 3,
+      featured: query.featured === 'true' || query.featured === '1',
+    });
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
     successResponse(res, categories);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Category landing page payload: breadcrumbs, children, related categories. */
+export async function getCategoryBySlug(req: Request, res: Response, next: NextFunction) {
+  try {
+    const slug = String(req.params.slug ?? '').trim().toLowerCase();
+    if (!slug || slug.length > 80) throw createError(400, 'INVALID_CATEGORY_SLUG', 'A valid category slug is required');
+    const landing = await productService.getCategoryLanding(slug);
+    if (!landing) throw createError(404, 'CATEGORY_NOT_FOUND', 'That category is not published');
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+    successResponse(res, landing);
   } catch (error) {
     next(error);
   }

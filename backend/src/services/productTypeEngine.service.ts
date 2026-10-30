@@ -319,6 +319,8 @@ export interface TypedProductInput {
   images?: string[];
   videos?: string[];
   stock?: number;
+  /** Catalogue category (any tier) the listing is filed under. */
+  categoryId?: number;
   // type-specific
   assets?: Array<{ name?: string; fileUrl?: string; fileSizeBytes?: number; contentType?: string }>;
   licenseEnabled?: boolean;
@@ -638,12 +640,26 @@ export async function createTypedProduct(
     const base = slugify(String(input.name)) || 'product';
     const slug = `${base}-${Date.now().toString(36)}`;
 
+    // The listing is filed under the shared catalogue category (any tier).
+    // Catalogue rows are platform-global reference data, so the check runs in
+    // the platform context — a vendor's tenant GUC must not hide it. An
+    // unknown/retired id is a client bug or a stale form, not a hard error:
+    // the listing is created unfiled rather than lost.
+    let categoryId: number | null = null;
+    if (typeof input.categoryId === 'number' && Number.isSafeInteger(input.categoryId) && input.categoryId > 0) {
+      const category = await withFreshTenantContext(productTypePlatformContext(), (platformTx) =>
+        platformTx.productCategory.findUnique({ where: { id: input.categoryId }, select: { id: true, is_active: true } }),
+      );
+      if (category?.is_active) categoryId = category.id;
+    }
+
     const product = await prisma.product.create({
       data: withTenantId({
         vendor_id: vendorId,
         name: input.name!,
         slug,
         description: input.description ?? null,
+        ...(categoryId != null ? { category_id: categoryId } : {}),
         price: type === 'INSTALLMENT' ? Number(input.totalPrice) : type === 'BUNDLE' ? Number(input.bundlePrice) : Number(input.price),
         // Seller's own currency (validated); converted to the platform
         // default below. Never force pricing in the default currency.

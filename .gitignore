@@ -68,3 +68,11 @@ backend/uploads-private/
 
 # CI-generated inventory evidence (run output, not source)
 operations/evidence/
+
+# Category artwork pipeline
+# image-search/ is the agent image-search tool's landing directory (raw web
+# downloads, never committed); tools/category-images/raw/ holds the staged
+# source photographs the optimiser derives the committed WebP artwork from.
+# Only the derivatives under frontend/public/images/categories/ ship.
+image-search/
+tools/category-images/raw/

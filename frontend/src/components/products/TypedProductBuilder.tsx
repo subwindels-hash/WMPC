@@ -4,6 +4,7 @@ import VariantOptionsEditor, { draftToOptions, emptyVariantDraft, type VariantDr
 import AnimalSellerEligibilityPanel from '@/components/products/AnimalSellerEligibilityPanel';
 import ProductMediaInput, { type ProductMediaDraft } from '@/components/products/ProductMediaInput';
 import PriceCurrencyField from '@/components/products/PriceCurrencyField';
+import CategoryPicker from '@/components/products/CategoryPicker';
 import { SERVICE_CATEGORIES } from '@/lib/serviceCategories';
 import api from '@/lib/api';
 
@@ -237,6 +238,17 @@ export default function TypedProductBuilder({ type, onBack, onCreated }: Props) 
           <div className="text-lg font-bold">{schema.name}</div>
           <div className="text-xs text-gray-500">{schema.description}</div>
         </div>
+      </div>
+
+      {/* Catalogue filing: the vendor picks the department, subcategory and
+          (optionally) child category their listing belongs to. Sent as
+          `categoryId` on POST /product-types/:type/products. */}
+      <div className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+        <CategoryPicker
+          value={typeof values.categoryId === 'number' ? values.categoryId : null}
+          onChange={(categoryId) => set('categoryId', categoryId ?? undefined)}
+          disabled={busy}
+        />
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">

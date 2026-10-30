@@ -12,6 +12,13 @@ import { recordListingPrice, normalizeCurrency, getPricingConfig } from './listi
 import type { VariantOptions } from '../utils/variantOptions.js';
 import { CACHE_NAMESPACE, cacheDelete, cacheInvalidatePrefix, cacheKeys, remember } from './cache.service.js';
 import { categoryKey, humaniseCategoryName, resolveCategoryNames } from './categoryNaming.service.js';
+import {
+  decorateNestedCategories,
+  filterFeaturedCategories,
+  flattenNestedCategories,
+  pruneCategoryTree,
+} from './categoryCatalogue.service.js';
+import type { DecoratedCategoryNode, NestedCategoryRow } from './categoryCatalogue.service.js';
 import { notifyWebsiteContentChanged } from './websiteContentIndex.service.js';
 
 // Public catalog display caches. Short TTLs keep flash-sale prices and
@@ -470,34 +477,101 @@ async function executeListProducts(query: ListProductsQuery, page: number, limit
 
 // ---- Categories ----
 
-export async function listCategories() {
-  // Platform-global, rarely-changing reference data read on virtually every
-  // catalog/search screen (web and mobile). Cached for 5 minutes; category
-  // writes invalidate explicitly via invalidateCatalogCaches().
+export interface ListCategoriesOptions {
+  /** 1 = departments only, 2 = departments + subcategories (default), 3 = full tree including child categories. */
+  depth?: 1 | 2 | 3;
+  /** Only the departments an operator marked featured — the homepage "Popular Categories" rail. */
+  featured?: boolean;
+}
+
+/**
+ * The whole active catalogue, nested three tiers deep, decorated with resolved
+ * artwork and humanised display names. Cached once for 5 minutes under the
+ * existing categories key; every shallower view is trimmed from this tree in
+ * memory so the storefront never pays for a second query (or a second cache
+ * entry that invalidation could miss).
+ */
+async function loadCategoryTree(): Promise<DecoratedCategoryNode[]> {
   return remember(cacheKeys.categories(), CATEGORIES_TTL_SECONDS, async () => {
     const rows = await withTenantContext(catalogPlatformContext(), (tx) =>
       tx.productCategory.findMany({
         where: { is_active: true },
-        orderBy: { name: 'asc' },
-        include: { children: { where: { is_active: true } } },
+        orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
+        include: {
+          children: {
+            where: { is_active: true },
+            orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
+            include: {
+              children: {
+                where: { is_active: true },
+                orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
+              },
+            },
+          },
+        },
       }),
-    );
+    ) as unknown as NestedCategoryRow[];
+
     // Category NAMES are customer-facing copy. A bulk upload once created
     // categories named after a supplier's sheet value ("Solar Agro Equipment
     // mvukofbc"), which then rendered as if they were database keys. Every
     // name the storefront serves is resolved against the rest of the catalogue
     // so a generated suffix is dropped where there is evidence of a duplicate,
     // and every other name is left exactly as the merchant wrote it.
-    const flat = rows.flatMap(row => [row, ...(row.children ?? [])]);
+    const flat = flattenNestedCategories(rows);
     const resolutions = resolveCategoryNames(flat.map(row => row.name));
     const displayName = new Map<number, string>();
     flat.forEach((row, index) => displayName.set(row.id, resolutions[index]?.display ?? row.name));
-    return rows.map(row => ({
-      ...row,
-      name: displayName.get(row.id) ?? row.name,
-      children: (row.children ?? []).map(child => ({ ...child, name: displayName.get(child.id) ?? child.name })),
-    }));
+
+    return decorateNestedCategories(rows, displayName);
   });
+}
+
+export async function listCategories(options: ListCategoriesOptions = {}) {
+  // Platform-global, rarely-changing reference data read on virtually every
+  // catalog/search screen (web and mobile). Cached for 5 minutes; category
+  // writes invalidate explicitly via invalidateCatalogCaches().
+  const tree = await loadCategoryTree();
+  const depth = options.depth === 1 || options.depth === 3 ? options.depth : 2;
+  const featured = options.featured === true ? filterFeaturedCategories(tree) : tree;
+  return pruneCategoryTree(featured, depth);
+}
+
+/**
+ * One category by slug for its landing page: the node itself, its ancestors as
+ * breadcrumbs, its children (each with resolved artwork) and its siblings as
+ * related categories. Returns null when the slug is unknown or retired.
+ */
+export async function getCategoryLanding(slug: string) {
+  const tree = await loadCategoryTree();
+  const path: DecoratedCategoryNode[] = [];
+
+  const find = (nodes: DecoratedCategoryNode[], trail: DecoratedCategoryNode[]): DecoratedCategoryNode[] | null => {
+    for (const node of nodes) {
+      const nextTrail = [...trail, node];
+      if (node.slug === slug) return nextTrail;
+      const found = find(node.children, nextTrail);
+      if (found) return found;
+    }
+    return null;
+  };
+
+  const trail = find(tree, []);
+  if (!trail) return null;
+  path.push(...trail);
+
+  const category = trail[trail.length - 1];
+  const parent = trail.length > 1 ? trail[trail.length - 2] : null;
+  const siblings = parent ? parent.children.filter(node => node.slug !== slug) : tree.filter(node => node.slug !== slug);
+
+  return {
+    category,
+    breadcrumbs: trail.map(node => ({ id: node.id, name: node.name, slug: node.slug, landing_path: node.landing_path })),
+    children: category.children,
+    /** Sibling subcategories first, then the department's other neighbours — the "related categories" rail. */
+    related: siblings.slice(0, 12),
+    department: trail[0],
+  };
 }
 
 export async function createCategory(name: string, parentId?: number) {

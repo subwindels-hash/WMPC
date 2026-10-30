@@ -27,7 +27,10 @@ import { searchPlatformContext } from '../src/services/search.service.js';
 const prisma = new PrismaClient(prismaClientOptions());
 const PASSWORD = 'Password123!';
 
-const SERVICES_CATEGORY = { name: 'Professional Services', slug: 'professional-services' };
+// The 31-department catalogue owns the Services department; this script files its
+// demo providers under that department instead of minting a second look-alike
+// root category. Children stay as this script's own subcategories.
+const SERVICES_CATEGORY = { name: 'Services & Professional Services', slug: 'services-professional' };
 const CATEGORY_DEFS = [
   { name: 'Repairs & maintenance', slug: 'services-repairs' },
   { name: 'Home & property', slug: 'services-home' },
@@ -350,8 +353,8 @@ async function ensureCategories(): Promise<Record<string, number>> {
     for (const def of CATEGORY_DEFS) {
       const row = await db.productCategory.upsert({
         where: { slug: def.slug },
-        update: { name: def.name, parent_id: parent.id },
-        create: { name: def.name, slug: def.slug, parent_id: parent.id },
+        update: { name: def.name, parent_id: parent.id, level: 2 },
+        create: { name: def.name, slug: def.slug, parent_id: parent.id, level: 2 },
       });
       map[def.slug] = row.id;
     }

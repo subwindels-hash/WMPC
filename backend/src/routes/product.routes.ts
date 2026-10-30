@@ -10,6 +10,9 @@ const router = Router();
 // Public
 router.get('/', optionalAuthenticate, productController.listProducts);
 router.get('/categories', productController.listCategories);
+// Category landing pages. Registered before '/:id' so the literal
+// '/categories/<slug>' segment is never mistaken for a product id.
+router.get('/categories/:slug', productController.getCategoryBySlug);
 router.get('/reactions', optionalAuthenticate, productReactions.listReactions);
 router.get('/:id/reactions', optionalAuthenticate, productReactions.getReactions);
 router.put('/:id/reaction', authenticate, productReactions.setReaction);

@@ -10,10 +10,22 @@ import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product, ProductCategory } from '@/types/product.types';
 import ProductGrid from '@/components/products/ProductGrid';
+import CategoryImage from './CategoryImage';
 import { catalogQuery } from './catalogQuery';
 import styles from './marketplace.module.css';
 
 const SORTS = { relevance: 'Recommended', price_asc: 'Price: low to high', price_desc: 'Price: high to low', rating: 'Top rated', newest: 'Newest listings' };
+
+/** Depth-first lookup so the active-filter banner works on any tier. */
+function findCategoryById(list: ProductCategory[], id?: number): ProductCategory | undefined {
+  if (id == null) return undefined;
+  for (const item of list) {
+    if (item.id === id) return item;
+    const found = item.children ? findCategoryById(item.children, id) : undefined;
+    if (found) return found;
+  }
+  return undefined;
+}
 
 interface CatalogVendorMatch {
   id: number;
@@ -210,8 +222,43 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
     setFilterError('');
     update({ categoryId: categoryDraft, minPrice, maxPrice });
   }
+  const departments = categories.filter(item => !item.parent_id);
+  const activeCategory = categories.length ? findCategoryById(categories, query.categoryId) : undefined;
   return <section aria-label={vendorId ? 'Supplier product catalog' : 'Product catalog'}>
     <form role="search" onSubmit={event => { event.preventDefault(); update({ q: text.trim() }); }} className="mb-5 flex gap-2"><label htmlFor="catalog-query" className="sr-only">Search products</label><input id="catalog-query" className={styles.searchInput} value={text} maxLength={200} onChange={event => setText(event.target.value)} placeholder={vendorId ? 'Search this supplier’s products' : 'Search products, brands and suppliers'} /><button className={styles.button}>Search</button></form>
+    {!imageMode && !vendorId && departments.length > 0 && (
+      <div className="mb-5" aria-label="Browse products by category">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
+          <button
+            type="button"
+            onClick={() => update({ categoryId: '' })}
+            className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${!query.categoryId ? 'border-orange-600 bg-orange-50 text-orange-800' : 'border-neutral-200 bg-white text-neutral-700 hover:border-orange-300'}`}
+          >All categories</button>
+          {departments.map(department => (
+            <button
+              key={department.id}
+              type="button"
+              onClick={() => update({ categoryId: String(department.id) })}
+              aria-pressed={query.categoryId === department.id}
+              className={`flex shrink-0 items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 text-[11px] font-semibold transition-colors ${query.categoryId === department.id ? 'border-orange-600 bg-orange-50 text-orange-800' : 'border-neutral-200 bg-white text-neutral-700 hover:border-orange-300'}`}
+            >
+              <CategoryImage src={department.image} alt="" shape="circle" className="h-6 w-6 ring-1 ring-neutral-200" sizes="24px" />
+              <span className="max-w-[10rem] truncate">{department.name}</span>
+            </button>
+          ))}
+        </div>
+        {activeCategory && (
+          <div className="mt-2 flex items-center gap-3 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2">
+            <CategoryImage src={activeCategory.image} alt={activeCategory.image_alt || `${activeCategory.name} on WMPC`} className="h-10 w-14 shrink-0" sizes="56px" />
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold text-orange-900">{activeCategory.name}</p>
+              <p className="truncate text-[11px] text-orange-800/80">{activeCategory.description || 'Browse every listing in this category.'}</p>
+            </div>
+            <Link href={activeCategory.landing_path || `/categories/${activeCategory.slug}`} className="ml-auto shrink-0 text-[11px] font-semibold text-orange-800 hover:underline">Category page →</Link>
+          </div>
+        )}
+      </div>
+    )}
     <div className={styles.catalog}>
       {!imageMode && <div className={styles.filterBar}><details ref={filtersRef} className={styles.filterDetails} open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}><summary className={styles.filterSummary}><span>Product filters</span><svg className={styles.filterChevron} viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false"><path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></summary><form className={styles.filterRow} onSubmit={event => { event.preventDefault(); applyFilters(event.currentTarget); }} key={`${query.categoryId}-${query.minPrice}-${query.maxPrice}`}>
         <div className={`${styles.filterField} ${styles.filterFieldWide}`}><label htmlFor="catalog-category">Category</label><select id="catalog-category" name="categoryId" value={categoryDraft} onChange={event => setCategoryDraft(event.target.value)} disabled={categoriesLoading || categoriesError} aria-describedby="catalog-category-state"><option value="">All categories</option>{categoryDraft && !categoryOptions.some(item => String(item.id) === categoryDraft) && <option value={categoryDraft}>Current category filter (#{categoryDraft})</option>}{categoryOptions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></div>
