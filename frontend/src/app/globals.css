@@ -653,3 +653,58 @@ html {
 .promo-carousel-rail::-webkit-scrollbar-thumb:hover {
   background: rgb(148 163 184);
 }
+
+/* ============================================================
+   Category rails — the horizontal department strip
+   (MobileCategoryScroller, Popular Categories, product catalogue chips).
+
+   One straight row at every breakpoint: the rail scrolls horizontally instead
+   of wrapping, and the thin low-contrast scrollbar keeps the position legible
+   without a heavy OS scrollbar under the labels. Wheel, trackpad, touch swipe
+   and keyboard (arrows, Home/End) all work; the chevron buttons are an extra
+   affordance on pointer-fine devices.
+   ============================================================ */
+.category-rail {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(203 213 225) transparent;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  scroll-behavior: smooth;
+}
+
+.category-rail::-webkit-scrollbar {
+  height: 6px;
+}
+
+.category-rail::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.category-rail::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgb(203 213 225);
+}
+
+.category-rail::-webkit-scrollbar-thumb:hover {
+  background: rgb(148 163 184);
+}
+
+/* Dark variant (the department bar under the marketplace header). */
+.category-rail-dark {
+  scrollbar-color: rgb(71 85 105) transparent;
+}
+
+.category-rail-dark::-webkit-scrollbar-thumb {
+  background: rgb(71 85 105);
+}
+
+.category-rail-dark::-webkit-scrollbar-thumb:hover {
+  background: rgb(100 116 139);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-rail {
+    scroll-behavior: auto;
+  }
+}

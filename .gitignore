@@ -76,3 +76,4 @@ operations/evidence/
 # Only the derivatives under frontend/public/images/categories/ ship.
 image-search/
 tools/category-images/raw/
+tools/preview/

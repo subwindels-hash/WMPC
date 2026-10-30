@@ -6,15 +6,38 @@ import { isAuthOnlyHref } from '@/lib/navigation';
 import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import { usePathname } from 'next/navigation';
 import MarketplaceIcon, { type MarketplaceIconName } from './MarketplaceIcon';
-import CategoryImage from '@/components/marketplace/CategoryImage';
+import CategoryRail from '@/components/marketplace/CategoryRail';
 import type { HomeCategory } from './types';
 import { formatNaira } from '@/lib/constants';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import MenuHeader from '@/components/layout/MenuHeader';
 
+/**
+ * The marketplace department bar — one straight horizontal row of every
+ * published department, at every breakpoint (it used to be `xl:hidden`, so
+ * desktop shoppers had no department rail at all).
+ *
+ * Presentation lives in `CategoryRail`, shared with Popular Categories and the
+ * product-catalogue chips: transparent SVG icons (no photography, no circular
+ * containers), single-line labels that shorten and then ellipsise instead of
+ * wrapping, and horizontal scrolling by swipe, wheel, keyboard, scrollbar and
+ * chevron buttons. All departments are listed — the rail scrolls rather than
+ * wrapping or truncating the catalogue to the first few.
+ */
 export function MobileCategoryScroller({ categories }: { categories: HomeCategory[] }) {
-  const first: HomeCategory[] = [{ id: 0, name: 'All Categories', slug: '', icon: '◈' }, ...categories];
-  return <nav aria-label="Mobile categories" className="border-b border-[#3a4553] bg-[#232F3E] text-[#DDDDDD] xl:hidden"><div className="flex snap-x gap-5 overflow-x-auto px-4 py-3">{first.slice(0, 14).map((category, index) => <Link key={category.id} href={index ? (category.landing_path || (category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`)) : '/categories'} className={`relative flex w-14 shrink-0 snap-start flex-col items-center gap-1 pb-2 text-[9px] font-semibold transition-colors ${index === 0 ? 'text-white after:absolute after:bottom-0 after:h-0.5 after:w-full after:bg-white' : 'text-[#DDDDDD] hover:text-white'}`}>{index === 0 ? <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#37475A] text-base text-white ring-1 ring-white/40">{category.icon || '◈'}</span> : <CategoryImage src={category.image} alt={category.image_alt || `${category.name} on WMPC`} shape="circle" className="h-8 w-8 ring-1 ring-[#3a4553]" sizes="32px"/>}{index === 0 ? 'All Categories' : category.name}</Link>)}</div></nav>;
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Marketplace departments" className="border-b border-[#3a4553] bg-[#232F3E] text-[#DDDDDD]">
+      <CategoryRail
+        items={categories}
+        variant="dark"
+        size="md"
+        ariaLabel="Marketplace departments"
+        className="px-3 py-2 sm:px-5"
+        leadingItem={{ name: 'All Categories', href: '/categories', active: pathname === '/categories' }}
+      />
+    </nav>
+  );
 }
 
 const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName }> = [

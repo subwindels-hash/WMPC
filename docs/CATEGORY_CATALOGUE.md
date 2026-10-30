@@ -140,12 +140,12 @@ when the category is active, or creates it unfiled rather than failing the listi
 
 | Surface | File | What changed |
 | --- | --- | --- |
-| Homepage *Popular Categories* | `components/marketplace-home/TrustAndCategories.tsx` | circular category artwork with skeleton + fallback |
-| Mobile category nav | `components/marketplace-home/MobileMarketplaceNav.tsx` | horizontally scrolling artwork scroller |
+| Homepage *Popular Categories* | `components/marketplace-home/TrustAndCategories.tsx` | one non-wrapping `CategoryRail` row (was a 4→8 column grid) with single-row skeleton |
+| Department bar (all widths) | `components/marketplace-home/MobileMarketplaceNav.tsx` | `MobileCategoryScroller` renders every department on one `CategoryRail` row; the `xl:hidden` cap and the 14-item slice are gone, so desktop gets the rail too |
 | Desktop mega-menu | `components/marketplace/CategorySidebar.tsx` | department panels with subcategory photos and child chips |
 | All Categories page | `components/marketplace/pages/CategoriesPage.client.tsx` | visual catalogue, live search across all three tiers, featured rail, offline snapshot fallback |
 | Category landing pages | `components/marketplace/pages/CategoryLandingPage.client.tsx`, `app/categories/[slug]/page.tsx` | hero banner, breadcrumbs, child tiles, related categories, server metadata + `BreadcrumbList`/`ItemList` JSON-LD |
-| Product listing & filtering | `components/marketplace/ProductCatalog.tsx` | department chip rail + active-category banner, on top of the existing recursive category `<select>` filter |
+| Product listing & filtering | `components/marketplace/ProductCatalog.tsx` | department chip rail (one non-wrapping row, `CategoryIcon` glyphs) + active-category banner, on top of the existing recursive category `<select>` filter |
 | Vendor product form | `components/products/CategoryPicker.tsx` in `components/products/TypedProductBuilder.tsx` | cascading department → subcategory → child picker writing `categoryId` |
 | Super Admin management | `components/super-admin/CategoryManager.tsx`, `app/dashboard/super-admin/categories/page.tsx` | full CRUD, artwork/banner upload, drag-free ↑↓ reorder, retire/activate, fill/force sync |
 | Shared artwork renderer | `components/marketplace/CategoryImage.tsx` | `next/image`, skeleton while loading, `onError` fallback, reset on `src` change |
@@ -159,6 +159,50 @@ an explicit `objectPosition`, so nothing stretches on desktop, tablet or mobile.
 The offline fallback (`frontend/src/data/categoryCatalogueSnapshot.json`) is
 generated from the same module and is used only when the API is unreachable; the
 page says so and offers a reload. Regenerate with `npm run categories:snapshot`.
+
+### 4.1 Horizontal category rails (icons, not photos)
+
+The three horizontal category strips — the department bar, *Popular Categories*
+and the product-catalogue chips — share one component so they cannot drift apart:
+
+| File | Role |
+| --- | --- |
+| `components/marketplace/CategoryRail.tsx` | the row: non-wrapping track, fixed-width tiles, edge fades, chevron buttons, keyboard/wheel/touch scrolling, `CategoryRailSkeleton` |
+| `components/marketplace/CategoryIcon.tsx` | 80 inline SVG glyphs on a 24×24 grid, `DEPARTMENT_ICONS` (all 31 slugs), ~70 whole-word subject rules, `resolveCategoryIcon()` |
+| `lib/categoryLabels.ts` | `shortCategoryLabel()` (abbreviation, never a comma, never a wrap) and `categoryHref()` (the pre-existing landing-path → `?categoryId=` → search rule) |
+| `app/globals.css` | `.category-rail` / `.category-rail-dark` — thin scrollbar, `scroll-behavior: smooth`, `touch-action: pan-x`, `overscroll-behavior-x: contain`, reduced-motion fallback |
+
+Layout contract, identical at 375 px, 768 px and 1440 px:
+
+- **One row, always.** The track is `flex flex-nowrap overflow-x-auto`; every tile
+  is a fixed width (`w-[68px]` dense, `w-[84px]` default, `w-[100px]` large) with
+  `shrink-0`. A long name therefore cannot push a category onto a second line or
+  change the row height — 32 tiles ≈ 2 836 px of content scrolls inside any
+  viewport instead.
+- **Names stay on one line.** Labels are `whitespace-nowrap truncate`, and long
+  names are abbreviated first (`Bags, Luggage & Accessories` → `Bags & Luggage`,
+  `Industrial, Commercial & Scientific Equipment` → `Industrial`); the full name
+  is kept in `title`.
+- **Scrolling works every way a user tries it**: touch swipe, wheel, trackpad,
+  thin scrollbar, Arrow/Home/End keys, and chevron buttons that appear only under
+  `@media (hover: hover) and (pointer: fine)`, with edge fades marking more content.
+- **Icons are transparent SVG**, coloured by `currentColor`, drawn in the same
+  idiom as `MarketplaceIcon` (`fill="none"`, `stroke-width="1.8"`, round caps and
+  joins). No photography, no circular or tinted container, one consistent set.
+  Resolution order is slug → subject keyword → parent department → `storefront`;
+  keywords match whole words, so "headphones" is not a phone, "appliances" is not
+  an app, "party" is not art and "carpet" is not a pet. Across the live catalogue
+  that yields 68 distinct glyphs over 945 categories, with 11 (1.2 %) inheriting
+  the generic fallback.
+
+Because the rails draw icons, they no longer request any category artwork — the
+§5 pipeline still owns photos for the mega-menu, the All Categories page, landing
+pages and banners.
+
+`tests/components/CategoryRail.test.tsx` asserts all of the above against the real
+31 departments: single row, identical tile widths, nowrap/ellipsis labels, zero
+`<img>`, 31 distinct glyphs with matching stroke geometry, no background or ring
+behind an icon, preserved hrefs, and icon resolution for all 945 catalogue nodes.
 
 ---
 
@@ -211,7 +255,7 @@ then run `categories:images` and `categories:verify`.
 | 2 | All subcategories and child categories added | same (152 + 762, 945 rows) | ✅ |
 | 3 | Every category has a correct, relevant image | deterministic paths wired end-to-end | ⚠️ files pending (see §5) |
 | 4 | No broken image URLs | `CategoryImage` fallback + `categories:verify` byte/size/format checks | ✅ code, ⚠️ pending files |
-| 5 | Desktop and mobile render correctly | fixed aspect ratios, `next/image` sizes, responsive grids | ✅ |
+| 5 | Desktop, tablet and mobile render correctly | single-row `CategoryRail` at every breakpoint (§4.1) + fixed aspect ratios and `next/image` sizes for artwork surfaces; `tests/components/CategoryRail.test.tsx` | ✅ |
 | 6 | Vendor listing form uses the new structure | `CategoryPicker` → `categoryId` → `product.category_id` | ✅ |
 | 7 | Filtering and navigation work | chip rail, category `<select>`, mega-menu, landing pages, `/categories/:slug` | ✅ |
 | 8 | Super Admin can manage everything | `app/dashboard/super-admin/categories` (CRUD, upload, reorder, retire, sync) | ✅ |

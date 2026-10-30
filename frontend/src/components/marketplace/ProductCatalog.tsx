@@ -10,7 +10,8 @@ import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product, ProductCategory } from '@/types/product.types';
 import ProductGrid from '@/components/products/ProductGrid';
-import CategoryImage from './CategoryImage';
+import CategoryIcon from './CategoryIcon';
+import { shortCategoryLabel } from '@/lib/categoryLabels';
 import { catalogQuery } from './catalogQuery';
 import styles from './marketplace.module.css';
 
@@ -228,11 +229,11 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
     <form role="search" onSubmit={event => { event.preventDefault(); update({ q: text.trim() }); }} className="mb-5 flex gap-2"><label htmlFor="catalog-query" className="sr-only">Search products</label><input id="catalog-query" className={styles.searchInput} value={text} maxLength={200} onChange={event => setText(event.target.value)} placeholder={vendorId ? 'Search this supplier’s products' : 'Search products, brands and suppliers'} /><button className={styles.button}>Search</button></form>
     {!imageMode && !vendorId && departments.length > 0 && (
       <div className="mb-5" aria-label="Browse products by category">
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
+        <div className="category-rail -mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden px-1 pb-2">
           <button
             type="button"
             onClick={() => update({ categoryId: '' })}
-            className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${!query.categoryId ? 'border-orange-600 bg-orange-50 text-orange-800' : 'border-neutral-200 bg-white text-neutral-700 hover:border-orange-300'}`}
+            className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${!query.categoryId ? 'border-orange-600 bg-orange-50 text-orange-800' : 'border-neutral-200 bg-white text-neutral-700 hover:border-orange-300'}`}
           >All categories</button>
           {departments.map(department => (
             <button
@@ -240,16 +241,25 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
               type="button"
               onClick={() => update({ categoryId: String(department.id) })}
               aria-pressed={query.categoryId === department.id}
-              className={`flex shrink-0 items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 text-[11px] font-semibold transition-colors ${query.categoryId === department.id ? 'border-orange-600 bg-orange-50 text-orange-800' : 'border-neutral-200 bg-white text-neutral-700 hover:border-orange-300'}`}
+              title={department.name}
+              className={`flex shrink-0 items-center gap-2 rounded-full border py-1.5 pl-2.5 pr-3 text-[11px] font-semibold transition-colors ${query.categoryId === department.id ? 'border-orange-600 bg-orange-50 text-orange-800' : 'border-neutral-200 bg-white text-neutral-700 hover:border-orange-300'}`}
             >
-              <CategoryImage src={department.image} alt="" shape="circle" className="h-6 w-6 ring-1 ring-neutral-200" sizes="24px" />
-              <span className="max-w-[10rem] truncate">{department.name}</span>
+              {/* Transparent SVG glyph, same icon set as the department bar and
+                  Popular Categories — no photo, no circular image container. */}
+              <CategoryIcon slug={department.slug} name={department.name} className="h-4 w-4 shrink-0" />
+              <span className="max-w-[10rem] truncate whitespace-nowrap">{shortCategoryLabel(department.name, department.slug)}</span>
             </button>
           ))}
         </div>
         {activeCategory && (
           <div className="mt-2 flex items-center gap-3 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2">
-            <CategoryImage src={activeCategory.image} alt={activeCategory.image_alt || `${activeCategory.name} on WMPC`} className="h-10 w-14 shrink-0" sizes="56px" />
+            {/* Same transparent SVG glyph as the chips — no photo container. */}
+            <CategoryIcon
+              slug={activeCategory.slug}
+              name={activeCategory.name}
+              departmentSlug={activeCategory.parent_id ? undefined : activeCategory.slug}
+              className="h-8 w-8 shrink-0 text-orange-700"
+            />
             <div className="min-w-0">
               <p className="truncate text-xs font-bold text-orange-900">{activeCategory.name}</p>
               <p className="truncate text-[11px] text-orange-800/80">{activeCategory.description || 'Browse every listing in this category.'}</p>
