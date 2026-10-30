@@ -37,7 +37,11 @@ function renderLazy() {
 describe('GlobalAiAgentChatLazy', () => {
   it('renders the launcher without mounting the chat or calling the API', () => {
     renderLazy();
-    expect(screen.getByRole('button', { name: 'Open WMPC AI Agent' })).toBeInTheDocument();
+    const launcher = screen.getByRole('button', { name: 'Open WMPC AI Agent' });
+    expect(launcher).toBeInTheDocument();
+    // Identical to the real widget's launcher, moving white/gold border
+    // included, so the swap on first tap does not change what is painted.
+    expect(launcher).toHaveClass('wmpc-moving-gold-border');
     expect(screen.queryByRole('dialog', { name: 'WMPC AI Agent chat' })).not.toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalledWith('/ai-agent/sessions', expect.anything());
   });

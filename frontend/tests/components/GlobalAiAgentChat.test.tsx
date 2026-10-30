@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { configureStore } from '@reduxjs/toolkit';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
@@ -42,16 +44,38 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
 
     const launcher = screen.getByRole('button', { name: 'Open WMPC AI Agent' });
     expect(launcher).toHaveClass('wmpc-metallic-silver');
+    // The white/gold frame that moves around the announcement bar moves
+    // around the Agent launcher and the open chat window too.
+    expect(launcher).toHaveClass('wmpc-moving-gold-border');
     expect(launcher.className).not.toMatch(/bg-primary-800|from-primary-/);
 
     fireEvent.click(launcher);
 
     const dialog = screen.getByRole('dialog', { name: 'WMPC AI Agent chat' });
+    expect(dialog).toHaveClass('wmpc-moving-gold-border');
     const header = dialog.querySelector('header');
     expect(header).toHaveClass('wmpc-metallic-silver');
     expect(header?.className).not.toMatch(/bg-primary-800|from-primary-/);
 
     expect(await analyze(container)).toEqual([]);
+  });
+
+  it('moves the announcement bar white/gold frame around the chat border, with a reduced-motion fallback', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, '../../src/app/globals.css'), 'utf8');
+
+    // The chat frame shares the announcement bar's metal and motion exactly —
+    // one gradient token, one keyframe — rather than re-drawing its own gold.
+    expect(css).toContain('--wmpc-announcement-gold-frame: repeating-linear-gradient(115deg,');
+    const frame = css.match(/\.wmpc-moving-gold-border::after \{([\s\S]*?)\n\}/)?.[1] ?? '';
+    expect(frame).toContain('background: var(--wmpc-announcement-gold-frame) border-box;');
+    expect(frame).toContain('animation: wmpc-announcement-border-flow var(--wmpc-moving-gold-border-duration) linear infinite;');
+    // The mask leaves only the border ring, the ring follows the host's
+    // corners, and it can never intercept typing, clicks or the scrollbar.
+    expect(frame).toContain('mask-composite: exclude;');
+    expect(frame).toContain('border-radius: inherit;');
+    expect(frame).toContain('pointer-events: none;');
+    // Motion stops for reduced-motion visitors but the frame stays visible.
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.wmpc-moving-gold-border::after \{\s*animation: none;/);
   });
 
   it('renders a single circular profile launcher on desktop with the shared portrait asset', () => {
@@ -197,6 +221,8 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     const heading = screen.getByRole('heading', { name: 'WMPC AI Agent' });
     const headerBand = heading.closest('div')?.parentElement;
     expect(headerBand).toHaveClass('wmpc-metallic-silver');
+    // The full-page workspace carries the same moving frame as the floating chat.
+    expect(heading.closest('section')).toHaveClass('wmpc-moving-gold-border');
     expect(await analyze(container)).toEqual([]);
   });
 

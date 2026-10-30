@@ -242,6 +242,61 @@ html {
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Moving white/gold border (WMPC AI Agent chat)
+   The announcement bar's moving frame, shared with the Agent: the exact same
+   white ⇄ gold gradient (`--wmpc-announcement-gold-frame`) and the same
+   `wmpc-announcement-border-flow` keyframes chase around the edge of the
+   floating chat window, the launcher that opens it, and the /ai-agent
+   workspace card. One token + one keyframe animation keeps both surfaces
+   moving at the same speed in the same metal, and retuning the announcement
+   bar retunes the chat with it.
+
+   The frame is an `::after` ring masked down to the border area (the same
+   technique as `.wmpc-announcement-silver::after`), painted just inside the
+   host's own static border. The host keeps its original border and layout
+   box — the moving ring can never resize or shift the chat — and the static
+   border remains as the fallback edge if mask compositing is unavailable.
+   Do not combine this with `.wmpc-announcement-silver`, which already owns
+   its `::after` for the announcement frame.
+--------------------------------------------------------------------------- */
+.wmpc-moving-gold-border {
+  --wmpc-moving-gold-border-width: 3px;
+  --wmpc-moving-gold-border-duration: 6s;
+  /* Anchors the frame ring to the host (the dialog, the launcher pill and the
+     workspace card are all otherwise statically positioned). */
+  position: relative;
+}
+
+.wmpc-moving-gold-border::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* Follows the host's own corners at every breakpoint: the launcher's pill /
+     circular portrait, the dialog's rounded-2xl, the workspace's rounded-xl. */
+  border-radius: inherit;
+  padding: var(--wmpc-moving-gold-border-width);
+  /* Painted above the header band and portrait edges it frames, but the mask
+     below leaves only the ring, and `pointer-events: none` means it can never
+     block clicks, the composer, or the message scrollbar near the edge. */
+  z-index: 10;
+  pointer-events: none;
+  background: var(--wmpc-announcement-gold-frame) border-box;
+  animation: wmpc-announcement-border-flow var(--wmpc-moving-gold-border-duration) linear infinite;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The frame stops moving but stays on the edge: it is the chat's border,
+     not decoration the surface can lose without losing its boundary. */
+  .wmpc-moving-gold-border::after {
+    animation: none;
+  }
+}
+
 :root {
   --background: 250 250 250;
   --foreground: 15 23 42;
