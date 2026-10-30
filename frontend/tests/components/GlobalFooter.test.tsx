@@ -6,6 +6,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import authReducer, { fetchProfile, sessionCleared } from '@/store/authSlice';
 import { GlobalFooter } from '@/components/layout/GlobalFooter';
 import { SITE_PAGES } from '@/lib/siteCatalog';
+import { FOOTER_HIDDEN_HREFS } from '@/lib/siteFooter';
 import type { User } from '@/types/auth.types';
 import { EN_UI_COPY } from '@/lib/uiCopy/en';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
@@ -80,7 +81,7 @@ describe('GlobalFooter', () => {
     expect(ecosystemNav).toBeInTheDocument();
 
     const allHrefs = Array.from(container.querySelectorAll('a[href]')).map((el) => el.getAttribute('href'));
-    const guestPages = SITE_PAGES.filter((page) => !page.authOnly);
+    const guestPages = SITE_PAGES.filter((page) => !page.authOnly && !FOOTER_HIDDEN_HREFS.has(page.href));
     for (const page of guestPages) {
       expect(allHrefs.filter((href) => href === page.href)).toHaveLength(1);
     }
@@ -106,6 +107,7 @@ describe('GlobalFooter', () => {
 
     const allHrefs = Array.from(container.querySelectorAll('a[href]')).map((el) => el.getAttribute('href'));
     for (const page of SITE_PAGES) {
+      if (FOOTER_HIDDEN_HREFS.has(page.href)) continue;
       expect(allHrefs.filter((href) => href === page.href), page.href).toHaveLength(1);
     }
   });

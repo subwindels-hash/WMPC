@@ -49,6 +49,9 @@ jobs:
       - name: Check public knowledge synchronization
         run: npm run assistant:sources:check
         working-directory: backend
+      - name: Website catalogue mirror drift
+        run: npm run site-catalog:check
+        working-directory: backend
       - name: Canonical full backend typecheck
         if: ${{ !cancelled() && steps.prisma.outcome == 'success' }}
         shell: bash

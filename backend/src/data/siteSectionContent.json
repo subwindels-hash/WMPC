@@ -1,0 +1,698 @@
+{
+  "/creator": {
+    "source": "frontend/src/app/creator/page.tsx",
+    "intro": "WMPC creators publish ebooks, courses, templates, audio and photography to a global marketplace. Upload once, get paid on every sale, and let WMPC handle delivery, licensing and buyer protection.",
+    "whatYouCanDo": [
+      {
+        "title": "Ebooks & guides",
+        "detail": "PDF, EPUB and workbook downloads with optional licence keys."
+      },
+      {
+        "title": "Courses & lessons",
+        "detail": "Video or module-based learning with lifetime access control."
+      },
+      {
+        "title": "Templates & assets",
+        "detail": "Design systems, presets, spreadsheets and creative kits."
+      },
+      {
+        "title": "Audio & music",
+        "detail": "Sample packs, sound design and audio production assets."
+      },
+      {
+        "title": "Photography",
+        "detail": "Licensed image packs delivered instantly after purchase."
+      },
+      {
+        "title": "Consulting packs",
+        "detail": "Paid strategy sessions, audits and downloadable playbooks."
+      }
+    ],
+    "tools": [
+      {
+        "title": "Instant delivery",
+        "detail": "Files unlock in the buyer’s digital library the moment payment clears."
+      },
+      {
+        "title": "Licence keys",
+        "detail": "Issue and verify per-seat or per-download licence keys automatically."
+      },
+      {
+        "title": "Download controls",
+        "detail": "Set download limits, expiry windows and access revocation per product."
+      },
+      {
+        "title": "Creator analytics",
+        "detail": "Track sales, downloads, revenue and access grants in one dashboard."
+      }
+    ],
+    "payouts": "Sales settle to your seller balance after delivery, with a full statement per product.",
+    "howToAccess": [
+      "Sign in, or create a WMPC account if you do not have one.",
+      "A creator store is required — review the seller requirements and complete store onboarding to access the publishing workspace.",
+      "Onboarding runs through four steps in the creator dashboard: profile, store, payment and product.",
+      "Then publish a digital product from the creator dashboard."
+    ],
+    "links": [
+      {
+        "label": "Open Creator hub",
+        "url": "/creator"
+      },
+      {
+        "label": "Apply to start selling",
+        "url": "/sell"
+      },
+      {
+        "label": "Explore learning",
+        "url": "/learning"
+      }
+    ]
+  },
+  "/health": {
+    "source": "frontend/src/app/health/page.tsx",
+    "intro": "Medicines, verified providers, consultations, wellness, benefits information and health education in one place. WMPC is a marketplace — care is delivered by independently licensed providers.",
+    "whatYouCanDo": [
+      {
+        "title": "Pharmacy & medicines",
+        "detail": "Order OTC and prescription medicines from verified pharmacies. Prescription items are pharmacist-reviewed before checkout completes."
+      },
+      {
+        "title": "Consultations & appointments",
+        "detail": "Book in-person or virtual visits with verified doctors, clinics and pharmacists — virtual only where telehealth is enabled."
+      },
+      {
+        "title": "Verified providers",
+        "detail": "Pharmacies, clinics, doctors and pharmacists whose licences WMPC has actually reviewed."
+      },
+      {
+        "title": "Wellness programmes",
+        "detail": "Coaching, nutrition, screening and activity programmes run by verified providers."
+      },
+      {
+        "title": "Benefits & insurance",
+        "detail": "Honest information about cover, what WMPC can and cannot bill to insurers today, and how reimbursement works."
+      },
+      {
+        "title": "Health education",
+        "detail": "Short general-information articles for patients, each with clear guidance on when to seek professional care."
+      },
+      {
+        "title": "WMPC Health Assistant",
+        "detail": "Health education and navigation help. It never diagnoses, prescribes, or replaces a professional — and escalates emergencies."
+      },
+      {
+        "title": "My prescriptions",
+        "detail": "Submit prescriptions, follow pharmacist review, and control consent for your health records."
+      },
+      {
+        "title": "Provide care on WMPC",
+        "detail": "Licensed providers apply, submit credentials and are verified before offering services."
+      }
+    ],
+    "notice": "WMPC Health is not an emergency service. Call your local emergency number (Nigeria 112 · UK 999 · US 911) or go to the nearest hospital immediately.",
+    "howToAccess": [
+      "Open WMPC Health from the main menu, or go straight to the area you need.",
+      "Availability is checked again for your country on each service page — regulated services switch on country-by-country after licensing."
+    ],
+    "links": [
+      {
+        "label": "Open WMPC Health",
+        "url": "/health"
+      },
+      {
+        "label": "Consultations & appointments",
+        "url": "/health/consultations"
+      },
+      {
+        "label": "Wellness programmes",
+        "url": "/health/wellness"
+      },
+      {
+        "label": "Health benefits & insurance",
+        "url": "/health/benefits"
+      },
+      {
+        "label": "Health education",
+        "url": "/health/education"
+      },
+      {
+        "label": "WMPC Health FAQ",
+        "url": "/health/faq"
+      },
+      {
+        "label": "How WMPC Health works",
+        "url": "/health/how-it-works"
+      }
+    ]
+  },
+  "/health/benefits": {
+    "source": "frontend/src/app/health/benefits/page.tsx",
+    "intro": "What WMPC can and cannot do with insurers today — stated plainly, with the steps to confirm your own cover.",
+    "live": "healthBenefits",
+    "links": [
+      {
+        "label": "Health benefits & insurance",
+        "url": "/health/benefits"
+      },
+      {
+        "label": "Verified healthcare providers",
+        "url": "/pharmacy/providers"
+      },
+      {
+        "label": "WMPC Health FAQ",
+        "url": "/health/faq"
+      }
+    ]
+  },
+  "/services": {
+    "source": "frontend/src/lib/siteCatalog.ts · frontend/src/app/services/page.tsx · frontend/src/components/services/ServicesPage.client.tsx",
+    "intro": "Professional services, utilities, digital products and everyday essentials in one place.",
+    "whatYouCanDo": [
+      {
+        "title": "Browse professional service categories",
+        "detail": "Browse professional service categories, find trusted providers, post your service, book flights, pay bills and access digital services on WMPC."
+      },
+      {
+        "title": "Availability depends on the service and provider",
+        "detail": "Availability depends on the service and provider. Digital services will be offered only after provider and workflow verification."
+      },
+      {
+        "title": "Flight booking",
+        "detail": "Flight booking is unavailable until an approved supplier and end-to-end booking workflow have been verified."
+      },
+      {
+        "title": "Digital service purchases",
+        "detail": "Digital service purchases are unavailable until their providers and workflows have been verified."
+      },
+      {
+        "title": "Are service payments secure?",
+        "detail": "Available payment methods and records depend on the service. Review the payment and fulfilment details before ordering."
+      }
+    ],
+    "howToAccess": [
+      "Open Services from the main menu, or use the link below.",
+      "Each category states whether it is purchasable today or still waiting on provider and workflow verification.",
+      "Digital services that are not live yet are listed on the planned-services page and marked unavailable."
+    ],
+    "links": [
+      {
+        "label": "All services",
+        "url": "/services"
+      },
+      {
+        "label": "Planned digital services",
+        "url": "/dashboard/digital-services"
+      },
+      {
+        "label": "Flights & travel",
+        "url": "/services/flights"
+      }
+    ]
+  },
+  "/gift-cards": {
+    "source": "frontend/src/lib/siteCatalog.ts · frontend/src/app/gift-cards/page.tsx",
+    "intro": "One card. Endless choices.",
+    "whatYouCanDo": [
+      {
+        "title": "Gift cards from around the world",
+        "detail": "Browse denominations from connected international brands, delivered digitally and protected by WMPC buyer protection."
+      },
+      {
+        "title": "Reward teams and customers at scale",
+        "detail": "Bulk issuance, branded delivery, approval workflows and consolidated reporting for employee rewards, loyalty and customer campaigns."
+      },
+      {
+        "title": "Pick a WMPC gift card or a card from one of our connected global brands.",
+        "detail": "Add a message, choose delivery and schedule it for the right moment."
+      },
+      {
+        "title": "Your recipient receives a protected digital card with clear redemption steps.",
+        "detail": "Redemption terms are shown on the card."
+      },
+      {
+        "title": "Where can I spend a WMPC gift card?",
+        "detail": "On eligible products, services and subscriptions across the WMPC marketplace, subject to the card terms."
+      },
+      {
+        "title": "Can I send a card to someone else?",
+        "detail": "Yes — digital cards can be personalised and delivered to a recipient email address."
+      },
+      {
+        "title": "How do I check my balance?",
+        "detail": "Sign in and open this page. Card balances are private and never shown to signed-out visitors."
+      }
+    ],
+    "howToAccess": [
+      "Open Gift cards from the menu.",
+      "Choose a card, set the amount and add the recipient email address and message.",
+      "Complete checkout; the recipient receives the digital card with redemption steps."
+    ],
+    "notice": "Expiry, if any, is shown on the card before purchase and in your account after purchase.",
+    "links": [
+      {
+        "label": "Gift cards",
+        "url": "/gift-cards"
+      },
+      {
+        "label": "Gift card marketplace",
+        "url": "/gift-cards/external"
+      },
+      {
+        "label": "External gift cards",
+        "url": "/external-gift-card-payments"
+      }
+    ]
+  },
+  "/b2b": {
+    "source": "frontend/src/lib/siteCatalog.ts · frontend/src/app/b2b/page.tsx",
+    "intro": "WMPC connects procurement teams, retailers and distributors with verified suppliers across Africa and global markets. Compare quotes, negotiate contract pricing and manage every purchase order with the same buyer protection as the rest of the marketplace.",
+    "whatYouCanDo": [
+      {
+        "title": "Wholesale sourcing, built for business",
+        "detail": "Source from manufacturers, wholesalers and distributors whose business and payout details have been verified."
+      },
+      {
+        "title": "How business buying works",
+        "detail": "Publish your requirement once and compare structured quotes on price, lead time, quality and terms."
+      },
+      {
+        "title": "Apply for net payment terms, credit limits and consolidated invoicing for approved organisations.",
+        "detail": "Net terms and invoicing."
+      },
+      {
+        "title": "Bulk & contract pricing",
+        "detail": "Tiered pricing, contract catalogues and volume discounts negotiated directly with suppliers."
+      },
+      {
+        "title": "Cross-border sourcing.",
+        "detail": "Search across regions and currencies, with landed-cost estimates and cross-border delivery options."
+      },
+      {
+        "title": "Protected transactions",
+        "detail": "Escrow-backed payments, approval workflows and audit-ready purchase orders on eligible orders."
+      }
+    ],
+    "howToAccess": [
+      "Create your organisation, then add team members and purchasing approvals.",
+      "Buy from the wholesale catalogue or publish an RFQ to matched suppliers.",
+      "Route the quote through your internal approval chain and issue a purchase order.",
+      "Follow fulfilment, delivery and invoices in one procurement workspace."
+    ],
+    "links": [
+      {
+        "label": "B2B sourcing",
+        "url": "/b2b"
+      },
+      {
+        "label": "Procurement",
+        "url": "/procurement"
+      },
+      {
+        "label": "Organizations",
+        "url": "/organizations"
+      }
+    ]
+  },
+  "/affiliate": {
+    "source": "frontend/src/lib/siteCatalog.ts · frontend/src/app/affiliate/page.tsx",
+    "intro": "Links, referrals and earnings update as your traffic converts.",
+    "whatYouCanDo": [
+      {
+        "title": "How the programme works",
+        "detail": "Create an account and explore participating vendors’ affiliate programmes."
+      },
+      {
+        "title": "Your referral link",
+        "detail": "Choose an active vendor programme and create your personal referral link."
+      },
+      {
+        "title": "Track referrals",
+        "detail": "Track qualifying referrals and review approval and payout terms for each programme."
+      },
+      {
+        "title": "Commission at a glance",
+        "detail": "Rates vary by category and vendor. Every rate is shown before you create a link."
+      },
+      {
+        "title": "Understand your earnings",
+        "detail": "Review your referrals and earnings in your signed-in affiliate workspace."
+      },
+      {
+        "title": "Commission rates",
+        "detail": "Each participating vendor publishes its own commission rate."
+      }
+    ],
+    "howToAccess": [
+      "Create a WMPC account and explore participating vendors’ affiliate programmes.",
+      "Pick a programme and create your referral link — the rate is displayed first.",
+      "Share the link and follow referrals and earnings in your affiliate workspace."
+    ],
+    "links": [
+      {
+        "label": "Affiliate programme",
+        "url": "/affiliate"
+      },
+      {
+        "label": "Sell on WMPC",
+        "url": "/sell"
+      }
+    ]
+  },
+  "/delivery": {
+    "source": "frontend/src/lib/siteCatalog.ts · frontend/src/app/delivery/page.tsx",
+    "intro": "Delivery is priced and tracked by WMPC itself. Each fee is calculated before you pay, and each status on the tracking page is backed by a recorded event from the vendor, the carrier or you.",
+    "whatYouCanDo": [
+      {
+        "title": "How a WMPC delivery works",
+        "detail": "Save addresses with state, city, area and postcode. Checkout re-validates every vendor against the address you pick."
+      },
+      {
+        "title": "The vendor accepts the order inside their deadline, packs it and marks it ready for dispatch — visible on your order page.",
+        "detail": "Vendor acceptance and packing."
+      },
+      {
+        "title": "A parcel only leaves the vendor with a recorded handover reference, so the status you see comes from something that actually happened.",
+        "detail": "Recorded handovers."
+      },
+      {
+        "title": "Delivery is closed by your verification code, a signature or a photo captured at handover — never by a vendor changing a status.",
+        "detail": "Closed by confirmation."
+      },
+      {
+        "title": "Eligible orders can start a return with a reason and photos; the refund follows receipt and inspection under the published policy.",
+        "detail": "Returns."
+      }
+    ],
+    "howToAccess": [
+      "Open Delivery & fulfilment, or Track order with the parcel reference.",
+      "Follow the single status timeline for every carrier, from awaiting acceptance to delivered."
+    ],
+    "notice": "Guaranteed same-day or next-day delivery in named cities — offered only where a configured rate and a real carrier arrangement exist.",
+    "links": [
+      {
+        "label": "Delivery & fulfilment",
+        "url": "/delivery"
+      },
+      {
+        "label": "Track order",
+        "url": "/track-order"
+      },
+      {
+        "label": "Shipping & delivery",
+        "url": "/shipping"
+      }
+    ]
+  },
+  "/track-order": {
+    "source": "frontend/src/lib/siteCatalog.ts · frontend/src/app/track-order/page.tsx",
+    "intro": "Enter the WMPC tracking number from your confirmation — it exists from the moment an order is placed. Signed-in customers also get item-level tracking for every order.",
+    "whatYouCanDo": [
+      {
+        "title": "Tracking or waybill number",
+        "detail": "View full status history →"
+      },
+      {
+        "title": "Delivery window confirmed at dispatch",
+        "detail": "Vendor confirms, packs and books the handover"
+      },
+      {
+        "title": "Status events from the carrier that holds the parcel",
+        "detail": "Confirmed by code, signature or photo before settlement"
+      }
+    ],
+    "howToAccess": [
+      "Open Track order and enter your tracking or waybill number.",
+      "Or sign in and open Orders for item-level tracking on every order."
+    ],
+    "links": [
+      {
+        "label": "Track order",
+        "url": "/track-order"
+      },
+      {
+        "label": "My orders",
+        "url": "/orders"
+      },
+      {
+        "label": "Shipping & delivery",
+        "url": "/shipping"
+      }
+    ]
+  },
+  "/learning": {
+    "source": "frontend/src/lib/siteCatalog.ts · frontend/src/components/learning/LearningPlatformManager.tsx",
+    "intro": "Courses, learning paths and professional certifications for buyers, creators and vendors.",
+    "whatYouCanDo": [
+      {
+        "title": "Certification Eligibility",
+        "detail": "Certification eligibility is recorded with a certificate code and score."
+      },
+      {
+        "title": "Progress (learningProgressPct)",
+        "detail": "Progress is tracked through the learning path."
+      },
+      {
+        "title": "Assessment (assessmentScore)",
+        "detail": "Assessment scores are recorded."
+      },
+      {
+        "title": "CE Credits (ceCredits)",
+        "detail": "Credits are recorded."
+      },
+      {
+        "title": "Vendor Onboarding — Digital Commerce",
+        "detail": "Structured learning path and certification programme."
+      }
+    ],
+    "howToAccess": [
+      "Open Learning & certification from the menu.",
+      "Sign in so your progress, scores and certificate stay on your account."
+    ],
+    "links": [
+      {
+        "label": "Learning & certification",
+        "url": "/learning"
+      },
+      {
+        "label": "Knowledge base",
+        "url": "/learning-kb"
+      }
+    ]
+  },
+  "/library": {
+    "source": "frontend/src/lib/siteCatalog.ts · frontend/src/app/library/page.tsx",
+    "intro": "Digital purchases unlock instantly in your private WMPC library. Ebooks, courses, templates, audio and photography stay available with download limits, expiry dates and licence keys set by the creator.",
+    "whatYouCanDo": [
+      {
+        "title": "Files unlock the moment payment clears.",
+        "detail": "Purchased ebooks, videos, courses and downloads."
+      },
+      {
+        "title": "Verify seat or download keys from any device.",
+        "detail": "Licence keys are verified from any device."
+      },
+      {
+        "title": "Every download is tied to your account.",
+        "detail": "Sign in and your downloads are waiting — nothing is ever shown to signed-out visitors."
+      },
+      {
+        "title": "Digital orders are covered by WMPC policy.",
+        "detail": "No digital purchases yet. Buy a digital product and it appears here instantly."
+      }
+    ],
+    "howToAccess": [
+      "Sign in, then open Digital library.",
+      "Buy a digital product and it appears in the library immediately."
+    ],
+    "links": [
+      {
+        "label": "Digital library",
+        "url": "/library"
+      },
+      {
+        "label": "Creator hub",
+        "url": "/creator"
+      }
+    ]
+  },
+  "/services/private-security": {
+    "source": "frontend/src/lib/siteCatalog.ts · frontend/src/app/services/private-security/page.tsx",
+    "intro": "Professional services · Regulated category",
+    "whatYouCanDo": [
+      {
+        "title": "Request security personnel",
+        "detail": "Describe the assignment — service type, personnel, dates and area. Your exact address is only shared with the provider you book."
+      },
+      {
+        "title": "Verified providers send quotations with price, terms and cancellation policy. Message them on WMPC before you decide.",
+        "detail": "Compare quotations before you book."
+      },
+      {
+        "title": "Accept a quote and pay through normal WMPC checkout. The full amount is held in escrow.",
+        "detail": "Escrow-protected payment."
+      },
+      {
+        "title": "The provider carries out the assignment.",
+        "detail": "Escrow is released when you confirm completion."
+      },
+      {
+        "title": "Problems? Cancel within the free window for a full escrow refund, or open a dispute.",
+        "detail": "WMPC resolves the held funds; you can also report any provider for misconduct."
+      },
+      {
+        "title": "Not launched in this country yet",
+        "detail": "Availability is country by country; where a country is not launched, providers are not listed."
+      }
+    ],
+    "howToAccess": [
+      "Open Private Security Hire and select your country.",
+      "Post your request, compare quotations and accept one.",
+      "Track the assignment under My security hires."
+    ],
+    "links": [
+      {
+        "label": "Private Security Hire",
+        "url": "/services/private-security"
+      },
+      {
+        "label": "Request security personnel",
+        "url": "/services/private-security/request"
+      }
+    ]
+  },
+  "/forum": {
+    "source": "frontend/src/lib/siteCatalog.ts · frontend/src/app/forum/page.tsx",
+    "intro": "Discuss products, vendors, and the marketplace.",
+    "whatYouCanDo": [
+      {
+        "title": "Recent topics",
+        "detail": "No topics yet. Be the first to start a conversation."
+      },
+      {
+        "title": "Start a topic",
+        "detail": "Category, title and body are required."
+      },
+      {
+        "title": "Post topic",
+        "detail": "Sign in to post; guests are sent to sign in first."
+      }
+    ],
+    "howToAccess": [
+      "Open Community forum from the menu.",
+      "Sign in to post a topic or reply.",
+      "Choose a category, then write the title and body."
+    ],
+    "links": [
+      {
+        "label": "Community forum",
+        "url": "/forum"
+      },
+      {
+        "label": "Community platform",
+        "url": "/community-platform"
+      },
+      {
+        "label": "Blog & stories",
+        "url": "/blog"
+      }
+    ]
+  },
+  "/developer": {
+    "source": "frontend/src/lib/siteCatalog.ts · frontend/src/components/developer/DeveloperPortal.tsx",
+    "intro": "Integrate the WMPC Gift Card system into your own applications through the documented public API. Gift card balances and transactions are the same authoritative records the marketplace uses — there is no separate wallet or redemption engine.",
+    "whatYouCanDo": [
+      {
+        "title": "Create an API key",
+        "detail": "Create a sandbox API key with the scopes your integration needs. Save the secret — it is shown once."
+      },
+      {
+        "title": "Sandbox and production keys",
+        "detail": "Sandbox keys use test data only; production keys require approval."
+      },
+      {
+        "title": "Sandbox simulation",
+        "detail": "Issue a test card, validate it, redeem it and cancel it before going live."
+      },
+      {
+        "title": "Production access",
+        "detail": "Request production access when your integration is ready; an administrator reviews and activates it."
+      },
+      {
+        "title": "Key storage",
+        "detail": "Keys are stored as SHA-256 hashes, and secrets are held only in the page memory — never in browser storage."
+      },
+      {
+        "title": "Register a webhook endpoint",
+        "detail": "Verify the signature and reject timestamps older than 5 minutes (replay protection)."
+      }
+    ],
+    "howToAccess": [
+      "Open Developer platform and create a sandbox API key.",
+      "Read API Documentation and the SMS API guide for the exact contract.",
+      "Request production access when your integration is ready."
+    ],
+    "links": [
+      {
+        "label": "Developer platform",
+        "url": "/developer"
+      },
+      {
+        "label": "API Documentation",
+        "url": "/developer/api"
+      },
+      {
+        "label": "SMS API guide",
+        "url": "/developer/sms"
+      }
+    ]
+  },
+  "/pharmacy": {
+    "source": "frontend/src/lib/siteCatalog.ts · frontend/src/app/pharmacy/page.tsx",
+    "intro": "Pharmacy & Healthcare · Regulated marketplace. WMPC enables pharmacy sales country by country only after the licensing, prescription and data-protection rules have been reviewed.",
+    "whatYouCanDo": [
+      {
+        "title": "Medicines and health products",
+        "detail": "Published listings from verified providers only. Prescription items require an approved prescription at checkout."
+      },
+      {
+        "title": "Prescription required — pharmacist review before dispatch",
+        "detail": "Upload a prescription to start a pharmacist review."
+      },
+      {
+        "title": "Verified pharmacies & providers",
+        "detail": "Every category shows only products and services that are lawful and verified in the selected country."
+      },
+      {
+        "title": "How WMPC keeps this lawful and safe",
+        "detail": "Report a safety concern."
+      },
+      {
+        "title": "Availability in your country",
+        "detail": "We could not confirm healthcare availability for this country."
+      },
+      {
+        "title": "Search medicine, brand or ingredient",
+        "detail": "Product information on the product page."
+      }
+    ],
+    "howToAccess": [
+      "Open Pharmacy & healthcare and confirm availability for your country.",
+      "Browse by healthcare category or search a medicine, brand or ingredient.",
+      "Upload a prescription for prescription-only items; a pharmacist reviews it before dispatch."
+    ],
+    "links": [
+      {
+        "label": "Pharmacy & healthcare",
+        "url": "/pharmacy"
+      },
+      {
+        "label": "Verified healthcare providers",
+        "url": "/pharmacy/providers"
+      },
+      {
+        "label": "Healthcare services",
+        "url": "/pharmacy/services"
+      }
+    ]
+  }
+}

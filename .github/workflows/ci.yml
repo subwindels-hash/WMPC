@@ -99,6 +99,9 @@ jobs:
       - name: Assistant public knowledge snapshot drift
         run: npm run assistant:sources:check
         working-directory: backend
+      - name: Website catalogue mirror drift
+        run: npm run site-catalog:check
+        working-directory: backend
 
       - name: Baseline schema drift check
         run: npm run db:migrate:baseline:check

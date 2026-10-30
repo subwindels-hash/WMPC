@@ -236,6 +236,42 @@ export function buildFrontSvg(input: BuildSvgOptions): string {
 </svg>`;
 }
 
+/**
+ * Is this finish dark enough that the back face needs a deepening veil?
+ *
+ * The card back used to paint a `#ffffff` rect at 82% opacity over every foil
+ * finish. On a light finish that is a gentle highlight; on BLACK_GOLD_VIP it
+ * erased the black entirely and left pale cream ink (#F8EDC9) on near-white —
+ * the "washed out grey card" users reported.
+ *
+ * The answer is not "is the base light?" but "which way round are the base and
+ * its own ink?". Rich golds (SIGNATURE_GOLD #B8860B) sit at a mid luminance and
+ * carry near-black ink, so a blind luminance threshold would darken them and
+ * destroy that ink's contrast. Comparing the two always picks the treatment
+ * that increases contrast on this particular finish.
+ */
+export function isDarkFinish(theme: GiftCardTheme): boolean {
+  const luminance = (hex: string, fallback: number) => {
+    const digits = String(hex ?? '').replace('#', '');
+    if (!/^[0-9a-f]{3}$|^[0-9a-f]{6}$/i.test(digits)) return fallback;
+    const full = digits.length === 3 ? digits.split('').map((c) => c + c).join('') : digits;
+    const channel = (offset: number) => parseInt(full.slice(offset, offset + 2), 16) / 255;
+    const linear = (value: number) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * linear(channel(0)) + 0.7152 * linear(channel(2)) + 0.0722 * linear(channel(4));
+  };
+  const base = luminance(theme.base, 0.5);
+  const ink = luminance(theme.ink, base < 0.35 ? 0.9 : 0.1);
+  // Ink close to the base (a low-contrast theme) falls back to absolute darkness.
+  if (Math.abs(ink - base) < 0.02) return base < 0.35;
+  return base < ink;
+}
+
+/** Readable, protocol-free URL for the printed card. */
+function displayUrl(url: string, max = 30): string {
+  const cleaned = String(url ?? '').replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '');
+  return truncate(cleaned, max);
+}
+
 export function buildBackSvg(input: BuildSvgOptions): string {
   const theme = resolveGiftCardTheme(input.themeKey);
   const id = `b${Math.abs(hashCode(input.cardNumber + input.themeKey))}`;
@@ -243,10 +279,13 @@ export function buildBackSvg(input: BuildSvgOptions): string {
   const expiry = input.expiresAt ? new Date(input.expiresAt).toISOString().slice(0, 10) : 'No Expiry';
   const code = input.codeMasked || maskGiftCardCode('WMPC-XXXX-XXXX-XXXX');
   const pin = input.pinMasked || 'Not required';
-  // The back is a dark metal face: ink/mutedInk are the legible tokens here
-  // (panelInk is reserved for light panels and is invisible on this surface).
+  const dark = isDarkFinish(theme);
+  const vip = theme.key === 'BLACK_GOLD_VIP';
+  // ink/mutedInk are authored to contrast with this finish; panelInk is only
+  // for the white QR/barcode plates.
   const ink = theme.ink;
   const muted = theme.mutedInk;
+  const panelTop = dark ? '#ffffff' : '#000000';
   const instructions = [
     '1. Sign in to your WMPC account.',
     '2. Add eligible items to your cart.',
@@ -255,88 +294,132 @@ export function buildBackSvg(input: BuildSvgOptions): string {
   ];
   const restrictions = wrapText(
     (input.regionRestrictions?.length ? input.regionRestrictions : [`Redeemable in ${input.currency} only.`, 'Not redeemable for cash.']).join(' '),
-    32,
-    5,
+    27,
+    4,
   );
-  const qr = input.qrPng ? `<image x="1022" y="196" width="122" height="122" href="data:image/png;base64,${input.qrPng.toString('base64')}" />` : '';
+  const qr = input.qrPng ? `<image x="966" y="196" width="164" height="164" href="data:image/png;base64,${input.qrPng.toString('base64')}" />` : '';
+  // Full-width strip: a 23-character Code 128 needs ~288 modules, so a narrow
+  // right-hand block pushed each bar under the 7.5 mil print minimum. At 1056px
+  // across a 3.375in card the modules print at ~10 mil and scan reliably.
   const barcode = input.barcodePng
-    ? `<image x="726" y="576" width="392" height="64" preserveAspectRatio="none" href="data:image/png;base64,${input.barcodePng.toString('base64')}" />`
+    ? `<image x="72" y="618" width="1056" height="44" preserveAspectRatio="none" href="data:image/png;base64,${input.barcodePng.toString('base64')}" />`
     : '';
-  const panel = (x: number, y: number, w: number, h: number) => `
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#ffffff" opacity="0.06"/>
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="none" stroke="${theme.edge}" stroke-width="1" opacity="0.75"/>`;
-  const label = (x: number, y: number, text: string) =>
-    `<text x="${x}" y="${y}" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="10.5" letter-spacing="2.1" fill="${muted}">${xml(text)}</text>`;
+  const panel = (x: number, y: number, w: number, h: number, radius = 14) => `
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${radius}" fill="${panelTop}" opacity="0.055"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${radius}" fill="none" stroke="${theme.edge}" stroke-width="1" opacity="0.85"/>
+    <rect x="${x}" y="${y}" width="${w}" height="2" rx="1" fill="url(#${id}-accent)" opacity="0.55"/>`;
+  const label = (x: number, y: number, text: string, ls = 1.9, size = 14.5) =>
+    `<text x="${x}" y="${y}" font-family="DejaVu Sans, Helvetica, Arial, sans-serif" font-size="${size}" font-weight="600" letter-spacing="${ls}" fill="${muted}">${xml(text)}</text>`;
   const mono = 'DejaVu Sans, Helvetica, Arial, sans-serif';
+  const serif = 'DejaVu Serif, Georgia, Times New Roman, serif';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}">
-  <defs>${metalDefs(theme, id)}</defs>
+  <defs>
+    ${metalDefs(theme, id)}
+    <radialGradient id="${id}-vip" cx="18%" cy="12%" r="78%">
+      <stop offset="0%" stop-color="${theme.accent}" stop-opacity="${dark ? 0.16 : 0.10}"/>
+      <stop offset="55%" stop-color="${theme.accent}" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="${theme.accent}" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="${id}-rule" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="${theme.accent}" stop-opacity="0"/>
+      <stop offset="18%" stop-color="${theme.accent}" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="${theme.accentAlt}" stop-opacity="0.75"/>
+      <stop offset="82%" stop-color="${theme.accent}" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="${theme.accent}" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- metal body: deepened on dark finishes, softened on light ones -->
   <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" rx="38" fill="url(#${id}-metal)"/>
-  <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" rx="38" fill="#ffffff" opacity="${theme.foil ? 0.82 : 0.12}"/>
-  <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" rx="38" fill="url(#${id}-glow)" opacity="0.3"/>
-  <path d="M 0 520 L 520 720 L 0 720 Z" fill="url(#${id}-sheen)" opacity="0.28"/>
-  <rect x="10" y="10" width="${CARD_WIDTH - 20}" height="${CARD_HEIGHT - 20}" rx="30" fill="none" stroke="${theme.edge}" stroke-width="1.2" opacity="0.7"/>
-  <rect x="26" y="26" width="${CARD_WIDTH - 52}" height="${CARD_HEIGHT - 52}" rx="22" fill="none" stroke="${theme.accent}" stroke-width="1" opacity="0.28"/>
+  <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" rx="38" fill="${dark ? '#000000' : '#ffffff'}" opacity="${dark ? 0.34 : 0.10}"/>
+  <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" rx="38" fill="url(#${id}-vip)"/>
+  <rect width="${CARD_WIDTH}" height="${CARD_HEIGHT}" rx="38" fill="url(#${id}-glow)" opacity="${dark ? 0.18 : 0.10}"/>
+  <path d="M 0 520 L 520 720 L 0 720 Z" fill="url(#${id}-sheen)" opacity="${dark ? 0.16 : 0.22}"/>
+  <path d="M 780 0 L 1200 0 L 1200 300 Z" fill="#ffffff" opacity="${dark ? 0.03 : 0.08}"/>
 
-  <!-- 1. brand header -->
-  <g transform="translate(58,54)">
-    ${brandMark(theme, 0, 0, 44)}
-    <text x="58" y="21" font-family="${mono}" font-size="20" font-weight="700" letter-spacing="3.2" fill="${ink}">WMPC GIFT CARD</text>
-    <text x="58" y="41" font-family="${mono}" font-size="10.5" letter-spacing="1.5" fill="${muted}">${xml(truncate(input.productName, 48))}</text>
-  </g>
+  <!-- bevelled frame + VIP gold detailing -->
+  <rect x="10" y="10" width="${CARD_WIDTH - 20}" height="${CARD_HEIGHT - 20}" rx="30" fill="none" stroke="${theme.edge}" stroke-width="1.2" opacity="0.9"/>
+  <rect x="26" y="26" width="${CARD_WIDTH - 52}" height="${CARD_HEIGHT - 52}" rx="22" fill="none" stroke="${theme.accent}" stroke-width="1" opacity="0.42"/>
+  <rect x="26" y="26" width="${CARD_WIDTH - 52}" height="4" rx="2" fill="url(#${id}-rule)" opacity="0.95"/>
+  <rect x="26" y="${CARD_HEIGHT - 30}" width="${CARD_WIDTH - 52}" height="4" rx="2" fill="url(#${id}-rule)" opacity="0.8"/>
+
+  <!-- 1. brand + VIP mark -->
+  ${brandMark(theme, 56, 46, 46)}
+  <text x="116" y="72" font-family="${mono}" font-size="23" font-weight="700" letter-spacing="3.4" fill="${ink}">WMPC GIFT CARD</text>
+  <text x="116" y="96" font-family="${mono}" font-size="15" letter-spacing="1.4" fill="${muted}">${xml(truncate(input.productName, 44))}</text>
+  ${vip ? `<g transform="translate(56,112)">
+    <rect width="186" height="30" rx="15" fill="url(#${id}-accent)" opacity="0.20"/>
+    <rect width="186" height="30" rx="15" fill="none" stroke="${theme.accent}" stroke-width="1" opacity="0.75"/>
+    <text x="93" y="20" text-anchor="middle" font-family="${mono}" font-size="12.5" font-weight="700" letter-spacing="3" fill="${theme.accent}">BLACK GOLD VIP</text>
+  </g>` : ''}
+
   <!-- 4/5. value + currency -->
-  <text x="${CARD_WIDTH - 58}" y="72" text-anchor="end" font-family="${mono}" font-size="11"
-        letter-spacing="2" fill="${muted}">VALUE</text>
-  <text x="${CARD_WIDTH - 58}" y="112" text-anchor="end" font-family="${mono}" font-size="34"
-        font-weight="700" fill="${ink}">${xml(value)}</text>
-  <text x="${CARD_WIDTH - 58}" y="134" text-anchor="end" font-family="${mono}" font-size="11"
-        letter-spacing="1.8" fill="${muted}">${xml(input.currency)}</text>
-  <rect x="58" y="160" width="${CARD_WIDTH - 116}" height="1.2" fill="${theme.edge}" opacity="0.6"/>
+  <text x="${CARD_WIDTH - 56}" y="62" text-anchor="end" font-family="${mono}" font-size="14.5" font-weight="600" letter-spacing="2.2" fill="${muted}">VALUE</text>
+  <text x="${CARD_WIDTH - 56}" y="112" text-anchor="end" font-family="${serif}" font-size="46" font-weight="700" fill="${ink}">${xml(value)}</text>
+  <text x="${CARD_WIDTH - 56}" y="138" text-anchor="end" font-family="${mono}" font-size="15" letter-spacing="1.8" fill="${muted}">${xml(input.currency)} · ${xml(theme.name.toUpperCase())}</text>
+  <rect x="56" y="158" width="${CARD_WIDTH - 112}" height="1.4" fill="url(#${id}-rule)" opacity="0.7"/>
 
-  <!-- 2. masked card code (never the redeemable secret) -->
-  ${panel(58, 186, 700, 96)}
-  ${label(78, 214, 'GIFT CARD CODE (MASKED)')}
-  <text x="78" y="252" font-family="${mono}" font-size="27" font-weight="700" letter-spacing="2.4" fill="${ink}">${xml(code)}</text>
-  <text x="78" y="272" font-family="${mono}" font-size="10" fill="${muted}">Reveal the full code in your secure WMPC account — never printed here.</text>
+  <!-- 2. masked card code — the redeemable secret never reaches this image -->
+  ${panel(56, 180, 640, 104)}
+  ${label(76, 210, 'GIFT CARD CODE (MASKED)')}
+  <text x="76" y="254" font-family="${mono}" font-size="32" font-weight="700" letter-spacing="2.6" fill="${ink}">${xml(code)}</text>
+  <text x="76" y="274" font-family="${mono}" font-size="14" fill="${muted}">Full code is revealed only in your secure WMPC account.</text>
 
-  <!-- 3. PIN (masked) and 9. serial -->
-  ${panel(58, 294, 300, 76)}
-  ${label(78, 320, 'PIN / SECURITY CODE')}
-  <text x="78" y="352" font-family="${mono}" font-size="22" font-weight="700" letter-spacing="3" fill="${ink}">${xml(pin)}</text>
+  <!-- 3. PIN (masked) + 9. serial -->
+  ${panel(56, 298, 300, 82)}
+  ${label(76, 324, 'PIN / SECURITY CODE', 1.6)}
+  <text x="76" y="358" font-family="${mono}" font-size="26" font-weight="700" letter-spacing="4" fill="${ink}">${xml(pin)}</text>
 
-  ${panel(374, 294, 384, 76)}
-  ${label(394, 320, 'SERIAL NUMBER')}
-  <text x="394" y="348" font-family="${mono}" font-size="15" font-weight="600" fill="${ink}">${xml(input.cardNumber)}</text>
-
-  <!-- 12. region & restrictions -->
-  ${label(790, 198, 'REGION & RESTRICTIONS')}
-  ${restrictions.map((line, i) => `<text x="790" y="${220 + i * 19}" font-family="${mono}" font-size="11" fill="${ink}">${xml(line)}</text>`).join('')}
-
-  <!-- 11. QR (signed verification reference only) -->
-  ${qr}
-  <text x="1083" y="334" text-anchor="middle" font-family="${mono}" font-size="10" letter-spacing="1.8" fill="${muted}">SCAN TO VERIFY</text>
-
-  <!-- 13. support & redemption URLs -->
-  ${label(790, 356, 'SUPPORT & REDEMPTION')}
-  <text x="790" y="378" font-family="${mono}" font-size="11" fill="${ink}">${xml(truncate(input.supportUrl, 34))}</text>
-  <text x="790" y="396" font-family="${mono}" font-size="11" fill="${ink}">${xml(truncate(input.redemptionUrl, 34))}</text>
+  ${panel(372, 298, 324, 82)}
+  ${label(392, 324, 'SERIAL NUMBER', 1.6)}
+  <text x="392" y="356" font-family="${mono}" font-size="17" font-weight="700" letter-spacing="0.6" fill="${ink}">${xml(input.cardNumber)}</text>
 
   <!-- 7. redemption instructions -->
-  ${label(58, 406, 'HOW TO REDEEM')}
-  ${instructions.map((line, i) => `<text x="58" y="${430 + i * 22}" font-family="${mono}" font-size="13" fill="${ink}">${xml(line)}</text>`).join('')}
+  ${label(56, 414, 'HOW TO REDEEM')}
+  ${instructions.map((line, i) => `<text x="56" y="${442 + i * 28}" font-family="${mono}" font-size="18.5" fill="${ink}">${xml(line)}</text>`).join('')}
 
-  <!-- 6. issuer / 10. order-receipt / 8. expiry -->
-  ${label(58, 536, 'ISSUER')}
-  <text x="58" y="558" font-family="${mono}" font-size="12.5" fill="${ink}">${xml(truncate(input.issuer, 46))}</text>
-  ${label(58, 590, 'ORDER / RECEIPT')}
-  <text x="58" y="612" font-family="${mono}" font-size="12.5" fill="${ink}">${xml(input.orderNumber ?? (input.isPreview ? 'Assigned at purchase' : '—'))}</text>
-  ${label(58, 644, 'EXPIRY')}
-  <text x="58" y="666" font-family="${mono}" font-size="12.5" fill="${ink}">${xml(expiry)}</text>
+  <!-- 12. region & restrictions (left of the QR, never under it) -->
+  ${label(728, 200, 'REGION & RESTRICTIONS', 1.1, 13.5)}
+  ${restrictions.map((line, i) => `<text x="728" y="${226 + i * 21}" font-family="${mono}" font-size="15" fill="${ink}">${xml(line)}</text>`).join('')}
 
-  <!-- 11. Code 128 barcode (public serial, never the code) -->
-  ${barcode}
-  <text x="726" y="664" font-family="${mono}" font-size="10.5" letter-spacing="1.6" fill="${muted}">${xml(input.cardNumber)} · CODE 128</text>
-  <text x="726" y="686" font-family="${mono}" font-size="10.5" fill="${muted}">Digital gift card · No cash value · Issued by WMPC</text>
+  <!-- 13. support & redemption -->
+  ${label(728, 320, 'SUPPORT & REDEMPTION', 1.1, 13.5)}
+  <text x="728" y="346" font-family="${mono}" font-size="15" fill="${ink}">${xml(displayUrl(input.supportUrl))}</text>
+  <text x="728" y="368" font-family="${mono}" font-size="15" fill="${ink}">${xml(displayUrl(input.redemptionUrl))}</text>
+
+  <!-- 13b. owner / recipient -->
+  ${label(728, 414, 'OWNER / RECIPIENT', 1.6)}
+  <text x="728" y="440" font-family="${mono}" font-size="17" font-weight="600" fill="${ink}">${xml(truncate(input.recipientName || 'Bearer card', 24))}</text>
+
+  <!-- 11. QR — white quiet-zone plate keeps it scannable on black -->
+  <g>
+    <rect x="952" y="182" width="192" height="192" rx="12" fill="#ffffff"/>
+    <rect x="952" y="182" width="192" height="192" rx="12" fill="none" stroke="${theme.accent}" stroke-width="1.6" opacity="0.85"/>
+    ${qr}
+    <text x="1048" y="396" text-anchor="middle" font-family="${mono}" font-size="14" letter-spacing="2" fill="${muted}">SCAN TO VERIFY</text>
+  </g>
+
+  <!-- band separator -->
+  <rect x="56" y="548" width="${CARD_WIDTH - 112}" height="1.1" fill="url(#${id}-rule)" opacity="0.45"/>
+
+  <!-- 6/8/10. issuer, order/receipt, expiry, issue date -->
+  ${label(56, 572, 'ORDER / RECEIPT', 1.4, 13.5)}
+  <text x="56" y="596" font-family="${mono}" font-size="17" font-weight="600" fill="${ink}">${xml(truncate(input.orderNumber ?? (input.isPreview ? 'Assigned at purchase' : '—'), 22))}</text>
+  ${label(272, 572, 'EXPIRY', 1.4, 13.5)}
+  <text x="272" y="596" font-family="${mono}" font-size="17" font-weight="600" fill="${ink}">${xml(expiry)}</text>
+  ${label(452, 572, 'ISSUED ON', 1.4, 13.5)}
+  <text x="452" y="596" font-family="${mono}" font-size="17" font-weight="600" fill="${ink}">${xml(input.issuedAt ? new Date(input.issuedAt).toISOString().slice(0, 10) : '—')}</text>
+  ${label(700, 572, 'ISSUER', 1.4, 13.5)}
+  <text x="700" y="596" font-family="${mono}" font-size="14.5" fill="${ink}">${xml(truncate(input.issuer, 42))}</text>
+
+  <!-- 11. Code 128 barcode, full width on its own white plate -->
+  <g>
+    <rect x="56" y="612" width="${CARD_WIDTH - 112}" height="82" rx="12" fill="#ffffff"/>
+    <rect x="56" y="612" width="${CARD_WIDTH - 112}" height="82" rx="12" fill="none" stroke="${theme.accent}" stroke-width="1.4" opacity="0.8"/>
+    ${barcode}
+    <text x="72" y="682" font-family="${mono}" font-size="13" font-weight="600" fill="${theme.panelInk}">${xml(input.cardNumber)} · CODE 128 · Digital gift card · No cash value · Issued by WMPC</text>
+  </g>
 </svg>`;
 }
 

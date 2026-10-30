@@ -10,7 +10,10 @@ import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const contextSchema = z.object({
-  screen: z.enum(['HOME', 'SEARCH', 'SERVICE_LISTING', 'VENDOR_PROFILE', 'PRODUCT', 'ORDER_DASHBOARD', 'VENDOR_DASHBOARD', 'SUPPORT', 'ACCOUNT']).optional(),
+  // `null` is accepted for every context field: clients that serialise an
+  // unknown page as null used to be rejected with 400 VALIDATION_ERROR, which
+  // the chat widget renders as "search is temporarily unavailable".
+  screen: z.enum(['HOME', 'SEARCH', 'SERVICE_LISTING', 'VENDOR_PROFILE', 'PRODUCT', 'ORDER_DASHBOARD', 'VENDOR_DASHBOARD', 'SUPPORT', 'ACCOUNT']).nullable().optional(),
   entityId: z.number().int().positive().nullable().optional(),
   query: z.string().max(200).nullable().optional(),
   pathname: z.string().max(300).nullable().optional(),
@@ -26,6 +29,23 @@ function actor(req: Request) {
   if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
   return req.user;
 }
+
+/**
+ * Conversation history is CONTEXT, not a request: an answer longer than the
+ * limit used to reject the follow-up with a 400 and make the assistant look
+ * broken. Entries are now generous (clients trim to 1000; older ones may not)
+ * and are still capped so a request cannot be used as a payload dump.
+ */
+const historyEntrySchema = z.union([
+  z.string().max(4000),
+  z.object({
+    role: z.enum(['user', 'assistant']),
+    text: z.string().max(4000).optional(),
+    content: z.string().max(4000).optional(),
+    message: z.string().max(4000).optional(),
+  }),
+]);
+const historySchema = z.array(historyEntrySchema).max(24).optional();
 
 export async function turn(req: Request, res: Response, next: NextFunction) {
   try {
@@ -44,7 +64,7 @@ export async function turn(req: Request, res: Response, next: NextFunction) {
 
 export async function publicTurn(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = z.object({ message: z.string().min(1).max(1000), history: z.array(z.union([z.string().max(1000), z.object({ role: z.enum(['user', 'assistant']), text: z.string().max(1000).optional(), content: z.string().max(1000).optional(), message: z.string().max(1000).optional() })])).max(24).optional(), context: contextSchema.optional() }).parse(req.body);
+    const data = z.object({ message: z.string().min(1).max(1000), history: historySchema, context: contextSchema.optional() }).parse(req.body);
     successResponse(res, await assistant.publicAssistantTurn(data.message, data.history, data.context));
   } catch (error) { next(error); }
 }
@@ -110,7 +130,7 @@ const attachmentSchema = z.discriminatedUnion('kind', [
 
 const multimodalSchema = z.object({
   attachment: attachmentSchema,
-  history: z.array(z.union([z.string().max(1000), z.object({ role: z.enum(['user', 'assistant']), text: z.string().max(1000).optional(), content: z.string().max(1000).optional(), message: z.string().max(1000).optional() })])).max(24).optional(),
+  history: historySchema,
   context: contextSchema.optional(),
 });
 

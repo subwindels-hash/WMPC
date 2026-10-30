@@ -6443,6 +6443,94 @@
       ]
     },
     {
+      "href": "/dashboard/digital-services",
+      "title": "Digital services workspace",
+      "pageTitle": "Digital services workspace",
+      "description": "The signed-in catalogue of planned digital services — airtime, data, bills, identity checks and messaging — with each entry marked unavailable until its provider and workflow are verified.",
+      "content": "The signed-in catalogue of planned digital services — airtime, data, bills, identity checks and messaging — with each entry marked unavailable until its provider and workflow are verified. WMPC · Your account Discover the services planned for your WMPC account. Purchases will only be offered after providers and complete workflows have been verified.",
+      "pageType": "account",
+      "group": "My Account",
+      "badge": null,
+      "parentHref": "/dashboard",
+      "childHrefs": [
+        "/dashboard/digital-services/usage"
+      ],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "digital",
+        "services",
+        "workspace",
+        "dashboard"
+      ]
+    },
+    {
+      "href": "/dashboard/sms",
+      "title": "SMS workspace",
+      "pageTitle": "SMS workspace",
+      "description": "The WMPC Bulk SMS workspace: sending account, sender IDs, campaigns, delivery reports and wallet charges.",
+      "content": "The WMPC Bulk SMS workspace: sending account, sender IDs, campaigns, delivery reports and wallet charges.",
+      "pageType": "account",
+      "group": "My Account",
+      "badge": null,
+      "parentHref": "/dashboard",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "sms",
+        "workspace",
+        "dashboard"
+      ]
+    },
+    {
+      "href": "/dashboard/digital-services/usage",
+      "title": "Digital services usage",
+      "pageTitle": "Digital services usage",
+      "description": "Usage and transaction history for the digital services on your account.",
+      "content": "Usage and transaction history for the digital services on your account. Your most recent 100 digital service orders, including pending and failed transactions. Older orders and other service systems are not included. Unable to load your service orders. Please try again later. Loading your orders… No service orders found. A status or reference is shown as recorded; it does not itself constitute a receipt or proof of fulfilment.",
+      "pageType": "account",
+      "group": "My Account",
+      "badge": null,
+      "parentHref": "/dashboard/digital-services",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "digital",
+        "services",
+        "usage",
+        "dashboard"
+      ]
+    },
+    {
       "href": "/dashboard",
       "title": "Dashboard",
       "pageTitle": "Dashboard",
@@ -8297,65 +8385,6 @@
       ]
     },
     {
-      "href": "/dashboard/digital-services",
-      "title": "Dashboard — Digital Services",
-      "pageTitle": "Dashboard — Digital Services",
-      "description": "Dashboard — Digital Services workspace and resources on Windels Marketplace Community.",
-      "content": "Dashboard — Digital Services workspace and resources on Windels Marketplace Community. WMPC · Your account Discover the services planned for your WMPC account. Purchases will only be offered after providers and complete workflows have been verified.",
-      "pageType": "account",
-      "group": "Workspace",
-      "badge": null,
-      "parentHref": "/dashboard",
-      "childHrefs": [
-        "/dashboard/digital-services/usage"
-      ],
-      "navigationLocations": [],
-      "visibility": "AUTHENTICATED",
-      "allowedRoles": [
-        "CUSTOMER",
-        "VENDOR",
-        "DELIVERY",
-        "ADMIN",
-        "CONTROL_ADMIN",
-        "SUPER_ADMIN"
-      ],
-      "authOnly": true,
-      "keywords": [
-        "dashboard",
-        "digital",
-        "services"
-      ]
-    },
-    {
-      "href": "/dashboard/digital-services/usage",
-      "title": "Dashboard — Digital Services — Usage",
-      "pageTitle": "Dashboard — Digital Services — Usage",
-      "description": "Dashboard — Digital Services — Usage workspace and resources on Windels Marketplace Community.",
-      "content": "Dashboard — Digital Services — Usage workspace and resources on Windels Marketplace Community. Your most recent 100 digital service orders, including pending and failed transactions. Older orders and other service systems are not included. Unable to load your service orders. Please try again later. Loading your orders… No service orders found. A status or reference is shown as recorded; it does not itself constitute a receipt or proof of fulfilment.",
-      "pageType": "account",
-      "group": "Workspace",
-      "badge": null,
-      "parentHref": "/dashboard/digital-services",
-      "childHrefs": [],
-      "navigationLocations": [],
-      "visibility": "AUTHENTICATED",
-      "allowedRoles": [
-        "CUSTOMER",
-        "VENDOR",
-        "DELIVERY",
-        "ADMIN",
-        "CONTROL_ADMIN",
-        "SUPER_ADMIN"
-      ],
-      "authOnly": true,
-      "keywords": [
-        "dashboard",
-        "digital",
-        "services",
-        "usage"
-      ]
-    },
-    {
       "href": "/dashboard/gift-card-trading",
       "title": "Dashboard — Gift Card Trading",
       "pageTitle": "Dashboard — Gift Card Trading",
@@ -8463,33 +8492,6 @@
       "keywords": [
         "dashboard",
         "security"
-      ]
-    },
-    {
-      "href": "/dashboard/sms",
-      "title": "Dashboard — SMS",
-      "pageTitle": "Dashboard — SMS",
-      "description": "Dashboard — SMS workspace and resources on Windels Marketplace Community.",
-      "content": "Dashboard — SMS workspace and resources on Windels Marketplace Community.",
-      "pageType": "account",
-      "group": "Workspace",
-      "badge": null,
-      "parentHref": "/dashboard",
-      "childHrefs": [],
-      "navigationLocations": [],
-      "visibility": "AUTHENTICATED",
-      "allowedRoles": [
-        "CUSTOMER",
-        "VENDOR",
-        "DELIVERY",
-        "ADMIN",
-        "CONTROL_ADMIN",
-        "SUPER_ADMIN"
-      ],
-      "authOnly": true,
-      "keywords": [
-        "dashboard",
-        "sms"
       ]
     },
     {
@@ -17029,6 +17031,138 @@
       "authOnly": false
     },
     {
+      "title": "Digital services workspace",
+      "url": "/dashboard/digital-services",
+      "destinationPath": "/dashboard/digital-services",
+      "destinationTitle": "Digital services workspace",
+      "sourcePage": "Site Directory (My Account)",
+      "sourcePages": [
+        "Site Directory (My Account)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Usage & transaction history →",
+      "url": "/dashboard/digital-services/usage",
+      "destinationPath": "/dashboard/digital-services/usage",
+      "destinationTitle": "Digital services usage",
+      "sourcePage": "/dashboard/digital-services",
+      "sourcePages": [
+        "/dashboard/digital-services"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Your wallet",
+      "url": "/wallet",
+      "destinationPath": "/wallet",
+      "destinationTitle": "My wallet",
+      "sourcePage": "/dashboard/digital-services",
+      "sourcePages": [
+        "/dashboard/digital-services"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "Global Footer → Let Us Help You → My wallet",
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "SMS workspace",
+      "url": "/dashboard/sms",
+      "destinationPath": "/dashboard/sms",
+      "destinationTitle": "SMS workspace",
+      "sourcePage": "Site Directory (My Account)",
+      "sourcePages": [
+        "Site Directory (My Account)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Digital services usage",
+      "url": "/dashboard/digital-services/usage",
+      "destinationPath": "/dashboard/digital-services/usage",
+      "destinationTitle": "Digital services usage",
+      "sourcePage": "Site Directory (My Account)",
+      "sourcePages": [
+        "Site Directory (My Account)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "← Digital Services",
+      "url": "/dashboard/digital-services",
+      "destinationPath": "/dashboard/digital-services",
+      "destinationTitle": "Digital services workspace",
+      "sourcePage": "/dashboard/digital-services/usage",
+      "sourcePages": [
+        "/dashboard/digital-services/usage"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Dashboard",
       "url": "/dashboard",
       "destinationPath": "/dashboard",
@@ -17662,8 +17796,7 @@
       "destinationTitle": "Sign in to your account",
       "sourcePage": "/customer/register",
       "sourcePages": [
-        "/customer/register",
-        "/vendor/register"
+        "/customer/register"
       ],
       "linkType": "contextual",
       "navigationPath": null,
@@ -18773,116 +18906,6 @@
       "authOnly": true
     },
     {
-      "title": "Dashboard — Digital Services",
-      "url": "/dashboard/digital-services",
-      "destinationPath": "/dashboard/digital-services",
-      "destinationTitle": "Dashboard — Digital Services",
-      "sourcePage": "Site Directory (Workspace)",
-      "sourcePages": [
-        "Site Directory (Workspace)"
-      ],
-      "linkType": "account",
-      "navigationPath": null,
-      "visibility": "AUTHENTICATED",
-      "allowedRoles": [
-        "CUSTOMER",
-        "VENDOR",
-        "DELIVERY",
-        "ADMIN",
-        "CONTROL_ADMIN",
-        "SUPER_ADMIN"
-      ],
-      "authOnly": true
-    },
-    {
-      "title": "Usage & transaction history →",
-      "url": "/dashboard/digital-services/usage",
-      "destinationPath": "/dashboard/digital-services/usage",
-      "destinationTitle": "Dashboard — Digital Services — Usage",
-      "sourcePage": "/dashboard/digital-services",
-      "sourcePages": [
-        "/dashboard/digital-services"
-      ],
-      "linkType": "contextual",
-      "navigationPath": null,
-      "visibility": "AUTHENTICATED",
-      "allowedRoles": [
-        "CUSTOMER",
-        "VENDOR",
-        "DELIVERY",
-        "ADMIN",
-        "CONTROL_ADMIN",
-        "SUPER_ADMIN"
-      ],
-      "authOnly": true
-    },
-    {
-      "title": "Your wallet",
-      "url": "/wallet",
-      "destinationPath": "/wallet",
-      "destinationTitle": "My wallet",
-      "sourcePage": "/dashboard/digital-services",
-      "sourcePages": [
-        "/dashboard/digital-services"
-      ],
-      "linkType": "contextual",
-      "navigationPath": "Global Footer → Let Us Help You → My wallet",
-      "visibility": "AUTHENTICATED",
-      "allowedRoles": [
-        "CUSTOMER",
-        "VENDOR",
-        "DELIVERY",
-        "ADMIN",
-        "CONTROL_ADMIN",
-        "SUPER_ADMIN"
-      ],
-      "authOnly": true
-    },
-    {
-      "title": "Dashboard — Digital Services — Usage",
-      "url": "/dashboard/digital-services/usage",
-      "destinationPath": "/dashboard/digital-services/usage",
-      "destinationTitle": "Dashboard — Digital Services — Usage",
-      "sourcePage": "Site Directory (Workspace)",
-      "sourcePages": [
-        "Site Directory (Workspace)"
-      ],
-      "linkType": "account",
-      "navigationPath": null,
-      "visibility": "AUTHENTICATED",
-      "allowedRoles": [
-        "CUSTOMER",
-        "VENDOR",
-        "DELIVERY",
-        "ADMIN",
-        "CONTROL_ADMIN",
-        "SUPER_ADMIN"
-      ],
-      "authOnly": true
-    },
-    {
-      "title": "← Digital Services",
-      "url": "/dashboard/digital-services",
-      "destinationPath": "/dashboard/digital-services",
-      "destinationTitle": "Dashboard — Digital Services",
-      "sourcePage": "/dashboard/digital-services/usage",
-      "sourcePages": [
-        "/dashboard/digital-services/usage"
-      ],
-      "linkType": "contextual",
-      "navigationPath": null,
-      "visibility": "AUTHENTICATED",
-      "allowedRoles": [
-        "CUSTOMER",
-        "VENDOR",
-        "DELIVERY",
-        "ADMIN",
-        "CONTROL_ADMIN",
-        "SUPER_ADMIN"
-      ],
-      "authOnly": true
-    },
-    {
       "title": "Dashboard — Gift Card Trading",
       "url": "/dashboard/gift-card-trading",
       "destinationPath": "/dashboard/gift-card-trading",
@@ -18953,28 +18976,6 @@
       "url": "/dashboard/security",
       "destinationPath": "/dashboard/security",
       "destinationTitle": "Dashboard — Security",
-      "sourcePage": "Site Directory (Workspace)",
-      "sourcePages": [
-        "Site Directory (Workspace)"
-      ],
-      "linkType": "account",
-      "navigationPath": null,
-      "visibility": "AUTHENTICATED",
-      "allowedRoles": [
-        "CUSTOMER",
-        "VENDOR",
-        "DELIVERY",
-        "ADMIN",
-        "CONTROL_ADMIN",
-        "SUPER_ADMIN"
-      ],
-      "authOnly": true
-    },
-    {
-      "title": "Dashboard — SMS",
-      "url": "/dashboard/sms",
-      "destinationPath": "/dashboard/sms",
-      "destinationTitle": "Dashboard — SMS",
       "sourcePage": "Site Directory (Workspace)",
       "sourcePages": [
         "Site Directory (Workspace)"

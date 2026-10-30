@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import { vendorSellingPrompt, hasSellingAnswer, composeSellingAnswer, SERVICE_CATALOG, VendorType } from '@/lib/vendorSellingPrompt';
 import { REGISTRATION_COUNTRIES, DEFAULT_REGISTRATION_COUNTRY, dialCodeFor, swapPhoneDialCode } from '@/lib/countries';
 import api from '@/lib/api';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 export default function VendorRegisterPage() {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', businessName: '', whatAreYouSelling: '', vendorType: 'GENERAL', countryCode: DEFAULT_REGISTRATION_COUNTRY, phone: '' });
@@ -67,17 +68,24 @@ export default function VendorRegisterPage() {
     }
   };
 
+  // Layout only: the logo, heading and form keep their existing width, sizes and
+  // internal order. The outer column supplies the clearance under the sticky
+  // announcement bar; `m-auto` on the card centres it when the viewport has room
+  // and resolves to zero when it does not, so a tall form can never overflow
+  // upwards and slide its logo under the bar (which is what `items-center` did
+  // on laptop-height screens).
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md">
+    <div className="flex min-h-screen flex-col bg-gray-50 px-4 pt-10 pb-8 sm:pt-14 sm:pb-12 lg:pt-16 lg:pb-16">
+      <div className="m-auto w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/portal" className="inline-block">
-            <div className="mx-auto h-12 w-12 bg-blue-600 rounded-xl flex items-center justify-center">
-              <span className="text-white font-bold text-xl">W</span>
-            </div>
+          {/* The approved WINDELS lockup, same component and height as the
+              portal/admin sign-in surfaces — the hand-built "W" tile was a
+              placeholder, not brand artwork. */}
+          <Link href="/" className="inline-flex items-center" aria-label="Windels Marketplace Community home">
+            <BrandLockup className="h-10" priority />
           </Link>
-          <h1 className="mt-4 text-2xl font-bold text-gray-900">Register Your Business</h1>
-          <p className="mt-2 text-sm text-gray-500">Start selling on WINDELS Marketplace.</p>
+          <h1 className="mt-5 text-2xl font-bold text-gray-900">Register Your Business</h1>
+          <p className="mt-3 text-sm text-gray-500">Start selling on WINDELS Marketplace.</p>
         </div>
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
           {error && <Alert variant="error" className="mb-4">{error}</Alert>}

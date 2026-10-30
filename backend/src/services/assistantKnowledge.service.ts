@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { withFreshTenantContext } from '../config/database.js';
 import { pageBuilderPlatformContext } from './pageBuilder.service.js';
 import { meaningfulTokens } from './discoveryIntent.js';
+import { resolveCategoryNames } from './categoryNaming.service.js';
 import { explainWebsiteNavigation } from './websiteContentDiscovery.service.js';
 
 export interface KnowledgeSource { type: string; id: number; title: string; body: string; url: string }
@@ -215,6 +216,118 @@ export function summarizeSource(source: KnowledgeSource, query: string): string 
   }
   const prefix = ['forum', 'reply', 'community'].includes(source.type) ? 'Community discussion (not an official WMPC policy) — ' : '';
   return `${prefix}${source.title}: ${excerpt}${truncated || excerpt.endsWith('…') ? ` Read more: ${source.url}` : ''}`;
+}
+
+/**
+ * The marketplace's own category tree — the departments that currently have
+ * published listings. Used by the website-comprehension answers so a question
+ * about "categories" names the real departments instead of only the site's
+ * menu groups.
+ */
+export async function retrieveMarketplaceCategories(limit = 12): Promise<Array<{ id: number; name: string; url: string }>> {
+  return withFreshTenantContext(pageBuilderPlatformContext(), async db => {
+    const rows = await db.productCategory.findMany({
+      where: { is_active: true, products: { some: { status: 'ACTIVE' } } },
+      select: { id: true, name: true, slug: true, parent_id: true },
+      orderBy: { name: 'asc' },
+      take: limit,
+    });
+    return rows.map(row => ({ id: row.id, name: row.name, url: `/products?categoryId=${row.id}` }));
+  });
+}
+
+export interface MarketplaceCategoryDetail {
+  id: number;
+  name: string;
+  url: string;
+  productCount: number;
+  children: Array<{ id: number; name: string; url: string; productCount: number }>;
+  /** Up to three live listing titles, used as grounded examples. */
+  examples: string[];
+}
+
+/**
+ * Explain ONE marketplace department from live data: its name, how many
+ * listings it really has, its subcategories and where it opens. A category
+ * question is not a product search — "tell me about Electronics" must name the
+ * department, not search for the word "electronics".
+ */
+export async function retrieveMarketplaceCategoryDetail(message: string): Promise<MarketplaceCategoryDetail | undefined> {
+  const wanted = categorySearchKey(message);
+  if (!wanted.length) return undefined;
+  return withFreshTenantContext(pageBuilderPlatformContext(), async db => {
+    const categories = await db.productCategory.findMany({
+      where: { is_active: true },
+      select: { id: true, name: true, slug: true, parent_id: true },
+      orderBy: { name: 'asc' },
+    });
+    if (!categories.length) return undefined;
+
+    const counts = new Map<number, number>();
+    const grouped = await db.product.groupBy({ by: ['category_id'], where: { status: 'ACTIVE', category_id: { not: null } }, _count: { _all: true } });
+    for (const row of grouped) if (row.category_id != null) counts.set(row.category_id, row._count._all);
+
+    // Resolve the names the storefront shows, then match on the same key so a
+    // generated suffix can never make a department unfindable.
+    const resolutions = resolveCategoryNames(categories.map(row => row.name));
+    const scored = categories.map((row, index) => ({
+      row,
+      name: resolutions[index]?.display ?? row.name,
+      key: resolutions[index]?.key ?? '',
+    }));
+
+    let best: { row: typeof categories[number]; name: string; score: number } | undefined;
+    for (const candidate of scored) {
+      const tokens = candidate.key.split(' ').filter(Boolean);
+      if (!tokens.length) continue;
+      const hits = tokens.filter(token => wanted.includes(token) || wanted.includes(`${token}s`) || wanted.includes(token.replace(/s$/, '')));
+      if (hits.length !== tokens.length) continue;
+      const score = tokens.join(' ').length;
+      if (!best || score > best.score) best = { row: candidate.row, name: candidate.name, score };
+    }
+    if (!best) return undefined;
+
+    const parentKey = best.row.parent_id;
+    const children = parentKey == null
+      ? scored.filter(candidate => candidate.row.parent_id === best!.row.id)
+          .map(candidate => ({ id: candidate.row.id, name: candidate.name, url: `/products?categoryId=${candidate.row.id}`, productCount: counts.get(candidate.row.id) ?? 0 }))
+      : [];
+    const examples = await db.product.findMany({
+      where: { status: 'ACTIVE', OR: [{ category_id: best.row.id }, ...(children.length ? [{ category_id: { in: children.map(child => child.id) } }] : [])] },
+      select: { name: true },
+      orderBy: { sales_count: 'desc' },
+      take: 3,
+    });
+    const own = counts.get(best.row.id) ?? 0;
+    return {
+      id: best.row.id,
+      name: best.name,
+      url: `/products?categoryId=${best.row.id}`,
+      productCount: own + children.reduce((sum, child) => sum + child.productCount, 0),
+      children,
+      examples: examples.map(row => row.name),
+    };
+  });
+}
+
+/**
+ * Recover the department a previous answer described, so a follow-up ("tell me
+ * more about that") can stay on it without the visitor repeating the name.
+ * Only the exact sentence this assistant writes is trusted; nothing is guessed
+ * from free-form prose.
+ */
+export function categoryNameFromAnswer(answer: string): string | undefined {
+  const match = /^(.{2,80}?) is one of WMPC's marketplace departments\./.exec(String(answer ?? '').trim());
+  return match ? match[1].trim() : undefined;
+}
+
+/** Lower-case content tokens used to match a department inside a question. */
+export function categorySearchKey(message: string): string[] {
+  return String(message ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .split(' ')
+    .filter(token => token.length > 1 && !['tell', 'about', 'what', 'is', 'the', 'show', 'me', 'category', 'categories', 'department', 'departments', 'section', 'please', 'and', 'for', 'any', 'all', 'explain', 'does', 'have', 'do', 'you', 'how', 'many', 'products', 'items', 'in'].includes(token));
 }
 
 export function searchWebsiteHelp(query: string): KnowledgeSource[] {

@@ -19,6 +19,18 @@ function fillRequiredFields() {
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Password123!' } });
 }
 
+describe('Register Your Business page branding', () => {
+  it('shows the approved WINDELS lockup instead of the placeholder "W" tile', () => {
+    render(<VendorRegisterPage />);
+    const logo = screen.getByAltText('WINDELS Marketplace Community');
+    expect(logo.getAttribute('src')).toContain('windels-logo');
+    // The logo is a real home link, like every other sign-in surface.
+    expect(logo.closest('a')?.getAttribute('href')).toBe('/');
+    // No hand-built brand tile is left behind.
+    expect(screen.queryByText('W')).toBeNull();
+  });
+});
+
 describe('Register Your Business page phone number', () => {
   it('asks for a phone number', () => {
     render(<VendorRegisterPage />);
@@ -94,5 +106,37 @@ describe('Register Your Business page selling question', () => {
     expect(chip.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(chip);
     expect(chip.getAttribute('aria-pressed')).toBe('false');
+  });
+});
+
+describe('Register Your Business page spacing under the announcement bar', () => {
+  it('supplies responsive breathing room and never lets a tall form slide under the sticky bar', () => {
+    const { container } = render(<VendorRegisterPage />);
+    const shell = container.firstElementChild as HTMLElement;
+
+    // The 2.25rem announcement bar stays pinned above this page with no site
+    // menu between them, so the page owns the gap: 40px phone, 56px tablet,
+    // 64px desktop — enough to clear the bar, not enough to waste a screen.
+    for (const className of ['min-h-screen', 'flex-col', 'pt-10', 'sm:pt-14', 'lg:pt-16', 'pb-8', 'sm:pb-12', 'lg:pb-16']) {
+      expect(shell).toHaveClass(className);
+    }
+
+    // `items-center` centres a card taller than the viewport by overflowing it
+    // upwards, which pushed the logo under the bar. Auto margins collapse to
+    // zero in that case, so the card starts below the padding instead.
+    expect(shell.className).not.toContain('items-center');
+    const card = shell.firstElementChild as HTMLElement;
+    expect(card).toHaveClass('m-auto', 'max-w-md');
+  });
+
+  it('keeps the logo, heading, subtitle and form at the existing sizes and order', () => {
+    const { container } = render(<VendorRegisterPage />);
+    expect(screen.getByAltText('WINDELS Marketplace Community')).toHaveClass('h-10');
+    const heading = screen.getByRole('heading', { level: 1, name: 'Register Your Business' });
+    expect(heading).toHaveClass('mt-5', 'text-2xl');
+    expect(screen.getByText('Start selling on WINDELS Marketplace.')).toHaveClass('mt-3');
+    expect(screen.getByRole('button', { name: 'Register Your Business' }).closest('form')?.parentElement).toHaveClass('bg-white', 'p-6', 'rounded-xl');
+    expect(container.firstElementChild?.firstElementChild).toHaveClass('max-w-md');
+    expect(screen.getByLabelText('Business name')).toBeTruthy();
   });
 });

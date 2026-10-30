@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as controller from '../controllers/aiAssistant.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requireRoles } from '../middleware/rbac.middleware.js';
+import { assistantTurnLimiter } from '../middleware/rateLimit.middleware.js';
 
 /**
  * WMPC platform assistant — the single AI entry point shared by web and mobile.
@@ -16,12 +17,12 @@ router.get('/health', controller.health);
 router.get('/capabilities', controller.capabilities);
 
 // Guests: read-only discovery answers, never persisted, never account data.
-router.post('/public/turn', controller.publicTurn);
+router.post('/public/turn', assistantTurnLimiter, controller.publicTurn);
 // Voice / image / barcode intake → the same grounded pipeline (read-only).
-router.post('/public/multimodal/turn', controller.multimodalTurn);
+router.post('/public/multimodal/turn', assistantTurnLimiter, controller.multimodalTurn);
 
 // Authenticated: grounded answers + synced history for authorized users.
-router.post('/turn', authenticate, controller.turn);
+router.post('/turn', assistantTurnLimiter, authenticate, controller.turn);
 router.get('/sessions', authenticate, controller.sessions);
 router.get('/sessions/:id', authenticate, controller.sessionHistory);
 router.post('/sessions/:id/messages/:messageId/confirm', authenticate, controller.confirm);

@@ -356,6 +356,21 @@ export const FOOTER_PAGE_SUBTITLES: Readonly<Record<string, string>> = {
  * deduplicated against any hrefs already rendered in the upper columns or
  * bottom legal strip.
  */
+/**
+ * Pages the footer must not repeat.
+ *
+ *  • `/` is already the brand lockup in Band 2B — the footer's Home link.
+ *  • The signed-in workspaces are reached from the dashboard, and the footer is
+ *    a public directory; listing private tooling there would also add labels
+ *    that every language file would have to translate.
+ */
+export const FOOTER_HIDDEN_HREFS: ReadonlySet<string> = new Set([
+  '/',
+  '/dashboard/digital-services',
+  '/dashboard/sms',
+  '/dashboard/digital-services/usage',
+]);
+
 export function buildFooterDirectoryItems(
   isAuthenticated: boolean,
   excludedHrefs: Iterable<string>,
@@ -366,6 +381,7 @@ export function buildFooterDirectoryItems(
   for (const group of PAGE_GROUPS) {
     for (const page of SITE_PAGES) {
       if (page.group !== group) continue;
+      if (FOOTER_HIDDEN_HREFS.has(page.href)) continue;
       if (!isAuthenticated && page.authOnly) continue;
       if (seen.has(page.href)) continue;
       seen.add(page.href);

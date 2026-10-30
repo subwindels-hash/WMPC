@@ -230,6 +230,9 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/security', label: 'Security', group: 'Help & Legal', description: 'How WMPC secures accounts, payments and marketplace data.', menu: true },
 
   // ── My Account (signed-in only) ────────────────────────────────────────
+  { href: '/dashboard/digital-services', label: 'Digital services workspace', group: 'My Account', description: 'The signed-in catalogue of planned digital services — airtime, data, bills, identity checks and messaging — with each entry marked unavailable until its provider and workflow are verified.', menu: false, authOnly: true },
+  { href: '/dashboard/sms', label: 'SMS workspace', group: 'My Account', description: 'The WMPC Bulk SMS workspace: sending account, sender IDs, campaigns, delivery reports and wallet charges.', menu: false, authOnly: true },
+  { href: '/dashboard/digital-services/usage', label: 'Digital services usage', group: 'My Account', description: 'Usage and transaction history for the digital services on your account.', menu: false, authOnly: true },
   { href: '/dashboard', label: 'Dashboard', group: 'My Account', description: 'Your WMPC overview: orders, wallet activity, saved items and recommendations.', menu: true, authOnly: true },
   { href: '/wallet', label: 'My wallet', group: 'My Account', description: 'Your private WMPC wallet balance, top-ups and transaction history.', menu: true, authOnly: true },
   { href: '/orders', label: 'My orders', group: 'My Account', description: 'Track current orders, review past purchases and manage returns.', menu: true, authOnly: true },
