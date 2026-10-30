@@ -19,7 +19,7 @@
   "src/middleware/auth.middleware.ts": "51feed0e0ef8e7f451581867a6ab55ac79e390d0770515ee4fcd457113f1116a",
   "src/middleware/developerApiAuth.middleware.ts": "c8756b148e4d5f89579ad6dfe159d99b1cb610ef1a96fb3c54f7cbaf839bd579",
   "src/middleware/errorHandler.ts": "0b717414826e0d1f2f7aeecc710ff1421128415fb4a01b632f57b8a4a19bbcd0",
-  "src/middleware/rateLimit.middleware.ts": "5669d708ec9db244a36c9405cb7aa2329b8a5e50c8a65519aa7588accceab933",
+  "src/middleware/rateLimit.middleware.ts": "0b64ca4a668202cc9f8f5a63e2b7f1ff8166e8c4fa4423785a3e17aeac47f8cf",
   "src/middleware/rbac.middleware.ts": "de911b842b4d1d6bc758360564b3865c753a40a7cd9c11a0d34e29f761d19359",
   "src/middleware/tenant.middleware.ts": "567b4ebee730e204b1c9f9c90e9f9a314dade74f1ceb0a854021364c2bf8ec94",
   "src/routes/appointment.routes.ts": "507b9081bc738d0abcb9860940c9e599b1125b642db3e75b3fa44e2a89cbc1c0",

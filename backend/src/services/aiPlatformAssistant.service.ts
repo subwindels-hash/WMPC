@@ -1278,10 +1278,14 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   // refused.
   const blocked = classifyAssistantRequest(message);
   if (blocked.blocked) {
-    await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.auditLog.create({ data: withTenantId({
-      user_id: input.userId, role: input.roleName, action_type: 'assistant_request_blocked', entity_type: 'wmpc_ai_assistant',
-      metadata: { reason: blocked.reason ?? 'restricted action', intent: decision.intent } as unknown as Prisma.InputJsonValue,
-    }) })).catch(() => null);
+    // The refusal is returned either way; an audit sink that is unavailable
+    // must not turn it into a failed turn.
+    try {
+      await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.auditLog.create({ data: withTenantId({
+        user_id: input.userId, role: input.roleName, action_type: 'assistant_request_blocked', entity_type: 'wmpc_ai_assistant',
+        metadata: { reason: blocked.reason ?? 'restricted action', intent: decision.intent } as unknown as Prisma.InputJsonValue,
+      }) }));
+    } catch { /* audited in the request log; the refusal itself is unaffected */ }
   }
   if (!blocked.blocked && (decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && decision.intent !== 'account_data' && decision.intent !== 'money_movement' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message)))) {
     const result = await publicAssistantTurn(message, priorTurns, input.context);
@@ -1290,9 +1294,15 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
     // turn is returned without a session id so the client simply asks again.
     const id = conversationSessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant').catch(() => null))?.id ?? null;
     if (id) {
-      await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.aiCopilotMessage.createMany({ data: [
-        withTenantId({ session_id: id, sender: 'user', message }), withTenantId({ session_id: id, sender: 'ai', message: result.answer }),
-      ] })).catch(() => undefined);
+      // Saving the thread is best effort: it runs through a tenant-scoped
+      // helper that can resolve to undefined (or reject) when persistence is
+      // unavailable, and calling `.catch` on that used to throw and turn a
+      // perfectly good answer into a failed turn.
+      try {
+        await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.aiCopilotMessage.createMany({
+          data: [withTenantId({ session_id: id, sender: 'user', message }), withTenantId({ session_id: id, sender: 'ai', message: result.answer })],
+        }));
+      } catch { /* the answer stands without a stored transcript */ }
     }
     return { ...result, sessionId: id };
   }
