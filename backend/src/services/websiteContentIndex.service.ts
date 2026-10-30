@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { Prisma } from '@prisma/client';
 import { withFreshTenantContext, type RequestContext } from '../config/database.js';
 import publicSources from '../data/assistantPublicSources.json';
@@ -123,6 +125,380 @@ const VALID_STATIC_HELP_SLUGS = new Set(
   (publicSources.help ?? []).map((h: { slug?: string; url: string }) => h.slug ?? h.url.replace(/^\/help\//, '')),
 );
 const VALID_ROUTES = new Set<string>((publicSources as { validRoutes?: string[] }).validRoutes ?? []);
+const SNAPSHOT_PAGE_HREFS = new Set<string>(
+  ((publicSources as { pages?: Array<{ href?: string }> }).pages ?? [])
+    .map((p) => String(p.href ?? ''))
+    .filter(Boolean),
+);
+
+export interface LiveDiscoveredStaticPage {
+  href: string;
+  title: string;
+  pageTitle?: string;
+  description: string;
+  content: string;
+  pageType: string;
+  group: string;
+  badge?: string | null;
+  parentHref?: string | null;
+  childHrefs?: string[];
+  navigationLocations?: string[];
+  visibility: 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED';
+  allowedRoles: string[];
+  authOnly: boolean;
+  keywords?: string[];
+}
+
+export interface LiveDiscoveredStaticLink {
+  title: string;
+  url: string;
+  destinationPath: string;
+  destinationTitle: string;
+  sourcePage?: string | null;
+  sourcePages?: string[];
+  linkType: string;
+  navigationPath?: string | null;
+  visibility: 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED';
+  allowedRoles: string[];
+  authOnly: boolean;
+}
+
+export interface LiveDiscoveredHelpArticle {
+  type: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: string;
+  categoryId: string;
+  body: string;
+  url: string;
+  keywords: string[];
+  links: Array<{ label: string; href: string }>;
+}
+
+export interface LiveStaticWebsiteOverlay {
+  routes: Set<string>;
+  extraHelpSlugs: Set<string>;
+  extraPages: LiveDiscoveredStaticPage[];
+  extraLinks: LiveDiscoveredStaticLink[];
+  extraHelpArticles: LiveDiscoveredHelpArticle[];
+}
+
+const LIVE_OVERLAY_TTL_MS = 5_000;
+let liveOverlayCache: { key: string; expiresAt: number; value: LiveStaticWebsiteOverlay } | null = null;
+let testFrontendRootOverride: string | null = null;
+
+export function setLiveFrontendRootForTest(dir: string | null): void {
+  testFrontendRootOverride = dir;
+  liveOverlayCache = null;
+}
+
+export function invalidateLiveStaticRouteCache(): void {
+  liveOverlayCache = null;
+}
+
+function classifyLiveStaticRouteAccess(cleanHref: string): {
+  visibility: 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED';
+  allowedRoles: string[];
+  authOnly: boolean;
+  group: string;
+} {
+  if (/^\/super-admin(\/|$)/.test(cleanHref)) {
+    return { visibility: 'ROLE_RESTRICTED', allowedRoles: ['SUPER_ADMIN'], authOnly: true, group: 'Super Admin' };
+  }
+  if (/^\/control-admin(\/|$)/.test(cleanHref)) {
+    return {
+      visibility: 'ROLE_RESTRICTED',
+      allowedRoles: ['CONTROL_ADMIN', 'SUPER_ADMIN'],
+      authOnly: true,
+      group: 'Control Admin',
+    };
+  }
+  if (/^\/admin(\/|$)/.test(cleanHref) || /^\/dashboard\/admin(\/|$)/.test(cleanHref)) {
+    return {
+      visibility: 'ROLE_RESTRICTED',
+      allowedRoles: ['ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+      authOnly: true,
+      group: 'Admin',
+    };
+  }
+  if (
+    /^\/vendor(\/|$)/.test(cleanHref) &&
+    cleanHref !== '/vendor/register' &&
+    cleanHref !== '/vendor/login'
+  ) {
+    return {
+      visibility: 'ROLE_RESTRICTED',
+      allowedRoles: ['VENDOR', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+      authOnly: true,
+      group: 'Vendor Dashboard',
+    };
+  }
+  if (/^\/dashboard\/vendor(\/|$)/.test(cleanHref)) {
+    return {
+      visibility: 'ROLE_RESTRICTED',
+      allowedRoles: ['VENDOR', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+      authOnly: true,
+      group: 'Vendor Dashboard',
+    };
+  }
+  if (/^\/delivery(\/|$)/.test(cleanHref) && cleanHref !== '/delivery/register') {
+    return {
+      visibility: 'ROLE_RESTRICTED',
+      allowedRoles: ['DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+      authOnly: true,
+      group: 'Delivery Partner',
+    };
+  }
+  if (
+    /^\/(dashboard|account|profile|orders|wallet|wishlist|notifications|messages|bookings|addresses|security|settings|saved-searches|loyalty|referrals)(\/|$)/.test(
+      cleanHref,
+    )
+  ) {
+    return {
+      visibility: 'AUTHENTICATED',
+      allowedRoles: ['CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+      authOnly: true,
+      group: 'Customer Account',
+    };
+  }
+  return {
+    visibility: 'PUBLIC',
+    allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+    authOnly: false,
+    group: 'Website',
+  };
+}
+
+function humanizeRouteTitle(href: string): string {
+  if (href === '/') return 'WMPC Home';
+  const last = href.split('/').filter(Boolean).pop() ?? href;
+  return last
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+    .trim();
+}
+
+function walkLiveAppPages(dir: string, prefix = ''): Array<{ route: string; filePath: string }> {
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const found: Array<{ route: string; filePath: string }> = [];
+  for (const entry of entries) {
+    if (entry.name.startsWith('(') || entry.name.startsWith('@')) {
+      if (entry.isDirectory()) found.push(...walkLiveAppPages(path.join(dir, entry.name), prefix));
+      continue;
+    }
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      found.push(...walkLiveAppPages(full, `${prefix}/${entry.name}`));
+    } else if (entry.name === 'page.tsx' || entry.name === 'page.ts') {
+      found.push({ route: prefix || '/', filePath: full });
+    }
+  }
+  return found;
+}
+
+function resolveFrontendRoot(): string | null {
+  if (testFrontendRootOverride) {
+    return fs.existsSync(testFrontendRootOverride) ? testFrontendRootOverride : null;
+  }
+  const candidates = [
+    path.resolve(process.cwd(), '../frontend'),
+    path.resolve(process.cwd(), 'frontend'),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(path.join(candidate, 'src', 'app'))) return candidate;
+  }
+  return null;
+}
+
+function parseLivePageSource(raw: string, href: string): {
+  title: string;
+  description: string;
+  content: string;
+  links: Array<{ title: string; url: string }>;
+} {
+  const metaTitle =
+    raw.match(/title\s*:\s*['"`]([^'"`]{2,140})['"`]/)?.[1] ??
+    raw.match(/<h1[^>]*>([^<]{2,140})<\/h1>/i)?.[1] ??
+    humanizeRouteTitle(href);
+  const metaDesc =
+    raw.match(/description\s*:\s*['"`]([^'"`]{4,320})['"`]/)?.[1] ??
+    raw.match(/<p[^>]*>([^<{]{8,300})<\/p>/i)?.[1] ??
+    `${metaTitle} on WINDELS Marketplace Community.`;
+
+  const textChunks: string[] = [];
+  for (const m of raw.matchAll(/>([^<>{}\n]{3,240})</g)) {
+    const cleaned = m[1].replace(/\s+/g, ' ').trim();
+    if (cleaned && !/^(return|const|import|export)\b/.test(cleaned)) textChunks.push(cleaned);
+  }
+  const links: Array<{ title: string; url: string }> = [];
+  for (const m of raw.matchAll(/href\s*=\s*["'](\/[A-Za-z0-9/_?=&%-]*)["'][^>]*>([^<]{1,120})</g)) {
+    const url = m[1].trim();
+    const label = m[2].replace(/\s+/g, ' ').trim();
+    if (url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/api/') && label) {
+      links.push({ title: label, url });
+    }
+  }
+  const content = [metaTitle, metaDesc, ...textChunks].join(' ').replace(/\s+/g, ' ').trim();
+  return {
+    title: metaTitle.trim(),
+    description: metaDesc.trim(),
+    content: content || metaTitle.trim(),
+    links,
+  };
+}
+
+function parseLiveHelpCenterSource(raw: string): LiveDiscoveredHelpArticle[] {
+  const results: LiveDiscoveredHelpArticle[] = [];
+  const blockPattern = /\{\s*slug\s*:\s*['"`]([a-z0-9-]+)['"`]([\s\S]*?)\}/gi;
+  for (const m of raw.matchAll(blockPattern)) {
+    const slug = m[1].trim();
+    if (!slug || VALID_STATIC_HELP_SLUGS.has(slug)) continue;
+    const bodyChunk = m[2] ?? '';
+    const title = bodyChunk.match(/title\s*:\s*['"`]([^'"`]+)['"`]/)?.[1]?.trim() ?? humanizeRouteTitle(slug);
+    const summary =
+      bodyChunk.match(/(?:summary|excerpt|description)\s*:\s*['"`]([^'"`]+)['"`]/)?.[1]?.trim() ??
+      `${title} — Help Center guide on WMPC.`;
+    const category =
+      bodyChunk.match(/category(?:Title|Name)?\s*:\s*['"`]([^'"`]+)['"`]/)?.[1]?.trim() ?? 'Help Center';
+    const quotedStrings = [...bodyChunk.matchAll(/['"`]([^'"`\n]{6,220})['"`]/g)].map((q) => q[1].trim());
+    results.push({
+      type: 'help',
+      slug,
+      title,
+      excerpt: summary,
+      category,
+      categoryId: category.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      body: [title, summary, ...quotedStrings].join(' ').replace(/\s+/g, ' ').trim(),
+      url: `/help/${slug}`,
+      keywords: slug.split('-').filter(Boolean),
+      links: [],
+    });
+  }
+  return results;
+}
+
+/**
+ * Runtime static-route & Help Center overlay.
+ * Scans `frontend/src/app` and `frontend/src/lib/helpCenter.ts` (cached with a
+ * lightweight 5s TTL) so newly added static Next.js routes and help articles
+ * become immediately valid, RBAC-classified, discoverable, and indexable even
+ * before `assistantPublicSources.json` is regenerated.
+ */
+export function getLiveStaticWebsiteOverlay(): LiveStaticWebsiteOverlay {
+  const nowMs = Date.now();
+  const root = resolveFrontendRoot();
+  const cacheKey = root ?? 'snapshot-only';
+  if (liveOverlayCache && liveOverlayCache.key === cacheKey && liveOverlayCache.expiresAt > nowMs) {
+    return liveOverlayCache.value;
+  }
+
+  const routes = new Set<string>(VALID_ROUTES);
+  const extraHelpSlugs = new Set<string>();
+  const extraPages: LiveDiscoveredStaticPage[] = [];
+  const extraLinks: LiveDiscoveredStaticLink[] = [];
+  const extraHelpArticles: LiveDiscoveredHelpArticle[] = [];
+
+  if (root) {
+    const appDir = path.join(root, 'src', 'app');
+    const discoveredFiles = walkLiveAppPages(appDir);
+    const pendingRawLinks: Array<{ sourceHref: string; title: string; url: string }> = [];
+
+    for (const item of discoveredFiles) {
+      routes.add(item.route);
+      if (
+        item.route.includes('[') ||
+        item.route === '/access-denied' ||
+        item.route === '/offline' ||
+        SNAPSHOT_PAGE_HREFS.has(item.route)
+      ) {
+        continue;
+      }
+      let raw = '';
+      try {
+        raw = fs.readFileSync(item.filePath, 'utf8');
+      } catch {
+        continue;
+      }
+      const parsed = parseLivePageSource(raw, item.route);
+      const access = classifyLiveStaticRouteAccess(item.route);
+      const segments = item.route.split('/').filter(Boolean);
+      const parentHref = segments.length > 1 ? `/${segments.slice(0, -1).join('/')}` : '/';
+      extraPages.push({
+        href: item.route,
+        title: parsed.title,
+        pageTitle: parsed.title,
+        description: parsed.description,
+        content: parsed.content,
+        pageType: 'page',
+        group: access.group,
+        parentHref,
+        childHrefs: [],
+        navigationLocations: [`${access.group} → ${parsed.title}`],
+        visibility: access.visibility,
+        allowedRoles: access.allowedRoles,
+        authOnly: access.authOnly,
+        keywords: segments.flatMap((s) => s.split('-')).filter(Boolean),
+      });
+      for (const lnk of parsed.links) {
+        pendingRawLinks.push({ sourceHref: item.route, title: lnk.title, url: lnk.url });
+      }
+    }
+
+    const helpCenterPath = path.join(root, 'src', 'lib', 'helpCenter.ts');
+    if (fs.existsSync(helpCenterPath)) {
+      try {
+        const rawHelp = fs.readFileSync(helpCenterPath, 'utf8');
+        for (const art of parseLiveHelpCenterSource(rawHelp)) {
+          extraHelpSlugs.add(art.slug);
+          extraHelpArticles.push(art);
+        }
+      } catch {
+        // Ignore unreadable optional helpCenter file
+      }
+    }
+
+    for (const rawLink of pendingRawLinks) {
+      const cleanDest = rawLink.url.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+      if (!routes.has(cleanDest)) continue;
+      const destAccess = classifyLiveStaticRouteAccess(cleanDest);
+      extraLinks.push({
+        title: rawLink.title,
+        url: rawLink.url,
+        destinationPath: cleanDest,
+        destinationTitle: humanizeRouteTitle(cleanDest),
+        sourcePage: rawLink.sourceHref,
+        sourcePages: [rawLink.sourceHref],
+        linkType: 'in_page',
+        navigationPath: `${humanizeRouteTitle(rawLink.sourceHref)} → ${rawLink.title}`,
+        visibility: destAccess.visibility,
+        allowedRoles: destAccess.allowedRoles,
+        authOnly: destAccess.authOnly,
+      });
+    }
+  }
+
+  const value: LiveStaticWebsiteOverlay = {
+    routes,
+    extraHelpSlugs,
+    extraPages,
+    extraLinks,
+    extraHelpArticles,
+  };
+  liveOverlayCache = { key: cacheKey, expiresAt: nowMs + LIVE_OVERLAY_TTL_MS, value };
+  return value;
+}
+
+export function hasValidStaticHelpSlug(slug: string): boolean {
+  if (!slug) return false;
+  if (VALID_STATIC_HELP_SLUGS.has(slug)) return true;
+  return getLiveStaticWebsiteOverlay().extraHelpSlugs.has(slug);
+}
 
 const MAX_RETRY_ATTEMPTS = 4;
 const failureRegistry = new Map<string, IndexingFailureRecord>();
@@ -139,6 +515,7 @@ export function clearWebsiteIndexStateForTest(): void {
   failureRegistry.clear();
   lastFullReindexAt = null;
   testWriteInterceptor = null;
+  liveOverlayCache = null;
 }
 
 export function getWebsiteIndexingFailures(): IndexingFailureRecord[] {
@@ -245,9 +622,10 @@ export function isValidCanonicalWebsiteUrl(url: string): boolean {
   if (/[\s<>"{}|\\^`]/.test(url)) return false;
   const clean = url.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
   if (clean === '/access-denied' || clean === '/offline') return false;
-  if (VALID_ROUTES.has(clean)) return true;
+  const overlay = getLiveStaticWebsiteOverlay();
+  if (overlay.routes.has(clean)) return true;
 
-  for (const route of VALID_ROUTES) {
+  for (const route of overlay.routes) {
     if (!route.includes('[')) continue;
     const pattern = route
       .split('/')
@@ -262,7 +640,7 @@ export function isValidCanonicalWebsiteUrl(url: string): boolean {
       // Extra guard: `/help/[slug]` has dynamicParams = false in Next.js!
       if (route === '/help/[slug]') {
         const slug = clean.slice('/help/'.length);
-        return VALID_STATIC_HELP_SLUGS.has(slug);
+        return VALID_STATIC_HELP_SLUGS.has(slug) || overlay.extraHelpSlugs.has(slug);
       }
       return true;
     }
@@ -495,7 +873,15 @@ async function buildEntityPayloadFromLiveDb(
           publishedAt: doc.published_at?.toISOString?.() ?? null,
           visibility: 'PUBLIC',
           allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
-          contentHash: hashContent([doc.title, doc.slug, doc.status, seo.metaDescription, bodyText]),
+          contentHash: hashContent([
+            doc.title,
+            doc.slug,
+            doc.status,
+            String(isPublished),
+            doc.published_at?.toISOString?.() ?? '',
+            seo.metaDescription,
+            bodyText,
+          ]),
         },
       };
     }
@@ -567,7 +953,7 @@ async function buildEntityPayloadFromLiveDb(
       const art = await db.helpArticle?.findUnique?.({ where: { id: entityId } });
       if (!art) return null;
       const cleanBody = stripMarkup(art.body ?? '');
-      const url = art.slug && VALID_STATIC_HELP_SLUGS.has(art.slug) ? `/help/${art.slug}` : '/help';
+      const url = art.slug && hasValidStaticHelpSlug(art.slug) ? `/help/${art.slug}` : '/help';
       return {
         entityType: 'HELP_ARTICLE',
         entityId: art.id,
@@ -950,12 +1336,25 @@ export async function syncDueScheduledContent(now = new Date()): Promise<{ promo
   return withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
     let promoted = 0;
     let deactivated = 0;
-    const posts = (await db.blogPost?.findMany?.({
-      where: { published_at: { not: null } },
-      select: { id: true, status: true, published_at: true },
-    })) ?? [];
+    const [posts, builderDocs] = await Promise.all([
+      db.blogPost?.findMany?.({
+        where: { published_at: { not: null } },
+        select: { id: true, status: true, published_at: true },
+      }) ?? [],
+      db.builderDocument?.findMany?.({
+        where: { published_at: { not: null }, kind: 'PAGE', is_template: false },
+        select: { id: true, status: true, published_at: true },
+      }) ?? [],
+    ]);
     for (const p of posts) {
       const payload = await buildEntityPayloadFromLiveDb(db, 'BLOG_POST', p.id, now);
+      if (!payload) continue;
+      const outcome = await upsertIndexRow(db, payload);
+      if (outcome === 'INDEXED') promoted += 1;
+      else if (outcome === 'DEACTIVATED') deactivated += 1;
+    }
+    for (const doc of builderDocs) {
+      const payload = await buildEntityPayloadFromLiveDb(db, 'BUILDER_PAGE', doc.id, now);
       if (!payload) continue;
       const outcome = await upsertIndexRow(db, payload);
       if (outcome === 'INDEXED') promoted += 1;
@@ -1017,8 +1416,12 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
       }
     };
 
-    // 1. Static Website Pages from authoritative snapshot
-    const staticPages = (publicSources as { pages?: Array<Record<string, unknown>> }).pages ?? [];
+    // 1. Static Website Pages from authoritative snapshot + live filesystem overlay
+    const liveOverlay = getLiveStaticWebsiteOverlay();
+    const staticPages: Array<Record<string, unknown>> = [
+      ...((publicSources as { pages?: Array<Record<string, unknown>> }).pages ?? []),
+      ...(liveOverlay.extraPages as unknown as Array<Record<string, unknown>>),
+    ];
     for (const sp of staticPages) {
       const href = String(sp.href ?? '');
       if (!isValidCanonicalWebsiteUrl(href)) continue;
@@ -1050,8 +1453,11 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
       });
     }
 
-    // 2. Validated Internal Website Links (static + dynamic CMS/blog links)
-    const staticLinks = (publicSources as { links?: Array<Record<string, unknown>> }).links ?? [];
+    // 2. Validated Internal Website Links (static + live overlay + dynamic CMS/blog links)
+    const staticLinks: Array<Record<string, unknown>> = [
+      ...((publicSources as { links?: Array<Record<string, unknown>> }).links ?? []),
+      ...(liveOverlay.extraLinks as unknown as Array<Record<string, unknown>>),
+    ];
     for (const lnk of staticLinks) {
       const url = String(lnk.url ?? '');
       const title = String(lnk.title ?? '');
@@ -1230,3 +1636,58 @@ export async function getWebsiteIndexingStatus(): Promise<{
     },
   };
 }
+
+const DEFAULT_FULL_REINDEX_INTERVAL_MS = 6 * 60 * 60 * 1000;
+let syncSweepInFlight = false;
+
+/**
+ * Single-flight background sweep wired into the WMPC worker scheduler (`sweeps.job.ts`).
+ * - Promotes due scheduled `BlogPost` and `BuilderDocument` entries into active `SearchIndex` rows
+ *   and deactivates items rescheduled into the future.
+ * - Retries due failed indexing operations with bounded attempts.
+ * - Executes cold-boot or periodic 6-hour full website reconciliation when `lastFullReindexAt` is null or stale.
+ */
+export async function runWebsiteContentSyncSweep(
+  options: { now?: Date; fullReindexIntervalMs?: number } = {},
+): Promise<{
+  skipped: boolean;
+  fullReindexRan: boolean;
+  scheduled: { promoted: number; deactivated: number };
+  retried: { attempted: number; succeeded: number; stillFailing: number };
+}> {
+  if (syncSweepInFlight) {
+    return {
+      skipped: true,
+      fullReindexRan: false,
+      scheduled: { promoted: 0, deactivated: 0 },
+      retried: { attempted: 0, succeeded: 0, stillFailing: 0 },
+    };
+  }
+  syncSweepInFlight = true;
+  try {
+    const now = options.now ?? new Date();
+    const intervalMs = options.fullReindexIntervalMs ?? DEFAULT_FULL_REINDEX_INTERVAL_MS;
+    const needsFullReindex =
+      lastFullReindexAt === null ||
+      now.getTime() - new Date(lastFullReindexAt).getTime() >= intervalMs;
+
+    let fullReindexRan = false;
+    if (needsFullReindex) {
+      await reindexAllWebsiteContent({ now });
+      fullReindexRan = true;
+    }
+
+    const scheduled = await syncDueScheduledContent(now);
+    const retried = await retryFailedWebsiteIndexOps({ now });
+
+    return {
+      skipped: false,
+      fullReindexRan,
+      scheduled,
+      retried,
+    };
+  } finally {
+    syncSweepInFlight = false;
+  }
+}
+

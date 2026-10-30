@@ -328,4 +328,27 @@ export function startSweepSchedulers(): void {
       .catch((err: Error) => console.error('[sweep] invoice overdue sweep unavailable:', err.message))
       .finally(() => { invoiceOverdueSweepRunning = false; });
   }, 60 * 60 * 1000).unref();
+
+  // Website content indexing, scheduled-publish promotion & failed-op retry —
+  // every 2 minutes (plus non-blocking startup reconciliation). Promotes due
+  // scheduled BlogPost and BuilderDocument items into SearchIndex, deactivates
+  // future-rescheduled items, drains due failed indexing retries, and runs a
+  // cold-boot / 6-hour full website reconciliation when lastFullReindexAt is stale.
+  const triggerWebsiteContentSweep = () => {
+    import('../services/websiteContentIndex.service.js')
+      .then(({ runWebsiteContentSyncSweep }) =>
+        runWebsiteContentSyncSweep()
+          .then((res) => {
+            if (res.fullReindexRan || res.scheduled.promoted > 0 || res.scheduled.deactivated > 0 || res.retried.succeeded > 0) {
+              console.log(
+                `[sweep] website-content sync: fullReindex=${res.fullReindexRan} promoted=${res.scheduled.promoted} deactivated=${res.scheduled.deactivated} retried=${res.retried.succeeded}`,
+              );
+            }
+          })
+          .catch((err: Error) => console.error('[sweep] website-content sync failed:', err.message))
+      )
+      .catch((err: Error) => console.error('[sweep] website-content sync unavailable:', err.message));
+  };
+  setTimeout(triggerWebsiteContentSweep, 5_000).unref();
+  setInterval(triggerWebsiteContentSweep, 2 * 60 * 1000).unref();
 }

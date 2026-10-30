@@ -8,6 +8,7 @@ import {
   getWebsiteIndexingStatus,
   reindexAllWebsiteContent,
   retryFailedWebsiteIndexOps,
+  runWebsiteContentSyncSweep,
   setWebsiteIndexWriteInterceptorForTest,
   syncDueScheduledContent,
   syncWebsiteContentEntity,
@@ -762,4 +763,60 @@ describeDb('Website Content Discovery, Indexing, RBAC & Multi-Turn Orchestration
     expect(s2.websiteIntent).toBe('navigate_section');
     expect(s2.answer).toContain('/gift-cards');
   });
+
+  // Area (17): Automated background sweep promotes due scheduled BuilderDocument pages & drains retries
+  itDb('(17) promotes due scheduled BuilderDocument pages and drains due retries via runWebsiteContentSyncSweep', async () => {
+    const futureTime = new Date(Date.now() + 2 * 60 * 60 * 1000);
+    const schedSlug = `${tag}-scheduled-builder-launch`;
+    const createdDoc = await db.builderDocument.create({
+      data: {
+        tenant_id: 1,
+        kind: 'PAGE',
+        status: 'PUBLISHED',
+        slug: schedSlug,
+        title: `${tag} Scheduled Solar Launch Page`,
+        draft_tree: {
+          type: 'root',
+          children: [{ type: 'text', text: 'INTERNAL UNRELEASED DRAFT NOTE' }],
+        },
+        published_tree: {
+          type: 'root',
+          children: [{ type: 'heading', text: `${tag} Scheduled Solar Launch` }],
+        },
+        seo: { metaDescription: 'Nationwide solar inverter launch showcase.' },
+        published_at: futureTime,
+      },
+    });
+
+    try {
+      await syncWebsiteContentEntity({ entityType: 'BUILDER_PAGE', entityId: createdDoc.id, action: 'UPSERT' });
+
+      const beforeDueIdx = await db.searchIndex.findFirst({
+        where: { entity_type: 'BUILDER_PAGE', entity_id: createdDoc.id },
+      });
+      expect(beforeDueIdx).toBeNull();
+
+      const beforeTurn = await publicAssistantTurn(`Find the ${tag} Scheduled Solar Launch Page`);
+      expect(beforeTurn.contentResults?.some((c) => c.url === `/pages/${schedSlug}`) ?? false).toBe(false);
+
+      // Advance clock past published_at and run the worker sweep
+      const afterDue = new Date(futureTime.getTime() + 60_000);
+      const sweepRes = await runWebsiteContentSyncSweep({
+        now: afterDue,
+        fullReindexIntervalMs: 24 * 60 * 60 * 1000,
+      });
+      expect(sweepRes.skipped).toBe(false);
+      expect(sweepRes.scheduled.promoted).toBeGreaterThanOrEqual(1);
+
+      const afterDueIdx = await db.searchIndex.findFirst({
+        where: { entity_type: 'BUILDER_PAGE', entity_id: createdDoc.id },
+      });
+      expect(afterDueIdx?.is_active).toBe(true);
+    } finally {
+      await db.searchIndex.deleteMany({
+        where: { entity_type: 'BUILDER_PAGE', entity_id: createdDoc.id },
+      });
+      await db.builderDocument.delete({ where: { id: createdDoc.id } });
+    }
+  }, 30000);
 });

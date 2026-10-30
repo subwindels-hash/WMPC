@@ -18,6 +18,7 @@ vi.mock('@/lib/api', () => ({
 import authReducer from '@/store/authSlice';
 import cartReducer from '@/store/cartSlice';
 import GlobalAiAgentChat from '@/components/aiAgent/GlobalAiAgentChat';
+import WmpcAiAgent, { extractAgentWebsiteCards } from '@/components/aiAgent/WmpcAiAgent';
 import PlatformAssistantPanel from '@/components/search/PlatformAssistantPanel';
 import { analyze } from '../a11y/harness';
 
@@ -197,6 +198,113 @@ describe('Website Content Discovery Cards in GlobalAiAgentChat & PlatformAssista
     expect(await screen.findByText(/Pages, posts & guides/i)).toBeInTheDocument();
     const articleCard = screen.getByRole('link', { name: /Seller Verification & Buyer Escrow Guide/i });
     expect(articleCard).toHaveAttribute('href', '/help/buying-on-wmpc');
+
+    expect(await analyze(container)).toEqual([]);
+  });
+
+  it('WmpcAiAgent (/ai-agent workspace) renders website.discover & website.navigate cards, rejects /api/ URLs, and passes WCAG', async () => {
+    const extracted = extractAgentWebsiteCards([
+      {
+        tool: 'website.discover',
+        status: 'COMPLETED',
+        data: {
+          items: [
+            { title: 'Unsafe Internal Endpoint', contentType: 'link', description: 'Hidden', url: '/api/v1/admin/config' },
+            {
+              title: 'Refund & Return Policy',
+              contentType: 'page',
+              description: 'How buyer escrow and return windows work.',
+              url: '/returns',
+              navigationPath: 'Footer → Customer Care → Returns & Refunds',
+            },
+          ],
+        },
+      },
+    ]);
+    expect(extracted).toHaveLength(1);
+    expect(extracted[0].url).toBe('/returns');
+
+    mocks.get.mockImplementation((url: string) => {
+      if (url === '/ai-agent/runtime/health') {
+        return Promise.resolve({ data: { data: { available: true, provider: 'LOCAL', model: 'wmpc-local' } } });
+      }
+      return Promise.resolve({ data: { data: null } });
+    });
+
+    mocks.post.mockImplementation((url: string) => {
+      if (url === '/ai-agent/sessions') {
+        return Promise.resolve({ data: { data: { id: 77 } } });
+      }
+      if (url === '/ai-agent/sessions/77/messages') {
+        return Promise.resolve({
+          data: {
+            data: {
+              runtime: { available: true, provider: 'LOCAL', model: 'wmpc-local' },
+              pendingApproval: false,
+              aiMessage: {
+                id: 501,
+                sender: 'assistant',
+                intent: 'website_discovery',
+                message: 'Here are the latest WMPC blog posts and the Returns & Refunds page:',
+                tools_used: {
+                  results: [
+                    {
+                      tool: 'website.discover',
+                      status: 'COMPLETED',
+                      data: {
+                        items: [
+                          {
+                            title: 'How to Verify Vendors Before Checkout',
+                            contentType: 'post',
+                            description: 'Step-by-step verification guide for buyers.',
+                            url: '/blog/how-to-verify-vendors',
+                            publishedAt: '2026-10-28T09:00:00.000Z',
+                            category: 'Buyer Guides',
+                            author: 'WMPC Editorial',
+                          },
+                          {
+                            title: 'Unsafe Internal Route',
+                            contentType: 'link',
+                            description: 'Should never render',
+                            url: '/api/v1/secret',
+                          },
+                        ],
+                      },
+                    },
+                    {
+                      tool: 'website.navigate',
+                      status: 'COMPLETED',
+                      data: {
+                        destination: {
+                          title: 'Returns & Refunds',
+                          url: '/returns',
+                          description: 'Initiate returns and escrow refund requests.',
+                        },
+                        navigationPath: 'Footer → Customer Care → Returns & Refunds',
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        });
+      }
+      return Promise.resolve({ data: { data: { vendors: [], matches: [] } } });
+    });
+
+    const { container } = render(<WmpcAiAgent />);
+    fireEvent.click(screen.getByRole('button', { name: 'New session' }));
+
+    const agentInput = await screen.findByLabelText('Message WMPC AI Agent');
+    await userEvent.type(agentInput, 'Show me the latest blog posts and where returns are');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    const postLink = await screen.findByRole('link', { name: /How to Verify Vendors Before Checkout/i });
+    expect(postLink).toHaveAttribute('href', '/blog/how-to-verify-vendors');
+    const navLink = screen.getByRole('link', { name: /Returns & Refunds/i });
+    expect(navLink).toHaveAttribute('href', '/returns');
+    expect(screen.queryByText(/Unsafe Internal Route/i)).not.toBeInTheDocument();
 
     expect(await analyze(container)).toEqual([]);
   });

@@ -71,7 +71,7 @@ export interface PreferenceState {
   availability?: AvailabilityFilter;
   verifiedOnly?: boolean;
   inStockOnly?: boolean;
-  sort?: 'price_asc';
+  sort?: 'price_asc' | 'rating';
   kind: 'PRODUCT' | 'SERVICE' | 'PROVIDER';
   query: string;
 }

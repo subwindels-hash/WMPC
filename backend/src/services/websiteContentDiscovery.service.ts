@@ -4,6 +4,8 @@ import publicSources from '../data/assistantPublicSources.json';
 import {
   extractInternalLinksFromJson,
   extractVisibleJsonText,
+  getLiveStaticWebsiteOverlay,
+  hasValidStaticHelpSlug,
   isValidCanonicalWebsiteUrl,
 } from './websiteContentIndex.service.js';
 
@@ -197,9 +199,27 @@ const SNAPSHOT_MENUS = (publicSources as unknown as {
 }).menus ?? {};
 
 const STATIC_PAGE_BY_HREF = new Map<string, StaticPageEntry>(SNAPSHOT_PAGES.map((p) => [p.href, p]));
-const VALID_STATIC_HELP_SLUGS = new Set(
-  SNAPSHOT_HELP.map((h) => h.slug ?? h.url.replace(/^\/help\//, '')),
-);
+
+function getEffectiveStaticPages(): StaticPageEntry[] {
+  const overlay = getLiveStaticWebsiteOverlay();
+  return overlay.extraPages.length > 0 ? [...SNAPSHOT_PAGES, ...overlay.extraPages] : SNAPSHOT_PAGES;
+}
+
+function getEffectiveStaticLinks(): StaticLinkEntry[] {
+  const overlay = getLiveStaticWebsiteOverlay();
+  return overlay.extraLinks.length > 0 ? [...SNAPSHOT_LINKS, ...overlay.extraLinks] : SNAPSHOT_LINKS;
+}
+
+function getEffectiveStaticHelp(): StaticHelpEntry[] {
+  const overlay = getLiveStaticWebsiteOverlay();
+  return overlay.extraHelpArticles.length > 0 ? [...SNAPSHOT_HELP, ...overlay.extraHelpArticles] : SNAPSHOT_HELP;
+}
+
+function getStaticPageByHref(href: string): StaticPageEntry | undefined {
+  const fromSnap = STATIC_PAGE_BY_HREF.get(href);
+  if (fromSnap) return fromSnap;
+  return getLiveStaticWebsiteOverlay().extraPages.find((p) => p.href === href);
+}
 
 export function normalizeCallerRole(roleName?: string | null, authenticated = false): WebsiteCallerRole {
   if (!authenticated) return 'PUBLIC';
@@ -648,14 +668,14 @@ function resolveParentAndChildren(
 } {
   let parentPage: { title: string; url: string } | null = null;
   if (entry.parentHref) {
-    const parent = STATIC_PAGE_BY_HREF.get(entry.parentHref);
+    const parent = getStaticPageByHref(entry.parentHref);
     if (parent && canCallerAccess(parent.visibility, parent.allowedRoles, callerRole).allowed) {
       parentPage = { title: parent.title, url: parent.href };
     }
   }
   const childPages: Array<{ title: string; url: string }> = [];
   for (const ch of entry.childHrefs ?? []) {
-    const child = STATIC_PAGE_BY_HREF.get(ch);
+    const child = getStaticPageByHref(ch);
     if (child && canCallerAccess(child.visibility, child.allowedRoles, callerRole).allowed) {
       childPages.push({ title: child.title, url: child.href });
     }
@@ -676,7 +696,7 @@ function checkRestrictedPageDenial(
   if (callerRole === 'SUPER_ADMIN') return undefined;
 
   const restrictedMatches: Array<{ page: StaticPageEntry; score: number }> = [];
-  for (const page of SNAPSHOT_PAGES) {
+  for (const page of getEffectiveStaticPages()) {
     if (page.visibility !== 'ROLE_RESTRICTED') continue;
     const access = canCallerAccess(page.visibility, page.allowedRoles, callerRole, false);
     if (access.allowed) continue;
@@ -761,7 +781,7 @@ export async function discoverWebsiteContent(options: WebsiteDiscoveryOptions): 
     sourcesQueried.push('siteCatalog.pages');
     const aliasBoostHref = SPECIAL_PAGE_ALIASES.find((a) => a.pattern.test(rawQuery))?.href;
 
-    for (const sp of SNAPSHOT_PAGES) {
+    for (const sp of getEffectiveStaticPages()) {
       if (!isValidCanonicalWebsiteUrl(sp.href)) continue;
       const access = canCallerAccess(sp.visibility, sp.allowedRoles, callerRole, true);
       if (!access.allowed) continue;
@@ -803,10 +823,10 @@ export async function discoverWebsiteContent(options: WebsiteDiscoveryOptions): 
     }
   }
 
-  // ---- 2. Static Help Center Articles (`assistantPublicSources.json`) ----
+  // ---- 2. Static Help Center Articles (`assistantPublicSources.json` + live overlay) ----
   if (wants('article') || wants('page')) {
     sourcesQueried.push('helpCenter.articles');
-    for (const h of SNAPSHOT_HELP) {
+    for (const h of getEffectiveStaticHelp()) {
       if (!isValidCanonicalWebsiteUrl(h.url)) continue;
       if (
         options.categoryFilter &&
@@ -903,7 +923,7 @@ export async function discoverWebsiteContent(options: WebsiteDiscoveryOptions): 
   if (wants('link') || wants('navigation')) {
     sourcesQueried.push('siteLinks.graph');
     const aliasBoostHref = SPECIAL_PAGE_ALIASES.find((a) => a.pattern.test(rawQuery))?.href;
-    for (const lnk of SNAPSHOT_LINKS) {
+    for (const lnk of getEffectiveStaticLinks()) {
       if (!isValidCanonicalWebsiteUrl(lnk.url)) continue;
       const access = canCallerAccess(lnk.visibility, lnk.allowedRoles, callerRole, true);
       if (!access.allowed) continue;
@@ -924,7 +944,7 @@ export async function discoverWebsiteContent(options: WebsiteDiscoveryOptions): 
       if (lnk.linkType === 'navigation' || lnk.linkType === 'footer') totalScore += 3;
 
       if (totalScore >= 9) {
-        const destPage = STATIC_PAGE_BY_HREF.get(lnk.destinationPath);
+        const destPage = getStaticPageByHref(lnk.destinationPath);
         candidates.push({
           title: lnk.title,
           contentType: wants('navigation') && !wants('link') ? 'navigation' : 'link',
@@ -1010,7 +1030,7 @@ export async function discoverWebsiteContent(options: WebsiteDiscoveryOptions): 
               const blockLinks = extractInternalLinksFromJson(page.blocks, url);
               for (const bl of blockLinks) {
                 if (!isValidCanonicalWebsiteUrl(bl.url)) continue;
-                const destStatic = STATIC_PAGE_BY_HREF.get(bl.url.split('?')[0]);
+                const destStatic = getStaticPageByHref(bl.url.split('?')[0]);
                 if (destStatic && !canCallerAccess(destStatic.visibility, destStatic.allowedRoles, callerRole).allowed) {
                   continue;
                 }
@@ -1280,7 +1300,7 @@ export async function discoverWebsiteContent(options: WebsiteDiscoveryOptions): 
 
           for (const h of dbHelp) {
             if (h.is_published === false) continue;
-            const url = h.slug && VALID_STATIC_HELP_SLUGS.has(h.slug) ? `/help/${h.slug}` : '/help';
+            const url = h.slug && hasValidStaticHelpSlug(h.slug) ? `/help/${h.slug}` : '/help';
             const cleanBody = stripCleanPlainText(h.body ?? '');
             const scored = scoreCandidateAgainstQuery(
               { title: h.title, body: cleanBody, url, category: h.category ?? 'Help Center' },
@@ -1709,6 +1729,8 @@ export async function discoverWebsiteContent(options: WebsiteDiscoveryOptions): 
     }
 
     await Promise.all(dbTasks);
+  }).catch(() => {
+    sourcesQueried.push('db.unavailable');
   });
 
   // ---- 6. Deduplicate by `(contentType, url)` keeping highest-scoring authoritative item ----
@@ -1803,7 +1825,7 @@ export function explainWebsiteNavigation(
   const aliasHref = SPECIAL_PAGE_ALIASES.find((a) => a.pattern.test(query))?.href;
   const scoredPages: Array<{ page: StaticPageEntry; score: number; requiresAuth: boolean }> = [];
 
-  for (const page of SNAPSHOT_PAGES) {
+  for (const page of getEffectiveStaticPages()) {
     if (!isValidCanonicalWebsiteUrl(page.href)) continue;
     const access = canCallerAccess(page.visibility, page.allowedRoles, callerRole, true);
     if (!access.allowed) continue;

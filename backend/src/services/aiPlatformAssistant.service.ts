@@ -102,7 +102,7 @@ export interface AssistantContext {
 }
 
 export interface AssistantAction {
-  type: 'VIEW_PRODUCT' | 'VIEW_SERVICE' | 'VIEW_PROVIDER' | 'COMPARE' | 'BOOK_SERVICE' | 'DRAFT_LISTING' | 'OPEN_SEARCH' | 'ESCALATE';
+  type: 'VIEW_PRODUCT' | 'VIEW_SERVICE' | 'VIEW_PROVIDER' | 'COMPARE' | 'BOOK_SERVICE' | 'DRAFT_LISTING' | 'OPEN_SEARCH' | 'OPEN_ROUTE' | 'CONFIRM_ACTION' | 'ESCALATE';
   label: string;
   permission: PermissionTier;
   requiresConfirmation: boolean;
@@ -1077,7 +1077,7 @@ async function cartAssistantTurn(
   let candidates: Array<{ id: number; title: string; price?: number }> = [];
   if (searchQuery) {
     const found = await searchDiscovery({ q: searchQuery, entityTypes: ['PRODUCT'], limit: 6 }).catch(() => null);
-    candidates = (found?.items ?? []).filter(item => item.entityType === 'PRODUCT').map(item => ({ id: item.id, title: String(item.title), price: item.price }));
+    candidates = (found?.items ?? []).filter(item => item.entityType === 'PRODUCT').map(item => ({ id: item.id, title: String(item.title), price: item.price ?? undefined }));
   }
   const cart = await readCart().catch(() => null);
   const cartItems = (cart?.status === 'COMPLETED' ? (cart.data as { items?: Array<{ productId: number; name: string }> })?.items : undefined) ?? [];

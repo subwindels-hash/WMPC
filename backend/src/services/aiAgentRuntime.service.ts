@@ -378,7 +378,7 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
       const [reviews, messages] = await Promise.all([
         db.review.findMany({
           where: { status: { in: ['PENDING', 'REJECTED', 'HIDDEN'] as never } },
-          select: { id: true, product_id: true, rating: true, comment: true, status: true, created_at: true },
+          select: { id: true, product_id: true, rating: true, comment: true, status: true, created_at: true } as never,
           orderBy: { created_at: 'desc' }, take: 20,
         }),
         db.chatMessage.findMany({
@@ -390,7 +390,10 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
       // Bodies are truncated: the queue is for triage, and a moderation read
       // does not need to copy an entire message into a conversation.
       return {
-        reviews: reviews.map(row => ({ ...row, comment: row.comment ? String(row.comment).slice(0, 200) : null })),
+        reviews: reviews.map((row: Record<string, unknown>) => ({
+          ...row,
+          comment: row.comment ? String(row.comment).slice(0, 200) : null,
+        })),
         messages,
         counts: { reviews: reviews.length, messages: messages.length },
       };

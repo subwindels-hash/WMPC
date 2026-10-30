@@ -1,7 +1,11 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   boundedEditDistance,
   canCallerAccess,
+  discoverWebsiteContent,
   explainWebsiteNavigation,
   normalizeCallerRole,
   scoreCandidateAgainstQuery,
@@ -14,7 +18,10 @@ import {
   routeWebsiteSearch,
   type WebsiteSearchIntent,
 } from '../src/services/websiteSearchRouter.js';
-import { isValidCanonicalWebsiteUrl } from '../src/services/websiteContentIndex.service.js';
+import {
+  isValidCanonicalWebsiteUrl,
+  setLiveFrontendRootForTest,
+} from '../src/services/websiteContentIndex.service.js';
 
 describe('Website Search Router — all 13 canonical intents & multi-part routing', () => {
   it('distinguishes all 13 required intents cleanly', () => {
@@ -218,5 +225,77 @@ describe('Website RBAC, Canonical URL Validation & Navigation Hierarchy', () => 
     expect(summary).toContain('/blog/how-to-verify-vendors');
     expect(summary).not.toContain('#');
     expect(summary).not.toContain('**');
+  });
+
+  it('auto-discovers newly created static Next.js routes and Help Center articles at runtime with full RBAC enforcement', async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wmpc-live-routes-'));
+    try {
+      const publicPageDir = path.join(tmpRoot, 'src', 'app', 'sustainability-pledge');
+      const adminPageDir = path.join(tmpRoot, 'src', 'app', 'admin', 'risk-radar');
+      const libDir = path.join(tmpRoot, 'src', 'lib');
+      fs.mkdirSync(publicPageDir, { recursive: true });
+      fs.mkdirSync(adminPageDir, { recursive: true });
+      fs.mkdirSync(libDir, { recursive: true });
+
+      fs.writeFileSync(
+        path.join(publicPageDir, 'page.tsx'),
+        `export const metadata = { title: 'WMPC Sustainability Pledge', description: 'Zero-waste packaging and solar fulfillment standards.' };
+         export default function Page() { return <main><h1>WMPC Sustainability Pledge</h1><p>Carbon-conscious courier lanes across Nigeria.</p></main>; }`,
+        'utf8',
+      );
+      fs.writeFileSync(
+        path.join(adminPageDir, 'page.tsx'),
+        `export const metadata = { title: 'Admin Risk Radar Console', description: 'Internal fraud & anomaly triage console.' };
+         export default function AdminRiskPage() { return <main><h1>Admin Risk Radar Console</h1></main>; }`,
+        'utf8',
+      );
+      fs.writeFileSync(
+        path.join(libDir, 'helpCenter.ts'),
+        `export const HELP_ARTICLES = [{ slug: 'eco-packaging-standards', title: 'Eco Packaging Standards', summary: 'How verified sellers pack fragile orders sustainably.', categoryTitle: 'Shipping & Delivery' }];`,
+        'utf8',
+      );
+
+      setLiveFrontendRootForTest(tmpRoot);
+
+      expect(isValidCanonicalWebsiteUrl('/sustainability-pledge')).toBe(true);
+      expect(isValidCanonicalWebsiteUrl('/admin/risk-radar')).toBe(true);
+      expect(isValidCanonicalWebsiteUrl('/help/eco-packaging-standards')).toBe(true);
+
+      const pubRes = await discoverWebsiteContent({
+        query: 'sustainability pledge solar fulfillment',
+        types: ['page'],
+        authenticated: false,
+      });
+      expect(pubRes.items.some((i) => i.url === '/sustainability-pledge' && i.title === 'WMPC Sustainability Pledge')).toBe(true);
+
+      const helpRes = await discoverWebsiteContent({
+        query: 'eco packaging standards',
+        types: ['article'],
+        authenticated: false,
+      });
+      expect(helpRes.items.some((i) => i.url === '/help/eco-packaging-standards')).toBe(true);
+
+      // Customer asking for the newly added `/admin/risk-radar` route is denied by RBAC
+      const deniedCustomer = await discoverWebsiteContent({
+        query: 'open /admin/risk-radar admin risk radar console',
+        types: ['page'],
+        callerRole: 'CUSTOMER',
+        authenticated: true,
+      });
+      expect(deniedCustomer.items.some((i) => i.url === '/admin/risk-radar')).toBe(false);
+      expect(deniedCustomer.restrictedDenial).toBeDefined();
+
+      // Admin asking for the newly added `/admin/risk-radar` route is permitted
+      const allowedAdmin = await discoverWebsiteContent({
+        query: 'admin risk radar console',
+        types: ['page'],
+        callerRole: 'ADMIN',
+        authenticated: true,
+      });
+      expect(allowedAdmin.items.some((i) => i.url === '/admin/risk-radar')).toBe(true);
+    } finally {
+      setLiveFrontendRootForTest(null);
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
   });
 });
