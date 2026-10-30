@@ -12,12 +12,13 @@ export type CatalogCategory = HomeCategory & { parent_id?: number | null; childr
 /**
  * Desktop mega-menu for the whole catalogue.
  *
- * Left rail: every department, each with its own photograph. Hover/focus a
- * department and the fly-out shows its subcategories as image tiles — each
- * subcategory has its own artwork — with the child categories of the focused
- * subcategory listed underneath as text chips. Child chips carry no image of
- * their own by design; when a surface renders them as a tile the API hands
- * down the nearest ancestor's photograph, so nothing shows empty or off-topic.
+ * Left rail: every department with the same circular navy badge + SVG glyph the
+ * rest of the site uses (`CategoryBadge`, `xs`, dark tone — the rail sits on
+ * navy, so the badge steps up to `#37475A` with a white ring). Hover/focus a
+ * department and the fly-out shows its subcategories as `sm` badges with the
+ * child categories of the focused subcategory listed underneath as text chips.
+ * The fly-out header keeps the department's banner photograph, which is hero
+ * artwork rather than a category icon.
  */
 export default function CategorySidebar({ categories, onNavigate }: { categories: CatalogCategory[]; onNavigate?: () => void }) {
   const [selected, setSelected] = useState<CatalogCategory | null>(null);
