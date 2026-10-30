@@ -11,6 +11,7 @@ import { appendRealtimeEvent } from './realtimeEvent.service.js';
 import { recordListingPrice, normalizeCurrency, getPricingConfig } from './listingPricing.service.js';
 import type { VariantOptions } from '../utils/variantOptions.js';
 import { CACHE_NAMESPACE, cacheDelete, cacheInvalidatePrefix, cacheKeys, remember } from './cache.service.js';
+import { categoryKey, humaniseCategoryName, resolveCategoryNames } from './categoryNaming.service.js';
 
 // Public catalog display caches. Short TTLs keep flash-sale prices and
 // inventory approximately fresh; checkout and payment never consult this
@@ -472,25 +473,43 @@ export async function listCategories() {
   // Platform-global, rarely-changing reference data read on virtually every
   // catalog/search screen (web and mobile). Cached for 5 minutes; category
   // writes invalidate explicitly via invalidateCatalogCaches().
-  return remember(cacheKeys.categories(), CATEGORIES_TTL_SECONDS, () =>
-    withTenantContext(catalogPlatformContext(), (tx) =>
+  return remember(cacheKeys.categories(), CATEGORIES_TTL_SECONDS, async () => {
+    const rows = await withTenantContext(catalogPlatformContext(), (tx) =>
       tx.productCategory.findMany({
         where: { is_active: true },
         orderBy: { name: 'asc' },
         include: { children: { where: { is_active: true } } },
       }),
-    ),
-  );
+    );
+    // Category NAMES are customer-facing copy. A bulk upload once created
+    // categories named after a supplier's sheet value ("Solar Agro Equipment
+    // mvukofbc"), which then rendered as if they were database keys. Every
+    // name the storefront serves is resolved against the rest of the catalogue
+    // so a generated suffix is dropped where there is evidence of a duplicate,
+    // and every other name is left exactly as the merchant wrote it.
+    const flat = rows.flatMap(row => [row, ...(row.children ?? [])]);
+    const resolutions = resolveCategoryNames(flat.map(row => row.name));
+    const displayName = new Map<number, string>();
+    flat.forEach((row, index) => displayName.set(row.id, resolutions[index]?.display ?? row.name));
+    return rows.map(row => ({
+      ...row,
+      name: displayName.get(row.id) ?? row.name,
+      children: (row.children ?? []).map(child => ({ ...child, name: displayName.get(child.id) ?? child.name })),
+    }));
+  });
 }
 
 export async function createCategory(name: string, parentId?: number) {
   // Categories are platform-global reference data, not tenant-owned product
   // data. A fresh platform transaction avoids inheriting a vendor GUC if this
   // helper is ever called from inside a tenant-owned workflow.
+  // The stored name is the human label: humanised, with any generated suffix
+  // removed when the name itself carries one (digits / leaked row id).
+  const label = humaniseCategoryName(name);
   return withFreshTenantContext(catalogPlatformContext(), async (dbtx) => {
-    const slug = await uniqueSlug(name, 'category');
+    const slug = await uniqueSlug(label, 'category');
     const created = await dbtx.productCategory.create({
-      data: withTenantId({ name, slug, parent_id: parentId }),
+      data: withTenantId({ name: label, slug, parent_id: parentId }),
     });
     invalidateCatalogCaches();
     return created;
@@ -630,6 +649,41 @@ export function splitCsvLines(csv: string): string[][] {
  * slug (creating them if missing). Returns per-row outcomes. Best-effort: a
  * failure on one row does not abort the rest.
  */
+/**
+ * Resolve the category an imported row belongs to.
+ *
+ * The CSV column is a LABEL, not an identity: "Solar Agro Equipment" and
+ * "solar-agro-equipment-mvukofbc" are the same category written badly. The
+ * import therefore:
+ *   1. humanises the value into a readable name (never a slug, never a raw id),
+ *   2. matches an existing category by its resolved key — including duplicates
+ *      the sheet has already created — and reuses it, and
+ *   3. creates one row only when nothing matches.
+ *
+ * Before this, every distinct spelling in the file became its own category,
+ * which is how five "Solar Agro Equipment <token>" rows appeared.
+ */
+export async function resolveCategoryIdForImport(rawCategory: string): Promise<number> {
+  const label = humaniseCategoryName(rawCategory);
+  const wanted = categoryKey(label);
+  return withFreshTenantContext(catalogPlatformContext(), async (dbtx) => {
+    const existing = await dbtx.productCategory.findMany({
+      where: { is_active: true },
+      select: { id: true, name: true, slug: true, created_at: true },
+      orderBy: { id: 'asc' },
+    });
+    // Compare with the whole catalogue in view so suffixed duplicates collapse
+    // onto the same key they collapse onto on the storefront.
+    const keys = resolveCategoryNames(existing.map(row => row.name));
+    const match = existing.find((row, index) => keys[index]?.key === wanted);
+    if (match) return match.id;
+    const slug = await uniqueSlug(label, 'category');
+    const created = await dbtx.productCategory.create({ data: withTenantId({ name: label, slug }) });
+    invalidateCatalogCaches();
+    return created.id;
+  });
+}
+
 export async function bulkCreateProducts(
   vendorId: number,
   rows: ParsedProductRow[]
@@ -646,13 +700,7 @@ export async function bulkCreateProducts(
     try {
       let categoryId: number | undefined;
       if (row.categorySlug) {
-        const slug = row.categorySlug.toLowerCase();
-        const category = await withFreshTenantContext(catalogPlatformContext(), async (dbtx) => {
-          const existing = await dbtx.productCategory.findUnique({ where: { slug } });
-          if (existing) return existing;
-          return dbtx.productCategory.create({ data: withTenantId({ name: row.categorySlug!, slug }) });
-        });
-        categoryId = category.id;
+        categoryId = await resolveCategoryIdForImport(row.categorySlug);
       }
       await createProduct({
         vendorId,

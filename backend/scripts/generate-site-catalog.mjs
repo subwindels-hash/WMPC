@@ -15,6 +15,8 @@ import ts from 'typescript';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const source = path.join(root, 'frontend/src/lib/siteCatalog.ts');
 const output = path.join(root, 'backend/src/data/siteCatalog.json');
+const servicesSource = path.join(root, 'frontend/src/components/digital-services/catalog.ts');
+const servicesOutput = path.join(root, 'backend/src/data/digitalServicesCatalog.json');
 
 function loadSitePages() {
   const code = ts.transpileModule(fs.readFileSync(source, 'utf8'), {
@@ -36,17 +38,45 @@ function serialize(page) {
   return row;
 }
 
+/**
+ * The digital-services catalogue is the website's own published list of the
+ * utility services it plans to offer. Every entry is explicitly discovery-only:
+ * the page marks each one "Unavailable" until a provider and a complete workflow
+ * are verified. The assistant reads the same list so it can explain a service
+ * without ever claiming it can be bought today.
+ */
+function loadDigitalServices() {
+  const code = ts.transpileModule(fs.readFileSync(servicesSource, 'utf8'), {
+    compilerOptions: { esModuleInterop: true, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const exports = {};
+  vm.runInNewContext(code, { exports, require: specifier => { throw new Error(`Unexpected catalogue dependency: ${specifier}`); } }, { filename: servicesSource });
+  if (!Array.isArray(exports.groups)) throw new Error('digital-services/catalog.ts did not export groups');
+  return exports.groups.map(group => ({
+    title: group.title,
+    items: group.items.map(([slug, name, icon, description]) => ({ slug, name, icon, description })),
+  }));
+}
+
 const pages = loadSitePages().map(serialize);
 const content = `${JSON.stringify(pages, null, 2)}\n`;
+const services = loadDigitalServices();
+const servicesContent = `${JSON.stringify(services, null, 2)}\n`;
+const serviceCount = services.reduce((sum, group) => sum + group.items.length, 0);
 
 if (process.argv.includes('--check')) {
   if (!fs.existsSync(output) || fs.readFileSync(output, 'utf8') !== content) {
     console.error('Site catalogue snapshot is stale. Run npm run site-catalog:generate.');
     process.exit(1);
   }
-  console.log(`Site catalogue synchronized: ${pages.length} published pages`);
+  if (!fs.existsSync(servicesOutput) || fs.readFileSync(servicesOutput, 'utf8') !== servicesContent) {
+    console.error('Digital-services snapshot is stale. Run npm run site-catalog:generate.');
+    process.exit(1);
+  }
+  console.log(`Site catalogue synchronized: ${pages.length} published pages, ${serviceCount} digital services`);
 } else {
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, content);
-  console.log(`Generated ${output} (${pages.length} pages)`);
+  fs.writeFileSync(servicesOutput, servicesContent);
+  console.log(`Generated ${output} (${pages.length} pages) and ${servicesOutput} (${serviceCount} services)`);
 }

@@ -54,7 +54,8 @@
     "assistant:sources:generate": "node scripts/generate-assistant-public-sources.mjs",
     "assistant:sources:check": "node scripts/generate-assistant-public-sources.mjs --check",
     "site-catalog:generate": "node scripts/generate-site-catalog.mjs",
-    "site-catalog:check": "node scripts/generate-site-catalog.mjs --check"
+    "site-catalog:check": "node scripts/generate-site-catalog.mjs --check",
+    "categories:normalize": "node --env-file=.env.local --import tsx scripts/normalize-product-categories.mts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1141.0",

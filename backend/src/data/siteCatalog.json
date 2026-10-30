@@ -1144,6 +1144,30 @@
     "menu": true
   },
   {
+    "href": "/dashboard/digital-services",
+    "label": "Digital services workspace",
+    "group": "My Account",
+    "description": "The signed-in catalogue of planned digital services — airtime, data, bills, identity checks and messaging — with each entry marked unavailable until its provider and workflow are verified.",
+    "menu": false,
+    "authOnly": true
+  },
+  {
+    "href": "/dashboard/sms",
+    "label": "SMS workspace",
+    "group": "My Account",
+    "description": "The WMPC Bulk SMS workspace: sending account, sender IDs, campaigns, delivery reports and wallet charges.",
+    "menu": false,
+    "authOnly": true
+  },
+  {
+    "href": "/dashboard/digital-services/usage",
+    "label": "Digital services usage",
+    "group": "My Account",
+    "description": "Usage and transaction history for the digital services on your account.",
+    "menu": false,
+    "authOnly": true
+  },
+  {
     "href": "/dashboard",
     "label": "Dashboard",
     "group": "My Account",
@@ -1221,6 +1245,27 @@
     "description": "View and manage gift cards purchased from external brands.",
     "menu": true,
     "authOnly": true
+  },
+  {
+    "href": "/",
+    "label": "Home",
+    "group": "Company",
+    "description": "The WMPC home page — featured products, live deals and every marketplace department in one place.",
+    "menu": false
+  },
+  {
+    "href": "/login",
+    "label": "Sign in",
+    "group": "My Account",
+    "description": "Sign in to your WMPC account to reach your orders, wallet, messages and saved items.",
+    "menu": false
+  },
+  {
+    "href": "/register",
+    "label": "Join free",
+    "group": "My Account",
+    "description": "Create a free WMPC account to shop, track orders, save favourites and start selling.",
+    "menu": false
   },
   {
     "href": "/governance-charter",

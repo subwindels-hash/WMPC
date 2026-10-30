@@ -1,6 +1,7 @@
 import { isGiftCardQuery, giftCardSelection, normalizeCatalogueQuery } from './catalogueQuery.js';
 import { detectCartIntent } from './assistantCart.js';
 import { classifySiteQuestion, type SiteMatch } from './siteKnowledge.service.js';
+import { classifyServiceQuestion, type PlannedService } from './serviceCatalogue.js';
 import { correctToken, detectDiscoveryIntent, meaningfulTokens, normalizeText, parseDiscoveryFilters, type AvailabilityFilter } from './discoveryIntent.js';
 
 export interface ConversationState { kind: 'PRODUCT' | 'SERVICE' | 'PROVIDER'; query: string; /** The website page the conversation is currently about (`/creator`). Carries informational questions into their follow-ups so the user never repeats the page name. */ siteEntity?: string; minPrice?: number; maxPrice?: number; city?: string; /** Where it must be DELIVERED (distinct from `city`, which filters vendor location). */ deliveryCity?: string; sort?: 'price_asc' | 'rating'; availability?: AvailabilityFilter; inStockOnly?: boolean; availableOnly?: boolean; productType?: string; currency?: string; denomination?: number; verifiedOnly?: boolean; broaden?: boolean }
@@ -9,6 +10,8 @@ export type AssistantIntentGroup = 'conversation' | 'general_assistance' | 'prod
 export interface ConversationDecision { intent: string; answer?: string; state?: ConversationState; knowledge?: string; group?: AssistantIntentGroup;
   /** Set when the question is about the WEBSITE (page, section, feature, category, navigation) and must be answered from site content, never a catalogue search. */
   site?: SiteMatch;
+  /** Set when the question is about a published digital service (Airtime, Bulk SMS, eSIM…). */
+  service?: PlannedService;
   /** The other half of a mixed request ("find shoes and track my order"). The
    *  primary half is answered in full; this one is answered as a short follow-up. */
   secondary?: ConversationDecision }
@@ -409,6 +412,20 @@ function understandSingle(message: string, previous?: ConversationState, context
       // The page stays the subject of the conversation: "How do I join?" next
       // turn resolves to this page instead of asking the user to repeat it.
       state: { ...keep, siteEntity: site.page?.href ?? previous?.siteEntity },
+    };
+  }
+  // Published digital services (Airtime, Data, Bulk SMS, eSIM, NIN/BVN…). The
+  // catalogue is the website's own list of utility services, so an answer can
+  // state plainly whether a service is purchasable, planned, or reachable
+  // through a workspace — instead of searching the product catalogue for it.
+  const service = classifyServiceQuestion(message, previous?.serviceEntity);
+  if (service) {
+    const keep = previous ?? { kind: 'PRODUCT' as const, query: '' };
+    return {
+      intent: 'service_catalogue',
+      group: 'website_content',
+      service: service.service,
+      state: { ...keep, serviceEntity: service.service.slug },
     };
   }
   if (PLATFORM_INFO.test(message)) {

@@ -1,5 +1,6 @@
-import { contentReference, retrieveKnowledge, retrieveMarketplaceCategories, summarizeSource, retrieveNavigation } from './assistantKnowledge.service.js';
-import { buildSiteAnswer, siteLookupShape, SITE_PAGES } from './siteKnowledge.service.js';
+import { categoryNameFromAnswer, contentReference, retrieveKnowledge, retrieveMarketplaceCategories, retrieveMarketplaceCategoryDetail, summarizeSource, retrieveNavigation, type MarketplaceCategoryDetail } from './assistantKnowledge.service.js';
+import { buildSiteAnswer, siteLookupShape, sitePageInText, SITE_PAGES } from './siteKnowledge.service.js';
+import { buildServiceAnswer } from './serviceCatalogueKnowledge.service.js';
 import { understand, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
 import { applyPreferences, hasPreferences, isPreferenceStatement, parseStatedPreferences, type StatedPreferences } from './assistantPersonalization.js';
 import { detectCartIntent, resolveCartTarget, targetTokens, type CartDecision } from './assistantCart.js';
@@ -491,6 +492,15 @@ export interface AssistantTurnOptions {
   consentGranted?: boolean;
 }
 
+/**
+ * "Tell me about Electronics" / "what is the Home & Living category?" — an
+ * informational question about a department. "Find electronics" deliberately
+ * does NOT match: that is discovery and keeps its product search.
+ */
+const CATEGORY_QUESTION = /\b(?:what(?:'s| is| are)?|tell me about|explain|describe|show me)\b[^.?!]{0,40}\b(?:categor(?:y|ies)|department|section)\b|^(?:what(?:'s| is)? )?(?:the )?[a-z&\s]{3,40}(?:categor(?:y|ies)|department)$/i;
+/** Follow-ups that continue a department the previous answer described. */
+const CATEGORY_FOLLOW_UP = /^(?:tell me more(?: about (?:it|that))?|more about (?:it|that)|where (?:can|do) i (?:find|browse|see) (?:it|that|them)|how many (?:products|listings|items)(?: are there)?|what(?:'s| is) in (?:it|that)|show me (?:it|that)|what are (?:its|the) subcategories)$/i;
+
 export async function publicAssistantTurn(message: string, history: AssistantHistoryEntry[] = [], context?: AssistantContext, options: AssistantTurnOptions = {}): Promise<AssistantTurnResult> {
   let trimmed = String(message ?? '').trim().slice(0, 1000);
   const turns = normalizeHistory(history);
@@ -511,6 +521,29 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   }
   const turnStartedAt = performance.now();
   const groundingToolCalls: string[] = [];
+  // A question about ONE marketplace department ("tell me about Electronics")
+  // is a website question answered from the live category tree with real
+  // listing counts — not a product search for the department's name, which
+  // could only ever end in "I couldn't find a matching product". A follow-up
+  // resolves the same way from the department the previous answer described.
+  let categoryDetail: MarketplaceCategoryDetail | undefined;
+  let categoryContinued = false;
+  // A named department wins over the generic category directory: the site
+  // classifier cannot tell "what is the Electronics category?" from "show me
+  // the categories", but the live category tree can.
+  {
+    const lastAssistant = lastAssistantMessageIn(turns) ?? '';
+    const bare = trimmed.replace(/[?.!\s]+$/, '');
+    const asksAboutCategory = CATEGORY_QUESTION.test(trimmed);
+    const followUpOnCategory = CATEGORY_FOLLOW_UP.test(bare) && Boolean(lastAssistant);
+    if (asksAboutCategory || followUpOnCategory) {
+      categoryContinued = followUpOnCategory && !asksAboutCategory;
+      const subject = asksAboutCategory ? trimmed : categoryNameFromAnswer(lastAssistant);
+      try {
+        categoryDetail = subject ? await retrieveMarketplaceCategoryDetail(subject) : undefined;
+      } catch (error) { recordToolError('catalogue.categories', error); }
+    }
+  }
   const groups: AssistantTurnResult['groups'] = { products: [], services: [], providers: [], bookings: [] };
   let answer = decision.answer;
   let source = 'conversation';
@@ -530,6 +563,30 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     ].filter(Boolean).join(', ');
     answer = `Noted for this conversation — ${parts}. I’ll apply that to searches unless you say otherwise, and you can override it at any time (“forget my preferences”). ${options.consentGranted ? 'Because you have allowed AI personalization, it can also carry into your next conversations.' : 'I won’t keep it beyond this conversation unless you allow AI personalization in Privacy settings.'}`;
     actions.push({ type: 'OPEN_SEARCH', label: options.consentGranted ? 'Manage personalization consent' : 'Allow AI personalization', permission: 'READ', requiresConfirmation: false, url: '/settings/privacy' });
+  } else if (categoryDetail) {
+    source = 'website.category';
+    groundingToolCalls.push('catalogue.categories');
+    const detail = categoryDetail;
+    // A follow-up gets the same live facts phrased as a continuation, so the
+    // visitor is never handed their previous answer back verbatim.
+    const lines = [categoryContinued
+      ? `Staying with ${detail.name} — it is one of WMPC's marketplace departments.`
+      : `${detail.name} is one of WMPC's marketplace departments.`];
+    lines.push(detail.productCount
+      ? `${detail.productCount} live listing${detail.productCount === 1 ? '' : 's'} ${categoryContinued ? 'sit' : 'are published'} in it right now${detail.examples.length ? ` — for example ${detail.examples.join(', ')}` : ''}.`
+      : 'No listing is published in it right now; the department exists but the vendors have nothing live in it yet.');
+    if (detail.children.length) {
+      const named = detail.children.slice(0, 6).map(child => `${child.name} (${child.productCount})`);
+      lines.push(`It is organised into ${detail.children.length} subcategor${detail.children.length === 1 ? 'y' : 'ies'}: ${named.join(', ')}${detail.children.length > 6 ? ` and ${detail.children.length - 6} more` : ''}.`);
+    }
+    lines.push(categoryContinued
+      ? `Open ${detail.url} to filter by a subcategory, or name one and I'll describe it.`
+      : `Browse it at ${detail.url}.`);
+    answer = lines.join('\n\n');
+    actions.push({ type: 'OPEN_SEARCH', label: `Browse ${detail.name}`, permission: 'READ', requiresConfirmation: false, url: detail.url });
+    if (!actions.some(action => action.url === '/categories')) {
+      actions.push({ type: 'OPEN_SEARCH', label: 'All categories', permission: 'READ', requiresConfirmation: false, url: '/categories' });
+    }
   } else if (blocked.blocked) {
     answer = `I can’t do that: ${blocked.reason} is outside what the assistant is allowed to do. Nothing was changed. A human agent can help you with it.`;
     actions.push({ type: 'ESCALATE', label: 'Contact Customer Care', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
@@ -565,6 +622,26 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     const target = trading ? '/dashboard/gift-card-trading' : '/gift-cards';
     answer = `Sign in to ${trading ? 'Gift Card Trading to review supported brands, eligibility and a quote; cash exchange is not guaranteed' : decision.intent === 'gift_card_balance' ? 'Gift cards and open your owned card to check its private balance' : 'Gift cards and open your owned card’s secure redemption workflow, or validate it at checkout where accepted'}. Never paste card codes, PINs or security codes into the assistant. Authentication, ownership and validation remain required in that workflow.`;
     actions.push({ type: 'OPEN_SEARCH', label: trading ? 'Gift Card Trading' : 'Gift cards', permission: 'READ', requiresConfirmation: false, url: target });
+  }
+  else if (decision.service) {
+    // A published digital service (Airtime, Bulk SMS, eSIM…). Availability and
+    // the destination come from the same launch gates the API enforces, so the
+    // answer never promises a purchase the platform cannot fulfil.
+    try {
+      const composed = await buildServiceAnswer(decision.service, trimmed);
+      answer = composed.answer;
+      source = composed.source;
+      groundingToolCalls.push('service.catalogue');
+      for (const link of composed.links) {
+        if (actions.some(action => action.url === link.url)) continue;
+        actions.push({ type: 'OPEN_SEARCH', label: link.label, permission: 'READ', requiresConfirmation: false, url: link.url });
+      }
+    } catch (error) {
+      recordToolError('service.catalogue', error);
+      const label = decision.service.name;
+      answer = `I couldn’t load the published status of ${label} just now. The Services page (/services) lists what is available today, and nothing is charged until a provider and workflow are verified.`;
+      actions.push({ type: 'OPEN_SEARCH', label: 'Open Services', permission: 'READ', requiresConfirmation: false, url: '/services' });
+    }
   }
   else if (decision.site) {
     // A question about the website itself — a page, section, feature, category
@@ -624,7 +701,11 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     answer = `${navigation.auth ? 'Sign in first. ' : ''}${navigation.description}`;
     actions.push({ type: 'OPEN_SEARCH', label: navigation.name, permission: 'READ', requiresConfirmation: false, url: navigation.auth ? '/login' : navigation.route });
   } else if (decision.intent === 'order_tracking') {
-    answer = 'Sign in and open Orders, then choose the order you want to track. I can only access orders belonging to your signed-in account.';
+    // Tracking is a real page as well as an account view: give the destination
+    // and say how tracking actually works instead of only pointing at Orders.
+    source = 'website.tracking';
+    answer = 'Sign in and open Orders to see every order on your account, or use the Track order page with its tracking or waybill number. The delivery window is confirmed at dispatch, status events come from the carrier holding the parcel, and delivery closes only with your code, a signature or a photo at handover. I can only read orders belonging to your signed-in account.';
+    actions.push({ type: 'OPEN_SEARCH', label: 'Track order', permission: 'READ', requiresConfirmation: false, url: '/track-order' });
     actions.push({ type: 'OPEN_SEARCH', label: 'Open Orders', permission: 'READ', requiresConfirmation: false, url: '/orders' });
   } else if (decision.knowledge || contentReference(trimmed)) {
     source = 'public_content';
@@ -787,6 +868,22 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
       } catch { /* keep the primary answer */ }
     }
   }
+  // A short question with context but no subject of its own ("What do I need?")
+  // must not fall back to "what products are you looking for?". Offer the place
+  // the conversation had reached, resolved from a route the last answer named —
+  // no new subject is invented and nothing is claimed about the page.
+  if (source === 'conversation' && !blocked.blocked) {
+    const previous = lastAssistantMessageIn(turns) ?? '';
+    const previousPage = previous ? sitePageInText(previous) : undefined;
+    const asksSomething = /^(?:what|which|how|where|who|when|why|can|could|do|does|is|are|will|would|should|tell me|show me)\b/i.test(trimmed)
+      && trimmed.split(/\s+/).length <= 8;
+    if (previousPage && asksSomething) {
+      source = 'website.continuation';
+      answer = `We were just looking at ${previousPage.label}. ${previousPage.description} If your question is about a step on that page, name the step and I’ll answer from what the page publishes — and if it does not publish it, I’ll say so rather than guess.`;
+      actions.push({ type: 'OPEN_SEARCH', label: previousPage.label, permission: 'READ', requiresConfirmation: false, url: previousPage.authOnly ? '/login' : previousPage.href });
+    }
+  }
+
   // Anti-repetition: an identical reply to an identical follow-up is a bug, not
   // an answer. Keep the facts but point at a different next step.
   const previousAssistant = lastAssistantMessageIn(turns);

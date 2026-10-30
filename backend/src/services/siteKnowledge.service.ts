@@ -59,6 +59,10 @@ export interface SiteMatch {
   page?: SitePageEntry;
   /** What the user actually named, after scaffolding was stripped. */
   subject: string;
+  /** The message as normalised, so an answer can check what it really asked. */
+  query?: string;
+  /** True when the question only makes sense against the previous page. */
+  continuation?: boolean;
 }
 
 export const SITE_PAGES: SitePageEntry[] = catalog as SitePageEntry[];
@@ -282,6 +286,11 @@ const SUPPORT_SIGNAL = /\b(?:policy|policies|refunds?|returns?|warrant(?:y|ies)|
 const GENERIC_HUB_HREFS = new Set(['/', '/products', '/services', '/store', '/search', '/deals', '/categories', '/recommendations']);
 const ACCESS_LEAD = /^(?:how (?:do|can) i (?:join|sign ?up|register|subscribe|access|use|start|apply|get started|get access|create|set ?up|enrol|enroll)|what do i need to (?:join|access|use|start)|how do i get started|how does? (?:joining|onboarding|signing up) work)\b/;
 const INFO_LEAD = /^(?:tell me|what|explain|describe|define|how does|how do|where|which|can you tell|is there|are there|why|benefits?)\b/;
+/**
+ * A yes/no question ("Can I download?", "Does it cover my family?") names no
+ * subject of its own, so it is about whatever the conversation was about.
+ */
+const ASK_FRAME = /^(?:does|do|can|could|would|will|should|may|is|are|am|has|have)\b/;
 
 /** Remove the question's lead-in ("tell me about", "what is", "take me to") but keep the words. */
 export function siteSubjectLoose(message: string): string {
@@ -323,9 +332,16 @@ export function classifySiteQuestion(message: string, previousEntity?: string): 
   if (!text) return undefined;
   const previousPage = previousEntity ? SITE_PAGES.find(page => page.href === previousEntity) : undefined;
   if (SHOPPING_SIGNAL.test(text) && !NAVIGATION_LEAD.test(text)) return undefined;
+  // Naming a page by its published label is unambiguous: "What is Delivery &
+  // Fulfilment?" and "What is All Services?" are questions about those pages,
+  // even though "delivery" and "services" also appear in support wording.
+  const exactLabel = findSitePageByLabel(message) ?? findSitePageByLabel(siteSubjectLoose(message));
   // Account, order, payment and policy topics always keep their dedicated
-  // answer path, even when phrased as navigation ("where is my wallet?").
-  if (SUPPORT_SIGNAL.test(text)) return undefined;
+  // answer path, even when phrased as navigation ("where is my wallet?"). A
+  // public page named exactly by the user is the one exception — "delivery &
+  // fulfilment" is a page, while "my wallet" is private account data.
+  const namedPublicPage = Boolean(exactLabel && !exactLabel.authOnly && INFO_LEAD.test(text));
+  if (SUPPORT_SIGNAL.test(text) && !namedPublicPage) return undefined;
 
   // Structure of the website itself: its categories and its feature set.
   if (CATEGORY_STRUCTURE.test(text) && STRUCTURE_QUESTION.test(text)) {
@@ -343,14 +359,15 @@ export function classifySiteQuestion(message: string, previousEntity?: string): 
   const subject = siteSubject(message);
   // The page's own name wins wherever it appears in the sentence, before any
   // fuzzy token matching that a stray word could otherwise bend.
-  const direct = findSitePageByLabel(message)
-    ?? findSitePageByLabel(siteSubjectLoose(message))
+  const direct = exactLabel
     ?? findSitePageByLabel(subject)
     ?? findSitePage(subject)
     ?? findSitePage(message);
   const anaphora = ANAPHORA.test(subject) || ANAPHORA.test(text) || !subject.trim();
   // A pronoun or a bare "how do I join?" only means something in context.
-  const followUp = !direct && !previousPage ? undefined : (!direct && previousPage && (anaphora || ACCESS_LEAD.test(text) || INFO_LEAD.test(text) || NAVIGATION_LEAD.test(text)) ? previousPage : undefined);
+  const followUp = !direct && previousPage && (anaphora || ACCESS_LEAD.test(text) || INFO_LEAD.test(text) || ASK_FRAME.test(text) || NAVIGATION_LEAD.test(text))
+    ? previousPage
+    : undefined;
   const page = direct ?? followUp;
   if (!page) {
     // A question about "this feature/page/section" with nothing in context still
@@ -362,17 +379,17 @@ export function classifySiteQuestion(message: string, previousEntity?: string): 
   }
   // "/services", "/products" and friends are catalogue entrances, not sections
   // to explain — unless the user explicitly asks to go there.
-  if (GENERIC_HUB_HREFS.has(page.href) && !NAVIGATION_LEAD.test(text) && !ACCESS_LEAD.test(text)) return undefined;
+  if (GENERIC_HUB_HREFS.has(page.href) && !exactLabel && !NAVIGATION_LEAD.test(text) && !ACCESS_LEAD.test(text)) return undefined;
 
   const asksAboutThatThing = direct
     ? true
     // A follow-up must actually be a question ABOUT the previous subject, not a
     // new request that merely follows it.
-    : anaphora || ACCESS_LEAD.test(text) || /^(?:what|how|where|which|why|can|is|are|tell me|explain)\b/.test(text);
+    : anaphora || ACCESS_LEAD.test(text) || ASK_FRAME.test(text) || /^(?:what|how|where|which|why|can|is|are|tell me|explain)\b/.test(text);
   if (!asksAboutThatThing) return undefined;
 
   const mode: SiteQueryMode = NAVIGATION_LEAD.test(text) ? 'navigate' : ACCESS_LEAD.test(text) ? 'access' : 'describe';
-  return { mode, page, subject: subject || normalizeSiteText(page.label) };
+  return { mode, page, subject: subject || normalizeSiteText(page.label), query: text, continuation: !direct };
 }
 
 /** Links shown beside an answer, primary destination first. */
@@ -435,9 +452,14 @@ export async function buildSiteAnswer(match: SiteMatch): Promise<{ answer: strin
   const intro = section?.intro ?? page.description;
   const navigating = match.mode === 'navigate';
   const joining = match.mode === 'access';
+  // A follow-up ("Can I download?", "Does it cover my family?") is answered as
+  // a continuation of the same page, in different words from the first answer.
+  const continuing = Boolean(match.continuation) && !navigating && !joining;
   const lines: string[] = [navigating
     ? `Opening ${page.label} — ${intro}`
-    : `${page.label}${page.group ? ` (${page.group})` : ''} — ${intro}`];
+    : continuing
+      ? `Still on ${page.label} — ${intro}`
+      : `${page.label}${page.group ? ` (${page.group})` : ''} — ${intro}`];
 
   const published = section?.whatYouCanDo ?? [];
   const facts: string[] = published.map(fact => `${fact.title} — ${fact.detail}`);
@@ -480,11 +502,83 @@ export async function buildSiteAnswer(match: SiteMatch): Promise<{ answer: strin
     lines.push('That page publishes a summary only, so this is everything WMPC has documented about it — open it for the live detail.');
   }
 
+  if (continuing && match.query) {
+    const gap = uncoveredTopics(match.query, `${page.label} ${page.description} ${lines.join(' ')}`);
+    if (gap.length) {
+      const named = gap.slice(0, 3).map(word => `“${word}”`).join(gap.length === 2 ? ' and ' : ', ');
+      lines.push(`The published page does not mention ${named}, so I can't confirm it — WMPC has not published that detail and I won't guess. The page above is the whole of what is documented; anything else needs Customer Care.`);
+    }
+  }
+
   return {
     answer: lines.join('\n\n'),
     source: `site.page.${page.href}`,
     links: siteLinksFor(page),
   };
+}
+
+
+/** Words that carry no topic on their own inside a follow-up question. */
+const QUESTION_STOP = new Set([
+  'does', 'do', 'can', 'could', 'would', 'will', 'should', 'may', 'is', 'are', 'am', 'has', 'have',
+  'what', 'which', 'who', 'when', 'why', 'where', 'how', 'tell', 'explain', 'show', 'please', 'need',
+  'want', 'like', 'know', 'get', 'got', 'use', 'using', 'work', 'works', 'about', 'there', 'here',
+  'this', 'that', 'these', 'those', 'they', 'them', 'their', 'its', 'it', 'we', 'our', 'us', 'you',
+  'your', 'i', 'my', 'me', 'mine', 'the', 'a', 'an', 'and', 'or', 'but', 'if', 'any', 'some', 'all',
+  'more', 'most', 'other', 'also', 'then', 'than', 'so', 'to', 'of', 'for', 'from', 'with', 'without',
+  'in', 'on', 'at', 'by', 'as', 'be', 'been', 'being', 'was', 'were', 'available', 'offer', 'offers',
+  'provide', 'provides', 'include', 'includes', 'support', 'supports',
+]);
+
+/** The content words of a question, plural/singular folded. */
+export function questionTopics(question: string): string[] {
+  const words = String(question ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .split(' ')
+    .filter(w => w.length > 2 && !QUESTION_STOP.has(w));
+  return [...new Set(words)];
+}
+
+/**
+ * Which words in the question the published page says nothing about. Used to
+ * admit a gap instead of inventing an answer: if the visitor asks whether the
+ * plan covers their family and the page never mentions a family, the honest
+ * answer is that WMPC has not published it.
+ */
+export function uncoveredTopics(question: string, published: string): string[] {
+  const haystack = ` ${String(published ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
+  const covered = (word: string) => haystack.includes(` ${word} `)
+    || haystack.includes(` ${word}s `)
+    || haystack.includes(` ${word.replace(/s$/, '')} `)
+    || haystack.includes(` ${word}es `);
+  return questionTopics(question).filter(word => !covered(word));
+}
+
+/**
+ * The page a previous answer was pointing at. Used when a short follow-up
+ * ("What do I need?") names no subject of its own: rather than falling back to
+ * "what products are you looking for?", the assistant offers the place the
+ * conversation had reached, taken from a route the answer already contained.
+ */
+export function sitePageInText(text: string): SitePageEntry | undefined {
+  const haystack = String(text ?? '');
+  if (!haystack) return undefined;
+  // Routes appear as whole tokens ("open /track-order"), never inside a path.
+  const tokens = new Set(haystack.split(/[^\w/?#=&.-]+/).map(token => token.replace(/\.+$/, '')));
+  const byHref = [...SITE_PAGES]
+    .filter(page => page.href !== '/')
+    .sort((a, b) => b.href.length - a.href.length)
+    .find(page => tokens.has(page.href));
+  if (byHref) return byHref;
+  // Answers name their destination by label ("or use the Track order page"),
+  // so the longest published label inside the text is the page it described.
+  const lowered = haystack.toLowerCase();
+  const hasLabel = (label: string) => new RegExp(`(?:^|[^a-z0-9])${label.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`).test(lowered);
+  return [...SITE_PAGES]
+    .filter(page => page.label.length >= 6 && !GENERIC_HUB_HREFS.has(page.href) && !page.authOnly)
+    .sort((a, b) => b.label.length - a.label.length)
+    .find(page => hasLabel(page.label));
 }
 
 /** Display label for the page a follow-up is about. */

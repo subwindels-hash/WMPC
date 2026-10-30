@@ -1,0 +1,154 @@
+[
+  {
+    "title": "Travel and connectivity",
+    "items": [
+      {
+        "slug": "flights",
+        "name": "Flights",
+        "icon": "✈️",
+        "description": "Search and book flights when an approved flight supplier is connected."
+      },
+      {
+        "slug": "airtime",
+        "name": "Airtime",
+        "icon": "📱",
+        "description": "Mobile airtime top-ups."
+      },
+      {
+        "slug": "data",
+        "name": "Mobile data",
+        "icon": "📶",
+        "description": "Mobile data plans."
+      },
+      {
+        "slug": "internet",
+        "name": "Internet and broadband",
+        "icon": "🌐",
+        "description": "Internet and broadband bill payments."
+      },
+      {
+        "slug": "esim",
+        "name": "eSIM",
+        "icon": "🌍",
+        "description": "Digital SIM plans."
+      },
+      {
+        "slug": "virtual-numbers",
+        "name": "Virtual numbers",
+        "icon": "☎️",
+        "description": "Number rental and provisioning."
+      },
+      {
+        "slug": "voip",
+        "name": "VoIP calls",
+        "icon": "🎧",
+        "description": "Internet calling services."
+      }
+    ]
+  },
+  {
+    "title": "Bills and education",
+    "items": [
+      {
+        "slug": "electricity",
+        "name": "Electricity",
+        "icon": "⚡",
+        "description": "Electricity bills and prepaid meters."
+      },
+      {
+        "slug": "water",
+        "name": "Water",
+        "icon": "💧",
+        "description": "Water bill payments."
+      },
+      {
+        "slug": "gas",
+        "name": "Gas",
+        "icon": "🔥",
+        "description": "Gas bill payments."
+      },
+      {
+        "slug": "cable-tv",
+        "name": "Cable TV",
+        "icon": "📺",
+        "description": "Television subscriptions."
+      },
+      {
+        "slug": "school-fees",
+        "name": "School fees",
+        "icon": "🎓",
+        "description": "Supported institution payments."
+      },
+      {
+        "slug": "vtu",
+        "name": "VTU top-up",
+        "icon": "📲",
+        "description": "Virtual top-up services."
+      }
+    ]
+  },
+  {
+    "title": "Business and identity services",
+    "items": [
+      {
+        "slug": "identity",
+        "name": "NIN/BVN verification",
+        "icon": "🪪",
+        "description": "Consent-based identity verification."
+      },
+      {
+        "slug": "cac",
+        "name": "CAC business registration",
+        "icon": "🏢",
+        "description": "Business registration assistance."
+      },
+      {
+        "slug": "trademark",
+        "name": "Trademark registration",
+        "icon": "™️",
+        "description": "Trademark application assistance."
+      }
+    ]
+  },
+  {
+    "title": "Communication and marketing",
+    "items": [
+      {
+        "slug": "social-media",
+        "name": "Social media services",
+        "icon": "📣",
+        "description": "Permitted social media services."
+      },
+      {
+        "slug": "bulk-sms",
+        "name": "Bulk SMS",
+        "icon": "💬",
+        "description": "Campaign messaging."
+      },
+      {
+        "slug": "sms",
+        "name": "SMS",
+        "icon": "✉️",
+        "description": "Text messaging."
+      },
+      {
+        "slug": "whatsapp",
+        "name": "WhatsApp",
+        "icon": "🟢",
+        "description": "Business messaging with consent and approved templates."
+      },
+      {
+        "slug": "email",
+        "name": "Email",
+        "icon": "📧",
+        "description": "Transactional email."
+      },
+      {
+        "slug": "otp",
+        "name": "OTP",
+        "icon": "🔐",
+        "description": "Verification messaging."
+      }
+    ]
+  }
+]

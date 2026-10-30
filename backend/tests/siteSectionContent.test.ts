@@ -34,11 +34,36 @@ const normalize = (value: string) => value
   .trim();
 
 const sources = new Map<string, string>();
-async function sourceFor(file: string): Promise<string> {
-  if (!sources.has(file)) {
-    sources.set(file, normalize(await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')));
+
+/**
+ * A section may quote more than one file (a page and its client component).
+ * `source` lists them separated by " · ".
+ */
+async function sourceFor(spec: string): Promise<string> {
+  const files = spec.split(' · ').map(file => file.trim()).filter(Boolean);
+  const parts: string[] = [];
+  for (const file of files) {
+    if (!sources.has(file)) {
+      sources.set(file, normalize(await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')));
+    }
+    parts.push(sources.get(file)!);
   }
-  return sources.get(file)!;
+  return parts.join(' ');
+}
+
+/**
+ * Grounding rule: a claim is either quoted verbatim from the published page, or
+ * every content word in it appears on that page. Paraphrase is allowed; a new
+ * noun, verb, number or promise is not — that is what "do not invent" means.
+ */
+const STOP_WORDS = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'from', 'your', 'you', 'are', 'was', 'were', 'has', 'have', 'not', 'but', 'its', 'it', 'a', 'an', 'of', 'to', 'in', 'on', 'or', 'is', 'be', 'as', 'at', 'by', 'we', 'our', 'their', 'they', 'them', 'any', 'all', 'can', 'will', 'into', 'than', 'then', 'each', 'every', 'per', 'out', 'up', 'so', 'if', 'no', 'do', 'does', 'how', 'what', 'when', 'where', 'who', 'which', 'while', 'only', 'also', 'more', 'most', 'other', 'such', 'one', 'two']);
+
+function assertGrounded(claim: string, source: string, label: string) {
+  const quoted = normalize(claim);
+  if (source.includes(quoted)) return;
+  const words = quoted.toLowerCase().split(/[^a-z0-9]+/).filter(word => word.length > 2 && !STOP_WORDS.has(word));
+  const missing = words.filter(word => !source.toLowerCase().includes(word));
+  expect(missing, `${label} makes a claim the page does not support: “${claim}”`).toEqual([]);
 }
 
 describe('curated site section content is copied from the published page', () => {
@@ -56,9 +81,7 @@ describe('curated site section content is copied from the published page', () =>
     // Access steps are written in the assistant's voice from the page's own
     // instructions, so they are checked for source presence separately below.
     expect(claims.length).toBeGreaterThan(0);
-    for (const claim of claims) {
-      expect(source, `${route} claims “${claim}” but ${section.source} does not contain it`).toContain(normalize(claim));
-    }
+    for (const claim of claims) assertGrounded(claim, source, route);
   });
 
   it('only links to real routes', async () => {

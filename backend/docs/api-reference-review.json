@@ -48,7 +48,7 @@
   "src/services/location.service.ts": "13aca6b7f3b94c20cd5c6edb99082e45191b93b85803f12971d0cb289e63bb73",
   "src/services/order.service.ts": "2f23966b3ca031aa7da4f7db1c01b0a11785ccca3ef687ac45c30d4ec9e92d15",
   "src/services/paymentGateway.service.ts": "91baf386c49bbe477128df0d881cd7b74a18ad4665fe9860f3c8f899b3ca456c",
-  "src/services/product.service.ts": "94f25720cc23f9bfafedb36e0f2c67a0643df013f7eec94857a3f99599801a7c",
+  "src/services/product.service.ts": "bc566b36a8e7a0f53b303170644e7578144cb064f0a7e27d5d62a16590fa734d",
   "src/services/productReaction.service.ts": "5d49356aeb0fa08c3fd34c1a756e1ab7487efd05aba9177523ae8d26b3b89277",
   "src/services/search.service.ts": "b79896ede7f711f184394c75b66bfa1406773495b147e9473fa954ab4a5c7e1f",
   "src/services/shipment.service.ts": "60db7fb6498c2e23f23c2341f68e0cbb9293f3db6fcda9dbdd2b6bed5e599c97",
