@@ -31,47 +31,108 @@ html {
 
 /* ---------------------------------------------------------------------------
    Moving announcement bar (AnnouncementBar.tsx)
-   Charcoal text on polished silver, seamless infinite horizontal scroll.
+   Light text on dark slate navy. Two things move: a white → gold specular
+   sweep travels across the surface (::before) and a white/gold frame chases
+   itself around the edge (::after). Seamless infinite horizontal scroll.
 --------------------------------------------------------------------------- */
 /* Fixed bar height — page-level sticky headers offset their `top` by this so
    they dock underneath the always-visible bar instead of covering it. */
 :root {
   --wmpc-announcement-height: 2.25rem;
-  --wmpc-announcement-silver-highlight: #F5F5F5;
-  --wmpc-announcement-silver: #C0C0C0;
-  --wmpc-announcement-silver-mid: #A8A9AD;
-  --wmpc-announcement-silver-shadow: #85868A;
-  --wmpc-announcement-champagne: #C6A15B;
-  --wmpc-announcement-champagne-highlight: #E2CD97;
-  --wmpc-announcement-champagne-shadow: #87672F;
-  --wmpc-announcement-text: #242424;
-  --wmpc-announcement-silver-body: linear-gradient(100deg,
-    var(--wmpc-announcement-silver-mid) 0%,
-    var(--wmpc-announcement-silver) 16%,
-    var(--wmpc-announcement-silver-highlight) 34%,
-    var(--wmpc-announcement-silver) 52%,
-    var(--wmpc-announcement-silver-mid) 72%,
-    var(--wmpc-announcement-silver) 100%);
-  --wmpc-announcement-champagne-frame: linear-gradient(105deg,
-    var(--wmpc-announcement-champagne-shadow) 0%,
-    var(--wmpc-announcement-champagne) 20%,
-    var(--wmpc-announcement-champagne-highlight) 42%,
-    var(--wmpc-announcement-champagne) 64%,
-    var(--wmpc-announcement-champagne-shadow) 84%,
-    var(--wmpc-announcement-champagne) 100%);
+
+  /* Dark slate navy body — a navy pushed toward slate so it reads as a metal
+     rather than a flat brand blue. */
+  --wmpc-announcement-navy-deep: #0B1622;
+  --wmpc-announcement-navy: #16273A;
+  --wmpc-announcement-navy-slate: #274159;
+
+  /* Real metallic gold: shadow → metal → bright → specular white-gold. */
+  --wmpc-announcement-gold-shadow: #7A5A16;
+  --wmpc-announcement-gold: #D4AF37;
+  --wmpc-announcement-gold-bright: #F2D675;
+  --wmpc-announcement-gold-specular: #FFF6D2;
+
+  /* Near-white so the copy stays legible against the navy (≈14:1). */
+  --wmpc-announcement-text: #F3F6FA;
+
+  --wmpc-announcement-navy-body: linear-gradient(100deg,
+    var(--wmpc-announcement-navy-deep) 0%,
+    var(--wmpc-announcement-navy) 24%,
+    var(--wmpc-announcement-navy-slate) 50%,
+    var(--wmpc-announcement-navy) 76%,
+    var(--wmpc-announcement-navy-deep) 100%);
+
+  /* White ⇄ gold frame, repeating every 120px. The border-flow keyframes shift
+     by exactly one period, so the loop stays seamless. */
+  --wmpc-announcement-gold-frame: repeating-linear-gradient(115deg,
+    #FFFFFF 0px,
+    var(--wmpc-announcement-gold-specular) 22px,
+    var(--wmpc-announcement-gold-bright) 44px,
+    var(--wmpc-announcement-gold) 66px,
+    var(--wmpc-announcement-gold-shadow) 88px,
+    var(--wmpc-announcement-gold) 104px,
+    #FFFFFF 120px);
 }
 
-/* Announcement-only skin: white body with an animated red/green/yellow
-   border that flows around the bar. Do not alter the shared hero/promotional
-   silver. */
+/* Announcement-only skin: dark slate navy body, a movable white/gold specular
+   sweep, and an animated white/gold frame flowing around the edge. Do not
+   alter the shared hero/promotional silver. */
 .wmpc-announcement-silver {
   position: relative;
   color: var(--wmpc-announcement-text);
-  background-color: #fff;
-  background-image: linear-gradient(180deg, rgba(36, 36, 36, .04) 0%, rgba(36, 36, 36, 0) 55%, rgba(36, 36, 36, .06) 100%);
+  background-color: var(--wmpc-announcement-navy);
+  background-image:
+    /* Bevel: a faint top light and a deeper bottom shade sell the metal. */
+    linear-gradient(180deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, .38) 100%),
+    var(--wmpc-announcement-navy-body);
   /* Retain the original single-pixel layout box. The richer three-pixel frame
      below is painted inside it and therefore cannot move the navigation. */
   border-bottom: 1px solid transparent;
+  /* Clips the sweeping highlight to the bar. */
+  overflow: hidden;
+  /* Keeps `mix-blend-mode` on the sweep blending against the navy only, never
+     against whatever the page painted underneath the sticky bar. */
+  isolation: isolate;
+}
+
+/* The movable shine: a narrow white → gold specular band that travels the
+   full width of the bar, left to right, then loops. `screen` makes it lighten
+   the navy like light on polished metal instead of laying paint over it. */
+.wmpc-announcement-silver::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 60%;
+  pointer-events: none;
+  background: linear-gradient(100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, .10) 20%,
+    rgba(255, 255, 255, .40) 40%,
+    rgba(255, 246, 210, .66) 50%,
+    rgba(212, 175, 55, .56) 60%,
+    rgba(255, 255, 255, .28) 78%,
+    rgba(255, 255, 255, 0) 100%);
+  /* The glint must never cross the copy. The bar is 2.25rem and the marquee
+     text is 0.75rem at the inherited 1.5 line-height (Tailwind preflight), so
+     the 18px text box sits centred between 25% and 75% of the bar. Masking
+     22%–78% away keeps the reflection on the bare metal above and below the
+     write-up, with a soft falloff rather than a hard edge. */
+  -webkit-mask-image: linear-gradient(180deg,
+    #000 0, #000 12%, transparent 22%, transparent 78%, #000 88%, #000 100%);
+  mask-image: linear-gradient(180deg,
+    #000 0, #000 12%, transparent 22%, transparent 78%, #000 88%, #000 100%);
+  mix-blend-mode: screen;
+  animation: wmpc-announcement-shine 6.5s linear infinite;
+}
+
+/* The band starts fully off the left edge (left: -60% of the bar) and has to
+   clear the right edge, so it travels 160% of the bar = 266.667% of its own
+   60%-width box. */
+@keyframes wmpc-announcement-shine {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(266.6667%, 0, 0); }
 }
 
 .wmpc-announcement-silver::after {
@@ -80,14 +141,10 @@ html {
   inset: 0;
   padding: 3px;
   pointer-events: none;
-  /* Diagonal red → yellow → green stripes, repeating every 120 px. The
-     keyframes shift the position by exactly one period, so the colors chase
-     each other around the frame in a seamless loop. */
-  background: repeating-linear-gradient(115deg,
-    #dc2626 0px,
-    #facc15 40px,
-    #16a34a 80px,
-    #dc2626 120px) border-box;
+  /* Diagonal white ⇄ gold stripes, repeating every 120px. The keyframes shift
+     the position by exactly one period, so the colors chase each other around
+     the frame in a seamless loop. */
+  background: var(--wmpc-announcement-gold-frame) border-box;
   animation: wmpc-announcement-border-flow 6s linear infinite;
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
@@ -103,6 +160,12 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .wmpc-announcement-silver::after {
     animation: none;
+  }
+  /* Park the sweep off-screen instead of freezing it mid-bar, where a static
+     white/gold band would sit on top of the copy. */
+  .wmpc-announcement-silver::before {
+    animation: none;
+    display: none;
   }
 }
 
@@ -154,8 +217,9 @@ html {
 }
 
 .wmpc-marquee__sep {
-  color: #3F3F42;
-  opacity: 0.55;
+  /* Gold separator — reads as a metal bullet against the navy. */
+  color: var(--wmpc-announcement-gold);
+  opacity: 0.9;
 }
 
 @keyframes wmpc-marquee-scroll {

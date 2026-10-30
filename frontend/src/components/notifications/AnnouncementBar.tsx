@@ -40,7 +40,7 @@ function locationFor(path: string): string {
   return LOCATION_BY_PATH[path] ?? 'HOMEPAGE';
 }
 
-const LINK_CLASSES = 'shrink-0 rounded-md border border-black/10 bg-[#343438] px-3 py-1.5 text-[10px] font-extrabold text-[#F5F5F5] shadow-sm transition-colors hover:bg-[#242424] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#242424]';
+const LINK_CLASSES = 'shrink-0 rounded-md border border-[#7A5A16] bg-gradient-to-b from-[#F2D675] via-[#D4AF37] to-[#B08D2A] px-3 py-1.5 text-[10px] font-extrabold text-[#0B1622] shadow-sm transition-colors hover:from-[#FFF6D2] hover:via-[#E4C458] hover:to-[#C6A13A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF6D2]';
 
 export default function AnnouncementBar() {
   const pathname = usePathname() || '/';
@@ -104,7 +104,7 @@ export default function AnnouncementBar() {
           </Link>
         ))}
         {a.dismissible && (
-          <button type="button" onClick={dismiss} aria-label="Dismiss announcement" className="rounded px-2 py-1 text-[#242424] transition-colors hover:bg-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#242424]">×</button>
+          <button type="button" onClick={dismiss} aria-label="Dismiss announcement" className="rounded px-2 py-1 text-[#F3F6FA] transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF6D2]">×</button>
         )}
       </div>
     </div>
