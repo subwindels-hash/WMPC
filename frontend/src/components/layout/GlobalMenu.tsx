@@ -7,6 +7,7 @@ import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 import MenuHeader from '@/components/layout/MenuHeader';
+import MegaMenuCategories from '@/components/layout/MegaMenuCategories';
 import { CURRENCIES, LANGUAGES, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from '@/components/sourcing-home/preferences';
 import { setDisplayCurrency, setDisplayLanguage } from '@/lib/i18n';
 import { syncPlatformDomPreferences, translateText } from '@/lib/platformTranslations';
@@ -256,6 +257,8 @@ export default function GlobalMenu() {
                     tone="panel"
                   />
                 </div>
+
+                <MegaMenuCategories onNavigate={() => setOpen(false)} />
 
                 <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
                   {sections.map((section) => (

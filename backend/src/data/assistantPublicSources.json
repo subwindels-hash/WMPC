@@ -8528,7 +8528,7 @@
       "title": "Super Admin area",
       "pageTitle": "Super Admin area",
       "description": "Restricted Super Admin workspace; not available to ordinary accounts.",
-      "content": "Restricted Super Admin workspace; not available to ordinary accounts. Configuration status could not be loaded. Open Configuration Checking integrations… No vault master key is configured — API credentials cannot be stored or read. Needs attention Every registered API has what it needs. Platform governance and admin management. No admin accounts found.",
+      "content": "Restricted Super Admin workspace; not available to ordinary accounts. Configuration status could not be loaded. Open Configuration Checking integrations… No vault master key is configured — API credentials cannot be stored or read. Needs attention Every registered API has what it needs. Platform governance and admin management. Organize the product catalog while keeping existing products and category links intact. No admin accounts found.",
       "pageType": "admin",
       "group": "Workspace",
       "badge": null,

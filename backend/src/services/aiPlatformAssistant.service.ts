@@ -1,4 +1,4 @@
-import { categoryNameFromAnswer, contentReference, retrieveKnowledge, retrieveMarketplaceCategories, retrieveMarketplaceCategoryDetail, summarizeSource, retrieveNavigation, type MarketplaceCategoryDetail } from './assistantKnowledge.service.js';
+import { categorySearchKey, categoryNameFromAnswer, contentReference, retrieveKnowledge, retrieveMarketplaceCategories, retrieveMarketplaceCategoryDetail, summarizeSource, retrieveNavigation, type MarketplaceCategoryDetail } from './assistantKnowledge.service.js';
 import { buildSiteAnswer, siteLookupShape, sitePageInText, SITE_PAGES, type SiteMatch } from './siteKnowledge.service.js';
 import { buildServiceAnswer, buildServiceComparisonAnswer, classifyServiceComparison } from './serviceCatalogueKnowledge.service.js';
 import {
@@ -510,7 +510,14 @@ export interface AssistantTurnOptions {
  * informational question about a department. "Find electronics" deliberately
  * does NOT match: that is discovery and keeps its product search.
  */
-const CATEGORY_QUESTION = /\b(?:what(?:'s| is| are)?|tell me about|explain|describe|show me)\b[^.?!]{0,40}\b(?:categor(?:y|ies)|department|section)\b|^(?:what(?:'s| is)? )?(?:the )?[a-z&\s]{3,40}(?:categor(?:y|ies)|department)$/i;
+const CATEGORY_QUESTION = /\b(?:categor(?:y|ies)|subcategor(?:y|ies)|departments?)\b/i;
+const NAMED_CATEGORY_QUESTION = /^(?:tell me about|explain|describe|what (?:is|are))\b/i;
+const CATEGORY_DIRECTORY_REQUEST = /\b(?:categor(?:y|ies)|departments?)\b/i;
+function asksForCategoryDirectory(message: string): boolean {
+  return CATEGORY_DIRECTORY_REQUEST.test(message)
+    && !/\b(?:website|site|page|subcategor(?:y|ies))\b/i.test(message)
+    && categorySearchKey(message.replace(/\b(?:find|search|looking|browse|open|see|where|can|could|want|to)\b/gi, '')).length === 0;
+}
 /** Follow-ups that continue a department the previous answer described. */
 const CATEGORY_FOLLOW_UP = /^(?:tell me more(?: about (?:it|that))?|more about (?:it|that)|where (?:can|do) i (?:find|browse|see) (?:it|that|them)|how many (?:products|listings|items)(?: are there)?|what(?:'s| is) in (?:it|that)|show me (?:it|that)|what are (?:its|the) subcategories)$/i;
 
@@ -532,10 +539,10 @@ async function siteTurnAnswer(site: SiteMatch, actions: AssistantAction[]): Prom
     if (site.mode === 'categories') {
       try {
         const rows = await retrieveMarketplaceCategories();
-        const names = [...new Set(rows.map(row => row.name))].slice(0, 12);
+        const names = [...new Set(rows.map(row => row.name))];
         if (names.length) {
           toolCalls.push('knowledge.search');
-          composedAnswer = `${composedAnswer}\n\nMarketplace categories with published listings right now: ${names.join(', ')}.`;
+          composedAnswer = `${composedAnswer}\n\nActive marketplace departments (including those without listings yet): ${names.join(', ')}.`;
           if (!actions.some(action => action.url === '/categories')) {
             actions.push({ type: 'OPEN_SEARCH', label: 'Browse all categories', permission: 'READ', requiresConfirmation: false, url: '/categories' });
           }
@@ -611,13 +618,25 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   {
     const lastAssistant = lastAssistantMessageIn(turns) ?? '';
     const bare = trimmed.replace(/[?.!\s]+$/, '');
-    const asksAboutCategory = CATEGORY_QUESTION.test(trimmed);
+    // Continue a prior disambiguation only when the reply exactly names one of
+    // the offered departments. It remains a public live-catalogue lookup.
+    const ambiguity = /^(.{2,120}?) appears in more than one department\. Which one do you mean\?\n/.exec(lastAssistant);
+    const parentReply = bare.replace(/^(?:the )/i, '').replace(/\s+(?:category|department)$/i, '').trim();
+    const offeredParents = [...lastAssistant.matchAll(/^• (.+?) — \/products\?categoryId=\d+$/gm)].map(match => match[1]);
+    const chosenParent = ambiguity && offeredParents.find(name => name.toLowerCase() === parentReply.toLowerCase());
+    const asksAboutCategory = !asksForCategoryDirectory(trimmed) && (CATEGORY_QUESTION.test(trimmed) || NAMED_CATEGORY_QUESTION.test(trimmed));
     const followUpOnCategory = CATEGORY_FOLLOW_UP.test(bare) && Boolean(lastAssistant);
-    if (asksAboutCategory || followUpOnCategory) {
+    // A bare category name is common in chat. Exact matching avoids stealing
+    // searches with verbs, prices, locations, or other product constraints.
+    const bareCategoryCandidate = decision.intent === 'PRODUCT' && bare.length <= 120;
+    if (!blocked.blocked && (asksAboutCategory || followUpOnCategory || chosenParent || bareCategoryCandidate)) {
       categoryContinued = followUpOnCategory && !asksAboutCategory;
-      const subject = asksAboutCategory ? trimmed : categoryNameFromAnswer(lastAssistant);
+      const explicitCategory = CATEGORY_QUESTION.test(trimmed) || Boolean(chosenParent);
+      const subject = chosenParent && ambiguity ? `${ambiguity[1]} in ${chosenParent} category`
+        : asksAboutCategory ? (explicitCategory ? trimmed : bare.replace(/^(?:tell me about|explain|describe|what (?:is|are))\s+(?:the\s+)?/i, ''))
+        : followUpOnCategory ? categoryNameFromAnswer(lastAssistant) : bare;
       try {
-        categoryDetail = subject ? await retrieveMarketplaceCategoryDetail(subject) : undefined;
+        categoryDetail = subject ? await retrieveMarketplaceCategoryDetail(subject, !explicitCategory) : undefined;
       } catch (error) { recordToolError('catalogue.categories', error); }
     }
   }
@@ -631,6 +650,27 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   let answer = decision.answer;
   let source = 'conversation';
   const actions: AssistantAction[] = [];
+  // Product searches retain their ordinary results. If an exact category was
+  // searched but no listings matched, offer its live link as the next step.
+  const offerCategoryForEmptySearch = async (): Promise<string | undefined> => {
+    const state = decision.state;
+    const match = /^(?:find|search(?: for)?|show me|looking for)\s+(?:me\s+)?(?:the\s+)?(.+?)\s*[?.!]*$/i.exec(trimmed);
+    if (!state || state.kind !== 'PRODUCT' || !match || state.minPrice != null || state.maxPrice != null || state.city || state.productType || state.availability || state.inStockOnly || state.availableOnly || state.verifiedOnly) return undefined;
+    try {
+      const category = await retrieveMarketplaceCategoryDetail(match[1], true);
+      if (!category) return undefined;
+      groundingToolCalls.push('catalogue.categories');
+      if (category.alternatives?.length) {
+        for (const item of category.alternatives) actions.push({ type: 'OPEN_SEARCH', label: `${category.name} in ${item.parentName}`, permission: 'READ', requiresConfirmation: false, url: item.url });
+        return `${category.name} appears in more than one department. Which one do you mean?\n${category.alternatives.map(item => `• ${item.parentName} — ${item.url}`).join('\n')}\n\nI couldn’t find matching products in the search.`;
+      }
+      actions.push({ type: 'OPEN_SEARCH', label: `Browse ${category.name}`, permission: 'READ', requiresConfirmation: false, url: category.url });
+      return `I couldn’t find matching products. ${category.name} is a marketplace ${category.parentName ? `subcategory in ${category.parentName}` : 'department'}. Browse it at ${category.url}.`;
+    } catch (error) {
+      recordToolError('catalogue.categories', error);
+      return undefined;
+    }
+  };
   const navigation = !websitePlan.handlesTurn && /\b(where|open|navigate|change|edit|update|how do i track)\b/i.test(trimmed)
     ? retrieveNavigation(trimmed)
     : undefined;
@@ -655,29 +695,52 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     ].filter(Boolean).join(', ');
     answer = `Noted for this conversation — ${parts}. I’ll apply that to searches unless you say otherwise, and you can override it at any time (“forget my preferences”). ${options.consentGranted ? 'Because you have allowed AI personalization, it can also carry into your next conversations.' : 'I won’t keep it beyond this conversation unless you allow AI personalization in Privacy settings.'}`;
     actions.push({ type: 'OPEN_SEARCH', label: options.consentGranted ? 'Manage personalization consent' : 'Allow AI personalization', permission: 'READ', requiresConfirmation: false, url: '/settings/privacy' });
+  } else if (!blocked.blocked && asksForCategoryDirectory(trimmed)) {
+    source = 'website.category_directory';
+    groundingToolCalls.push('catalogue.categories');
+    try {
+      const categories = await retrieveMarketplaceCategories();
+      answer = categories.length
+        ? `WMPC has ${categories.length} active marketplace departments. A department may have no live listings yet:\n${categories.map(category => `• ${category.name} — ${category.url}`).join('\n')}`
+        : 'There are no active marketplace departments available right now.';
+    } catch (error) {
+      recordToolError('catalogue.categories', error);
+      answer = 'I couldn’t load the marketplace categories right now. Please try again or visit /categories.';
+    }
+    actions.push({ type: 'OPEN_SEARCH', label: 'Browse all categories', permission: 'READ', requiresConfirmation: false, url: '/categories' });
   } else if (categoryDetail) {
     source = 'website.category';
     groundingToolCalls.push('catalogue.categories');
     const detail = categoryDetail;
-    // A follow-up gets the same live facts phrased as a continuation, so the
-    // visitor is never handed their previous answer back verbatim.
-    const lines = [categoryContinued
-      ? `Staying with ${detail.name} — it is one of WMPC's marketplace departments.`
-      : `${detail.name} is one of WMPC's marketplace departments.`];
-    lines.push(detail.productCount
-      ? `${detail.productCount} live listing${detail.productCount === 1 ? '' : 's'} ${categoryContinued ? 'sit' : 'are published'} in it right now${detail.examples.length ? ` — for example ${detail.examples.join(', ')}` : ''}.`
-      : 'No listing is published in it right now; the department exists but the vendors have nothing live in it yet.');
-    if (detail.children.length) {
-      const named = detail.children.slice(0, 6).map(child => `${child.name} (${child.productCount})`);
-      lines.push(`It is organised into ${detail.children.length} subcategor${detail.children.length === 1 ? 'y' : 'ies'}: ${named.join(', ')}${detail.children.length > 6 ? ` and ${detail.children.length - 6} more` : ''}.`);
-    }
-    lines.push(categoryContinued
-      ? `Open ${detail.url} to filter by a subcategory, or name one and I'll describe it.`
-      : `Browse it at ${detail.url}.`);
-    answer = lines.join('\n\n');
-    actions.push({ type: 'OPEN_SEARCH', label: `Browse ${detail.name}`, permission: 'READ', requiresConfirmation: false, url: detail.url });
-    if (!actions.some(action => action.url === '/categories')) {
-      actions.push({ type: 'OPEN_SEARCH', label: 'All categories', permission: 'READ', requiresConfirmation: false, url: '/categories' });
+    if (detail.alternatives?.length) {
+      answer = `${detail.name} appears in more than one department. Which one do you mean?\n${detail.alternatives.map(item => `• ${item.parentName} — ${item.url}`).join('\n')}`;
+      for (const item of detail.alternatives) actions.push({ type: 'OPEN_SEARCH', label: `${detail.name} in ${item.parentName}`, permission: 'READ', requiresConfirmation: false, url: item.url });
+    } else {
+      // A follow-up gets the same live facts phrased as a continuation, so the
+      // visitor is never handed their previous answer back verbatim.
+      const kind = detail.parentName ? 'subcategories' : 'departments';
+      const lines = [categoryContinued
+        ? `Staying with ${detail.name} — it is one of WMPC's marketplace ${kind}.`
+        : `${detail.name} is one of WMPC's marketplace ${kind}.`];
+      if (detail.parentName) lines.push(`It belongs to ${detail.parentName}.`);
+      lines.push(detail.productCount
+        ? `${detail.productCount} live listing${detail.productCount === 1 ? '' : 's'} ${categoryContinued ? 'sit' : 'are published'} in it right now${detail.examples.length ? ` — for example ${detail.examples.join(', ')}` : ''}.`
+        : `No listing is published in it right now; the ${detail.parentName ? 'subcategory' : 'department'} exists but the vendors have nothing live in it yet.`);
+      if (detail.children.length) {
+        const allRequested = /\bsubcategor(?:y|ies)\b/i.test(trimmed);
+        const named = (allRequested ? detail.children : detail.children.slice(0, 6)).map(child => allRequested ? `${child.name} — ${child.url}` : `${child.name} (${child.productCount})`);
+        lines.push(allRequested
+          ? `${detail.children.length} subcategor${detail.children.length === 1 ? 'y' : 'ies'} in ${detail.name}:\n${named.map(name => `• ${name}`).join('\n')}`
+          : `It is organised into ${detail.children.length} subcategor${detail.children.length === 1 ? 'y' : 'ies'}: ${named.join(', ')}${detail.children.length > 6 ? ` and ${detail.children.length - 6} more` : ''}.`);
+      }
+      lines.push(categoryContinued
+        ? `Open ${detail.url} to filter by a subcategory, or name one and I'll describe it.`
+        : `Browse it at ${detail.url}.`);
+      answer = lines.join('\n\n');
+      actions.push({ type: 'OPEN_SEARCH', label: `Browse ${detail.name}`, permission: 'READ', requiresConfirmation: false, url: detail.url });
+      if (!actions.some(action => action.url === '/categories')) {
+        actions.push({ type: 'OPEN_SEARCH', label: 'All categories', permission: 'READ', requiresConfirmation: false, url: '/categories' });
+      }
     }
   } else if (blocked.blocked) {
     answer = `I can’t do that: ${blocked.reason} is outside what the assistant is allowed to do. Nothing was changed. A human agent can help you with it.`;
@@ -921,8 +984,9 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     // Loop guard: the identical search was just run and the catalogue had
     // no match. Re-running it and serving the identical error helps no one;
     // name what happened and offer a genuinely different next step.
-    answer = `That’s the same search I just ran for “${decision.state.query}”, and the catalogue had no match for it. Try a broader description or a category name instead of an exact name — or tell me your budget and I’ll look for the closest alternatives that actually exist.`;
-    source = 'conversation';
+    answer = await offerCategoryForEmptySearch();
+    source = answer ? 'discovery.public' : 'conversation';
+    answer ??= `That’s the same search I just ran for “${decision.state.query}”, and the catalogue had no match for it. Try a broader description or a category name instead of an exact name — or tell me your budget and I’ll look for the closest alternatives that actually exist.`;
   } else if (!answer && decision.state) {
     source = 'discovery.public';
     try {
@@ -941,6 +1005,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
         : state.kind === 'SERVICE' ? 'I couldn’t find a matching service right now. Would you like to try another service name or explore a similar category?'
         : state.kind === 'PROVIDER' ? 'I couldn’t find a matching vendor right now. Would you like to try another vendor name or explore a similar category?'
         : 'I couldn’t find a matching product right now. Would you like to try another product name or explore a similar category?';
+      if (!result.items.length) answer = await offerCategoryForEmptySearch() ?? answer;
       // A navigation-shaped question that matched no listing is a page
       // question, so it ends with the published directory instead of a
       // product dead end.

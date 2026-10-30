@@ -61,7 +61,9 @@ export function useMarketplaceHome(initialCategories: HomeCategory[] = []) {
         ? (() => {
             const real = categoryResponse.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) }));
             const names = new Set(real.map((category: HomeCategory) => category.name.toLowerCase()));
-            return [...real, ...DEMO_CATEGORIES.filter(category => !names.has(category.name.toLowerCase()))].slice(0, 12);
+            // Keep every real department for the mobile category rail. Only pad
+            // short catalogs with the existing demo entries, never after a full catalog.
+            return [...real, ...DEMO_CATEGORIES.filter(category => !names.has(category.name.toLowerCase())).slice(0, Math.max(0, 12 - real.length))];
           })()
         : DEMO_CATEGORIES;
       // Live vendors are never substituted: a failed request used to fill the

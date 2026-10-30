@@ -186,6 +186,20 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     expect(screen.getByRole('link', { name: /Blue Backpack/ })).toHaveAttribute('href', '/products/42');
   });
 
+  it('sends singular category navigation questions to the live assistant', async () => {
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    renderWithStore(<GlobalAiAgentChat />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message WMPC AI Agent' }), {
+      target: { value: 'Where is the Solar Street Lights category?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/ai/assistant/public/turn', expect.objectContaining({
+      message: 'Where is the Solar Street Lights category?',
+    })));
+  });
+
   it('answers a how-to navigation question with the relevant page instead of returning zero listings', () => {
     const post = vi.mocked(api.post);
     post.mockClear();

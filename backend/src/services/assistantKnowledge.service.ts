@@ -218,29 +218,43 @@ export function summarizeSource(source: KnowledgeSource, query: string): string 
   return `${prefix}${source.title}: ${excerpt}${truncated || excerpt.endsWith('…') ? ` Read more: ${source.url}` : ''}`;
 }
 
-/**
- * The marketplace's own category tree — the departments that currently have
- * published listings. Used by the website-comprehension answers so a question
- * about "categories" names the real departments instead of only the site's
- * menu groups.
- */
-export async function retrieveMarketplaceCategories(limit = 12): Promise<Array<{ id: number; name: string; url: string }>> {
+/** Public active departments, including those with no listings yet. */
+export async function retrieveMarketplaceCategories(): Promise<Array<{ id: number; name: string; url: string }>> {
   return withFreshTenantContext(pageBuilderPlatformContext(), async db => {
     const rows = await db.productCategory.findMany({
-      where: { is_active: true, products: { some: { status: 'ACTIVE' } } },
+      where: { is_active: true, parent_id: null },
       select: { id: true, name: true, slug: true, parent_id: true },
       orderBy: { name: 'asc' },
-      take: limit,
     });
     return rows.map(row => ({ id: row.id, name: row.name, url: `/products?categoryId=${row.id}` }));
   });
 }
+
+// Homepage display labels are aliases, not database names. Only use an alias
+// while the actual category still has the corresponding full name.
+const CATEGORY_ALIASES: Record<string, string> = {
+  'mobile phones & accessories': 'phones', 'computers & laptops': 'computers',
+  'fashion & clothing': 'fashion', 'shoes & footwear': 'shoes', 'bags, luggage & accessories': 'bags luggage',
+  'watches & jewellery': 'watches', 'beauty & personal care': 'beauty', 'home & living': 'home',
+  'kitchen & dining': 'kitchen', 'grocery & food': 'groceries', 'baby, kids & toys': 'baby toys',
+  'sports & outdoors': 'sports', 'health & wellness': 'health', 'automotive & vehicles': 'automotive',
+  'books, education & stationery': 'books', 'art, crafts & collectibles': 'arts crafts',
+  'industrial, commercial & scientific equipment': 'industrial', 'garden, outdoor & agriculture': 'garden',
+  'music, movies & entertainment': 'entertainment', 'digital products & software': 'digital products',
+  'services & professional services': 'services', 'food, restaurants & catering': 'food',
+  'property & real estate': 'real estate', 'travel & tourism': 'travel', 'baby, maternity & family': 'maternity',
+  'security & safety': 'security', 'gifts, parties & occasions': 'gifts',
+  'energy, solar & electrical': 'solar electrical', 'religious & spiritual products': 'religious',
+  'wholesale & bulk products': 'wholesale', 'second-hand products': 'second hand',
+};
 
 export interface MarketplaceCategoryDetail {
   id: number;
   name: string;
   url: string;
   productCount: number;
+  parentName?: string;
+  alternatives?: Array<{ id: number; name: string; parentName: string; url: string }>;
   children: Array<{ id: number; name: string; url: string; productCount: number }>;
   /** Up to three live listing titles, used as grounded examples. */
   examples: string[];
@@ -252,40 +266,63 @@ export interface MarketplaceCategoryDetail {
  * question is not a product search — "tell me about Electronics" must name the
  * department, not search for the word "electronics".
  */
-export async function retrieveMarketplaceCategoryDetail(message: string): Promise<MarketplaceCategoryDetail | undefined> {
+export async function retrieveMarketplaceCategoryDetail(message: string, exactSubject = false): Promise<MarketplaceCategoryDetail | undefined> {
   const wanted = categorySearchKey(message);
   if (!wanted.length) return undefined;
   return withFreshTenantContext(pageBuilderPlatformContext(), async db => {
     const categories = await db.productCategory.findMany({
-      where: { is_active: true },
+      where: { is_active: true, OR: [{ parent_id: null }, { parent: { is_active: true } }] },
       select: { id: true, name: true, slug: true, parent_id: true },
       orderBy: { name: 'asc' },
     });
     if (!categories.length) return undefined;
-
-    const counts = new Map<number, number>();
-    const grouped = await db.product.groupBy({ by: ['category_id'], where: { status: 'ACTIVE', category_id: { not: null } }, _count: { _all: true } });
-    for (const row of grouped) if (row.category_id != null) counts.set(row.category_id, row._count._all);
 
     // Resolve the names the storefront shows, then match on the same key so a
     // generated suffix can never make a department unfindable.
     const resolutions = resolveCategoryNames(categories.map(row => row.name));
     const scored = categories.map((row, index) => ({
       row,
-      name: resolutions[index]?.display ?? row.name,
-      key: resolutions[index]?.key ?? '',
+      // Curated subcategory slugs use -- to preserve names that happen to
+      // repeat in different departments, as in the public category endpoint.
+      name: row.slug.includes('--') ? row.name : (resolutions[index]?.display ?? row.name),
     }));
 
-    let best: { row: typeof categories[number]; name: string; score: number } | undefined;
+    const comparable = (value: string) => ` ${value.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim()} `;
+    const fullQuestion = comparable(message);
+    const categoriesById = new Map(scored.map(item => [item.row.id, item]));
+    const matches: Array<{ row: typeof categories[number]; name: string; score: number }> = [];
     for (const candidate of scored) {
-      const tokens = candidate.key.split(' ').filter(Boolean);
+      const tokens = categorySearchKey(candidate.name);
       if (!tokens.length) continue;
-      const hits = tokens.filter(token => wanted.includes(token) || wanted.includes(`${token}s`) || wanted.includes(token.replace(/s$/, '')));
-      if (hits.length !== tokens.length) continue;
-      const score = tokens.join(' ').length;
-      if (!best || score > best.score) best = { row: candidate.row, name: candidate.name, score };
+      const hasTokens = (parts: string[]) => parts.length > 0 && parts.every(token => wanted.includes(token) || wanted.includes(`${token}s`) || wanted.includes(token.replace(/s$/, '')));
+      const alias = CATEGORY_ALIASES[candidate.row.name.toLowerCase()];
+      const exactName = comparable(candidate.name);
+      const exactAlias = alias && comparable(alias) === fullQuestion;
+      let score = (exactSubject ? fullQuestion === exactName : fullQuestion.includes(exactName)) ? 20000 + exactName.length
+        : !exactSubject && hasTokens(tokens) ? 10000 + tokens.join(' ').length
+        : alias && (exactSubject ? exactAlias : hasTokens(categorySearchKey(alias))) ? 5000 + alias.length : 0;
+      // The same subcategory name can exist under several departments. Prefer
+      // the one whose parent is explicitly named; otherwise ask the visitor.
+      const parent = candidate.row.parent_id != null ? categoriesById.get(candidate.row.parent_id) : undefined;
+      const parentAlias = parent && CATEGORY_ALIASES[parent.row.name.toLowerCase()];
+      const mentionsParent = (name: string) => ['in', 'under', 'within', 'from', 'of'].some(preposition =>
+        fullQuestion.includes(` ${preposition} ${comparable(name).trim()} `) || fullQuestion.includes(` ${preposition} the ${comparable(name).trim()} `));
+      if (score && !exactSubject && parent && (mentionsParent(parent.name) || (parentAlias && mentionsParent(parentAlias)))) score += 5000;
+      if (score) matches.push({ row: candidate.row, name: candidate.name, score });
     }
+    matches.sort((a, b) => b.score - a.score);
+    const best = matches[0];
     if (!best) return undefined;
+    const alternatives = matches.filter(candidate => candidate.score === best.score && candidate.name.toLowerCase() === best.name.toLowerCase() && candidate.row.parent_id != null)
+      .map(candidate => ({ id: candidate.row.id, name: candidate.name, parentName: categoriesById.get(candidate.row.parent_id)?.name ?? '', url: `/products?categoryId=${candidate.row.id}` }))
+      .filter(candidate => candidate.parentName);
+    if (alternatives.length > 1) {
+      return { id: best.row.id, name: best.name, url: `/products?categoryId=${best.row.id}`, productCount: 0, alternatives, children: [], examples: [] };
+    }
+
+    const counts = new Map<number, number>();
+    const grouped = await db.product.groupBy({ by: ['category_id'], where: { status: 'ACTIVE', category_id: { not: null } }, _count: { _all: true } });
+    for (const row of grouped) if (row.category_id != null) counts.set(row.category_id, row._count._all);
 
     const parentKey = best.row.parent_id;
     const children = parentKey == null
@@ -304,6 +341,7 @@ export async function retrieveMarketplaceCategoryDetail(message: string): Promis
       name: best.name,
       url: `/products?categoryId=${best.row.id}`,
       productCount: own + children.reduce((sum, child) => sum + child.productCount, 0),
+      ...(parentKey != null ? { parentName: categoriesById.get(parentKey)?.name } : {}),
       children,
       examples: examples.map(row => row.name),
     };
@@ -317,7 +355,7 @@ export async function retrieveMarketplaceCategoryDetail(message: string): Promis
  * from free-form prose.
  */
 export function categoryNameFromAnswer(answer: string): string | undefined {
-  const match = /^(.{2,80}?) is one of WMPC's marketplace departments\./.exec(String(answer ?? '').trim());
+  const match = /^(.{2,120}?) is one of WMPC's marketplace (?:departments|subcategories)\./.exec(String(answer ?? '').trim());
   return match ? match[1].trim() : undefined;
 }
 
@@ -327,7 +365,7 @@ export function categorySearchKey(message: string): string[] {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .split(' ')
-    .filter(token => token.length > 1 && !['tell', 'about', 'what', 'is', 'the', 'show', 'me', 'category', 'categories', 'department', 'departments', 'section', 'please', 'and', 'for', 'any', 'all', 'explain', 'does', 'have', 'do', 'you', 'how', 'many', 'products', 'items', 'in'].includes(token));
+    .filter(token => token.length > 1 && !['tell', 'about', 'what', 'is', 'the', 'show', 'me', 'category', 'categories', 'department', 'departments', 'section', 'please', 'and', 'for', 'any', 'all', 'explain', 'does', 'have', 'do', 'you', 'how', 'many', 'products', 'items', 'in', 'are', 'list', 'available', 'marketplace', 'wmpc', 'subcategories', 'subcategory', 'under', 'of', 'within', 'which', 'their', 'its', 'on'].includes(token));
 }
 
 export function searchWebsiteHelp(query: string): KnowledgeSource[] {

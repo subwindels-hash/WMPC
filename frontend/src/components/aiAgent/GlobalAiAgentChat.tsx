@@ -40,7 +40,7 @@ type ChatMessage = {
 
 function isBackendWebsiteDiscoveryRequest(message: string): boolean {
   const text = message.trim().toLowerCase();
-  return /\b(?:posts?|blog|blogs|articles?|artikles?|subcategories|subcatgories|categories|catgories|forum|discussions?|summarize|summarise|summary|explain|in the (?:main )?menu|navigation path|what does|link to|about us|privacy policy|privasy|admin|super[\s-]?admin)\b/.test(
+  return /\b(?:posts?|blog|blogs|articles?|artikles?|subcategor(?:y|ies)|subcatgories|categor(?:y|ies)|catgories|departments?|forum|discussions?|summarize|summarise|summary|explain|in the (?:main )?menu|navigation path|what does|link to|about us|privacy policy|privasy|admin|super[\s-]?admin)\b/.test(
     text,
   ) || /\band\s+(?:explain|articles?|posts?|pages?)\b/.test(text);
 }
