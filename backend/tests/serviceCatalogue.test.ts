@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
 import serviceCatalogue from '../src/data/digitalServicesCatalog.json';
-import { PLANNED_SERVICES, classifyServiceQuestion, matchPlannedService } from '../src/services/serviceCatalogue.js';
+import { PLANNED_SERVICES, classifyServiceComparison, classifyServiceQuestion, matchPlannedService, matchPlannedServices } from '../src/services/serviceCatalogue.js';
 
 /**
  * The digital-services catalogue the WEBSITE publishes
@@ -79,6 +79,18 @@ describe('the published digital-services catalogue', () => {
     ]) {
       expect(classifyServiceQuestion(message), message).toBeUndefined();
     }
+  });
+
+  it('finds every service a message names, without double-counting', () => {
+    expect(matchPlannedServices('compare bulk sms and whatsapp').map(service => service.slug).sort()).toEqual(['bulk-sms', 'whatsapp']);
+    expect(matchPlannedServices('bulk sms').map(service => service.slug)).toEqual(['bulk-sms']);
+  });
+
+  it('only treats a comparison as a service comparison when two are named', () => {
+    expect(classifyServiceComparison('Compare airtime and data')?.map(service => service.slug).sort()).toEqual(['airtime', 'data']);
+    expect(classifyServiceComparison('Compare airtime')).toBeUndefined();
+    expect(classifyServiceComparison('Compare iPhone and Samsung')).toBeUndefined();
+    expect(classifyServiceComparison('What is airtime?')).toBeUndefined();
   });
 
   it('resolves a follow-up against the service in context', () => {

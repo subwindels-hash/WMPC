@@ -1,6 +1,6 @@
 import { categoryNameFromAnswer, contentReference, retrieveKnowledge, retrieveMarketplaceCategories, retrieveMarketplaceCategoryDetail, summarizeSource, retrieveNavigation, type MarketplaceCategoryDetail } from './assistantKnowledge.service.js';
 import { buildSiteAnswer, siteLookupShape, sitePageInText, SITE_PAGES } from './siteKnowledge.service.js';
-import { buildServiceAnswer } from './serviceCatalogueKnowledge.service.js';
+import { buildServiceAnswer, buildServiceComparisonAnswer, classifyServiceComparison } from './serviceCatalogueKnowledge.service.js';
 import { understand, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
 import { applyPreferences, hasPreferences, isPreferenceStatement, parseStatedPreferences, type StatedPreferences } from './assistantPersonalization.js';
 import { detectCartIntent, resolveCartTarget, targetTokens, type CartDecision } from './assistantCart.js';
@@ -544,6 +544,12 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
       } catch (error) { recordToolError('catalogue.categories', error); }
     }
   }
+  // "Compare airtime and data" names published services, not products: it is
+  // answered from the catalogue instead of becoming a product search.
+  const comparisonServices = classifyServiceComparison(trimmed);
+  // A service comparison is a service question for analytics and routing too.
+  const resolvedIntent = comparisonServices ? 'service_catalogue' : decision.intent;
+  const resolvedGroup = comparisonServices ? 'service_catalogue' : decision.group;
   const groups: AssistantTurnResult['groups'] = { products: [], services: [], providers: [], bookings: [] };
   let answer = decision.answer;
   let source = 'conversation';
@@ -622,6 +628,22 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     const target = trading ? '/dashboard/gift-card-trading' : '/gift-cards';
     answer = `Sign in to ${trading ? 'Gift Card Trading to review supported brands, eligibility and a quote; cash exchange is not guaranteed' : decision.intent === 'gift_card_balance' ? 'Gift cards and open your owned card to check its private balance' : 'Gift cards and open your owned card’s secure redemption workflow, or validate it at checkout where accepted'}. Never paste card codes, PINs or security codes into the assistant. Authentication, ownership and validation remain required in that workflow.`;
     actions.push({ type: 'OPEN_SEARCH', label: trading ? 'Gift Card Trading' : 'Gift cards', permission: 'READ', requiresConfirmation: false, url: target });
+  }
+  else if (comparisonServices) {
+    try {
+      const composed = await buildServiceComparisonAnswer(comparisonServices);
+      answer = composed.answer;
+      source = composed.source;
+      groundingToolCalls.push('service.catalogue');
+      for (const link of composed.links) {
+        if (actions.some(action => action.url === link.url)) continue;
+        actions.push({ type: 'OPEN_SEARCH', label: link.label, permission: 'READ', requiresConfirmation: false, url: link.url });
+      }
+    } catch (error) {
+      recordToolError('service.catalogue', error);
+      answer = 'I couldn’t load the published status of those services just now. The Services page (/services) lists what is available today and marks the rest as unavailable.';
+      actions.push({ type: 'OPEN_SEARCH', label: 'Open Services', permission: 'READ', requiresConfirmation: false, url: '/services' });
+    }
   }
   else if (decision.service) {
     // A published digital service (Airtime, Bulk SMS, eSIM…). Availability and
@@ -897,7 +919,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     actions.push({ type: 'ESCALATE', label: 'Ask Customer Care instead', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
   }
   recordAssistantTurn({
-    intent: decision.intent,
+    intent: resolvedIntent,
     source,
     latencyMs: performance.now() - turnStartedAt,
     // A fallback is an answer with no retrieval behind it AND no grounded rows:
@@ -907,7 +929,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     groundedRows: groups.products.length + groups.services.length + groups.providers.length,
     toolCalls: groundingToolCalls,
   }, trimmed);
-  return { sessionId: null, messageId: null, answer: answer ?? 'What would you like to find on WMPC?', intent: decision.intent, intentGroup: decision.group, permission: 'READ', groups, actions, requiresConfirmation: false, pendingApproval: false,
+  return { sessionId: null, messageId: null, answer: answer ?? 'What would you like to find on WMPC?', intent: resolvedIntent, intentGroup: resolvedGroup, permission: 'READ', groups, actions, requiresConfirmation: false, pendingApproval: false,
     fallbackSearch: { query: decision.state?.query ?? '', url: `/search?q=${encodeURIComponent(decision.state?.query ?? '')}` },
     grounding: { source, counts: { products: groups.products.length, services: groups.services.length, providers: groups.providers.length }, toolCalls: [] }, runtime: { available: false, provider: 'NONE', model: 'deterministic' } };
 }

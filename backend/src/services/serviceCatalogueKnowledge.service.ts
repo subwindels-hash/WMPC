@@ -6,9 +6,9 @@
 import { legacyServiceTestMode } from './nigeria-providers/launchGate.js';
 import { withFreshTenantContext } from '../config/database.js';
 import { nigerianServicePlatformContext } from './nigerianService.service.js';
-import { findPlannedService, type PlannedService } from './serviceCatalogue.js';
+import { findPlannedService, matchPlannedServices, type PlannedService } from './serviceCatalogue.js';
 
-export { PLANNED_SERVICES, findPlannedService, matchPlannedService, classifyServiceQuestion, type PlannedService, type ServiceQuestion } from './serviceCatalogue.js';
+export { PLANNED_SERVICES, findPlannedService, matchPlannedService, matchPlannedServices, classifyServiceQuestion, classifyServiceComparison, type PlannedService, type ServiceQuestion } from './serviceCatalogue.js';
 
 export type ServiceAvailability = 'available' | 'workspace' | 'planned';
 
@@ -114,4 +114,32 @@ export async function buildServiceAnswer(service: PlannedService, question = '')
     lines.push('The Services page lists what is real today and marks the rest as unavailable; nothing is charged until a provider and workflow are verified.');
   }
   return { answer: lines.join('\n\n'), source: 'website.service_catalogue', links: links.slice(0, 3) };
+}
+
+/**
+ * Compare two or more published services on the facts the catalogue publishes:
+ * what each one is and whether it can be used today. No price, coverage or
+ * performance claim is added, because none is published.
+ */
+export async function buildServiceComparisonAnswer(services: PlannedService[]): Promise<ServiceAnswer> {
+  const settled = await Promise.all(services.slice(0, 4).map(async service => ({ service, status: await serviceStatus(service) })));
+  const names = settled.map(entry => entry.service.name).join(' and ');
+  const usable = settled.filter(entry => entry.status.availability === 'available');
+  const lines = [
+    `${names} are published digital services on the Services page. WMPC publishes what each one does and whether it can be used today — not a rating, a speed or a price comparison.`,
+  ];
+  for (const entry of settled) {
+    lines.push(`${entry.service.name} — ${entry.service.description} ${entry.status.status}`);
+  }
+  lines.push(usable.length
+    ? `Usable today: ${usable.map(entry => entry.service.name).join(', ')}. The rest stay listed but unavailable until a provider and a complete workflow are verified.`
+    : 'None of them can be bought or sent yet: each stays listed but unavailable until a provider and a complete workflow are verified, so there is nothing to pay for and no figure to compare.');
+  const links = settled.map(entry => ({ label: entry.status.actionLabel, url: entry.status.actionUrl }));
+  links.push({ label: 'Planned services overview', url: '/dashboard/digital-services' });
+  const seen = new Set<string>();
+  return {
+    answer: lines.join('\n\n'),
+    source: 'website.service_catalogue.compare',
+    links: links.filter(link => (seen.has(link.url) ? false : (seen.add(link.url), true))).slice(0, 4),
+  };
 }

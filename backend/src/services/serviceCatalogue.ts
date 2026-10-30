@@ -81,6 +81,42 @@ export function matchPlannedService(message: string): PlannedService | undefined
   return best?.service;
 }
 
+/**
+ * Every published service a message names. "Bulk SMS" also contains "sms", so a
+ * shorter alias is dropped when a longer matched name covers it — the message is
+ * about one service, not two.
+ */
+export function matchPlannedServices(message: string): PlannedService[] {
+  const text = normalise(message);
+  if (!text.trim()) return [];
+  const hits: Array<{ service: PlannedService; alias: string }> = [];
+  for (const service of PLANNED_SERVICES) {
+    for (const alias of aliasesFor(service)) {
+      const needle = normalise(alias);
+      if (!needle.trim() || !text.includes(needle)) continue;
+      hits.push({ service, alias: needle });
+    }
+  }
+  const longest = [...hits].sort((a, b) => b.alias.length - a.alias.length);
+  const kept: PlannedService[] = [];
+  for (const hit of longest) {
+    if (kept.some(service => service.slug === hit.service.slug)) continue;
+    if (kept.some(service => normalise(service.name).includes(hit.alias) || aliasesFor(service).some(alias => normalise(alias).includes(hit.alias)))) continue;
+    kept.push(hit.service);
+  }
+  return kept;
+}
+
+/** A comparison question that names two or more published services. */
+const COMPARISON = /\b(compare|comparison|versus|vs\.?|difference between|differences between|which is better|better than)\b/i;
+
+export function classifyServiceComparison(message: string): PlannedService[] | undefined {
+  const text = String(message ?? '').trim();
+  if (!text || !COMPARISON.test(text) || OTHER_CONTEXT.test(text)) return undefined;
+  const services = matchPlannedServices(text);
+  return services.length >= 2 ? services : undefined;
+}
+
 /** Resolve a service by catalogue slug or published name (for follow-ups). */
 export function findPlannedService(identifier: string): PlannedService | undefined {
   const text = String(identifier ?? '').trim().toLowerCase();

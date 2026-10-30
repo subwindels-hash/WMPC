@@ -300,6 +300,35 @@ describe('a follow-up that names nothing stays on the same page', () => {
   });
 });
 
+describe('the question type decides the answer path', () => {
+  it('answers a service comparison from the catalogue, not a product search', async () => {
+    const turn = await assistantTurn('Compare airtime and data');
+    expect(turn.intent).toBe('service_catalogue');
+    expect(turn.grounding.source).toBe('website.service_catalogue.compare');
+    expect(turn.answer).toContain('Airtime');
+    expect(turn.answer).toContain('Mobile data');
+    expect(turn.answer).not.toMatch(/₦\s?\d/);
+    expect(mocks.search).not.toHaveBeenCalled();
+  });
+
+  it('leaves a product comparison to the product engine', async () => {
+    const turn = await assistantTurn('Compare iPhone and Samsung');
+    expect(turn.grounding.source).not.toBe('website.service_catalogue.compare');
+  });
+
+  it('takes a navigation request to the page it names', async () => {
+    const turn = await assistantTurn('Take me to the Digital Library');
+    expect(turn.intent).toBe('site_navigation');
+    expect(turn.actions.some(action => action.url === '/library')).toBe(true);
+  });
+
+  it('keeps a "show me" request as discovery or retrieval, never a page blurb', async () => {
+    const turn = await assistantTurn('Show me the categories');
+    expect(turn.answer).not.toMatch(/matching product/i);
+    expect(turn.actions.length).toBeGreaterThan(0);
+  });
+});
+
 describe('spelling is not a different page', () => {
   it.each([
     ['Take me to the help centre.', 'site_navigation'],
