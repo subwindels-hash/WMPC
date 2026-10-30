@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { CategoryBadge } from '@/components/marketplace/CategoryTile';
 import type { Product } from '@/types/product.types';
 import type { HomeCategory } from './types';
 
@@ -452,63 +452,24 @@ export function CategoryShowcaseTile({
   tile: CategoryShowcaseTileItem;
   groupHeading: string;
 }) {
-  const initialSrc = tile.image && tile.image.trim() ? tile.image.trim() : FALLBACK_CATEGORY_IMAGE;
-  const [imgSrc, setImgSrc] = useState(initialSrc);
-  const [loaded, setLoaded] = useState(false);
-  const [hadError, setHadError] = useState(false);
-
-  useEffect(() => {
-    const nextSrc = tile.image && tile.image.trim() ? tile.image.trim() : FALLBACK_CATEGORY_IMAGE;
-    setImgSrc(nextSrc);
-    setLoaded(false);
-    setHadError(false);
-  }, [tile.image]);
-
   const destinationUrl = buildShowcaseDestinationUrl({
     href: tile.href,
     categoryId: tile.categoryId,
     query: tile.query,
   });
 
-  const altText =
-    tile.imageAlt ||
-    tile.description ||
-    `${tile.title} in ${groupHeading}`;
-
-  function handleImageError() {
-    if (!hadError && imgSrc !== FALLBACK_CATEGORY_IMAGE) {
-      setHadError(true);
-      setImgSrc(FALLBACK_CATEGORY_IMAGE);
-    }
-    setLoaded(true);
-  }
-
+  // The same circular navy badge + one-line name every other category surface
+  // uses, so a category cannot look different on the showcase than it does in
+  // the department bar, Popular Categories or the All Categories page.
   return (
     <Link
       href={destinationUrl}
       data-testid={`category-showcase-tile-${tile.id}`}
-      className="group/tile block min-w-0 rounded-[17px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2"
+      title={`${tile.title} in ${groupHeading}`}
+      className="group/tile flex min-w-0 flex-col items-center rounded-[17px] p-2 text-center transition-colors hover:bg-[#F5F6F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2"
     >
-      <div className="relative aspect-[1.15/1] w-full overflow-hidden rounded-[17px] bg-[#F3F4F6]">
-        {!loaded && (
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 animate-pulse bg-slate-100 motion-reduce:animate-none"
-          />
-        )}
-        <Image
-          src={imgSrc}
-          alt={altText}
-          fill
-          sizes="(max-width: 640px) 45vw, (max-width: 1280px) 22vw, 180px"
-          loading="lazy"
-          decoding="async"
-          onLoad={() => setLoaded(true)}
-          onError={handleImageError}
-          className="rounded-[17px] object-cover transition-transform duration-300 group-hover/tile:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover/tile:scale-100"
-        />
-      </div>
-      <span className="mt-2 block truncate text-[14px] font-medium leading-[1.25] text-[#171717] transition-colors group-hover/tile:text-primary-700 sm:text-[15px] md:text-[16px] xl:text-[17px] 2xl:text-[20px]">
+      <CategoryBadge name={tile.title} size="lg" tone="light" />
+      <span className="mt-2 block w-full truncate whitespace-nowrap text-[14px] font-medium leading-[1.25] text-[#171717] transition-colors group-hover/tile:text-primary-700 sm:text-[15px] md:text-[16px] xl:text-[17px] 2xl:text-[20px]">
         {tile.title}
       </span>
     </Link>
@@ -592,8 +553,8 @@ function CategoryShowcaseSkeleton() {
             </div>
             <div className="grid grid-cols-2 gap-[11px]">
               {Array.from({ length: 4 }).map((__, tileIdx) => (
-                <div key={tileIdx} className="space-y-2">
-                  <div className="aspect-[1.15/1] w-full animate-pulse rounded-[17px] bg-slate-100" />
+                <div key={tileIdx} className="flex flex-col items-center gap-2 p-2">
+                  <div className="h-14 w-14 animate-pulse rounded-full bg-slate-100" />
                   <div className="h-4 w-3/4 animate-pulse rounded bg-slate-100" />
                 </div>
               ))}

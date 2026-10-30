@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
+import CategoryIcon from '@/components/marketplace/CategoryIcon';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 
 const SHOP_SECTIONS: Array<{ label: string; items: Array<[string, string]> }> = [
@@ -65,7 +66,7 @@ function MegaPanel({ categories, onNavigate }: { categories: HomeCategory[]; onN
           ))}
           {categories.slice(0, 3).map(category => (
             <Link key={`cat-${category.id}`} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onNavigate} className="flex items-center gap-2 text-xs font-semibold text-white hover:underline">
-              <span>{category.icon || '◈'}</span>{category.name}
+              <CategoryIcon slug={category.slug} name={category.name} className="h-4 w-4 shrink-0 text-white" />{category.name}
             </Link>
           ))}
         </div>

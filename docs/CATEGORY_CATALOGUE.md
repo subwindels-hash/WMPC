@@ -160,25 +160,59 @@ The offline fallback (`frontend/src/data/categoryCatalogueSnapshot.json`) is
 generated from the same module and is used only when the API is unreachable; the
 page says so and offers a reload. Regenerate with `npm run categories:snapshot`.
 
-### 4.1 Horizontal category rails (icons, not photos)
+### 4.1 Category presentation standard (site-wide)
 
-The three horizontal category strips — the department bar, *Popular Categories*
-and the product-catalogue chips — share one component so they cannot drift apart:
+One visual language for categories everywhere: a **circular navy badge** holding a
+transparent SVG glyph, with the **category name on one line directly underneath**.
+Every surface renders the same two components, so a category cannot look
+different on the home page than it does on the shop page or in the mega-menu.
 
 | File | Role |
 | --- | --- |
-| `components/marketplace/CategoryRail.tsx` | the row: non-wrapping track, fixed-width tiles, edge fades, chevron buttons, keyboard/wheel/touch scrolling, `CategoryRailSkeleton` |
+| `components/marketplace/CategoryTile.tsx` | the tile: circular badge + glyph + one-line label (`CategoryTile`), badge only for list rows (`CategoryBadge`), `CategoryTileSkeleton`, and the shared size/tone tables |
+| `components/marketplace/CategoryRail.tsx` | the row: non-wrapping track, fixed-width tiles, edge fades, chevron buttons, keyboard/wheel/touch scrolling, link **or** button tiles (`onSelect`/`selectedId`), `CategoryRailSkeleton` |
 | `components/marketplace/CategoryIcon.tsx` | 80 inline SVG glyphs on a 24×24 grid, `DEPARTMENT_ICONS` (all 31 slugs), ~70 whole-word subject rules, `resolveCategoryIcon()` |
 | `lib/categoryLabels.ts` | `shortCategoryLabel()` (abbreviation, never a comma, never a wrap) and `categoryHref()` (the pre-existing landing-path → `?categoryId=` → search rule) |
 | `app/globals.css` | `.category-rail` / `.category-rail-dark` — thin scrollbar, `scroll-behavior: smooth`, `touch-action: pan-x`, `overscroll-behavior-x: contain`, reduced-motion fallback |
 
-Layout contract, identical at 375 px, 768 px and 1440 px:
+**Badge.** Marketplace navy `#232F3E` on light surfaces. On surfaces that are
+already navy (department bar, mega-menu, commerce/enterprise navigation) the badge
+steps up to `#37475A` with a `ring-white/25` so it stays visible — same family,
+same diameter, same white glyph. Sizes are `xs` 28 px, `sm` 40 px, `md` 48 px,
+`lg` 56 px, with the glyph scaled to match (16/20/24/28 px) and tile widths of
+56/72/88/104 px so rails never wrap.
+
+**Glyph.** Transparent inline SVG coloured by `currentColor` (white inside the
+badge), drawn in the same idiom as `MarketplaceIcon`: `fill="none"`,
+`stroke-width="1.8"`, round caps and joins. No photography. Resolution order is
+slug → subject keyword → parent department → `storefront`; keywords match whole
+words, so "headphones" is not a phone, "appliances" is not an app, "party" is not
+art and "carpet" is not a pet. Across the live catalogue that yields 68 distinct
+glyphs over 945 categories, with 11 (1.2 %) inheriting the generic fallback.
+
+Where it is applied:
+
+| Surface | File | Presentation |
+| --- | --- | --- |
+| Department bar (all widths) | `marketplace-home/MobileMarketplaceNav.tsx` | `CategoryRail`, dark tone, `md` |
+| Home *Popular Categories* | `marketplace-home/TrustAndCategories.tsx` | `CategoryRail`, light tone, `md` (`sm` when `dense`), *View All* top-right |
+| Home category showcase cards | `marketplace-home/ProductCategoriesShowcase.tsx` | `CategoryBadge` `lg` + one-line title (was a 1.15:1 photo card) |
+| Home hero *Shop by Category* aside | `marketplace-home/MarketplaceHero.tsx` | `CategoryBadge` `xs`, dark tone (was an emoji) |
+| Shop page filters | `marketplace/ProductCatalog.tsx` | `CategoryRail` as **buttons** (`aria-pressed`, active ring), light tone, `sm` |
+| All Categories / Shop by Category page | `marketplace/pages/CategoriesPage.client.tsx` | *Popular Categories* → one `CategoryRail` row (`lg`); subcategory rows → `CategoryBadge` `sm` |
+| Category landing pages | `marketplace/pages/CategoryLandingPage.client.tsx` | child + related categories → `CategoryTile` `sm` grids |
+| Mega-menu | `marketplace/CategorySidebar.tsx` | `CategoryBadge` `xs` for departments, `sm` for subcategories, dark tone |
+| Commerce home *Shop by Category* | `commerce-home/CommerceHero.tsx` | `CategoryRail`, light tone, `md` (was a 3→6 column emoji grid) |
+| Commerce navigation | `commerce-home/CommerceNavigation.tsx` | 13 hardcoded emoji departments now carry catalogue slugs → `CategoryIcon`; live category pills use the glyph |
+| Enterprise navigation | `enterprise-home/EnterpriseNavigation.tsx` | `CategoryIcon` (was `category.icon ?? '◈'`) |
+| Classic homepage rail | `homepage-renderer/ClassicHomepage.tsx` | `CategoryRail`, light tone, `sm`, with its offline-demo `hrefFor` rule preserved |
+
+Layout contract for every rail, identical at 375 px, 768 px and 1440 px:
 
 - **One row, always.** The track is `flex flex-nowrap overflow-x-auto`; every tile
-  is a fixed width (`w-[68px]` dense, `w-[84px]` default, `w-[100px]` large) with
-  `shrink-0`. A long name therefore cannot push a category onto a second line or
-  change the row height — 32 tiles ≈ 2 836 px of content scrolls inside any
-  viewport instead.
+  is a fixed width with `shrink-0`. A long name cannot push a category onto a
+  second line or change the row height — 32 `md` tiles ≈ 2 900 px of content
+  scrolls inside any viewport instead of wrapping.
 - **Names stay on one line.** Labels are `whitespace-nowrap truncate`, and long
   names are abbreviated first (`Bags, Luggage & Accessories` → `Bags & Luggage`,
   `Industrial, Commercial & Scientific Equipment` → `Industrial`); the full name
@@ -186,23 +220,18 @@ Layout contract, identical at 375 px, 768 px and 1440 px:
 - **Scrolling works every way a user tries it**: touch swipe, wheel, trackpad,
   thin scrollbar, Arrow/Home/End keys, and chevron buttons that appear only under
   `@media (hover: hover) and (pointer: fine)`, with edge fades marking more content.
-- **Icons are transparent SVG**, coloured by `currentColor`, drawn in the same
-  idiom as `MarketplaceIcon` (`fill="none"`, `stroke-width="1.8"`, round caps and
-  joins). No photography, no circular or tinted container, one consistent set.
-  Resolution order is slug → subject keyword → parent department → `storefront`;
-  keywords match whole words, so "headphones" is not a phone, "appliances" is not
-  an app, "party" is not art and "carpet" is not a pet. Across the live catalogue
-  that yields 68 distinct glyphs over 945 categories, with 11 (1.2 %) inheriting
-  the generic fallback.
 
-Because the rails draw icons, they no longer request any category artwork — the
-§5 pipeline still owns photos for the mega-menu, the All Categories page, landing
-pages and banners.
+Category surfaces no longer request artwork at all. The §5 pipeline still owns
+photography for department **banners** (the All Categories page headers and
+landing-page heroes), which are hero art rather than category icons.
 
-`tests/components/CategoryRail.test.tsx` asserts all of the above against the real
-31 departments: single row, identical tile widths, nowrap/ellipsis labels, zero
-`<img>`, 31 distinct glyphs with matching stroke geometry, no background or ring
-behind an icon, preserved hrefs, and icon resolution for all 945 catalogue nodes.
+`tests/components/CategoryRail.test.tsx` asserts the contract against the real 31
+departments: single row, identical tile widths, nowrap/ellipsis labels, zero
+`<img>`, 31 distinct glyphs with matching stroke geometry, one identical badge per
+rail (`bg-[#232F3E]` on light surfaces, `bg-[#37475A]` + white ring on navy ones),
+preserved hrefs, and icon resolution for all 945 catalogue nodes.
+`tests/components/ProductCategoriesShowcase.test.tsx` asserts the showcase tile
+renders the same badge instead of a photo.
 
 ---
 

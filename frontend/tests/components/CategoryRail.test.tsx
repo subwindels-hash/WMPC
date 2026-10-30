@@ -1,5 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import CategoryRail from '@/components/marketplace/CategoryRail';
 import { MobileCategoryScroller } from '@/components/marketplace-home/MobileMarketplaceNav';
 import { PopularCategories } from '@/components/marketplace-home/TrustAndCategories';
 import CategoryIcon, { DEPARTMENT_ICONS, resolveCategoryIcon } from '@/components/marketplace/CategoryIcon';
@@ -129,7 +130,7 @@ describe('department bar (MobileCategoryScroller)', () => {
     expect(shortCategoryLabel('Something Very Long Indeed Here')).not.toContain(',');
   });
 
-  it('renders one distinct transparent SVG icon per department instead of photographs', () => {
+  it('renders one distinct SVG glyph per department, each in an identical navy badge', () => {
     const { container } = render(<MobileCategoryScroller categories={departments} />);
     const track = container.querySelector('.category-rail') as HTMLElement;
 
@@ -140,8 +141,20 @@ describe('department bar (MobileCategoryScroller)', () => {
     expect(tiles).toHaveLength(31);
 
     const signatures = new Set<string>();
+    const badges = new Set<string>();
     for (const tile of tiles) {
-      const svg = tile.querySelector('svg');
+      const badge = tile.querySelector('span.rounded-full');
+      expect(badge, `tile ${tile.getAttribute('title')} has no circular badge`).not.toBeNull();
+      // The department bar sits on navy, so its badge steps up to #37475A with a
+      // white ring to stay visible. Light surfaces use #232F3E. Same family,
+      // same size, same white glyph everywhere.
+      const badgeClass = tileClass(badge as Element);
+      expect(badgeClass).toContain('bg-[#37475A]');
+      expect(badgeClass).toContain('h-12 w-12');
+      expect(badgeClass).toContain('ring-white/25');
+      badges.add(badgeClass.replace(/group-hover:\S+/g, '').trim());
+
+      const svg = badge!.querySelector('svg');
       expect(svg, `tile ${tile.getAttribute('title')} has no icon`).not.toBeNull();
       // One consistent icon idiom: same box, same stroke weight, currentColor.
       expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24');
@@ -149,21 +162,13 @@ describe('department bar (MobileCategoryScroller)', () => {
       expect(svg?.getAttribute('stroke')).toBe('currentColor');
       expect(svg?.getAttribute('stroke-width')).toBe('1.8');
       expect(svg?.getAttribute('aria-hidden')).toBe('true');
-      // No circular or tinted container behind the glyph: the SVG is a direct
-      // child of the tile, which carries no background or ring of its own
-      // (the focus-visible ring is a focus indicator, not decoration).
-      expect(svg?.parentElement).toBe(tile);
-      const decorative = tileClass(tile)
-        .split(/\s+/)
-        .filter(token => !token.startsWith('focus-visible:') && !token.startsWith('hover:'))
-        .join(' ');
-      expect(decorative).not.toContain('rounded-full');
-      expect(decorative).not.toMatch(/(^|\s)bg-(?!transparent)/);
-      expect(decorative).not.toMatch(/(^|\s)ring-/);
+      expect(tileClass(svg as Element)).toContain('text-white');
+      expect(tileClass(svg as Element)).toContain('h-6 w-6');
       signatures.add(iconSignature(tile));
     }
-    // 31 departments → 31 different glyphs.
+    // 31 departments → 31 different glyphs, every one in the same badge.
     expect(signatures.size).toBe(31);
+    expect(badges.size).toBe(1);
   });
 
   it('keeps the pre-existing category links', () => {
@@ -208,6 +213,19 @@ describe('Popular Categories', () => {
     const signatures = new Set(tiles.map(iconSignature));
     expect(signatures.size).toBe(departments.length);
 
+    // On a light surface the badge is the marketplace navy, identical for every
+    // tile — the same badge the department bar uses, one step lighter.
+    const badges = new Set<string>();
+    for (const tile of tiles) {
+      const badge = tile.querySelector('span.rounded-full');
+      expect(badge).not.toBeNull();
+      expect(tileClass(badge as Element)).toContain('bg-[#232F3E]');
+      expect(tileClass(badge as Element)).toContain('h-12 w-12');
+      expect(tileClass(badge!.querySelector('svg') as Element)).toContain('text-white');
+      badges.add(tileClass(badge as Element).replace(/group-hover:\S+/g, '').trim());
+    }
+    expect(badges.size).toBe(1);
+
     for (const [index, tile] of tiles.entries()) {
       const label = labelOf(tile);
       expect(tileClass(label as Element)).toContain('whitespace-nowrap');
@@ -222,8 +240,8 @@ describe('Popular Categories', () => {
 
     const fullWidth = (container.querySelector('.category-rail [class*="w-["]') as Element);
     const denseWidth = (dense.container.querySelector('.category-rail [class*="w-["]') as Element);
-    expect(tileClass(fullWidth)).toContain('w-[84px]');
-    expect(tileClass(denseWidth)).toContain('w-[68px]');
+    expect(tileClass(fullWidth)).toContain('w-[88px]');
+    expect(tileClass(denseWidth)).toContain('w-[72px]');
 
     // Same icon set and same label treatment in both presentations.
     expect(iconSignature(container)).toBe(iconSignature(dense.container));
@@ -304,5 +322,58 @@ describe('category icon coverage', () => {
     expect(svg.tagName.toLowerCase()).toBe('svg');
     expect(svg).toHaveAttribute('aria-hidden', 'true');
     expect(svg.innerHTML.length).toBeGreaterThan(20);
+  });
+});
+
+describe('shop filters (the rail in button mode)', () => {
+  it('renders filter buttons with an active state and keeps the reset a button', () => {
+    const onSelect = vi.fn();
+    const reset = vi.fn();
+    const { container } = render(
+      <CategoryRail
+        items={departments}
+        variant="light"
+        size="sm"
+        ariaLabel="Product categories"
+        leadingItem={{ name: 'All categories', active: true, onClick: reset }}
+        onSelect={onSelect}
+        selectedId={departments[3]!.id}
+      />,
+    );
+    const track = container.querySelector('.category-rail') as HTMLElement;
+
+    // Filters, not navigation: no links anywhere in the row.
+    expect(within(track).queryAllByRole('link')).toHaveLength(0);
+    const buttons = within(track).getAllByRole('button');
+    expect(buttons).toHaveLength(departments.length + 1);
+
+    // The leading reset tile is a button and reports the active state.
+    expect(buttons[0]).toHaveTextContent('All categories');
+    expect(buttons[0]).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(buttons[0]!);
+    expect(reset).toHaveBeenCalledTimes(1);
+
+    // Selecting a department reports the whole item; the chosen tile is marked.
+    const selected = buttons[4]!; // buttons[0] is the leading tile
+    expect(selected).toHaveAttribute('aria-pressed', 'true');
+    expect(selected).toHaveAttribute('title', departments[3]!.name);
+    fireEvent.click(selected);
+    expect(onSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ id: departments[3]!.id, name: departments[3]!.name }),
+    );
+
+    // Same badge and tile geometry as every other surface, at the sm scale.
+    for (const button of buttons) {
+      const badge = button.querySelector('span.rounded-full');
+      expect(badge, `${button.getAttribute('title')} has no badge`).not.toBeNull();
+      expect(tileClass(badge as Element)).toContain('h-10 w-10');
+      expect(tileClass(badge as Element)).toContain('bg-[#232F3E]');
+      expect(tileClass(button)).toContain('w-[72px]');
+      const label = button.querySelector('span[class*="truncate"]');
+      expect(tileClass(label as Element)).toContain('whitespace-nowrap');
+    }
+    // And still one non-wrapping row.
+    expect(tileClass(track)).toContain('flex-nowrap');
+    expect(tileClass(track)).toContain('overflow-x-auto');
   });
 });

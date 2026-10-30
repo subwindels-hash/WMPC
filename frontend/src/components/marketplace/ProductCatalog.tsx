@@ -11,7 +11,7 @@ import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product, ProductCategory } from '@/types/product.types';
 import ProductGrid from '@/components/products/ProductGrid';
 import CategoryIcon from './CategoryIcon';
-import { shortCategoryLabel } from '@/lib/categoryLabels';
+import CategoryRail from './CategoryRail';
 import { catalogQuery } from './catalogQuery';
 import styles from './marketplace.module.css';
 
@@ -229,28 +229,19 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
     <form role="search" onSubmit={event => { event.preventDefault(); update({ q: text.trim() }); }} className="mb-5 flex gap-2"><label htmlFor="catalog-query" className="sr-only">Search products</label><input id="catalog-query" className={styles.searchInput} value={text} maxLength={200} onChange={event => setText(event.target.value)} placeholder={vendorId ? 'Search this supplier’s products' : 'Search products, brands and suppliers'} /><button className={styles.button}>Search</button></form>
     {!imageMode && !vendorId && departments.length > 0 && (
       <div className="mb-5" aria-label="Browse products by category">
-        <div className="category-rail -mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden px-1 pb-2">
-          <button
-            type="button"
-            onClick={() => update({ categoryId: '' })}
-            className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${!query.categoryId ? 'border-orange-600 bg-orange-50 text-orange-800' : 'border-neutral-200 bg-white text-neutral-700 hover:border-orange-300'}`}
-          >All categories</button>
-          {departments.map(department => (
-            <button
-              key={department.id}
-              type="button"
-              onClick={() => update({ categoryId: String(department.id) })}
-              aria-pressed={query.categoryId === department.id}
-              title={department.name}
-              className={`flex shrink-0 items-center gap-2 rounded-full border py-1.5 pl-2.5 pr-3 text-[11px] font-semibold transition-colors ${query.categoryId === department.id ? 'border-orange-600 bg-orange-50 text-orange-800' : 'border-neutral-200 bg-white text-neutral-700 hover:border-orange-300'}`}
-            >
-              {/* Transparent SVG glyph, same icon set as the department bar and
-                  Popular Categories — no photo, no circular image container. */}
-              <CategoryIcon slug={department.slug} name={department.name} className="h-4 w-4 shrink-0" />
-              <span className="max-w-[10rem] truncate whitespace-nowrap">{shortCategoryLabel(department.name, department.slug)}</span>
-            </button>
-          ))}
-        </div>
+        {/* Same tile language as every other category surface — circular navy
+            badge, SVG glyph, one-line name underneath — on one non-wrapping row.
+            Rendered as buttons because these are filters, not navigation. */}
+        <CategoryRail
+          items={departments}
+          variant="light"
+          size="sm"
+          ariaLabel="Product categories"
+          className="-mx-1 px-1 pb-2"
+          leadingItem={{ name: 'All categories', active: !query.categoryId, onClick: () => update({ categoryId: '' }) }}
+          onSelect={department => update({ categoryId: String(department.id) })}
+          selectedId={query.categoryId ?? null}
+        />
         {activeCategory && (
           <div className="mt-2 flex items-center gap-3 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2">
             {/* Same transparent SVG glyph as the chips — no photo container. */}

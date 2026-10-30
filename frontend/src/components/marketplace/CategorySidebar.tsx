@@ -5,6 +5,7 @@ import api from '@/lib/api';
 import type { Product } from '@/types/product.types';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import CategoryImage from './CategoryImage';
+import { CategoryBadge } from './CategoryTile';
 
 export type CatalogCategory = HomeCategory & { parent_id?: number | null; children?: CatalogCategory[] };
 
@@ -63,7 +64,7 @@ export default function CategorySidebar({ categories, onNavigate }: { categories
             onFocus={() => { setSelected(category); setSelectedSub(null); }}
             className="flex min-h-9 min-w-0 flex-1 items-center gap-2 px-2 py-1 text-xs text-[#DDDDDD] hover:text-white"
           >
-            <CategoryImage src={category.image} alt="" shape="circle" className="h-6 w-6 shrink-0 ring-1 ring-[#3a4553]" sizes="24px" />
+            <CategoryBadge name={category.name} slug={category.slug} size="xs" tone="dark" />
             <span className="truncate">{category.name}</span>
           </Link>
           <button
@@ -94,7 +95,7 @@ export default function CategorySidebar({ categories, onNavigate }: { categories
                     href={sub.landing_path || `/products?categoryId=${sub.id}`}
                     className="group flex items-center gap-3 rounded-md border border-transparent p-1.5 transition-colors hover:border-[#3a4553] hover:bg-[#37475A]"
                   >
-                    <CategoryImage src={sub.image} alt={sub.image_alt || `${sub.name} on WMPC`} className="h-11 w-14 shrink-0" sizes="56px" />
+                    <CategoryBadge name={sub.name} slug={sub.slug} departmentSlug={selected.slug} size="sm" tone="dark" />
                     <span className="min-w-0">
                       <span className="block truncate text-xs font-semibold text-white group-hover:underline">{sub.name}</span>
                       <span className="block truncate text-[10px] text-[#CCCCCC]">{sub.children?.length ?? 0} categories</span>

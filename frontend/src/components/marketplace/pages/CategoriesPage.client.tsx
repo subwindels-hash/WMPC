@@ -5,6 +5,8 @@ import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import Loading from '@/components/ui/Loading';
 import CategoryImage from '@/components/marketplace/CategoryImage';
+import CategoryRail from '@/components/marketplace/CategoryRail';
+import { CategoryBadge } from '@/components/marketplace/CategoryTile';
 import type { CatalogCategory } from '@/components/marketplace/CategorySidebar';
 import catalogueSnapshot from '@/data/categoryCatalogueSnapshot.json';
 import styles from '@/components/marketplace/marketplace.module.css';
@@ -142,15 +144,9 @@ export default function CategoriesPageClient() {
           )}
           {!normalisedTerm && featured.length > 0 && (
             <section aria-label="Popular categories" className={styles.panel}>
-              <h2 className="mb-4 text-sm font-extrabold text-slate-900">Popular Categories</h2>
-              <div className="grid grid-cols-4 gap-4 sm:grid-cols-6 lg:grid-cols-9">
-                {featured.slice(0, 9).map(department => (
-                  <Link key={department.id} href={department.landing_path || `/products?categoryId=${department.id}`} className="group min-w-0 text-center">
-                    <CategoryImage src={department.image} alt={department.image_alt || `${department.name} on WMPC`} shape="circle" className="mx-auto h-14 w-14 ring-1 ring-slate-200 transition group-hover:-translate-y-1 group-hover:ring-slate-400" sizes="56px" />
-                    <span className="mt-2 block truncate text-[10px] font-semibold text-slate-700 group-hover:text-orange-700">{department.name}</span>
-                  </Link>
-                ))}
-              </div>
+              <h2 className="mb-3 text-sm font-extrabold text-slate-900">Popular Categories</h2>
+              {/* One straight row that scrolls, exactly like the home page rail. */}
+              <CategoryRail items={featured} variant="light" size="lg" ariaLabel="Popular categories" />
             </section>
           )}
 
@@ -165,7 +161,7 @@ export default function CategoriesPageClient() {
                     <CategoryImage src={department.banner ?? department.image} alt={department.image_alt || `${department.name} on WMPC`} shape="banner" className="h-28 w-full !rounded-none" sizes="(max-width: 1024px) 100vw, 50vw" />
                     <span className="absolute inset-0 flex items-end bg-gradient-to-t from-slate-900/80 via-slate-900/25 to-transparent p-4">
                       <span className="min-w-0">
-                        <span className="block truncate text-base font-extrabold text-white group-hover:underline">{department.icon ? `${department.icon} ` : ''}{department.name}</span>
+                        <span className="block truncate text-base font-extrabold text-white group-hover:underline">{department.name}</span>
                         <span className="block truncate text-[11px] text-slate-200">{department.description}</span>
                       </span>
                     </span>
@@ -174,14 +170,14 @@ export default function CategoriesPageClient() {
                     {visibleSubs.map(sub => (
                       <div key={sub.id}>
                         <Link href={sub.landing_path || `/products?categoryId=${sub.id}`} className="group flex items-center gap-3">
-                          <CategoryImage src={sub.image} alt={sub.image_alt || `${sub.name} on WMPC`} className="h-12 w-16 shrink-0" sizes="64px" />
+                          <CategoryBadge name={sub.name} slug={sub.slug} departmentSlug={department.slug} size="sm" tone="light" />
                           <span className="min-w-0">
                             <span className="block truncate text-sm font-bold text-slate-900 group-hover:text-orange-700">{sub.name}</span>
                             <span className="block truncate text-[11px] text-slate-600">{sub.description}</span>
                           </span>
                         </Link>
                         {(sub.children ?? []).length > 0 && (
-                          <div className="mt-2 flex flex-wrap gap-1.5 pl-[76px]">
+                          <div className="mt-2 flex flex-wrap gap-1.5 pl-[52px]">
                             {sub.children!.map(child => (
                               <Link key={child.id} href={child.landing_path || `/products?categoryId=${child.id}`} className="rounded border border-neutral-200 px-2 py-1 text-[10px] text-neutral-600 transition-colors hover:border-orange-300 hover:text-orange-700">
                                 {child.name}

@@ -1,13 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import ProductCategoriesShowcase, {
   CategoryShowcaseCard,
   CategoryShowcaseTile,
   DEFAULT_SHOWCASE_GROUPS,
-  FALLBACK_CATEGORY_IMAGE,
   buildShowcaseDestinationUrl,
   buildShowcaseGroups,
   type CategoryShowcaseGroup,
@@ -83,13 +82,15 @@ describe('ProductCategoriesShowcase — layout, styling, and structure', () => {
     }
   });
 
-  it('handles image load and error fallback states gracefully without broken icons', () => {
+  it('renders the shared circular badge glyph instead of a photo, so there is no broken-image state', () => {
     render(
       <CategoryShowcaseTile
         groupHeading="Fashion & Apparel"
         tile={{
           id: 'broken-tile',
           title: 'Evening Wear',
+          // A path that does not exist: the tile must not care, because it no
+          // longer renders photography at all.
           image: '/images/demo-products/non-existent-image.jpg',
           href: '/search?q=evening+wear',
           description: 'Evening wear collection',
@@ -97,15 +98,30 @@ describe('ProductCategoriesShowcase — layout, styling, and structure', () => {
       />,
     );
 
-    const img = screen.getByRole('img', { name: 'Evening wear collection' });
-    expect(img).toHaveAttribute('loading', 'lazy');
-    expect(img).toHaveClass('object-cover', 'rounded-[17px]');
+    const tile = screen.getByTestId('category-showcase-tile-broken-tile');
+    expect(tile.querySelector('img')).toBeNull();
 
-    fireEvent.error(img);
-    // next/image rewrites the src through the optimizer endpoint; assert on
-    // the encoded fallback path rather than a literal src attribute.
-    const fallbackSrc = img.getAttribute('src') ?? '';
-    expect(decodeURIComponent(fallbackSrc)).toContain(FALLBACK_CATEGORY_IMAGE);
+    // Same badge every other category surface uses: navy circle, white glyph.
+    const badge = tile.querySelector('span.rounded-full');
+    expect(badge).not.toBeNull();
+    expect(tokens(badge!.getAttribute('class') ?? '')).toEqual(
+      expect.arrayContaining(['bg-[#232F3E]', 'h-14', 'w-14']),
+    );
+
+    const svg = badge!.querySelector('svg');
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveAttribute('viewBox', '0 0 24 24');
+    expect(svg).toHaveAttribute('fill', 'none');
+    expect(svg).toHaveAttribute('stroke', 'currentColor');
+    expect(svg).toHaveAttribute('stroke-width', '1.8');
+    expect(tokens(svg!.getAttribute('class') ?? '')).toEqual(
+      expect.arrayContaining(['text-white', 'h-7', 'w-7']),
+    );
+
+    // Navigation and the accessible tooltip survive the presentation change.
+    expect(tile).toHaveAttribute('href', '/search?q=evening+wear');
+    expect(tile).toHaveAttribute('title', 'Evening Wear in Fashion & Apparel');
+    expect(within(tile).getByText('Evening Wear')).toHaveClass('truncate', 'whitespace-nowrap');
   });
 });
 

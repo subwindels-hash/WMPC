@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
+import CategoryRail, { CategoryRailSkeleton } from '@/components/marketplace/CategoryRail';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import type { CommerceHeroConfig } from './types';
 
@@ -134,19 +135,9 @@ export function CommerceCategoryGrid({ categories, loading }: { categories: Home
         <h2 className="text-sm font-extrabold text-slate-900">Shop by Category</h2>
         <Link href="/products" className="text-[10px] font-bold text-primary-700">View All</Link>
       </div>
-      {loading ? (
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">{Array.from({ length: 12 }).map((_, index) => <div key={index} className="h-24 animate-pulse rounded-xl bg-slate-100" />)}</div>
-      ) : categories.length ? (
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-          {categories.slice(0, 12).map((category, index) => (
-            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group rounded-xl p-3.5 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md ${index % 2 ? 'bg-gradient-to-b from-slate-50 to-[#E5E7EB]/80' : 'bg-gradient-to-b from-[#E5E7EB]/80 to-slate-50'}`}>
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-2xl shadow-sm ring-1 ring-slate-100 transition group-hover:scale-110">{category.icon || '◈'}</span>
-              <strong className="mt-2 block truncate text-[10px] font-bold text-slate-800 group-hover:text-primary-700">{category.name}</strong>
-              <span className="mt-0.5 block text-[8px] text-slate-400">{index % 3 === 0 ? 'Top deals' : index % 3 === 1 ? 'Trusted sellers' : 'New arrivals'}</span>
-            </Link>
-          ))}
-        </div>
-      ) : <div className="rounded-xl bg-slate-50 py-12 text-center text-xs text-slate-500">Categories will appear when the catalog is published.</div>}
+      {loading
+        ? <CategoryRailSkeleton count={8} variant="light" size="md" />
+        : <CategoryRail items={categories} variant="light" size="md" ariaLabel="Shop by category" />}
     </section>
   );
 }

@@ -5,6 +5,7 @@ import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import Loading from '@/components/ui/Loading';
 import CategoryImage from '@/components/marketplace/CategoryImage';
+import CategoryTile from '@/components/marketplace/CategoryTile';
 import type { CatalogCategory } from '@/components/marketplace/CategorySidebar';
 import styles from '@/components/marketplace/marketplace.module.css';
 
@@ -76,7 +77,7 @@ export default function CategoryLandingPageClient({ slug, serverData }: { slug: 
           <CategoryImage src={category.banner ?? category.image} alt={category.image_alt || `${category.name} on WMPC`} shape="banner" className="h-full w-full !rounded-none" priority sizes="100vw" />
           <div className="absolute inset-0 flex items-end bg-gradient-to-t from-slate-900/85 via-slate-900/30 to-transparent p-5">
             <div className="min-w-0">
-              <h1 className="truncate text-2xl font-extrabold text-white sm:text-3xl">{category.icon ? `${category.icon} ` : ''}{category.name}</h1>
+              <h1 className="truncate text-2xl font-extrabold text-white sm:text-3xl">{category.name}</h1>
               {category.description && <p className="mt-1 max-w-3xl text-xs text-slate-200 sm:text-sm">{category.description}</p>}
             </div>
           </div>
@@ -90,12 +91,11 @@ export default function CategoryLandingPageClient({ slug, serverData }: { slug: 
       {childTiles.length > 0 && (
         <section aria-label={`${category.name} subcategories`} className={styles.panel}>
           <h2 className="mb-4 text-sm font-extrabold text-slate-900">Shop {category.name} by category</h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {childTiles.map(child => (
-              <Link key={child.id} href={child.landing_path || `/products?categoryId=${child.id}`} className="group min-w-0">
-                <CategoryImage src={child.image} alt={child.image_alt || `${child.name} on WMPC`} className="aspect-[4/3] w-full transition-transform duration-300 group-hover:scale-[1.02]" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" />
-                <span className="mt-2 block truncate text-xs font-bold text-slate-800 group-hover:text-orange-700">{child.name}</span>
-                {child.description && <span className="block truncate text-[10px] text-slate-600">{child.description}</span>}
+              <Link key={child.id} href={child.landing_path || `/products?categoryId=${child.id}`} className="group flex min-w-0 flex-col items-center rounded-lg p-1 text-center transition-colors hover:bg-slate-50">
+                <CategoryTile name={child.name} slug={child.slug} departmentSlug={category.slug} size="sm" tone="light" />
+                {child.description && <span className="mt-1 block w-full truncate whitespace-nowrap text-[10px] text-slate-500">{child.description}</span>}
               </Link>
             ))}
           </div>
@@ -116,9 +116,8 @@ export default function CategoryLandingPageClient({ slug, serverData }: { slug: 
           <h2 className="mb-4 text-sm font-extrabold text-slate-900">Related categories</h2>
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {data!.related.map(related => (
-              <Link key={related.id} href={related.landing_path || `/products?categoryId=${related.id}`} className="group min-w-0 text-center">
-                <CategoryImage src={related.image} alt={related.image_alt || `${related.name} on WMPC`} className="mx-auto aspect-square w-full" sizes="(max-width: 640px) 33vw, (max-width: 1024px) 25vw, 16vw" />
-                <span className="mt-1.5 block truncate text-[10px] font-semibold text-slate-700 group-hover:text-orange-700">{related.name}</span>
+              <Link key={related.id} href={related.landing_path || `/products?categoryId=${related.id}`} className="group flex min-w-0 flex-col items-center rounded-lg p-1 text-center transition-colors hover:bg-slate-50">
+                <CategoryTile name={related.name} slug={related.slug} departmentSlug={category.slug} size="sm" tone="light" />
               </Link>
             ))}
           </div>

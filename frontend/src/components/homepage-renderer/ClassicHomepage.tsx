@@ -11,6 +11,7 @@ import type { Product } from '@/types/product.types';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
 import StorefrontGrid from '@/components/storefront/StorefrontGrid';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
+import CategoryRail, { type CategoryRailItem } from '@/components/marketplace/CategoryRail';
 import { DEMO_CATEGORIES, DEMO_PRODUCTS } from '@/components/marketplace-home/demoData';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import FoodQuickOrder from '@/components/food/FoodQuickOrder';
@@ -41,8 +42,8 @@ const CATEGORY_CHIP_HREFS: Record<string, string> = {
   automotive: '/products?categoryId=automotive', 'baby-kids': '/products?categoryId=baby-kids',
 };
 
-function categoryHref(category: HomeCategory) {
-  return category.id > 0 ? `/products?categoryId=${category.id}` : CATEGORY_CHIP_HREFS[category.slug] ?? `/search?q=${encodeURIComponent(category.name)}`;
+function categoryHref(category: CategoryRailItem) {
+  return category.id > 0 ? `/products?categoryId=${category.id}` : CATEGORY_CHIP_HREFS[category.slug ?? ''] ?? `/search?q=${encodeURIComponent(category.name)}`;
 }
 
 function TemplateHero({ template, config }: { template: HomepageTemplate; config: ClassicConfig }) {
@@ -182,12 +183,8 @@ export default function ClassicHomepage({ homepage }: { homepage: Homepage | nul
         {showHero && <TemplateHero template={template} config={config} />}
         {showCategoryRail && categories.length > 0 && (
           <section aria-label="Categories" className="px-4 pb-4 sm:px-6">
-            <div className="flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-3">
-              {categories.slice(0, 10).map(category => (
-                <Link key={category.id} href={categoryHref(category)} className="flex shrink-0 items-center gap-2 rounded-full bg-primary-50 px-3 py-1.5 text-[11px] font-semibold text-primary-800 transition hover:bg-primary-100">
-                  <span>{category.icon || '◈'}</span>{category.name}
-                </Link>
-              ))}
+            <div className="rounded-xl border border-slate-200 bg-white p-3">
+              <CategoryRail items={categories} variant="light" size="sm" ariaLabel="Categories" hrefFor={categoryHref} />
             </div>
           </section>
         )}
