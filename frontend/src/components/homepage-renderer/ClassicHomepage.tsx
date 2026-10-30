@@ -15,6 +15,7 @@ import { DEMO_CATEGORIES, DEMO_PRODUCTS } from '@/components/marketplace-home/de
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import FoodQuickOrder from '@/components/food/FoodQuickOrder';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 
 interface ClassicConfig {
   hero?: boolean;
@@ -185,7 +186,7 @@ export default function ClassicHomepage({ homepage }: { homepage: Homepage | nul
             <div className="flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-3">
               {categories.slice(0, 10).map(category => (
                 <Link key={category.id} href={categoryHref(category)} className="flex shrink-0 items-center gap-2 rounded-full bg-primary-50 px-3 py-1.5 text-[11px] font-semibold text-primary-800 transition hover:bg-primary-100">
-                  <span>{category.icon || '◈'}</span>{category.name}
+                  <span>{category.icon || DEFAULT_CATEGORY_ICON}</span>{category.name}
                 </Link>
               ))}
             </div>

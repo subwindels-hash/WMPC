@@ -16,6 +16,7 @@ import type { EnterpriseService } from '@/components/enterprise-home/types';
 import { parseNaturalLanguage } from '@/components/enterprise-home/EnterpriseHeader';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 import SmartImage from '@/components/ui/SmartImage';
+import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 
 export function CommerceBrand({ compact = false }: { compact?: boolean }) {
   return (
@@ -163,7 +164,7 @@ export function MobileSearchOverlay({ categories, onClose }: { categories: HomeC
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           {categories.slice(0, 9).map(category => (
             <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onClose} className="flex items-center gap-2 rounded-xl border border-slate-100 px-3 py-2.5 text-[11px] font-semibold text-slate-700">
-              <span>{category.icon || '◈'}</span><span className="truncate">{category.name}</span>
+              <span>{category.icon || DEFAULT_CATEGORY_ICON}</span><span className="truncate">{category.name}</span>
             </Link>
           ))}
         </div>

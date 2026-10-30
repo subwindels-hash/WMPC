@@ -10,11 +10,11 @@ import type { Product } from '@/types/product.types';
 import type { HomeAnnouncement, HomeCategory, HomeLiveStream, MarketplaceHomeData } from './types';
 import { DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES, DEMO_PRODUCTS } from './demoData';
 import { vendorsFromProducts } from './vendorDerivation';
+import { categoryIcon } from '@/lib/categoryIcon';
 
-const CATEGORY_ICONS: Record<string, string> = {
-  electronics: '📱', fashion: '👕', 'home-kitchen': '🏠', beauty: '💄', sports: '⚽',
-  books: '📚', automotive: '🚙', 'baby-kids': '🧸', phones: '📱', computers: '💻', food: '🍲', digital: '🎧',
-};
+// Category glyphs come from the shared resolver so "Home & Living" (and any
+// category seeded after this template shipped) never renders as `◈`.
+
 
 const initial: MarketplaceHomeData = { products: [], categories: [], streams: [], announcements: [], vendors: [], homepage: null, walletBalance: null };
 
@@ -53,7 +53,7 @@ export function useMarketplaceHome() {
       const products = shuffleProducts(Array.isArray(productResponse) && productResponse.length ? productResponse as Product[] : DEMO_PRODUCTS);
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
         ? (() => {
-            const real = categoryResponse.map((category: any) => ({ ...category, icon: CATEGORY_ICONS[category.slug] ?? CATEGORY_ICONS[String(category.name).toLowerCase().split(/\s+/)[0]] ?? '◈' }));
+            const real = categoryResponse.map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name) }));
             const names = new Set(real.map((category: HomeCategory) => category.name.toLowerCase()));
             return [...real, ...DEMO_CATEGORIES.filter(category => !names.has(category.name.toLowerCase()))].slice(0, 12);
           })()

@@ -7,13 +7,18 @@ import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import { usePathname } from 'next/navigation';
 import MarketplaceIcon, { type MarketplaceIconName } from './MarketplaceIcon';
 import type { HomeCategory } from './types';
+import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 import { formatNaira } from '@/lib/constants';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import MenuHeader from '@/components/layout/MenuHeader';
 
 export function MobileCategoryScroller({ categories }: { categories: HomeCategory[] }) {
-  const first = [{ id: 0, name: 'All Categories', slug: '', icon: '◈' }, ...categories];
-  return <nav aria-label="Mobile categories" className="border-b border-[#3a4553] bg-[#232F3E] text-[#DDDDDD] xl:hidden"><div className="flex snap-x gap-5 overflow-x-auto px-4 py-3">{first.slice(0, 10).map((category, index) => <Link key={category.id} href={index ? (category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`) : '/products'} className={`relative flex shrink-0 snap-start flex-col items-center gap-1 pb-2 text-[9px] font-semibold transition-colors ${index === 0 ? 'text-white after:absolute after:bottom-0 after:h-0.5 after:w-full after:bg-white' : 'text-[#DDDDDD] hover:text-white'}`}><span className={`flex h-8 w-8 items-center justify-center rounded-full ${index === 0 ? 'bg-[#37475A] ring-1 ring-white/40' : 'bg-[#131A22] ring-1 ring-[#3a4553]'} text-base text-white`}>{category.icon || '◈'}</span>{index === 0 ? 'All Categories' : category.name}</Link>)}</div></nav>;
+  // "All Categories" is a synthetic entry, not a catalog row, so it never had a
+  // glyph from the icon map and rendered as the `◈` placeholder beside real
+  // category icons. It now uses the same grid icon as the desktop
+  // "All Categories" control.
+  const first = [{ id: 0, name: 'All Categories', slug: '', icon: '' }, ...categories];
+  return <nav aria-label="Mobile categories" className="border-b border-[#3a4553] bg-[#232F3E] text-[#DDDDDD] xl:hidden"><div className="flex snap-x gap-5 overflow-x-auto px-4 py-3">{first.slice(0, 10).map((category, index) => <Link key={category.id} href={index ? (category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`) : '/products'} className={`relative flex shrink-0 snap-start flex-col items-center gap-1 pb-2 text-[9px] font-semibold transition-colors ${index === 0 ? 'text-white after:absolute after:bottom-0 after:h-0.5 after:w-full after:bg-white' : 'text-[#DDDDDD] hover:text-white'}`}><span className={`flex h-8 w-8 items-center justify-center rounded-full ${index === 0 ? 'bg-[#37475A] ring-1 ring-white/40' : 'bg-[#131A22] ring-1 ring-[#3a4553]'} text-base text-white`}>{index === 0 ? <MarketplaceIcon name="grid" className="h-4 w-4"/> : category.icon || DEFAULT_CATEGORY_ICON}</span>{index === 0 ? 'All Categories' : category.name}</Link>)}</div></nav>;
 }
 
 const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName }> = [

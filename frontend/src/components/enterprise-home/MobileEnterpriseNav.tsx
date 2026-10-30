@@ -11,6 +11,7 @@ import MarketplaceIcon, { type MarketplaceIconName } from '@/components/marketpl
 import MenuHeader from '@/components/layout/MenuHeader';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import { EnterpriseBrand } from './EnterpriseHeader';
+import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 
 const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName }> = [
   { label: 'Deals', href: '/products?deals=1', icon: 'star' },
@@ -71,7 +72,7 @@ function CategoriesSheet({ categories, onClose }: { categories: HomeCategory[]; 
         <div className="grid grid-cols-3 gap-1 p-3">
           {categories.map(category => (
             <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onClose} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center text-[10px] font-semibold text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#37475A] text-xl text-white">{category.icon || '◈'}</span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#37475A] text-xl text-white">{category.icon || DEFAULT_CATEGORY_ICON}</span>
               <span className="w-full truncate">{category.name}</span>
             </Link>
           ))}

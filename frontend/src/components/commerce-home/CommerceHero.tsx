@@ -6,6 +6,7 @@ import Image from 'next/image';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import type { CommerceHeroConfig } from './types';
+import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 
 interface Slide {
   eyebrow: string;
@@ -140,7 +141,7 @@ export function CommerceCategoryGrid({ categories, loading }: { categories: Home
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {categories.slice(0, 12).map((category, index) => (
             <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group rounded-xl p-3.5 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md ${index % 2 ? 'bg-gradient-to-b from-slate-50 to-[#E5E7EB]/80' : 'bg-gradient-to-b from-[#E5E7EB]/80 to-slate-50'}`}>
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-2xl shadow-sm ring-1 ring-slate-100 transition group-hover:scale-110">{category.icon || '◈'}</span>
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-2xl shadow-sm ring-1 ring-slate-100 transition group-hover:scale-110">{category.icon || DEFAULT_CATEGORY_ICON}</span>
               <strong className="mt-2 block truncate text-[10px] font-bold text-slate-800 group-hover:text-primary-700">{category.name}</strong>
               <span className="mt-0.5 block text-[8px] text-slate-400">{index % 3 === 0 ? 'Top deals' : index % 3 === 1 ? 'Trusted sellers' : 'New arrivals'}</span>
             </Link>

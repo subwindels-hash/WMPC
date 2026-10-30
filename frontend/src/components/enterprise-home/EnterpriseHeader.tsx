@@ -16,6 +16,7 @@ import { formatNaira } from '@/lib/constants';
 import type { EnterpriseService, EnterpriseStore } from './types';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 import SmartImage from '@/components/ui/SmartImage';
+import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 
 export function EnterpriseBrand({ compact = false }: { compact?: boolean }) {
   return (
@@ -228,7 +229,7 @@ export function GlobalSearch({ categories, streams, vendors, services, compact =
             <section className="mt-1 border-t border-slate-100 pt-1">
               <p className="px-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400">Categories</p>
               {results.categories.map(category => (
-                <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB]"><span>{category.icon || '◈'}</span>{category.name}</Link>
+                <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={() => setOpen(false)} className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB]"><span>{category.icon || DEFAULT_CATEGORY_ICON}</span>{category.name}</Link>
               ))}
             </section>
           )}

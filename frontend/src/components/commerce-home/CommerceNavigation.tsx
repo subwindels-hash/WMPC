@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { HomeCategory } from '@/components/marketplace-home/types';
+import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 
 const DEPARTMENTS: Array<{ label: string; icon: string; items: Array<[string, string]> }> = [
   { label: 'Electronics', icon: '📱', items: [['Phones', '/search?q=phones'], ['Tablets', '/search?q=tablets'], ['Computers', '/search?q=computers'], ['Laptops', '/search?q=laptops'], ['TVs', '/search?q=tv'], ['Cameras', '/search?q=camera'], ['Audio', '/search?q=audio'], ['Gaming', '/search?q=gaming'], ['Accessories', '/search?q=accessories']] },
@@ -89,7 +90,7 @@ export default function CommerceNavigation({ categories }: { categories: HomeCat
                 <div className="mt-2 flex flex-wrap gap-2">
                   {categories.slice(0, 8).map(category => (
                     <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={() => setOpen(false)} className="rounded-full border border-[#848688]/60 bg-[#37475A] px-3 py-1.5 text-[10px] font-semibold text-white transition hover:border-white hover:bg-[#485769]">
-                      {category.icon || '◈'} {category.name}
+                      {category.icon || DEFAULT_CATEGORY_ICON} {category.name}
                     </Link>
                   ))}
                 </div>
