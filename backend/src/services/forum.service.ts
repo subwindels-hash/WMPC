@@ -4,6 +4,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
+import { notifyWebsiteContentChanged } from './websiteContentIndex.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -81,6 +82,9 @@ export async function createCategory(name: string, description?: string) {
 
   const slug = slugify(name) || `cat-${Date.now()}`;
   return prisma.forumCategory.create({ data: withTenantId({ name, slug, description }) });
+  }).then(async (cat) => {
+    if (cat?.id) await notifyWebsiteContentChanged({ entityType: 'FORUM_CATEGORY', entityId: cat.id, action: 'UPSERT', tenantId: cat.tenant_id ?? null });
+    return cat;
   });}
 
 // ---- Topics ----
@@ -146,6 +150,9 @@ export async function createTopic(authorId: number, input: { categoryId: number;
     }),
     include: { category: { select: { id: true, name: true, slug: true } } },
   });
+  }).then(async (topic) => {
+    if (topic?.id) await notifyWebsiteContentChanged({ entityType: 'FORUM_TOPIC', entityId: topic.id, action: 'UPSERT', tenantId: topic.tenant_id ?? null });
+    return topic;
   });}
 
 /** Increment view count (best-effort). */

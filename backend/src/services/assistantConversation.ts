@@ -394,6 +394,12 @@ function understandSingle(message: string, previous?: ConversationState, context
     return { intent: 'money_movement', group: 'checkout_payments', state: previous };
   }
   if (/^(?:i (?:need|want)|can i get|can you give me|please give me)?\s*help(?: me)?(?: please)?$|^what can you do$|^what do you do$/.test(text)) return { intent: 'help', answer: 'I can help find products, professional services or vendors, and guide you to order and account support. What would you like help with?', state: previous };
+  const giftPageNavigation =
+    /\bgift\s*cards?\s+(?:page|section)\b|\b(?:in\s+the\s+menu|link\s+(?:to|for)|navigate\s+to|where\s+is)\b[\s\S]{0,25}\bgift\s*cards?\b/i.test(message) &&
+    !/\b(buy|purchase|redeem|sell|exchange|trade|cash\s+out|balance|₦|ngn|usd|gbp|eur|\$\d|\d{3,})\b/i.test(message);
+  if (giftPageNavigation) {
+    return { intent: 'find_page', group: 'website_content', knowledge: 'gift cards page', state: previous };
+  }
   const giftFollowup = previous?.productType === 'GIFT_CARD' && /^(?:\s*(?:NGN|USD|GBP|EUR|CAD|AUD|GHS|KES|ZAR|AED|INR|naira|₦|\d|under|below|over|above|in |for |the |show |all ))/i.test(message);
   if (isGiftCardQuery(message) || giftFollowup) {
     const redeem = /\bredeem|redemption\b/.test(text), selling = /\bsell|exchange|trade|cash out\b/.test(text);

@@ -1,4 +1,10 @@
 import { contentReference, retrieveKnowledge, summarizeSource, retrieveNavigation } from './assistantKnowledge.service.js';
+import {
+  executeWebsiteSearchPlan,
+  routeWebsiteSearch,
+  type PublicContentCard,
+  type WebsiteSearchIntent,
+} from './websiteSearchRouter.js';
 import { understand, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
 import { applyPreferences, hasPreferences, isPreferenceStatement, parseStatedPreferences, type StatedPreferences } from './assistantPersonalization.js';
 import { detectCartIntent, resolveCartTarget, targetTokens, type CartDecision } from './assistantCart.js';
@@ -111,6 +117,9 @@ export interface AssistantTurnResult {
   answer: string;
   intent: string;
   intentGroup?: string;
+  websiteIntent?: WebsiteSearchIntent;
+  websiteIntents?: WebsiteSearchIntent[];
+  contentResults?: PublicContentCard[];
   permission: PermissionTier;
   groups: {
     products: Array<Record<string, unknown>>;
@@ -119,6 +128,7 @@ export interface AssistantTurnResult {
     bookings: Array<Record<string, unknown>>;
     orders?: Array<Record<string, unknown>>;
     comparison?: Array<Record<string, unknown>>;
+    content?: PublicContentCard[];
   };
   actions: AssistantAction[];
   requiresConfirmation: boolean;
@@ -471,10 +481,14 @@ export interface AssistantTurnOptions {
    */
   preferences?: StatedPreferences | null;
   consentGranted?: boolean;
+  /** Authenticated role propagated from `assistantTurn` (e.g. CUSTOMER, VENDOR, ADMIN, SUPER_ADMIN). */
+  callerRole?: string | null;
+  authenticated?: boolean;
 }
 
 export async function publicAssistantTurn(message: string, history: AssistantHistoryEntry[] = [], context?: AssistantContext, options: AssistantTurnOptions = {}): Promise<AssistantTurnResult> {
-  let trimmed = String(message ?? '').trim().slice(0, 1000);
+  const rawTrimmed = String(message ?? '').trim().slice(0, 1000);
+  let trimmed = rawTrimmed;
   const turns = normalizeHistory(history);
   const userHistory = turns.filter(turn => turn.role === 'user').map(turn => turn.text);
   if (/\b(this|that) (item|product|service|post|page|article)\b/i.test(trimmed) && !contentReference(trimmed)) {
@@ -483,7 +497,12 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   }
   if (!trimmed) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
   const blocked = classifyAssistantRequest(trimmed);
-  const decision = understand(trimmed, replayConversationTurns(turns), { lastAssistantMessage: lastAssistantMessageIn(turns) });
+  const websitePlan = routeWebsiteSearch(rawTrimmed, turns);
+  const decision = understand(
+    websitePlan.augmentsCatalogueTurn && websitePlan.catalogueQuery ? websitePlan.catalogueQuery : trimmed,
+    replayConversationTurns(turns),
+    { lastAssistantMessage: lastAssistantMessageIn(turns) },
+  );
   // Stated preferences are applied to the search state as defaults. An explicit
   // request in this message always wins (applyPreferences never overwrites).
   const statedNow = parseStatedPreferences(trimmed);
@@ -493,11 +512,15 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   }
   const turnStartedAt = performance.now();
   const groundingToolCalls: string[] = [];
-  const groups: AssistantTurnResult['groups'] = { products: [], services: [], providers: [], bookings: [] };
+  const groups: AssistantTurnResult['groups'] = { products: [], services: [], providers: [], bookings: [], content: [] };
+  let contentResults: PublicContentCard[] = [];
+  let effectiveIntent = decision.intent;
   let answer = decision.answer;
   let source = 'conversation';
   const actions: AssistantAction[] = [];
-  const navigation = /\b(where|open|navigate|change|edit|update|how do i track)\b/i.test(trimmed) ? retrieveNavigation(trimmed) : undefined;
+  const navigation = !websitePlan.handlesTurn && /\b(where|open|navigate|change|edit|update|how do i track)\b/i.test(trimmed)
+    ? retrieveNavigation(trimmed)
+    : undefined;
   if (statedNow.optOut) {
     source = 'personalization';
     answer = 'Done — I’ve stopped using remembered preferences in this conversation, and I won’t store new ones. Your saved consent for AI personalization is managed in Privacy settings; clearing it there removes it for every future conversation. Your current request can still be answered from WMPC’s public catalogue and help content.';
@@ -515,6 +538,10 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   } else if (blocked.blocked) {
     answer = `I can’t do that: ${blocked.reason} is outside what the assistant is allowed to do. Nothing was changed. A human agent can help you with it.`;
     actions.push({ type: 'ESCALATE', label: 'Contact Customer Care', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
+  }
+  else if (decision.intent === 'instruction_boundary' || decision.intent === 'non_actionable_input') {
+    // Safety boundary answers set in understandSingle (`BOUNDARY_ANSWER` / `NON_ACTIONABLE_ANSWER`)
+    source = 'policy';
   }
   else if (decision.intent === 'human_handoff') {
     source = 'handoff';
@@ -548,10 +575,38 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     answer = `Sign in to ${trading ? 'Gift Card Trading to review supported brands, eligibility and a quote; cash exchange is not guaranteed' : decision.intent === 'gift_card_balance' ? 'Gift cards and open your owned card to check its private balance' : 'Gift cards and open your owned card’s secure redemption workflow, or validate it at checkout where accepted'}. Never paste card codes, PINs or security codes into the assistant. Authentication, ownership and validation remain required in that workflow.`;
     actions.push({ type: 'OPEN_SEARCH', label: trading ? 'Gift Card Trading' : 'Gift cards', permission: 'READ', requiresConfirmation: false, url: target });
   }
-  else if (navigation && decision.intent !== 'order_tracking') {
+  else if (websitePlan.handlesTurn) {
+    try {
+      groundingToolCalls.push('website.discover');
+      const executed = await executeWebsiteSearchPlan(websitePlan, rawTrimmed, {
+        callerRole: options.callerRole ?? null,
+        authenticated: Boolean(options.authenticated),
+      });
+      effectiveIntent = executed.intent;
+      source = executed.source;
+      answer = executed.answer;
+      contentResults = executed.contentCards;
+      groups.content = executed.contentCards;
+      for (const act of executed.actions) {
+        actions.push({
+          type: executed.restrictedDenial && act.url === '/support' ? 'ESCALATE' : 'OPEN_SEARCH',
+          label: act.label,
+          permission: 'READ',
+          requiresConfirmation: false,
+          url: act.url,
+        });
+      }
+    } catch (error) {
+      recordToolError('website.discover', error);
+      answer = 'Website content search is temporarily unavailable. Please try again or browse the Help Center.';
+      source = 'retrieval_error';
+    }
+  }
+  else if (navigation && decision.intent !== 'order_tracking' && !decision.intent.startsWith('gift_card_')) {
     source = 'website_navigation';
-    answer = `${navigation.auth ? 'Sign in first. ' : ''}${navigation.description}`;
-    actions.push({ type: 'OPEN_SEARCH', label: navigation.name, permission: 'READ', requiresConfirmation: false, url: navigation.auth ? '/login' : navigation.route });
+    const needsSignIn = navigation.auth && !options.authenticated;
+    answer = `${needsSignIn ? 'Sign in first. ' : ''}${navigation.description}`;
+    actions.push({ type: 'OPEN_SEARCH', label: navigation.name, permission: 'READ', requiresConfirmation: false, url: needsSignIn ? '/login' : navigation.route });
   } else if (decision.intent === 'order_tracking') {
     answer = 'Sign in and open Orders, then choose the order you want to track. I can only access orders belonging to your signed-in account.';
     actions.push({ type: 'OPEN_SEARCH', label: 'Open Orders', permission: 'READ', requiresConfirmation: false, url: '/orders' });
@@ -685,7 +740,31 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   // the search half populated `groups` above, and the second request is added
   // as one clearly separated paragraph. It never triggers a second search and
   // never asserts anything the primary grounding did not already fetch.
-  if (decision.secondary) {
+  if (websitePlan.augmentsCatalogueTurn && !websitePlan.handlesTurn) {
+    try {
+      const secondaryIntent = websitePlan.combinedIntents[1] ?? 'find_article';
+      const executed = await executeWebsiteSearchPlan(
+        { ...websitePlan, primaryIntent: secondaryIntent, handlesTurn: true },
+        rawTrimmed,
+        { callerRole: options.callerRole ?? null, authenticated: Boolean(options.authenticated) },
+      );
+      if (executed.contentCards.length > 0) {
+        contentResults = executed.contentCards;
+        groups.content = executed.contentCards;
+        answer = `${answer ? `${answer}\n\n` : ''}Also — ${executed.answer}`;
+        source = `${source}+${executed.source}`;
+        for (const act of executed.actions.slice(0, 3)) {
+          actions.push({
+            type: 'OPEN_SEARCH',
+            label: act.label,
+            permission: 'READ',
+            requiresConfirmation: false,
+            url: act.url,
+          });
+        }
+      }
+    } catch { /* keep the primary catalogue answer */ }
+  } else if (decision.secondary && !websitePlan.handlesTurn) {
     const secondary = decision.secondary;
     if (secondary.answer) {
       answer = `${answer ? `${answer}\n\n` : ''}Also — ${secondary.answer}`;
@@ -717,20 +796,45 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     source = `${source}+no_repeat_guard`;
     actions.push({ type: 'ESCALATE', label: 'Ask Customer Care instead', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
   }
+  const totalGroundedRows = groups.products.length + groups.services.length + groups.providers.length + contentResults.length;
   recordAssistantTurn({
-    intent: decision.intent,
+    intent: effectiveIntent,
     source,
     latencyMs: performance.now() - turnStartedAt,
     // A fallback is an answer with no retrieval behind it AND no grounded rows:
     // conversational answers (greetings) are not fallbacks.
-    fallback: groups.products.length + groups.services.length + groups.providers.length === 0 && !decision.knowledge && !decision.answer,
+    fallback: totalGroundedRows === 0 && !decision.knowledge && !decision.answer && !websitePlan.handlesTurn,
     repeated: source.endsWith('+no_repeat_guard'),
-    groundedRows: groups.products.length + groups.services.length + groups.providers.length,
+    groundedRows: totalGroundedRows,
     toolCalls: groundingToolCalls,
   }, trimmed);
-  return { sessionId: null, messageId: null, answer: answer ?? 'What would you like to find on WMPC?', intent: decision.intent, intentGroup: decision.group, permission: 'READ', groups, actions, requiresConfirmation: false, pendingApproval: false,
-    fallbackSearch: { query: decision.state?.query ?? '', url: `/search?q=${encodeURIComponent(decision.state?.query ?? '')}` },
-    grounding: { source, counts: { products: groups.products.length, services: groups.services.length, providers: groups.providers.length }, toolCalls: [] }, runtime: { available: false, provider: 'NONE', model: 'deterministic' } };
+  return {
+    sessionId: null,
+    messageId: null,
+    answer: answer ?? 'What would you like to find on WMPC?',
+    intent: effectiveIntent,
+    intentGroup: decision.group,
+    websiteIntent: websitePlan.primaryIntent,
+    websiteIntents: websitePlan.combinedIntents,
+    contentResults,
+    permission: 'READ',
+    groups,
+    actions,
+    requiresConfirmation: false,
+    pendingApproval: false,
+    fallbackSearch: { query: decision.state?.query ?? websitePlan.query ?? '', url: `/search?q=${encodeURIComponent(decision.state?.query ?? websitePlan.query ?? '')}` },
+    grounding: {
+      source,
+      counts: {
+        products: groups.products.length,
+        services: groups.services.length,
+        providers: groups.providers.length,
+        ...(contentResults.length > 0 ? { content: contentResults.length } : {}),
+      },
+      toolCalls: [],
+    },
+    runtime: { available: false, provider: 'NONE', model: 'deterministic' },
+  };
 }
 
 /* -------------------------------------------------------------- personas */
@@ -1101,17 +1205,20 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
         blocked: { reason: `${staffRequest.capability} requires a ${staffRequest.capability === 'moderation_queue' || staffRequest.capability === 'fraud_investigation' || staffRequest.capability === 'revenue_cases' ? 'administrator' : 'vendor'} account`, escalated: true },
       };
     }
-    const staffTurn = await staffAssistantTurn(input, message, staffRequest, resolvePersona(input.roleName));
-    recordAssistantTurn({
-      intent: staffTurn.intent,
-      source: staffTurn.grounding.source,
-      latencyMs: 0,
-      fallback: false,
-      repeated: false,
-      groundedRows: Object.values(staffTurn.grounding.counts ?? {}).reduce((sum, value) => sum + value, 0),
-      toolCalls: staffTurn.grounding.toolCalls ?? [],
-    }, message);
-    return staffTurn;
+    const wantsWebsitePageOrLink = /\b(?:page|link|route)\b/i.test(message);
+    if (!wantsWebsitePageOrLink) {
+      const staffTurn = await staffAssistantTurn(input, message, staffRequest, resolvePersona(input.roleName));
+      recordAssistantTurn({
+        intent: staffTurn.intent,
+        source: staffTurn.grounding.source,
+        latencyMs: 0,
+        fallback: false,
+        repeated: false,
+        groundedRows: Object.values(staffTurn.grounding.counts ?? {}).reduce((sum, value) => sum + value, 0),
+        toolCalls: staffTurn.grounding.toolCalls ?? [],
+      }, message);
+      return staffTurn;
+    }
   }
 
   // ---- what can you do? (§8) ----------------------------------------------
@@ -1178,8 +1285,12 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
       metadata: { reason: blocked.reason ?? 'restricted action', intent: decision.intent } as unknown as Prisma.InputJsonValue,
     }) })).catch(() => null);
   }
-  if (!blocked.blocked && (decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && decision.intent !== 'account_data' && decision.intent !== 'money_movement' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message)))) {
-    const result = await publicAssistantTurn(message, priorTurns, input.context);
+  const websitePlanForAuth = routeWebsiteSearch(message, priorTurns);
+  if (!blocked.blocked && (websitePlanForAuth.handlesTurn || decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && decision.intent !== 'account_data' && decision.intent !== 'money_movement' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message)))) {
+    const result = await publicAssistantTurn(message, priorTurns, input.context, {
+      callerRole: input.roleName,
+      authenticated: true,
+    });
     const id = input.sessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant')).id;
     await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.aiCopilotMessage.createMany({ data: [
       withTenantId({ session_id: id, sender: 'user', message }), withTenantId({ session_id: id, sender: 'ai', message: result.answer }),

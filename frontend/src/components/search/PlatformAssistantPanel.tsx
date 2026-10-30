@@ -49,17 +49,31 @@ interface AssistantItem {
   location?: { city?: string | null; state?: string | null } | null;
 }
 
+interface AssistantContentCard {
+  title: string;
+  contentType: string;
+  description: string;
+  url: string;
+  publishedAt?: string | null;
+  category?: string | null;
+  navigationPath?: string | null;
+  author?: string | null;
+  requiresAuth?: boolean;
+}
+
 interface AssistantResponse {
   sessionId: number | null;
   messageId: number | null;
   answer: string;
   intent: string;
   permission: Permission;
+  contentResults?: AssistantContentCard[];
   groups: {
     products: AssistantItem[];
     services: AssistantItem[];
     providers: AssistantItem[];
     bookings: AssistantItem[];
+    content?: AssistantContentCard[];
     comparison?: Array<Record<string, unknown>>;
   };
   actions: AssistantAction[];
@@ -239,15 +253,18 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
   const services = groups?.services ?? [];
   const providers = groups?.providers ?? [];
   const bookings = groups?.bookings ?? [];
+  const contentItems = (result?.contentResults ?? groups?.content ?? []).filter(
+    (item) => item && item.url && !item.url.startsWith('/api/'),
+  );
   const actions = result?.actions ?? [];
-  const hasResults = Boolean(products.length || services.length || providers.length || bookings.length);
+  const hasResults = Boolean(products.length || services.length || providers.length || bookings.length || contentItems.length);
 
   return (
     <section aria-label="Platform assistant" className="rounded-xl border border-gray-200 bg-white p-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="text-xl" aria-hidden="true">✨</span>
         <h2 className="text-sm font-bold text-gray-900">WMPC assistant</h2>
-        <span className="rounded-full bg-[#E5E7EB] px-2 py-0.5 text-[10px] uppercase tracking-wide text-slate-700 ring-1 ring-slate-300">products · services · vendors</span>
+        <span className="rounded-full bg-[#E5E7EB] px-2 py-0.5 text-[10px] uppercase tracking-wide text-slate-700 ring-1 ring-slate-300">products · services · vendors · website</span>
         {result && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${PERMISSION_STYLES[result.permission] ?? PERMISSION_STYLES.READ}`}>{result.permission}</span>}
         {result?.runtime && !result.runtime.available && (
           <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-600" title="Answers use conversation routing or retrieved WMPC sources; no model-generated facts are added.">
@@ -310,6 +327,37 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
 
           {hasResults && (
             <div className="space-y-3">
+              {contentItems.length > 0 && (
+                <div>
+                  <h3 className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Pages, posts &amp; guides ({contentItems.length})</h3>
+                  <ul className="space-y-1.5">
+                    {contentItems.map((item) => (
+                      <li key={`${item.contentType}-${item.url}-${item.title}`}>
+                        <Link
+                          href={item.url}
+                          className="block rounded-lg border border-neutral-200 bg-neutral-50/70 p-2.5 text-xs transition hover:border-primary-300 hover:bg-white"
+                        >
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-slate-900">{item.title}</span>
+                            <span className="shrink-0 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-800">
+                              {item.contentType.replace('_', ' ')}
+                            </span>
+                          </span>
+                          {item.description && <span className="mt-0.5 block line-clamp-2 text-[11px] text-neutral-700">{item.description}</span>}
+                          {(item.category || item.publishedAt || item.navigationPath) && (
+                            <span className="mt-1 block text-[11px] text-neutral-600">
+                              {[item.category, item.publishedAt ? item.publishedAt.slice(0, 10) : null, item.navigationPath]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </span>
+                          )}
+                          <span className="mt-0.5 block text-[11px] font-semibold text-primary-700">{item.url}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {services.length > 0 && (
                 <div>
                   <h3 className="mb-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Professional services ({services.length})</h3>

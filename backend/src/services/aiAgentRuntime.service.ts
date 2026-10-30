@@ -406,6 +406,42 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
       return { userId, granted, status: record?.status ?? 'MISSING', expiresAt: record?.expires_at ?? null };
     },
   },
+  {
+    name: 'website.discover', description: 'Search published WMPC website pages, blog posts, help articles, categories, subcategories, internal links, and community forum topics respecting caller permissions', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, actor) {
+      const query = String(args.query ?? '').slice(0, 200);
+      const { discoverWebsiteContent } = await import('./websiteContentDiscovery.service.js');
+      const { toPublicContentCard } = await import('./websiteSearchRouter.js');
+      const result = await discoverWebsiteContent({
+        query,
+        categoryFilter: typeof args.category === 'string' ? args.category : undefined,
+        sortBy: args.sortBy === 'latest' || args.sortBy === 'oldest' ? args.sortBy : 'relevance',
+        callerRole: actor.role,
+        authenticated: true,
+        limit: 8,
+      });
+      return {
+        items: result.items.map(toPublicContentCard),
+        totalMatched: result.items.length,
+        restrictedDenial: result.restrictedDenial ?? null,
+      };
+    },
+  },
+  {
+    name: 'website.navigate', description: 'Explain WMPC website navigation hierarchy, menu locations, and verified internal destination links for the caller role', roles: ALL_ROLES, risk: 'READ', approvalRequired: false,
+    async execute(args, actor) {
+      const query = String(args.query ?? '').slice(0, 200);
+      const { explainWebsiteNavigation } = await import('./websiteContentDiscovery.service.js');
+      const { toPublicContentCard } = await import('./websiteSearchRouter.js');
+      const nav = explainWebsiteNavigation(query, { callerRole: actor.role, authenticated: true });
+      return {
+        explanation: nav.explanation,
+        destination: nav.destination ? toPublicContentCard(nav.destination) : null,
+        related: nav.relatedItems.map(toPublicContentCard),
+        restrictedDenial: nav.restrictedDenial ?? null,
+      };
+    },
+  },
 ];
 
 export function toolMetadata() { return WMPC_AGENT_TOOLS.map(({ execute: _execute, ...tool }) => tool); }
@@ -444,6 +480,12 @@ export function planAgentRequest(message: string, pageContext?: AgentPageContext
     // explicit confirmation before creating an appointment. Without this branch
     // the intent was never produced and the whole confirmation gate was dead.
     intent = 'prepare_service_booking'; confidence = 0.9; steps.push({ tool: 'services.search', args: { query: message } });
+  } else if (/\b(?:in the menu|in navigation|navigation path|menu location|how do i navigate to)\b/.test(text)) {
+    intent = 'navigate_section'; confidence = 0.86;
+    steps.push({ tool: 'website.navigate', args: { query: message } });
+  } else if (/\b(?:blog posts?|articles?|subcategories|forum discussions?|about us page|privacy policy page|help cent(?:re|er))\b/.test(text) && !/\bvendor pages?\b/.test(text)) {
+    intent = 'discover_website_content'; confidence = 0.85;
+    steps.push({ tool: 'website.discover', args: { query: message } });
   } else if (/(professional service|service provider|services|hire|plumber|plumbing|developer|website|ecommerce|designer|design|photographer|cleaning|consultant|laptop repair|repair|book a service|event planning|tutor|tutoring|teacher|teaching|coach|coaching|instructor|lesson|lessons|education|training|mentoring)/.test(text)) {
     const cleanedQuery = quoted ?? message.replace(/\b(find|search|show|hire|book|professional|services?|providers?|plumbers?|designers?|photographers?|cleaning|consultants?|me|for|a|an|the)\b/gi, ' ').trim();
     intent = 'search_services'; confidence = 0.84;
