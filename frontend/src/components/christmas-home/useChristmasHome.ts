@@ -104,9 +104,9 @@ export function useChristmasHome() {
         : apiUnreachable ? DEMO_PRODUCTS : [];
 
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
-        ? categoryResponse.map((category: any) => ({
+        ? categoryResponse.filter((category: any) => !category.parent_id).map((category: any) => ({
             ...category,
-            icon: CATEGORY_ICONS[category.slug]
+            icon: category.icon ?? CATEGORY_ICONS[category.slug]
               ?? CATEGORY_ICONS[String(category.name).toLowerCase().split(/\s+/)[0]]
               ?? '🎁',
           })).slice(0, 24)

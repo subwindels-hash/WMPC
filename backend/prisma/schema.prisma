@@ -1031,6 +1031,7 @@ model ProductCategory {
   tenant_id      Int?     @map("tenant_id")
   name       String
   slug       String            @unique
+  icon       String?
   parent_id  Int?              @map("parent_id")
   is_active  Boolean           @default(true) @map("is_active")
   created_at DateTime          @default(now()) @map("created_at")

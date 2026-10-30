@@ -1,4 +1,5 @@
 'use client';
+import { categoryIcon } from '@/lib/categoryIcon';
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -43,7 +44,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
     cachedGet('/storefront/homepage', undefined, PUBLIC_CACHE_TTL_MS.homepage).then(res => {
       if (!cancelled) setActive((preview?.toUpperCase() || res.data?.data?.template || 'MARKETPLACE') === 'B2B');
     }).catch(() => { if (!cancelled) setActive(preview?.toUpperCase() === 'B2B'); });
-    cachedGet('/products/categories', undefined, PUBLIC_CACHE_TTL_MS.categories).then(res => { if (!cancelled && Array.isArray(res.data?.data)) setCategories(res.data.data); }).catch(() => undefined);
+    cachedGet('/products/categories', undefined, PUBLIC_CACHE_TTL_MS.categories).then(res => { if (!cancelled && Array.isArray(res.data?.data)) setCategories(res.data.data.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) }))); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, []);
   useEffect(() => {
@@ -77,7 +78,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
         {active ? <B2BChrome onMenuOpen={openMobileMenu} categories={categories} /> : <GlobalMenu />}
         {children}
         <AnswersAccordion items={WMPC_ANSWERS} />
-        {active ? <MarketplaceFooter categories={categories} /> : <GlobalFooter categories={categories} />}
+        {active ? <MarketplaceFooter categories={categories} shortLabels={pathname === '/'} /> : <GlobalFooter categories={categories} shortLabels={pathname === '/'} />}
       </> : mobileNavigation ? (
         // Chrome-free routes have no public footer, whose existing bottom
         // clearance otherwise keeps closing content above the fixed bar.

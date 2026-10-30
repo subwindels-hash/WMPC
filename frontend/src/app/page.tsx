@@ -77,12 +77,12 @@ async function loadCategories(): Promise<HomeCategory[]> {
     const rows = payload?.data;
     if (!Array.isArray(rows)) return [];
     return rows
-      .filter((row: any) => row && typeof row.id === 'number' && row.name)
+      .filter((row: any) => row && typeof row.id === 'number' && row.name && !row.parent_id)
       .map((row: any) => ({
         id: row.id,
         name: String(row.name),
         slug: String(row.slug ?? ''),
-        icon: categoryIcon(row.slug, row.name),
+        icon: categoryIcon(row.slug, row.name, row.icon),
       }))
       .slice(0, 12);
   } catch {

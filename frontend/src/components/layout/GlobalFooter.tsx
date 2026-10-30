@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
@@ -28,6 +30,7 @@ import type { HomeCategory } from '@/components/marketplace-home/types';
 
 interface GlobalFooterProps {
   categories?: HomeCategory[];
+  shortLabels?: boolean;
 }
 
 const LEGAL_LINKS = [
@@ -45,7 +48,7 @@ const LEGAL_LINKS = [
  *   Band 3 (#131A22): Multi-column × multi-row ecosystem directory of every
  *                     remaining page in `SITE_PAGES` + bottom legal/credits bar
  */
-export function GlobalFooter({ categories = [] }: GlobalFooterProps) {
+export function GlobalFooter({ categories = [], shortLabels = false }: GlobalFooterProps) {
   const isAuthenticated = useIsAuthenticated();
   const country = useDetectedCountry(); // visitor's country drives the flag pill
   const [language, setLanguage] = useState('en');
@@ -191,9 +194,10 @@ export function GlobalFooter({ categories = [] }: GlobalFooterProps) {
                 <Link
                   key={department.href}
                   href={department.href}
+                  title={department.label}
                   className="transition-colors hover:text-white hover:underline"
                 >
-                  {department.label}
+                  {shortLabels ? homepageCategoryLabel(department.label) : department.label}
                 </Link>
               ))}
             </nav>

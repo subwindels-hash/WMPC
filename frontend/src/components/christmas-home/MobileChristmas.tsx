@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { isAuthOnlyHref } from '@/lib/navigation';
@@ -96,7 +98,7 @@ export function MobileChristmasSearch({ categories, onClose }: { categories: Hom
               className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl bg-white/10 px-2 py-3 text-center ring-1 ring-white/15"
             >
               <span className="text-xl" aria-hidden="true">{category.icon || '🎁'}</span>
-              <span className="w-full truncate text-[10px] font-bold text-red-50">{category.name}</span>
+              <span className="w-full truncate text-[10px] font-bold text-red-50">{homepageCategoryLabel(category.name)}</span>
             </Link>
           ))}
         </div>
@@ -209,7 +211,7 @@ export default function MobileChristmasNav({
                   className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center text-[10px] font-bold text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white"
                 >
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#37475A] text-xl text-white" aria-hidden="true">{category.icon || '🎁'}</span>
-                  <span className="w-full truncate">{category.name}</span>
+                  <span className="w-full truncate">{homepageCategoryLabel(category.name)}</span>
                 </Link>
               ))}
             </div>

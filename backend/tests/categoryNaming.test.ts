@@ -101,3 +101,16 @@ describe('duplicate detection for repair', () => {
     expect(humaniseCategoryName('solar_agro equipment')).toBe('Solar Agro Equipment');
   });
 });
+
+
+describe('department-scoped categories', () => {
+  it('never merges similarly named categories across departments or curated siblings', () => {
+    expect(duplicateCategoryGroups([
+      { id: 1, name: 'Baby Clothing', slug: 'fashion--baby-clothing', parent_id: 10 },
+      { id: 2, name: 'Baby Clothing', slug: 'baby--baby-clothing', parent_id: 20 },
+      { id: 3, name: 'Solar Panels', slug: 'energy--solar-panels', parent_id: 30 },
+      { id: 4, name: 'Solar Inverters', slug: 'energy--solar-inverters', parent_id: 30 },
+      { id: 5, name: 'Solar Batteries', slug: 'energy--solar-batteries', parent_id: 30 },
+    ])).toEqual([]);
+  });
+});

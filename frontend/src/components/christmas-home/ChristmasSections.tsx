@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -253,7 +255,7 @@ export function ChristmasCategories({ categories, loading }: { categories: HomeC
                   <span aria-hidden="true">{category.icon || '🎁'}</span>
                   {trim && <span className="absolute -right-1 -top-1 text-sm drop-shadow" aria-hidden="true">{trim}</span>}
                 </span>
-                <span className="w-full truncate text-[10px] font-bold text-slate-700 group-hover:text-[#c1121f]">{category.name}</span>
+                <span className="w-full truncate text-[10px] font-bold text-slate-700 group-hover:text-[#c1121f]">{homepageCategoryLabel(category.name)}</span>
               </Link>
             );
           })}

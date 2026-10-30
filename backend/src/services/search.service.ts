@@ -510,7 +510,7 @@ async function executeSearchProducts(query: SearchQuery) {
     where.OR = orClauses;
   }
   if (query.currency) where.currency = query.currency.toUpperCase();
-  if (query.categoryId) where.category_id = query.categoryId;
+  if (query.categoryId) where.category = { is: { OR: [{ id: query.categoryId }, { parent_id: query.categoryId, is_active: true }] } };
   if (query.vendorId) where.vendor_id = query.vendorId;
   if (query.productType) where.product_type = query.productType.toUpperCase();
   if (query.productTypes?.length) where.product_type = { in: query.productTypes.map((value) => value.toUpperCase()) };

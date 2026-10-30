@@ -34,7 +34,7 @@ function Storefront() {
     ]).then(([hp, fd, cats, b]) => {
       if (hp?.data?.data) setHomepage(hp.data.data);
       if (fd?.data?.data) setFeed(fd.data.data);
-      if (cats?.data?.data) setCategories(cats.data.data);
+      if (cats?.data?.data) setCategories(cats.data.data.filter((category: { parent_id?: number | null }) => !category.parent_id));
       if (b?.data?.data) setBanners(b.data.data);
       setLoading(false);
     });

@@ -59,7 +59,7 @@ export function useMarketplaceHome(initialCategories: HomeCategory[] = []) {
       const products = shuffleProducts(Array.isArray(productResponse) && productResponse.length ? productResponse as Product[] : DEMO_PRODUCTS);
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
         ? (() => {
-            const real = categoryResponse.map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name) }));
+            const real = categoryResponse.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) }));
             const names = new Set(real.map((category: HomeCategory) => category.name.toLowerCase()));
             return [...real, ...DEMO_CATEGORIES.filter(category => !names.has(category.name.toLowerCase()))].slice(0, 12);
           })()

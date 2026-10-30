@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -38,7 +40,7 @@ export function CategorySidebar() {
           <li key={department.label} onMouseEnter={() => setHovered(index)}>
             <Link href={department.href} className="flex items-center gap-2.5 px-4 py-2 text-[11px] font-semibold text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white">
               <span className="text-base">{department.icon}</span>
-              <span className="min-w-0 flex-1 truncate">{department.label}</span>
+              <span className="min-w-0 flex-1 truncate">{homepageCategoryLabel(department.label)}</span>
               <MarketplaceIcon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-[#CCCCCC]" />
             </Link>
           </li>
@@ -59,7 +61,7 @@ export function CategorySidebar() {
           <div className="flex w-28 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-[#3a4553] bg-[#131A22] p-3 text-center text-white">
             <span className="text-2xl">{current.icon}</span>
             <span className="text-[9px] font-black uppercase tracking-widest text-[#DDDDDD]">New Arrivals · Best Sellers · Wholesale Deals</span>
-            <Link href={current.href} className="rounded-lg border border-[#848688] bg-[#37475A] px-3 py-1.5 text-[9px] font-bold text-white transition-colors hover:bg-[#485769]">Shop {current.label}</Link>
+            <Link href={current.href} className="rounded-lg border border-[#848688] bg-[#37475A] px-3 py-1.5 text-[9px] font-bold text-white transition-colors hover:bg-[#485769]">Shop {homepageCategoryLabel(current.label)}</Link>
           </div>
         </div>
       )}

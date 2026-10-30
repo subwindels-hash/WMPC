@@ -158,6 +158,7 @@ export function categoryKey(value: string, siblings: string[] = []): string {
 export interface CategoryLike {
   id: number;
   name: string;
+  slug?: string;
   is_active?: boolean;
   parent_id?: number | null;
   product_count?: number;
@@ -177,15 +178,27 @@ export interface DuplicateCategoryGroup<T extends CategoryLike = CategoryLike> {
  * merge never strands a listing on a retired row.
  */
 export function duplicateCategoryGroups<T extends CategoryLike>(rows: T[]): Array<DuplicateCategoryGroup<T>> {
-  const resolutions = resolveCategoryNames(rows.map(row => row.name));
+  // Identically named subcategories under different departments are deliberate.
+  // Resolve only among siblings; curated slugs keep their exact names.
+  const siblings = new Map<number | null, T[]>();
+  for (const row of rows) {
+    const parent = row.parent_id ?? null;
+    siblings.set(parent, [...(siblings.get(parent) ?? []), row]);
+  }
   const buckets = new Map<string, { display: string; rows: T[] }>();
-  rows.forEach((row, index) => {
-    const resolution = resolutions[index];
-    if (!resolution?.key) return;
-    const bucket = buckets.get(resolution.key) ?? { display: resolution.display, rows: [] };
-    bucket.rows.push(row);
-    buckets.set(resolution.key, bucket);
-  });
+  for (const [parent, group] of siblings) {
+    const resolutions = resolveCategoryNames(group.map(row => row.name));
+    group.forEach((row, index) => {
+      const resolution = row.slug?.includes('--')
+        ? { key: normaliseForCompare(row.name), display: row.name }
+        : resolutions[index];
+      if (!resolution?.key) return;
+      const scopedKey = `${parent ?? 'root'}:${resolution.key}`;
+      const bucket = buckets.get(scopedKey) ?? { display: resolution.display, rows: [] };
+      bucket.rows.push(row);
+      buckets.set(scopedKey, bucket);
+    });
+  }
 
   const groups: Array<DuplicateCategoryGroup<T>> = [];
   for (const [key, bucket] of buckets) {
@@ -195,7 +208,7 @@ export function duplicateCategoryGroups<T extends CategoryLike>(rows: T[]): Arra
       if (products) return products;
       return String(a.created_at ?? '').localeCompare(String(b.created_at ?? ''));
     });
-    groups.push({ key, displayName: bucket.display, rows: sorted });
+    groups.push({ key: key.slice(key.indexOf(':') + 1), displayName: bucket.display, rows: sorted });
   }
   return groups;
 }

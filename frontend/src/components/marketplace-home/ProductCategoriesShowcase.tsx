@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -486,6 +488,7 @@ export function CategoryShowcaseTile({
   return (
     <Link
       href={destinationUrl}
+      title={tile.title}
       data-testid={`category-showcase-tile-${tile.id}`}
       className="group/tile block min-w-0 rounded-[17px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2"
     >
@@ -509,7 +512,7 @@ export function CategoryShowcaseTile({
         />
       </div>
       <span className="mt-2 block truncate text-[14px] font-medium leading-[1.25] text-[#171717] transition-colors group-hover/tile:text-primary-700 sm:text-[15px] md:text-[16px] xl:text-[17px] 2xl:text-[20px]">
-        {tile.title}
+        {homepageCategoryLabel(tile.title)}
       </span>
     </Link>
   );
@@ -530,9 +533,10 @@ export function CategoryShowcaseCard({ group }: { group: CategoryShowcaseGroup }
         <h3 className="min-w-0 flex-1 text-[19px] font-extrabold leading-[1.16] tracking-tight text-[#171717] sm:text-[21px] md:text-[22px] xl:text-[25px] 2xl:text-[30px]">
           <Link
             href={cardHref}
+            title={group.heading}
             className="block truncate rounded-md text-[#171717] transition-colors hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2"
           >
-            {group.heading}
+            {homepageCategoryLabel(group.heading)}
           </Link>
         </h3>
         <Link

@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BrandLockup } from '@/components/brand/BrandLogo';
@@ -27,6 +29,7 @@ import styles from './marketplace.module.css';
 
 interface MarketplaceFooterProps {
   categories?: HomeCategory[];
+  shortLabels?: boolean;
 }
 
 const WHOLESALE_LEGAL_LINKS = [
@@ -38,7 +41,7 @@ const WHOLESALE_LEGAL_LINKS = [
   { label: 'All marketplace channels', href: '/all-pages' },
 ] as const;
 
-export function MarketplaceFooter({ categories = [] }: MarketplaceFooterProps) {
+export function MarketplaceFooter({ categories = [], shortLabels = false }: MarketplaceFooterProps) {
   const [language, setLanguage] = useState('en');
   const [currency, setCurrency] = useState('NGN');
   const country = useDetectedCountry(); // visitor's country drives the flag pill
@@ -183,9 +186,10 @@ export function MarketplaceFooter({ categories = [] }: MarketplaceFooterProps) {
                 <Link
                   key={department.href}
                   href={department.href}
+                  title={department.label}
                   className="transition-colors hover:text-white hover:underline"
                 >
-                  {department.label}
+                  {shortLabels ? homepageCategoryLabel(department.label) : department.label}
                 </Link>
               ))}
             </nav>

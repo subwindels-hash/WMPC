@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -148,9 +150,9 @@ export function QuickCategories({ categories, loading = false }: { categories: H
         <div className="flex gap-3 overflow-hidden">{Array.from({ length: 8 }).map((_, index) => <div key={index} className="min-w-20 shrink-0 text-center"><div className="mx-auto h-12 w-12 animate-pulse rounded-full bg-slate-100" /><div className="mx-auto mt-2 h-2 w-12 animate-pulse rounded bg-slate-100" /></div>)}</div>
       ) : categories.length ? (
         <div className="flex snap-x gap-1 overflow-x-auto pb-1">{categories.slice(0, 14).map(category => (
-          <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className="group flex shrink-0 snap-start flex-col items-center gap-1.5 rounded-xl px-2.5 py-2 text-center transition hover:bg-[#E5E7EB]">
+          <Link key={category.id} title={category.name} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className="group flex shrink-0 snap-start flex-col items-center gap-1.5 rounded-xl px-2.5 py-2 text-center transition hover:bg-[#E5E7EB]">
             <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#A8B0BA] wmpc-metallic-silver text-2xl transition group-hover:ring-2 group-hover:ring-slate-400">{category.icon || DEFAULT_CATEGORY_ICON}</span>
-            <span className="max-w-20 truncate text-[10px] font-semibold text-slate-700 group-hover:text-primary-700">{category.name}</span>
+            <span className="max-w-20 truncate text-[10px] font-semibold text-slate-700 group-hover:text-primary-700">{homepageCategoryLabel(category.name)}</span>
           </Link>
         ))}</div>
       ) : <p className="py-6 text-center text-xs text-slate-400">Categories will appear when the catalog is published.</p>}

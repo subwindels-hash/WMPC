@@ -21,6 +21,16 @@
  * seeded under both over time; keep them when adding a category.
  */
 const CATEGORY_ICONS: Record<string, string> = {
+  'fashion-clothing': '👕', 'shoes-footwear': '👟', 'bags-luggage-accessories': '👜',
+  'watches-jewellery': '⌚', 'beauty-personal-care': '💄', 'kitchen-dining': '🍳',
+  'grocery-food': '🛒', 'baby-kids-toys': '🧸', 'health-wellness': '💊',
+  'automotive-vehicles': '🚙', 'books-education-stationery': '📚', 'art-crafts-collectibles': '🎨',
+  'industrial-commercial-scientific-equipment': '🏭', 'garden-outdoor-agriculture': '🌱',
+  'pet-supplies': '🐶', 'music-movies-entertainment': '🎵', 'digital-products-software': '🎧',
+  'services-professional-services': '🛠️', 'food-restaurants-catering': '🍲',
+  'property-real-estate': '🏠', 'travel-tourism': '✈️', 'baby-maternity-family': '👶',
+  'security-safety': '🛡️', 'gifts-parties-occasions': '🎁', 'energy-solar-electrical': '☀️',
+  'religious-spiritual-products': '📿', 'additional-marketplace-departments': '📦', 'more-finds': '📦',
   // Home & living
   'home-living': '🛋️',
   home: '🏠',
@@ -49,7 +59,7 @@ const CATEGORY_ICONS: Record<string, string> = {
   'digital-products': '🎧',
   // Food
   food: '🍲',
-  'food-drinks': '🍲',
+  'food-drinks': '🛒',
   grocery: '🛒',
   groceries: '🛒',
   'food-grocery': '🛒',
@@ -110,7 +120,8 @@ function slugify(value: string): string {
  * Glyph for a catalog category. Pass the API's `slug` and `name`; both are
  * optional so callers with partial data still resolve something sensible.
  */
-export function categoryIcon(slug?: string | null, name?: string | null): string {
+export function categoryIcon(slug?: string | null, name?: string | null, customIcon?: string | null): string {
+  if (customIcon?.trim()) return customIcon.trim();
   const rawSlug = (slug ?? '').trim().toLowerCase();
   if (rawSlug && CATEGORY_ICONS[rawSlug]) return CATEGORY_ICONS[rawSlug];
 

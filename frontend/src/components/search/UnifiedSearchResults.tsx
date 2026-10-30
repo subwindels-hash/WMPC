@@ -23,11 +23,15 @@ const ENTITY_TYPES: Array<{ id: EntityType; label: string }> = [
 
 function categoriesFromRows(rows: ProductCategory[]): Array<{ id: number; label: string }> {
   const out: Array<{ id: number; label: string }> = [];
+  const visited = new Set<number>();
   const visit = (items: ProductCategory[], parent = '') => items.forEach((item) => {
+    if (visited.has(item.id)) return;
+    visited.add(item.id);
     const label = parent ? `${parent} / ${item.name}` : item.name;
     out.push({ id: item.id, label });
     if (Array.isArray(item.children)) visit(item.children, label);
   });
+  visit(rows.filter(item => !item.parent_id));
   visit(rows);
   return out;
 }

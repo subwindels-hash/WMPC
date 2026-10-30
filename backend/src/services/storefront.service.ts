@@ -255,7 +255,7 @@ export async function getStorefrontFeed(opts: {
     FEED_POOL_TTL_SECONDS,
     async () => {
       let rows = await prisma.product.findMany({
-        where: { status: 'ACTIVE', ...(opts.categoryId ? { category_id: opts.categoryId } : {}) },
+        where: { status: 'ACTIVE', ...(opts.categoryId ? { category: { is: { OR: [{ id: opts.categoryId }, { parent_id: opts.categoryId, is_active: true }] } } } : {}) },
         include: {
           category: { select: { id: true, name: true, slug: true } },
           vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },

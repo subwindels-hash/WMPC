@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSelector } from 'react-redux';
@@ -15,7 +17,7 @@ import { DEMO_CATEGORIES, DEMO_PRODUCTS } from '@/components/marketplace-home/de
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import FoodQuickOrder from '@/components/food/FoodQuickOrder';
 import { BrandLockup } from '@/components/brand/BrandLogo';
-import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
+import { DEFAULT_CATEGORY_ICON, categoryIcon } from '@/lib/categoryIcon';
 
 interface ClassicConfig {
   hero?: boolean;
@@ -142,7 +144,7 @@ export default function ClassicHomepage({ homepage }: { homepage: Homepage | nul
       const feed = results[0].status === 'fulfilled' ? results[0].value?.data?.data : undefined;
       const cats = results[1].status === 'fulfilled' ? results[1].value?.data?.data : undefined;
       setProducts(Array.isArray(feed) && feed.length ? feed : DEMO_PRODUCTS);
-      setCategories(Array.isArray(cats) && cats.length ? cats : DEMO_CATEGORIES);
+      setCategories(Array.isArray(cats) && cats.length ? cats.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) })) : DEMO_CATEGORIES);
       setLoading(false);
     }
     load().catch(() => { if (!cancelled) { setProducts(DEMO_PRODUCTS); setCategories(DEMO_CATEGORIES); setLoading(false); } });
@@ -183,10 +185,10 @@ export default function ClassicHomepage({ homepage }: { homepage: Homepage | nul
         {showHero && <TemplateHero template={template} config={config} />}
         {showCategoryRail && categories.length > 0 && (
           <section aria-label="Categories" className="px-4 pb-4 sm:px-6">
-            <div className="flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-3">
+            <div className="category-navigation-rail flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-3">
               {categories.slice(0, 10).map(category => (
-                <Link key={category.id} href={categoryHref(category)} className="flex shrink-0 items-center gap-2 rounded-full bg-primary-50 px-3 py-1.5 text-[11px] font-semibold text-primary-800 transition hover:bg-primary-100">
-                  <span>{category.icon || DEFAULT_CATEGORY_ICON}</span>{category.name}
+                <Link key={category.id} title={category.name} href={categoryHref(category)} className="flex shrink-0 items-center gap-2 rounded-full bg-primary-50 px-3 py-1.5 text-[11px] font-semibold text-primary-800 transition hover:bg-primary-100">
+                  <span>{category.icon || DEFAULT_CATEGORY_ICON}</span>{homepageCategoryLabel(category.name)}
                 </Link>
               ))}
             </div>

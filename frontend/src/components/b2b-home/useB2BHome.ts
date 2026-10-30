@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
+import { categoryIcon } from '@/lib/categoryIcon';
 import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
@@ -38,7 +39,7 @@ export function useB2BHome() {
       const value = (index: number) => results[index].status === 'fulfilled' ? (results[index] as PromiseFulfilledResult<any>).value?.data?.data : undefined;
       const array = (index: number) => Array.isArray(value(index)) ? value(index) : [];
       const location = loadCustomerLocation();
-      setData({ ...initial, products: array(0), categories: array(1), streams: array(2), homepage: value(3) ?? null, trendingSearches: array(4).map((item: any) => typeof item === 'string' ? item : item.query || item.label).filter(Boolean), announcements: array(5), locationLabel: [location?.city, location?.country].filter(Boolean).join(', ') });
+      setData({ ...initial, products: array(0), categories: array(1).filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) })), streams: array(2), homepage: value(3) ?? null, trendingSearches: array(4).map((item: any) => typeof item === 'string' ? item : item.query || item.label).filter(Boolean), announcements: array(5), locationLabel: [location?.city, location?.country].filter(Boolean).join(', ') });
       if (results[0].status === 'rejected') setError('The product catalog is temporarily unavailable. No listings have been substituted.');
       if (results[2].status === 'rejected' || !Array.isArray(value(2))) setLiveError('Live sessions are temporarily unavailable. Please try again.');
       setLoading(false);
