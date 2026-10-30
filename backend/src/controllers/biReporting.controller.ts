@@ -8,7 +8,7 @@ export async function listReports(req: Request, res: Response, next: NextFunctio
   try { successResponse(res, await svc.listBiReports(req.query.type as string)); } catch (e) { next(e); }
 }
 
-const reportSchema = z.object({ name: z.string().min(1), type: z.string().min(1), data: z.record(z.unknown()) });
+const reportSchema = z.object({ name: z.string().min(1), type: z.string().min(1), data: z.record(z.string(), z.unknown()) });
 
 export async function createReport(req: Request, res: Response, next: NextFunction) {
   try {

@@ -5,7 +5,7 @@ import { successResponse } from '../utils/response.js';
 
 export async function upsertScore(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ period: z.string(), scores: z.record(z.number()) }).parse(req.body);
+    const d = z.object({ period: z.string(), scores: z.record(z.string(), z.number()) }).parse(req.body);
     successResponse(res, await svc.upsertReadinessScore(d.period, d.scores), 201);
   } catch (e) { next(e); }
 }

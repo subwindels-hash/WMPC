@@ -256,7 +256,7 @@ describeDb('SMS reseller: wallet, isolation and durable queue (PostgreSQL)', () 
       status: 'SUCCESS', metadata: { requestFingerprint: fingerprint },
     } }));
     const replay = await purchaseService(CUSTOMER, input);
-    expect(replay).toMatchObject({ id: legacy.id, legacy_notice: 'Legacy sandbox success is not evidence of SMS delivery.' });
+    expect(replay).toMatchObject({ id: legacy.id, legacy_notice: 'This legacy sandbox result was simulated and is not evidence of fulfilment.' });
     await expect(purchaseService(CUSTOMER, { ...input, amount: 101 })).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
     await expect(purchaseService(CUSTOMER, { ...input, idempotencyKey: 'legacy-sms-new-1' })).rejects.toMatchObject({ code: 'LEGACY_BULK_SMS_RETIRED' });
     await expect(getPurchaseQuote(input)).rejects.toMatchObject({ code: 'LEGACY_BULK_SMS_RETIRED' });

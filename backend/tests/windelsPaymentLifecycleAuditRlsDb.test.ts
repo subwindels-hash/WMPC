@@ -143,6 +143,7 @@ async function cleanup() {
     }
     if (createdOrderIds.length > 0) {
       await tx.shipment.deleteMany({ where: { order_id: { in: createdOrderIds } } });
+      await tx.fulfilmentGroup.deleteMany({ where: { order_id: { in: createdOrderIds } } });
       await tx.commissionRecord.deleteMany({ where: { order_id: { in: createdOrderIds } } });
       await tx.paymentTransaction.deleteMany({ where: { order_id: { in: createdOrderIds } } });
       const escrows = await tx.escrowLedger.findMany({ where: { order_id: { in: createdOrderIds } }, select: { id: true } });

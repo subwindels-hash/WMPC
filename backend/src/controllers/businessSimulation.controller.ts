@@ -5,7 +5,7 @@ import { successResponse } from '../utils/response.js';
 
 export async function createScenario(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ name: z.string(), domain: z.string(), parameters: z.record(z.unknown()).optional() }).parse(req.body);
+    const d = z.object({ name: z.string(), domain: z.string(), parameters: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.createScenario(d.name, d.domain, d.parameters, (req as any).user?.userId), 201);
   } catch (e) { next(e); }
 }
@@ -14,7 +14,7 @@ export async function listScenarios(req: Request, res: Response, next: NextFunct
 }
 export async function runScenario(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ scenarioId: z.number(), runNumber: z.number(), outcome: z.record(z.unknown()).optional() }).parse(req.body);
+    const d = z.object({ scenarioId: z.number(), runNumber: z.number(), outcome: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.runScenario(d.scenarioId, d.runNumber, d.outcome), 201);
   } catch (e) { next(e); }
 }

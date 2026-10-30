@@ -5,7 +5,7 @@ import { successResponse } from '../utils/response.js';
 
 export async function addWidget(req: Request, res: Response, next: NextFunction) {
   try {
-    const { dashboardId, widgetType, config, position } = z.object({ dashboardId: z.number(), widgetType: z.string(), config: z.record(z.unknown()).optional(), position: z.number().optional() }).parse(req.body);
+    const { dashboardId, widgetType, config, position } = z.object({ dashboardId: z.number(), widgetType: z.string(), config: z.record(z.string(), z.unknown()).optional(), position: z.number().optional() }).parse(req.body);
     successResponse(res, await svc.addWidget(dashboardId, widgetType, config, position), 201);
   } catch (e) { next(e); }
 }

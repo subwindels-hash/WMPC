@@ -4,7 +4,7 @@ import * as svc from '../services/cms.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
-const landingSchema = z.object({ slug: z.string().min(1), title: z.string().min(1), blocks: z.array(z.record(z.unknown())).optional(), template: z.string().optional(), seo: z.record(z.unknown()).optional(), abTestId: z.number().optional() });
+const landingSchema = z.object({ slug: z.string().min(1), title: z.string().min(1), blocks: z.array(z.record(z.string(), z.unknown())).optional(), template: z.string().optional(), seo: z.record(z.string(), z.unknown()).optional(), abTestId: z.number().optional() });
 
 export async function createLanding(req: Request, res: Response, next: NextFunction) {
   try {
@@ -30,7 +30,7 @@ export async function createFaq(req: Request, res: Response, next: NextFunction)
   try { successResponse(res, await svc.createFaq(faqSchema.parse(req.body)), 201); } catch (e) { next(e); }
 }
 
-const abSchema = z.object({ name: z.string().min(1), pageId: z.number().optional(), variants: z.array(z.object({ name: z.string(), blocks: z.unknown().optional(), weight: z.number() })), trafficSplit: z.record(z.number()).optional() });
+const abSchema = z.object({ name: z.string().min(1), pageId: z.number().optional(), variants: z.array(z.object({ name: z.string(), blocks: z.unknown().optional(), weight: z.number() })), trafficSplit: z.record(z.string(), z.number()).optional() });
 export async function createAbTest(req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await svc.createAbTest(abSchema.parse(req.body)), 201); } catch (e) { next(e); }
 }

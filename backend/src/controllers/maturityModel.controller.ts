@@ -14,7 +14,7 @@ export async function listDimensions(req: Request, res: Response, next: NextFunc
 }
 export async function createAssessment(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ period: z.string(), levels: z.record(z.number()) }).parse(req.body);
+    const d = z.object({ period: z.string(), levels: z.record(z.string(), z.number()) }).parse(req.body);
     successResponse(res, await svc.createAssessment(d.period, d.levels), 201);
   } catch (e) { next(e); }
 }

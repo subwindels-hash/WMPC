@@ -95,7 +95,7 @@ export async function listAttempts(req: Request, res: Response, next: NextFuncti
 }
 export async function updateOnboarding(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ merchantId: z.number(), allowedDomains: z.array(z.string()).optional(), allowedApplications: z.array(z.string()).optional(), rateLimit: z.number().optional(), oauthEnabled: z.boolean().optional(), settlementSchedule: z.string().optional(), settlementConfig: z.record(z.unknown()).optional(), kycStatus: z.string().optional(), businessRegistration: z.string().optional() }).parse(req.body);
+    const d = z.object({ merchantId: z.number(), allowedDomains: z.array(z.string()).optional(), allowedApplications: z.array(z.string()).optional(), rateLimit: z.number().optional(), oauthEnabled: z.boolean().optional(), settlementSchedule: z.string().optional(), settlementConfig: z.record(z.string(), z.unknown()).optional(), kycStatus: z.string().optional(), businessRegistration: z.string().optional() }).parse(req.body);
     successResponse(res, await svc.updateOnboardingConfig(d.merchantId, d));
   } catch (e) { next(e); }
 }

@@ -276,6 +276,7 @@ describeDb('WMPC Gift Card — purchase → issuance (WMPC sells first-party car
     await prisma.escrowLedger.deleteMany({ where: { tenant_id: 1 } });
     await prisma.orderItem.deleteMany({ where: { tenant_id: 1 } });
     await prisma.shipment.deleteMany({ where: { tenant_id: 1 } });
+    await prisma.fulfilmentGroup.deleteMany({ where: { tenant_id: 1 } });
     await prisma.commissionRecord.deleteMany({ where: { tenant_id: 1 } });
     await prisma.orderStatusHistory.deleteMany({ where: { tenant_id: 1 } });
     await prisma.order.deleteMany({ where: { tenant_id: 1 } });
@@ -305,6 +306,7 @@ describeDb('WMPC Gift Card — purchase → issuance (WMPC sells first-party car
     await prisma.escrowEvent.deleteMany({ where: { tenant_id: 1 } });
     await prisma.escrowLedger.deleteMany({ where: { tenant_id: 1 } });
     await prisma.shipment.deleteMany({ where: { tenant_id: 1 } });
+    await prisma.fulfilmentGroup.deleteMany({ where: { tenant_id: 1 } });
     await prisma.commissionRecord.deleteMany({ where: { tenant_id: 1 } });
     await prisma.orderStatusHistory.deleteMany({ where: { tenant_id: 1 } });
     await prisma.orderItem.deleteMany({ where: { tenant_id: 1 } });

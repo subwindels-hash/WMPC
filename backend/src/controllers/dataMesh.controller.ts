@@ -5,7 +5,7 @@ import { successResponse } from '../utils/response.js';
 
 export async function createProduct(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ name: z.string(), domain: z.string(), schema: z.record(z.unknown()).optional(), ownerId: z.number().optional() }).parse(req.body);
+    const d = z.object({ name: z.string(), domain: z.string(), schema: z.record(z.string(), z.unknown()).optional(), ownerId: z.number().optional() }).parse(req.body);
     successResponse(res, await svc.createDataProduct(d.name, d.domain, d.schema, d.ownerId), 201);
   } catch (e) { next(e); }
 }
@@ -14,7 +14,7 @@ export async function listProducts(req: Request, res: Response, next: NextFuncti
 }
 export async function createContract(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ productId: z.number(), consumer: z.string(), schemaVersion: z.string(), guarantees: z.record(z.unknown()).optional() }).parse(req.body);
+    const d = z.object({ productId: z.number(), consumer: z.string(), schemaVersion: z.string(), guarantees: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.createDataContract(d.productId, d.consumer, d.schemaVersion, d.guarantees), 201);
   } catch (e) { next(e); }
 }

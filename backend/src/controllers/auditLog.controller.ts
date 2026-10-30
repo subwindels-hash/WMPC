@@ -11,7 +11,7 @@ export async function createAuditLog(req: Request, res: Response, next: NextFunc
       actionType: z.string(),
       entityType: z.string(),
       entityId: z.number().int().optional(),
-      metadata: z.record(z.unknown()).optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
       ipAddress: z.string().optional(),
       deviceInfo: z.string().optional(),
     });

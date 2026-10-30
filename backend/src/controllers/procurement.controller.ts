@@ -39,7 +39,7 @@ export async function listTenders(req: Request, res: Response, next: NextFunctio
 export async function submitBid(req: Request, res: Response, next: NextFunction) {
   try {
     const { tenderId, supplierId, amount, proposal } = z.object({
-      tenderId: z.number(), supplierId: z.number(), amount: z.number(), proposal: z.record(z.unknown()).optional(),
+      tenderId: z.number(), supplierId: z.number(), amount: z.number(), proposal: z.record(z.string(), z.unknown()).optional(),
     }).parse(req.body);
     successResponse(res, await svc.submitBid(tenderId, supplierId, amount, proposal), 201);
   } catch (e) { next(e); }
@@ -54,7 +54,7 @@ export async function listBids(req: Request, res: Response, next: NextFunction) 
 export async function evaluateBid(req: Request, res: Response, next: NextFunction) {
   try {
     const { bidId, evaluatorId, score, criteria, comments } = z.object({
-      bidId: z.number(), evaluatorId: z.number(), score: z.number(), criteria: z.record(z.unknown()).optional(), comments: z.string().optional(),
+      bidId: z.number(), evaluatorId: z.number(), score: z.number(), criteria: z.record(z.string(), z.unknown()).optional(), comments: z.string().optional(),
     }).parse(req.body);
     successResponse(res, await svc.evaluateBidRecord(bidId, evaluatorId, score, criteria, comments), 201);
   } catch (e) { next(e); }

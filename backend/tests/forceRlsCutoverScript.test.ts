@@ -17,29 +17,19 @@ function tablesIn(sql: string, regex: RegExp): string[] {
 describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
-  it('census matches reality: 731 tenant-bound tables, 58 already FORCE, 673 candidates', () => {
-    // + 3 builder-phase-2 tables (media library, experiments, variants)
-    // + 2 marketplace-applause tables (applause_counters, content_applause)
-    // + 5 auction-module tables and 11 gift-card trading/payout tables,
-    //   already FORCEd by their own additive migrations; candidates unchanged.
-    // Realtime outbox + durable event-ticket cleanup are also FORCEd by
-    // their own additive migrations, so the ENABLE-only candidate count stays flat.
-    // + 1 listing_prices (multi-currency listing pricing): ENABLE-only like the
-    // tenant_rls batches ("FORCE deferred"), so it joins the cutover candidates.
-    // + oauth_identities: created with ENABLE + FORCE in its own additive
-    // migration, so it joins the already-FORCEd set and leaves candidates flat.
-    // + api_idempotency_keys + webhook_deliveries are explicitly forced by
-    // the gift-card public API RLS migration; both join the forced set.
-    // + 5 gift-card store tables (20261024120000) ship ENABLE + FORCE in their
-    // own additive migration; they join the forced set, candidates stay flat.
-    // + product_barcodes (unified search mode 4, 20261025090000) also ships
-    // ENABLE + FORCE, so it joins the forced set and leaves candidates flat.
-    // + vendor_delivery_confirmations (vendor payout confirmations,
-    // 20261025120500) ships ENABLE + FORCE in its own additive migration too,
-    // so it joins both the enabled and the forced set and leaves candidates flat.
-    expect(enabled.size).toBe(731);
-    expect(forced.size).toBe(58);
-    expect(candidates.length).toBe(673); // 731 enabled - 58 already FORCE
+  it('census matches reality: 791 tenant-bound tables, 100 already FORCE, 691 candidates', () => {
+    // 731 static `ALTER TABLE "x" ENABLE ROW LEVEL SECURITY` statements +
+    // 60 tables across PL/pgSQL `FOREACH ... IN ARRAY ARRAY[...]` additive
+    // verticals (vendor payout, marketplace funding, security identity,
+    // pharmacy/healthcare, private security, vendor invoicing, bulk SMS
+    // reseller, and delivery service engine) = 791 tenant-bound RLS tables
+    // (matching verify-inventory.mjs and PostgreSQL pg_class.relrowsecurity).
+    // 100 of those already carry FORCE ROW LEVEL SECURITY in migrations
+    // (58 static + 42 FOREACH); the remaining 691 (673 prior + 18 delivery
+    // service engine tables) are flipped to FORCE by force-rls-cutover.sql.
+    expect(enabled.size).toBe(791);
+    expect(forced.size).toBe(100);
+    expect(candidates.length).toBe(691); // 791 enabled - 100 already FORCE
   });
 
   it('covers every ENABLE-only candidate exactly once in the cutover script', () => {

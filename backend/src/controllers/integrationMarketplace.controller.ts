@@ -5,7 +5,7 @@ import { successResponse } from '../utils/response.js';
 
 export async function registerConnector(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ name: z.string(), provider: z.string(), configSchema: z.record(z.unknown()).optional() }).parse(req.body);
+    const d = z.object({ name: z.string(), provider: z.string(), configSchema: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.registerConnector(d.name, d.provider, d.configSchema), 201);
   } catch (e) { next(e); }
 }
@@ -14,7 +14,7 @@ export async function listConnectors(req: Request, res: Response, next: NextFunc
 }
 export async function installConnector(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ connectorId: z.number(), tenantId: z.number().optional(), config: z.record(z.unknown()) }).parse(req.body);
+    const d = z.object({ connectorId: z.number(), tenantId: z.number().optional(), config: z.record(z.string(), z.unknown()) }).parse(req.body);
     successResponse(res, await svc.installConnector(d.connectorId, d.tenantId, d.config), 201);
   } catch (e) { next(e); }
 }

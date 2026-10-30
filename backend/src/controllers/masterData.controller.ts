@@ -5,7 +5,7 @@ import { successResponse } from '../utils/response.js';
 
 export async function createRecord(req: Request, res: Response, next: NextFunction) {
   try {
-    const { masterEntity, goldenFields, source } = z.object({ masterEntity: z.string(), goldenFields: z.record(z.unknown()), source: z.string().optional() }).parse(req.body);
+    const { masterEntity, goldenFields, source } = z.object({ masterEntity: z.string(), goldenFields: z.record(z.string(), z.unknown()), source: z.string().optional() }).parse(req.body);
     successResponse(res, await svc.createMdmRecord(masterEntity, goldenFields, source), 201);
   } catch (e) { next(e); }
 }
@@ -23,7 +23,7 @@ export async function listDuplicates(req: Request, res: Response, next: NextFunc
 }
 export async function createMerge(req: Request, res: Response, next: NextFunction) {
   try {
-    const { primaryId, secondaryId, mergedFields } = z.object({ primaryId: z.number(), secondaryId: z.number(), mergedFields: z.record(z.unknown()) }).parse(req.body);
+    const { primaryId, secondaryId, mergedFields } = z.object({ primaryId: z.number(), secondaryId: z.number(), mergedFields: z.record(z.string(), z.unknown()) }).parse(req.body);
     successResponse(res, await svc.createMergeRequest(primaryId, secondaryId, mergedFields, (req as any).user?.userId), 201);
   } catch (e) { next(e); }
 }

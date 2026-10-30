@@ -137,6 +137,7 @@ async function cleanup() {
     await q(`DELETE FROM escrow_ledger WHERE order_id IN ${orderSet}`);
     await q(`DELETE FROM shipment_status_history WHERE shipment_id IN (SELECT id FROM shipments WHERE order_id IN ${orderSet})`);
     await q(`DELETE FROM shipments WHERE order_id IN ${orderSet}`);
+    await q(`DELETE FROM fulfilment_groups WHERE order_id IN ${orderSet}`);
     await q(`DELETE FROM promotion_usages WHERE order_id IN ${orderSet}`);
     await q(`DELETE FROM order_items WHERE order_id IN ${orderSet}`);
     await q(`DELETE FROM orders WHERE customer_id IN (${CUSTOMER}, ${AFFILIATE}) OR vendor_id = ${VENDOR}`);

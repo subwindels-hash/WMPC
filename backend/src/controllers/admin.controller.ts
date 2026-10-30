@@ -101,7 +101,7 @@ function requireAdmin(req: Request): void {
 }
 
 // ---- Platform settings ----
-const settingSchema = z.object({ value: z.record(z.unknown()), category: z.string().optional() });
+const settingSchema = z.object({ value: z.record(z.string(), z.unknown()), category: z.string().optional() });
 
 export async function getSettings(req: Request, res: Response, next: NextFunction) {
   try {

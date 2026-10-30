@@ -58,6 +58,13 @@ const KNOWN_PLATFORM_SEEDS = new Map([
   ['homepages', "platform seed row 'WMPC Premium Marketplace' — platform-global classification (module 10): storefront read/write paths run under homepagePlatformContext(); leave NULL"],
   ['flight_airlines', "deterministic platform reference inventory (Nigerian airline seed, 20260815040000_ng_services_completion) — platform-global reference data like countries/states; leave NULL"],
   ['flight_routes', "deterministic platform reference inventory (Nigerian route seed, 20260815040000_ng_services_completion) — platform-global reference data like countries/states; leave NULL"],
+  ['documentation_volumes', 'platform-admin-managed content library — documentation portal seed (platform-global reference data); leave NULL'],
+  ['documentation_pages', 'platform-admin-managed content library — documentation portal seed (platform-global reference data); leave NULL'],
+  ['backup_records', 'platform infrastructure bookkeeping — whole-database backup events written by dr-restore-drill.mjs; leave NULL'],
+  ['dr_drills', 'platform infrastructure bookkeeping — disaster-recovery drill runs written by dr-restore-drill.mjs; leave NULL'],
+  ['gift_card_products', 'platform seed row (WMPC-GIFT-CARD store product, 20261024120000_gift_card_store) — platform-global catalog reference; leave NULL'],
+  ['gift_card_regions', 'deterministic platform reference inventory (20 country/currency gift-card regions, 20261024120000_gift_card_store) — platform-global reference data; leave NULL'],
+  ['gift_card_denominations', 'deterministic platform reference inventory (multi-currency gift-card denomination ladder, 20261024120000_gift_card_store + 20261026120000_gift_card_fx_pricing) — platform-global catalog reference; leave NULL'],
 ]);
 
 // Named-module audit files (the 9 shipped ones).

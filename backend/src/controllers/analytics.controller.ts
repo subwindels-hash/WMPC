@@ -45,7 +45,7 @@ export async function trackEvent(req: Request, res: Response, next: NextFunction
       entityType: z.string().max(200).optional(),
       entityId: z.number().int().positive().optional(),
       sessionId: z.string().max(200).optional(),
-      metadata: z.record(z.unknown()).optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
     }).parse(req.body);
 
     const event = await analyticsService.trackEvent({

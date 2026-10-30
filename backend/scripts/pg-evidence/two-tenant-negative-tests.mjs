@@ -92,6 +92,27 @@ await admin.query(`
          (601, 'SUPPORT', now(), now(), 2)
   ON CONFLICT (id) DO NOTHING;
 `);
+await admin.query(`
+  DO $$
+  DECLARE
+    r RECORD;
+    max_id BIGINT;
+  BEGIN
+    FOR r IN
+      SELECT c.relname AS tbl, pg_get_serial_sequence(format('%I.%I', n.nspname, c.relname), 'id') AS seq
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'id' AND NOT a.attisdropped
+       WHERE n.nspname = 'public' AND c.relkind = 'r'
+         AND pg_get_serial_sequence(format('%I.%I', n.nspname, c.relname), 'id') IS NOT NULL
+    LOOP
+      EXECUTE format('SELECT MAX(id)::bigint FROM public.%I', r.tbl) INTO max_id;
+      IF max_id IS NOT NULL AND max_id >= 1 THEN
+        PERFORM setval(r.seq, max_id, true);
+      END IF;
+    END LOOP;
+  END $$;
+`);
 await admin.query('COMMIT');
 
 // wmpc (app connection role) needs membership in wmpc_runtime to SET LOCAL ROLE
@@ -239,6 +260,12 @@ const KNOWN_PLATFORM_NULL_TENANT = new Map([
   // homepages / flight reference inventory) rather than a backfill target.
   ['backup_records', 'platform infrastructure bookkeeping — whole-database backup events written by scripts/pg-evidence/dr-restore-drill.mjs (not tenant data)'],
   ['dr_drills', 'platform infrastructure bookkeeping — disaster-recovery drill runs written by scripts/pg-evidence/dr-restore-drill.mjs (not tenant data)'],
+  // WMPC Gift Card Store reference catalog (20261024120000_gift_card_store +
+  // 20261026120000_gift_card_fx_pricing): seeded under SUPER_ADMIN platform
+  // context (`tenant_id IS NULL`) and read via platform-wide store queries.
+  ['gift_card_products', 'platform seed row (WMPC-GIFT-CARD store product, 20261024120000_gift_card_store) — platform-global catalog reference'],
+  ['gift_card_regions', 'deterministic platform reference inventory (20 country/currency gift-card regions, 20261024120000_gift_card_store) — platform-global like countries/states'],
+  ['gift_card_denominations', 'deterministic platform reference inventory (multi-currency gift-card denomination ladder, 20261024120000_gift_card_store + 20261026120000_gift_card_fx_pricing) — platform-global catalog reference'],
 ]);
 const { rows: rlsTables } = await admin.query(
   `SELECT c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace

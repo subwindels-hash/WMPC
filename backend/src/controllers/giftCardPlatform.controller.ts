@@ -6,7 +6,7 @@ import { successResponse } from '../utils/response.js';
 
 export async function createTemplate(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ name: z.string(), slug: z.string(), design: z.record(z.unknown()).optional(), denominations: z.array(z.number()).optional(), currency: z.string().optional() }).parse(req.body);
+    const d = z.object({ name: z.string(), slug: z.string(), design: z.record(z.string(), z.unknown()).optional(), denominations: z.array(z.number()).optional(), currency: z.string().optional() }).parse(req.body);
     successResponse(res, await svc.createTemplate(d.name, d.slug, d.design, d.denominations, d.currency), 201);
   } catch (e) { next(e); }
 }
@@ -51,7 +51,7 @@ export async function activateCard(req: Request, res: Response, next: NextFuncti
 }
 export async function addLifecycleEvent(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ event: z.string(), actor: z.string().optional(), metadata: z.record(z.unknown()).optional() }).parse(req.body);
+    const d = z.object({ event: z.string(), actor: z.string().optional(), metadata: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.addLifecycleEvent(Number(req.params.id), d.event, d.actor, d.metadata), 201);
   } catch (e) { next(e); }
 }
@@ -119,7 +119,7 @@ export async function listCorporatePrograms(req: Request, res: Response, next: N
 }
 export async function runSecurityCheck(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ cardId: z.number(), checkType: z.string(), riskScore: z.number().optional(), action: z.string().optional(), result: z.record(z.unknown()).optional() }).parse(req.body);
+    const d = z.object({ cardId: z.number(), checkType: z.string(), riskScore: z.number().optional(), action: z.string().optional(), result: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.runSecurityCheck(d.cardId, d.checkType, d.riskScore, d.action, d.result), 201);
   } catch (e) { next(e); }
 }
@@ -140,7 +140,7 @@ export async function listAnalytics(req: Request, res: Response, next: NextFunct
 }
 export async function registerProvider(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ name: z.string(), providerType: z.string(), config: z.record(z.unknown()).optional(), isSandbox: z.boolean().optional() }).parse(req.body);
+    const d = z.object({ name: z.string(), providerType: z.string(), config: z.record(z.string(), z.unknown()).optional(), isSandbox: z.boolean().optional() }).parse(req.body);
     successResponse(res, await svc.registerProvider(d.name, d.providerType, d.config, d.isSandbox), 201);
   } catch (e) { next(e); }
 }
@@ -475,7 +475,7 @@ export async function updateGiftCardPolicy(req: Request, res: Response, next: Ne
     const d = z.object({
       expiration_months: z.number().int().min(1).max(240).nullable().optional(),
       allow_no_expiration: z.boolean().optional(),
-      terms: z.record(z.string().max(1000)).optional(),
+      terms: z.record(z.string(), z.string().max(1000)).optional(),
     }).parse(req.body ?? {});
     const svc = await import('../services/giftCardCardData.service.js');
     successResponse(res, await svc.updateGiftCardPolicy((req as any).user?.userId, {

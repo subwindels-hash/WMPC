@@ -15,7 +15,7 @@ export async function createAsset(req: Request, res: Response, next: NextFunctio
       depreciationRate: z.number().optional(),
       lifecycleStage: z.string().optional(),
       assignedTo: z.number().int().optional(),
-      metadata: z.record(z.unknown()).optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
     });
     const data = schema.parse(req.body);
     successResponse(res, await svc.createAsset(data), 201);
@@ -52,7 +52,7 @@ export async function updateAsset(req: Request, res: Response, next: NextFunctio
       depreciationRate: z.number().optional(),
       lifecycleStage: z.string().optional(),
       assignedTo: z.number().int().optional(),
-      metadata: z.record(z.unknown()).optional(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
     });
     const data = schema.parse(req.body);
     successResponse(res, await svc.updateAsset(id, data));

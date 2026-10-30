@@ -143,9 +143,41 @@ async function discoverTablesInFkOrder(client) {
   return ordered;
 }
 
+async function getDeterministicOrderClause(client, table) {
+  const { rows: pkCols } = await client.query(
+    `SELECT a.attname AS col
+       FROM pg_index i
+       JOIN pg_class c ON c.oid = i.indrelid
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+       JOIN unnest(i.indkey) WITH ORDINALITY AS k(attnum, ord) ON true
+       JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = k.attnum
+      WHERE n.nspname = 'public' AND c.relname = $1 AND i.indisprimary
+      ORDER BY k.ord`,
+    [table],
+  );
+  if (pkCols.length > 0) {
+    return `ORDER BY ${pkCols.map((r) => `"${r.col}"`).join(', ')}`;
+  }
+  const { rows: cols } = await client.query(
+    `SELECT a.attname AS col
+       FROM pg_attribute a
+       JOIN pg_class c ON c.oid = a.attrelid
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public' AND c.relname = $1 AND a.attnum > 0 AND NOT a.attisdropped
+      ORDER BY a.attnum`,
+    [table],
+  );
+  return cols.length > 0 ? `ORDER BY ${cols.map((r) => `"${r.col}"::text`).join(', ')}` : '';
+}
+
 const TABLES = allTables
   ? (await discoverTablesInFkOrder(source)).filter((t) => !t.startsWith('_prisma'))
   : CRITICAL_TABLES;
+
+const ORDER_CLAUSES = {};
+for (const table of TABLES) {
+  ORDER_CLAUSES[table] = await getDeterministicOrderClause(adminSource, table);
+}
 
 console.log(allTables
   ? `Scope: FULL CATALOG — ${TABLES.length} tables (FK-ordered, server-side COPY; no pg_dump required)\n`
@@ -159,7 +191,8 @@ await adminSource.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
 const checksums = {};
 for (const table of TABLES) {
   const file = path.join(backupDir, `${table}.csv`);
-  await adminSource.query(`COPY (SELECT * FROM "${table}") TO '${file}' WITH (FORMAT csv, HEADER true)`);
+  const orderSql = ORDER_CLAUSES[table] ? ` ${ORDER_CLAUSES[table]}` : '';
+  await adminSource.query(`COPY (SELECT * FROM "${table}"${orderSql}) TO '${file}' WITH (FORMAT csv, HEADER true)`);
   checksums[table] = sha256File(file);
   console.log(`BACKUP  ${table.padEnd(28)} checksum ${checksums[table].slice(0, 16)}…`);
 }
@@ -251,7 +284,8 @@ let mismatched = 0;
 for (const table of TABLES) {
   const { rows } = await target.query(`SELECT count(*)::int AS c FROM "${table}"`);
   const restoredFile = path.join(backupDir, `${table}.restored.csv`);
-  await target.query(`COPY (SELECT * FROM "${table}") TO '${restoredFile}' WITH (FORMAT csv, HEADER true)`);
+  const orderSql = ORDER_CLAUSES[table] ? ` ${ORDER_CLAUSES[table]}` : '';
+  await target.query(`COPY (SELECT * FROM "${table}"${orderSql}) TO '${restoredFile}' WITH (FORMAT csv, HEADER true)`);
   const restoredChecksum = sha256File(restoredFile);
   const countOk = rows[0].c === counts[table];
   const contentOk = restoredChecksum === checksums[table];

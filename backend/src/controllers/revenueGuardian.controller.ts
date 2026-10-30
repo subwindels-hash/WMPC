@@ -98,7 +98,7 @@ export async function listAging(req: Request, res: Response, next: NextFunction)
 }
 export async function upsertConfig(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ tenantId: z.number().optional(), collectionPolicies: z.record(z.unknown()).optional(), riskThresholds: z.record(z.unknown()).optional(), reminderSchedule: z.record(z.unknown()).optional(), contactFrequencyLimits: z.record(z.unknown()).optional(), escalationRules: z.record(z.unknown()).optional(), paymentPlanRules: z.record(z.unknown()).optional() }).parse(req.body);
+    const d = z.object({ tenantId: z.number().optional(), collectionPolicies: z.record(z.string(), z.unknown()).optional(), riskThresholds: z.record(z.string(), z.unknown()).optional(), reminderSchedule: z.record(z.string(), z.unknown()).optional(), contactFrequencyLimits: z.record(z.string(), z.unknown()).optional(), escalationRules: z.record(z.string(), z.unknown()).optional(), paymentPlanRules: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.upsertConfig(d), 201);
   } catch (e) { next(e); }
 }
@@ -116,7 +116,7 @@ export async function listRecommendations(req: Request, res: Response, next: Nex
 }
 export async function createSummary(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ tenantId: z.number().optional(), period: z.string(), summary: z.record(z.unknown()), reportRefs: z.array(z.string()).optional() }).parse(req.body);
+    const d = z.object({ tenantId: z.number().optional(), period: z.string(), summary: z.record(z.string(), z.unknown()), reportRefs: z.array(z.string()).optional() }).parse(req.body);
     successResponse(res, await svc.createExecutiveSummary(d), 201);
   } catch (e) { next(e); }
 }

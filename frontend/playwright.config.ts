@@ -44,6 +44,10 @@ export default defineConfig({
     ? undefined
     : {
         command: 'npm run dev -- --hostname 0.0.0.0 --port 3100',
+        env: {
+          ...process.env,
+          NODE_OPTIONS: process.env.NODE_OPTIONS || '--max-old-space-size=3072',
+        },
         url: 'http://127.0.0.1:3100/portal',
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,

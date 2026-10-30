@@ -36,7 +36,7 @@ const PHASE_5B_ROLES = ['wmpc']; // app connection role(s) — edit for staging/
 /** Domain flip order (guardrail: backfill-complete domain order). */
 const DOMAINS = [
   { name: '01-money-path', match: /^(wallet|escrow|payment|refund|vendor_settlement|merchant_settlement|reconciliation|routing_decision|settlement|bank_transfer_instruction|external_chargeback|financial_domain_event|payout|dispute|commission|invoice|tax)/ },
-  { name: '02-orders-fulfillment', match: /^(order|cart|return_|shipment|delivery|pickup|fulfillment|tracking)/ },
+  { name: '02-orders-fulfillment', match: /^(order|cart|return_|shipment|delivery|pickup|fulfill?ment|courier|tracking)/ },
   { name: '03-auth-identity', match: /^(user|refresh_token|password_reset|login_activity|device|vendor_profile|session|verification|digital_credential|digital_identity)/ },
   { name: '04-catalog-media', match: /^(product|brand|media|digital_asset|category|attribute|variant|inventory|warehouse|supplier|mdm)/ },
   { name: '05-chat-notifications', match: /^(conversation|chat|notification|inbox|message)/ },
@@ -64,6 +64,20 @@ export function census() {
     // Real FORCE statements only (comment mentions of "FORCE ROW LEVEL SECURITY
     // deferred" must not count).
     for (const m of sql.matchAll(/^[ \t]*ALTER TABLE "([a-z0-9_]+)" FORCE ROW LEVEL SECURITY;/gm)) forced.add(m[1]);
+    // Additive verticals also install ENABLE / FORCE from PL/pgSQL FOREACH
+    // loops (`EXECUTE format('ALTER TABLE %I ENABLE/FORCE ROW LEVEL SECURITY', t)`).
+    for (const doBlock of sql.matchAll(/DO\s+\$\$[\s\S]*?END\s+\$\$;/g)) {
+      const body = doBlock[0];
+      const hasEnable = /ALTER TABLE %I ENABLE ROW LEVEL SECURITY/.test(body);
+      const hasForce = /ALTER TABLE %I FORCE ROW LEVEL SECURITY/.test(body);
+      if (!hasEnable && !hasForce) continue;
+      for (const arr of body.matchAll(/FOREACH\s+\w+\s+IN\s+ARRAY\s+ARRAY\[([\s\S]*?)\]/g)) {
+        for (const name of arr[1].matchAll(/'([a-z0-9_]+)'/g)) {
+          if (hasEnable) enabled.add(name[1]);
+          if (hasForce) forced.add(name[1]);
+        }
+      }
+    }
   }
   const candidates = [...enabled].filter((t) => !forced.has(t)).sort();
   return { enabled, forced, candidates };
@@ -140,30 +154,33 @@ ${PHASE_5B_ROLES.map((role) => `GRANT "wmpc_runtime" TO "${role}" WITH INHERIT T
   };
 }
 
-const args = process.argv.slice(2);
-const { cutover, rollback, counts } = buildScripts();
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const args = process.argv.slice(2);
+  const { cutover, rollback, counts } = buildScripts();
 
-if (args.includes('--list')) {
-  const { candidates, forced } = census();
-  console.log(`FORCE already: ${forced.size} foundation tables`);
-  console.log(`ENABLE-only candidates: ${candidates.length} tables across ${counts.domains} domains`);
-  for (const t of candidates) console.log(`  ${domainOf(t).padEnd(24)} ${t}`);
-  process.exit(0);
-}
-
-if (args.includes('--check')) {
-  const current = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
-  const currentRollback = fs.existsSync(ROLLBACK) ? fs.readFileSync(ROLLBACK, 'utf8') : '';
-  const stale = current !== cutover || currentRollback !== rollback;
-  if (stale) {
-    console.error('❌ force-rls-cutover SQL is out of date. Run: node scripts/force-rls-cutover.mjs');
-    process.exit(1);
+  if (args.includes('--list')) {
+    const { candidates, forced } = census();
+    console.log(`FORCE already: ${forced.size} foundation tables`);
+    console.log(`ENABLE-only candidates: ${candidates.length} tables across ${counts.domains} domains`);
+    for (const t of candidates) console.log(`  ${domainOf(t).padEnd(24)} ${t}`);
+    process.exit(0);
   }
-  console.log(`✅ force-rls-cutover SQL up to date (${counts.candidates} tables, ${counts.domains} domains)`);
-  process.exit(0);
-}
 
-fs.writeFileSync(OUT, cutover);
-fs.writeFileSync(ROLLBACK, rollback);
-console.log(`✅ Wrote ${path.relative(ROOT, OUT)} (${counts.candidates} tables, ${counts.domains} domains)`);
-console.log(`✅ Wrote ${path.relative(ROOT, ROLLBACK)}`);
+  if (args.includes('--check')) {
+    const current = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
+    const currentRollback = fs.existsSync(ROLLBACK) ? fs.readFileSync(ROLLBACK, 'utf8') : '';
+    const stale = current !== cutover || currentRollback !== rollback;
+    if (stale) {
+      console.error('❌ force-rls-cutover SQL is out of date. Run: node scripts/force-rls-cutover.mjs');
+      process.exit(1);
+    }
+    console.log(`✅ force-rls-cutover SQL up to date (${counts.candidates} tables, ${counts.domains} domains)`);
+    process.exit(0);
+  }
+
+  fs.writeFileSync(OUT, cutover);
+  fs.writeFileSync(ROLLBACK, rollback);
+  console.log(`✅ Wrote ${path.relative(ROOT, OUT)} (${counts.candidates} tables, ${counts.domains} domains)`);
+  console.log(`✅ Wrote ${path.relative(ROOT, ROLLBACK)}`);
+}

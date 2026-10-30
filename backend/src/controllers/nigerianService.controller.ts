@@ -22,7 +22,7 @@ const quoteSchema = z.object({
   productCode: z.string().trim().min(1).max(200).optional(),
   destination: z.string().trim().min(1).max(255).optional(),
   amount: z.number().positive().max(20_000_000).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export async function listCatalog(_req: Request, res: Response, next: NextFunction) {
@@ -58,7 +58,7 @@ const purchaseSchema = quoteSchema.extend({
   units: z.string().trim().min(1).max(100).optional(),
   paymentMethod: z.enum(['WALLET']).default('WALLET'),
   idempotencyKey: z.string().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export async function purchase(req: Request, res: Response, next: NextFunction) {
@@ -78,7 +78,7 @@ const gatewayPurchaseSchema = quoteSchema.extend({
   units: z.string().trim().min(1).max(100).optional(),
   gateway: z.enum(ng.NIGERIAN_SERVICE_GATEWAYS),
   idempotencyKey: z.string().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export async function gatewayCheckout(req: Request, res: Response, next: NextFunction) {
@@ -292,7 +292,7 @@ const catalogSchema = z.object({
   category: z.string().trim().min(1).max(60).optional(),
   isEnabled: z.boolean().optional(),
   priceMarkup: z.number().min(0).max(100).optional(),
-  config: z.record(z.unknown()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
 });
 
 export async function adminUpsertCatalog(req: Request, res: Response, next: NextFunction) {

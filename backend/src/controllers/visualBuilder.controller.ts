@@ -39,9 +39,9 @@ const createSchema = z.object({
 const saveSchema = z.object({
   tree: z.unknown().optional(),
   title: z.string().min(1).max(200).optional(),
-  seo: z.record(z.unknown()).optional(),
-  settings: z.record(z.unknown()).optional(),
-  conditions: z.array(z.record(z.unknown())).max(10).optional(),
+  seo: z.record(z.string(), z.unknown()).optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
+  conditions: z.array(z.record(z.string(), z.unknown())).max(10).optional(),
   customCss: z.string().max(40_000).optional(),
   expectedRevision: z.coerce.number().int().min(0).optional(),
 });
@@ -59,9 +59,9 @@ const componentSchema = z.object({
 const themeSchema = z.object({
   vendorId: z.coerce.number().int().positive().nullable().optional(),
   name: z.string().max(80).optional(),
-  colors: z.record(z.unknown()).optional(),
-  typography: z.record(z.unknown()).optional(),
-  breakpoints: z.record(z.unknown()).optional(),
+  colors: z.record(z.string(), z.unknown()).optional(),
+  typography: z.record(z.string(), z.unknown()).optional(),
+  breakpoints: z.record(z.string(), z.unknown()).optional(),
   customCss: z.string().max(40_000).optional(),
 });
 
@@ -280,7 +280,7 @@ const formSchema = z.object({
   name: z.string().min(1).max(160),
   slug: z.string().max(80).optional(),
   description: z.string().max(500).optional(),
-  fields: z.array(z.record(z.unknown())).min(1).max(60),
+  fields: z.array(z.record(z.string(), z.unknown())).min(1).max(60),
   isActive: z.boolean().optional(),
 });
 const experimentSchema = z.object({

@@ -9,7 +9,7 @@ export async function createAssessmentResult(req: Request, res: Response, next: 
       assessmentId: z.number(),
       userId: z.number(),
       score: z.number().min(0).max(100),
-      answers: z.record(z.unknown()).optional(),
+      answers: z.record(z.string(), z.unknown()).optional(),
       passed: z.boolean().optional(),
       completedAt: z.date().optional(),
     });
@@ -47,7 +47,7 @@ export async function updateAssessmentResult(req: Request, res: Response, next: 
     const id = z.number().parse(Number(req.params.id));
     const schema = z.object({
       score: z.number().min(0).max(100).optional(),
-      answers: z.record(z.unknown()).optional(),
+      answers: z.record(z.string(), z.unknown()).optional(),
       passed: z.boolean().optional(),
       completedAt: z.date().optional(),
     });

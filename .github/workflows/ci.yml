@@ -235,6 +235,18 @@ jobs:
       # pipeline, rather than against whatever number was last typed into
       # production-status.json. pipefail keeps a test failure fatal through
       # the tee.
+      # queueIsolation.test.ts exercises real BullMQ Worker/Queue isolation over
+      # RESP2 + Lua (cmsgpack/cjson). Start the in-repo Redis-compatible server
+      # (the queue-side sibling of start-embedded-pg.mjs) before running vitest.
+      - name: Start in-memory Redis
+        run: |
+          node scripts/miniredis.mjs &
+          for i in $(seq 1 30); do
+            node -e "const n=require('net'),s=n.connect(6379,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))" 2>/dev/null && break
+            sleep 0.5
+          done
+        working-directory: backend
+
       - name: Backend tests
         run: |
           mkdir -p "$GITHUB_WORKSPACE/operations/evidence"
@@ -580,6 +592,15 @@ jobs:
       # sandbox; two real defects surfaced on first run (a product query
       # scoped by the wrong id space, and a permission check that blocked
       # merchants from saving forms), which is precisely why this step exists.
+      - name: Start in-memory Redis
+        run: |
+          node scripts/miniredis.mjs &
+          for i in $(seq 1 30); do
+            node -e "const n=require('net'),s=n.connect(6379,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))" 2>/dev/null && break
+            sleep 0.5
+          done
+        working-directory: backend
+
       - name: Backend tests against real PostgreSQL (DB-gated suites)
         run: npm test
         working-directory: backend
@@ -689,5 +710,14 @@ jobs:
       # Automatable criteria run live checks; human-governed criteria verify
       # the required attestation markers exist in the repo. The gate never
       # fabricates a human sign-off — it enforces that evidence is present.
+      - name: Start in-memory Redis
+        run: |
+          node scripts/miniredis.mjs &
+          for i in $(seq 1 30); do
+            node -e "const n=require('net'),s=n.connect(6379,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))" 2>/dev/null && break
+            sleep 0.5
+          done
+        working-directory: backend
+
       - name: Release gate
         run: npm run gate

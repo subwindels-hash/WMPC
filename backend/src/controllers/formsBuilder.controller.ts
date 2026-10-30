@@ -5,7 +5,7 @@ import { successResponse } from '../utils/response.js';
 
 export async function createTemplate(req: Request, res: Response, next: NextFunction) {
   try {
-    const { name, slug, category, fields } = z.object({ name: z.string(), slug: z.string(), category: z.string().optional(), fields: z.array(z.record(z.unknown())).optional() }).parse(req.body);
+    const { name, slug, category, fields } = z.object({ name: z.string(), slug: z.string(), category: z.string().optional(), fields: z.array(z.record(z.string(), z.unknown())).optional() }).parse(req.body);
     successResponse(res, await svc.createTemplate(name, slug, category ?? 'general', fields ?? [], (req as any).user?.userId), 201);
   } catch (e) { next(e); }
 }

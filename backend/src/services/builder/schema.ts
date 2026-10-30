@@ -323,7 +323,7 @@ export function sanitizeCustomCss(raw: unknown): string {
 
 // ---- Node tree ------------------------------------------------------------
 
-const styleSchema = z.record(z.union([z.string(), z.number()]));
+const styleSchema = z.record(z.string(), z.union([z.string(), z.number()]));
 
 export const responsiveStyleSchema = z.object({
   desktop: styleSchema.optional(),
@@ -397,12 +397,12 @@ export const NODE_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 export const MAX_TREE_NODES = 500;
 export const MAX_TREE_DEPTH = 12;
 
-export const nodeSchema: z.ZodType<BuilderNode, z.ZodTypeDef, unknown> = z.lazy(() => z.object({
+export const nodeSchema: z.ZodType<BuilderNode> = z.lazy(() => z.object({
   id: z.string().regex(NODE_ID_PATTERN),
   type: z.string().min(1).max(60),
-  props: z.record(z.unknown()).optional(),
+  props: z.record(z.string(), z.unknown()).optional(),
   styles: responsiveStyleSchema.optional(),
-  bindings: z.record(bindingSchema).optional(),
+  bindings: z.record(z.string(), bindingSchema).optional(),
   query: querySchema.optional(),
   conditions: z.array(visibilityConditionSchema).max(10).optional(),
   animation: animationSchema.optional(),
@@ -610,7 +610,7 @@ export const seoSchema = z.object({
   canonicalUrl: z.string().max(2048).optional(),
   ogImage: z.string().max(2048).optional(),
   noindex: z.boolean().optional(),
-  structuredData: z.record(z.unknown()).optional(),
+  structuredData: z.record(z.string(), z.unknown()).optional(),
 }).strict();
 
 export function sanitizeSeo(raw: unknown): z.infer<typeof seoSchema> {

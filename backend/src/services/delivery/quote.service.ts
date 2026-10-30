@@ -91,7 +91,7 @@ export function deliveryRequestHash(input: {
   method: string;
   serviceLevel?: string | null;
   address: { city: string; state: string; country?: string | null; postcode?: string | null; line1?: string | null; latitude?: number | null; longitude?: number | null };
-  parcels: Array<{ weightGrams: number; lengthCm?: number | null; widthCm?: number | null; heightCm?: number | null; quantity?: number | null }>;
+  parcels: Array<{ weightGrams?: number | null; lengthCm?: number | null; widthCm?: number | null; heightCm?: number | null; quantity?: number | null }>;
   cashOnDelivery?: boolean;
   providerCode?: string | null;
 }): string {
@@ -562,7 +562,7 @@ export async function createDeliveryQuote(input: QuoteRequestInput & { expiresIn
     const provider = await resolveProvider({ code: input.providerCode });
     const quoted = await tryProviderQuote(
       provider,
-      { ...input, method, serviceLevel, parcels: built.parcels },
+      { ...input, method, serviceLevel, parcels: built.parcels, cashOnDelivery: Boolean(input.cashOnDelivery) },
       undefined,
     );
     if (!quoted || !quoted.ok) {
@@ -666,7 +666,7 @@ export async function createDeliveryQuote(input: QuoteRequestInput & { expiresIn
     return providerZones.length > 0;
   });
   for (const provider of covering) {
-    const quoted = await tryProviderQuote(provider, { ...input, method, serviceLevel, parcels: built.parcels });
+    const quoted = await tryProviderQuote(provider, { ...input, method, serviceLevel, parcels: built.parcels, cashOnDelivery: Boolean(input.cashOnDelivery) });
     if (!quoted?.ok) continue;
     return persistQuote({
       tenantId: customerTenantId,

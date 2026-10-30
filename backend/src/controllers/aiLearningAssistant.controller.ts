@@ -10,7 +10,7 @@ export async function createAiLearningAssistant(req: Request, res: Response, nex
       userId: z.number(),
       query: z.string(),
       response: z.string(),
-      context: z.record(z.unknown()).optional(),
+      context: z.record(z.string(), z.unknown()).optional(),
     });
     const data = schema.parse(req.body);
     successResponse(res, await svc.createAiLearningAssistant(data), 201);
@@ -38,7 +38,7 @@ export async function updateAiLearningAssistant(req: Request, res: Response, nex
     const schema = z.object({
       query: z.string().optional(),
       response: z.string().optional(),
-      context: z.record(z.unknown()).optional(),
+      context: z.record(z.string(), z.unknown()).optional(),
     });
     const data = schema.parse(req.body);
     successResponse(res, await svc.updateAiLearningAssistant(id, data));

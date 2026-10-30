@@ -10,7 +10,7 @@ export async function createAiAuditLog(req: Request, res: Response, next: NextFu
       modelId: z.number(),
       action: z.string(),
       actor: z.string().optional(),
-      details: z.record(z.unknown()).optional(),
+      details: z.record(z.string(), z.unknown()).optional(),
       riskScore: z.number().optional(),
       confidence: z.number().optional(),
     });

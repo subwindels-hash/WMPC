@@ -50,22 +50,39 @@ ALTER TABLE "wallet_ledger" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "wallets" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 02-orders-fulfillment (14 tables) ----------
+-- ---------- Domain: 02-orders-fulfillment (31 tables) ----------
 BEGIN;
 ALTER TABLE "cart_sessions" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "courier_assignments" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "courier_integrations" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "delivery_addresses" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "delivery_analytics" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "delivery_audit_logs" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "delivery_exceptions" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "delivery_policies" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "delivery_pricing_rules" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "delivery_provider_billing" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "delivery_providers" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "delivery_quotes" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "delivery_repositories" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "delivery_routes" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "delivery_schedules" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "delivery_trackings" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "delivery_webhook_events" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "delivery_zones" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "fulfilment_groups" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "order_items" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "order_status_history" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "orders" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "pickup_locations" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "return_inspections" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "return_items" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "return_requests" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "return_shipments" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "shipment_items" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "shipment_status_history" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "shipments" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "tracking_events" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
 -- ---------- Domain: 03-auth-identity (15 tables) ----------
@@ -87,7 +104,7 @@ ALTER TABLE "verification_documents" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "verification_providers" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 04-catalog-media (62 tables) ----------
+-- ---------- Domain: 04-catalog-media (63 tables) ----------
 BEGIN;
 ALTER TABLE "branding_footer_templates" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "digital_assets" FORCE ROW LEVEL SECURITY;
@@ -147,6 +164,7 @@ ALTER TABLE "supplier_performances" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "supplier_registrations" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "suppliers" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "warehouse_bins" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "warehouse_fulfilment_enrolments" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "warehouse_items" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "warehouse_staff" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "warehouse_transfers" FORCE ROW LEVEL SECURITY;
@@ -437,7 +455,6 @@ ALTER TABLE "corporate_gift_card_programs" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "cost_forecasts" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "cost_items" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "country_restrictions" FORCE ROW LEVEL SECURITY;
-ALTER TABLE "courier_integrations" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "credential_wallets" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "cross_border_shipments" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "customer_360_profiles" FORCE ROW LEVEL SECURITY;
@@ -624,6 +641,7 @@ ALTER TABLE "procurement_dashboards" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "procurement_plans" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "procurement_requests" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "prompt_versions" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "proof_of_delivery" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "provider_health_metrics" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "public_records" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "public_sector_dashboards" FORCE ROW LEVEL SECURITY;

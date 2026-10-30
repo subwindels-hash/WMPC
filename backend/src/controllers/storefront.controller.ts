@@ -145,7 +145,7 @@ export async function updateHomepageConfig(req: Request, res: Response, next: Ne
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const homepageId = Number(req.params.id);
     if (!Number.isFinite(homepageId) || homepageId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid homepage ID');
-    const config = z.record(z.unknown()).parse(req.body?.config ?? req.body);
+    const config = z.record(z.string(), z.unknown()).parse(req.body?.config ?? req.body);
     const actingUserId2 = req.user.userId;
     const actingRole2 = req.user.roleName;
     const updated = await storefrontService.updateHomepageConfig(homepageId, config);
