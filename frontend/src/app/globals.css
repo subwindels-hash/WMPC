@@ -61,15 +61,15 @@ html {
     var(--wmpc-announcement-champagne) 100%);
 }
 
-/* Announcement-only metal: do not alter the shared hero/promotional silver. */
+/* Announcement-only skin: white body with an animated red/green/yellow
+   border that flows around the bar. Do not alter the shared hero/promotional
+   silver. */
 .wmpc-announcement-silver {
   position: relative;
   color: var(--wmpc-announcement-text);
-  background-color: var(--wmpc-announcement-silver);
-  background-image:
-    linear-gradient(180deg, rgba(245, 245, 245, .22) 0%, rgba(245, 245, 245, 0) 52%, rgba(36, 36, 36, .05) 100%),
-    var(--wmpc-announcement-silver-body);
-  /* Retain the original single-pixel layout box. The richer two-pixel frame
+  background-color: #fff;
+  background-image: linear-gradient(180deg, rgba(36, 36, 36, .04) 0%, rgba(36, 36, 36, 0) 55%, rgba(36, 36, 36, .06) 100%);
+  /* Retain the original single-pixel layout box. The richer three-pixel frame
      below is painted inside it and therefore cannot move the navigation. */
   border-bottom: 1px solid transparent;
 }
@@ -78,13 +78,32 @@ html {
   content: '';
   position: absolute;
   inset: 0;
-  padding: 2px;
+  padding: 3px;
   pointer-events: none;
-  background: var(--wmpc-announcement-champagne-frame) border-box;
+  /* Diagonal red → yellow → green stripes, repeating every 120 px. The
+     keyframes shift the position by exactly one period, so the colors chase
+     each other around the frame in a seamless loop. */
+  background: repeating-linear-gradient(115deg,
+    #dc2626 0px,
+    #facc15 40px,
+    #16a34a 80px,
+    #dc2626 120px) border-box;
+  animation: wmpc-announcement-border-flow 6s linear infinite;
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   mask-composite: exclude;
+}
+
+@keyframes wmpc-announcement-border-flow {
+  from { background-position: 0 0; }
+  to { background-position: 120px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wmpc-announcement-silver::after {
+    animation: none;
+  }
 }
 
 .wmpc-announcement {
