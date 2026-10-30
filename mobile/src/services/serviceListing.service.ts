@@ -98,10 +98,20 @@ export type CreateServiceListingInput = {
  */
 async function resolveCatalogCategoryId(category: ServiceCategoryDef): Promise<number | undefined> {
   try {
-    const data = await getData<{ id: number; slug?: string; children?: { id: number; slug?: string }[] }[]>(
+    const data = await getData<{ id: number; slug?: string; children?: unknown[] }[]>(
       "/products/categories",
     );
-    const flat = (data ?? []).flatMap((entry) => [entry, ...(entry.children ?? [])]);
+    // The catalogue arrives as a tree (department → subcategory → child), so
+    // every tier is walked: a flat two-level spread misses tier-3 slugs.
+    const flat: { id: number; slug?: string }[] = [];
+    const visit = (rows: unknown) => {
+      if (!Array.isArray(rows)) return;
+      for (const row of rows as { id: number; slug?: string; children?: unknown[] }[]) {
+        flat.push(row);
+        visit(row.children);
+      }
+    };
+    visit(data ?? []);
     const match = flat.find(
       (entry) => String(entry.slug ?? "").toLowerCase() === category.catalogSlug,
     );

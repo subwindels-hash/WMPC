@@ -98,7 +98,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     fetchIndex('/events'),
     fetchIndex('/blog/posts'),
     fetchIndex('/auctions'),
-    fetchIndex('/products/categories'),
+    // depth=3 so every published landing page is listed — departments,
+    // subcategories AND tier-3 child categories each resolve at /categories/:slug.
+    fetchIndex('/products/categories', '&depth=3'),
   ]);
 
   const productRoutes: MetadataRoute.Sitemap = products.map((p) => ({
@@ -137,12 +139,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  const categoryRoutes: MetadataRoute.Sitemap = categories.map((c) => ({
-    url: `${SITE_URL}/categories${c.slug ? `/${c.slug}` : ''}`,
-    lastModified: lastmod(c, now),
-    changeFrequency: 'weekly',
-    priority: 0.7,
-  }));
+  // `/products/categories` returns the catalogue as a tree (departments with
+  // nested subcategories and child categories), so every landing page is
+  // collected by walking it — mapping only the top level would list 31 URLs
+  // and silently drop the other 900+ published category pages.
+  const categoryRows: Record<string, unknown>[] = [];
+  const collectCategories = (rows: unknown) => {
+    if (!Array.isArray(rows)) return;
+    for (const row of rows as Record<string, unknown>[]) {
+      categoryRows.push(row);
+      collectCategories(row.children);
+    }
+  };
+  collectCategories(categories);
+
+  const categoryRoutes: MetadataRoute.Sitemap = categoryRows
+    .filter((c) => typeof c.slug === 'string' && c.slug.length > 0)
+    .map((c) => ({
+      url: `${SITE_URL}/categories/${c.slug as string}`,
+      lastModified: lastmod(c, now),
+      // Departments and subcategories are the crawl entry points; tier-3 child
+      // categories are numerous and narrow, so they are weighted lower.
+      changeFrequency: 'weekly' as const,
+      priority: c.level === 1 ? 0.8 : c.level === 2 ? 0.7 : 0.5,
+    }));
 
   // De-duplicate (a URL should only appear once).
   const seen = new Set<string>();

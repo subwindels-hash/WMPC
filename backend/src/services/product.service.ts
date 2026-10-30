@@ -495,7 +495,12 @@ async function loadCategoryTree(): Promise<DecoratedCategoryNode[]> {
   return remember(cacheKeys.categories(), CATEGORIES_TTL_SECONDS, async () => {
     const rows = await withTenantContext(catalogPlatformContext(), (tx) =>
       tx.productCategory.findMany({
-        where: { is_active: true },
+        // Roots only: the nested `include` below supplies the two deeper tiers.
+        // Without this filter every active category came back as a top-level
+        // row (945 of them, each also nested under its parent), so depth
+        // pruning did nothing, ancestor artwork inheritance never ran, and the
+        // homepage rail showed arbitrary tier-3 categories as "Popular".
+        where: { is_active: true, parent_id: null },
         orderBy: [{ sort_order: 'asc' }, { name: 'asc' }],
         include: {
           children: {
