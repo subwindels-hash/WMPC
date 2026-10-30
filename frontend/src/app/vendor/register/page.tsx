@@ -68,9 +68,15 @@ export default function VendorRegisterPage() {
     }
   };
 
+  // Layout only: the logo, heading and form keep their existing width, sizes and
+  // internal order. The outer column supplies the clearance under the sticky
+  // announcement bar; `m-auto` on the card centres it when the viewport has room
+  // and resolves to zero when it does not, so a tall form can never overflow
+  // upwards and slide its logo under the bar (which is what `items-center` did
+  // on laptop-height screens).
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md">
+    <div className="flex min-h-screen flex-col bg-gray-50 px-4 pt-10 pb-8 sm:pt-14 sm:pb-12 lg:pt-16 lg:pb-16">
+      <div className="m-auto w-full max-w-md">
         <div className="text-center mb-8">
           {/* The approved WINDELS lockup, same component and height as the
               portal/admin sign-in surfaces — the hand-built "W" tile was a
@@ -79,7 +85,7 @@ export default function VendorRegisterPage() {
             <BrandLockup className="h-10" priority />
           </Link>
           <h1 className="mt-5 text-2xl font-bold text-gray-900">Register Your Business</h1>
-          <p className="mt-2 text-sm text-gray-500">Start selling on WINDELS Marketplace.</p>
+          <p className="mt-3 text-sm text-gray-500">Start selling on WINDELS Marketplace.</p>
         </div>
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
           {error && <Alert variant="error" className="mb-4">{error}</Alert>}
