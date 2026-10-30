@@ -165,12 +165,18 @@ page says so and offers a reload. Regenerate with `npm run categories:snapshot`.
 ## 5. Artwork pipeline
 
 ```bash
-# 1. collect candidate source photography into tools/category-images/raw/
-npm --prefix backend run categories:images:collect
+# 1. print the request list: 183 sources, slug by slug, with the subject each must show
+npm --prefix backend run categories:images:needed
+#    → tools/category-images/SOURCES_NEEDED.md + sources-needed.csv
 
-# 2. resize/centre-crop to WebP at the exact presentation size, write the manifest
+# 2. stage one image per slug in tools/category-images/raw/<slug>.(jpg|png|webp)
+
+# 3. resize/centre-crop to WebP at the exact presentation size, write the manifest
 npm --prefix backend run categories:images
 npm --prefix backend run categories:images -- --check   # CI: no drift
+
+# 4. gate everything together
+npm --prefix backend run categories:verify
 ```
 
 `backend/scripts/build-category-images.mts` centre-crops every source to the target
@@ -189,10 +195,11 @@ visible degradation. Until sources are supplied the read path still works: every
 surface falls back to `/images/marketplace-fallback.png` and `npm run
 categories:verify` lists exactly which files are missing.
 
-To finish the artwork, drop one source image per target into
-`tools/category-images/raw/<department-slug>/<file>.(jpg|png|webp)` — any resolution
-≥ 800×600 for cards, ≥ 1440×540 for banners — then run `categories:images` and
-`categories:verify`.
+To finish the artwork, run `categories:images:needed` for the request list
+(`tools/category-images/SOURCES_NEEDED.md`), drop one image per slug into
+`tools/category-images/raw/<slug>.(jpg|png|webp)` — ≥ 800×600 for cards; department
+sources also produce the 1440×540 banner, so headroom top and bottom crops best —
+then run `categories:images` and `categories:verify`.
 
 ---
 

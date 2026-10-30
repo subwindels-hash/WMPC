@@ -60,7 +60,8 @@
     "categories:verify": "node --import tsx scripts/verify-category-catalogue.mts",
     "categories:snapshot": "node --import tsx scripts/generate-category-catalogue-snapshot.mts",
     "categories:snapshot:check": "node --import tsx scripts/generate-category-catalogue-snapshot.mts --check",
-    "categories:images": "node --import tsx scripts/build-category-images.mts"
+    "categories:images": "node --import tsx scripts/build-category-images.mts",
+    "categories:images:needed": "node --import tsx scripts/list-category-image-sources.mts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1141.0",
