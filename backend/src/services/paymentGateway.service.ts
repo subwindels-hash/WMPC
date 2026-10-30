@@ -1,7 +1,7 @@
 import { PrismaClient, Prisma, GatewayName } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
-import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext, onPostCommit, requestTenantForUser } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { paystackGateway } from './gateways/paystack.gateway.js';
@@ -43,6 +43,11 @@ export function paymentUserContext(tenantId: number | null): RequestContext {
 }
 
 export async function resolvePaymentUserTenant(userId: number): Promise<number | null> {
+  // Reuse the tenant already resolved for this user by the auth middleware in
+  // this request (same row, same request); only fall back to a second identity
+  // transaction when there is no authenticated request context.
+  const requestTenant = requestTenantForUser(userId);
+  if (requestTenant !== null) return requestTenant;
   const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
     dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
   );

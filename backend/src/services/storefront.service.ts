@@ -387,6 +387,11 @@ export async function getRecommendations(productId: number, limit = 6) {
 
   // Score candidates: 3 pts same category, 2 pts same vendor, 1 pt per shared tag.
   // Done in app over a bounded candidate set to stay DB-portable (no PG-specific SQL).
+  //
+  // Two-stage fetch: the scoring pass needs six small columns, so it selects only
+  // those. Previously this pulled 60 full product rows joined to category+vendor
+  // (the widest read on the product page) purely to score and discard 54 of them.
+  // The full rows now come back only for the <=12 winners. Payload is identical.
   const candidates = await prisma.product.findMany({
     where: {
       status: 'ACTIVE',
@@ -397,14 +402,18 @@ export async function getRecommendations(productId: number, limit = 6) {
         ...(product.tags.length ? [{ tags: { hasSome: product.tags } }] : []),
       ],
     },
-    include: {
-      category: { select: { id: true, name: true, slug: true } },
-      vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
+    select: {
+      id: true,
+      category_id: true,
+      vendor_id: true,
+      tags: true,
+      average_rating: true,
+      sales_count: true,
     },
     take: 60,
   });
 
-  const scored = candidates
+  const rankedIds = candidates
     .map((p) => {
       let score = 0;
       if (product.category_id && p.category_id === product.category_id) score += 3;
@@ -417,9 +426,22 @@ export async function getRecommendations(productId: number, limit = 6) {
     })
     .sort((a, b) => b.score - a.score || Number(b.p.sales_count) - Number(a.p.sales_count))
     .slice(0, take)
-    .map((s) => s.p);
+    .map((s) => s.p.id);
 
-  return scored;
+  const ids = rankedIds;
+  if (ids.length === 0) return [];
+
+  const rows = await prisma.product.findMany({
+    where: { id: { in: ids } },
+    include: {
+      category: { select: { id: true, name: true, slug: true } },
+      vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
+    },
+  });
+  // Restore the score order the planner produced (the IN query does not order).
+  const rank = new Map(ids.map((id, index) => [id, index]));
+  rows.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+  return rows;
   });
 }
 

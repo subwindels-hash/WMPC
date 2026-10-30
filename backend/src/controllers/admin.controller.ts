@@ -92,6 +92,7 @@ import * as adminReportingService from '../services/adminReporting.service.js';
 import { recordAdminAudit } from '../services/adminAudit.service.js';
 import { withTenantContext } from '../config/database.js';
 import { resolveAdminReadContext } from '../services/admin.service.js';
+import { probeQueueRedis } from '../utils/redisHealth.js';
 
 function requireAdmin(req: Request): void {
   if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
@@ -224,48 +225,26 @@ export async function getSystemHealth(req: Request, res: Response, next: NextFun
   try {
     requireAdmin(req);
     const checks: Record<string, { ok: boolean; latencyMs?: number; note?: string }> = {};
-    // DB
-    const dbStart = Date.now();
-    try {
-      await withTenantContext(resolveAdminReadContext(), (tx) => tx.$queryRaw`SELECT 1`);
-      checks.database = { ok: true, latencyMs: Date.now() - dbStart };
-    } catch (err) {
-      checks.database = { ok: false, note: 'database query failed' };
-    }
-    // Redis (optional — lazy connection from queue module). The queue client
-    // runs with `maxRetriesPerRequest: null`, so a command issued while Redis
-    // is down is buffered forever instead of failing — an un-deadlined
-    // `ping()` hung this endpoint (and the reports/control-admin dashboards)
-    // indefinitely. Race every queue probe against a deadline, exactly like
-    // `withDeadline` in queue.ts.
-    try {
-      const mod = await import('../queue/queue.js').catch(() => ({}));
-      const getConnection = (mod as { getRedisConnection?: () => unknown }).getRedisConnection;
-      if (typeof getConnection === 'function') {
-        const client = getConnection() as { ping?: () => Promise<string> } | null;
-        if (client && typeof client.ping === 'function') {
-          const rStart = Date.now();
-          const timeoutMs = Number(process.env.QUEUE_COMMAND_TIMEOUT_MS ?? 2500);
-          await Promise.race([
-            client.ping(),
-            new Promise((_, reject) => {
-              const timer = setTimeout(
-                () => reject(new Error(`redis ping timed out after ${timeoutMs}ms`)),
-                timeoutMs,
-              );
-              if (typeof timer.unref === 'function') timer.unref();
-            }),
-          ]);
-          checks.redis = { ok: true, latencyMs: Date.now() - rStart };
-        } else {
-          checks.redis = { ok: true, note: 'not connected (optional)' };
+    // Database and Redis are independent checks: run them in parallel instead
+    // of paying their latencies one after the other. Redis is optional and
+    // probed through a status-aware, deadline-bounded helper (see
+    // utils/redisHealth.ts) so an absent Redis costs ~0 ms instead of 2.5 s.
+    const [database, redis] = await Promise.all([
+      (async () => {
+        const startedAt = Date.now();
+        try {
+          await withTenantContext(resolveAdminReadContext(), (tx) => tx.$queryRaw`SELECT 1`);
+          return { ok: true, latencyMs: Date.now() - startedAt };
+        } catch {
+          return { ok: false, note: 'database query failed' };
         }
-      } else {
-        checks.redis = { ok: true, note: 'queue module not loaded' };
-      }
-    } catch {
-      checks.redis = { ok: true, note: 'redis unreachable (optional)' };
-    }
+      })(),
+      probeQueueRedis(),
+    ]);
+    checks.database = database;
+    checks.redis = redis.usable
+      ? { ok: true, latencyMs: redis.latencyMs }
+      : { ok: true, note: redis.note };
     const allOk = Object.values(checks).every((c) => c.ok);
     successResponse(res, { status: allOk ? 'healthy' : 'degraded', checks });
   } catch (e) { next(e); }
@@ -276,6 +255,12 @@ export async function getSystemHealth(req: Request, res: Response, next: NextFun
 export async function getQueueStatus(req: Request, res: Response, next: NextFunction) {
   try {
     requireAdmin(req);
+    // Fail fast when Redis cannot answer instead of holding the request for
+    // the full command deadline (p95 previously ~2.5 s with Redis absent).
+    const redis = await probeQueueRedis();
+    if (!redis.usable) {
+      throw createError(503, 'QUEUE_UNAVAILABLE', `Queue telemetry is unavailable: ${redis.note ?? 'redis not connected'}`);
+    }
     const { getQueueOperationsSnapshot } = await import('../queue/queue.js');
     try {
       const queues = await getQueueOperationsSnapshot();
@@ -328,33 +313,42 @@ export async function getOperationsOverview(req: Request, res: Response, next: N
     requireAdmin(req);
     const generatedAt = new Date();
     const databaseStartedAt = Date.now();
-    let databaseReachable = false;
-    try {
-      await withTenantContext(resolveAdminReadContext(), (tx) => tx.$queryRaw`SELECT 1`);
-      databaseReachable = true;
-    } catch {
-      databaseReachable = false;
-    }
-    const databaseLatencyMs = Date.now() - databaseStartedAt;
 
-    let queues: Record<string, unknown> = {};
-    let queueUnavailable = 0;
-    let failedJobs = 0;
-    try {
-      const { getQueueOperationsSnapshot } = await import('../queue/queue.js');
-      queues = await getQueueOperationsSnapshot();
-      for (const value of Object.values(queues)) {
-        const snapshot = value as { counts?: { failed?: number } };
-        failedJobs += snapshot.counts?.failed ?? 0;
+    // All three dependency groups are independent. Previously the handler
+    // awaited DB → queue snapshot → DB again, and the queue snapshot waited
+    // its full 2.5 s command deadline whenever Redis was absent, so the whole
+    // dashboard took p95 ~2.6 s. Probe Redis first (status-aware, ~0 ms when
+    // it is down), then run the queue snapshot only if it can actually answer,
+    // in parallel with the database reads.
+    // Five critical queues are covered by the operations snapshot. When queue
+    // telemetry cannot answer, every one of them is reported as unavailable —
+    // never as zero — so the dashboard degrades visibly instead of lying.
+    const queueUnavailable = 5;
+    const redis = await probeQueueRedis();
+    const queuesTask = (async (): Promise<{ queues: Record<string, unknown>; unavailable: number; failedJobs: number }> => {
+      if (!redis.usable) {
+        return { queues: { unavailable: { error: 'Queue telemetry unavailable' } }, unavailable: queueUnavailable, failedJobs: 0 };
       }
-    } catch {
-      queueUnavailable = 5;
-      queues = { unavailable: { error: 'Queue telemetry unavailable' } };
-    }
+      try {
+        const { getQueueOperationsSnapshot } = await import('../queue/queue.js');
+        const queues = await getQueueOperationsSnapshot();
+        let failedJobs = 0;
+        for (const value of Object.values(queues)) {
+          const snapshot = value as { counts?: { failed?: number } };
+          failedJobs += snapshot.counts?.failed ?? 0;
+        }
+        return { queues, unavailable: 0, failedJobs };
+      } catch {
+        return { queues: { unavailable: { error: 'Queue telemetry unavailable' } }, unavailable: queueUnavailable, failedJobs: 0 };
+      }
+    })();
 
-    const [activeAlerts, activeCriticalAlerts, activeHighAlerts, criticalSupportTickets, openSupportTickets, providerRows] = databaseReachable
-      ? await withTenantContext(resolveAdminReadContext(), (tx) =>
+    const databaseTask = (async () => {
+      const startedAt = databaseStartedAt;
+      try {
+        const result = await withTenantContext(resolveAdminReadContext(), (tx) =>
           Promise.all([
+            tx.$queryRaw`SELECT 1`,
             tx.operationalAlert.findMany({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] } }, orderBy: { created_at: 'desc' }, take: 20 }),
             tx.operationalAlert.count({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] }, severity: 'CRITICAL' } }),
             tx.operationalAlert.count({ where: { status: { in: ['ACTIVE', 'ACKNOWLEDGED'] }, severity: 'HIGH' } }),
@@ -362,8 +356,29 @@ export async function getOperationsOverview(req: Request, res: Response, next: N
             tx.supportTicket.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
             tx.providerHealthMetric.findMany({ orderBy: { created_at: 'desc' }, take: 200 }),
           ]),
-        )
-      : [[], 0, 0, 0, 0, []] as const;
+        );
+        return { reachable: true, latencyMs: Date.now() - startedAt, result };
+      } catch {
+        return { reachable: false, latencyMs: Date.now() - startedAt, result: null };
+      }
+    })();
+
+    const [queueState, dbState] = await Promise.all([queuesTask, databaseTask]);
+    const databaseReachable = dbState.reachable;
+    const databaseLatencyMs = dbState.latencyMs;
+    const queues = queueState.queues;
+    const unavailableQueues = queueState.unavailable;
+    const failedJobs = queueState.failedJobs;
+    const [, activeAlerts, activeCriticalAlerts, activeHighAlerts, criticalSupportTickets, openSupportTickets, providerRows] =
+      (dbState.result ?? [[], [], 0, 0, 0, 0, []]) as [
+        unknown,
+        Array<{ id: number; severity: string; source: string; title: string; description: string | null; status: string; created_at: Date }>,
+        number,
+        number,
+        number,
+        number,
+        Array<{ provider: string; availability: unknown; failure_rate: unknown; avg_latency_ms: number | null; period: string; created_at: Date }>,
+      ];
 
     const latestProviders = new Map<string, { provider: string; availability: number; failureRate: number; latencyMs: number | null; period: string; recordedAt: Date }>();
     for (const row of providerRows) {
@@ -379,7 +394,7 @@ export async function getOperationsOverview(req: Request, res: Response, next: N
     const { deriveOperationsStatus, isProviderDegraded } = await import('../services/operationsOverview.service.js');
     const providers = [...latestProviders.values()].map((provider) => ({ ...provider, degraded: isProviderDegraded(provider) }));
     const degradedProviders = providers.filter((provider) => provider.degraded).length;
-    const health = deriveOperationsStatus({ databaseReachable, queueUnavailable, failedJobs, activeCriticalAlerts, activeHighAlerts, criticalSupportTickets, degradedProviders });
+    const health = deriveOperationsStatus({ databaseReachable, queueUnavailable: unavailableQueues, failedJobs, activeCriticalAlerts, activeHighAlerts, criticalSupportTickets, degradedProviders });
 
     successResponse(res, {
       generatedAt,
@@ -387,7 +402,7 @@ export async function getOperationsOverview(req: Request, res: Response, next: N
       reasons: health.reasons,
       database: { reachable: databaseReachable, latencyMs: databaseLatencyMs },
       queues,
-      queueSummary: { failedJobs, unavailable: queueUnavailable },
+      queueSummary: { failedJobs, unavailable: unavailableQueues },
       alerts: {
         active: activeAlerts.map((alert) => ({ id: alert.id, severity: alert.severity, source: alert.source, title: alert.title, description: alert.description, status: alert.status, createdAt: alert.created_at })),
         critical: activeCriticalAlerts,

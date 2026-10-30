@@ -773,6 +773,25 @@ async function cityIdByName(name: string, stateId: number | null): Promise<numbe
 // ---- Autocomplete (prefix + tag suggestions) ----
 
 export async function autocomplete(prefix: string, limit = 10) {
+  // Suggestions are public, query-only data (no user/tenant dimension), so
+  // identical prefixes share a short-lived cached result. A keystroke burst
+  // ("w", "wi", "wir", "wire") previously re-ran the whole pipeline — two
+  // product scans, a 500-row fuzzy candidate read and a tag scan — for every
+  // keystroke; hits now return in ~1 ms and concurrent identical prefixes are
+  // single-flighted. Writes to the catalog invalidate the catalog prefixes;
+  // the 30 s TTL bounds suggestion staleness either way.
+  const cacheablePrefix = prefix.trim().toLowerCase();
+  if (!cacheablePrefix || cacheablePrefix.length < 2) {
+    return executeAutocomplete(prefix, limit);
+  }
+  return remember(
+    cacheKeys.autocomplete(stableHash(`${cacheablePrefix}|${limit}`)),
+    SEARCH_RESULT_TTL_SECONDS,
+    () => executeAutocomplete(prefix, limit),
+  );
+}
+
+async function executeAutocomplete(prefix: string, limit: number) {
   // Module 14 — cross-tenant mall read.
   return withTenantContext(searchPlatformContext(), async (dbtx) => {
   const prisma = dbtx;

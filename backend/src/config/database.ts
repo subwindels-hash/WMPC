@@ -41,6 +41,30 @@ export function getCurrentTenantId(): number | null {
   return getTenantContext()?.tenantId ?? null;
 }
 
+/**
+ * The tenant of the caller, when the current AsyncLocalStorage context was
+ * established by the authentication middleware for that same user.
+ *
+ * `authenticate`/`optionalAuthenticate` already read the caller's own user row
+ * (account status, role, tenant) and record its tenant in the request context.
+ * Service helpers that only need to re-derive "which tenant does this user
+ * belong to" can therefore reuse that value instead of opening a second
+ * identity transaction per request. The value comes from the same row, in the
+ * same request — this is a de-duplication of identical reads, not a relaxation
+ * of the tenant boundary. Returns null when no authenticated request context
+ * exists (background jobs, platform/SUPER_ADMIN contexts, other users), in
+ * which case callers must fall back to reading the row.
+ */
+export function requestTenantForUser(userId: number): number | null {
+  const ctx = tenantContextStorage.getStore();
+  if (!ctx || ctx.userId !== userId) return null;
+  // SUPER_ADMIN requests may deliberately operate under a tenant header that
+  // is not their own home tenant; never shortcut those — they keep the
+  // record-derived resolution path.
+  if (ctx.platformRole === 'SUPER_ADMIN') return null;
+  return ctx.tenantId ?? null;
+}
+
 export function getCurrentUserId(): number | null {
   return getTenantContext()?.userId ?? null;
 }

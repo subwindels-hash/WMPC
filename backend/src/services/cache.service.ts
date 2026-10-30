@@ -37,6 +37,7 @@ export const cacheKeys = {
   productList: (fingerprint: string) => `${CACHE_NAMESPACE}:catalog:products:${fingerprint}:v1`,
   storefrontFeed: (fingerprint: string) => `${CACHE_NAMESPACE}:storefront:feed:${fingerprint}:v1`,
   search: (fingerprint: string) => `${CACHE_NAMESPACE}:search:${fingerprint}:v1`,
+  autocomplete: (fingerprint: string) => `${CACHE_NAMESPACE}:search:autocomplete:${fingerprint}:v1`,
   vendorNameIds: () => `${CACHE_NAMESPACE}:catalog:vendor-name-ids:v1`,
 };
 

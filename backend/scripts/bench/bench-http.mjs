@@ -42,13 +42,26 @@ const WARM_REQUESTS = Number(args.requests || process.env.BENCH_REQUESTS || 100)
 const CONCURRENCY = Number(args.concurrency || process.env.BENCH_CONCURRENCY || 8);
 const TENANT_ID = args.tenant || '1';
 
+// Resolve a real product id from the seeded catalogue instead of hard-coding one
+// that may not exist in this dataset (a 404 measures the router, not the query).
+const SAMPLE_PRODUCT_ID = await (async () => {
+  try {
+    const res = await fetch(`${BASE}/api/v1/products?limit=1`, { headers: { 'X-Tenant-ID': '1' } });
+    const body = await res.json();
+    const first = Array.isArray(body?.data) ? body.data[0] : body?.data?.items?.[0];
+    return first?.id ?? 1;
+  } catch {
+    return 1;
+  }
+})();
+
 const ENDPOINTS = [
   { name: 'health', path: '/health', tenant: false },
   { name: 'categories', path: '/api/v1/products/categories', tenant: true },
   { name: 'storefront-feed', path: '/api/v1/storefront/feed?limit=24', tenant: true },
   { name: 'product-list', path: '/api/v1/products?page=1&limit=20', tenant: true },
   { name: 'product-list-page3', path: '/api/v1/products?page=3&limit=20', tenant: true },
-  { name: 'product-detail', path: '/api/v1/products/9001', tenant: true },
+  { name: 'product-detail', path: `/api/v1/products/${SAMPLE_PRODUCT_ID}`, tenant: true },
   { name: 'search-keyword', path: '/api/v1/search?q=wireless&page=1&limit=20', tenant: true },
   { name: 'search-keyword-2', path: '/api/v1/search?q=laptop&page=1&limit=20', tenant: true },
   { name: 'search-broad', path: '/api/v1/search?q=premium&page=1&limit=20', tenant: true },

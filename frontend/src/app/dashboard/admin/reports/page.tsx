@@ -1,15 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from 'recharts';
+import dynamic from 'next/dynamic';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Card from '@/components/ui/Card';
@@ -18,6 +10,15 @@ import Alert from '@/components/ui/Alert';
 import api from '@/lib/api';
 import { formatNaira, formatDate } from '@/lib/constants';
 import toast from 'react-hot-toast';
+
+// recharts is the heaviest dependency on this route (~330 kB raw). The chart
+// component is loaded on demand so the report tables, filters and summary
+// cards render (and become interactive) without waiting for the charting
+// library. Height is reserved while it loads, so nothing shifts.
+const RevenueAreaChart = dynamic(() => import('@/components/charts/RevenueAreaChart'), {
+  ssr: false,
+  loading: () => <div className="h-56 rounded-lg bg-gray-100 animate-pulse" aria-hidden="true" />,
+});
 
 interface RevenuePoint { day: string; value: number }
 interface AuditRow {
@@ -216,24 +217,7 @@ function Reports() {
         {loading ? (
           <div className="h-56 rounded-lg bg-gray-100 animate-pulse" />
         ) : (
-          <ResponsiveContainer width="100%" height={260}>
-            <AreaChart data={series}>
-              <defs>
-                <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#e67817" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#e67817" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="day" tick={{ fontSize: 10 }} tickFormatter={(d) => String(d).slice(5)} />
-              <YAxis tick={{ fontSize: 10 }} width={60} tickFormatter={(v) => `${Number(v) / 1000}k`} />
-              <Tooltip
-                formatter={(value) => formatNaira(Number(value))}
-                labelFormatter={(l) => String(l)}
-              />
-              <Area type="monotone" dataKey="value" stroke="#e67817" fill="url(#rev" strokeWidth={2} />
-            </AreaChart>
-          </ResponsiveContainer>
+          <RevenueAreaChart series={series} formatValue={formatNaira} />
         )}
       </Card>
 

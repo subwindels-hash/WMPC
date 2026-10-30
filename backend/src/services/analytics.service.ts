@@ -1,4 +1,4 @@
-import { PrismaClient, AnalyticsEventType } from '@prisma/client';
+import { Prisma, PrismaClient, AnalyticsEventType } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, withFreshTenantContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
@@ -129,13 +129,17 @@ function rangeFilter(days: number) {
 export async function vendorDashboard(vendorId: number, opts: { days?: number } = {}) {
   const days = opts.days ?? 30;
   const since = rangeFilter(days);
+  // Raw SQL needs the value, not the Prisma `{ gte }` filter wrapper.
+  const sinceAt = since.gte;
 
   // Module 17 — identity read (module 12 doctrine): resolve the vendor's
-  // user row regardless of any tenant header.
+  // user row regardless of any tenant header. Only the tenant id and the
+  // role check are needed here; the full profile join was dead weight on
+  // every dashboard load (one extra relation read, payload discarded).
   const vendor = await withTenantContext(authIdentityContext(), async (dbtx) =>
     dbtx.user.findFirst({
       where: { id: vendorId, role: { name: 'VENDOR' } },
-      include: { vendor_profile: true },
+      select: { tenant_id: true },
     }),
   );
   if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can access vendor analytics');
@@ -146,15 +150,31 @@ export async function vendorDashboard(vendorId: number, opts: { days?: number } 
   return withTenantContext(vendorAnalyticsContext(vendor.tenant_id ?? null), async (dbtx) => {
   const prisma = dbtx;
 
-  const [orders, revenueAgg, products, views, clicks, addToCarts, sales, ordersByDay] = await Promise.all([
-    prisma.order.findMany({
-      where: { vendor_id: vendorId, created_at: since, status: { in: ['PAID', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED'] } },
-      select: { id: true, total_amount: true, created_at: true, status: true },
-    }),
-    prisma.order.aggregate({
-      where: { vendor_id: vendorId, created_at: since, status: { in: ['PAID', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED'] } },
-      _sum: { total_amount: true },
+  const paidStatuses = ['PAID', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED'];
+
+  // Before: one full order list (every paid order in range, all columns),
+  // a second full scan for the aggregate, four separate analyticsEvent
+  // counts and a fifth analytics groupBy — eight scans whose results overlap.
+  // Now: one SQL daily aggregate returns revenue + order count + the exact
+  // per-day series, and one analytics groupBy produces every traffic number.
+  // Same response contract, a fraction of the rows scanned/transferred.
+  const [dailyRevenue, analyticsByType, products] = await Promise.all([
+    prisma.$queryRaw<Array<{ day: Date; revenue: unknown; orders: bigint }>>`
+      SELECT date_trunc('day', created_at) AS day,
+             SUM(total_amount) AS revenue,
+             COUNT(*)::bigint AS orders
+        FROM orders
+       WHERE vendor_id = ${vendorId}
+         AND created_at >= ${sinceAt}
+         AND status::text IN (${Prisma.join(paidStatuses)})
+       GROUP BY 1
+       ORDER BY 1 ASC
+    `,
+    prisma.analyticsEvent.groupBy({
+      by: ['event_type'],
+      where: { vendor_id: vendorId, created_at: since },
       _count: true,
+      orderBy: { event_type: 'asc' },
     }),
     prisma.product.findMany({
       where: { vendor_id: vendorId },
@@ -162,34 +182,36 @@ export async function vendorDashboard(vendorId: number, opts: { days?: number } 
       take: 10,
       select: { id: true, name: true, price: true, sales_count: true, average_rating: true, rating_count: true, status: true, images: true },
     }),
-    prisma.analyticsEvent.count({ where: { vendor_id: vendorId, event_type: 'VIEW', created_at: since } }),
-    prisma.analyticsEvent.count({ where: { vendor_id: vendorId, event_type: 'CLICK', created_at: since } }),
-    prisma.analyticsEvent.count({ where: { vendor_id: vendorId, event_type: 'ADD_TO_CART', created_at: since } }),
-    prisma.analyticsEvent.count({ where: { vendor_id: vendorId, event_type: 'PURCHASE', created_at: since } }),
-    prisma.analyticsEvent.groupBy({
-      by: ['event_type'],
-      where: { vendor_id: vendorId, created_at: since },
-      _count: true,
-      orderBy: { event_type: 'asc' },
-    }),
   ]);
 
   const revenueByDay: Record<string, number> = {};
-  for (const order of orders) {
-    const day = order.created_at.toISOString().slice(0, 10);
-    revenueByDay[day] = (revenueByDay[day] ?? 0) + Number(order.total_amount);
+  let revenueTotal = 0;
+  let orderCount = 0;
+  for (const row of dailyRevenue) {
+    const day = new Date(row.day).toISOString().slice(0, 10);
+    const amount = Number(row.revenue);
+    revenueByDay[day] = (revenueByDay[day] ?? 0) + amount;
+    revenueTotal += amount;
+    orderCount += Number(row.orders);
   }
+
+  const countFor = (type: string) =>
+    analyticsByType.find((row) => row.event_type === type)?._count ?? 0;
+  const views = countFor('VIEW');
+  const clicks = countFor('CLICK');
+  const addToCarts = countFor('ADD_TO_CART');
+  const sales = countFor('PURCHASE');
 
   const conversionRate = views > 0 ? Math.round((sales / views) * 10000) / 100 : 0;
 
   return {
     rangeDays: days,
-    revenue: revenueAgg._sum.total_amount ?? 0,
-    orderCount: revenueAgg._count,
+    revenue: revenueTotal,
+    orderCount,
     revenueByDay,
     products,
     traffic: { views, clicks, addToCarts, sales, conversionRate },
-    events: ordersByDay,
+    events: analyticsByType,
     topProducts: products.slice(0, 5),
   };
   });
@@ -266,14 +288,17 @@ export async function adminPlatformStats(opts: { days?: number } = {}) {
     }),
   ]);
 
-  const topVendorsDetailed = [];
-  for (const tv of topVendors) {
-    const u = await prisma.user.findUnique({
-      where: { id: tv.vendor_id },
-      select: { id: true, email: true, vendor_profile: { select: { business_name: true } } },
-    });
-    topVendorsDetailed.push({ ...tv, user: u });
-  }
+  // One batched read instead of one findUnique per top vendor (N+1): the
+  // previous loop issued up to 10 sequential round trips after the parallel
+  // batch had already finished, dominating this endpoint's latency.
+  const vendorUsers = topVendors.length
+    ? await prisma.user.findMany({
+        where: { id: { in: topVendors.map((tv) => tv.vendor_id) } },
+        select: { id: true, email: true, vendor_profile: { select: { business_name: true } } },
+      })
+    : [];
+  const vendorUserById = new Map(vendorUsers.map((user) => [user.id, user]));
+  const topVendorsDetailed = topVendors.map((tv) => ({ ...tv, user: vendorUserById.get(tv.vendor_id) ?? null }));
 
   return {
     rangeDays: days,

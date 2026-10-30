@@ -24,110 +24,22 @@ import { markStartupStage } from "../observability/metrics";
 import { HomeScreen } from "../screens/home/HomeScreen";
 import { CategoriesScreen } from "../screens/catalog/CategoriesScreen";
 import { ProductListScreen } from "../screens/catalog/ProductListScreen";
-import {
-  RecentlyViewedScreen,
-  RecommendationsScreen,
-} from "../screens/catalog/DiscoveryScreens";
 import { ProductScreen } from "../screens/product/ProductScreen";
 import { SearchScreen } from "../screens/search/SearchScreen";
 import { AssistantScreen } from "../screens/assistant/AssistantScreen";
-import { ServiceListingScreen } from "../screens/services/ServiceListingScreen";
 import { CartScreen } from "../screens/cart/CartScreen";
 import { CheckoutScreen } from "../screens/checkout/CheckoutScreen";
 import { OrdersScreen } from "../screens/orders/OrdersScreen";
 import { OrderDetailScreen } from "../screens/orders/OrderDetailScreen";
-import { TrackOrderScreen } from "../screens/orders/TrackOrderScreen";
-import { WalletScreen } from "../screens/wallet/WalletScreen";
 import { AccountScreen } from "../screens/account/AccountScreen";
-import { AccountSecurityScreen } from "../screens/account/AccountSecurityScreen";
-import {
-  ProfileEditScreen,
-  SecurityScreen,
-  SettingsScreen,
-} from "../screens/account/ProfileScreens";
-import { LocationScreen } from "../screens/account/LocationScreen";
-import { WishlistScreen } from "../screens/account/WishlistScreen";
-import { NotificationsScreen } from "../screens/account/NotificationsScreen";
-import {
-  AffiliateScreen,
-  BookingsScreen,
-  GiftCardDetailScreen,
-  GiftCardsScreen,
-  LibraryScreen,
-  SubscriptionScreen,
-} from "../screens/account/AccountExtras";
-import { MessagesScreen, ChatScreen } from "../screens/messages/MessagesScreen";
-import { SupportTicketsScreen } from "../screens/support/SupportTicketsScreen";
-import {
-  StoreListScreen,
-  VendorStoreScreen,
-} from "../screens/store/StoreScreens";
 import { LoginScreen } from "../screens/auth/LoginScreen";
 import { RegisterScreen } from "../screens/auth/RegisterScreen";
-import {
-  AdminLoginScreen,
-  DeliveryLoginScreen,
-  VendorLoginScreen,
-} from "../screens/auth/StaffLoginScreens";
-import {
-  ForgotPasswordScreen,
-  ResetPasswordScreen,
-} from "../screens/auth/PasswordScreens";
-import { BlogScreen, BlogPostScreen } from "../screens/content/BlogScreens";
-import {
-  FAQScreen,
-  HelpArticleScreen,
-  HelpScreen,
-} from "../screens/content/HelpScreens";
-import { InfoScreen } from "../screens/content/InfoScreen";
-import { ServicesScreen } from "../screens/content/ServicesScreen";
-import { ServiceCategoryScreen } from "../screens/services/ServiceCategoryScreen";
-import { PostServiceScreen } from "../screens/services/PostServiceScreen";
-import {
-  EventsScreen,
-  EventDetailScreen,
-} from "../screens/content/EventScreens";
-import {
-  AuctionsScreen,
-  AuctionDetailScreen,
-} from "../screens/content/AuctionScreens";
-import { LiveScreen, LivePlayerScreen } from "../screens/content/LiveScreens";
-import { FoodScreen, FoodVendorScreen } from "../screens/content/FoodScreens";
 import { AccessDeniedScreen } from "../screens/system/AccessDeniedScreen";
+import { lazyNamed } from "./lazyScreen";
+
 import { infoPageFor } from "./linkRouter";
 import { rootNavigationRef } from "./navigationRef";
 import { Loading } from "../components/ui/Loading";
-
-import {
-  VendorHomeScreen,
-  VendorProductsScreen,
-  VendorProductFormScreen,
-} from "../screens/vendor/VendorScreens";
-import {
-  VendorAnalyticsScreen,
-  VendorCouponsScreen,
-  VendorKitchenScreen,
-  VendorOnboardingScreen,
-  VendorOrdersScreen,
-  VendorSettlementsScreen,
-  VendorStoreSettingsScreen,
-} from "../screens/vendor/VendorOpsScreens";
-import {
-  DeliveryHomeScreen,
-  DeliveryJobScreen,
-} from "../screens/delivery/DeliveryScreens";
-import {
-  AdminAnnouncementsScreen,
-  AdminFeatureFlagsScreen,
-  AdminHomeScreen,
-  AdminRefundsScreen,
-  AdminReportsScreen,
-  AdminConfigurationScreen,
-  AdminSupportScreen,
-  AdminUserDetailScreen,
-  AdminUsersScreen,
-} from "../screens/admin/AdminScreens";
-
 import { MenuSheet } from "../components/nav/MenuSheet";
 import { colors } from "../theme/tokens";
 import type {
@@ -137,6 +49,78 @@ import type {
   RootStackParamList,
   VendorStackParamList,
 } from "./types";
+// ---- Destination screens: code-split (see ./lazyScreen) ------------------
+// The tab roots and the primary shopping/checkout/order/auth journeys above
+// stay eager. Everything else is evaluated the first time it is opened, which
+// keeps cold-start module evaluation proportional to the journey the user is
+// actually on rather than to the whole application.
+const RecentlyViewedScreen = lazyNamed(() => import("../screens/catalog/DiscoveryScreens"), "RecentlyViewedScreen");
+const RecommendationsScreen = lazyNamed(() => import("../screens/catalog/DiscoveryScreens"), "RecommendationsScreen");
+const ServiceListingScreen = lazyNamed(() => import("../screens/services/ServiceListingScreen"), "ServiceListingScreen");
+const TrackOrderScreen = lazyNamed(() => import("../screens/orders/TrackOrderScreen"), "TrackOrderScreen");
+const WalletScreen = lazyNamed(() => import("../screens/wallet/WalletScreen"), "WalletScreen");
+const AccountSecurityScreen = lazyNamed(() => import("../screens/account/AccountSecurityScreen"), "AccountSecurityScreen");
+const ProfileEditScreen = lazyNamed(() => import("../screens/account/ProfileScreens"), "ProfileEditScreen");
+const SecurityScreen = lazyNamed(() => import("../screens/account/ProfileScreens"), "SecurityScreen");
+const SettingsScreen = lazyNamed(() => import("../screens/account/ProfileScreens"), "SettingsScreen");
+const LocationScreen = lazyNamed(() => import("../screens/account/LocationScreen"), "LocationScreen");
+const WishlistScreen = lazyNamed(() => import("../screens/account/WishlistScreen"), "WishlistScreen");
+const NotificationsScreen = lazyNamed(() => import("../screens/account/NotificationsScreen"), "NotificationsScreen");
+const AffiliateScreen = lazyNamed(() => import("../screens/account/AccountExtras"), "AffiliateScreen");
+const BookingsScreen = lazyNamed(() => import("../screens/account/AccountExtras"), "BookingsScreen");
+const GiftCardDetailScreen = lazyNamed(() => import("../screens/account/AccountExtras"), "GiftCardDetailScreen");
+const GiftCardsScreen = lazyNamed(() => import("../screens/account/AccountExtras"), "GiftCardsScreen");
+const LibraryScreen = lazyNamed(() => import("../screens/account/AccountExtras"), "LibraryScreen");
+const SubscriptionScreen = lazyNamed(() => import("../screens/account/AccountExtras"), "SubscriptionScreen");
+const MessagesScreen = lazyNamed(() => import("../screens/messages/MessagesScreen"), "MessagesScreen");
+const ChatScreen = lazyNamed(() => import("../screens/messages/MessagesScreen"), "ChatScreen");
+const SupportTicketsScreen = lazyNamed(() => import("../screens/support/SupportTicketsScreen"), "SupportTicketsScreen");
+const StoreListScreen = lazyNamed(() => import("../screens/store/StoreScreens"), "StoreListScreen");
+const VendorStoreScreen = lazyNamed(() => import("../screens/store/StoreScreens"), "VendorStoreScreen");
+const AdminLoginScreen = lazyNamed(() => import("../screens/auth/StaffLoginScreens"), "AdminLoginScreen");
+const DeliveryLoginScreen = lazyNamed(() => import("../screens/auth/StaffLoginScreens"), "DeliveryLoginScreen");
+const VendorLoginScreen = lazyNamed(() => import("../screens/auth/StaffLoginScreens"), "VendorLoginScreen");
+const ForgotPasswordScreen = lazyNamed(() => import("../screens/auth/PasswordScreens"), "ForgotPasswordScreen");
+const ResetPasswordScreen = lazyNamed(() => import("../screens/auth/PasswordScreens"), "ResetPasswordScreen");
+const BlogScreen = lazyNamed(() => import("../screens/content/BlogScreens"), "BlogScreen");
+const BlogPostScreen = lazyNamed(() => import("../screens/content/BlogScreens"), "BlogPostScreen");
+const FAQScreen = lazyNamed(() => import("../screens/content/HelpScreens"), "FAQScreen");
+const HelpArticleScreen = lazyNamed(() => import("../screens/content/HelpScreens"), "HelpArticleScreen");
+const HelpScreen = lazyNamed(() => import("../screens/content/HelpScreens"), "HelpScreen");
+const InfoScreen = lazyNamed(() => import("../screens/content/InfoScreen"), "InfoScreen");
+const ServicesScreen = lazyNamed(() => import("../screens/content/ServicesScreen"), "ServicesScreen");
+const ServiceCategoryScreen = lazyNamed(() => import("../screens/services/ServiceCategoryScreen"), "ServiceCategoryScreen");
+const PostServiceScreen = lazyNamed(() => import("../screens/services/PostServiceScreen"), "PostServiceScreen");
+const EventsScreen = lazyNamed(() => import("../screens/content/EventScreens"), "EventsScreen");
+const EventDetailScreen = lazyNamed(() => import("../screens/content/EventScreens"), "EventDetailScreen");
+const AuctionsScreen = lazyNamed(() => import("../screens/content/AuctionScreens"), "AuctionsScreen");
+const AuctionDetailScreen = lazyNamed(() => import("../screens/content/AuctionScreens"), "AuctionDetailScreen");
+const LiveScreen = lazyNamed(() => import("../screens/content/LiveScreens"), "LiveScreen");
+const LivePlayerScreen = lazyNamed(() => import("../screens/content/LiveScreens"), "LivePlayerScreen");
+const FoodScreen = lazyNamed(() => import("../screens/content/FoodScreens"), "FoodScreen");
+const FoodVendorScreen = lazyNamed(() => import("../screens/content/FoodScreens"), "FoodVendorScreen");
+const VendorHomeScreen = lazyNamed(() => import("../screens/vendor/VendorScreens"), "VendorHomeScreen");
+const VendorProductsScreen = lazyNamed(() => import("../screens/vendor/VendorScreens"), "VendorProductsScreen");
+const VendorProductFormScreen = lazyNamed(() => import("../screens/vendor/VendorScreens"), "VendorProductFormScreen");
+const VendorAnalyticsScreen = lazyNamed(() => import("../screens/vendor/VendorOpsScreens"), "VendorAnalyticsScreen");
+const VendorCouponsScreen = lazyNamed(() => import("../screens/vendor/VendorOpsScreens"), "VendorCouponsScreen");
+const VendorKitchenScreen = lazyNamed(() => import("../screens/vendor/VendorOpsScreens"), "VendorKitchenScreen");
+const VendorOnboardingScreen = lazyNamed(() => import("../screens/vendor/VendorOpsScreens"), "VendorOnboardingScreen");
+const VendorOrdersScreen = lazyNamed(() => import("../screens/vendor/VendorOpsScreens"), "VendorOrdersScreen");
+const VendorSettlementsScreen = lazyNamed(() => import("../screens/vendor/VendorOpsScreens"), "VendorSettlementsScreen");
+const VendorStoreSettingsScreen = lazyNamed(() => import("../screens/vendor/VendorOpsScreens"), "VendorStoreSettingsScreen");
+const DeliveryHomeScreen = lazyNamed(() => import("../screens/delivery/DeliveryScreens"), "DeliveryHomeScreen");
+const DeliveryJobScreen = lazyNamed(() => import("../screens/delivery/DeliveryScreens"), "DeliveryJobScreen");
+const AdminAnnouncementsScreen = lazyNamed(() => import("../screens/admin/AdminScreens"), "AdminAnnouncementsScreen");
+const AdminFeatureFlagsScreen = lazyNamed(() => import("../screens/admin/AdminScreens"), "AdminFeatureFlagsScreen");
+const AdminHomeScreen = lazyNamed(() => import("../screens/admin/AdminScreens"), "AdminHomeScreen");
+const AdminRefundsScreen = lazyNamed(() => import("../screens/admin/AdminScreens"), "AdminRefundsScreen");
+const AdminReportsScreen = lazyNamed(() => import("../screens/admin/AdminScreens"), "AdminReportsScreen");
+const AdminConfigurationScreen = lazyNamed(() => import("../screens/admin/AdminScreens"), "AdminConfigurationScreen");
+const AdminSupportScreen = lazyNamed(() => import("../screens/admin/AdminScreens"), "AdminSupportScreen");
+const AdminUserDetailScreen = lazyNamed(() => import("../screens/admin/AdminScreens"), "AdminUserDetailScreen");
+const AdminUsersScreen = lazyNamed(() => import("../screens/admin/AdminScreens"), "AdminUsersScreen");
+
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();

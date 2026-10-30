@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext, onPostCommit } from '../config/database.js';
+import { withTenantId, withTenantContext, getServiceContext, onPostCommit, requestTenantForUser } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { debitWalletInTx, creditWalletInTx } from './wallet.service.js';
@@ -36,6 +36,11 @@ export function refundUserContext(tenantId: number | null): RequestContext {
 }
 
 export async function resolveRefundUserTenant(userId: number): Promise<number | null> {
+  // Reuse the tenant already resolved for this user by the auth middleware in
+  // this request (same row, same request); only fall back to a second identity
+  // transaction when there is no authenticated request context.
+  const requestTenant = requestTenantForUser(userId);
+  if (requestTenant !== null) return requestTenant;
   const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
     dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true } }),
   );

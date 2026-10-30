@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
 import MarketplaceHeader from './MarketplaceHeader';
@@ -10,20 +11,20 @@ import { PopularCategories, TrustServiceBar } from './TrustAndCategories';
 import { AnnouncementsPanel, FeaturedProducts } from './FeaturedMarketplace';
 import { PromotionalCards, TopRatedVendors } from './PromotionsAndVendors';
 import FoodQuickOrder from '@/components/food/FoodQuickOrder';
-import NigeriaServices from './NigeriaServices';
-import UpcomingEventsTickets from './UpcomingEventsTickets';
-import RfqRequest from './RfqRequest';
-import ProfessionalServices from './ProfessionalServices';
+const NigeriaServices = dynamic(() => import('./NigeriaServices'));
+const UpcomingEventsTickets = dynamic(() => import('./UpcomingEventsTickets'));
+const RfqRequest = dynamic(() => import('./RfqRequest'));
+const ProfessionalServices = dynamic(() => import('./ProfessionalServices'));
 import DiscoverBestSellers from './DiscoverBestSellers';
 import TopSellingProducts from './TopSellingProducts';
 import MoreProducts from './MoreProducts';
-import PromotionalCarousel from './PromotionalCarousel';
-import PromoShoppingCarousel from './PromoShoppingCarousel';
+const PromotionalCarousel = dynamic(() => import('./PromotionalCarousel'));
+const PromoShoppingCarousel = dynamic(() => import('./PromoShoppingCarousel'));
 import { PROMO_SHOPPING_DEFAULT_COPY } from './promoCarousel';
-import GiftCardBrands from './GiftCardBrands';
-import BrowsingHistoryRecommendations from './BrowsingHistoryRecommendations';
+const GiftCardBrands = dynamic(() => import('./GiftCardBrands'));
+const BrowsingHistoryRecommendations = dynamic(() => import('./BrowsingHistoryRecommendations'));
 import ProductPickForYou from './ProductPickForYou';
-import ProductCategoriesShowcase from './ProductCategoriesShowcase';
+const ProductCategoriesShowcase = dynamic(() => import('./ProductCategoriesShowcase'));
 import { useMarketplaceHome } from './useMarketplaceHome';
 import type { MarketplaceHomepageConfig } from './types';
 

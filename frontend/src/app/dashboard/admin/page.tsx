@@ -8,12 +8,32 @@ import Badge from '@/components/ui/Badge';
 import Loading from '@/components/ui/Loading';
 import api from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/constants';
-import EscrowLedger from '@/components/escrow/EscrowLedger';
-import FraudReviewQueue from '@/components/fraud/FraudReviewQueue';
-import FraudDashboard from '@/components/fraud/FraudDashboard';
-import AdminCommissionReport from '@/components/commission/AdminCommissionReport';
-import FinancialOverview from '@/components/storefront/FinancialOverview';
-import LocationSystemControls from '@/components/storefront/LocationSystemControls';
+import dynamic from 'next/dynamic';
+
+// Tab panels are loaded on demand. Only the selected tab is ever rendered, so
+// bundling all five into the route's initial JS meant every admin paid for the
+// fraud dashboard's charts, the escrow ledger and the commission report before
+// seeing a single platform statistic. Each panel keeps its own real data
+// fetching; the placeholder only covers the chunk download.
+const tabLoading = (label: string) => {
+  function TabSkeleton() {
+    return (
+      <div className="space-y-3" role="status" aria-label={`Loading ${label}`}>
+        <div className="h-24 animate-pulse rounded-xl bg-gray-100" />
+        <div className="h-64 animate-pulse rounded-xl bg-gray-100" />
+        <span className="sr-only">Loading {label}</span>
+      </div>
+    );
+  }
+  TabSkeleton.displayName = `TabSkeleton(${label})`;
+  return TabSkeleton;
+};
+const EscrowLedger = dynamic(() => import('@/components/escrow/EscrowLedger'), { ssr: false, loading: tabLoading('escrow ledger') });
+const FraudReviewQueue = dynamic(() => import('@/components/fraud/FraudReviewQueue'), { ssr: false, loading: tabLoading('fraud review queue') });
+const FraudDashboard = dynamic(() => import('@/components/fraud/FraudDashboard'), { ssr: false, loading: tabLoading('fraud monitoring') });
+const AdminCommissionReport = dynamic(() => import('@/components/commission/AdminCommissionReport'), { ssr: false, loading: tabLoading('commission report') });
+const FinancialOverview = dynamic(() => import('@/components/storefront/FinancialOverview'), { ssr: false, loading: tabLoading('financial overview') });
+const LocationSystemControls = dynamic(() => import('@/components/storefront/LocationSystemControls'), { ssr: false, loading: tabLoading('location controls') });
 
 type Tab = 'overview' | 'financials' | 'escrow' | 'fraud' | 'commissions';
 

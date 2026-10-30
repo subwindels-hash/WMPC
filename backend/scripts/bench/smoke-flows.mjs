@@ -64,9 +64,11 @@ async function call(method, path, { token, body, tenant = true } = {}) {
   const r4 = await call('GET', '/products?limit=20');
   log(r4.status === 200, 'product list (keyset pagination params accepted)', `${r4.latencyMs}ms`);
 
-  const r5 = await call('GET', '/products/9001');
+  const listed = r4.json?.data;
+  const sampleId = (Array.isArray(listed) ? listed[0]?.id : listed?.items?.[0]?.id) ?? 1;
+  const r5 = await call('GET', `/products/${sampleId}`);
   const detail = r5.json?.data ?? r5.json;
-  log(r5.status === 200 && detail?.id === 9001, 'product detail 9001', `${r5.latencyMs}ms`);
+  log(r5.status === 200 && detail?.id === sampleId, `product detail ${sampleId}`, `${r5.latencyMs}ms`);
 }
 
 // ---- 2. Auth: register + login ------------------------------------------
