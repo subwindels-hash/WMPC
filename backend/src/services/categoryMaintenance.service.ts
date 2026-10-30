@@ -32,13 +32,14 @@ export interface CategoryMergeResult {
 export async function planCategoryMerge(): Promise<CategoryMergeResult> {
   const rows = await withFreshTenantContext(catalogPlatformContext(), dbtx => dbtx.productCategory.findMany({
     where: { is_active: true },
-    select: { id: true, name: true, parent_id: true, created_at: true, _count: { select: { products: true, children: true } } },
+    select: { id: true, name: true, slug: true, parent_id: true, created_at: true, _count: { select: { products: true, children: true } } },
     orderBy: { id: 'asc' },
   }));
 
   const groups = duplicateCategoryGroups(rows.map(row => ({
     id: row.id,
     name: row.name,
+    slug: row.slug,
     parent_id: row.parent_id,
     created_at: row.created_at,
     product_count: row._count.products,

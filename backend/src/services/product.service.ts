@@ -419,7 +419,7 @@ async function executeListProducts(query: ListProductsQuery, page: number, limit
   return withTenantContext(catalogPlatformContext(), async (prisma) => {
 
   const where: Record<string, unknown> = { status: 'ACTIVE' };
-  if (query.categoryId) where.category_id = query.categoryId;
+  if (query.categoryId) where.category = { is: { OR: [{ id: query.categoryId }, { parent_id: query.categoryId, is_active: true }] } };
   if (query.vendorId) where.vendor_id = query.vendorId;
   if (query.minPrice !== undefined || query.maxPrice !== undefined) {
     where.price = {
@@ -477,9 +477,9 @@ export async function listCategories() {
   return remember(cacheKeys.categories(), CATEGORIES_TTL_SECONDS, async () => {
     const rows = await withTenantContext(catalogPlatformContext(), (tx) =>
       tx.productCategory.findMany({
-        where: { is_active: true },
+        where: { is_active: true, OR: [{ parent_id: null }, { parent: { is_active: true } }] },
         orderBy: { name: 'asc' },
-        include: { children: { where: { is_active: true } } },
+        include: { children: { where: { is_active: true }, orderBy: { name: 'asc' } } },
       }),
     );
     // Category NAMES are customer-facing copy. A bulk upload once created
@@ -491,7 +491,7 @@ export async function listCategories() {
     const flat = rows.flatMap(row => [row, ...(row.children ?? [])]);
     const resolutions = resolveCategoryNames(flat.map(row => row.name));
     const displayName = new Map<number, string>();
-    flat.forEach((row, index) => displayName.set(row.id, resolutions[index]?.display ?? row.name));
+    flat.forEach((row, index) => displayName.set(row.id, row.slug.includes('--') ? row.name : (resolutions[index]?.display ?? row.name)));
     return rows.map(row => ({
       ...row,
       name: displayName.get(row.id) ?? row.name,
@@ -500,17 +500,22 @@ export async function listCategories() {
   });
 }
 
-export async function createCategory(name: string, parentId?: number) {
+export async function createCategory(name: string, parentId?: number, icon?: string | null) {
   // Categories are platform-global reference data, not tenant-owned product
   // data. A fresh platform transaction avoids inheriting a vendor GUC if this
   // helper is ever called from inside a tenant-owned workflow.
-  // The stored name is the human label: humanised, with any generated suffix
-  // removed when the name itself carries one (digits / leaked row id).
-  const label = humaniseCategoryName(name);
+  // Preserve the administrator’s label; the public read model handles legacy import noise.
+  const label = name.trim();
   return withFreshTenantContext(catalogPlatformContext(), async (dbtx) => {
+    if (parentId) {
+      const parent = await dbtx.productCategory.findUnique({ where: { id: parentId } });
+      if (!parent || !parent.is_active || parent.parent_id) throw createError(400, 'INVALID_PARENT', 'Choose an active department');
+    }
+    const duplicate = await dbtx.productCategory.findFirst({ where: { parent_id: parentId ?? null, name: { equals: label, mode: 'insensitive' } } });
+    if (duplicate) throw createError(409, 'DUPLICATE_CATEGORY', 'A category with this name already exists in that department');
     const slug = await uniqueSlug(label, 'category');
     const created = await dbtx.productCategory.create({
-      data: withTenantId({ name: label, slug, parent_id: parentId }),
+      data: withTenantId({ name: label, slug, parent_id: parentId, icon: icon ?? null }),
     });
     invalidateCatalogCaches();
     return created;
@@ -524,6 +529,39 @@ export async function createCategory(name: string, parentId?: number) {
       });
     }
     return created;
+  });
+}
+
+/** Management reads include inactive rows so administrators can restore them. */
+export async function listManagedCategories() {
+  return withFreshTenantContext(catalogPlatformContext(), db => db.productCategory.findMany({ orderBy: { name: 'asc' }, include: { _count: { select: { children: true, products: true } } } }));
+}
+
+export async function updateCategory(id: number, input: { name?: string; parentId?: number | null; isActive?: boolean; icon?: string | null }) {
+  return withFreshTenantContext(catalogPlatformContext(), async db => {
+    const current = await db.productCategory.findUnique({ where: { id }, include: { _count: { select: { children: true } } } });
+    if (!current) throw createError(404, 'NOT_FOUND', 'Category not found');
+    const parentId = input.parentId === undefined ? current.parent_id : input.parentId;
+    if (parentId !== null) {
+      if (parentId === id || current._count.children > 0) throw createError(400, 'INVALID_PARENT', 'A department with children cannot become a subcategory');
+      const parent = await db.productCategory.findUnique({ where: { id: parentId } });
+      if (!parent || parent.parent_id !== null || (!parent.is_active && (parentId !== current.parent_id || input.isActive === true))) throw createError(400, 'INVALID_PARENT', 'Choose an active department');
+    }
+    if ((input.name !== undefined && input.name.trim() !== current.name) || parentId !== current.parent_id) {
+      const duplicate = await db.productCategory.findFirst({ where: { id: { not: id }, parent_id: parentId, name: { equals: input.name?.trim() ?? current.name, mode: 'insensitive' } } });
+      if (duplicate) throw createError(409, 'DUPLICATE_CATEGORY', 'A category with this name already exists in that department');
+    }
+    const updated = await db.productCategory.update({ where: { id }, data: {
+      ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+      ...(input.parentId !== undefined ? { parent_id: input.parentId } : {}),
+      ...(input.isActive !== undefined ? { is_active: input.isActive } : {}),
+      ...(input.icon !== undefined ? { icon: input.icon } : {}),
+    } });
+    invalidateCatalogCaches();
+    return updated;
+  }).then(async updated => {
+    await notifyWebsiteContentChanged({ entityType: 'PRODUCT_CATEGORY', entityId: updated.id, action: 'UPSERT', tenantId: updated.tenant_id ?? null });
+    return updated;
   });
 }
 

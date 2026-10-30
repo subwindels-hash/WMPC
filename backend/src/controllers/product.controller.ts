@@ -4,6 +4,7 @@ import * as productService from '../services/product.service.js';
 import { enrichProductReactions } from '../services/productReaction.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { recordAdminAudit } from '../services/adminAudit.service.js';
 import { variantOptionsSchema } from '../utils/variantOptions.js';
 
 // A product photo/video is either a full http(s) link or a file the upload endpoint stored (/uploads/...).
@@ -136,14 +137,31 @@ export async function listCategories(_req: Request, res: Response, next: NextFun
   }
 }
 
+const categoryIconSchema = z.enum(['📦', '📱', '💻', '👕', '👟', '👜', '⌚', '💄', '🛋️', '🍳', '🔌', '🛒', '🧸', '⚽', '💊', '🚙', '📚', '🎨', '🏭', '🌱', '🐶', '🎵', '🎧', '🛠️', '🍲', '🏠', '✈️', '👶', '🛡️', '🎁', '☀️', '📿']).nullable();
+
 export async function createCategory(req: Request, res: Response, next: NextFunction) {
   try {
-    const data = z.object({ name: z.string().min(2), parentId: z.number().int().optional() }).parse(req.body);
-    const category = await productService.createCategory(data.name, data.parentId);
+    const data = z.object({ name: z.string().trim().min(2).max(120), parentId: z.number().int().positive().optional(), icon: categoryIconSchema.optional() }).strict().parse(req.body);
+    const category = await productService.createCategory(data.name, data.parentId, data.icon);
+    await recordAdminAudit(req.user?.userId, 'product_category_create', 'product_category', category.id, { name: category.name, parentId: category.parent_id, icon: category.icon });
     successResponse(res, category, 201);
   } catch (error) {
     next(error);
   }
+}
+
+export async function listManagedCategories(_req: Request, res: Response, next: NextFunction) {
+  try { successResponse(res, await productService.listManagedCategories()); } catch (error) { next(error); }
+}
+
+export async function updateCategory(req: Request, res: Response, next: NextFunction) {
+  try {
+    const id = z.coerce.number().int().positive().parse(req.params.id);
+    const data = z.object({ name: z.string().trim().min(2).max(120).optional(), parentId: z.number().int().positive().nullable().optional(), isActive: z.boolean().optional(), icon: categoryIconSchema.optional() }).strict().refine(value => Object.keys(value).length > 0).parse(req.body);
+    const category = await productService.updateCategory(id, data);
+    await recordAdminAudit(req.user?.userId, 'product_category_update', 'product_category', id, { changes: data });
+    successResponse(res, category);
+  } catch (error) { next(error); }
 }
 
 // Session 6 follow-up — Bulk CSV product upload (Step 52)

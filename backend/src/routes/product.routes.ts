@@ -2,7 +2,7 @@ import { Router } from 'express';
 import * as productController from '../controllers/product.controller.js';
 import { authenticate, optionalAuthenticate } from '../middleware/auth.middleware.js';
 import * as productReactions from '../controllers/productReaction.controller.js';
-import { requirePermission } from '../middleware/rbac.middleware.js';
+import { requirePermission, requireRoles } from '../middleware/rbac.middleware.js';
 import { upload } from '../middleware/upload.middleware.js';
 
 const router = Router();
@@ -10,6 +10,7 @@ const router = Router();
 // Public
 router.get('/', optionalAuthenticate, productController.listProducts);
 router.get('/categories', productController.listCategories);
+router.get('/categories/manage', authenticate, requireRoles('SUPER_ADMIN'), productController.listManagedCategories);
 router.get('/reactions', optionalAuthenticate, productReactions.listReactions);
 router.get('/:id/reactions', optionalAuthenticate, productReactions.getReactions);
 router.put('/:id/reaction', authenticate, productReactions.setReaction);
@@ -24,6 +25,7 @@ router.put('/:id', authenticate, requirePermission('products', 'update'), produc
 router.delete('/:id', authenticate, requirePermission('products', 'delete'), productController.deleteProduct);
 
 // Admin (categories)
-router.post('/categories', authenticate, requirePermission('products', 'create'), productController.createCategory);
+router.post('/categories', authenticate, requireRoles('SUPER_ADMIN'), productController.createCategory);
+router.patch('/categories/:id', authenticate, requireRoles('SUPER_ADMIN'), productController.updateCategory);
 
 export { router as productRoutes };

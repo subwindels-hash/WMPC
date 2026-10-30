@@ -88,7 +88,8 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
         if (Array.isArray(item.children)) visit(item.children, label);
       }
     }
-    visit(categories);
+    visit(categories.filter(item => !item.parent_id));
+    visit(categories); // Include orphaned or legacy flat rows without duplicates.
     return options;
   }, [categories]);
 

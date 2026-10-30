@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -127,7 +129,7 @@ export function MarketplaceSearch({ categories, compact = false }: { categories:
         <div className="relative hidden shrink-0 items-center border-r border-slate-200 xl:flex">
           <select aria-label="Search category" value={category} onChange={event => setCategory(event.target.value)} className="h-full max-w-[10rem] cursor-pointer appearance-none truncate rounded-l-lg bg-white pl-3 pr-7 text-xs font-semibold text-slate-700 outline-none">
             <option value="">All Categories</option>
-            {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {categories.map(item => <option key={item.id} value={item.id}>{homepageCategoryLabel(item.name)}</option>)}
           </select>
           <MarketplaceIcon name="chevronDown" className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-500" />
         </div>

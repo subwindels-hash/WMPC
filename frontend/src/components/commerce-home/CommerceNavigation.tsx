@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
@@ -89,8 +91,8 @@ export default function CommerceNavigation({ categories }: { categories: HomeCat
                 <p className="text-[10px] font-bold uppercase tracking-widest text-[#CCCCCC]">Live marketplace categories</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {categories.slice(0, 8).map(category => (
-                    <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={() => setOpen(false)} className="rounded-full border border-[#848688]/60 bg-[#37475A] px-3 py-1.5 text-[10px] font-semibold text-white transition hover:border-white hover:bg-[#485769]">
-                      {category.icon || DEFAULT_CATEGORY_ICON} {category.name}
+                    <Link key={category.id} title={category.name} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={() => setOpen(false)} className="rounded-full border border-[#848688]/60 bg-[#37475A] px-3 py-1.5 text-[10px] font-semibold text-white transition hover:border-white hover:bg-[#485769]">
+                      {category.icon || DEFAULT_CATEGORY_ICON} {homepageCategoryLabel(category.name)}
                     </Link>
                   ))}
                 </div>

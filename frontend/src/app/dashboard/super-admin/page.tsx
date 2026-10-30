@@ -206,6 +206,11 @@ export default function SuperAdminDashboard() {
             </Alert>
           )}
 
+          <Card title="Marketplace categories" subtitle="Manage departments, subcategories, icons and visibility">
+            <p className="text-sm text-gray-600">Organize the product catalog while keeping existing products and category links intact.</p>
+            <Link href="/dashboard/super-admin/categories" className="mt-3 inline-block text-sm font-semibold text-primary-700 hover:underline">Open category management →</Link>
+          </Card>
+
           {/* Create Admin Form */}
           {showCreateForm && (
             <Card title="Create Admin Account">

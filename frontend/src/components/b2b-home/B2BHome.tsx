@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useMemo } from 'react';
 import Link from 'next/link';
 import B2BLiveSection from './B2BLiveSection';
@@ -66,7 +68,7 @@ export default function B2BHome() {
     shopNearYou: <section className={styles.panel}><h2 className="text-sm font-bold">Find supplier stores</h2><p className="my-3 text-xs text-neutral-600">Browse published stores. Distance, delivery availability and local stock must be confirmed with each supplier.</p><Link href="/store" className={styles.secondary}>Explore stores →</Link></section>,
     shopNigeria: <section className={styles.panel}><h2 className="text-sm font-bold">Regional sourcing</h2><p className="my-3 text-xs text-neutral-600">{data.locationLabel ? `Your saved sourcing location: ${data.locationLabel}.` : "Supported regional pricing uses your saved delivery location, when available."}</p><Link href="/products" className={styles.secondary}>Browse the catalog →</Link></section>,
     bestSellers: <Collection title="Most ordered in this selection" products={data.products.filter(product => product.sales_count > 0).sort((a,b) => b.sales_count - a.sales_count)} />,
-    inspiration: data.categories.length ? <section className={styles.panel}><h2 className="mb-4 text-sm font-bold">Explore a new department</h2><div className="flex flex-wrap gap-2">{data.categories.slice(0, 8).map(category => <Link key={category.id} href={`/products?categoryId=${category.id}`} className={styles.secondary}>{category.name}</Link>)}</div></section> : null,
+    inspiration: data.categories.length ? <section className={styles.panel}><h2 className="mb-4 text-sm font-bold">Explore a new department</h2><div className="flex flex-wrap gap-2">{data.categories.slice(0, 8).map(category => <Link key={category.id} title={category.name} href={`/products?categoryId=${category.id}`} className={styles.secondary}>{homepageCategoryLabel(category.name)}</Link>)}</div></section> : null,
     liveNow: !enabled('liveShopping') ? <div className="space-y-5">{liveSection}</div> : null, // avoid duplicating the same live sessions
     services: <section className={styles.panel}><h2 className="text-lg font-bold">Services for your business</h2><div className="mt-4 flex flex-wrap gap-3"><Link className={styles.secondary} href="/services">Find services</Link><Link className={styles.secondary} href="/procurement">Procurement workspace</Link><Link className={styles.secondary} href="/all-pages">All marketplace channels</Link></div></section>,
     recommended: <RecentlyViewed />,

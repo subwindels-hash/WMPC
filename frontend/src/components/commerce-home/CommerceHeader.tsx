@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSignOut } from '@/hooks/useSignOut';
@@ -163,8 +165,8 @@ export function MobileSearchOverlay({ categories, onClose }: { categories: HomeC
         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Browse categories</p>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           {categories.slice(0, 9).map(category => (
-            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onClose} className="flex items-center gap-2 rounded-xl border border-slate-100 px-3 py-2.5 text-[11px] font-semibold text-slate-700">
-              <span>{category.icon || DEFAULT_CATEGORY_ICON}</span><span className="truncate">{category.name}</span>
+            <Link key={category.id} title={category.name} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onClose} className="flex items-center gap-2 rounded-xl border border-slate-100 px-3 py-2.5 text-[11px] font-semibold text-slate-700">
+              <span>{category.icon || DEFAULT_CATEGORY_ICON}</span><span className="truncate">{homepageCategoryLabel(category.name)}</span>
             </Link>
           ))}
         </div>

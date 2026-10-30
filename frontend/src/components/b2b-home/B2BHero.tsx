@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -127,9 +129,9 @@ export function CategoriesForYou({ categories, loading }: { categories: HomeCate
       ) : categories.length ? (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           {categories.slice(0, 16).map((category, index) => (
-            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group rounded-xl p-3 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md ${index % 2 ? 'bg-gradient-to-b from-slate-50 to-[#E5E7EB]/80' : 'bg-gradient-to-b from-[#E5E7EB]/80 to-slate-50'}`}>
+            <Link key={category.id} title={category.name} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group rounded-xl p-3 text-center ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md ${index % 2 ? 'bg-gradient-to-b from-slate-50 to-[#E5E7EB]/80' : 'bg-gradient-to-b from-[#E5E7EB]/80 to-slate-50'}`}>
               <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl shadow-sm ring-1 ring-slate-100 transition group-hover:scale-110">{category.icon || DEFAULT_CATEGORY_ICON}</span>
-              <strong className="mt-1.5 block truncate text-[9px] font-bold text-slate-800 group-hover:text-primary-700">{category.name}</strong>
+              <strong className="mt-1.5 block truncate text-[9px] font-bold text-slate-800 group-hover:text-primary-700">{homepageCategoryLabel(category.name)}</strong>
               <span className="text-[8px] text-slate-400">Explore category</span>
             </Link>
           ))}

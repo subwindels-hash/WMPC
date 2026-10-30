@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { isAuthOnlyHref } from '@/lib/navigation';
@@ -71,9 +73,9 @@ function CategoriesSheet({ categories, onClose }: { categories: HomeCategory[]; 
         </div>
         <div className="grid grid-cols-3 gap-1 p-3">
           {categories.map(category => (
-            <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onClose} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center text-[10px] font-semibold text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white">
+            <Link key={category.id} title={category.name} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onClose} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center text-[10px] font-semibold text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white">
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#37475A] text-xl text-white">{category.icon || DEFAULT_CATEGORY_ICON}</span>
-              <span className="w-full truncate">{category.name}</span>
+              <span className="w-full truncate">{homepageCategoryLabel(category.name)}</span>
             </Link>
           ))}
         </div>

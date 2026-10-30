@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
@@ -65,8 +67,8 @@ function MegaPanel({ categories, onNavigate }: { categories: HomeCategory[]; onN
             <Link key={label} href={href} onClick={onNavigate} className="text-xs font-medium text-[#DDDDDD] transition hover:text-white hover:underline">{label}</Link>
           ))}
           {categories.slice(0, 3).map(category => (
-            <Link key={`cat-${category.id}`} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onNavigate} className="flex items-center gap-2 text-xs font-semibold text-white hover:underline">
-              <span>{category.icon || DEFAULT_CATEGORY_ICON}</span>{category.name}
+            <Link key={`cat-${category.id}`} title={category.name} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onNavigate} className="flex items-center gap-2 text-xs font-semibold text-white hover:underline">
+              <span>{category.icon || DEFAULT_CATEGORY_ICON}</span>{homepageCategoryLabel(category.name)}
             </Link>
           ))}
         </div>

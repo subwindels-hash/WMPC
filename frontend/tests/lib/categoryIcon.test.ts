@@ -55,3 +55,22 @@ describe('categoryIcon', () => {
     }
   });
 });
+
+describe('expanded marketplace departments', () => {
+  it('uses the same colored glyph for legacy slugs and the new department names', () => {
+    expect(categoryIcon('fashion', 'Fashion & Clothing')).toBe(categoryIcon(null, 'Fashion & Clothing'));
+    expect(categoryIcon('food-drinks', 'Grocery & Food')).toBe(categoryIcon(null, 'Grocery & Food'));
+    expect(categoryIcon('digital-products', 'Digital Products & Software')).toBe(categoryIcon(null, 'Digital Products & Software'));
+    expect(categoryIcon('additional-marketplace-departments', 'More Finds')).toBe(categoryIcon(null, 'More Finds'));
+  });
+  it('assigns icons to new departments instead of placeholders', () => {
+    for (const name of ['Shoes & Footwear', 'Travel & Tourism', 'Energy, Solar & Electrical', 'Gifts, Parties & Occasions', 'Security & Safety']) {
+      expect(categoryIcon(null, name)).not.toBe(DEFAULT_CATEGORY_ICON);
+    }
+  });
+});
+
+it('prefers a saved icon while retaining the automatic fallback', () => {
+  expect(categoryIcon('electronics', 'Electronics', '🎁')).toBe('🎁');
+  expect(categoryIcon('electronics', 'Electronics', null)).toBe('📱');
+});

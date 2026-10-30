@@ -99,7 +99,7 @@ export function useSourcingHome() {
 
       const products = Array.isArray(productResponse) && productResponse.length ? productResponse as Product[] : DEMO_PRODUCTS;
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
-        ? categoryResponse.map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name) })).slice(0, 18)
+        ? categoryResponse.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) })).slice(0, 18)
         : DEMO_CATEGORIES;
       const streams = Array.isArray(streamResponse) ? streamResponse as HomeLiveStream[] : DEMO_STREAMS;
       const announcements = Array.isArray(announcementResponse) ? announcementResponse as HomeAnnouncement[] : DEMO_ANNOUNCEMENTS;

@@ -1,5 +1,7 @@
 'use client';
 
+import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
+
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
@@ -66,7 +68,7 @@ export default function ChristmasNavigation({ categories }: { categories: HomeCa
                         onClick={() => setMegaOpen(false)}
                         className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#DDDDDD] transition hover:bg-[#0b3d20] hover:text-white"
                       >
-                        <span aria-hidden="true">{category.icon || '🎁'}</span><span className="truncate">{category.name}</span>
+                        <span aria-hidden="true">{category.icon || '🎁'}</span><span className="truncate">{homepageCategoryLabel(category.name)}</span>
                       </Link>
                     </li>
                   ))}

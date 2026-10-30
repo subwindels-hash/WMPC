@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { seedMarketplaceCategories } from './marketplace-categories.js';
 import { prismaClientOptions } from '../src/config/prismaAdapter.js';
 
 // Prisma 6 with engineType="client" makes a driver adapter MANDATORY — the
@@ -333,8 +334,10 @@ async function main() {
     });
   }
 
+  await seedMarketplaceCategories(prisma, defaultTenant.id);
+
   if (referenceOnly) {
-    console.log('Reference-only local bootstrap complete: tenant, roles and permissions. No users, products, menus or financial records created.');
+    console.log('Reference-only local bootstrap complete: tenant, roles, permissions and categories. No users, products, menus or financial records created.');
     return;
   }
 
@@ -453,20 +456,10 @@ async function main() {
   const deliveryId = createdUsers.get('delivery@windels.com')!;
 
   // ---- Product categories ----
-  const categories = [
-    { name: 'Fashion', slug: 'fashion' },
-    { name: 'Electronics', slug: 'electronics' },
-    { name: 'Food & Drinks', slug: 'food-drinks' },
-    { name: 'Digital Products', slug: 'digital-products' },
-    { name: 'Home & Living', slug: 'home-living' },
-  ];
-  for (const c of categories) {
-    await prisma.productCategory.upsert({ where: { slug: c.slug }, update: {}, create: { ...c, tenant_id: defaultTenant.id } });
-  }
   const fashionCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'fashion' } });
   const foodCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'food-drinks' } });
   const digitalCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'digital-products' } });
-  console.log('  → Product categories: 5');
+  console.log('  → Marketplace departments and subcategories ready');
 
   // ---- Demo products ----
   const demoProducts = [

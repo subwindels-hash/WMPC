@@ -20,7 +20,7 @@ export default function B2BSourcingHub({ categories, config, loading }: { catego
     <section aria-label="Wholesale sourcing hub" className="grid gap-3 lg:grid-cols-[216px_minmax(0,1fr)_216px]">
       <aside className="relative z-30 hidden rounded-xl border border-[#3a4553] bg-[#232F3E] text-[#DDDDDD] lg:block">
         <h2 className="flex items-center gap-2 rounded-t-xl border-b border-[#3a4553] bg-[#37475A] px-4 py-3 text-xs font-bold text-white"><MarketplaceIcon name="menu" className="h-4 w-4" />Source by category</h2>
-        <div className="p-2.5">{loading ? <p role="status" className="p-2 text-xs text-[#CCCCCC]">Loading categories…</p> : <CategorySidebar categories={categories} />}</div>
+        <div className="p-2.5">{loading ? <p role="status" className="p-2 text-xs text-[#CCCCCC]">Loading categories…</p> : <CategorySidebar shortLabels categories={categories} />}</div>
 
       </aside>
       <div className="flex min-w-0 flex-col gap-3">

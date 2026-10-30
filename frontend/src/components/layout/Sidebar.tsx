@@ -32,6 +32,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Blog', href: '/dashboard/admin/blog', icon: '📝' },
     { label: 'Page Builder', href: '/dashboard/admin/page-builder', icon: '🧱' },
     { label: 'Products', href: '/products', icon: '🏷️' },
+    { label: 'Categories', href: '/dashboard/super-admin/categories', icon: '🗂️' },
     { label: 'Events', href: '/events', icon: '🎪' },
     { label: 'Live', href: '/live', icon: '📺' },
     { label: 'Fraud', href: '/dashboard/admin#fraud', icon: '🛡️' },
