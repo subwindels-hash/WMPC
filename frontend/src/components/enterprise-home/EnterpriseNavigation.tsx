@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { HomeCategory } from '@/components/marketplace-home/types';
+import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 
 const SHOP_SECTIONS: Array<{ label: string; items: Array<[string, string]> }> = [
   { label: 'Electronics', items: [['Phones', '/search?q=phones'], ['Tablets', '/search?q=tablets'], ['Computers', '/search?q=computers'], ['Laptops', '/search?q=laptops'], ['TVs', '/search?q=tv'], ['Audio', '/search?q=audio'], ['Cameras', '/search?q=camera'], ['Gaming', '/search?q=gaming'], ['Accessories', '/search?q=accessories'], ['Smart Devices', '/search?q=smart devices']] },
@@ -65,7 +66,7 @@ function MegaPanel({ categories, onNavigate }: { categories: HomeCategory[]; onN
           ))}
           {categories.slice(0, 3).map(category => (
             <Link key={`cat-${category.id}`} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} onClick={onNavigate} className="flex items-center gap-2 text-xs font-semibold text-white hover:underline">
-              <span>{category.icon || '◈'}</span>{category.name}
+              <span>{category.icon || DEFAULT_CATEGORY_ICON}</span>{category.name}
             </Link>
           ))}
         </div>

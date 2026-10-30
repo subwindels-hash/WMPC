@@ -16,12 +16,7 @@ import {
 } from './demoData';
 import { DEMO_BANNERS } from '@/components/enterprise-home/demoData';
 import type { CommerceHomeData, CommerceStore, SimpleProduct } from './types';
-
-const CATEGORY_ICONS: Record<string, string> = {
-  electronics: '📱', fashion: '👕', 'home-kitchen': '🏠', beauty: '💄', sports: '⚽', books: '📚',
-  automotive: '🚙', 'baby-kids': '🧸', phones: '📱', computers: '💻', food: '🍲', digital: '🎧',
-  groceries: '🛒', agriculture: '🐄', construction: '🧱', office: '💼', services: '🛠️', vehicles: '🚗',
-};
+import { categoryIcon } from '@/lib/categoryIcon';
 
 function storesFromVendors(vendors: Array<{ id: number; name: string; rating: number; reviews: number; logo?: string | null; initials: string }>, locationLabel: string): CommerceStore[] {
   const city = locationLabel.split(',')[0]?.trim();
@@ -100,7 +95,7 @@ export function useCommerceHome() {
 
       const products = Array.isArray(productResponse) && productResponse.length ? productResponse as Product[] : DEMO_PRODUCTS;
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
-        ? categoryResponse.map((category: any) => ({ ...category, icon: CATEGORY_ICONS[category.slug] ?? CATEGORY_ICONS[String(category.name).toLowerCase().split(/\s+/)[0]] ?? '◈' })).slice(0, 16)
+        ? categoryResponse.map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name) })).slice(0, 16)
         : DEMO_CATEGORIES;
       const streams = Array.isArray(streamResponse) ? streamResponse as HomeLiveStream[] : DEMO_STREAMS;
       const announcements = Array.isArray(announcementResponse) ? announcementResponse as HomeAnnouncement[] : DEMO_ANNOUNCEMENTS;

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import MarketplaceIcon, { type MarketplaceIconName } from './MarketplaceIcon';
 import type { HomeCategory } from './types';
+import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 
 const TRUST: Array<{ icon: MarketplaceIconName; title: string; text: string; href: string }> = [
   { icon: 'truck', title: 'Fast Delivery', text: 'Worldwide', href: '/delivery' },
@@ -31,5 +32,11 @@ export function PopularCategories({ categories, loading = false, dense = false }
   const labelClass = dense
     ? 'mt-1.5 block truncate text-[8px] font-semibold text-slate-700 group-hover:text-primary-700'
     : 'mt-2 block truncate text-[9px] font-semibold text-slate-700 group-hover:text-primary-700';
-  return <section className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><div className="mb-4 flex items-center justify-between"><h2 className="text-sm font-extrabold text-slate-900">Popular Categories</h2><Link href="/products" className="text-[10px] font-bold text-primary-700">View All</Link></div>{loading ? <div className={gridClass}>{Array.from({ length: 8 }).map((_, i) => <div key={i} className="text-center"><div className="mx-auto h-12 w-12 animate-pulse rounded-full bg-slate-100"/><div className="mx-auto mt-2 h-2 w-12 animate-pulse rounded bg-slate-100"/></div>)}</div> : categories.length ? <div className={`my-auto ${gridClass}`}>{categories.slice(0, 8).map(category => <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className="group min-w-0 text-center"><span className={circleClass}>{category.icon || '◈'}</span><span className={labelClass}>{category.name}</span></Link>)}</div> : <div className="rounded-lg bg-slate-50 py-8 text-center text-xs text-slate-500">Categories will appear when the catalog is published.</div>}</section>;
+  // "All Categories" is a destination, not a catalog row, so it carries no
+  // glyph of its own — it gets the same grid icon as the header control. It
+  // leads the list exactly the way it does in the mobile scroller, so both
+  // breakpoints present the same set of tiles.
+  const ALL_CATEGORIES = { id: 0, name: 'All Categories', slug: '', icon: '' };
+  const tiles = [ALL_CATEGORIES, ...categories].slice(0, 8);
+  return <section className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><div className="mb-4 flex items-center justify-between"><h2 className="text-sm font-extrabold text-slate-900">Popular Categories</h2><Link href="/products" className="text-[10px] font-bold text-primary-700">View All</Link></div>{loading ? <div className={gridClass}>{Array.from({ length: 8 }).map((_, i) => <div key={i} className="text-center"><div className="mx-auto h-12 w-12 animate-pulse rounded-full bg-slate-100"/><div className="mx-auto mt-2 h-2 w-12 animate-pulse rounded bg-slate-100"/></div>)}</div> : categories.length ? <div className={`my-auto ${gridClass}`}>{tiles.map(category => <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : category.id === 0 ? '/products' : `/search?q=${encodeURIComponent(category.name)}`} className="group min-w-0 text-center"><span className={circleClass}>{category.id === 0 ? <MarketplaceIcon name="grid" className={dense ? 'h-4 w-4' : 'h-5 w-5'}/> : category.icon || DEFAULT_CATEGORY_ICON}</span><span className={labelClass}>{category.name}</span></Link>)}</div> : <div className="rounded-lg bg-slate-50 py-8 text-center text-xs text-slate-500">Categories will appear when the catalog is published.</div>}</section>;
 }

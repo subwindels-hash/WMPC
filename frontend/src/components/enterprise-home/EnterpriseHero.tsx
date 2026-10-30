@@ -6,6 +6,7 @@ import Image from 'next/image';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import type { EnterpriseHeroConfig } from './types';
+import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 
 interface Slide {
   eyebrow: string;
@@ -148,7 +149,7 @@ export function QuickCategories({ categories, loading = false }: { categories: H
       ) : categories.length ? (
         <div className="flex snap-x gap-1 overflow-x-auto pb-1">{categories.slice(0, 14).map(category => (
           <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className="group flex shrink-0 snap-start flex-col items-center gap-1.5 rounded-xl px-2.5 py-2 text-center transition hover:bg-[#E5E7EB]">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#A8B0BA] wmpc-metallic-silver text-2xl transition group-hover:ring-2 group-hover:ring-slate-400">{category.icon || '◈'}</span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-[#A8B0BA] wmpc-metallic-silver text-2xl transition group-hover:ring-2 group-hover:ring-slate-400">{category.icon || DEFAULT_CATEGORY_ICON}</span>
             <span className="max-w-20 truncate text-[10px] font-semibold text-slate-700 group-hover:text-primary-700">{category.name}</span>
           </Link>
         ))}</div>

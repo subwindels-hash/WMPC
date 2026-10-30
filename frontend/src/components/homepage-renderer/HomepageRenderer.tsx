@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import api from '@/lib/api';
 import { cachedGet } from '@/lib/publicDataCache';
 import type { Homepage, HomepageTemplate } from '@/types/store.types';
+import type { HomeCategory } from '@/components/marketplace-home/types';
 // MARKETPLACE is the default template and the offline fallback, so it stays
 // in the home route's main chunk. The other six templates load on demand —
 // only the one actually selected ever downloads, cutting the home route's
@@ -56,9 +57,13 @@ function ResolverSkeleton() {
   );
 }
 
-export default function HomepageRenderer() {
-  const [homepage, setHomepage] = useState<Homepage | null>(null);
-  const [resolved, setResolved] = useState(false);
+export default function HomepageRenderer({ initialHomepage = null, initialCategories = [] }: { initialHomepage?: Homepage | null; initialCategories?: HomeCategory[] }) {
+  // When the server already resolved the active homepage (see app/page.tsx),
+  // the first paint is the real template: no skeleton and no round trip
+  // standing between the browser and the storefront's own data requests.
+  const serverResolved = Boolean(initialHomepage?.template);
+  const [homepage, setHomepage] = useState<Homepage | null>(serverResolved ? initialHomepage : null);
+  const [resolved, setResolved] = useState(serverResolved);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,6 +88,10 @@ export default function HomepageRenderer() {
     }
     // De-duplicated with SiteChrome and the selected template's own hook —
     // all three share one in-flight request and a 30s client-side entry.
+    // When the server resolved the template this is a BACKGROUND refresh, so a
+    // long-lived tab still picks up an admin switching the active homepage
+    // (and the shared cache makes it free if the template already asked for
+    // it); when it did not, this is the blocking first paint, as before.
     cachedGet('/storefront/homepage', undefined, 30_000)
       .then((res) => {
         if (cancelled) return;
@@ -90,7 +99,9 @@ export default function HomepageRenderer() {
         setHomepage(active?.template ? active : null);
       })
       .catch(() => {
-        if (!cancelled) setHomepage(null);
+        // A failed refresh must not tear down markup the server already
+        // rendered correctly.
+        if (!cancelled && !serverResolved) setHomepage(null);
       })
       .finally(() => {
         if (!cancelled) setResolved(true);
@@ -98,7 +109,7 @@ export default function HomepageRenderer() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialHomepage, serverResolved]);
 
   if (!resolved) return <ResolverSkeleton />;
 
@@ -114,7 +125,7 @@ export default function HomepageRenderer() {
     template = fallbackTemplate(christmasConfig) as HomepageTemplate;
   }
 
-  if (template === 'MARKETPLACE') return <MarketplaceHome />;
+  if (template === 'MARKETPLACE') return <MarketplaceHome initialCategories={initialCategories} />;
   if (template === 'ENTERPRISE') return <EnterpriseHome />;
   if (template === 'COMMERCE') return <CommerceHome />;
   if (template === 'SOURCING') return <SourcingHome />;

@@ -36,7 +36,10 @@ describe('WMPC Premium Marketplace default activation', () => {
     // The renderer still resolves the admin-selected homepage from the same
     // endpoint; the call now goes through the de-duplicating public cache.
     expect(renderer).toContain("cachedGet('/storefront/homepage'");
-    expect(renderer).toContain("if (template === 'MARKETPLACE') return <MarketplaceHome />");
+    // The MARKETPLACE branch is still the default path; it now also receives
+    // the server-resolved category tiles so the storefront chrome is present in
+    // the first paint instead of only after hydration.
+    expect(renderer).toMatch(/if \(template === 'MARKETPLACE'\) return <MarketplaceHome( initialCategories=\{initialCategories\})? \/>/);
   });
 
   it('uses the global (non-B2B) chrome when the homepage API is unavailable', () => {

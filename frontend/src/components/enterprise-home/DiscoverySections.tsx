@@ -12,6 +12,7 @@ import type { EnterpriseStore } from './types';
 import type { Product } from '@/types/product.types';
 import SmartImage from '@/components/ui/SmartImage';
 import { IMAGE_FALLBACKS } from '@/lib/imageUrl';
+import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 
 function viewerCount(count: number) { return count >= 1000 ? `${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}K` : String(count || 0); }
 
@@ -83,7 +84,7 @@ export function PopularCategoryGrid({ categories, loading }: { categories: HomeC
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {categories.slice(0, 8).map((category, index) => (
             <Link key={category.id} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className={`group relative overflow-hidden rounded-xl p-4 ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-lg ${index % 2 ? 'bg-gradient-to-br from-[#E5E7EB] to-[#C0C0C0]' : 'bg-gradient-to-br from-slate-50 to-[#E5E7EB]'}`}>
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl shadow-sm ring-1 ring-slate-100">{category.icon || '◈'}</span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl shadow-sm ring-1 ring-slate-100">{category.icon || DEFAULT_CATEGORY_ICON}</span>
               <strong className="mt-3 block text-xs font-extrabold text-slate-900 group-hover:text-primary-700">{category.name}</strong>
               <span className="mt-1 block text-[9px] text-slate-500">Explore {category.name.toLowerCase()} from trusted sellers</span>
               <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-primary-700">Shop Now<MarketplaceIcon name="arrowRight" className="h-3 w-3 transition group-hover:translate-x-0.5" /></span>
