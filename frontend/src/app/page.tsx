@@ -83,8 +83,7 @@ async function loadCategories(): Promise<HomeCategory[]> {
         name: String(row.name),
         slug: String(row.slug ?? ''),
         icon: categoryIcon(row.slug, row.name, row.icon),
-      }))
-      .slice(0, 12);
+      }));
   } catch {
     // Same contract as the homepage fetch: no categories rather than a crash.
     return [];

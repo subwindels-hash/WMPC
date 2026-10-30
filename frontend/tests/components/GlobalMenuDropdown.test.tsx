@@ -6,8 +6,8 @@ vi.mock('@/hooks/useIsAuthenticated', () => ({ useIsAuthenticated: () => false }
 vi.mock('@/components/brand/BrandLogo', () => ({ BrandLockup: () => <span>logo</span> }));
 vi.mock('@/lib/api', () => ({
   default: {
-    get: vi.fn(() =>
-      Promise.resolve({
+    get: vi.fn((url: string) =>
+      url === '/products/categories' ? Promise.resolve({ data: { data: [] }, status: 200 }) : Promise.resolve({
         data: {
           data: [
             { id: 11, name: 'Ankara Bag', price: '5000', currency: 'NGN', product_type: 'PHYSICAL', tags: [], flash_sale: null, display_price: null },

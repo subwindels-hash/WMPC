@@ -1381,14 +1381,13 @@ export async function discoverWebsiteContent(options: WebsiteDiscoveryOptions): 
         (async () => {
           const [prodCats, blogCats] = await Promise.all([
             db.productCategory?.findMany?.({
-              where: { is_active: true },
+              where: { is_active: true, OR: [{ parent_id: null }, { parent: { is_active: true } }] },
               include: {
                 parent: { select: { id: true, name: true, slug: true, is_active: true } },
                 children: { where: { is_active: true }, select: { id: true, name: true, slug: true } },
                 _count: { select: { products: { where: { status: 'ACTIVE' } } } },
               },
               orderBy: { name: 'asc' },
-              take: 100,
             }) ?? [],
             db.blogCategory?.findMany?.({
               include: {

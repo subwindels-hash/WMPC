@@ -59,3 +59,20 @@ describe('useMarketplaceHome — live vendors', () => {
     expect(result.current.data.streamsUnavailable).toBe(true);
   });
 });
+
+
+describe('useMarketplaceHome — category rail data', () => {
+  it('retains all published departments after the client refresh and excludes child categories', async () => {
+    respond(() => Promise.resolve({ data: { data: [] } }));
+    const departments = Array.from({ length: 31 }, (_, index) => ({
+      id: index + 1, name: `Department ${index + 1}`, slug: `department-${index + 1}`, parent_id: null, icon: '🎁',
+    }));
+    mocks.cachedGet.mockImplementation((url: string) => Promise.resolve({
+      data: { data: url === '/products/categories' ? [...departments, { id: 99, name: 'Child', slug: 'child', parent_id: 1 }] : null },
+    }));
+    const { result } = renderHook(() => useMarketplaceHome());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.data.categories).toHaveLength(31);
+    expect(result.current.data.categories[30]).toMatchObject({ id: 31, icon: '🎁' });
+  });
+});
