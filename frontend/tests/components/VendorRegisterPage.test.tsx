@@ -19,6 +19,18 @@ function fillRequiredFields() {
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Password123!' } });
 }
 
+describe('Register Your Business page branding', () => {
+  it('shows the approved WINDELS lockup instead of the placeholder "W" tile', () => {
+    render(<VendorRegisterPage />);
+    const logo = screen.getByAltText('WINDELS Marketplace Community');
+    expect(logo.getAttribute('src')).toContain('windels-logo');
+    // The logo is a real home link, like every other sign-in surface.
+    expect(logo.closest('a')?.getAttribute('href')).toBe('/');
+    // No hand-built brand tile is left behind.
+    expect(screen.queryByText('W')).toBeNull();
+  });
+});
+
 describe('Register Your Business page phone number', () => {
   it('asks for a phone number', () => {
     render(<VendorRegisterPage />);

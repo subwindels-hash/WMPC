@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import { vendorSellingPrompt, hasSellingAnswer, composeSellingAnswer, SERVICE_CATALOG, VendorType } from '@/lib/vendorSellingPrompt';
 import { REGISTRATION_COUNTRIES, DEFAULT_REGISTRATION_COUNTRY, dialCodeFor, swapPhoneDialCode } from '@/lib/countries';
 import api from '@/lib/api';
+import { BrandLockup } from '@/components/brand/BrandLogo';
 
 export default function VendorRegisterPage() {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', businessName: '', whatAreYouSelling: '', vendorType: 'GENERAL', countryCode: DEFAULT_REGISTRATION_COUNTRY, phone: '' });
@@ -71,12 +72,13 @@ export default function VendorRegisterPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/portal" className="inline-block">
-            <div className="mx-auto h-12 w-12 bg-blue-600 rounded-xl flex items-center justify-center">
-              <span className="text-white font-bold text-xl">W</span>
-            </div>
+          {/* The approved WINDELS lockup, same component and height as the
+              portal/admin sign-in surfaces — the hand-built "W" tile was a
+              placeholder, not brand artwork. */}
+          <Link href="/" className="inline-flex items-center" aria-label="Windels Marketplace Community home">
+            <BrandLockup className="h-10" priority />
           </Link>
-          <h1 className="mt-4 text-2xl font-bold text-gray-900">Register Your Business</h1>
+          <h1 className="mt-5 text-2xl font-bold text-gray-900">Register Your Business</h1>
           <p className="mt-2 text-sm text-gray-500">Start selling on WINDELS Marketplace.</p>
         </div>
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
