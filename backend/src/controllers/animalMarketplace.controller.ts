@@ -5,6 +5,17 @@ import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const categoryEnum = z.enum(['LIVESTOCK', 'POULTRY', 'BIRDS', 'FISH_AQUACULTURE', 'RABBITS', 'GOATS', 'SHEEP', 'CATTLE', 'OTHER']);
+
+/**
+ * Route ids arrive as strings. `Number()` turns junk into `NaN`, which Prisma
+ * rejects as an internal error — so a mistyped id surfaced as HTTP 500. Parse
+ * strictly and answer 400 for anything that is not a positive integer.
+ */
+function positiveIntParam(value: unknown, param: string, code: string): number {
+  const parsed = z.coerce.number().int().positive().safeParse(value);
+  if (!parsed.success) throw createError(400, code, `${param} must be a positive integer`);
+  return parsed.data;
+}
 const documentSchema = z.object({ type: z.string().min(1), url: z.string().url(), label: z.string().optional(), verified: z.boolean().optional() });
 
 const animalExtensionSchema = z.object({
@@ -42,7 +53,7 @@ const animalExtensionSchema = z.object({
 export async function createAnimalListing(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const productId = Number(req.params.productId);
+    const productId = positiveIntParam(req.params.productId, 'productId', 'INVALID_PRODUCT_ID');
     const data = animalExtensionSchema.parse(req.body);
     const result = await svc.createAnimalListing({ ...data, vendorId: req.user.userId, productId });
     successResponse(res, result, 201);
@@ -82,7 +93,8 @@ export async function listAnimalListings(req: Request, res: Response, next: Next
 
 export async function getAnimalListing(req: Request, res: Response, next: NextFunction) {
   try {
-    const result = await svc.getAnimalListing(Number(req.params.productId));
+    const productId = positiveIntParam(req.params.productId, 'productId', 'INVALID_PRODUCT_ID');
+    const result = await svc.getAnimalListing(productId);
     successResponse(res, result);
   } catch (error) { next(error); }
 }
@@ -126,7 +138,8 @@ export async function reviewSeller(req: Request, res: Response, next: NextFuncti
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const input = z.object({ status: z.string(), note: z.string().optional(), allowedCategories: z.array(z.string()).optional() }).parse(req.body);
-    successResponse(res, await svc.reviewAnimalSeller(req.user.userId, Number(req.params.vendorId), input.status, input.note, input.allowedCategories));
+    const vendorId = positiveIntParam(req.params.vendorId, 'vendorId', 'INVALID_VENDOR_ID');
+    successResponse(res, await svc.reviewAnimalSeller(req.user.userId, vendorId, input.status, input.note, input.allowedCategories));
   } catch (error) { next(error); }
 }
 
@@ -134,7 +147,8 @@ export async function reviewListing(req: Request, res: Response, next: NextFunct
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const input = z.object({ status: z.enum(['APPROVED', 'PUBLISHED', 'SUSPENDED', 'REJECTED', 'DRAFT', 'SOLD', 'EXPIRED']), note: z.string().optional() }).parse(req.body);
-    successResponse(res, await svc.reviewAnimalListing(req.user.userId, Number(req.params.productId), input.status, input.note));
+    const productId = positiveIntParam(req.params.productId, 'productId', 'INVALID_PRODUCT_ID');
+    successResponse(res, await svc.reviewAnimalListing(req.user.userId, productId, input.status, input.note));
   } catch (error) { next(error); }
 }
 
@@ -161,7 +175,7 @@ export async function getAnalytics(req: Request, res: Response, next: NextFuncti
 export async function updateFulfillment(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const orderId = Number(req.params.orderId);
+    const orderId = positiveIntParam(req.params.orderId, 'orderId', 'INVALID_ORDER_ID');
     const input = z.object({
       status: z.enum(['ARRANGED', 'VENDOR_CONFIRMED', 'TRANSPORT_ARRANGED', 'HANDED_OVER', 'CUSTOMER_CONFIRMED', 'COMPLETED', 'CANCELLED']),
       method: z.string().optional(),

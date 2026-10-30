@@ -720,6 +720,8 @@ Telegram account sync	Haɗa asusun Telegram
 Purchased brand cards	Katin kyaututtukan da aka saya
 Windels Marketplace Community (WMPC)	Al’ummar Kasuwar Windels (WMPC)
 WINDELS GROUP & COMPANY	RUKUNIN KAMFANONIN WINDELS
+WINDELS GROUP & COMPANY.	ƘUNGIYA DA KAMFANIN WINDELS.
+Proudly Powered by	Da alfahari da goyon bayan
 All categories	Duk rukunoni
 WINDELS GROUP · Proudly Powered by WIL.®	RUKUNIN WINDELS · Da ƙarfin WIL.®
 WMPC Global B2B Marketplace	Kasuwar Jumla ta Duniya ta WMPC

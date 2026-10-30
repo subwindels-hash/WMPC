@@ -721,6 +721,8 @@ Telegram account sync	Link Telegram account
 Purchased brand cards	Gift cards wey you buy
 Windels Marketplace Community (WMPC)	Windels Market Community (WMPC)
 WINDELS GROUP & COMPANY	WINDELS GROUP DEM
+WINDELS GROUP & COMPANY.	WINDELS GROUP & COMPANY.
+Proudly Powered by	Na proud support from
 All categories	All category dem
 WINDELS GROUP · Proudly Powered by WIL.®	WINDELS GROUP · Powered well-well by WIL.®
 WMPC Global B2B Marketplace	WMPC Global Wholesale Market

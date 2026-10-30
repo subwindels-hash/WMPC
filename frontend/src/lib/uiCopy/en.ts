@@ -748,6 +748,8 @@ export const EN_UI_COPY: readonly string[] = [
   'Purchased brand cards',
   'Windels Marketplace Community (WMPC)',
   'WINDELS GROUP & COMPANY',
+  'WINDELS GROUP & COMPANY.',
+  'Proudly Powered by',
   'All categories',
   'WINDELS GROUP · Proudly Powered by WIL.®',
   'WMPC Global B2B Marketplace',

@@ -720,6 +720,8 @@ Telegram account sync	ربط حساب تيليجرام
 Purchased brand cards	بطاقات الهدايا المشتراة
 Windels Marketplace Community (WMPC)	مجتمع سوق ويندلز (WMPC)
 WINDELS GROUP & COMPANY	مجموعة وشركة ويندلز
+WINDELS GROUP & COMPANY.	مجموعة وشركة ويندلز.
+Proudly Powered by	بفخر مدعوم من
 All categories	كل الفئات
 WINDELS GROUP · Proudly Powered by WIL.®	مجموعة ويندلز · بدعم فخور من WIL.®
 WMPC Global B2B Marketplace	سوق الجملة العالمي للأعمال WMPC

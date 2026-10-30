@@ -1,0 +1,13 @@
+# Audit run outputs. Regenerate with the scripts in this directory:
+#   node scripts/audit/route-inventory.mjs
+#   node scripts/audit/check-contract.mjs
+#   node scripts/audit/probe-permissions.mjs --mode all
+#   node scripts/audit/probe-api.mjs --role all
+#   node scripts/audit/probe-pages.mjs
+#   node scripts/audit/workflows.mjs
+#   node scripts/audit/verify-mutations.mjs
+#   node scripts/audit/dashboard-map.mjs
+# They are large, machine-specific (host/tenant ids) and change on every run, so
+# they are not tracked. backend/tests/apiContract.test.ts regenerates the two it
+# needs on demand.
+*.json
