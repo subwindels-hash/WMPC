@@ -720,6 +720,8 @@ Telegram account sync	Ìsopọ̀ àkọọ́lẹ̀ Telegram
 Purchased brand cards	Káàdì ẹ̀bùn tí o rà
 Windels Marketplace Community (WMPC)	Àwùjọ Ọjà Windels (WMPC)
 WINDELS GROUP & COMPANY	ẸGBẸ́ ÀTI ILÉ-IṢẸ́ WINDELS
+WINDELS GROUP & COMPANY.	ẸGBẸ́ ÀTI ILÉ-IṢẸ́ WINDELS.
+Proudly Powered by	Pẹ̀lú ìgbéraga láti ọwọ́
 All categories	Gbogbo ẹ̀ka
 WINDELS GROUP · Proudly Powered by WIL.®	ẸGBẸ́ WINDELS · Agbára láti ọwọ́ WIL.®
 WMPC Global B2B Marketplace	Ọjà Àpapọ̀ Àgbáyé WMPC B2B

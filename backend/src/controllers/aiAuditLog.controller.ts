@@ -44,9 +44,21 @@ export async function deleteAiAuditLog(req: Request, res: Response, next: NextFu
 
 export async function getAiAuditLogsByDate(req: Request, res: Response, next: NextFunction) {
   try {
-    const startDate = new Date(req.query.startDate as string);
-    const endDate = new Date(req.query.endDate as string);
-    successResponse(res, await svc.getAiAuditLogsByDate(startDate, endDate));
+    // Both bounds are required. Calling the endpoint without them produced
+    // `new Date(undefined)` → Invalid Date, which Prisma cannot serialise, so
+    // the dashboard surfaced 500 INTERNAL_ERROR instead of telling the caller
+    // which parameter was wrong.
+    const query = z
+      .object({
+        startDate: z.coerce.date(),
+        endDate: z.coerce.date(),
+      })
+      .refine((v) => v.startDate <= v.endDate, {
+        message: 'startDate must be on or before endDate',
+        path: ['startDate'],
+      })
+      .parse(req.query);
+    successResponse(res, await svc.getAiAuditLogsByDate(query.startDate, query.endDate));
   } catch (e) { next(e); }
 }
 

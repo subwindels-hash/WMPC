@@ -721,6 +721,8 @@ Telegram account sync	绑定 Telegram 账号
 Purchased brand cards	已购品牌礼品卡
 Windels Marketplace Community (WMPC)	温德尔斯商业社区 (WMPC)
 WINDELS GROUP & COMPANY	温德尔斯集团公司
+WINDELS GROUP & COMPANY.	温德尔斯集团公司.
+Proudly Powered by	由以下提供支持
 All categories	全部分类
 WINDELS GROUP · Proudly Powered by WIL.®	温德尔斯集团 · 由 WIL.® 提供技术驱动
 WMPC Global B2B Marketplace	WMPC 全球 B2B 批发市场

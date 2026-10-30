@@ -720,6 +720,8 @@ Telegram account sync	Telegram-Kontoverknüpfung
 Purchased brand cards	Gekaufte Markengutscheine
 Windels Marketplace Community (WMPC)	Windels Marktplatz-Community (WMPC)
 WINDELS GROUP & COMPANY	WINDELS UNTERNEHMENSGRUPPE
+WINDELS GROUP & COMPANY.	WINDELS UNTERNEHMENSGRUPPE.
+Proudly Powered by	Stolz unterstützt von
 All categories	Alle Kategorien
 WINDELS GROUP · Proudly Powered by WIL.®	WINDELS GROUP · Bereitgestellt von WIL.®
 WMPC Global B2B Marketplace	WMPC Globaler B2B-Marktplatz

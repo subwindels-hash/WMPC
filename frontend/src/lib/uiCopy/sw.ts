@@ -720,6 +720,8 @@ Telegram account sync	Unganisha akaunti ya Telegram
 Purchased brand cards	Kadi za zawadi zilizonunuliwa
 Windels Marketplace Community (WMPC)	Jumuiya ya Soko la Windels (WMPC)
 WINDELS GROUP & COMPANY	KIKUNDI CHA MAKAMPUNI YA WINDELS
+WINDELS GROUP & COMPANY.	KIKUNDI NA KAMPUNI YA WINDELS.
+Proudly Powered by	Kwa fahari inaungwa mkono na
 All categories	Kategoria zote
 WINDELS GROUP · Proudly Powered by WIL.®	KIKUNDI CHA WINDELS · Inaendeshwa na WIL.®
 WMPC Global B2B Marketplace	Soko la Kimataifa la Jumla la WMPC

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import { LegalDocumentType } from '@prisma/client';
 import * as legalService from '../services/legal.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -13,7 +14,15 @@ export async function listPublicDocuments(_req: Request, res: Response, next: Ne
 
 export async function getActiveDocument(req: Request, res: Response, next: NextFunction) {
   try {
-    successResponse(res, await legalService.getActiveDocument(req.params.type));
+    // `type` is a Prisma enum column. Passing an unknown value straight
+    // through (e.g. /legal/documents/terms, a stale lowercase link, or any
+    // typo) made Prisma reject the query and the public legal page answered
+    // 500 INTERNAL_ERROR. An unknown document type is simply not found.
+    const type = req.params.type;
+    if (!(Object.values(LegalDocumentType) as string[]).includes(type)) {
+      throw createError(404, 'NOT_FOUND', 'Unknown legal document type');
+    }
+    successResponse(res, await legalService.getActiveDocument(type));
   } catch (e) { next(e); }
 }
 
