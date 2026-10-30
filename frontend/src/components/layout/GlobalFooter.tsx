@@ -238,7 +238,7 @@ export function GlobalFooter({ categories = [] }: GlobalFooterProps) {
             <div className="mt-2.5 space-y-0.5 text-[12px] text-[#DDDDDD]">
               <p>© {year} Windels Marketplace Community (WMPC)</p>
               <p className="text-[11px] text-[#999999]">
-                Proudly powered by <span className="font-semibold text-[#DDDDDD]">WINDELS GROUP &amp; COMPANY</span>
+                Proudly Powered by <span className="font-semibold text-[#DDDDDD]">WINDELS GROUP &amp; COMPANY.</span>®
               </p>
             </div>
           </div>
