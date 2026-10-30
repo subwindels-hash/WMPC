@@ -4,7 +4,7 @@ import * as svc from '../services/omnichannel.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
-const channelSchema = z.object({ name: z.string().min(1), displayName: z.string().min(1), config: z.record(z.unknown()).optional() });
+const channelSchema = z.object({ name: z.string().min(1), displayName: z.string().min(1), config: z.record(z.string(), z.unknown()).optional() });
 
 export async function createChannel(req: Request, res: Response, next: NextFunction) {
   try {

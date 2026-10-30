@@ -9,7 +9,7 @@ export async function createAssetAudit(req: Request, res: Response, next: NextFu
       assetId: z.number(),
       auditType: z.string().optional(),
       auditor: z.string().optional(),
-      findings: z.record(z.unknown()).optional(),
+      findings: z.record(z.string(), z.unknown()).optional(),
       status: z.string().optional(),
       conductedAt: z.date().optional(),
     });
@@ -56,7 +56,7 @@ export async function updateAssetAudit(req: Request, res: Response, next: NextFu
       assetId: z.number().optional(),
       auditType: z.string().optional(),
       auditor: z.string().optional(),
-      findings: z.record(z.unknown()).optional(),
+      findings: z.record(z.string(), z.unknown()).optional(),
       status: z.string().optional(),
       conductedAt: z.date().optional(),
     });

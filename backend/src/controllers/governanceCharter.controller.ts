@@ -5,7 +5,7 @@ import { successResponse } from '../utils/response.js';
 
 export async function createBody(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ name: z.string(), bodyType: z.string(), mandate: z.string().optional(), members: z.array(z.record(z.unknown())).optional() }).parse(req.body);
+    const d = z.object({ name: z.string(), bodyType: z.string(), mandate: z.string().optional(), members: z.array(z.record(z.string(), z.unknown())).optional() }).parse(req.body);
     successResponse(res, await svc.createBody(d.name, d.bodyType, d.mandate, d.members), 201);
   } catch (e) { next(e); }
 }

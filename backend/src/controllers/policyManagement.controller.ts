@@ -23,7 +23,7 @@ export async function listApprovals(req: Request, res: Response, next: NextFunct
 }
 export async function recordEnforcement(req: Request, res: Response, next: NextFunction) {
   try {
-    const { policyId, entityType, entityId, rule, enforced, result } = z.object({ policyId: z.number(), entityType: z.string(), entityId: z.number(), rule: z.string(), enforced: z.boolean(), result: z.record(z.unknown()).optional() }).parse(req.body);
+    const { policyId, entityType, entityId, rule, enforced, result } = z.object({ policyId: z.number(), entityType: z.string(), entityId: z.number(), rule: z.string(), enforced: z.boolean(), result: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.recordEnforcement(policyId, entityType, entityId, rule, enforced, result), 201);
   } catch (e) { next(e); }
 }

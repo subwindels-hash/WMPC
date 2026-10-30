@@ -190,6 +190,22 @@ if (env.NODE_ENV !== 'test') {
   setInterval(() => { void pinSweep(); }, 60 * 60 * 1000).unref();
 }
 
+// ---- Website content sync fallback for API-only deployments ----
+// When PROCESS_ROLE=worker or all, sweeps.job.ts runs the 2-minute sweep.
+// When PROCESS_ROLE=api runs without a separate worker container, this
+// PostgreSQL-lease-coordinated fallback ensures scheduled posts/builder pages
+// and retries still converge without duplicate runs when workers ARE online.
+if (env.NODE_ENV !== 'test' && env.PROCESS_ROLE === 'api') {
+  const apiContentSweep = () =>
+    import('./services/websiteContentIndex.service.js')
+      .then(({ runWebsiteContentSyncSweep }) =>
+        runWebsiteContentSyncSweep({ minSweepIntervalMs: 90_000 })
+      )
+      .catch((err: Error) => console.error('[website-index] api fallback sweep failed:', err.message));
+  setTimeout(() => { void apiContentSweep(); }, 15_000).unref();
+  setInterval(() => { void apiContentSweep(); }, 2 * 60 * 1000).unref();
+}
+
 const BIND_HOST = process.env.APP_BIND_HOST || '0.0.0.0';
 server.listen(PORT, BIND_HOST, () => {
   console.log(`🚀 WMPC API running on ${BIND_HOST}:${PORT} [${env.NODE_ENV}]`);

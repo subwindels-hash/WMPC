@@ -6,7 +6,7 @@ import { withTenantContext } from '../config/database.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
-const rolloutSchema = z.object({ flagId:z.number(), strategy:z.string(), config:z.record(z.unknown()) });
+const rolloutSchema = z.object({ flagId:z.number(), strategy:z.string(), config:z.record(z.string(), z.unknown()) });
 export async function createRollout(req: Request, res: Response, next: NextFunction) { try { const d=rolloutSchema.parse(req.body); successResponse(res, await svc.createRollout(d.flagId,d.strategy,d.config),201); } catch (e) { next(e); } }
 export async function startRollout(req: Request, res: Response, next: NextFunction) { try { successResponse(res, await svc.startRollout(Number(req.params.id))); } catch (e) { next(e); } }
 export async function completeRollout(req: Request, res: Response, next: NextFunction) { try { successResponse(res, await svc.completeRollout(Number(req.params.id))); } catch (e) { next(e); } }

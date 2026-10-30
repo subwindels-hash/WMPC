@@ -55,6 +55,11 @@ await admin.query(`
     (9002, 2, 2001, 1, 200000, 4000000, 20, '10 days', 'quote for beta', 'PENDING', now(), now())
   ON CONFLICT (id) DO NOTHING;
 `);
+await admin.query(`
+  SELECT setval(pg_get_serial_sequence('public.users', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM public.users), 0), 1), true),
+         setval(pg_get_serial_sequence('public.marketplace_rfqs', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM public.marketplace_rfqs), 0), 1), true),
+         setval(pg_get_serial_sequence('public.marketplace_rfq_quotes', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM public.marketplace_rfq_quotes), 0), 1), true);
+`);
 await admin.query('COMMIT');
 
 async function asTenant(tenantId, statements, opts = {}) {

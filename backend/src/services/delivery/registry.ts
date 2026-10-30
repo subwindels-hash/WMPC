@@ -73,6 +73,7 @@ export interface ProviderRowLike {
   supports_webhook: boolean;
   supports_cod: boolean;
   credentials_encrypted: string | null;
+  webhook_secret_encrypted?: string | null;
   config: unknown;
 }
 
@@ -145,7 +146,7 @@ function operationToMethod(operation: AdapterOperation): keyof DeliveryProviderA
  */
 export function providerContext(row: ProviderRowLike): AdapterContext {
   const credentials = openCredentials(row.credentials_encrypted);
-  const webhookSecret = openCredentials(row.webhook_secret_encrypted).webhookSecret;
+  const webhookSecret = openCredentials(row.webhook_secret_encrypted ?? null).webhookSecret;
   if (webhookSecret) credentials.webhookSecret = webhookSecret;
   return {
     provider: {

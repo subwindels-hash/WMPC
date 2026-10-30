@@ -123,9 +123,13 @@ test.describe('deterministic browser journeys (API contract stubs)', () => {
 
     await page.getByLabel('Full name').fill('Ada Okafor');
     await page.getByLabel('Phone').fill('+2348012345678');
-    await page.getByLabel('Address').fill('12 Constitution Avenue');
+    await page.getByLabel('Street address').fill('12 Constitution Avenue');
     await page.getByLabel('City').fill('Abuja');
     await page.getByLabel('State / Region').fill('FCT');
+    const deliveryOptions = page.getByRole('button', { name: /Doorstep delivery/i });
+    await expect(deliveryOptions).toHaveCount(2);
+    await deliveryOptions.nth(0).click();
+    await deliveryOptions.nth(1).click();
     await page.getByRole('button', { name: /Paystack/ }).click();
     await page.getByRole('button', { name: 'Place 2 order(s)' }).click();
 

@@ -16,8 +16,9 @@
 // Exit code 0 = all 14 criteria pass; 1 = at least one failure.
 // ============================================================
 
-import { execFileSync, execSync } from 'node:child_process';
+import { execFileSync, execSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -171,7 +172,31 @@ const CHECKS = [
       if (!fileContains('backend/src/services/revenueGuardian.service.ts', /AI_MUST_NOT/)) return fail('Revenue Guardian AI_MUST_NOT list missing');
       if (!fileContains('backend/src/services/revenueGuardian.service.ts', /permissionGuard/)) return fail('permissionGuard missing — AI agents must not bypass financial controls');
       if (!fileContains('backend/src/services/financialEvents.service.ts', /never ledger|AI_MUST_NOT|never touches|AI never/i)) return fail('event bus AI-safety documentation/guard missing');
-      const tests = sh('npx vitest run', path.join(root, 'backend'), { allowFail: true, evidenceFile: 'operations/evidence/backend-tests.log' });
+      const isRedisListening = () =>
+        new Promise((resolve) => {
+          const sock = net.connect(6379, '127.0.0.1', () => { sock.end(); resolve(true); });
+          sock.on('error', () => resolve(false));
+        });
+      let spawnedRedis = null;
+      if (!(await isRedisListening())) {
+        spawnedRedis = spawn(process.execPath, ['scripts/miniredis.mjs'], {
+          cwd: path.join(root, 'backend'),
+          stdio: 'ignore',
+        });
+        spawnedRedis.unref();
+        for (let i = 0; i < 30; i += 1) {
+          if (await isRedisListening()) break;
+          await new Promise((r) => setTimeout(r, 250));
+        }
+      }
+      let tests;
+      try {
+        tests = sh('npx vitest run', path.join(root, 'backend'), { allowFail: true, evidenceFile: 'operations/evidence/backend-tests.log' });
+      } finally {
+        if (spawnedRedis) {
+          try { spawnedRedis.kill('SIGTERM'); } catch { /* ignore */ }
+        }
+      }
       if (!tests.ok) return fail(`backend test suite failing:\n${tests.out.slice(-800)}`);
       if (!/session32\.test\.ts/.test(tests.out)) return fail('session32 AI-safety test file did not run');
       const summary = stripAnsi(tests.out).match(/Tests\s+(\d+) passed/);

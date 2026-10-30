@@ -3,6 +3,7 @@ import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
+import { notifyWebsiteContentChanged } from './websiteContentIndex.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -84,6 +85,9 @@ export async function setBlocks(pageId: number, blocks: Array<{ type: string; co
   // rejected and every "Save blocks" call from the page builder 500s.
   await prisma.pageBlock.createMany({ data: blocks.map((b) => withTenantId({ page_id: pageId, type: b.type as never, config: b.config as Prisma.InputJsonValue, position: b.position })) });
   return prisma.page.findUnique({ where: { id: pageId }, include: { blocks: { orderBy: { position: 'asc' } } } });
+  }).then(async (updated) => {
+    if (updated?.id) await notifyWebsiteContentChanged({ entityType: 'WEBSITE_PAGE', entityId: updated.id, action: updated.status === 'PUBLISHED' ? 'UPSERT' : 'UNPUBLISH', tenantId: updated.tenant_id ?? null });
+    return updated;
   });}
 
 export async function publishPage(pageId: number) {
@@ -93,4 +97,7 @@ export async function publishPage(pageId: number) {
   const prisma = dbtx;
 
   return prisma.page.update({ where: { id: pageId }, data: { status: 'PUBLISHED' } });
+  }).then(async (published) => {
+    if (published?.id) await notifyWebsiteContentChanged({ entityType: 'WEBSITE_PAGE', entityId: published.id, action: 'UPSERT', tenantId: published.tenant_id ?? null });
+    return published;
   });}

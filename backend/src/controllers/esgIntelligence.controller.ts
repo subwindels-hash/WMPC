@@ -26,7 +26,7 @@ export async function createGoal(req: Request, res: Response, next: NextFunction
 }
 export async function upsertReport(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ period: z.string(), environmental: z.number(), social: z.number(), governance: z.number(), data: z.record(z.unknown()).optional() }).parse(req.body);
+    const d = z.object({ period: z.string(), environmental: z.number(), social: z.number(), governance: z.number(), data: z.record(z.string(), z.unknown()).optional() }).parse(req.body);
     successResponse(res, await svc.upsertEsgReport(d.period, d.environmental, d.social, d.governance, d.data), 201);
   } catch (e) { next(e); }
 }

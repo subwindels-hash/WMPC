@@ -9,7 +9,7 @@ export async function createApiMarketplace(req: Request, res: Response, next: Ne
       apiId: z.number(),
       name: z.string(),
       description: z.string().optional(),
-      pricing: z.record(z.unknown()).optional(),
+      pricing: z.record(z.string(), z.unknown()).optional(),
       isPublic: z.boolean().optional(),
     });
     const data = schema.parse(req.body);
@@ -45,7 +45,7 @@ export async function updateApiMarketplace(req: Request, res: Response, next: Ne
     const schema = z.object({
       name: z.string().optional(),
       description: z.string().optional(),
-      pricing: z.record(z.unknown()).optional(),
+      pricing: z.record(z.string(), z.unknown()).optional(),
       isPublic: z.boolean().optional(),
     });
     const data = schema.parse(req.body);

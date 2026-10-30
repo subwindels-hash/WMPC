@@ -72,6 +72,56 @@ export async function installCustomerApi(page: Page, createdOrders: any[] = []) 
       return json(route, { data: products.find((product) => product.id === id) });
     }
     if (path === '/wallet') return json(route, { data: { balance: '0' } });
+    if (path === '/delivery/addresses' && request.method() === 'GET') return json(route, { data: [] });
+    if (path === '/delivery/options' && request.method() === 'POST') {
+      const body = request.postDataJSON();
+      return json(route, {
+        data: {
+          options: [
+            {
+              method: 'HOME_DELIVERY',
+              serviceLevel: 'STANDARD',
+              providerCode: null,
+              providerName: 'WMPC Local Dispatch',
+              quoteRef: `DLQ-E2E-${body.vendorId}`,
+              amount: 1500,
+              currency: 'NGN',
+              isEstimate: false,
+              source: 'PRICING_RULE',
+              etaMinDays: 1,
+              etaMaxDays: 2,
+              etaLabel: '1–2 business days',
+              breakdown: [{ label: 'Standard delivery', amount: 1500 }],
+              expiresAt: '2099-01-01T00:00:00.000Z',
+              notes: [],
+            },
+          ],
+          notes: [],
+        },
+      });
+    }
+    if (path === '/delivery/quotes' && request.method() === 'POST') {
+      const body = request.postDataJSON();
+      return json(route, {
+        data: {
+          quoteRef: `DLQ-E2E-${body.vendorId}`,
+          status: 'QUOTED',
+          method: body.method ?? 'HOME_DELIVERY',
+          serviceLevel: body.serviceLevel ?? 'STANDARD',
+          providerCode: body.providerCode ?? null,
+          source: 'PRICING_RULE',
+          amount: 1500,
+          currency: 'NGN',
+          isEstimate: false,
+          breakdown: [{ label: 'Standard delivery', amount: 1500 }],
+          etaMinDays: 1,
+          etaMaxDays: 2,
+          etaText: '1–2 business days',
+          expiresAt: '2099-01-01T00:00:00.000Z',
+          notes: [],
+        },
+      });
+    }
     if (path === '/orders' && request.method() === 'POST') {
       const body = request.postDataJSON();
       const order = {

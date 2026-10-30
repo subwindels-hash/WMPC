@@ -4,9 +4,9 @@ import * as svc from '../services/intelligence.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
-const eventSchema = z.object({ title: z.string().min(1), description: z.string().optional(), eventType: z.string().optional(), startTime: z.string().datetime(), endTime: z.string().datetime(), timezone: z.string().optional(), attendees: z.array(z.record(z.unknown())).optional() });
-const formSchema = z.object({ name: z.string().min(1), slug: z.string().optional(), description: z.string().optional(), fields: z.array(z.record(z.unknown())).optional() });
-const submitSchema = z.object({ data: z.record(z.unknown()) });
+const eventSchema = z.object({ title: z.string().min(1), description: z.string().optional(), eventType: z.string().optional(), startTime: z.string().datetime(), endTime: z.string().datetime(), timezone: z.string().optional(), attendees: z.array(z.record(z.string(), z.unknown())).optional() });
+const formSchema = z.object({ name: z.string().min(1), slug: z.string().optional(), description: z.string().optional(), fields: z.array(z.record(z.string(), z.unknown())).optional() });
+const submitSchema = z.object({ data: z.record(z.string(), z.unknown()) });
 const secretSchema = z.object({ key: z.string().min(1), value: z.string().min(1), description: z.string().optional(), category: z.string().optional(), rotationDays: z.number().int().optional() });
 const adrSchema = z.object({ title: z.string().min(1), context: z.string().min(1), decision: z.string().min(1), consequences: z.string().optional(), tags: z.array(z.string()).optional() });
 

@@ -59,7 +59,7 @@ const configSchema = z.object({
   paymentProviders: z.array(z.string()).optional(),
   supportedCountries: z.array(z.string()).optional(),
   supportedCurrencies: z.array(z.string()).optional(),
-  templates: z.record(z.string()).optional(),
+  templates: z.record(z.string(), z.string()).optional(),
   paymentLinkTtlSeconds: z.number().int().positive().optional(),
   // Secrets are accepted on write but never returned on read.
   accessToken: z.string().optional(),

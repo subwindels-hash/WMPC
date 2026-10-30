@@ -9,7 +9,7 @@ export async function createApiGateway(req: Request, res: Response, next: NextFu
       name: z.string(),
       endpoint: z.string().url(),
       targetService: z.string(),
-      config: z.record(z.unknown()).optional(),
+      config: z.record(z.string(), z.unknown()).optional(),
       isActive: z.boolean().optional(),
     });
     const data = schema.parse(req.body);
@@ -38,7 +38,7 @@ export async function updateApiGateway(req: Request, res: Response, next: NextFu
       name: z.string().optional(),
       endpoint: z.string().url().optional(),
       targetService: z.string().optional(),
-      config: z.record(z.unknown()).optional(),
+      config: z.record(z.string(), z.unknown()).optional(),
       isActive: z.boolean().optional(),
     });
     const data = schema.parse(req.body);

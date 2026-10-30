@@ -14,7 +14,7 @@ export async function listTutorials(req: Request, res: Response, next: NextFunct
 }
 export async function createAssessment(req: Request, res: Response, next: NextFunction) {
   try {
-    const d = z.object({ title: z.string(), skill: z.string(), questions: z.array(z.record(z.unknown())), passingScore: z.number().optional() }).parse(req.body);
+    const d = z.object({ title: z.string(), skill: z.string(), questions: z.array(z.record(z.string(), z.unknown())), passingScore: z.number().optional() }).parse(req.body);
     successResponse(res, await svc.createSkillAssessment(d.title, d.skill, d.questions, d.passingScore), 201);
   } catch (e) { next(e); }
 }

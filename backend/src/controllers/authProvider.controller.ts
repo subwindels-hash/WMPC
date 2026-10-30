@@ -169,8 +169,8 @@ export async function providerOverview(req: Request, res: Response, next: NextFu
 }
 
 const saveSchema = z.object({
-  config: z.record(z.unknown()).optional(),
-  credentials: z.record(z.string()).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
+  credentials: z.record(z.string(), z.string()).optional(),
 });
 
 export async function saveProvider(req: Request, res: Response, next: NextFunction) {

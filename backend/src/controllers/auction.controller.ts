@@ -51,7 +51,7 @@ const buyNowSchema = z.object({
 });
 
 const finalizeSchema = z.object({
-  shippingAddress: z.record(z.unknown()).optional(),
+  shippingAddress: z.record(z.string(), z.unknown()).optional(),
   paymentMethod: z.string().max(40).optional(),
   idempotencyKey: z.string().min(8).max(200).optional(),
 });

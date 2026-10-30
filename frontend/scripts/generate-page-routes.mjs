@@ -1,9 +1,13 @@
+import { existsSync } from 'node:fs';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/app');
-const output = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/lib/pageRoutes.json');
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(scriptDir, '../src/app');
+const output = path.resolve(scriptDir, '../src/lib/pageRoutes.json');
+const assistantSourcesScript = path.resolve(scriptDir, '../../backend/scripts/generate-assistant-public-sources.mjs');
 async function pages(directory, prefix = '') {
   const entries = await readdir(directory, { withFileTypes: true });
   const found = [];
@@ -25,4 +29,9 @@ if (process.argv.includes('--check')) {
     console.error('Page route inventory is stale. Run npm run routes:generate.');
     process.exitCode = 1;
   }
-} else await writeFile(output, generated);
+} else {
+  await writeFile(output, generated);
+  if (existsSync(assistantSourcesScript)) {
+    execFileSync(process.execPath, [assistantSourcesScript], { stdio: 'inherit' });
+  }
+}

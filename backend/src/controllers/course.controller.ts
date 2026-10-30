@@ -21,8 +21,8 @@ const lessonSchema = z.object({
   durationMin: z.number().int().optional(),
   position: z.number().int().optional(),
   isLocked: z.boolean().optional(),
-  quiz: z.record(z.unknown()).optional(),
-  assignment: z.record(z.unknown()).optional(),
+  quiz: z.record(z.string(), z.unknown()).optional(),
+  assignment: z.record(z.string(), z.unknown()).optional(),
 });
 
 export async function createLesson(req: Request, res: Response, next: NextFunction) {

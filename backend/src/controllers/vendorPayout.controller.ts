@@ -90,7 +90,7 @@ const policyBody = z.object({
   reserve_pct: z.number().min(0).max(100).optional(),
   allowed_providers: z.array(z.enum(PAYOUT_PROVIDERS)).optional(),
   require_verified_bank_account: z.boolean().optional(),
-  categories: z.record(categoryRule).optional(),
+  categories: z.record(z.string(), categoryRule).optional(),
   retry: z
     .object({
       max_attempts: z.number().int().min(1).max(10).optional(),

@@ -8,7 +8,7 @@ import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
 // AI Models
-const modelSchema = z.object({ name: z.string().min(1), modelType: z.string(), provider: z.string().optional(), version: z.string().optional(), config: z.record(z.unknown()).optional(), guardrails: z.record(z.unknown()).optional() });
+const modelSchema = z.object({ name: z.string().min(1), modelType: z.string(), provider: z.string().optional(), version: z.string().optional(), config: z.record(z.string(), z.unknown()).optional(), guardrails: z.record(z.string(), z.unknown()).optional() });
 const promptSchema = z.object({ name: z.string().min(1), template: z.string().min(1), variables: z.array(z.string()).optional() });
 export async function createModel(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth'); successResponse(res, await aiModel.createModel(req.user.userId, modelSchema.parse(req.body)), 201); } catch (e) { next(e); } }
 export async function listModels(req: Request, res: Response, next: NextFunction) { try { successResponse(res, await aiModel.listModels(typeof req.query.status === 'string' ? req.query.status : undefined)); } catch (e) { next(e); } }
@@ -18,7 +18,7 @@ export async function createPrompt(req: Request, res: Response, next: NextFuncti
 export async function listPrompts(req: Request, res: Response, next: NextFunction) { try { successResponse(res, await aiModel.listPrompts(Number(req.params.modelId))); } catch (e) { next(e); } }
 
 // Documents
-const docSchema = z.object({ name: z.string().min(1), docType: z.string().optional(), fileUrl: z.string().min(1), fileSize: z.number().int().optional(), mimeType: z.string().optional(), tags: z.array(z.string()).optional(), accessLevel: z.string().optional(), metadata: z.record(z.unknown()).optional() });
+const docSchema = z.object({ name: z.string().min(1), docType: z.string().optional(), fileUrl: z.string().min(1), fileSize: z.number().int().optional(), mimeType: z.string().optional(), tags: z.array(z.string()).optional(), accessLevel: z.string().optional(), metadata: z.record(z.string(), z.unknown()).optional() });
 export async function uploadDoc(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth'); successResponse(res, await docMgmt.uploadDocument(req.user.userId, docSchema.parse(req.body)), 201); } catch (e) { next(e); } }
 export async function listDocs(req: Request, res: Response, next: NextFunction) { try { successResponse(res, await docMgmt.listDocuments({ docType: typeof req.query.docType === 'string' ? req.query.docType : undefined, accessLevel: typeof req.query.accessLevel === 'string' ? req.query.accessLevel : undefined })); } catch (e) { next(e); } }
 export async function getDoc(req: Request, res: Response, next: NextFunction) { try { successResponse(res, await docMgmt.getDocument(Number(req.params.id))); } catch (e) { next(e); } }
@@ -63,7 +63,7 @@ export async function listElevations(req: Request, res: Response, next: NextFunc
 }
 
 // CRM
-const segmentSchema = z.object({ name: z.string().min(1), description: z.string().optional(), rules: z.record(z.unknown()).optional() });
+const segmentSchema = z.object({ name: z.string().min(1), description: z.string().optional(), rules: z.record(z.string(), z.unknown()).optional() });
 export async function createSegment(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth'); successResponse(res, await crm.createSegment(segmentSchema.parse(req.body)), 201); } catch (e) { next(e); } }
 export async function listSegments(req: Request, res: Response, next: NextFunction) { try { successResponse(res, await crm.listSegments()); } catch (e) { next(e); } }
 export async function customer360(req: Request, res: Response, next: NextFunction) { try { if (!req.user) throw createError(401,'UNAUTHORIZED','Auth'); const isAdmin = req.user.roleName === 'ADMIN' || req.user.roleName === 'SUPER_ADMIN'; const userId = isAdmin && req.params.userId ? Number(req.params.userId) : req.user.userId; successResponse(res, await crm.customer360(userId)); } catch (e) { next(e); } }

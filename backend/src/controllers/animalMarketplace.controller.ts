@@ -18,15 +18,15 @@ const animalExtensionSchema = z.object({
   weightValue: z.number().nonnegative().optional(),
   weightUnit: z.enum(['KG', 'LB', 'HEAD']).optional(),
   quantity: z.number().int().positive().optional(),
-  healthInfo: z.record(z.any()).optional(),
-  location: z.record(z.any()).optional(),
+  healthInfo: z.record(z.string(), z.any()).optional(),
+  location: z.record(z.string(), z.any()).optional(),
   askingPrice: z.number().positive().optional(),
   pricingUnit: z.enum(['HEAD', 'KG', 'LOT', 'UNIT']).optional(),
   availability: z.string().optional(),
-  sellerInfo: z.record(z.any()).optional(),
+  sellerInfo: z.record(z.string(), z.any()).optional(),
   fulfillmentOptions: z.array(z.enum(['VENDOR_PICKUP', 'CUSTOMER_PICKUP', 'APPROVED_ANIMAL_TRANSPORT', 'SPECIALIZED_DELIVERY', 'FARM_COLLECTION'])).optional(),
   requiredDocuments: z.array(z.string()).optional(),
-  permitsCertifications: z.record(z.any()).optional(),
+  permitsCertifications: z.record(z.string(), z.any()).optional(),
   termsConditions: z.string().optional(),
   animalId: z.string().optional(),
   tagNumber: z.string().optional(),
@@ -35,7 +35,7 @@ const animalExtensionSchema = z.object({
   breedRegistration: z.string().optional(),
   certificationNumber: z.string().optional(),
   documentsProvided: z.array(documentSchema).optional(),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
   publish: z.boolean().optional(),
 });
 
@@ -110,7 +110,7 @@ export async function searchAssistant(req: Request, res: Response, next: NextFun
 export async function applySeller(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const input = z.object({ categories: z.array(z.string()).optional(), applicationData: z.record(z.any()).optional() }).parse(req.body);
+    const input = z.object({ categories: z.array(z.string()).optional(), applicationData: z.record(z.string(), z.any()).optional() }).parse(req.body);
     successResponse(res, await svc.applyForAnimalSelling(req.user.userId, input), 201);
   } catch (error) { next(error); }
 }

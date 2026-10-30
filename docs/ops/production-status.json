@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-10-29",
+  "asOf": "2026-10-30",
   "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
   "currentDirectivePhase": 2,
   "currentPhaseName": "Build and validate real staging infrastructure",
-  "lastVerifiedCommit": "d3aaa38a",
+  "lastVerifiedCommit": "57157f4e",
   "hostedCi": {
     "runId": 36276839836,
     "url": "https://github.com/subwindels-hash/WMPC/actions/runs/36276839836",
@@ -20,8 +20,8 @@
     "openApiOperations": 2200,
     "graphQlQueries": 972,
     "graphQlMutations": 1228,
-    "backendTestsPassed": 5152,
-    "frontendTestsPassed": 1484,
+    "backendTestsPassed": 4259,
+    "frontendTestsPassed": 1502,
     "frontendStaticPages": 308
   },
   "certifiedCapabilities": [],

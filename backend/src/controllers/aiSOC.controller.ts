@@ -37,7 +37,7 @@ export async function userRisk(req: Request, res: Response, next: NextFunction) 
 
 // ---- Session 13 Deep Batch 2 — agents, feeds, predictions, responses, profiles, reports ----
 
-const agentSchema = z.object({ name: z.string().min(1).max(80), domain: z.string(), metadata: z.record(z.unknown()).optional() });
+const agentSchema = z.object({ name: z.string().min(1).max(80), domain: z.string(), metadata: z.record(z.string(), z.unknown()).optional() });
 
 export async function listAgents(req: Request, res: Response, next: NextFunction) {
   try { svc.assertAdmin(req.user?.roleName || ''); successResponse(res, await svc.listAgents({ domain: typeof req.query.domain === 'string' ? req.query.domain : undefined, status: typeof req.query.status === 'string' ? req.query.status : undefined })); }
@@ -65,7 +65,7 @@ export async function registerFeed(req: Request, res: Response, next: NextFuncti
   catch (e) { next(e); }
 }
 export async function updateFeed(req: Request, res: Response, next: NextFunction) {
-  try { svc.assertAdmin(req.user?.roleName || ''); const data = z.object({ summary: z.record(z.unknown()).optional(), status: z.string().optional() }).parse(req.body); successResponse(res, await svc.updateThreatFeed(Number(req.params.id), data)); }
+  try { svc.assertAdmin(req.user?.roleName || ''); const data = z.object({ summary: z.record(z.string(), z.unknown()).optional(), status: z.string().optional() }).parse(req.body); successResponse(res, await svc.updateThreatFeed(Number(req.params.id), data)); }
   catch (e) { next(e); }
 }
 
@@ -108,7 +108,7 @@ export async function executeResponse(req: Request, res: Response, next: NextFun
 export async function upsertBehavior(req: Request, res: Response, next: NextFunction) {
   try {
     svc.assertAdmin(req.user?.roleName || '');
-    const data = z.object({ userId: z.number().int(), profileType: z.string(), baseline: z.record(z.unknown()), anomalyCount: z.number().int().min(0).optional().default(0) }).parse(req.body);
+    const data = z.object({ userId: z.number().int(), profileType: z.string(), baseline: z.record(z.string(), z.unknown()), anomalyCount: z.number().int().min(0).optional().default(0) }).parse(req.body);
     successResponse(res, await svc.upsertBehaviorProfile(data.userId, data.profileType, data.baseline, data.anomalyCount));
   } catch (e) { next(e); }
 }

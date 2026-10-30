@@ -21,7 +21,10 @@ import { apiErrorMessage, isNetworkError } from "../../api/client";
 import {
   assistantTurn,
   confirmAssistantAction,
+  resolveMobileAssistantRoute,
   type AssistantAction,
+  type AssistantContentCard,
+  type AssistantHistoryEntry,
   type AssistantTurn,
 } from "../../services/assistant.service";
 import { colors, radius, spacing, typography } from "../../theme/tokens";
@@ -50,10 +53,35 @@ type Message =
 
 const STARTERS = [
   "Plumbers near me available today",
-  "Compare web development service prices",
-  "Find a laptop repair service",
-  "Where is my last order?",
+  "Show me the latest blog posts",
+  "Where is the refund policy page?",
+  "List all website categories",
 ];
+
+function contentBadgeLabel(contentType: string): string {
+  switch (contentType) {
+    case "post":
+      return "Blog Post";
+    case "article":
+      return "Help Article";
+    case "category":
+      return "Category";
+    case "subcategory":
+      return "Subcategory";
+    case "tag":
+      return "Topic Tag";
+    case "link":
+      return "Direct Link";
+    case "navigation":
+      return "Navigation";
+    case "forum_discussion":
+      return "Forum";
+    case "vendor_store":
+      return "Vendor Store";
+    default:
+      return "Website Page";
+  }
+}
 
 function itemTitle(row: Record<string, unknown>): string {
   return String(row.title ?? row.name ?? row.serviceTitle ?? "Result");
@@ -89,6 +117,11 @@ export function AssistantScreen({ navigation, route, embedded = false }: Props) 
       if (!message || busy) return;
       setBusy(true);
       setError(null);
+      const history: AssistantHistoryEntry[] = messages.slice(-12).map((entry) =>
+        entry.role === "user"
+          ? { role: "user", text: entry.text }
+          : { role: "assistant", text: entry.turn.answer },
+      );
       setMessages((prev) => [
         ...prev,
         { id: `u-${Date.now()}`, role: "user", text: message },
@@ -98,6 +131,7 @@ export function AssistantScreen({ navigation, route, embedded = false }: Props) 
         const turn = await assistantTurn({
           message,
           sessionId,
+          history,
           context: {
             screen: (route.params?.screen as never) ?? "SEARCH",
             entityId: route.params?.entityId ?? null,
@@ -120,7 +154,7 @@ export function AssistantScreen({ navigation, route, embedded = false }: Props) 
         requestAnimationFrame(() => scrollRef.current?.scrollToEnd());
       }
     },
-    [busy, route.params?.entityId, route.params?.screen, sessionId],
+    [busy, messages, route.params?.entityId, route.params?.screen, sessionId],
   );
 
   useEffect(() => {
@@ -169,7 +203,21 @@ export function AssistantScreen({ navigation, route, embedded = false }: Props) 
     else navigation.navigate("Product", { id });
   }
 
+  function openWebsiteRoute(url: string | null | undefined, title?: string) {
+    const target = resolveMobileAssistantRoute(url, title);
+    if (!target) return;
+    (navigation.navigate as unknown as (screen: string, params?: unknown) => void)(
+      target.screen,
+      target.params,
+    );
+  }
+
   function renderTurn(turn: AssistantTurn) {
+    const contentCards: AssistantContentCard[] = Array.isArray(turn.contentResults)
+      ? turn.contentResults
+      : Array.isArray(turn.groups?.content)
+        ? turn.groups.content
+        : [];
     const groups: Array<{ key: "services" | "providers" | "products" | "bookings"; kind: "SERVICE" | "PROVIDER" | "PRODUCT" | "SERVICE"; label: string }> = [
       { key: "services", kind: "SERVICE", label: "Professional services" },
       { key: "providers", kind: "PROVIDER", label: "Service providers" },
@@ -193,6 +241,84 @@ export function AssistantScreen({ navigation, route, embedded = false }: Props) 
               Not permitted: {turn.blocked.reason}.
               {turn.blocked.escalated ? " Escalated to a human agent." : ""}
             </Text>
+          </View>
+        ) : null}
+
+        {contentCards.length > 0 ? (
+          <View style={{ marginTop: spacing.sm }}>
+            <Text style={styles.groupLabel}>
+              Website pages, posts & guides ({contentCards.length})
+            </Text>
+            {contentCards
+              .filter(
+                (card) =>
+                  typeof card.url === "string" &&
+                  card.url.startsWith("/") &&
+                  !card.url.startsWith("//") &&
+                  !card.url.startsWith("/api/"),
+              )
+              .map((card, index) => (
+                <View key={`content-${card.url}-${index}`} style={styles.contentCard}>
+                  <Pressable
+                    onPress={() => openWebsiteRoute(card.url, card.title)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${card.title}`}
+                    style={styles.contentCardMain}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.contentBadgeRow}>
+                        <Text style={styles.contentBadge}>
+                          {contentBadgeLabel(card.contentType)}
+                        </Text>
+                        {card.publishedAt ? (
+                          <Text style={styles.contentMeta}>
+                            {String(card.publishedAt).slice(0, 10)}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Text numberOfLines={2} style={styles.resultTitle}>
+                        {card.title}
+                      </Text>
+                      {card.description ? (
+                        <Text numberOfLines={3} style={styles.resultSubtitle}>
+                          {card.description}
+                        </Text>
+                      ) : null}
+                      {card.category || card.author || card.requiresAuth ? (
+                        <Text numberOfLines={1} style={styles.contentMeta}>
+                          {[
+                            card.category ? `Category: ${card.category}` : null,
+                            card.author ? `By ${card.author}` : null,
+                            card.requiresAuth ? "Sign-in required" : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </Text>
+                      ) : null}
+                      {card.navigationPath ? (
+                        <Text numberOfLines={1} style={styles.contentNavPath}>
+                          📍 {card.navigationPath}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={colors.text.faint} />
+                  </Pressable>
+                  {card.subcategories && card.subcategories.length > 0 ? (
+                    <View style={styles.subcategoryRow}>
+                      {card.subcategories.slice(0, 5).map((sub) => (
+                        <Pressable
+                          key={sub.url}
+                          onPress={() => openWebsiteRoute(sub.url, sub.title)}
+                          accessibilityRole="button"
+                          style={styles.subcategoryChip}
+                        >
+                          <Text style={styles.subcategoryText}>{sub.title}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  ) : null}
+                </View>
+              ))}
           </View>
         ) : null}
 
@@ -232,7 +358,9 @@ export function AssistantScreen({ navigation, route, embedded = false }: Props) 
               <Pressable
                 key={`${action.type}-${action.label}`}
                 onPress={() => {
-                  if (action.type.startsWith("VIEW")) {
+                  if (action.url) {
+                    openWebsiteRoute(action.url, action.label);
+                  } else if (action.type.startsWith("VIEW")) {
                     setInput(action.label);
                   }
                 }}
@@ -293,7 +421,7 @@ export function AssistantScreen({ navigation, route, embedded = false }: Props) 
           <View style={{ padding: spacing.lg }}>
             <SectionHeader
               title="Ask about anything on WMPC"
-              subtitle="Products, services, vendors, bookings and your account — answered from live platform data."
+              subtitle="Pages, blog posts, policies, categories, products, services, vendors and your account — answered from live platform data."
             />
             <View style={styles.starters}>
               {STARTERS.map((starter) => (
@@ -416,6 +544,59 @@ const styles = StyleSheet.create({
   },
   resultTitle: { ...typography.small, color: colors.text.primary, fontWeight: "700" },
   resultSubtitle: { ...typography.caption, color: colors.text.secondary },
+  contentCard: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: spacing.sm,
+    marginBottom: 6,
+    backgroundColor: colors.surface,
+    gap: 6,
+  },
+  contentCardMain: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  contentBadgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 2,
+  },
+  contentBadge: {
+    ...typography.caption,
+    color: colors.primary[700],
+    fontWeight: "700",
+    textTransform: "uppercase",
+  },
+  contentMeta: {
+    ...typography.caption,
+    color: colors.text.muted,
+    marginTop: 2,
+  },
+  contentNavPath: {
+    ...typography.caption,
+    color: colors.text.secondary,
+    marginTop: 2,
+  },
+  subcategoryRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  subcategoryChip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+  },
+  subcategoryText: {
+    ...typography.caption,
+    color: colors.text.primary,
+    fontWeight: "600",
+  },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: spacing.sm },
   actionChip: {
     borderWidth: 1,

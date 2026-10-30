@@ -31,7 +31,8 @@ let server: http.Server, base: string;
 let suspendedId: number, profilelessVendorId: number, twoFactorId: number, twoFactorSecret: string;
 
 async function makeUser(roleName: string, overrides: Record<string, unknown> = {}) {
-  const role = await db.role.findUniqueOrThrow({ where: { name: roleName } });
+  await db.tenant.upsert({ where: { id: 1 }, update: {}, create: { id: 1, name: 'Default', slug: 'default' } });
+  const role = await db.role.upsert({ where: { name: roleName }, update: {}, create: { name: roleName, description: roleName } });
   const user = await db.user.create({
     data: {
       tenant_id: 1,

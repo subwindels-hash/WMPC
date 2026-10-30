@@ -7,7 +7,7 @@ import { getProductReactions, setProductReaction } from '../services/productReac
 export const productReactionId = z.coerce.number().int().positive().max(2147483647);
 const reactionBody = z.object({ reaction: z.enum(['LIKE', 'UNLIKE']).nullable() }).strict();
 const batchQuery = z.object({
-  ids: z.string().min(1).max(1100).transform((value) => value.split(','))
+  ids: z.string().min(1).max(1100).transform((value): unknown[] => value.split(','))
     .pipe(z.array(productReactionId).min(1).max(100)),
 }).strict();
 

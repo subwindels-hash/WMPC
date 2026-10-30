@@ -1,8 +1,9 @@
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
+import { notifyWebsiteContentChanged } from './websiteContentIndex.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -78,16 +79,38 @@ export async function publishLandingPage(id: number) {
   const prisma = dbtx;
 
   return prisma.landingPage.update({ where: { id }, data: { status: 'PUBLISHED' } });
+  }).then(async (lp) => {
+    if (lp?.id) await notifyWebsiteContentChanged({ entityType: 'LANDING_PAGE', entityId: lp.id, action: 'UPSERT', tenantId: lp.tenant_id ?? null });
+    return lp;
   });}
 
-export async function createHelpArticle(input: { slug: string; title: string; body: string; category?: string; order?: number }) {
+export async function createHelpArticle(input: { slug: string; title: string; body: string; category?: string; order?: number; isPublished?: boolean }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('cms.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.helpArticle.create({ data: withTenantId({ slug: input.slug, title: input.title, body: input.body, category: input.category, order: input.order ?? 0, is_published: false }) });
+  return prisma.helpArticle.create({ data: withTenantId({ slug: input.slug, title: input.title, body: input.body, category: input.category, order: input.order ?? 0, is_published: Boolean(input.isPublished) }) });
+  }).then(async (art) => {
+    if (art?.id) await notifyWebsiteContentChanged({ entityType: 'HELP_ARTICLE', entityId: art.id, action: 'UPSERT', tenantId: art.tenant_id ?? null });
+    return art;
   });}
+
+export async function publishHelpArticle(id: number, isPublished = true) {
+  return withFreshTenantContext(cmsPlatformContext(), async (dbtx) => {
+    return dbtx.helpArticle.update({ where: { id }, data: { is_published: isPublished } });
+  }).then(async (art) => {
+    if (art?.id) {
+      await notifyWebsiteContentChanged({
+        entityType: 'HELP_ARTICLE',
+        entityId: art.id,
+        action: isPublished ? 'UPSERT' : 'UNPUBLISH',
+        tenantId: art.tenant_id ?? null,
+      });
+    }
+    return art;
+  });
+}
 
 export async function createFaq(input: { question: string; answer: string; category?: string; order?: number }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
@@ -96,6 +119,9 @@ export async function createFaq(input: { question: string; answer: string; categ
   const prisma = dbtx;
 
   return prisma.faqItem.create({ data: withTenantId({ question: input.question, answer: input.answer, category: input.category, order: input.order ?? 0, is_published: true }) });
+  }).then(async (faq) => {
+    if (faq?.id) await notifyWebsiteContentChanged({ entityType: 'FAQ_ITEM', entityId: faq.id, action: 'UPSERT', tenantId: faq.tenant_id ?? null });
+    return faq;
   });}
 
 export async function listFaq(category?: string) {
