@@ -11,6 +11,7 @@
 // for authorization — `X-Tenant-ID` is the single header authority.
 // ============================================================
 
+import net from 'node:net';
 import { Request, Response, NextFunction } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
@@ -104,17 +105,19 @@ export async function tenantMiddleware(req: Request, _res: Response, next: NextF
       }
     }
 
-    // 2) Subdomain fallback — e.g. acme.windels.test → slug acme
+    // 2) Subdomain fallback — e.g. acme.windels.test → slug acme (skip IP literals like 127.0.0.1 / ::1)
     if (!tenantId && req.hostname) {
       const host = req.hostname.split(':')[0];
-      const parts = host.split('.');
-      if (parts.length >= 3) {
-        const candidate = parts[0];
-        if (candidate && !['www', 'api', 'app', 'admin'].includes(candidate)) {
-          const found = await findTenantBySlug(candidate);
-          if (found && found.status === 'ACTIVE') {
-            tenantId = found.id;
-            tenant = { id: found.id, slug: found.slug, name: found.name };
+      if (net.isIP(host) === 0) {
+        const parts = host.split('.');
+        if (parts.length >= 3) {
+          const candidate = parts[0];
+          if (candidate && !['www', 'api', 'app', 'admin'].includes(candidate)) {
+            const found = await findTenantBySlug(candidate).catch(() => null);
+            if (found && found.status === 'ACTIVE') {
+              tenantId = found.id;
+              tenant = { id: found.id, slug: found.slug, name: found.name };
+            }
           }
         }
       }

@@ -26,6 +26,7 @@ export type IndexedWebsiteEntityType =
   | 'LANDING_PAGE'
   | 'BUILDER_PAGE'
   | 'STATIC_PAGE'
+  | 'STATIC_HELP_ARTICLE'
   | 'BLOG_POST'
   | 'HELP_ARTICLE'
   | 'FAQ_ITEM'
@@ -43,6 +44,7 @@ export const ALL_WEBSITE_INDEX_ENTITY_TYPES: readonly IndexedWebsiteEntityType[]
   'LANDING_PAGE',
   'BUILDER_PAGE',
   'STATIC_PAGE',
+  'STATIC_HELP_ARTICLE',
   'BLOG_POST',
   'HELP_ARTICLE',
   'FAQ_ITEM',
@@ -491,6 +493,22 @@ export function getLiveStaticWebsiteOverlay(): LiveStaticWebsiteOverlay {
     extraHelpArticles,
   };
   liveOverlayCache = { key: cacheKey, expiresAt: nowMs + LIVE_OVERLAY_TTL_MS, value };
+  const sig = [
+    ...extraPages.map((p) => `P:${p.href}:${p.title}`),
+    ...extraHelpArticles.map((h) => `H:${h.slug}:${h.title}`),
+  ].join('|');
+  if (sig && sig !== lastSyncedOverlaySignature && !overlayAutoSyncRunning) {
+    lastSyncedOverlaySignature = sig;
+    overlayAutoSyncRunning = true;
+    void syncLiveStaticOverlayToIndex()
+      .catch(() => {
+        // If PostgreSQL is offline (e.g. unit test), reset signature so next sweep indexes them
+        lastSyncedOverlaySignature = '';
+      })
+      .finally(() => {
+        overlayAutoSyncRunning = false;
+      });
+  }
   return value;
 }
 
@@ -500,9 +518,22 @@ export function hasValidStaticHelpSlug(slug: string): boolean {
   return getLiveStaticWebsiteOverlay().extraHelpSlugs.has(slug);
 }
 
+const SYNC_STATE_ENTITY_TYPE = 'WEBSITE_SYNC_STATE';
+const SYNC_STATE_ENTITY_ID = 0;
+
+interface DurableWebsiteSyncState {
+  lastFullReindexAt: string | null;
+  lastSweepAt: string | null;
+  failures: IndexingFailureRecord[];
+}
+
 const MAX_RETRY_ATTEMPTS = 4;
 const failureRegistry = new Map<string, IndexingFailureRecord>();
 let lastFullReindexAt: string | null = null;
+let lastSweepAt: string | null = null;
+let durableStateHydrated = false;
+let lastSyncedOverlaySignature = '';
+let overlayAutoSyncRunning = false;
 let testWriteInterceptor: ((event: WebsiteContentChangeEvent) => Promise<void> | void) | null = null;
 
 export function setWebsiteIndexWriteInterceptorForTest(
@@ -514,8 +545,34 @@ export function setWebsiteIndexWriteInterceptorForTest(
 export function clearWebsiteIndexStateForTest(): void {
   failureRegistry.clear();
   lastFullReindexAt = null;
+  lastSweepAt = null;
+  durableStateHydrated = false;
+  lastSyncedOverlaySignature = '';
   testWriteInterceptor = null;
   liveOverlayCache = null;
+}
+
+/**
+ * Simulates a clean Node process restart (clears all in-memory state while
+ * preserving durable PostgreSQL `WEBSITE_SYNC_STATE` rows) so restart-recovery
+ * behavior can be verified against live PostgreSQL.
+ */
+export function simulateWebsiteIndexProcessRestartForTest(): void {
+  failureRegistry.clear();
+  lastFullReindexAt = null;
+  lastSweepAt = null;
+  durableStateHydrated = false;
+  lastSyncedOverlaySignature = '';
+  liveOverlayCache = null;
+}
+
+export async function resetDurableWebsiteSyncStateForTest(): Promise<void> {
+  clearWebsiteIndexStateForTest();
+  await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
+    await db.searchIndex?.deleteMany?.({
+      where: { entity_type: SYNC_STATE_ENTITY_TYPE, entity_id: SYNC_STATE_ENTITY_ID },
+    });
+  }).catch(() => undefined);
 }
 
 export function getWebsiteIndexingFailures(): IndexingFailureRecord[] {
@@ -690,8 +747,19 @@ interface PreparedIndexPayload {
   metadata: WebsiteIndexMetadata;
 }
 
+async function acquireEntityIndexLock(
+  db: Prisma.TransactionClient,
+  entityType: string,
+  entityId: number,
+): Promise<void> {
+  if (typeof db.$executeRaw !== 'function') return;
+  const lockKey = `${entityType}:${entityId}`;
+  await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('wmpc_sidx'), hashtext(${lockKey}))`;
+}
+
 async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedIndexPayload): Promise<'INDEXED' | 'UNCHANGED' | 'DEACTIVATED'> {
   if (!db.searchIndex) return payload.isActive ? 'INDEXED' : 'DEACTIVATED';
+  await acquireEntityIndexLock(db, payload.entityType, payload.entityId);
   const existing = await db.searchIndex.findMany({
     where: { entity_type: payload.entityType, entity_id: payload.entityId },
     orderBy: { id: 'asc' },
@@ -699,8 +767,8 @@ async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedInd
 
   if (!payload.isActive || !isValidCanonicalWebsiteUrl(payload.metadata.canonicalUrl)) {
     if (existing.length === 0) return 'DEACTIVATED';
-    await db.searchIndex.updateMany({
-      where: { entity_type: payload.entityType, entity_id: payload.entityId },
+    await db.searchIndex.update({
+      where: { id: existing[0].id },
       data: { is_active: false, last_indexed_at: new Date() },
     });
     // Deduplicate if multiple legacy rows existed
@@ -761,10 +829,22 @@ async function deactivateIndexRow(
   entityId: number,
 ): Promise<void> {
   if (!db.searchIndex) return;
-  await db.searchIndex.updateMany({
+  await acquireEntityIndexLock(db, entityType, entityId);
+  const existing = await db.searchIndex.findMany({
     where: { entity_type: entityType, entity_id: entityId },
+    orderBy: { id: 'asc' },
+    select: { id: true },
+  });
+  if (existing.length === 0) return;
+  await db.searchIndex.update({
+    where: { id: existing[0].id },
     data: { is_active: false, last_indexed_at: new Date() },
   });
+  if (existing.length > 1) {
+    await db.searchIndex.deleteMany({
+      where: { id: { in: existing.slice(1).map((r) => r.id) } },
+    });
+  }
 }
 
 async function buildEntityPayloadFromLiveDb(
@@ -1214,6 +1294,86 @@ async function buildEntityPayloadFromLiveDb(
   }
 }
 
+async function hydrateDurableSyncState(): Promise<void> {
+  if (durableStateHydrated) return;
+  await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
+    if (!db.searchIndex) return;
+    const row = await db.searchIndex.findFirst({
+      where: { entity_type: SYNC_STATE_ENTITY_TYPE, entity_id: SYNC_STATE_ENTITY_ID },
+      orderBy: { id: 'asc' },
+    });
+    if (!row) {
+      durableStateHydrated = true;
+      return;
+    }
+    const stored = (row.embedding ?? {}) as Partial<DurableWebsiteSyncState>;
+    if (!lastFullReindexAt && typeof stored.lastFullReindexAt === 'string') {
+      lastFullReindexAt = stored.lastFullReindexAt;
+    }
+    if (!lastSweepAt && typeof stored.lastSweepAt === 'string') {
+      lastSweepAt = stored.lastSweepAt;
+    }
+    if (Array.isArray(stored.failures)) {
+      for (const item of stored.failures) {
+        if (!item?.key) continue;
+        const current = failureRegistry.get(item.key);
+        if (!current || new Date(item.lastFailedAt).getTime() > new Date(current.lastFailedAt).getTime()) {
+          failureRegistry.set(item.key, item);
+        }
+      }
+    }
+    durableStateHydrated = true;
+  }).catch(() => undefined);
+}
+
+async function persistDurableSyncState(): Promise<void> {
+  const snapshot: DurableWebsiteSyncState = {
+    lastFullReindexAt,
+    lastSweepAt,
+    failures: [...failureRegistry.values()].slice(-200),
+  };
+  await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
+    if (!db.searchIndex) return;
+    await acquireEntityIndexLock(db, SYNC_STATE_ENTITY_TYPE, SYNC_STATE_ENTITY_ID);
+    const existing = await db.searchIndex.findMany({
+      where: { entity_type: SYNC_STATE_ENTITY_TYPE, entity_id: SYNC_STATE_ENTITY_ID },
+      orderBy: { id: 'asc' },
+    });
+    const now = new Date();
+    if (existing.length > 0) {
+      await db.searchIndex.update({
+        where: { id: existing[0].id },
+        data: {
+          title: 'WMPC Website Content Sync State',
+          content: `lastFullReindexAt=${lastFullReindexAt ?? 'none'} lastSweepAt=${lastSweepAt ?? 'none'}`,
+          embedding: snapshot as unknown as Prisma.InputJsonValue,
+          is_active: false,
+          last_indexed_at: now,
+        },
+      });
+      if (existing.length > 1) {
+        await db.searchIndex.deleteMany({
+          where: { id: { in: existing.slice(1).map((r) => r.id) } },
+        });
+      }
+    } else {
+      await db.searchIndex.create({
+        data: {
+          tenant_id: null,
+          entity_type: SYNC_STATE_ENTITY_TYPE,
+          entity_id: SYNC_STATE_ENTITY_ID,
+          title: 'WMPC Website Content Sync State',
+          content: `lastFullReindexAt=${lastFullReindexAt ?? 'none'} lastSweepAt=${lastSweepAt ?? 'none'}`,
+          embedding: snapshot as unknown as Prisma.InputJsonValue,
+          locale: 'en',
+          is_active: false,
+          last_indexed_at: now,
+        },
+      });
+    }
+  }).catch(() => undefined);
+}
+
 function recordFailure(event: WebsiteContentChangeEvent, error: unknown): IndexingFailureRecord {
   const key = `${event.entityType}:${event.entityId}`;
   const existing = failureRegistry.get(key);
@@ -1236,10 +1396,11 @@ function recordFailure(event: WebsiteContentChangeEvent, error: unknown): Indexi
     status: attempts >= MAX_RETRY_ATTEMPTS ? 'EXHAUSTED' : 'PENDING_RETRY',
   };
   failureRegistry.set(key, entry);
+  void persistDurableSyncState();
   return entry;
 }
 
-function resolveFailureIfPresent(entityType: IndexedWebsiteEntityType, entityId: number): void {
+function resolveFailureIfPresent(entityType: IndexedWebsiteEntityType, entityId: number): boolean {
   const key = `${entityType}:${entityId}`;
   const existing = failureRegistry.get(key);
   if (existing && existing.status !== 'RESOLVED') {
@@ -1248,7 +1409,9 @@ function resolveFailureIfPresent(entityType: IndexedWebsiteEntityType, entityId:
       status: 'RESOLVED',
       lastFailedAt: new Date().toISOString(),
     });
+    return true;
   }
+  return false;
 }
 
 /**
@@ -1276,7 +1439,9 @@ export async function syncWebsiteContentEntity(
       }
       return upsertIndexRow(db, payload);
     });
-    resolveFailureIfPresent(event.entityType, event.entityId);
+    if (resolveFailureIfPresent(event.entityType, event.entityId)) {
+      await persistDurableSyncState();
+    }
     return { status };
   } catch (error) {
     const failure = recordFailure(event, error);
@@ -1298,12 +1463,15 @@ export function notifyWebsiteContentChanged(event: WebsiteContentChangeEvent): P
 
 /**
  * Retry pending failed indexing operations safely with bounded attempts.
+ * Hydrates durable retry entries from PostgreSQL so server restarts and
+ * separate API/worker containers converge without losing failed ops.
  */
 export async function retryFailedWebsiteIndexOps(options: { force?: boolean; now?: Date } = {}): Promise<{
   attempted: number;
   succeeded: number;
   stillFailing: number;
 }> {
+  await hydrateDurableSyncState();
   const now = options.now ?? new Date();
   const pending = [...failureRegistry.values()].filter(
     (entry) =>
@@ -1324,6 +1492,9 @@ export async function retryFailedWebsiteIndexOps(options: { force?: boolean; now
     );
     if (res.status === 'FAILED') stillFailing += 1;
     else succeeded += 1;
+  }
+  if (pending.length > 0) {
+    await persistDurableSyncState();
   }
   return { attempted: pending.length, succeeded, stillFailing };
 }
@@ -1390,32 +1561,25 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
     byEntityType[type] = (byEntityType[type] ?? 0) + 1;
   };
 
+  const activeKeysByType = new Map<IndexedWebsiteEntityType, Set<number>>();
+  const markSeen = (type: IndexedWebsiteEntityType, id: number) => {
+    let s = activeKeysByType.get(type);
+    if (!s) {
+      s = new Set<number>();
+      activeKeysByType.set(type, s);
+    }
+    s.add(id);
+  };
+
+  const stagedPayloads = new Map<string, PreparedIndexPayload>();
+  const stagePayload = (payload: PreparedIndexPayload | null) => {
+    if (!payload) return;
+    markSeen(payload.entityType, payload.entityId);
+    stagedPayloads.set(`${payload.entityType}:${payload.entityId}`, payload);
+  };
+
+  // Phase A: Read authoritative snapshot + live DB entities in a single clean read pass
   await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
-    const activeKeysByType = new Map<IndexedWebsiteEntityType, Set<number>>();
-    const markSeen = (type: IndexedWebsiteEntityType, id: number) => {
-      let s = activeKeysByType.get(type);
-      if (!s) {
-        s = new Set<number>();
-        activeKeysByType.set(type, s);
-      }
-      s.add(id);
-    };
-
-    const applyPayload = async (payload: PreparedIndexPayload | null) => {
-      if (!payload) return;
-      markSeen(payload.entityType, payload.entityId);
-      const res = await upsertIndexRow(db, payload);
-      if (res === 'INDEXED') {
-        indexed += 1;
-        bump(payload.entityType);
-      } else if (res === 'UNCHANGED') {
-        unchanged += 1;
-        bump(payload.entityType);
-      } else {
-        deactivated += 1;
-      }
-    };
-
     // 1. Static Website Pages from authoritative snapshot + live filesystem overlay
     const liveOverlay = getLiveStaticWebsiteOverlay();
     const staticPages: Array<Record<string, unknown>> = [
@@ -1432,7 +1596,7 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
       const navLocs = Array.isArray(sp.navigationLocations) ? (sp.navigationLocations as string[]) : [];
       const visibility = (sp.visibility as 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED') ?? 'PUBLIC';
       const allowedRoles = Array.isArray(sp.allowedRoles) ? (sp.allowedRoles as string[]) : ['PUBLIC'];
-      await applyPayload({
+      stagePayload({
         entityType: 'STATIC_PAGE',
         entityId: synId,
         tenantId: null,
@@ -1453,6 +1617,41 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
       });
     }
 
+    // 1b. Static & Live-Overlay Help Center Articles (`assistantPublicSources.json` + `helpCenter.ts`)
+    const staticHelpArticles: Array<Record<string, unknown>> = [
+      ...((publicSources as { help?: Array<Record<string, unknown>> }).help ?? []),
+      ...(liveOverlay.extraHelpArticles as unknown as Array<Record<string, unknown>>),
+    ];
+    for (const h of staticHelpArticles) {
+      const url = String(h.url ?? '');
+      const title = String(h.title ?? '').trim();
+      if (!title || !isValidCanonicalWebsiteUrl(url)) continue;
+      const slug = String(h.slug ?? url.replace(/^\/help\//, ''));
+      const excerpt = String(h.excerpt ?? title);
+      const body = stripMarkup(String(h.body ?? excerpt));
+      const category = String(h.category ?? 'Help Center');
+      const synId = stableSyntheticId(`STATIC_HELP:${url}`);
+      stagePayload({
+        entityType: 'STATIC_HELP_ARTICLE',
+        entityId: synId,
+        tenantId: null,
+        title,
+        content: [title, excerpt, category, body, url].filter(Boolean).join(' '),
+        isActive: true,
+        metadata: {
+          canonicalUrl: url,
+          contentType: 'article',
+          slug,
+          excerpt: makeExcerpt(excerpt || body),
+          category,
+          navigationPath: `Help Center → ${category} → ${title}`,
+          visibility: 'PUBLIC',
+          allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+          contentHash: hashContent([url, title, excerpt, category, body]),
+        },
+      });
+    }
+
     // 2. Validated Internal Website Links (static + live overlay + dynamic CMS/blog links)
     const staticLinks: Array<Record<string, unknown>> = [
       ...((publicSources as { links?: Array<Record<string, unknown>> }).links ?? []),
@@ -1465,7 +1664,7 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
       const synId = stableSyntheticId(`WEBSITE_LINK:${url}::${title.toLowerCase()}`);
       const visibility = (lnk.visibility as 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED') ?? 'PUBLIC';
       const allowedRoles = Array.isArray(lnk.allowedRoles) ? (lnk.allowedRoles as string[]) : ['PUBLIC'];
-      await applyPayload({
+      stagePayload({
         entityType: 'WEBSITE_LINK',
         entityId: synId,
         tenantId: null,
@@ -1519,12 +1718,12 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
     ]);
 
     for (const row of pages) {
-      await applyPayload(await buildEntityPayloadFromLiveDb(db, 'WEBSITE_PAGE', row.id, now));
+      stagePayload(await buildEntityPayloadFromLiveDb(db, 'WEBSITE_PAGE', row.id, now));
       if (row.status === 'PUBLISHED') {
         const blockLinks = extractInternalLinksFromJson(row.blocks, `/pages/${row.slug}`);
         for (const bl of blockLinks) {
           const synId = stableSyntheticId(`WEBSITE_LINK:${bl.url}::${bl.title.toLowerCase()}::cms:${row.id}`);
-          await applyPayload({
+          stagePayload({
             entityType: 'WEBSITE_LINK',
             entityId: synId,
             tenantId: null,
@@ -1545,44 +1744,186 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
         }
       }
     }
-    for (const row of landingPages) await applyPayload(await buildEntityPayloadFromLiveDb(db, 'LANDING_PAGE', row.id, now));
-    for (const row of builderDocs) await applyPayload(await buildEntityPayloadFromLiveDb(db, 'BUILDER_PAGE', row.id, now));
-    for (const row of blogPosts) await applyPayload(await buildEntityPayloadFromLiveDb(db, 'BLOG_POST', row.id, now));
-    for (const row of helpArticles) await applyPayload(await buildEntityPayloadFromLiveDb(db, 'HELP_ARTICLE', row.id, now));
-    for (const row of faqItems) await applyPayload(await buildEntityPayloadFromLiveDb(db, 'FAQ_ITEM', row.id, now));
-    for (const row of kbArticles) await applyPayload(await buildEntityPayloadFromLiveDb(db, 'KB_ARTICLE', row.id, now));
-    for (const row of legalDocs) await applyPayload(await buildEntityPayloadFromLiveDb(db, 'LEGAL_DOCUMENT', row.id, now));
-    for (const row of productCats) await applyPayload(await buildEntityPayloadFromLiveDb(db, 'PRODUCT_CATEGORY', row.id, now));
-    for (const row of blogCats) await applyPayload(await buildEntityPayloadFromLiveDb(db, 'BLOG_CATEGORY', row.id, now));
-    for (const row of forumCats) await applyPayload(await buildEntityPayloadFromLiveDb(db, 'FORUM_CATEGORY', row.id, now));
-    for (const row of forumTopics) await applyPayload(await buildEntityPayloadFromLiveDb(db, 'FORUM_TOPIC', row.id, now));
-    for (const row of vendorStores) await applyPayload(await buildEntityPayloadFromLiveDb(db, 'VENDOR_STORE', row.id, now));
-
-    // 4. Sweep & invalidate orphan `SearchIndex` rows whose underlying record was deleted
-    if (db.searchIndex) {
-      const existingRows = await db.searchIndex.findMany({
-        where: { entity_type: { in: [...ALL_WEBSITE_INDEX_ENTITY_TYPES] }, is_active: true },
-        select: { id: true, entity_type: true, entity_id: true },
-      });
-      const orphanIds: number[] = [];
-      for (const row of existingRows) {
-        const seen = activeKeysByType.get(row.entity_type as IndexedWebsiteEntityType);
-        if (!seen || !seen.has(row.entity_id)) {
-          orphanIds.push(row.id);
-        }
-      }
-      if (orphanIds.length > 0) {
-        await db.searchIndex.updateMany({
-          where: { id: { in: orphanIds } },
-          data: { is_active: false, last_indexed_at: now },
-        });
-        deactivated += orphanIds.length;
-      }
-    }
+    for (const row of landingPages) stagePayload(await buildEntityPayloadFromLiveDb(db, 'LANDING_PAGE', row.id, now));
+    for (const row of builderDocs) stagePayload(await buildEntityPayloadFromLiveDb(db, 'BUILDER_PAGE', row.id, now));
+    for (const row of blogPosts) stagePayload(await buildEntityPayloadFromLiveDb(db, 'BLOG_POST', row.id, now));
+    for (const row of helpArticles) stagePayload(await buildEntityPayloadFromLiveDb(db, 'HELP_ARTICLE', row.id, now));
+    for (const row of faqItems) stagePayload(await buildEntityPayloadFromLiveDb(db, 'FAQ_ITEM', row.id, now));
+    for (const row of kbArticles) stagePayload(await buildEntityPayloadFromLiveDb(db, 'KB_ARTICLE', row.id, now));
+    for (const row of legalDocs) stagePayload(await buildEntityPayloadFromLiveDb(db, 'LEGAL_DOCUMENT', row.id, now));
+    for (const row of productCats) stagePayload(await buildEntityPayloadFromLiveDb(db, 'PRODUCT_CATEGORY', row.id, now));
+    for (const row of blogCats) stagePayload(await buildEntityPayloadFromLiveDb(db, 'BLOG_CATEGORY', row.id, now));
+    for (const row of forumCats) stagePayload(await buildEntityPayloadFromLiveDb(db, 'FORUM_CATEGORY', row.id, now));
+    for (const row of forumTopics) stagePayload(await buildEntityPayloadFromLiveDb(db, 'FORUM_TOPIC', row.id, now));
+    for (const row of vendorStores) stagePayload(await buildEntityPayloadFromLiveDb(db, 'VENDOR_STORE', row.id, now));
   });
 
+  // Phase B: Write deterministically sorted bounded batches (eliminates lock-order inversions & 5s tx timeouts)
+  const orderedPayloads = [...stagedPayloads.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, p]) => p);
+  const BATCH_SIZE = 75;
+  for (let i = 0; i < orderedPayloads.length; i += BATCH_SIZE) {
+    const batch = orderedPayloads.slice(i, i + BATCH_SIZE);
+    await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
+      for (const payload of batch) {
+        const res = await upsertIndexRow(db, payload);
+        if (res === 'INDEXED') {
+          indexed += 1;
+          bump(payload.entityType);
+        } else if (res === 'UNCHANGED') {
+          unchanged += 1;
+          bump(payload.entityType);
+        } else {
+          deactivated += 1;
+        }
+      }
+    });
+  }
+
+  // Phase C: Sweep & invalidate orphan `SearchIndex` rows under deterministic advisory lock order
+  const orphanRows = await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
+    if (!db.searchIndex) return [] as Array<{ id: number; entity_type: string; entity_id: number }>;
+    const existingRows = await db.searchIndex.findMany({
+      where: { entity_type: { in: [...ALL_WEBSITE_INDEX_ENTITY_TYPES] }, is_active: true },
+      select: { id: true, entity_type: true, entity_id: true },
+    });
+    return existingRows
+      .filter((row) => {
+        const seen = activeKeysByType.get(row.entity_type as IndexedWebsiteEntityType);
+        return !seen || !seen.has(row.entity_id);
+      })
+      .sort(
+        (a, b) =>
+          `${a.entity_type}:${a.entity_id}`.localeCompare(`${b.entity_type}:${b.entity_id}`) || a.id - b.id,
+      );
+  });
+
+  for (let i = 0; i < orphanRows.length; i += BATCH_SIZE) {
+    const batch = orphanRows.slice(i, i + BATCH_SIZE);
+    await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
+      if (!db.searchIndex) return;
+      for (const row of batch) {
+        await acquireEntityIndexLock(db, row.entity_type, row.entity_id);
+        await db.searchIndex.update({
+          where: { id: row.id },
+          data: { is_active: false, last_indexed_at: now },
+        });
+        deactivated += 1;
+      }
+    });
+  }
+
   lastFullReindexAt = now.toISOString();
+  await persistDurableSyncState();
   return { indexed, unchanged, deactivated, byEntityType, reindexedAt: lastFullReindexAt };
+}
+
+/**
+ * Incrementally index newly discovered runtime static Next.js pages, Help Center
+ * articles, and internal links into PostgreSQL `SearchIndex` without waiting for
+ * the 6-hour full reindex window.
+ */
+export async function syncLiveStaticOverlayToIndex(
+  now = new Date(),
+): Promise<{ indexed: number; unchanged: number }> {
+  const overlay = getLiveStaticWebsiteOverlay();
+  if (
+    overlay.extraPages.length === 0 &&
+    overlay.extraHelpArticles.length === 0 &&
+    overlay.extraLinks.length === 0
+  ) {
+    return { indexed: 0, unchanged: 0 };
+  }
+  let indexed = 0;
+  let unchanged = 0;
+  await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
+    for (const sp of overlay.extraPages) {
+      if (!isValidCanonicalWebsiteUrl(sp.href)) continue;
+      const res = await upsertIndexRow(db, {
+        entityType: 'STATIC_PAGE',
+        entityId: stableSyntheticId(`STATIC_PAGE:${sp.href}`),
+        tenantId: null,
+        title: sp.title,
+        content: [sp.title, sp.pageTitle ?? '', sp.description, sp.content, sp.href].filter(Boolean).join(' '),
+        isActive: true,
+        metadata: {
+          canonicalUrl: sp.href,
+          contentType: 'page',
+          slug: sp.href === '/' ? 'home' : sp.href.slice(1),
+          excerpt: makeExcerpt(sp.description || sp.content),
+          category: sp.group,
+          navigationPath: sp.navigationLocations?.[0] ?? null,
+          visibility: sp.visibility,
+          allowedRoles: sp.allowedRoles,
+          contentHash: hashContent([
+            sp.href,
+            sp.title,
+            sp.description,
+            sp.content,
+            sp.visibility,
+            sp.allowedRoles.join(','),
+          ]),
+        },
+      });
+      if (res === 'INDEXED') indexed += 1;
+      else if (res === 'UNCHANGED') unchanged += 1;
+    }
+
+    for (const h of overlay.extraHelpArticles) {
+      if (!isValidCanonicalWebsiteUrl(h.url)) continue;
+      const body = stripMarkup(h.body || h.excerpt);
+      const res = await upsertIndexRow(db, {
+        entityType: 'STATIC_HELP_ARTICLE',
+        entityId: stableSyntheticId(`STATIC_HELP:${h.url}`),
+        tenantId: null,
+        title: h.title,
+        content: [h.title, h.excerpt, h.category, body, h.url].filter(Boolean).join(' '),
+        isActive: true,
+        metadata: {
+          canonicalUrl: h.url,
+          contentType: 'article',
+          slug: h.slug,
+          excerpt: makeExcerpt(h.excerpt || body),
+          category: h.category,
+          navigationPath: `Help Center → ${h.category} → ${h.title}`,
+          visibility: 'PUBLIC',
+          allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+          contentHash: hashContent([h.url, h.title, h.excerpt, h.category, body]),
+        },
+      });
+      if (res === 'INDEXED') indexed += 1;
+      else if (res === 'UNCHANGED') unchanged += 1;
+    }
+
+    for (const lnk of overlay.extraLinks) {
+      if (!lnk.title || !isValidCanonicalWebsiteUrl(lnk.url)) continue;
+      const res = await upsertIndexRow(db, {
+        entityType: 'WEBSITE_LINK',
+        entityId: stableSyntheticId(`WEBSITE_LINK:${lnk.url}::${lnk.title.toLowerCase()}`),
+        tenantId: null,
+        title: lnk.title,
+        content: [lnk.title, lnk.destinationTitle, lnk.url, lnk.sourcePage ?? ''].filter(Boolean).join(' '),
+        isActive: true,
+        metadata: {
+          canonicalUrl: lnk.url,
+          contentType: 'link',
+          excerpt: `${lnk.title} → ${lnk.destinationTitle}`,
+          category: lnk.linkType,
+          navigationPath: lnk.navigationPath ?? null,
+          sourcePage: lnk.sourcePage ?? '',
+          linkType: lnk.linkType,
+          visibility: lnk.visibility,
+          allowedRoles: lnk.allowedRoles,
+          contentHash: hashContent([lnk.url, lnk.title, lnk.sourcePage ?? '', lnk.visibility]),
+        },
+      });
+      if (res === 'INDEXED') indexed += 1;
+      else if (res === 'UNCHANGED') unchanged += 1;
+    }
+  });
+  void now;
+  return { indexed, unchanged };
 }
 
 /**
@@ -1593,6 +1934,7 @@ export async function getWebsiteIndexingStatus(): Promise<{
   inactiveCount: number;
   totalActive: number;
   lastFullReindexAt: string | null;
+  lastSweepAt: string | null;
   failures: {
     pendingRetry: number;
     exhausted: number;
@@ -1600,6 +1942,7 @@ export async function getWebsiteIndexingStatus(): Promise<{
     items: IndexingFailureRecord[];
   };
 }> {
+  await hydrateDurableSyncState();
   const counts = await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
     if (!db.searchIndex) return { active: [] as Array<{ entity_type: string; _count: { _all: number } }>, inactive: 0 };
     const [active, inactive] = await Promise.all([
@@ -1628,6 +1971,7 @@ export async function getWebsiteIndexingStatus(): Promise<{
     inactiveCount: counts.inactive,
     totalActive,
     lastFullReindexAt,
+    lastSweepAt,
     failures: {
       pendingRetry: failures.filter((f) => f.status === 'PENDING_RETRY').length,
       exhausted: failures.filter((f) => f.status === 'EXHAUSTED').length,
@@ -1641,24 +1985,32 @@ const DEFAULT_FULL_REINDEX_INTERVAL_MS = 6 * 60 * 60 * 1000;
 let syncSweepInFlight = false;
 
 /**
- * Single-flight background sweep wired into the WMPC worker scheduler (`sweeps.job.ts`).
- * - Promotes due scheduled `BlogPost` and `BuilderDocument` entries into active `SearchIndex` rows
- *   and deactivates items rescheduled into the future.
- * - Retries due failed indexing operations with bounded attempts.
- * - Executes cold-boot or periodic 6-hour full website reconciliation when `lastFullReindexAt` is null or stale.
+ * Single-flight + cluster-coordinated background sweep wired into the WMPC worker
+ * scheduler (`sweeps.job.ts`) and API fallback (`index.ts`).
+ * - Coordinates across multi-replica deployments via PostgreSQL advisory lock +
+ *   durable `WEBSITE_SYNC_STATE` lease (`minSweepIntervalMs`).
+ * - Promotes due scheduled `BlogPost` and `BuilderDocument` entries into active
+ *   `SearchIndex` rows and deactivates items rescheduled into the future.
+ * - Retries due failed indexing operations persisted across restarts without duplicates.
+ * - Executes cold-boot or periodic 6-hour full website reconciliation when
+ *   `lastFullReindexAt` is null or stale, and syncs live filesystem overlays in between.
  */
 export async function runWebsiteContentSyncSweep(
-  options: { now?: Date; fullReindexIntervalMs?: number } = {},
+  options: { now?: Date; fullReindexIntervalMs?: number; minSweepIntervalMs?: number } = {},
 ): Promise<{
   skipped: boolean;
+  skipReason?: 'in_flight' | 'cluster_lock_held' | 'recent_lease';
   fullReindexRan: boolean;
+  overlayIndexed: number;
   scheduled: { promoted: number; deactivated: number };
   retried: { attempted: number; succeeded: number; stillFailing: number };
 }> {
   if (syncSweepInFlight) {
     return {
       skipped: true,
+      skipReason: 'in_flight',
       fullReindexRan: false,
+      overlayIndexed: 0,
       scheduled: { promoted: 0, deactivated: 0 },
       retried: { attempted: 0, succeeded: 0, stillFailing: 0 },
     };
@@ -1666,23 +2018,128 @@ export async function runWebsiteContentSyncSweep(
   syncSweepInFlight = true;
   try {
     const now = options.now ?? new Date();
+    const minSweepIntervalMs = options.minSweepIntervalMs ?? 0;
+
+    // Cluster-wide non-blocking check + durable state hydration inside a quick tx
+    const gate = await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
+      if (typeof db.$queryRaw === 'function') {
+        const lockRows = await db.$queryRaw<Array<{ locked: boolean }>>`
+          SELECT pg_try_advisory_xact_lock(hashtext('wmpc_website_sync_sweep'), 1) AS locked
+        `;
+        if (!lockRows?.[0]?.locked) {
+          return { proceed: false as const, reason: 'cluster_lock_held' as const };
+        }
+      }
+      if (db.searchIndex) {
+        const stateRow = await db.searchIndex.findFirst({
+          where: { entity_type: SYNC_STATE_ENTITY_TYPE, entity_id: SYNC_STATE_ENTITY_ID },
+          orderBy: { id: 'asc' },
+        });
+        const stored = (stateRow?.embedding ?? {}) as Partial<DurableWebsiteSyncState>;
+        if (typeof stored.lastFullReindexAt === 'string') {
+          if (
+            !lastFullReindexAt ||
+            new Date(stored.lastFullReindexAt).getTime() > new Date(lastFullReindexAt).getTime()
+          ) {
+            lastFullReindexAt = stored.lastFullReindexAt;
+          }
+        }
+        if (typeof stored.lastSweepAt === 'string') {
+          if (
+            !lastSweepAt ||
+            new Date(stored.lastSweepAt).getTime() > new Date(lastSweepAt).getTime()
+          ) {
+            lastSweepAt = stored.lastSweepAt;
+          }
+        }
+        if (Array.isArray(stored.failures)) {
+          for (const item of stored.failures) {
+            if (!item?.key) continue;
+            const current = failureRegistry.get(item.key);
+            if (!current || new Date(item.lastFailedAt).getTime() > new Date(current.lastFailedAt).getTime()) {
+              failureRegistry.set(item.key, item);
+            }
+          }
+        }
+        durableStateHydrated = true;
+
+        if (
+          minSweepIntervalMs > 0 &&
+          lastSweepAt &&
+          now.getTime() - new Date(lastSweepAt).getTime() < minSweepIntervalMs
+        ) {
+          return { proceed: false as const, reason: 'recent_lease' as const };
+        }
+
+        // Claim the lease timestamp immediately while holding the xact advisory lock
+        lastSweepAt = now.toISOString();
+        const snapshot: DurableWebsiteSyncState = {
+          lastFullReindexAt,
+          lastSweepAt,
+          failures: [...failureRegistry.values()].slice(-200),
+        };
+        if (stateRow) {
+          await db.searchIndex.update({
+            where: { id: stateRow.id },
+            data: {
+              embedding: snapshot as unknown as Prisma.InputJsonValue,
+              last_indexed_at: now,
+            },
+          });
+        } else {
+          await db.searchIndex.create({
+            data: {
+              tenant_id: null,
+              entity_type: SYNC_STATE_ENTITY_TYPE,
+              entity_id: SYNC_STATE_ENTITY_ID,
+              title: 'WMPC Website Content Sync State',
+              content: `lastFullReindexAt=${lastFullReindexAt ?? 'none'} lastSweepAt=${lastSweepAt}`,
+              embedding: snapshot as unknown as Prisma.InputJsonValue,
+              locale: 'en',
+              is_active: false,
+              last_indexed_at: now,
+            },
+          });
+        }
+      }
+      return { proceed: true as const };
+    });
+
+    if (!gate.proceed) {
+      return {
+        skipped: true,
+        skipReason: gate.reason,
+        fullReindexRan: false,
+        overlayIndexed: 0,
+        scheduled: { promoted: 0, deactivated: 0 },
+        retried: { attempted: 0, succeeded: 0, stillFailing: 0 },
+      };
+    }
+
     const intervalMs = options.fullReindexIntervalMs ?? DEFAULT_FULL_REINDEX_INTERVAL_MS;
     const needsFullReindex =
       lastFullReindexAt === null ||
       now.getTime() - new Date(lastFullReindexAt).getTime() >= intervalMs;
 
     let fullReindexRan = false;
+    let overlayIndexed = 0;
     if (needsFullReindex) {
       await reindexAllWebsiteContent({ now });
       fullReindexRan = true;
+    } else {
+      const overlayRes = await syncLiveStaticOverlayToIndex(now);
+      overlayIndexed = overlayRes.indexed;
     }
 
     const scheduled = await syncDueScheduledContent(now);
     const retried = await retryFailedWebsiteIndexOps({ now });
+    lastSweepAt = now.toISOString();
+    await persistDurableSyncState();
 
     return {
       skipped: false,
       fullReindexRan,
+      overlayIndexed,
       scheduled,
       retried,
     };

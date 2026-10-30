@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AiRuntimeUnavailableError, createNativeInferenceProvider, setAiInferenceProvider } from '../src/services/aiInference.service.js';
 import { authorizeTool, planAgentRequest, runAgentTurn, toolMetadata, WMPC_AGENT_TOOLS } from '../src/services/aiAgentRuntime.service.js';
+import { tenantMiddleware } from '../src/middleware/tenant.middleware.js';
 import { answerPublicVisitor } from '../src/services/publicAiAgent.service.js';
 import { SEO_SETTING_DEFAULTS, validateSeoSetting } from '../src/services/seoSettings.service.js';
 import { isPrivateAiRuntimeUrl } from '../src/config/env.js';
@@ -181,5 +182,32 @@ describe('WMPC Agent Runtime', () => {
     expect(result.runtime).toMatchObject({ available: false, provider: 'LOCAL' });
     expect(result.response).toMatch(/local AI model is currently unavailable/i);
     expect(result.toolResults[0]).toMatchObject({ tool: 'knowledge.search' });
+  });
+
+  it('routes website navigation, Help Center, and blog discovery queries to website tools', () => {
+    expect(planAgentRequest('Take me to my delivery dashboard routes', 'marketplace_assistant', { userId: 1, role: 'CUSTOMER', rawRole: 'DELIVERY' })).toMatchObject({
+      intent: 'navigate_section',
+      steps: [{ tool: 'website.navigate' }],
+    });
+    expect(planAgentRequest('Show me Help Center articles about escrow cold chain protection', 'marketplace_assistant', { userId: 1, role: 'CUSTOMER' })).toMatchObject({
+      intent: 'discover_website_content',
+      steps: [{ tool: 'website.discover' }],
+    });
+    expect(planAgentRequest('Find blog articles about solar packhouse expansion', 'marketplace_assistant', { userId: 1, role: 'CUSTOMER' })).toMatchObject({
+      intent: 'discover_website_content',
+      steps: [{ tool: 'website.discover' }],
+    });
+  });
+
+  it('does not treat IPv4 or IPv6 proxy hostnames as tenant subdomains during DB outages', async () => {
+    for (const hostname of ['127.0.0.1', '10.0.1.24', '::1']) {
+      const req = { headers: {}, hostname } as unknown as Parameters<typeof tenantMiddleware>[0];
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() } as unknown as Parameters<typeof tenantMiddleware>[1];
+      const next = vi.fn();
+      await tenantMiddleware(req, res, next);
+      expect(next).toHaveBeenCalledOnce();
+      expect(next.mock.calls[0]).toEqual([]);
+      expect(req.tenantId).toBeNull();
+    }
   });
 });

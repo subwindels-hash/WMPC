@@ -337,11 +337,17 @@ export function startSweepSchedulers(): void {
   const triggerWebsiteContentSweep = () => {
     import('../services/websiteContentIndex.service.js')
       .then(({ runWebsiteContentSyncSweep }) =>
-        runWebsiteContentSyncSweep()
+        runWebsiteContentSyncSweep({ minSweepIntervalMs: 90_000 })
           .then((res) => {
-            if (res.fullReindexRan || res.scheduled.promoted > 0 || res.scheduled.deactivated > 0 || res.retried.succeeded > 0) {
+            if (
+              res.fullReindexRan ||
+              res.overlayIndexed > 0 ||
+              res.scheduled.promoted > 0 ||
+              res.scheduled.deactivated > 0 ||
+              res.retried.succeeded > 0
+            ) {
               console.log(
-                `[sweep] website-content sync: fullReindex=${res.fullReindexRan} promoted=${res.scheduled.promoted} deactivated=${res.scheduled.deactivated} retried=${res.retried.succeeded}`,
+                `[sweep] website-content sync: fullReindex=${res.fullReindexRan} overlay=${res.overlayIndexed} promoted=${res.scheduled.promoted} deactivated=${res.scheduled.deactivated} retried=${res.retried.succeeded}`,
               );
             }
           })
@@ -351,4 +357,5 @@ export function startSweepSchedulers(): void {
   };
   setTimeout(triggerWebsiteContentSweep, 5_000).unref();
   setInterval(triggerWebsiteContentSweep, 2 * 60 * 1000).unref();
+  console.log('[SweepSchedulers] website-content sync (2m cadence, 6h full reconciliation) added');
 }

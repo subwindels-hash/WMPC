@@ -8,7 +8,7 @@ import { triggerWorkflow } from './workflow.service.js';
 const prisma = new PrismaClient(prismaClientOptions());
 
 export type AgentRole = 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN';
-export interface AgentActor { userId: number; role: AgentRole; }
+export interface AgentActor { userId: number; role: AgentRole; rawRole?: string; }
 export type Risk = 'READ' | 'WRITE' | 'IRREVERSIBLE';
 /** User-facing capability level, kept separate from the technical write risk. */
 export type PermissionTier = 'READ' | 'RECOMMEND' | 'PREPARE' | 'EXECUTE' | 'ESCALATE';
@@ -419,7 +419,7 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
         query,
         categoryFilter: typeof args.category === 'string' ? args.category : undefined,
         sortBy: args.sortBy === 'latest' || args.sortBy === 'oldest' ? args.sortBy : 'relevance',
-        callerRole: actor.role,
+        callerRole: actor.rawRole ?? actor.role,
         authenticated: true,
         limit: 8,
       });
@@ -436,7 +436,7 @@ export const WMPC_AGENT_TOOLS: AgentTool[] = [
       const query = String(args.query ?? '').slice(0, 200);
       const { explainWebsiteNavigation } = await import('./websiteContentDiscovery.service.js');
       const { toPublicContentCard } = await import('./websiteSearchRouter.js');
-      const nav = explainWebsiteNavigation(query, { callerRole: actor.role, authenticated: true });
+      const nav = explainWebsiteNavigation(query, { callerRole: actor.rawRole ?? actor.role, authenticated: true });
       return {
         explanation: nav.explanation,
         destination: nav.destination ? toPublicContentCard(nav.destination) : null,
@@ -468,7 +468,7 @@ export function planAgentRequest(message: string, pageContext?: AgentPageContext
     intent = 'generate_content'; confidence = 0.88;
     // Retrieve tenant knowledge first so the native model can ground the draft.
     steps.push({ tool: 'knowledge.search', args: { query: message } });
-  } else if (/(order|tracking|delivery)/.test(text)) {
+  } else if (/(order|tracking|delivery)/.test(text) && !/\b(?:where is|navigate to|take me to|open)\b.*\b(?:dashboard|console|portal|page|section)\b/.test(text)) {
     intent = 'find_orders'; confidence = 0.86;
     steps.push({ tool: 'orders.find', args: { orderNumber: message.match(/(?:WMPC[-\w]+|order\s*#?\s*[-\w]+)/i)?.[0] ?? '' } });
   } else if (/(sales|revenue|business|performance|report|trend)/.test(text)) {
@@ -483,10 +483,14 @@ export function planAgentRequest(message: string, pageContext?: AgentPageContext
     // explicit confirmation before creating an appointment. Without this branch
     // the intent was never produced and the whole confirmation gate was dead.
     intent = 'prepare_service_booking'; confidence = 0.9; steps.push({ tool: 'services.search', args: { query: message } });
-  } else if (/\b(?:in the menu|in navigation|navigation path|menu location|how do i navigate to)\b/.test(text)) {
+  } else if (/\b(?:in the menu|in navigation|navigation path|menu location|how do i navigate to)\b/.test(text) || /\b(?:where is|navigate to|take me to)\b.*\b(?:dashboard|console|portal|section)\b/.test(text)) {
     intent = 'navigate_section'; confidence = 0.86;
     steps.push({ tool: 'website.navigate', args: { query: message } });
-  } else if (/\b(?:blog posts?|articles?|subcategories|forum discussions?|about us page|privacy policy page|help cent(?:re|er))\b/.test(text) && !/\bvendor pages?\b/.test(text)) {
+  } else if (
+    (/\b(?:blog posts?|articles?|subcategories|forum discussions?|about us page|privacy policy|return policy|terms of service|help cent(?:re|er)|on the website|website page)\b/.test(text) ||
+      (/\bpage\b/.test(text) && !/\b(?:hire|developer|designer|build|service)\b/.test(text))) &&
+    !/\bvendor pages?\b/.test(text)
+  ) {
     intent = 'discover_website_content'; confidence = 0.85;
     steps.push({ tool: 'website.discover', args: { query: message } });
   } else if (/(professional service|service provider|services|hire|plumber|plumbing|developer|website|ecommerce|designer|design|photographer|cleaning|consultant|laptop repair|repair|book a service|event planning|tutor|tutoring|teacher|teaching|coach|coaching|instructor|lesson|lessons|education|training|mentoring)/.test(text)) {
