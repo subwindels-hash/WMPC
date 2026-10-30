@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import api from '@/lib/api';
 import { cachedGet } from '@/lib/publicDataCache';
 import type { Homepage, HomepageTemplate } from '@/types/store.types';
+import type { HomeCategory } from '@/components/marketplace-home/types';
 // MARKETPLACE is the default template and the offline fallback, so it stays
 // in the home route's main chunk. The other six templates load on demand —
 // only the one actually selected ever downloads, cutting the home route's
@@ -56,7 +57,7 @@ function ResolverSkeleton() {
   );
 }
 
-export default function HomepageRenderer({ initialHomepage = null }: { initialHomepage?: Homepage | null }) {
+export default function HomepageRenderer({ initialHomepage = null, initialCategories = [] }: { initialHomepage?: Homepage | null; initialCategories?: HomeCategory[] }) {
   // When the server already resolved the active homepage (see app/page.tsx),
   // the first paint is the real template: no skeleton and no round trip
   // standing between the browser and the storefront's own data requests.
@@ -124,7 +125,7 @@ export default function HomepageRenderer({ initialHomepage = null }: { initialHo
     template = fallbackTemplate(christmasConfig) as HomepageTemplate;
   }
 
-  if (template === 'MARKETPLACE') return <MarketplaceHome />;
+  if (template === 'MARKETPLACE') return <MarketplaceHome initialCategories={initialCategories} />;
   if (template === 'ENTERPRISE') return <EnterpriseHome />;
   if (template === 'COMMERCE') return <CommerceHome />;
   if (template === 'SOURCING') return <SourcingHome />;

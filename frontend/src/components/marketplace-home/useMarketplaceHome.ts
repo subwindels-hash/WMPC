@@ -18,8 +18,14 @@ import { categoryIcon } from '@/lib/categoryIcon';
 
 const initial: MarketplaceHomeData = { products: [], categories: [], streams: [], announcements: [], vendors: [], homepage: null, walletBalance: null };
 
-export function useMarketplaceHome() {
-  const [data, setData] = useState<MarketplaceHomeData>(initial);
+export function useMarketplaceHome(initialCategories: HomeCategory[] = []) {
+  // The server resolves the category list for the first paint (see
+  // app/page.tsx), so the tiles and their glyphs are already in the HTML
+  // before this hook runs. Without that seed the whole categories section was
+  // blank until hydration finished and two API round trips came back.
+  const [data, setData] = useState<MarketplaceHomeData>(() => (
+    initialCategories.length ? { ...initial, categories: initialCategories } : initial
+  ));
   const [loading, setLoading] = useState(true);
   const [, setPrefsTick] = useState(0);
   const walletBalance = useWalletBalance();

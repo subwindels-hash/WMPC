@@ -25,14 +25,14 @@ import BrowsingHistoryRecommendations from './BrowsingHistoryRecommendations';
 import ProductPickForYou from './ProductPickForYou';
 import ProductCategoriesShowcase from './ProductCategoriesShowcase';
 import { useMarketplaceHome } from './useMarketplaceHome';
-import type { MarketplaceHomepageConfig } from './types';
+import type { HomeCategory, MarketplaceHomepageConfig } from './types';
 
 function MobileSubscriptionPromo() {
   return <section style={{ background: "linear-gradient(135deg,#8c6908 0%,#b8860b 14%,#d4af37 32%,#f7e084 52%,#d4af37 74%,#b8860b 88%,#7a5a06 100%)" }} className="relative overflow-hidden rounded-xl border border-[#b8860b]/60 p-5 text-[#2b1f06] shadow-lg shadow-amber-900/20 xl:hidden"><p className="text-[9px] font-black uppercase tracking-widest text-[#3b2a05]">Vendor subscriptions</p><h2 className="mt-2 text-2xl font-black leading-tight">Support. Save. Succeed.</h2><p className="mt-2 max-w-xs text-xs leading-5 text-[#3b2a05]">Subscribe to your favorite vendors and unlock exclusive products, discounts and community perks.</p><Link href="/subscriptions" className="mt-4 inline-flex rounded-lg bg-[#2b1f06] px-4 py-2 text-[10px] font-bold text-[#f7e084] hover:bg-[#3b2a05]">Explore Subscriptions</Link><span className="absolute -bottom-4 right-4 text-8xl text-[#2b1f06]/20">♛</span></section>;
 }
 
-export default function MarketplaceHome() {
-  const { data, loading } = useMarketplaceHome();
+export default function MarketplaceHome({ initialCategories = [] }: { initialCategories?: HomeCategory[] }) {
+  const { data, loading } = useMarketplaceHome(initialCategories);
 
   const config = (data.homepage?.config ?? {}) as MarketplaceHomepageConfig;
   const sections = useMemo(() => new Map((config.sections ?? []).map(section => [section.key, section])), [config.sections]);
@@ -52,7 +52,7 @@ export default function MarketplaceHome() {
           Categories. They share an order slot so homepage section ordering
           cannot separate the two; product discovery follows afterward. */}
       <div className="flex min-w-0 flex-col gap-3" style={{ order: order('popularCategories', 30) }}>
-        {enabled('popularCategories') && <PopularCategories categories={data.categories} loading={loading}/>}
+        {enabled('popularCategories') && <PopularCategories categories={data.categories} loading={loading && data.categories.length === 0}/>}
         {enabled('promoCarousel') && <PromotionalCarousel config={config.promotionalCarousel} loading={loading}/>}
       </div>
       {enabled('topSellingProducts') && (

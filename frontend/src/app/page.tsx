@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import HomepageRenderer from '@/components/homepage-renderer/HomepageRenderer';
 import JsonLd from '@/components/seo/JsonLd';
 import { serverApiUrl } from '@/lib/serverApi';
+import { categoryIcon } from '@/lib/categoryIcon';
+import type { HomeCategory } from '@/components/marketplace-home/types';
 import { DEFAULT_OG_IMAGE, SITE_URL, buildMetadata, organizationSchema, websiteSchema } from '@/lib/seo';
 import type { Homepage } from '@/types/store.types';
 
@@ -54,6 +56,41 @@ export const metadata: Metadata = buildMetadata({
  */
 export const revalidate = 30;
 
+/**
+ * Category tiles for the marketplace chrome (Popular Categories, the mobile
+ * scroller and the "Shop by Category" sidebar).
+ *
+ * These used to exist only AFTER hydration: the server sent no category
+ * markup, the browser downloaded the route JS, and then waited on
+ * `/storefront/feed` + `/products/categories` before a single tile — glyph or
+ * "All Categories" — appeared. Any slow or failed request left the section
+ * blank. Resolving them here means the tiles and their glyphs are in the HTML
+ * on first paint, with the client still refreshing them afterwards.
+ */
+async function loadCategories(): Promise<HomeCategory[]> {
+  try {
+    const response = await fetch(serverApiUrl('/products/categories'), {
+      next: { revalidate: 30 },
+    });
+    if (!response.ok) return [];
+    const payload = await response.json();
+    const rows = payload?.data;
+    if (!Array.isArray(rows)) return [];
+    return rows
+      .filter((row: any) => row && typeof row.id === 'number' && row.name)
+      .map((row: any) => ({
+        id: row.id,
+        name: String(row.name),
+        slug: String(row.slug ?? ''),
+        icon: categoryIcon(row.slug, row.name),
+      }))
+      .slice(0, 12);
+  } catch {
+    // Same contract as the homepage fetch: no categories rather than a crash.
+    return [];
+  }
+}
+
 async function loadActiveHomepage(): Promise<Homepage | null> {
   try {
     const response = await fetch(serverApiUrl('/storefront/homepage'), {
@@ -73,12 +110,12 @@ async function loadActiveHomepage(): Promise<Homepage | null> {
 }
 
 export default async function HomePage() {
-  const homepage = await loadActiveHomepage();
+  const [homepage, categories] = await Promise.all([loadActiveHomepage(), loadCategories()]);
 
   return (
     <>
       <JsonLd data={[organizationSchema(), websiteSchema()]} />
-      <HomepageRenderer initialHomepage={homepage} />
+      <HomepageRenderer initialHomepage={homepage} initialCategories={categories} />
     </>
   );
 }
