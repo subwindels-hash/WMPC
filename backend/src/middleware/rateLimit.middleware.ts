@@ -1,5 +1,38 @@
 import rateLimit from 'express-rate-limit';
 
+/**
+ * Assistant endpoints are conversation turns, not page traffic.
+ *
+ * The blanket limiter below budgets 200 requests / 15 min per IP for the WHOLE
+ * API. A single session of ordinary browsing (catalogue, cart, search
+ * autocomplete, notifications) spends that budget, and the very next thing the
+ * shopper does — ask the assistant a question — receives 429. The widget used
+ * to render that as "search or support is temporarily unavailable", so a
+ * browsing quota looked like the assistant being broken.
+ *
+ * Assistant turns therefore carry their own, deliberately much tighter budget
+ * (they are the most expensive endpoints per call) and are excluded from the
+ * page-traffic bucket. Protection is not weakened: the dedicated limiter is
+ * cheaper per window than the blanket one and every other endpoint is
+ * unchanged.
+ */
+const ASSISTANT_TURN_PATHS = /^\/api\/v1\/ai\/assistant\/(?:public\/)?turn\/?$/;
+
+export const assistantTurnLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: Number(process.env.ASSISTANT_RATE_LIMIT_MAX) || 40, // turns per 5 min
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'ASSISTANT_RATE_LIMIT_EXCEEDED',
+      message: 'Too many assistant messages. Wait a moment and send it again — nothing was changed.',
+    },
+  },
+  keyGenerator: (req) => req.ip || 'unknown',
+});
+
 // General API rate limiter
 // RATE_LIMIT_MAX allows environments (CI, sandboxes, load tests) to raise the
 // per-window cap without code changes; defaults to 200 req / 15 min.
@@ -8,6 +41,9 @@ export const rateLimiter = rateLimit({
   max: Number(process.env.RATE_LIMIT_MAX) || 200, // 200 requests per window
   standardHeaders: true,
   legacyHeaders: false,
+  // Assistant turns have their own budget above; counting them twice starves
+  // the conversation as soon as the page-traffic bucket is spent.
+  skip: (req) => ASSISTANT_TURN_PATHS.test(req.path),
   message: {
     success: false,
     error: {

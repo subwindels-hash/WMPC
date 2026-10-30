@@ -1059,12 +1059,35 @@ export interface AssistantTurnInput {
   sessionId?: number | null;
 }
 
+/**
+ * A conversation that was closed, purged by the retention policy, or is not the
+ * caller's is a conversation boundary — not a service outage. Previously this
+ * 404/409 aborted the whole turn, so a widget holding a stale session id showed
+ * "search or support is temporarily unavailable" for every message until the
+ * page was reloaded.
+ */
+function isUnusableSession(error: unknown): boolean {
+  const status = (error as { statusCode?: number } | null)?.statusCode;
+  return status === 404 || status === 409;
+}
+
 export async function assistantTurn(input: AssistantTurnInput): Promise<AssistantTurnResult> {
   const turnStartedAt = performance.now();
   const message = String(input.message ?? '').trim().slice(0, 1000);
   if (!message) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
 
-  const prior = input.sessionId ? await sessionHistory(input.sessionId, input.userId) : [];
+  let prior: Awaited<ReturnType<typeof sessionHistory>> = [];
+  let conversationSessionId: number | null = input.sessionId ?? null;
+  if (conversationSessionId) {
+    try {
+      prior = await sessionHistory(conversationSessionId, input.userId);
+    } catch (error) {
+      // Start a fresh thread and answer normally; the caller gets the new
+      // session id back and stops reusing the unusable one.
+      if (!isUnusableSession(error)) throw error;
+      conversationSessionId = null;
+    }
+  }
   // Keep BOTH sides of the stored conversation: a short reply is interpreted
   // against the assistant's last question, not as a standalone search.
   const priorTurns: ConversationTurn[] = prior.map(row => ({ role: row.sender === 'user' ? 'user' as const : 'assistant' as const, text: row.message }));
@@ -1152,7 +1175,7 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   const cartIntent = detectCartIntent(message);
   if (cartIntent) {
     const cartStartedAt = performance.now();
-    const cartResult = await cartAssistantTurn(input, message, cartIntent, input.sessionId ?? null);
+    const cartResult = await cartAssistantTurn(input, message, cartIntent, conversationSessionId);
     recordAssistantTurn({
       intent: cartResult.intent,
       source: cartResult.grounding?.source ?? 'cart.service',
@@ -1180,10 +1203,15 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
   }
   if (!blocked.blocked && (decision.knowledge || decision.answer || decision.intent.startsWith('gift_card_') || (decision.intent !== 'order_tracking' && decision.intent !== 'account_data' && decision.intent !== 'money_movement' && !/\b(book|schedule|reserve|draft|create|cancel|transfer|withdraw|balance)\b/i.test(message)))) {
     const result = await publicAssistantTurn(message, priorTurns, input.context);
-    const id = input.sessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant')).id;
-    await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.aiCopilotMessage.createMany({ data: [
-      withTenantId({ session_id: id, sender: 'user', message }), withTenantId({ session_id: id, sender: 'ai', message: result.answer }),
-    ] }));
+    // The answer is already grounded. A storage hiccup while saving the thread
+    // must not turn an answerable question into "temporarily unavailable": the
+    // turn is returned without a session id so the client simply asks again.
+    const id = conversationSessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant').catch(() => null))?.id ?? null;
+    if (id) {
+      await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.aiCopilotMessage.createMany({ data: [
+        withTenantId({ session_id: id, sender: 'user', message }), withTenantId({ session_id: id, sender: 'ai', message: result.answer }),
+      ] })).catch(() => undefined);
+    }
     return { ...result, sessionId: id };
   }
 
@@ -1214,7 +1242,7 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
 
   const screen = input.context?.screen ?? 'HOME';
   const contextType = SCREEN_CONTEXT[screen] ?? 'marketplace_assistant';
-  const sessionId = input.sessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, contextType)).id;
+  const sessionId = conversationSessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, contextType)).id;
 
   // ---- ground the request before planning so the plan only contains real ids
   const detection = detectDiscoveryIntent(message);

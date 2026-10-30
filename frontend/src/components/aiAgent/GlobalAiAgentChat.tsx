@@ -48,6 +48,61 @@ function isMarketplaceSearchRequest(message: string): boolean {
 
 const STARTERS = ['Find professional services', 'Help me find products', 'Find a vendor near me', 'How do I track my order?'];
 
+/**
+ * Why the assistant can look "down" and what actually happened.
+ *
+ * The widget used to collapse every non-2xx response into one banner ("Search
+ * or support is temporarily unavailable"), which mis-labelled three very
+ * different situations:
+ *   • a closed/purged conversation (404/409) — recoverable, no outage at all;
+ *   • a temporary request-rate limit (429) — wait a moment, search is fine;
+ *   • an expired sign-in (401/403) — sign in again.
+ * Only a genuine retrieval/transport failure is reported as an outage.
+ */
+const OUTAGE_TEXT = 'Search or support is temporarily unavailable. Please retry; no unverified results are shown.';
+
+type AssistantNotice = {
+  kind: 'offline' | 'rate_limited' | 'auth';
+  text: string;
+  /** True when re-sending the last question is a safe, meaningful action. */
+  retryable: boolean;
+};
+
+function assistantErrorInfo(error: unknown): { status?: number; code?: string } {
+  const err = error as { response?: { status?: number; data?: { error?: { code?: string } } } } | undefined;
+  return { status: err?.response?.status, code: err?.response?.data?.error?.code };
+}
+
+/** A conversation that no longer exists — not a service failure. */
+function isUnusableSession(status?: number, code?: string): boolean {
+  return (status === 404 || status === 409) && /SESSION/i.test(code ?? '');
+}
+
+function isRateLimited(status?: number, code?: string): boolean {
+  return status === 429 || /RATE_LIMIT/i.test(code ?? '');
+}
+
+function describeFailure(error: unknown, retryable: boolean): AssistantNotice {
+  const { status, code } = assistantErrorInfo(error);
+  if (isRateLimited(status, code)) {
+    return {
+      kind: 'rate_limited',
+      text: 'Too many messages reached WMPC in a short time (a temporary request limit, not a search outage). Nothing was changed — wait a few seconds and try again.',
+      retryable,
+    };
+  }
+  if (status === 401 || status === 403) {
+    return {
+      kind: 'auth',
+      text: 'Your sign-in has expired, so WMPC could not run that request. Sign in again and resend it — nothing was changed.',
+      retryable: false,
+    };
+  }
+  return { kind: 'offline', text: OUTAGE_TEXT, retryable };
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 /** Website-wide entry point to WMPC's private local Agent runtime. */
 export default function GlobalAiAgentChat() {
   const authenticated = useSelector((state: RootState) => state.auth.isAuthenticated);
@@ -59,7 +114,8 @@ export default function GlobalAiAgentChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([{ role: 'agent', text: 'Hello! I’m the native WMPC AI Agent. Ask me to find products, vendor stores, or help with WINDELS Marketplace Community.' }]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
-  const [runtimeOffline, setRuntimeOffline] = useState(false);
+  const [notice, setNotice] = useState<AssistantNotice | null>(null);
+  const [retryPrompt, setRetryPrompt] = useState<string | null>(null);
   // The cart drawer owns the full viewport while open. On cart/checkout pages
   // the assistant remains available and sits above the shared mobile bar.
   const suppressAssistant = cartOpen;
@@ -73,7 +129,8 @@ export default function GlobalAiAgentChat() {
     let active = true;
     setSessionId(undefined);
     setDraft('');
-    setRuntimeOffline(false);
+    setNotice(null);
+    setRetryPrompt(null);
     setMessages([{ role: 'agent', text: 'Hello! I’m the native WMPC AI Agent. Ask me to find products, services, vendor stores, or help with WMPC.' }]);
     if (authenticated) {
       void api.get('/ai-agent/sessions', { params: { limit: 10 } }).then(async (response) => {
@@ -129,19 +186,45 @@ export default function GlobalAiAgentChat() {
           text: `${prefix}${first.description}${pageMatches.length > 1 ? ' Other relevant pages are also listed below.' : ''}`,
           pages: pageMatches,
         }]);
+        // Answered locally from the site catalogue — nothing is offline.
+        setNotice(null);
+        setRetryPrompt(null);
         return;
       }
       // Send both sides of the conversation so short replies ("ok", "yes")
       // are read as answers to the assistant's last message, not new searches.
       const history = messages.slice(-24).map(message => ({ role: message.role === 'user' ? 'user' as const : 'assistant' as const, text: message.text.slice(0, 1000) }));
       const context = { pathname, screen: undefined };
-      const response = authenticated
-        ? await api.post('/ai/assistant/turn', { message: text, sessionId, context })
-        : await api.post('/ai/assistant/public/turn', { message: text, history, context });
+      const request = (activeSession?: number) => authenticated
+        ? api.post('/ai/assistant/turn', { message: text, sessionId: activeSession ?? null, context })
+        : api.post('/ai/assistant/public/turn', { message: text, history, context });
+      // One transparent recovery attempt for the two failures that are not
+      // real outages: a conversation the server no longer has (start a fresh
+      // one) and a momentary request limit (wait, then ask once more).
+      let response;
+      try {
+        response = await request(sessionId);
+      } catch (error) {
+        const { status, code } = assistantErrorInfo(error);
+        if (authenticated && isUnusableSession(status, code)) {
+          setSessionId(undefined);
+          response = await request(undefined);
+        } else if (isRateLimited(status, code)) {
+          await sleep(1200);
+          response = await request(sessionId);
+        } else {
+          throw error;
+        }
+      }
       const data = response.data?.data;
       if (!data?.answer) throw new Error('Missing assistant response');
       if (data.sessionId) setSessionId(data.sessionId);
-      setRuntimeOffline(data.grounding?.source === 'retrieval_error');
+      // A grounded turn clears any earlier warning: the banner describes the
+      // current state, not a sticky one. A retrieval failure inside an otherwise
+      // successful turn keeps the question so it can be retried in one click.
+      const retrievalFailed = data.grounding?.source === 'retrieval_error';
+      setNotice(retrievalFailed ? { kind: 'offline', text: OUTAGE_TEXT, retryable: true } : null);
+      setRetryPrompt(retrievalFailed ? text : null);
       const rows = data.groups ?? {};
       const products = (rows.products ?? []).map((row: any) => ({ product_id: row.id, name: row.title, price: row.price, currency: row.currency, url: row.url, sourceKey: row.sourceKey, priceUnit: row.priceUnit, image: row.image, vendor_name: row.vendor, stock: row.stock }));
       const services = (rows.services ?? []).map((row: any) => ({ product_id: row.id, name: row.title, price: row.price, vendor_id: 0, vendor_name: row.provider ?? '', url: row.url }));
@@ -149,10 +232,36 @@ export default function GlobalAiAgentChat() {
       const links = (data.actions ?? []).filter((row: any) => row.url).map((row: any) => ({ route: row.url, name: row.label, description: '' }));
       const pendingApproval = authenticated && data.sessionId && data.messageId && data.pendingApproval ? { sessionId: data.sessionId, messageId: data.messageId } : undefined;
       setMessages(current => [...current, { role: 'agent', text: data.answer, vendors, products, services, pages: links, pendingApproval }]);
-    } catch {
-      setRuntimeOffline(true);
-      setMessages(current => [...current, { role: 'agent', text: 'WMPC search or support is temporarily unavailable. Please retry or use Customer Care. No action was performed.' }]);
+    } catch (error) {
+      const failure = describeFailure(error, true);
+      setNotice(failure);
+      setRetryPrompt(text);
+      if (failure.kind === 'auth') setSessionId(undefined);
+      setMessages(current => [...current, {
+        role: 'agent',
+        text: failure.kind === 'rate_limited'
+          ? 'WMPC is limiting new requests from this connection for a moment. Nothing was changed — wait a few seconds and send that again.'
+          : failure.kind === 'auth'
+            ? 'Your session expired before I could run that. Sign in again and resend — nothing was changed.'
+            : 'WMPC search or support is temporarily unavailable. Please retry or use Customer Care. No action was performed.',
+      }]);
     } finally { setBusy(false); }
+  }
+
+  /** Re-run the question that failed, without duplicating the chat bubbles. */
+  function retryLast() {
+    if (busy || !retryPrompt) return;
+    const prompt = retryPrompt;
+    setMessages((current) => {
+      const next = [...current];
+      // Drop the failure reply and the question it answered; `send` re-adds both.
+      if (next.at(-1)?.role === 'agent') next.pop();
+      if (next.at(-1)?.role === 'user' && next.at(-1)?.text === prompt) next.pop();
+      return next;
+    });
+    setRetryPrompt(null);
+    setNotice(null);
+    void send(prompt);
   }
 
   async function confirmPreparedAction(approval: { sessionId: number; messageId: number }) {
@@ -175,7 +284,19 @@ export default function GlobalAiAgentChat() {
         <div className="flex items-center gap-3"><Image src="/brand/wmpc-ai-agent.png" alt="WMPC AI Agent" width={44} height={44} className="rounded-full border-2 border-white shadow-sm"/><div><strong className="block text-sm font-bold text-[#131A22]">WMPC AI Agent</strong><span className="text-[10px] font-medium text-[#232F3E]">Private local intelligence · inside WMPC</span></div></div>
         <button onClick={() => setOpen(false)} aria-label="Close AI Agent" className="rounded-full p-2 text-[#131A22] transition-colors hover:bg-black/10">✕</button>
       </header>
-      {runtimeOffline && <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-[10px] text-amber-900">Search or support is temporarily unavailable. Please retry; no unverified results are shown.</p>}
+      {notice && (
+        <div
+          role="status"
+          className={`flex items-start gap-2 border-b px-4 py-2 text-[10px] ${notice.kind === 'auth' ? 'border-rose-200 bg-rose-50 text-rose-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}
+        >
+          <p className="min-w-0 flex-1">{notice.text}</p>
+          {notice.kind === 'auth' ? (
+            <Link href="/login" onClick={() => setOpen(false)} className="shrink-0 font-bold underline">Sign in</Link>
+          ) : notice.retryable && retryPrompt ? (
+            <button type="button" onClick={retryLast} disabled={busy} className="shrink-0 font-bold underline disabled:opacity-50">Retry</button>
+          ) : null}
+        </div>
+      )}
       <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
         {messages.map((message, index) => (
           <div key={index} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>

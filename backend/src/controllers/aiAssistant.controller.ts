@@ -10,7 +10,10 @@ import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
 const contextSchema = z.object({
-  screen: z.enum(['HOME', 'SEARCH', 'SERVICE_LISTING', 'VENDOR_PROFILE', 'PRODUCT', 'ORDER_DASHBOARD', 'VENDOR_DASHBOARD', 'SUPPORT', 'ACCOUNT']).optional(),
+  // `null` is accepted for every context field: clients that serialise an
+  // unknown page as null used to be rejected with 400 VALIDATION_ERROR, which
+  // the chat widget renders as "search is temporarily unavailable".
+  screen: z.enum(['HOME', 'SEARCH', 'SERVICE_LISTING', 'VENDOR_PROFILE', 'PRODUCT', 'ORDER_DASHBOARD', 'VENDOR_DASHBOARD', 'SUPPORT', 'ACCOUNT']).nullable().optional(),
   entityId: z.number().int().positive().nullable().optional(),
   query: z.string().max(200).nullable().optional(),
   pathname: z.string().max(300).nullable().optional(),

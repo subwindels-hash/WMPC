@@ -17,10 +17,21 @@ vi.mock('@/lib/api', () => ({
   },
 }));
 
-function renderWithStore(ui: React.ReactElement, cartOpen = false) {
+function renderWithStore(ui: React.ReactElement, cartOpen = false, authenticated = false) {
   const store = configureStore({
     reducer: { auth: authReducer, cart: cartReducer },
-    preloadedState: { cart: { items: [], open: cartOpen } },
+    preloadedState: {
+      cart: { items: [], open: cartOpen },
+      auth: {
+        user: authenticated ? { id: 7, email: 'customer@windels.com', roleName: 'CUSTOMER' } : null,
+        isAuthenticated: authenticated,
+        isLoading: false,
+        error: null,
+        redirectTo: null,
+        hasInitialized: true,
+        profileRequestId: null,
+      },
+    },
   });
   return render(<Provider store={store}>{ui}</Provider>);
 }
@@ -195,5 +206,56 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     expect(pageHero).toHaveClass('wmpc-metallic-silver');
     expect(pageHero?.className).not.toMatch(/via-primary-950/);
     expect(await analyze(container)).toEqual([]);
+  });
+});
+
+describe('WMPC AI Agent failure reporting', () => {
+  it('recovers a closed conversation instead of claiming search is unavailable', async () => {
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    vi.mocked(api.get).mockResolvedValue({ data: { data: [] } } as never);
+    post
+      .mockRejectedValueOnce({ response: { status: 404, data: { error: { code: 'AGENT_SESSION_NOT_FOUND' } } } })
+      .mockResolvedValueOnce({ data: { data: { answer: 'Recovered answer.', grounding: { source: 'discovery.public' } } } } as never);
+
+    renderWithStore(<GlobalAiAgentChat />, false, true);
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
+
+    expect(await screen.findByText('Recovered answer.')).toBeInTheDocument();
+    // The unusable session is replaced with a fresh one, not surfaced as an outage.
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.mock.calls[1][1]).toEqual(expect.objectContaining({ sessionId: null }));
+    expect(screen.queryByText(/Search or support is temporarily unavailable/)).not.toBeInTheDocument();
+  });
+
+  it('reports a momentary request limit as a limit (with retry), not as an outage', async () => {
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    post
+      .mockRejectedValueOnce({ response: { status: 429, data: { error: { code: 'RATE_LIMIT_EXCEEDED' } } } })
+      .mockRejectedValueOnce({ response: { status: 429, data: { error: { code: 'ASSISTANT_RATE_LIMIT_EXCEEDED' } } } });
+
+    renderWithStore(<GlobalAiAgentChat />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
+
+    expect(await screen.findByText(/temporary request limit/, {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.queryByText(/Search or support is temporarily unavailable/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the outage banner and a one-click retry when retrieval genuinely fails', async () => {
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    post.mockResolvedValueOnce({ data: { data: { answer: 'Search is unavailable.', grounding: { source: 'retrieval_error' } } } } as never);
+
+    renderWithStore(<GlobalAiAgentChat />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
+
+    expect(await screen.findByText('Search is unavailable.')).toBeInTheDocument();
+    expect(screen.getByText(/Search or support is temporarily unavailable/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
 });
