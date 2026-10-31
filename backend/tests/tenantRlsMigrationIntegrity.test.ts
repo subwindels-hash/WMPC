@@ -169,6 +169,16 @@ describe('tenant RLS migration integrity', () => {
     // tenant_id and a tenant_isolation policy in
     // backend/prisma/migrations/20261029120000_delivery_service_engine,
     // so the number moved because the system grew.
-    expect(tenantBoundTables.size).toBe(791);
+    // 791 -> 817 for the Omnichannel POS module
+    // (20261031150000_omnichannel_pos_retail): 21 new tenant-bound tables —
+    // retail_stores, retail_branches, retail_suppliers, retail purchase
+    // orders/items, stock transfers/items, stock_reservations, location
+    // inventory + movement ledger, pos terminals/shifts/transactions/items/
+    // payments/cash movements, retail returns/return items/refunds,
+    // cashier_profiles, hardware_integrations. The migration's FOREACH loop
+    // installs ENABLE + FORCE + tenant_isolation for all 21, so the
+    // uncovered-list assertion above stays empty: completeness moves with the
+    // system rather than the expectation being relaxed.
+    expect(tenantBoundTables.size).toBe(817);
   });
 });

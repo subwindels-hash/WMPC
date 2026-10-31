@@ -104,9 +104,10 @@ ALTER TABLE "verification_documents" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "verification_providers" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 04-catalog-media (63 tables) ----------
+-- ---------- Domain: 04-catalog-media (68 tables) ----------
 BEGIN;
 ALTER TABLE "branding_footer_templates" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "category_attribute_definitions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "digital_assets" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "inventory_optimizations" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "mdm_duplicates" FORCE ROW LEVEL SECURITY;
@@ -133,13 +134,17 @@ ALTER TABLE "product_compare" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_discount_rules" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_display_locations" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_documents" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "product_drafts" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_favorites" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "product_import_errors" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "product_import_jobs" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_inventory" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_inventory_transactions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_likes" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_media" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_price_history" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_pricing_rules" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "product_promotion_requests" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_questions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_region_pricing" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_search_index" FORCE ROW LEVEL SECURITY;

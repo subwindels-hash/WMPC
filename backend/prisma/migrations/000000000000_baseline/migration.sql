@@ -5,7 +5,7 @@
 -- Policy: additive-only migrations from this baseline forward.
 -- ============================================================
 -- Enum: RoleName
-CREATE TYPE "RoleName" AS ENUM ('SUPER_ADMIN', 'ADMIN', 'CONTROL_ADMIN', 'VENDOR', 'CUSTOMER', 'DELIVERY');
+CREATE TYPE "RoleName" AS ENUM ('SUPER_ADMIN', 'ADMIN', 'CONTROL_ADMIN', 'VENDOR', 'CUSTOMER', 'DELIVERY', 'CASHIER');
 
 -- Enum: VendorType
 CREATE TYPE "VendorType" AS ENUM ('GENERAL', 'FOOD', 'DIGITAL', 'SERVICE');
@@ -56,7 +56,7 @@ CREATE TYPE "AuctionWinnerStatus" AS ENUM ('PENDING_PAYMENT', 'PAID', 'EXPIRED',
 CREATE TYPE "ProductType" AS ENUM ('PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL', 'GIFT_CARD');
 
 -- Enum: ProductStatus
-CREATE TYPE "ProductStatus" AS ENUM ('DRAFT', 'ACTIVE', 'INACTIVE', 'OUT_OF_STOCK', 'PENDING_REVIEW', 'REJECTED', 'SUSPENDED', 'SOLD', 'EXPIRED', 'PUBLISHED', 'FEATURED', 'ARCHIVED');
+CREATE TYPE "ProductStatus" AS ENUM ('DRAFT', 'ACTIVE', 'INACTIVE', 'OUT_OF_STOCK', 'PENDING_REVIEW', 'REJECTED', 'SUSPENDED', 'SOLD', 'EXPIRED', 'PUBLISHED', 'FEATURED', 'ARCHIVED', 'APPROVED', 'SCHEDULED');
 
 -- Enum: SubscriptionStatus
 CREATE TYPE "SubscriptionStatus" AS ENUM ('ACTIVE', 'PAUSED', 'CANCELLED', 'EXPIRED', 'PAST_DUE');
@@ -661,6 +661,7 @@ CREATE TABLE "product_categories" (
   "tenant_id" INTEGER,
   "name" TEXT NOT NULL,
   "slug" TEXT NOT NULL,
+  "icon" TEXT,
   "parent_id" INTEGER,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -693,6 +694,32 @@ CREATE TABLE "products" (
   "affiliate_terms" TEXT,
   "food_attributes" JSONB,
   "variant_options" JSONB,
+  "subtitle" TEXT,
+  "short_description" TEXT,
+  "sku" TEXT,
+  "manufacturer" TEXT,
+  "model_number" TEXT,
+  "condition" TEXT NOT NULL DEFAULT 'NEW',
+  "country_of_origin" TEXT,
+  "warranty_info" TEXT,
+  "sale_price" DECIMAL(12, 2),
+  "compare_at_price" DECIMAL(12, 2),
+  "cost_price" DECIMAL(12, 2),
+  "wholesale_price" DECIMAL(12, 2),
+  "promotion_starts_at" TIMESTAMP(3),
+  "promotion_ends_at" TIMESTAMP(3),
+  "min_order_qty" INTEGER NOT NULL DEFAULT 1,
+  "max_order_qty" INTEGER,
+  "tax_class" TEXT NOT NULL DEFAULT 'STANDARD',
+  "tax_inclusive" BOOLEAN NOT NULL DEFAULT false,
+  "negotiable" BOOLEAN NOT NULL DEFAULT false,
+  "allow_backorder" BOOLEAN NOT NULL DEFAULT false,
+  "allow_preorder" BOOLEAN NOT NULL DEFAULT false,
+  "preorder_release_at" TIMESTAMP(3),
+  "scheduled_at" TIMESTAMP(3),
+  "published_at" TIMESTAMP(3),
+  "is_featured" BOOLEAN NOT NULL DEFAULT false,
+  "quality_score" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   "product_type" "ProductType" NOT NULL DEFAULT 'PHYSICAL',
@@ -2863,6 +2890,13 @@ CREATE TABLE "product_variations" (
   "stock" INTEGER NOT NULL DEFAULT 0,
   "weight_grams" INTEGER,
   "media" JSONB,
+  "barcode" TEXT,
+  "regular_price" DECIMAL(12, 2),
+  "sale_price" DECIMAL(12, 2),
+  "length_cm" DECIMAL(8, 2),
+  "width_cm" DECIMAL(8, 2),
+  "height_cm" DECIMAL(8, 2),
+  "image_url" TEXT,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
@@ -3272,6 +3306,10 @@ CREATE TABLE "product_media" (
   "position" INTEGER NOT NULL DEFAULT 0,
   "size_bytes" INTEGER,
   "is_primary" BOOLEAN NOT NULL DEFAULT false,
+  "variants" JSONB,
+  "content_hash" TEXT,
+  "width" INTEGER,
+  "height" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_media_pkey" PRIMARY KEY ("id")
 );
@@ -3564,6 +3602,97 @@ CREATE TABLE "product_status_history" (
   "note" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_status_history_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ProductDraft
+CREATE TABLE "product_drafts" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER NOT NULL,
+  "product_id" INTEGER,
+  "title" TEXT NOT NULL DEFAULT 'Untitled product',
+  "step" INTEGER NOT NULL DEFAULT 0,
+  "payload" JSONB NOT NULL DEFAULT '{}',
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "product_drafts_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: CategoryAttributeDefinition
+CREATE TABLE "category_attribute_definitions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "category_id" INTEGER NOT NULL,
+  "name" TEXT NOT NULL,
+  "field_type" TEXT NOT NULL DEFAULT 'text',
+  "unit" TEXT,
+  "options" JSONB,
+  "is_required" BOOLEAN NOT NULL DEFAULT false,
+  "is_searchable" BOOLEAN NOT NULL DEFAULT true,
+  "is_filterable" BOOLEAN NOT NULL DEFAULT true,
+  "sort_order" INTEGER NOT NULL DEFAULT 0,
+  "help_text" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "category_attribute_definitions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ProductImportJob
+CREATE TABLE "product_import_jobs" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER NOT NULL,
+  "kind" TEXT NOT NULL DEFAULT 'IMPORT',
+  "format" TEXT NOT NULL DEFAULT 'csv',
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "file_name" TEXT,
+  "source_url" TEXT,
+  "total_rows" INTEGER NOT NULL DEFAULT 0,
+  "processed_rows" INTEGER NOT NULL DEFAULT 0,
+  "succeeded_rows" INTEGER NOT NULL DEFAULT 0,
+  "failed_rows" INTEGER NOT NULL DEFAULT 0,
+  "mode" TEXT NOT NULL DEFAULT 'create',
+  "mapping" JSONB,
+  "preview" JSONB,
+  "report" JSONB,
+  "result_url" TEXT,
+  "error" TEXT,
+  "started_at" TIMESTAMP(3),
+  "finished_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "product_import_jobs_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ProductImportError
+CREATE TABLE "product_import_errors" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "job_id" INTEGER NOT NULL,
+  "row_number" INTEGER NOT NULL,
+  "message" TEXT NOT NULL,
+  "raw" JSONB,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "product_import_errors_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: ProductPromotionRequest
+CREATE TABLE "product_promotion_requests" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "product_id" INTEGER NOT NULL,
+  "vendor_id" INTEGER NOT NULL,
+  "kind" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "note" TEXT,
+  "decision_note" TEXT,
+  "reviewed_by" INTEGER,
+  "reviewed_at" TIMESTAMP(3),
+  "starts_at" TIMESTAMP(3),
+  "ends_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "product_promotion_requests_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: ServiceIntakeForm
@@ -13497,6 +13626,453 @@ CREATE TABLE "warehouse_fulfilment_enrolments" (
   CONSTRAINT "warehouse_fulfilment_enrolments_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: RetailStore
+CREATE TABLE "retail_stores" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER NOT NULL,
+  "name" TEXT NOT NULL,
+  "code" TEXT NOT NULL,
+  "logo_url" TEXT,
+  "cover_image_url" TEXT,
+  "manager_user_id" INTEGER,
+  "contact_email" TEXT,
+  "contact_phone" TEXT,
+  "country" TEXT NOT NULL DEFAULT 'NG',
+  "state" TEXT,
+  "city" TEXT,
+  "address" TEXT,
+  "latitude" DECIMAL(10, 7),
+  "longitude" DECIMAL(10, 7),
+  "operating_hours" JSONB NOT NULL DEFAULT '{}',
+  "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+  "pos_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "allow_pickup" BOOLEAN NOT NULL DEFAULT true,
+  "allow_delivery" BOOLEAN NOT NULL DEFAULT true,
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
+  "demo_batch_id" TEXT,
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "retail_stores_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: RetailBranch
+CREATE TABLE "retail_branches" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "store_id" INTEGER NOT NULL,
+  "name" TEXT NOT NULL,
+  "code" TEXT NOT NULL,
+  "manager_user_id" INTEGER,
+  "contact_email" TEXT,
+  "contact_phone" TEXT,
+  "country" TEXT NOT NULL DEFAULT 'NG',
+  "state" TEXT,
+  "city" TEXT,
+  "address" TEXT,
+  "latitude" DECIMAL(10, 7),
+  "longitude" DECIMAL(10, 7),
+  "operating_hours" JSONB NOT NULL DEFAULT '{}',
+  "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+  "online_fulfilment" BOOLEAN NOT NULL DEFAULT true,
+  "pickup_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "stockroom" BOOLEAN NOT NULL DEFAULT false,
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
+  "demo_batch_id" TEXT,
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "retail_branches_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: PosTerminal
+CREATE TABLE "pos_terminals" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "store_id" INTEGER NOT NULL,
+  "branch_id" INTEGER NOT NULL,
+  "name" TEXT NOT NULL,
+  "code" TEXT NOT NULL,
+  "device_token_hash" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+  "app_version" TEXT,
+  "last_seen_at" TIMESTAMP(3),
+  "enable_offline" BOOLEAN NOT NULL DEFAULT true,
+  "offline_credit_limit" INTEGER NOT NULL DEFAULT 50,
+  "registered_by" INTEGER,
+  "revoked_at" TIMESTAMP(3),
+  "revoked_by" INTEGER,
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
+  "demo_batch_id" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "pos_terminals_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: CashierProfile
+CREATE TABLE "cashier_profiles" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "store_id" INTEGER NOT NULL,
+  "branch_id" INTEGER NOT NULL,
+  "terminal_id" INTEGER,
+  "name" TEXT NOT NULL,
+  "code" TEXT NOT NULL,
+  "pin_hash" TEXT,
+  "permission_level" TEXT NOT NULL DEFAULT 'CASHIER',
+  "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "cashier_profiles_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: PosShift
+CREATE TABLE "pos_shifts" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "cashier_id" INTEGER NOT NULL,
+  "branch_id" INTEGER NOT NULL,
+  "terminal_id" INTEGER,
+  "status" TEXT NOT NULL DEFAULT 'OPEN',
+  "opened_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "opening_float" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "expected_closing" DECIMAL(12, 2),
+  "actual_closing" DECIMAL(12, 2),
+  "difference" DECIMAL(12, 2),
+  "closed_at" TIMESTAMP(3),
+  "closed_by" INTEGER,
+  "notes" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "pos_shifts_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: PosCashMovement
+CREATE TABLE "pos_cash_movements" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "shift_id" INTEGER,
+  "transaction_id" INTEGER,
+  "type" TEXT NOT NULL,
+  "amount" DECIMAL(12, 2) NOT NULL,
+  "method" TEXT NOT NULL DEFAULT 'CASH',
+  "reason" TEXT,
+  "authorized_by" INTEGER,
+  "actor_user_id" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "pos_cash_movements_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: LocationInventory
+CREATE TABLE "location_inventory" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "branch_id" INTEGER NOT NULL,
+  "product_id" INTEGER NOT NULL,
+  "on_hand" INTEGER NOT NULL DEFAULT 0,
+  "reserved" INTEGER NOT NULL DEFAULT 0,
+  "damaged" INTEGER NOT NULL DEFAULT 0,
+  "incoming" INTEGER NOT NULL DEFAULT 0,
+  "cost_price" DECIMAL(12, 2),
+  "low_stock_threshold" INTEGER NOT NULL DEFAULT 5,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "location_inventory_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: LocationInventoryMovement
+CREATE TABLE "location_inventory_movements" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "branch_id" INTEGER NOT NULL,
+  "product_id" INTEGER NOT NULL,
+  "movement_type" TEXT NOT NULL,
+  "quantity" INTEGER NOT NULL,
+  "quantity_before" INTEGER NOT NULL,
+  "quantity_after" INTEGER NOT NULL,
+  "field" TEXT NOT NULL DEFAULT 'on_hand',
+  "reference_type" TEXT,
+  "reference_id" INTEGER,
+  "actor_user_id" INTEGER,
+  "reason" TEXT,
+  "audit_ref" TEXT NOT NULL,
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
+  "demo_batch_id" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "location_inventory_movements_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: StockReservation
+CREATE TABLE "stock_reservations" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "branch_id" INTEGER NOT NULL,
+  "product_id" INTEGER NOT NULL,
+  "order_id" INTEGER,
+  "pos_transaction_id" INTEGER,
+  "quantity" INTEGER NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'RESERVED',
+  "expires_at" TIMESTAMP(3),
+  "released_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "stock_reservations_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: PosTransaction
+CREATE TABLE "pos_transactions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "transaction_number" TEXT NOT NULL,
+  "idempotency_key" TEXT NOT NULL,
+  "store_id" INTEGER NOT NULL,
+  "branch_id" INTEGER NOT NULL,
+  "terminal_id" INTEGER NOT NULL,
+  "cashier_id" INTEGER NOT NULL,
+  "shift_id" INTEGER,
+  "customer_user_id" INTEGER,
+  "order_id" INTEGER,
+  "status" TEXT NOT NULL DEFAULT 'COMPLETED',
+  "offline" BOOLEAN NOT NULL DEFAULT false,
+  "synced_at" TIMESTAMP(3),
+  "subtotal" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "discount_total" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "tax_total" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "total" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "amount_paid" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "change_given" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "receipt_payload" JSONB NOT NULL DEFAULT '{}',
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
+  "demo_batch_id" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "pos_transactions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: PosTransactionItem
+CREATE TABLE "pos_transaction_items" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "transaction_id" INTEGER NOT NULL,
+  "product_id" INTEGER NOT NULL,
+  "product_name" TEXT NOT NULL,
+  "sku" TEXT,
+  "barcode" TEXT,
+  "quantity" INTEGER NOT NULL,
+  "unit_price" DECIMAL(12, 2) NOT NULL,
+  "discount" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "tax" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "total" DECIMAL(12, 2) NOT NULL,
+  "returned_quantity" INTEGER NOT NULL DEFAULT 0,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "pos_transaction_items_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: PosPayment
+CREATE TABLE "pos_payments" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "transaction_id" INTEGER NOT NULL,
+  "method" TEXT NOT NULL,
+  "amount" DECIMAL(12, 2) NOT NULL,
+  "reference" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'CONFIRMED',
+  "confirmed_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "pos_payments_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: RetailSupplier
+CREATE TABLE "retail_suppliers" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "vendor_id" INTEGER NOT NULL,
+  "name" TEXT NOT NULL,
+  "code" TEXT NOT NULL,
+  "contact_name" TEXT,
+  "contact_email" TEXT,
+  "contact_phone" TEXT,
+  "address" TEXT,
+  "country" TEXT DEFAULT 'NG',
+  "payment_terms" TEXT NOT NULL DEFAULT 'NET_30',
+  "notes" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
+  "demo_batch_id" TEXT,
+  "created_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "retail_suppliers_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: RetailPurchaseOrder
+CREATE TABLE "retail_purchase_orders" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "po_number" TEXT NOT NULL,
+  "vendor_id" INTEGER NOT NULL,
+  "supplier_id" INTEGER NOT NULL,
+  "branch_id" INTEGER NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'DRAFT',
+  "subtotal" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "tax_total" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "total" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "notes" TEXT,
+  "expected_at" TIMESTAMP(3),
+  "submitted_at" TIMESTAMP(3),
+  "approved_at" TIMESTAMP(3),
+  "received_at" TIMESTAMP(3),
+  "cancelled_at" TIMESTAMP(3),
+  "created_by" INTEGER,
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
+  "demo_batch_id" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "retail_purchase_orders_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: RetailPurchaseOrderItem
+CREATE TABLE "retail_purchase_order_items" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "purchase_order_id" INTEGER NOT NULL,
+  "product_id" INTEGER NOT NULL,
+  "product_name" TEXT NOT NULL,
+  "quantity_ordered" INTEGER NOT NULL,
+  "quantity_received" INTEGER NOT NULL DEFAULT 0,
+  "unit_cost" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "tax" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "total" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "notes" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "retail_purchase_order_items_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: StockTransfer
+CREATE TABLE "stock_transfers" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "transfer_number" TEXT NOT NULL,
+  "vendor_id" INTEGER NOT NULL,
+  "from_branch_id" INTEGER NOT NULL,
+  "to_branch_id" INTEGER NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "initiated_by" INTEGER,
+  "approved_by" INTEGER,
+  "approved_at" TIMESTAMP(3),
+  "dispatched_at" TIMESTAMP(3),
+  "received_at" TIMESTAMP(3),
+  "notes" TEXT,
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
+  "demo_batch_id" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "stock_transfers_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: StockTransferItem
+CREATE TABLE "stock_transfer_items" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "transfer_id" INTEGER NOT NULL,
+  "product_id" INTEGER NOT NULL,
+  "product_name" TEXT NOT NULL,
+  "quantity" INTEGER NOT NULL,
+  "quantity_received" INTEGER NOT NULL DEFAULT 0,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "stock_transfer_items_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: RetailReturn
+CREATE TABLE "retail_returns" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "return_number" TEXT NOT NULL,
+  "vendor_id" INTEGER NOT NULL,
+  "branch_id" INTEGER NOT NULL,
+  "pos_transaction_id" INTEGER,
+  "order_id" INTEGER,
+  "requested_by" INTEGER,
+  "type" TEXT NOT NULL DEFAULT 'RETURN',
+  "reason" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'REQUESTED',
+  "inspection_notes" TEXT,
+  "resalable" BOOLEAN,
+  "refund_total" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "refund_method" TEXT,
+  "approved_by" INTEGER,
+  "approved_at" TIMESTAMP(3),
+  "refunded_at" TIMESTAMP(3),
+  "audit_history" JSONB NOT NULL DEFAULT '[]',
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
+  "demo_batch_id" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "retail_returns_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: RetailReturnItem
+CREATE TABLE "retail_return_items" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "return_id" INTEGER NOT NULL,
+  "pos_transaction_item_id" INTEGER,
+  "product_id" INTEGER NOT NULL,
+  "product_name" TEXT NOT NULL,
+  "quantity" INTEGER NOT NULL,
+  "unit_price" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "total" DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  "restocked" BOOLEAN NOT NULL DEFAULT false,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "retail_return_items_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: RetailRefund
+CREATE TABLE "retail_refunds" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "refund_number" TEXT NOT NULL,
+  "return_id" INTEGER,
+  "pos_transaction_id" INTEGER,
+  "order_id" INTEGER,
+  "vendor_id" INTEGER NOT NULL,
+  "branch_id" INTEGER,
+  "method" TEXT NOT NULL DEFAULT 'CASH',
+  "amount" DECIMAL(12, 2) NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "provider_reference" TEXT,
+  "confirmed_at" TIMESTAMP(3),
+  "processed_by" INTEGER,
+  "notes" TEXT,
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
+  "demo_batch_id" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "retail_refunds_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: HardwareIntegration
+CREATE TABLE "hardware_integrations" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "terminal_id" INTEGER NOT NULL,
+  "device_kind" TEXT NOT NULL,
+  "connection" TEXT NOT NULL DEFAULT 'BROWSER',
+  "brand" TEXT,
+  "model" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'UNKNOWN',
+  "config" JSONB NOT NULL DEFAULT '{}',
+  "last_test_at" TIMESTAMP(3),
+  "last_test_result" JSONB,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "hardware_integrations_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -14696,6 +15272,34 @@ CREATE INDEX "product_search_index_tenant_id_idx" ON "product_search_index" ("te
 CREATE INDEX "product_status_history_product_id_created_at_idx" ON "product_status_history" ("product_id", "created_at");
 
 CREATE INDEX "product_status_history_tenant_id_idx" ON "product_status_history" ("tenant_id");
+
+CREATE INDEX "product_drafts_vendor_id_updated_at_idx" ON "product_drafts" ("vendor_id", "updated_at");
+
+CREATE INDEX "product_drafts_product_id_idx" ON "product_drafts" ("product_id");
+
+CREATE INDEX "product_drafts_tenant_id_idx" ON "product_drafts" ("tenant_id");
+
+CREATE UNIQUE INDEX "category_attribute_definitions_category_id_name_key" ON "category_attribute_definitions" ("category_id", "name");
+
+CREATE INDEX "category_attribute_definitions_category_id_sort_order_idx" ON "category_attribute_definitions" ("category_id", "sort_order");
+
+CREATE INDEX "category_attribute_definitions_tenant_id_idx" ON "category_attribute_definitions" ("tenant_id");
+
+CREATE INDEX "product_import_jobs_vendor_id_created_at_idx" ON "product_import_jobs" ("vendor_id", "created_at");
+
+CREATE INDEX "product_import_jobs_status_idx" ON "product_import_jobs" ("status");
+
+CREATE INDEX "product_import_jobs_tenant_id_idx" ON "product_import_jobs" ("tenant_id");
+
+CREATE INDEX "product_import_errors_job_id_idx" ON "product_import_errors" ("job_id");
+
+CREATE INDEX "product_import_errors_tenant_id_idx" ON "product_import_errors" ("tenant_id");
+
+CREATE INDEX "product_promotion_requests_vendor_id_created_at_idx" ON "product_promotion_requests" ("vendor_id", "created_at");
+
+CREATE INDEX "product_promotion_requests_status_idx" ON "product_promotion_requests" ("status");
+
+CREATE INDEX "product_promotion_requests_tenant_id_idx" ON "product_promotion_requests" ("tenant_id");
 
 CREATE INDEX "service_intake_forms_product_id_idx" ON "service_intake_forms" ("product_id");
 
@@ -17945,6 +18549,222 @@ CREATE INDEX "warehouse_fulfilment_enrolments_tenant_id_idx" ON "warehouse_fulfi
 
 CREATE INDEX "warehouse_fulfilment_enrolments_warehouse_id_idx" ON "warehouse_fulfilment_enrolments" ("warehouse_id");
 
+CREATE UNIQUE INDEX "retail_stores_vendor_id_code_key" ON "retail_stores" ("vendor_id", "code");
+
+CREATE INDEX "retail_stores_vendor_id_idx" ON "retail_stores" ("vendor_id");
+
+CREATE INDEX "retail_stores_status_idx" ON "retail_stores" ("status");
+
+CREATE INDEX "retail_stores_tenant_id_idx" ON "retail_stores" ("tenant_id");
+
+CREATE INDEX "retail_stores_demo_batch_id_idx" ON "retail_stores" ("demo_batch_id");
+
+CREATE UNIQUE INDEX "retail_branches_store_id_code_key" ON "retail_branches" ("store_id", "code");
+
+CREATE INDEX "retail_branches_store_id_idx" ON "retail_branches" ("store_id");
+
+CREATE INDEX "retail_branches_status_idx" ON "retail_branches" ("status");
+
+CREATE INDEX "retail_branches_online_fulfilment_idx" ON "retail_branches" ("online_fulfilment");
+
+CREATE INDEX "retail_branches_tenant_id_idx" ON "retail_branches" ("tenant_id");
+
+CREATE INDEX "retail_branches_demo_batch_id_idx" ON "retail_branches" ("demo_batch_id");
+
+CREATE UNIQUE INDEX "pos_terminals_code_key" ON "pos_terminals" ("code");
+
+CREATE INDEX "pos_terminals_store_id_idx" ON "pos_terminals" ("store_id");
+
+CREATE INDEX "pos_terminals_branch_id_idx" ON "pos_terminals" ("branch_id");
+
+CREATE INDEX "pos_terminals_status_idx" ON "pos_terminals" ("status");
+
+CREATE INDEX "pos_terminals_tenant_id_idx" ON "pos_terminals" ("tenant_id");
+
+CREATE INDEX "pos_terminals_demo_batch_id_idx" ON "pos_terminals" ("demo_batch_id");
+
+CREATE UNIQUE INDEX "cashier_profiles_user_id_key" ON "cashier_profiles" ("user_id");
+
+CREATE UNIQUE INDEX "cashier_profiles_code_key" ON "cashier_profiles" ("code");
+
+CREATE INDEX "cashier_profiles_store_id_idx" ON "cashier_profiles" ("store_id");
+
+CREATE INDEX "cashier_profiles_branch_id_idx" ON "cashier_profiles" ("branch_id");
+
+CREATE INDEX "cashier_profiles_status_idx" ON "cashier_profiles" ("status");
+
+CREATE INDEX "cashier_profiles_tenant_id_idx" ON "cashier_profiles" ("tenant_id");
+
+CREATE INDEX "pos_shifts_cashier_id_idx" ON "pos_shifts" ("cashier_id");
+
+CREATE INDEX "pos_shifts_branch_id_status_idx" ON "pos_shifts" ("branch_id", "status");
+
+CREATE INDEX "pos_shifts_status_idx" ON "pos_shifts" ("status");
+
+CREATE INDEX "pos_shifts_tenant_id_idx" ON "pos_shifts" ("tenant_id");
+
+CREATE INDEX "pos_cash_movements_shift_id_idx" ON "pos_cash_movements" ("shift_id");
+
+CREATE INDEX "pos_cash_movements_transaction_id_idx" ON "pos_cash_movements" ("transaction_id");
+
+CREATE INDEX "pos_cash_movements_type_idx" ON "pos_cash_movements" ("type");
+
+CREATE INDEX "pos_cash_movements_tenant_id_idx" ON "pos_cash_movements" ("tenant_id");
+
+CREATE UNIQUE INDEX "location_inventory_branch_id_product_id_key" ON "location_inventory" ("branch_id", "product_id");
+
+CREATE INDEX "location_inventory_product_id_idx" ON "location_inventory" ("product_id");
+
+CREATE INDEX "location_inventory_branch_id_idx" ON "location_inventory" ("branch_id");
+
+CREATE INDEX "location_inventory_tenant_id_idx" ON "location_inventory" ("tenant_id");
+
+CREATE INDEX "location_inventory_movements_branch_id_product_id_created_at_idx" ON "location_inventory_movements" ("branch_id", "product_id", "created_at");
+
+CREATE INDEX "location_inventory_movements_product_id_idx" ON "location_inventory_movements" ("product_id");
+
+CREATE INDEX "location_inventory_movements_movement_type_idx" ON "location_inventory_movements" ("movement_type");
+
+CREATE INDEX "location_inventory_movements_reference_type_reference_id_idx" ON "location_inventory_movements" ("reference_type", "reference_id");
+
+CREATE INDEX "location_inventory_movements_audit_ref_idx" ON "location_inventory_movements" ("audit_ref");
+
+CREATE INDEX "location_inventory_movements_tenant_id_idx" ON "location_inventory_movements" ("tenant_id");
+
+CREATE INDEX "location_inventory_movements_demo_batch_id_idx" ON "location_inventory_movements" ("demo_batch_id");
+
+CREATE INDEX "stock_reservations_order_id_idx" ON "stock_reservations" ("order_id");
+
+CREATE INDEX "stock_reservations_status_idx" ON "stock_reservations" ("status");
+
+CREATE INDEX "stock_reservations_branch_id_product_id_status_idx" ON "stock_reservations" ("branch_id", "product_id", "status");
+
+CREATE INDEX "stock_reservations_expires_at_idx" ON "stock_reservations" ("expires_at");
+
+CREATE INDEX "stock_reservations_tenant_id_idx" ON "stock_reservations" ("tenant_id");
+
+CREATE UNIQUE INDEX "pos_transactions_transaction_number_key" ON "pos_transactions" ("transaction_number");
+
+CREATE UNIQUE INDEX "pos_transactions_idempotency_key_key" ON "pos_transactions" ("idempotency_key");
+
+CREATE INDEX "pos_transactions_branch_id_created_at_idx" ON "pos_transactions" ("branch_id", "created_at");
+
+CREATE INDEX "pos_transactions_terminal_id_idx" ON "pos_transactions" ("terminal_id");
+
+CREATE INDEX "pos_transactions_cashier_id_idx" ON "pos_transactions" ("cashier_id");
+
+CREATE INDEX "pos_transactions_shift_id_idx" ON "pos_transactions" ("shift_id");
+
+CREATE INDEX "pos_transactions_status_idx" ON "pos_transactions" ("status");
+
+CREATE INDEX "pos_transactions_order_id_idx" ON "pos_transactions" ("order_id");
+
+CREATE INDEX "pos_transactions_tenant_id_idx" ON "pos_transactions" ("tenant_id");
+
+CREATE INDEX "pos_transactions_demo_batch_id_idx" ON "pos_transactions" ("demo_batch_id");
+
+CREATE INDEX "pos_transaction_items_transaction_id_idx" ON "pos_transaction_items" ("transaction_id");
+
+CREATE INDEX "pos_transaction_items_product_id_idx" ON "pos_transaction_items" ("product_id");
+
+CREATE INDEX "pos_transaction_items_tenant_id_idx" ON "pos_transaction_items" ("tenant_id");
+
+CREATE INDEX "pos_payments_transaction_id_idx" ON "pos_payments" ("transaction_id");
+
+CREATE INDEX "pos_payments_status_idx" ON "pos_payments" ("status");
+
+CREATE INDEX "pos_payments_method_idx" ON "pos_payments" ("method");
+
+CREATE INDEX "pos_payments_tenant_id_idx" ON "pos_payments" ("tenant_id");
+
+CREATE UNIQUE INDEX "retail_suppliers_vendor_id_code_key" ON "retail_suppliers" ("vendor_id", "code");
+
+CREATE INDEX "retail_suppliers_vendor_id_idx" ON "retail_suppliers" ("vendor_id");
+
+CREATE INDEX "retail_suppliers_status_idx" ON "retail_suppliers" ("status");
+
+CREATE INDEX "retail_suppliers_tenant_id_idx" ON "retail_suppliers" ("tenant_id");
+
+CREATE INDEX "retail_suppliers_demo_batch_id_idx" ON "retail_suppliers" ("demo_batch_id");
+
+CREATE UNIQUE INDEX "retail_purchase_orders_po_number_key" ON "retail_purchase_orders" ("po_number");
+
+CREATE INDEX "retail_purchase_orders_vendor_id_status_idx" ON "retail_purchase_orders" ("vendor_id", "status");
+
+CREATE INDEX "retail_purchase_orders_supplier_id_idx" ON "retail_purchase_orders" ("supplier_id");
+
+CREATE INDEX "retail_purchase_orders_branch_id_idx" ON "retail_purchase_orders" ("branch_id");
+
+CREATE INDEX "retail_purchase_orders_tenant_id_idx" ON "retail_purchase_orders" ("tenant_id");
+
+CREATE INDEX "retail_purchase_orders_demo_batch_id_idx" ON "retail_purchase_orders" ("demo_batch_id");
+
+CREATE INDEX "retail_purchase_order_items_purchase_order_id_idx" ON "retail_purchase_order_items" ("purchase_order_id");
+
+CREATE INDEX "retail_purchase_order_items_product_id_idx" ON "retail_purchase_order_items" ("product_id");
+
+CREATE INDEX "retail_purchase_order_items_tenant_id_idx" ON "retail_purchase_order_items" ("tenant_id");
+
+CREATE UNIQUE INDEX "stock_transfers_transfer_number_key" ON "stock_transfers" ("transfer_number");
+
+CREATE INDEX "stock_transfers_vendor_id_status_idx" ON "stock_transfers" ("vendor_id", "status");
+
+CREATE INDEX "stock_transfers_from_branch_id_idx" ON "stock_transfers" ("from_branch_id");
+
+CREATE INDEX "stock_transfers_to_branch_id_idx" ON "stock_transfers" ("to_branch_id");
+
+CREATE INDEX "stock_transfers_tenant_id_idx" ON "stock_transfers" ("tenant_id");
+
+CREATE INDEX "stock_transfers_demo_batch_id_idx" ON "stock_transfers" ("demo_batch_id");
+
+CREATE INDEX "stock_transfer_items_transfer_id_idx" ON "stock_transfer_items" ("transfer_id");
+
+CREATE INDEX "stock_transfer_items_product_id_idx" ON "stock_transfer_items" ("product_id");
+
+CREATE INDEX "stock_transfer_items_tenant_id_idx" ON "stock_transfer_items" ("tenant_id");
+
+CREATE UNIQUE INDEX "retail_returns_return_number_key" ON "retail_returns" ("return_number");
+
+CREATE INDEX "retail_returns_pos_transaction_id_idx" ON "retail_returns" ("pos_transaction_id");
+
+CREATE INDEX "retail_returns_order_id_idx" ON "retail_returns" ("order_id");
+
+CREATE INDEX "retail_returns_vendor_id_status_idx" ON "retail_returns" ("vendor_id", "status");
+
+CREATE INDEX "retail_returns_branch_id_idx" ON "retail_returns" ("branch_id");
+
+CREATE INDEX "retail_returns_tenant_id_idx" ON "retail_returns" ("tenant_id");
+
+CREATE INDEX "retail_returns_demo_batch_id_idx" ON "retail_returns" ("demo_batch_id");
+
+CREATE INDEX "retail_return_items_return_id_idx" ON "retail_return_items" ("return_id");
+
+CREATE INDEX "retail_return_items_product_id_idx" ON "retail_return_items" ("product_id");
+
+CREATE INDEX "retail_return_items_tenant_id_idx" ON "retail_return_items" ("tenant_id");
+
+CREATE UNIQUE INDEX "retail_refunds_refund_number_key" ON "retail_refunds" ("refund_number");
+
+CREATE INDEX "retail_refunds_return_id_idx" ON "retail_refunds" ("return_id");
+
+CREATE INDEX "retail_refunds_pos_transaction_id_idx" ON "retail_refunds" ("pos_transaction_id");
+
+CREATE INDEX "retail_refunds_order_id_idx" ON "retail_refunds" ("order_id");
+
+CREATE INDEX "retail_refunds_vendor_id_status_idx" ON "retail_refunds" ("vendor_id", "status");
+
+CREATE INDEX "retail_refunds_tenant_id_idx" ON "retail_refunds" ("tenant_id");
+
+CREATE INDEX "retail_refunds_demo_batch_id_idx" ON "retail_refunds" ("demo_batch_id");
+
+CREATE UNIQUE INDEX "hardware_integrations_terminal_id_device_kind_key" ON "hardware_integrations" ("terminal_id", "device_kind");
+
+CREATE INDEX "hardware_integrations_terminal_id_idx" ON "hardware_integrations" ("terminal_id");
+
+CREATE INDEX "hardware_integrations_status_idx" ON "hardware_integrations" ("status");
+
+CREATE INDEX "hardware_integrations_tenant_id_idx" ON "hardware_integrations" ("tenant_id");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -18355,6 +19175,14 @@ ALTER TABLE "product_search_index" ADD CONSTRAINT "product_search_index_product_
 
 ALTER TABLE "product_status_history" ADD CONSTRAINT "product_status_history_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+ALTER TABLE "product_drafts" ADD CONSTRAINT "product_drafts_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "category_attribute_definitions" ADD CONSTRAINT "category_attribute_definitions_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "product_categories" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "product_import_errors" ADD CONSTRAINT "product_import_errors_job_id_fkey" FOREIGN KEY ("job_id") REFERENCES "product_import_jobs" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "product_promotion_requests" ADD CONSTRAINT "product_promotion_requests_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
 ALTER TABLE "service_intake_forms" ADD CONSTRAINT "service_intake_forms_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "service_milestones" ADD CONSTRAINT "service_milestones_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -18706,6 +19534,72 @@ ALTER TABLE "delivery_provider_billing" ADD CONSTRAINT "delivery_provider_billin
 ALTER TABLE "delivery_provider_billing" ADD CONSTRAINT "delivery_provider_billing_shipment_id_fkey" FOREIGN KEY ("shipment_id") REFERENCES "shipments" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "delivery_webhook_events" ADD CONSTRAINT "delivery_webhook_events_provider_id_fkey" FOREIGN KEY ("provider_id") REFERENCES "delivery_providers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "retail_branches" ADD CONSTRAINT "retail_branches_store_id_fkey" FOREIGN KEY ("store_id") REFERENCES "retail_stores" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "pos_terminals" ADD CONSTRAINT "pos_terminals_store_id_fkey" FOREIGN KEY ("store_id") REFERENCES "retail_stores" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "pos_terminals" ADD CONSTRAINT "pos_terminals_branch_id_fkey" FOREIGN KEY ("branch_id") REFERENCES "retail_branches" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "cashier_profiles" ADD CONSTRAINT "cashier_profiles_store_id_fkey" FOREIGN KEY ("store_id") REFERENCES "retail_stores" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "cashier_profiles" ADD CONSTRAINT "cashier_profiles_branch_id_fkey" FOREIGN KEY ("branch_id") REFERENCES "retail_branches" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "cashier_profiles" ADD CONSTRAINT "cashier_profiles_terminal_id_fkey" FOREIGN KEY ("terminal_id") REFERENCES "pos_terminals" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "pos_shifts" ADD CONSTRAINT "pos_shifts_cashier_id_fkey" FOREIGN KEY ("cashier_id") REFERENCES "cashier_profiles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "pos_shifts" ADD CONSTRAINT "pos_shifts_branch_id_fkey" FOREIGN KEY ("branch_id") REFERENCES "retail_branches" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "pos_shifts" ADD CONSTRAINT "pos_shifts_terminal_id_fkey" FOREIGN KEY ("terminal_id") REFERENCES "pos_terminals" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "pos_cash_movements" ADD CONSTRAINT "pos_cash_movements_shift_id_fkey" FOREIGN KEY ("shift_id") REFERENCES "pos_shifts" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "location_inventory" ADD CONSTRAINT "location_inventory_branch_id_fkey" FOREIGN KEY ("branch_id") REFERENCES "retail_branches" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "location_inventory_movements" ADD CONSTRAINT "location_inventory_movements_branch_id_fkey" FOREIGN KEY ("branch_id") REFERENCES "retail_branches" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "stock_reservations" ADD CONSTRAINT "stock_reservations_branch_id_fkey" FOREIGN KEY ("branch_id") REFERENCES "retail_branches" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "pos_transactions" ADD CONSTRAINT "pos_transactions_store_id_fkey" FOREIGN KEY ("store_id") REFERENCES "retail_stores" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "pos_transactions" ADD CONSTRAINT "pos_transactions_branch_id_fkey" FOREIGN KEY ("branch_id") REFERENCES "retail_branches" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "pos_transactions" ADD CONSTRAINT "pos_transactions_terminal_id_fkey" FOREIGN KEY ("terminal_id") REFERENCES "pos_terminals" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "pos_transactions" ADD CONSTRAINT "pos_transactions_cashier_id_fkey" FOREIGN KEY ("cashier_id") REFERENCES "cashier_profiles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "pos_transactions" ADD CONSTRAINT "pos_transactions_shift_id_fkey" FOREIGN KEY ("shift_id") REFERENCES "pos_shifts" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "pos_transaction_items" ADD CONSTRAINT "pos_transaction_items_transaction_id_fkey" FOREIGN KEY ("transaction_id") REFERENCES "pos_transactions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "pos_payments" ADD CONSTRAINT "pos_payments_transaction_id_fkey" FOREIGN KEY ("transaction_id") REFERENCES "pos_transactions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "retail_purchase_orders" ADD CONSTRAINT "retail_purchase_orders_supplier_id_fkey" FOREIGN KEY ("supplier_id") REFERENCES "retail_suppliers" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "retail_purchase_orders" ADD CONSTRAINT "retail_purchase_orders_branch_id_fkey" FOREIGN KEY ("branch_id") REFERENCES "retail_branches" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "retail_purchase_order_items" ADD CONSTRAINT "retail_purchase_order_items_purchase_order_id_fkey" FOREIGN KEY ("purchase_order_id") REFERENCES "retail_purchase_orders" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "stock_transfers" ADD CONSTRAINT "stock_transfers_from_branch_id_fkey" FOREIGN KEY ("from_branch_id") REFERENCES "retail_branches" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "stock_transfers" ADD CONSTRAINT "stock_transfers_to_branch_id_fkey" FOREIGN KEY ("to_branch_id") REFERENCES "retail_branches" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "stock_transfer_items" ADD CONSTRAINT "stock_transfer_items_transfer_id_fkey" FOREIGN KEY ("transfer_id") REFERENCES "stock_transfers" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "retail_returns" ADD CONSTRAINT "retail_returns_branch_id_fkey" FOREIGN KEY ("branch_id") REFERENCES "retail_branches" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "retail_returns" ADD CONSTRAINT "retail_returns_pos_transaction_id_fkey" FOREIGN KEY ("pos_transaction_id") REFERENCES "pos_transactions" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "retail_return_items" ADD CONSTRAINT "retail_return_items_return_id_fkey" FOREIGN KEY ("return_id") REFERENCES "retail_returns" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "retail_return_items" ADD CONSTRAINT "retail_return_items_pos_transaction_item_id_fkey" FOREIGN KEY ("pos_transaction_item_id") REFERENCES "pos_transaction_items" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "retail_refunds" ADD CONSTRAINT "retail_refunds_return_id_fkey" FOREIGN KEY ("return_id") REFERENCES "retail_returns" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "retail_refunds" ADD CONSTRAINT "retail_refunds_pos_transaction_id_fkey" FOREIGN KEY ("pos_transaction_id") REFERENCES "pos_transactions" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "hardware_integrations" ADD CONSTRAINT "hardware_integrations_terminal_id_fkey" FOREIGN KEY ("terminal_id") REFERENCES "pos_terminals" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- ------------------------------------------------------------
 -- Objects the Prisma DSL cannot express (declared in

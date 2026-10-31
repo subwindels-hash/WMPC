@@ -91,6 +91,10 @@ import { communityRoutes } from './community.routes.js';
 import { installmentRoutes } from './installment.routes.js';
 import { streamRoutes } from './stream.routes.js';
 import { warehouseRoutes } from './warehouse.routes.js';
+// WMPC Omnichannel POS & Retail Management (2026-10-31)
+import { retailRoutes } from './retail.routes.js';
+import { posRoutes } from './pos.routes.js';
+import { adminRetailRoutes } from './adminRetail.routes.js';
 import { b2bRoutes } from './b2b.routes.js';
 import { workflowRoutes } from './workflow.routes.js';
 import { developerPlatformRoutes } from './developerPlatform.routes.js';
@@ -373,6 +377,10 @@ router.use('/cms', cmsRoutes);
 router.use('/localization', localizationRoutes);
 router.use('/subscription-commerce', subscriptionCommerceRoutes);
 router.use('/fulfillment', warehouseRoutes);
+// WMPC Omnichannel POS & Retail — one central inventory for online + physical.
+router.use('/retail', retailRoutes);
+router.use('/pos', posRoutes);
+router.use('/admin/retail', adminRetailRoutes);
 router.use('/b2b', b2bRoutes);
 router.use('/workflows', workflowRoutes);
 router.use('/developer', developerPlatformRoutes);

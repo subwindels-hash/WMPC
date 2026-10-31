@@ -710,6 +710,8 @@ enum ProductStatus {
   PUBLISHED
   FEATURED
   ARCHIVED
+  APPROVED
+  SCHEDULED
 }
 
 enum ProductType {
@@ -835,6 +837,7 @@ enum RoleName {
   VENDOR
   CUSTOMER
   DELIVERY
+  CASHIER
 }
 
 enum SecurityDomain {
@@ -3079,6 +3082,50 @@ type CartSession {
   created_at: DateTime!
   updated_at: DateTime!
   user: User!
+}
+"""Prisma model `CashierProfile` — see prisma/schema.prisma for constraints.
+Maps to table `cashier_profiles`.
+"""
+type CashierProfile {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  store_id: Int!
+  branch_id: Int!
+  terminal_id: Int
+  name: String!
+  code: String!
+  pin_hash: String
+  permission_level: String!
+  status: String!
+  created_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  store: RetailStore!
+  branch: RetailBranch!
+  terminal: PosTerminal
+  shifts: [PosShift!]!
+  transactions: [PosTransaction!]!
+}
+"""Prisma model `CategoryAttributeDefinition` — see prisma/schema.prisma for constraints.
+Maps to table `category_attribute_definitions`.
+"""
+type CategoryAttributeDefinition {
+  id: Int!
+  tenant_id: Int
+  category_id: Int!
+  name: String!
+  field_type: String!
+  unit: String
+  options: JSON
+  is_required: Boolean!
+  is_searchable: Boolean!
+  is_filterable: Boolean!
+  sort_order: Int!
+  help_text: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  category: ProductCategory!
 }
 """Prisma model `CeCredit` — see prisma/schema.prisma for constraints.
 Maps to table `ce_credits`.
@@ -7535,6 +7582,25 @@ type GovernmentProcurement {
   status: String!
   created_at: DateTime!
 }
+"""Prisma model `HardwareIntegration` — see prisma/schema.prisma for constraints.
+Maps to table `hardware_integrations`.
+"""
+type HardwareIntegration {
+  id: Int!
+  tenant_id: Int
+  terminal_id: Int!
+  device_kind: String!
+  connection: String!
+  brand: String
+  model: String
+  status: String!
+  config: JSON!
+  last_test_at: DateTime
+  last_test_result: JSON
+  created_at: DateTime!
+  updated_at: DateTime!
+  terminal: PosTerminal!
+}
 """Prisma model `HaStatus` — see prisma/schema.prisma for constraints.
 Maps to table `ha_statuses`.
 """
@@ -8541,6 +8607,47 @@ type LocalHoliday {
   country_code: String!
   date: DateTime!
   name: String!
+}
+"""Prisma model `LocationInventory` — see prisma/schema.prisma for constraints.
+Maps to table `location_inventory`.
+"""
+type LocationInventory {
+  id: Int!
+  tenant_id: Int
+  branch_id: Int!
+  product_id: Int!
+  on_hand: Int!
+  reserved: Int!
+  damaged: Int!
+  incoming: Int!
+  cost_price: Decimal
+  low_stock_threshold: Int!
+  created_at: DateTime!
+  updated_at: DateTime!
+  branch: RetailBranch!
+}
+"""Prisma model `LocationInventoryMovement` — see prisma/schema.prisma for constraints.
+Maps to table `location_inventory_movements`.
+"""
+type LocationInventoryMovement {
+  id: Int!
+  tenant_id: Int
+  branch_id: Int!
+  product_id: Int!
+  movement_type: String!
+  quantity: Int!
+  quantity_before: Int!
+  quantity_after: Int!
+  field: String!
+  reference_type: String
+  reference_id: Int
+  actor_user_id: Int
+  reason: String
+  audit_ref: String!
+  is_demo: Boolean!
+  demo_batch_id: String
+  created_at: DateTime!
+  branch: RetailBranch!
 }
 """Prisma model `LogEntry` — see prisma/schema.prisma for constraints.
 Maps to table `log_entries`.
@@ -10190,6 +10297,154 @@ type Popup {
   is_active: Boolean!
   created_at: DateTime!
 }
+"""Prisma model `PosCashMovement` — see prisma/schema.prisma for constraints.
+Maps to table `pos_cash_movements`.
+"""
+type PosCashMovement {
+  id: Int!
+  tenant_id: Int
+  shift_id: Int
+  transaction_id: Int
+  type: String!
+  amount: Decimal!
+  method: String!
+  reason: String
+  authorized_by: Int
+  actor_user_id: Int
+  created_at: DateTime!
+  shift: PosShift
+}
+"""Prisma model `PosPayment` — see prisma/schema.prisma for constraints.
+Maps to table `pos_payments`.
+"""
+type PosPayment {
+  id: Int!
+  tenant_id: Int
+  transaction_id: Int!
+  method: String!
+  amount: Decimal!
+  reference: String
+  status: String!
+  confirmed_at: DateTime
+  created_at: DateTime!
+  transaction: PosTransaction!
+}
+"""Prisma model `PosShift` — see prisma/schema.prisma for constraints.
+Maps to table `pos_shifts`.
+"""
+type PosShift {
+  id: Int!
+  tenant_id: Int
+  cashier_id: Int!
+  branch_id: Int!
+  terminal_id: Int
+  status: String!
+  opened_at: DateTime!
+  opening_float: Decimal!
+  expected_closing: Decimal
+  actual_closing: Decimal
+  difference: Decimal
+  closed_at: DateTime
+  closed_by: Int
+  notes: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  cashier: CashierProfile!
+  branch: RetailBranch!
+  terminal: PosTerminal
+  transactions: [PosTransaction!]!
+  cash_movements: [PosCashMovement!]!
+}
+"""Prisma model `PosTerminal` — see prisma/schema.prisma for constraints.
+Maps to table `pos_terminals`.
+"""
+type PosTerminal {
+  id: Int!
+  tenant_id: Int
+  store_id: Int!
+  branch_id: Int!
+  name: String!
+  code: String!
+  device_token_hash: String
+  status: String!
+  app_version: String
+  last_seen_at: DateTime
+  enable_offline: Boolean!
+  offline_credit_limit: Int!
+  registered_by: Int
+  revoked_at: DateTime
+  revoked_by: Int
+  is_demo: Boolean!
+  demo_batch_id: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  store: RetailStore!
+  branch: RetailBranch!
+  cashiers: [CashierProfile!]!
+  shifts: [PosShift!]!
+  transactions: [PosTransaction!]!
+  hardware: [HardwareIntegration!]!
+}
+"""Prisma model `PosTransaction` — see prisma/schema.prisma for constraints.
+Maps to table `pos_transactions`.
+"""
+type PosTransaction {
+  id: Int!
+  tenant_id: Int
+  transaction_number: String!
+  idempotency_key: String!
+  store_id: Int!
+  branch_id: Int!
+  terminal_id: Int!
+  cashier_id: Int!
+  shift_id: Int
+  customer_user_id: Int
+  order_id: Int
+  status: String!
+  offline: Boolean!
+  synced_at: DateTime
+  subtotal: Decimal!
+  discount_total: Decimal!
+  tax_total: Decimal!
+  total: Decimal!
+  amount_paid: Decimal!
+  change_given: Decimal!
+  receipt_payload: JSON!
+  is_demo: Boolean!
+  demo_batch_id: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  store: RetailStore!
+  branch: RetailBranch!
+  terminal: PosTerminal!
+  cashier: CashierProfile!
+  shift: PosShift
+  items: [PosTransactionItem!]!
+  payments: [PosPayment!]!
+  returns: [RetailReturn!]!
+  refunds: [RetailRefund!]!
+}
+"""Prisma model `PosTransactionItem` — see prisma/schema.prisma for constraints.
+Maps to table `pos_transaction_items`.
+"""
+type PosTransactionItem {
+  id: Int!
+  tenant_id: Int
+  transaction_id: Int!
+  product_id: Int!
+  product_name: String!
+  sku: String
+  barcode: String
+  quantity: Int!
+  unit_price: Decimal!
+  discount: Decimal!
+  tax: Decimal!
+  total: Decimal!
+  returned_quantity: Int!
+  created_at: DateTime!
+  transaction: PosTransaction!
+  return_items: [RetailReturnItem!]!
+}
 """Prisma model `PrivacyRequest` — see prisma/schema.prisma for constraints.
 Maps to table `privacy_requests`.
 """
@@ -10276,6 +10531,32 @@ type Product {
   affiliate_terms: String
   food_attributes: JSON
   variant_options: JSON
+  subtitle: String
+  short_description: String
+  sku: String
+  manufacturer: String
+  model_number: String
+  condition: String!
+  country_of_origin: String
+  warranty_info: String
+  sale_price: Decimal
+  compare_at_price: Decimal
+  cost_price: Decimal
+  wholesale_price: Decimal
+  promotion_starts_at: DateTime
+  promotion_ends_at: DateTime
+  min_order_qty: Int!
+  max_order_qty: Int
+  tax_class: String!
+  tax_inclusive: Boolean!
+  negotiable: Boolean!
+  allow_backorder: Boolean!
+  allow_preorder: Boolean!
+  preorder_release_at: DateTime
+  scheduled_at: DateTime
+  published_at: DateTime
+  is_featured: Boolean!
+  quality_score: Int!
   created_at: DateTime!
   updated_at: DateTime!
   vendor: User!
@@ -10337,6 +10618,8 @@ type Product {
   status_history: [ProductStatusHistory!]!
   order_items: [OrderItem!]!
   capture_sessions: [Product360CaptureSession!]!
+  vendor_drafts: [ProductDraft!]!
+  promotion_requests: [ProductPromotionRequest!]!
   service_intake_forms: [ServiceIntakeForm!]!
   service_milestones: [ServiceMilestone!]!
   course_chapters: [CourseChapter!]!
@@ -10555,6 +10838,7 @@ type ProductCategory {
   tenant_id: Int
   name: String!
   slug: String!
+  icon: String
   parent_id: Int
   is_active: Boolean!
   created_at: DateTime!
@@ -10562,6 +10846,7 @@ type ProductCategory {
   parent: ProductCategory
   children: [ProductCategory!]!
   products: [Product!]!
+  attribute_definitions: [CategoryAttributeDefinition!]!
 }
 """Prisma model `ProductCollection` — see prisma/schema.prisma for constraints.
 Maps to table `product_collections`.
@@ -10649,6 +10934,21 @@ type ProductDocument {
   created_at: DateTime!
   product: Product!
 }
+"""Prisma model `ProductDraft` — see prisma/schema.prisma for constraints.
+Maps to table `product_drafts`.
+"""
+type ProductDraft {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int!
+  product_id: Int
+  title: String!
+  step: Int!
+  payload: JSON!
+  created_at: DateTime!
+  updated_at: DateTime!
+  product: Product
+}
 """Prisma model `ProductFavorite` — see prisma/schema.prisma for constraints.
 Maps to table `product_favorites`.
 """
@@ -10659,6 +10959,47 @@ type ProductFavorite {
   user_id: Int!
   created_at: DateTime!
   product: Product!
+}
+"""Prisma model `ProductImportError` — see prisma/schema.prisma for constraints.
+Maps to table `product_import_errors`.
+"""
+type ProductImportError {
+  id: Int!
+  tenant_id: Int
+  job_id: Int!
+  row_number: Int!
+  message: String!
+  raw: JSON
+  created_at: DateTime!
+  job: ProductImportJob!
+}
+"""Prisma model `ProductImportJob` — see prisma/schema.prisma for constraints.
+Maps to table `product_import_jobs`.
+"""
+type ProductImportJob {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int!
+  kind: String!
+  format: String!
+  status: String!
+  file_name: String
+  source_url: String
+  total_rows: Int!
+  processed_rows: Int!
+  succeeded_rows: Int!
+  failed_rows: Int!
+  mode: String!
+  mapping: JSON
+  preview: JSON
+  report: JSON
+  result_url: String
+  error: String
+  started_at: DateTime
+  finished_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  errors: [ProductImportError!]!
 }
 """Prisma model `ProductInventory` — see prisma/schema.prisma for constraints.
 Maps to table `product_inventory`.
@@ -10740,6 +11081,10 @@ type ProductMedia {
   position: Int!
   size_bytes: Int
   is_primary: Boolean!
+  variants: JSON
+  content_hash: String
+  width: Int
+  height: Int
   created_at: DateTime!
   product: Product!
 }
@@ -10773,6 +11118,26 @@ type ProductPricingRule {
   valid_until: DateTime
   is_active: Boolean!
   created_at: DateTime!
+  product: Product!
+}
+"""Prisma model `ProductPromotionRequest` — see prisma/schema.prisma for constraints.
+Maps to table `product_promotion_requests`.
+"""
+type ProductPromotionRequest {
+  id: Int!
+  tenant_id: Int
+  product_id: Int!
+  vendor_id: Int!
+  kind: String!
+  status: String!
+  note: String
+  decision_note: String
+  reviewed_by: Int
+  reviewed_at: DateTime
+  starts_at: DateTime
+  ends_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
   product: Product!
 }
 """Prisma model `ProductQuestion` — see prisma/schema.prisma for constraints.
@@ -10985,6 +11350,13 @@ type ProductVariation {
   stock: Int!
   weight_grams: Int
   media: JSON
+  barcode: String
+  regular_price: Decimal
+  sale_price: Decimal
+  length_cm: Decimal
+  width_cm: Decimal
+  height_cm: Decimal
+  image_url: String
   is_active: Boolean!
   created_at: DateTime!
   updated_at: DateTime!
@@ -11489,6 +11861,230 @@ type RestoreTest {
   verified: Boolean!
   created_at: DateTime!
   backup: BackupRecord!
+}
+"""Prisma model `RetailBranch` — see prisma/schema.prisma for constraints.
+Maps to table `retail_branches`.
+"""
+type RetailBranch {
+  id: Int!
+  tenant_id: Int
+  store_id: Int!
+  name: String!
+  code: String!
+  manager_user_id: Int
+  contact_email: String
+  contact_phone: String
+  country: String!
+  state: String
+  city: String
+  address: String
+  latitude: Decimal
+  longitude: Decimal
+  operating_hours: JSON!
+  status: String!
+  online_fulfilment: Boolean!
+  pickup_enabled: Boolean!
+  stockroom: Boolean!
+  is_demo: Boolean!
+  demo_batch_id: String
+  created_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  store: RetailStore!
+  terminals: [PosTerminal!]!
+  cashiers: [CashierProfile!]!
+  shifts: [PosShift!]!
+  transactions: [PosTransaction!]!
+  inventory: [LocationInventory!]!
+  movements: [LocationInventoryMovement!]!
+  reservations: [StockReservation!]!
+  transfers_out: [StockTransfer!]!
+  transfers_in: [StockTransfer!]!
+  purchase_orders: [RetailPurchaseOrder!]!
+  returns: [RetailReturn!]!
+}
+"""Prisma model `RetailPurchaseOrder` — see prisma/schema.prisma for constraints.
+Maps to table `retail_purchase_orders`.
+"""
+type RetailPurchaseOrder {
+  id: Int!
+  tenant_id: Int
+  po_number: String!
+  vendor_id: Int!
+  supplier_id: Int!
+  branch_id: Int!
+  status: String!
+  subtotal: Decimal!
+  tax_total: Decimal!
+  total: Decimal!
+  currency: String!
+  notes: String
+  expected_at: DateTime
+  submitted_at: DateTime
+  approved_at: DateTime
+  received_at: DateTime
+  cancelled_at: DateTime
+  created_by: Int
+  is_demo: Boolean!
+  demo_batch_id: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  supplier: RetailSupplier!
+  branch: RetailBranch!
+  items: [RetailPurchaseOrderItem!]!
+}
+"""Prisma model `RetailPurchaseOrderItem` — see prisma/schema.prisma for constraints.
+Maps to table `retail_purchase_order_items`.
+"""
+type RetailPurchaseOrderItem {
+  id: Int!
+  tenant_id: Int
+  purchase_order_id: Int!
+  product_id: Int!
+  product_name: String!
+  quantity_ordered: Int!
+  quantity_received: Int!
+  unit_cost: Decimal!
+  tax: Decimal!
+  total: Decimal!
+  notes: String
+  created_at: DateTime!
+  purchase_order: RetailPurchaseOrder!
+}
+"""Prisma model `RetailRefund` — see prisma/schema.prisma for constraints.
+Maps to table `retail_refunds`.
+"""
+type RetailRefund {
+  id: Int!
+  tenant_id: Int
+  refund_number: String!
+  return_id: Int
+  pos_transaction_id: Int
+  order_id: Int
+  vendor_id: Int!
+  branch_id: Int
+  method: String!
+  amount: Decimal!
+  status: String!
+  provider_reference: String
+  confirmed_at: DateTime
+  processed_by: Int
+  notes: String
+  is_demo: Boolean!
+  demo_batch_id: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  return_request: RetailReturn
+  transaction: PosTransaction
+}
+"""Prisma model `RetailReturn` — see prisma/schema.prisma for constraints.
+Maps to table `retail_returns`.
+"""
+type RetailReturn {
+  id: Int!
+  tenant_id: Int
+  return_number: String!
+  vendor_id: Int!
+  branch_id: Int!
+  pos_transaction_id: Int
+  order_id: Int
+  requested_by: Int
+  type: String!
+  reason: String!
+  status: String!
+  inspection_notes: String
+  resalable: Boolean
+  refund_total: Decimal!
+  refund_method: String
+  approved_by: Int
+  approved_at: DateTime
+  refunded_at: DateTime
+  audit_history: JSON!
+  is_demo: Boolean!
+  demo_batch_id: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  branch: RetailBranch!
+  transaction: PosTransaction
+  items: [RetailReturnItem!]!
+  refunds: [RetailRefund!]!
+}
+"""Prisma model `RetailReturnItem` — see prisma/schema.prisma for constraints.
+Maps to table `retail_return_items`.
+"""
+type RetailReturnItem {
+  id: Int!
+  tenant_id: Int
+  return_id: Int!
+  pos_transaction_item_id: Int
+  product_id: Int!
+  product_name: String!
+  quantity: Int!
+  unit_price: Decimal!
+  total: Decimal!
+  restocked: Boolean!
+  created_at: DateTime!
+  return_request: RetailReturn!
+  transaction_item: PosTransactionItem
+}
+"""Prisma model `RetailStore` — see prisma/schema.prisma for constraints.
+Maps to table `retail_stores`.
+"""
+type RetailStore {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int!
+  name: String!
+  code: String!
+  logo_url: String
+  cover_image_url: String
+  manager_user_id: Int
+  contact_email: String
+  contact_phone: String
+  country: String!
+  state: String
+  city: String
+  address: String
+  latitude: Decimal
+  longitude: Decimal
+  operating_hours: JSON!
+  status: String!
+  pos_enabled: Boolean!
+  allow_pickup: Boolean!
+  allow_delivery: Boolean!
+  is_demo: Boolean!
+  demo_batch_id: String
+  created_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  branches: [RetailBranch!]!
+  terminals: [PosTerminal!]!
+  cashiers: [CashierProfile!]!
+  transactions: [PosTransaction!]!
+}
+"""Prisma model `RetailSupplier` — see prisma/schema.prisma for constraints.
+Maps to table `retail_suppliers`.
+"""
+type RetailSupplier {
+  id: Int!
+  tenant_id: Int
+  vendor_id: Int!
+  name: String!
+  code: String!
+  contact_name: String
+  contact_email: String
+  contact_phone: String
+  address: String
+  country: String
+  payment_terms: String!
+  notes: String
+  status: String!
+  is_demo: Boolean!
+  demo_batch_id: String
+  created_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  purchase_orders: [RetailPurchaseOrder!]!
 }
 """Prisma model `RetentionPolicy` — see prisma/schema.prisma for constraints.
 Maps to table `retention_policies`.
@@ -13201,6 +13797,63 @@ type State {
   display_locations: [ProductDisplayLocation!]!
   shipping_locations: [ProductShippingLocation!]!
   region_pricing: [ProductRegionPricing!]!
+}
+"""Prisma model `StockReservation` — see prisma/schema.prisma for constraints.
+Maps to table `stock_reservations`.
+"""
+type StockReservation {
+  id: Int!
+  tenant_id: Int
+  branch_id: Int!
+  product_id: Int!
+  order_id: Int
+  pos_transaction_id: Int
+  quantity: Int!
+  status: String!
+  expires_at: DateTime
+  released_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  branch: RetailBranch!
+}
+"""Prisma model `StockTransfer` — see prisma/schema.prisma for constraints.
+Maps to table `stock_transfers`.
+"""
+type StockTransfer {
+  id: Int!
+  tenant_id: Int
+  transfer_number: String!
+  vendor_id: Int!
+  from_branch_id: Int!
+  to_branch_id: Int!
+  status: String!
+  initiated_by: Int
+  approved_by: Int
+  approved_at: DateTime
+  dispatched_at: DateTime
+  received_at: DateTime
+  notes: String
+  is_demo: Boolean!
+  demo_batch_id: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  from_branch: RetailBranch!
+  to_branch: RetailBranch!
+  items: [StockTransferItem!]!
+}
+"""Prisma model `StockTransferItem` — see prisma/schema.prisma for constraints.
+Maps to table `stock_transfer_items`.
+"""
+type StockTransferItem {
+  id: Int!
+  tenant_id: Int
+  transfer_id: Int!
+  product_id: Int!
+  product_name: String!
+  quantity: Int!
+  quantity_received: Int!
+  created_at: DateTime!
+  transfer: StockTransfer!
 }
 """Prisma model `StreamingJob` — see prisma/schema.prisma for constraints.
 Maps to table `streaming_jobs`.
@@ -15015,6 +15668,20 @@ type Query {
   accountSecurity_myPinStatus: JSON
   """GET /api/v1/account-security/status · operationId `accountSecurity_mySecurityStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   accountSecurity_mySecurityStatus: JSON
+  """GET /api/v1/admin-products · operationId `adminProduct_list` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_list: JSON
+  """GET /api/v1/admin-products/{id} · operationId `adminProduct_detail` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_detail(id: String!): JSON
+  """GET /api/v1/admin-products/categories/{categoryId}/attributes · operationId `adminProduct_listAttributes` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_listAttributes(categoryId: String!): JSON
+  """GET /api/v1/admin-products/limits · operationId `adminProduct_getLimits` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_getLimits: JSON
+  """GET /api/v1/admin-products/promotions · operationId `adminProduct_listPromotions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_listPromotions: JSON
+  """GET /api/v1/admin-products/stats · operationId `adminProduct_stats` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_stats: JSON
+  """GET /api/v1/admin-products/vendors/{vendorId}/history · operationId `adminProduct_vendorHistory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_vendorHistory(vendorId: String!): JSON
   """GET /api/v1/admin/accounts · operationId `admin_listAdmins` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_listAdmins: JSON
   """GET /api/v1/admin/api-usage · operationId `admin_getApiUsage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -15089,6 +15756,18 @@ type Query {
   admin_getRevenueSeries: JSON
   """GET /api/v1/admin/reports/tax · operationId `admin_getTaxSummary` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getTaxSummary: JSON
+  """GET /api/v1/admin/retail/audit-movements · operationId `adminRetail_platformAuditMovements` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminRetail_platformAuditMovements: JSON
+  """GET /api/v1/admin/retail/demo-batches · operationId `adminRetail_listDemos` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminRetail_listDemos: JSON
+  """GET /api/v1/admin/retail/overview · operationId `adminRetail_platformOverview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminRetail_platformOverview: JSON
+  """GET /api/v1/admin/retail/refunds · operationId `adminRetail_platformRefunds` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminRetail_platformRefunds: JSON
+  """GET /api/v1/admin/retail/terminals · operationId `adminRetail_platformTerminals` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminRetail_platformTerminals: JSON
+  """GET /api/v1/admin/retail/transactions · operationId `adminRetail_platformTransactions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminRetail_platformTransactions: JSON
   """GET /api/v1/admin/settings · operationId `admin_getSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getSettings: JSON
   """GET /api/v1/admin/stats · operationId `admin_getPlatformStats` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16487,6 +17166,26 @@ type Query {
   policyManagement_listEvidence(policyId: String!): JSON
   """GET /api/v1/policies/policies/{policyId}/versions · operationId `policyManagement_listVersions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   policyManagement_listVersions(policyId: String!): JSON
+  """GET /api/v1/pos/availability · operationId `pos_branchAvailability` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_branchAvailability: JSON
+  """GET /api/v1/pos/hardware · operationId `pos_hardwareList` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_hardwareList: JSON
+  """GET /api/v1/pos/hardware/{kind}/guidance · operationId `pos_hardwareGuidance` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_hardwareGuidance(kind: String!): JSON
+  """GET /api/v1/pos/hardware/kinds · operationId `pos_get_hardware_kinds` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_get_hardware_kinds: JSON
+  """GET /api/v1/pos/lookup · operationId `pos_lookup` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_lookup: JSON
+  """GET /api/v1/pos/me · operationId `pos_myCashier` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_myCashier: JSON
+  """GET /api/v1/pos/ping · operationId `pos_ping` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_ping: JSON
+  """GET /api/v1/pos/receipts · operationId `pos_get_receipts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_get_receipts: JSON
+  """GET /api/v1/pos/shifts · operationId `pos_myShifts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_myShifts: JSON
+  """GET /api/v1/pos/transactions · operationId `pos_myTransactions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_myTransactions: JSON
   """GET /api/v1/private-security/admin/analytics · operationId `privateSecurity_adminAnalytics` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   privateSecurity_adminAnalytics: JSON
   """GET /api/v1/private-security/admin/assignments · operationId `privateSecurity_adminAssignments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16547,6 +17246,8 @@ type Query {
   productDiscovery_similarHandler(id: String!): JSON
   """GET /api/v1/products/categories · operationId `product_listCategories` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   product_listCategories: JSON
+  """GET /api/v1/products/categories/manage · operationId `product_listManagedCategories` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  product_listManagedCategories: JSON
   """GET /api/v1/products/reactions · operationId `product_listReactions` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   product_listReactions: JSON
   """GET /api/v1/professional-services/bookings · operationId `professionalService_bookings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16587,6 +17288,44 @@ type Query {
   reliabilityPlatform_listRcas: JSON
   """GET /api/v1/reserved-standards · operationId `futureReadyStandards_listStandards` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   futureReadyStandards_listStandards: JSON
+  """GET /api/v1/retail/branches · operationId `retail_listBranches` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_listBranches: JSON
+  """GET /api/v1/retail/cashiers · operationId `retail_listCashiers` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_listCashiers: JSON
+  """GET /api/v1/retail/goods-receipts · operationId `retail_listReceipts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_listReceipts: JSON
+  """GET /api/v1/retail/inventory · operationId `retail_listInventory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_listInventory: JSON
+  """GET /api/v1/retail/inventory/availability · operationId `retail_availability` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_availability: JSON
+  """GET /api/v1/retail/inventory/movements · operationId `retail_listMovements` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_listMovements: JSON
+  """GET /api/v1/retail/pos-session · operationId `retail_myCashier` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_myCashier: JSON
+  """GET /api/v1/retail/purchase-orders · operationId `retail_listPos` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_listPos: JSON
+  """GET /api/v1/retail/reports/discrepancies · operationId `retail_discrepancies` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_discrepancies: JSON
+  """GET /api/v1/retail/reports/products · operationId `retail_productPerformance` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_productPerformance: JSON
+  """GET /api/v1/retail/reports/sales · operationId `retail_salesOverview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_salesOverview: JSON
+  """GET /api/v1/retail/reports/valuation · operationId `retail_inventoryValuation` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_inventoryValuation: JSON
+  """GET /api/v1/retail/returns · operationId `retail_listReturns` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_listReturns: JSON
+  """GET /api/v1/retail/shifts · operationId `retail_get_shifts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_get_shifts: JSON
+  """GET /api/v1/retail/stores · operationId `retail_listStores` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_listStores: JSON
+  """GET /api/v1/retail/suppliers · operationId `retail_listSuppliers` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_listSuppliers: JSON
+  """GET /api/v1/retail/terminals · operationId `retail_listTerminals` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_listTerminals: JSON
+  """GET /api/v1/retail/transactions · operationId `retail_listTransactions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_listTransactions: JSON
+  """GET /api/v1/retail/transfers · operationId `retail_listTransfers` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_listTransfers: JSON
   """GET /api/v1/returns · operationId `returnRequest_listReturns` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   returnRequest_listReturns: JSON
   """GET /api/v1/revenue-guardian/activities · operationId `revenueGuardian_listActivities` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16859,6 +17598,50 @@ type Query {
   vendorPayout_settlementDetail(id: String!): JSON
   """GET /api/v1/vendor-payouts/settlements/{id}/ledger · operationId `vendorPayout_settlementLedger` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   vendorPayout_settlementLedger(id: String!): JSON
+  """GET /api/v1/vendor-products · operationId `vendorProduct_list` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_list: JSON
+  """GET /api/v1/vendor-products/{id} · operationId `vendorProduct_detail` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_detail(id: String!): JSON
+  """GET /api/v1/vendor-products/{id}/inventory/history · operationId `vendorProduct_inventoryHistoryHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_inventoryHistoryHandler(id: String!): JSON
+  """GET /api/v1/vendor-products/{id}/publish-check · operationId `vendorProduct_publishCheck` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_publishCheck(id: String!): JSON
+  """GET /api/v1/vendor-products/analytics/overview · operationId `vendorProduct_analytics` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_analytics: JSON
+  """GET /api/v1/vendor-products/barcode/{code} · operationId `vendorProduct_barcodeLookup` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_barcodeLookup(code: String!): JSON
+  """GET /api/v1/vendor-products/capabilities · operationId `vendorProduct_mediaCapabilities` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_mediaCapabilities: JSON
+  """GET /api/v1/vendor-products/categories/{categoryId}/attributes · operationId `vendorProduct_categoryAttributes` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_categoryAttributes(categoryId: String!): JSON
+  """GET /api/v1/vendor-products/categories/tree · operationId `vendorProduct_categories` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_categories: JSON
+  """GET /api/v1/vendor-products/drafts · operationId `vendorProduct_listDrafts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_listDrafts: JSON
+  """GET /api/v1/vendor-products/drafts/{id} · operationId `vendorProduct_getDraft` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_getDraft(id: String!): JSON
+  """GET /api/v1/vendor-products/import/jobs · operationId `vendorProduct_listJobs` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_listJobs: JSON
+  """GET /api/v1/vendor-products/import/jobs/{jobId} · operationId `vendorProduct_getJob` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_getJob(jobId: String!): JSON
+  """GET /api/v1/vendor-products/import/template · operationId `vendorProduct_importTemplate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_importTemplate: JSON
+  """GET /api/v1/vendor-products/limits · operationId `vendorProduct_limits` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_limits: JSON
+  """GET /api/v1/vendor-products/media · operationId `vendorProduct_mediaLibrary` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_mediaLibrary: JSON
+  """GET /api/v1/vendor-products/promotions · operationId `vendorProduct_listPromotions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_listPromotions: JSON
+  """GET /api/v1/vendor-products/reviews · operationId `vendorProduct_reviews` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_reviews: JSON
+  """GET /api/v1/vendor-products/stats · operationId `vendorProduct_stats` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_stats: JSON
+  """GET /api/v1/vendor-products/warehouses · operationId `vendorProduct_listWarehouses` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_listWarehouses: JSON
+  """GET /api/v1/vendor-products/warehouses/stock · operationId `vendorProduct_warehouseStock` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_warehouseStock: JSON
+  """GET /api/v1/vendor-products/warehouses/transfers · operationId `vendorProduct_listTransfers` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_listTransfers: JSON
   """GET /api/v1/vendor-settlements/accounts · operationId `vendorSettlement_listAccounts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   vendorSettlement_listAccounts: JSON
   """GET /api/v1/vendor-settlements/audit · operationId `vendorSettlement_listAudit` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16968,6 +17751,16 @@ type Mutation {
   accountSecurity_issueStepUp(input: JSON!): JSON
   """POST /api/v1/account-security/username · operationId `accountSecurity_changeMyUsername` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   accountSecurity_changeMyUsername(input: JSON!): JSON
+  """POST /api/v1/admin-products/{id}/moderate · operationId `adminProduct_moderate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_moderate(id: String!, input: JSON!): JSON
+  """POST /api/v1/admin-products/categories/attributes · operationId `adminProduct_upsertAttribute` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_upsertAttribute(input: JSON!): JSON
+  """DELETE /api/v1/admin-products/categories/attributes/{id} · operationId `adminProduct_deleteAttribute` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_deleteAttribute(id: String!): JSON
+  """PUT /api/v1/admin-products/limits · operationId `adminProduct_updateLimits` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_updateLimits(input: JSON!): JSON
+  """POST /api/v1/admin-products/promotions/{requestId}/decide · operationId `adminProduct_decidePromotion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_decidePromotion(requestId: String!, input: JSON!): JSON
   """POST /api/v1/admin/accounts · operationId `admin_createAdmin` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_createAdmin(input: JSON!): JSON
   """POST /api/v1/admin/auctions/{id}/cancel · operationId `auctionAdmin_adminCancelAuction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17040,6 +17833,12 @@ type Mutation {
   admin_adminModerateReview(reviewId: String!, input: JSON!): JSON
   """POST /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay · operationId `admin_replayDeadLetterJob` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_replayDeadLetterJob(queue: String!, jobId: String!, input: JSON!): JSON
+  """POST /api/v1/admin/retail/demo/purge · operationId `adminRetail_purgeDemo` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminRetail_purgeDemo(input: JSON!): JSON
+  """POST /api/v1/admin/retail/reconcile · operationId `adminRetail_runReconciliation` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminRetail_runReconciliation(input: JSON!): JSON
+  """POST /api/v1/admin/retail/terminals/{id}/status · operationId `adminRetail_suspendTerminal` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminRetail_suspendTerminal(id: String!, input: JSON!): JSON
   """PUT /api/v1/admin/settings/{key} · operationId `admin_upsertSetting` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_upsertSetting(key: String!, input: JSON!): JSON
   """POST /api/v1/admin/sweep/abandoned-carts · operationId `admin_sweepAbandonedCarts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18774,6 +19573,30 @@ type Mutation {
   policyManagement_attachEvidence(input: JSON!): JSON
   """POST /api/v1/policies/versions · operationId `policyManagement_createVersion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   policyManagement_createVersion(input: JSON!): JSON
+  """POST /api/v1/pos/cash-movements · operationId `pos_cashMovement` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_cashMovement(input: JSON!): JSON
+  """POST /api/v1/pos/checkout · operationId `pos_checkout` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_checkout(input: JSON!): JSON
+  """POST /api/v1/pos/hardware/test · operationId `pos_hardwareTest` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_hardwareTest(input: JSON!): JSON
+  """POST /api/v1/pos/heartbeat · operationId `pos_post_heartbeat` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_post_heartbeat(input: JSON!): JSON
+  """POST /api/v1/pos/returns · operationId `pos_post_returns` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_post_returns(input: JSON!): JSON
+  """POST /api/v1/pos/returns/{id}/approve · operationId `pos_post_returns_id_approve` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_post_returns_id_approve(id: String!, input: JSON!): JSON
+  """POST /api/v1/pos/returns/{id}/inspect · operationId `pos_post_returns_id_inspect` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_post_returns_id_inspect(id: String!, input: JSON!): JSON
+  """POST /api/v1/pos/returns/{id}/refund · operationId `pos_post_returns_id_refund` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_post_returns_id_refund(id: String!, input: JSON!): JSON
+  """POST /api/v1/pos/shifts/close · operationId `pos_closeShift` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_closeShift(input: JSON!): JSON
+  """POST /api/v1/pos/shifts/open · operationId `pos_openShift` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_openShift(input: JSON!): JSON
+  """POST /api/v1/pos/sync · operationId `pos_syncOffline` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_syncOffline(input: JSON!): JSON
+  """POST /api/v1/pos/transactions/{id}/cancel · operationId `pos_cancelTransaction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  pos_cancelTransaction(id: String!, input: JSON!): JSON
   """POST /api/v1/private-security/admin/documents/{documentId}/review · operationId `privateSecurity_adminReviewDocument` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   privateSecurity_adminReviewDocument(documentId: String!, input: JSON!): JSON
   """POST /api/v1/private-security/admin/expire-sweep · operationId `privateSecurity_adminExpireSweep` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18852,6 +19675,8 @@ type Mutation {
   product_bulkUploadCsv(input: JSON!): JSON
   """POST /api/v1/products/categories · operationId `product_createCategory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   product_createCategory(input: JSON!): JSON
+  """PATCH /api/v1/products/categories/{id} · operationId `product_updateCategory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  product_updateCategory(id: String!, input: JSON!): JSON
   """POST /api/v1/products/media-upload · operationId `product_uploadProductMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   product_uploadProductMedia(input: JSON!): JSON
   """POST /api/v1/professional-services/listings · operationId `professionalService_createListing` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18886,6 +19711,42 @@ type Mutation {
   futureReadyStandards_updateStatus(id: String!, input: JSON!): JSON
   """POST /api/v1/reserved-standards/seed · operationId `futureReadyStandards_seedStandards` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   futureReadyStandards_seedStandards(input: JSON!): JSON
+  """POST /api/v1/retail/branches · operationId `retail_createBranch` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_createBranch(input: JSON!): JSON
+  """PUT /api/v1/retail/branches/{id} · operationId `retail_updateBranch` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_updateBranch(id: String!, input: JSON!): JSON
+  """POST /api/v1/retail/cashiers · operationId `retail_createCashier` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_createCashier(input: JSON!): JSON
+  """PATCH /api/v1/retail/cashiers/{id}/status · operationId `retail_setCashierStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_setCashierStatus(id: String!, input: JSON!): JSON
+  """POST /api/v1/retail/demo/seed · operationId `retail_seedDemo` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_seedDemo(input: JSON!): JSON
+  """PUT /api/v1/retail/inventory/stock · operationId `retail_setStock` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_setStock(input: JSON!): JSON
+  """POST /api/v1/retail/purchase-orders · operationId `retail_createPo` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_createPo(input: JSON!): JSON
+  """POST /api/v1/retail/purchase-orders/{id}/advance · operationId `retail_advancePo` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_advancePo(id: String!, input: JSON!): JSON
+  """POST /api/v1/retail/purchase-orders/{id}/receive · operationId `retail_receivePo` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_receivePo(id: String!, input: JSON!): JSON
+  """POST /api/v1/retail/stores · operationId `retail_createStore` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_createStore(input: JSON!): JSON
+  """PUT /api/v1/retail/stores/{id} · operationId `retail_updateStore` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_updateStore(id: String!, input: JSON!): JSON
+  """POST /api/v1/retail/supplier-returns · operationId `retail_supplierReturn` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_supplierReturn(input: JSON!): JSON
+  """POST /api/v1/retail/suppliers · operationId `retail_createSupplier` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_createSupplier(input: JSON!): JSON
+  """PUT /api/v1/retail/suppliers/{id} · operationId `retail_updateSupplier` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_updateSupplier(id: String!, input: JSON!): JSON
+  """POST /api/v1/retail/terminals · operationId `retail_registerTerminal` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_registerTerminal(input: JSON!): JSON
+  """PATCH /api/v1/retail/terminals/{id}/status · operationId `retail_setTerminalStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_setTerminalStatus(id: String!, input: JSON!): JSON
+  """POST /api/v1/retail/transfers · operationId `retail_createTransfer` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_createTransfer(input: JSON!): JSON
+  """POST /api/v1/retail/transfers/{id}/advance · operationId `retail_advanceTransfer` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  retail_advanceTransfer(id: String!, input: JSON!): JSON
   """POST /api/v1/returns · operationId `returnRequest_createReturn` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   returnRequest_createReturn(input: JSON!): JSON
   """POST /api/v1/returns/{id}/inspect · operationId `returnRequest_inspect` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -19292,6 +20153,60 @@ type Mutation {
   vendorPayout_syncFunding(id: String!, input: JSON!): JSON
   """POST /api/v1/vendor-payouts/webhooks/{provider} · operationId `vendorPayout_payoutWebhook` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   vendorPayout_payoutWebhook(provider: String!, input: JSON!): JSON
+  """POST /api/v1/vendor-products · operationId `vendorProduct_save` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_save(input: JSON!): JSON
+  """POST /api/v1/vendor-products/{id}/duplicate · operationId `vendorProduct_duplicate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_duplicate(id: String!, input: JSON!): JSON
+  """POST /api/v1/vendor-products/{id}/inventory/adjust · operationId `vendorProduct_adjustInventory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_adjustInventory(id: String!, input: JSON!): JSON
+  """POST /api/v1/vendor-products/{id}/media/reorder · operationId `vendorProduct_reorderMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_reorderMedia(id: String!, input: JSON!): JSON
+  """POST /api/v1/vendor-products/{id}/publish · operationId `vendorProduct_publish` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_publish(id: String!, input: JSON!): JSON
+  """POST /api/v1/vendor-products/ai/assist · operationId `vendorProduct_aiAssist` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_aiAssist(input: JSON!): JSON
+  """POST /api/v1/vendor-products/bulk · operationId `vendorProduct_bulk` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_bulk(input: JSON!): JSON
+  """POST /api/v1/vendor-products/drafts · operationId `vendorProduct_saveDraft` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_saveDraft(input: JSON!): JSON
+  """DELETE /api/v1/vendor-products/drafts/{id} · operationId `vendorProduct_deleteDraft` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_deleteDraft(id: String!): JSON
+  """POST /api/v1/vendor-products/export · operationId `vendorProduct_exportProducts` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_exportProducts(input: JSON!): JSON
+  """POST /api/v1/vendor-products/import · operationId `vendorProduct_startImport` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_startImport(input: JSON!): JSON
+  """POST /api/v1/vendor-products/import/jobs/{jobId}/confirm · operationId `vendorProduct_confirmImport` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_confirmImport(jobId: String!, input: JSON!): JSON
+  """PATCH /api/v1/vendor-products/media/{mediaId} · operationId `vendorProduct_updateMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_updateMedia(mediaId: String!, input: JSON!): JSON
+  """DELETE /api/v1/vendor-products/media/{mediaId} · operationId `vendorProduct_deleteMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_deleteMedia(mediaId: String!): JSON
+  """POST /api/v1/vendor-products/media/crop-image · operationId `vendorProduct_cropImage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_cropImage(input: JSON!): JSON
+  """POST /api/v1/vendor-products/media/remove-background · operationId `vendorProduct_removeBg` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_removeBg(input: JSON!): JSON
+  """POST /api/v1/vendor-products/media/upload-file · operationId `vendorProduct_uploadFile` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_uploadFile(input: JSON!): JSON
+  """POST /api/v1/vendor-products/media/upload-image · operationId `vendorProduct_uploadImage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_uploadImage(input: JSON!): JSON
+  """POST /api/v1/vendor-products/promotions · operationId `vendorProduct_createPromotion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_createPromotion(input: JSON!): JSON
+  """POST /api/v1/vendor-products/reviews/{reviewId}/reply · operationId `vendorProduct_replyReview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_replyReview(reviewId: String!, input: JSON!): JSON
+  """POST /api/v1/vendor-products/seo/suggest · operationId `vendorProduct_seoSuggest` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_seoSuggest(input: JSON!): JSON
+  """POST /api/v1/vendor-products/sync · operationId `vendorProduct_startSync` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_startSync(input: JSON!): JSON
+  """POST /api/v1/vendor-products/variations/combinations · operationId `vendorProduct_variationCombinations` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_variationCombinations(input: JSON!): JSON
+  """POST /api/v1/vendor-products/warehouses · operationId `vendorProduct_createWarehouse` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_createWarehouse(input: JSON!): JSON
+  """POST /api/v1/vendor-products/warehouses/stock · operationId `vendorProduct_upsertWarehouseStock` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_upsertWarehouseStock(input: JSON!): JSON
+  """POST /api/v1/vendor-products/warehouses/transfers · operationId `vendorProduct_createTransfer` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_createTransfer(input: JSON!): JSON
+  """POST /api/v1/vendor-products/warehouses/transfers/{transferId}/complete · operationId `vendorProduct_completeTransfer` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  vendorProduct_completeTransfer(transferId: String!, input: JSON!): JSON
   """POST /api/v1/vendor-settlements/accounts · operationId `vendorSettlement_upsertAccount` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   vendorSettlement_upsertAccount(input: JSON!): JSON
   """POST /api/v1/vendor-settlements/batches · operationId `vendorSettlement_createBatch` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
