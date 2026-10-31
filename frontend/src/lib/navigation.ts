@@ -39,7 +39,6 @@ const MAIN_HREFS = [
   '/deals',
   '/store',
   '/food-vendors',
-  '/food',
   '/pharmacy',
   '/professional-services',
   '/services',

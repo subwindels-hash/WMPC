@@ -10,8 +10,8 @@ export default function SampleFoodVendorPage() {
     api.get('/food/vendors', { params: { limit: 24 } }).then(r => {
       const payload = r.data?.data; const rows = Array.isArray(payload) ? payload : payload?.vendors ?? [];
       const vendor = rows.find((v: { id: number; name: string }) => v.name === legacy[String(vendorId)]);
-      router.replace(vendor ? `/stores/${vendor.id}` : '/food');
-    }).catch(() => router.replace('/food'));
+      router.replace(vendor ? `/stores/${vendor.id}` : '/food-vendors');
+    }).catch(() => router.replace('/food-vendors'));
   }, [vendorId, router]);
   return <main className="p-8 text-center">Opening the kitchen’s database-backed menu…</main>;
 }

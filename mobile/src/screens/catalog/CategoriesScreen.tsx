@@ -31,7 +31,7 @@ const DEPARTMENTS = [
     path: "/deals",
   },
   { label: "Live shopping", icon: "radio-outline" as const, path: "/live" },
-  { label: "Food vendors", icon: "restaurant-outline" as const, path: "/food" },
+  { label: "Food vendors", icon: "restaurant-outline" as const, path: "/food-vendors" },
   {
     label: "Stores & vendors",
     icon: "storefront-outline" as const,
@@ -139,7 +139,7 @@ export function CategoriesScreen({ navigation }: Props) {
                       });
                     if (item.path === "/live")
                       return navigation.navigate("Live");
-                    if (item.path === "/food")
+                    if (item.path === "/food-vendors")
                       return navigation.navigate("Food");
                     if (item.path === "/store")
                       return navigation.navigate("StoreList");

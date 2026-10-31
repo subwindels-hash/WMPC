@@ -23,7 +23,7 @@ import {
 
 /** Menu entries that get a ▾ dropdown of real catalog products. */
 const PRODUCT_PREVIEW_HREFS = new Set([
-  '/products', '/categories', '/deals', '/store', '/food', '/services', '/gift-cards', '/live', '/events',
+  '/products', '/categories', '/deals', '/store', '/food-vendors', '/services', '/gift-cards', '/live', '/events',
 ]);
 
 /** Picks catalog products that fit a menu entry; falls back to the general catalog. */
@@ -31,7 +31,7 @@ export function pickPreviewProducts(href: string, products: Product[]): Product[
   switch (href) {
     case '/deals':
       return products.filter(p => p.flash_sale != null || (p.display_price != null && Number(p.display_price) < Number(p.price)));
-    case '/food':
+    case '/food-vendors':
       return products.filter(p => p.food_attributes != null || /food/i.test(p.product_type ?? ''));
     case '/services':
       return products.filter(p => /service/i.test(p.product_type ?? ''));

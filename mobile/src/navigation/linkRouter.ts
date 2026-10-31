@@ -100,7 +100,7 @@ export function openPath(
   const liveMatch = clean.match(/^\/live\/(\d+)$/);
   if (liveMatch)
     return nav.navigate("LivePlayer", { id: Number(liveMatch[1]) });
-  if (clean === "/food") return nav.navigate("Food");
+  if (clean === "/food" || clean === "/food-vendors") return nav.navigate("Food");
   const foodMatch = clean.match(/^\/food\/(\d+)$/);
   if (foodMatch)
     return nav.navigate("FoodVendor", { id: Number(foodMatch[1]) });

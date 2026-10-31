@@ -66,7 +66,7 @@ describe('homepage food vendors — quick order', () => {
     expect(await screen.findByText(/No published food menus/)).toBeVisible();
     expect(screen.queryByText('Mama Nkechi Kitchen')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Add .* to cart$/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'View all food vendors' })).toHaveAttribute('href', '/food');
+    expect(screen.getByRole('link', { name: 'View all food vendors' })).toHaveAttribute('href', '/food-vendors');
   });
 
   it('shows a retryable API error and recovers with real vendors', async () => {

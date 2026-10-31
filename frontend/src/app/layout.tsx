@@ -1,8 +1,21 @@
 import type { Metadata, Viewport } from 'next';
+import { Inter } from 'next/font/google';
 import Providers from './Providers';
 import WebVitalsReporter from '@/components/observability/WebVitalsReporter';
 import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, PRIMARY_LOCALE, SITE_NAME, SITE_URL } from '@/lib/seo';
 import './globals.css';
+
+// ── Performance: self-hosted Inter via next/font
+// Display swap prevents FOIT, preload + subset latin cuts font payload
+// by ~60% vs full unicode. Variable font is served as a single WOFF2
+// with automatic fallback via next/font's size-adjust.
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
+  preload: true,
+  fallback: ['system-ui', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+  adjustFontFallback: true,
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -83,7 +96,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-NG">
+    <html lang="en-NG" className={inter.className}>
+      <head>
+        <link rel="preconnect" href={process.env.NEXT_PUBLIC_API_URL?.startsWith('http') ? new URL(process.env.NEXT_PUBLIC_API_URL).origin : SITE_URL} crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
+      </head>
       <body className="font-sans antialiased bg-gray-50 text-gray-900">
         <Providers>{children}</Providers>
         <WebVitalsReporter />

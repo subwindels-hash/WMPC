@@ -10,6 +10,7 @@ import * as analyticsService from '../services/analytics.service.js';
 import { env } from '../config/env.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
+import { PUBLIC_CACHE_POLICIES, handleConditionalGet, setPublicCache, weakEtagFor } from '../middleware/httpCache.middleware.js';
 
 const searchSchema = z.object({
   currency: z.string().regex(/^[A-Za-z]{3}$/).optional(),
@@ -80,8 +81,22 @@ export async function search(req: Request, res: Response, next: NextFunction) {
         ...(query.city ? { city: query.city } : {}),
       },
     }).catch(() => null);
-    res.setHeader('Cache-Control', 'private, no-store');
-    successResponse(res, await enrichProductReactions(result.items, req.user?.userId ?? null), 200, { ...result.meta, ...(searchTrackingToken ? { searchTrackingToken } : {}) });
+    {
+      const enriched = await enrichProductReactions(result.items, req.user?.userId ?? null);
+      const body = { success: true as const, data: enriched, meta: { ...result.meta, ...(searchTrackingToken ? { searchTrackingToken } : {}) } };
+      // searchTrackingToken is per-request unique — do NOT cache when present
+      // (otherwise one user's token would be served to another). Public cache
+      // only when the response is fully deterministic for anonymous shoppers.
+      if (!req.user && !searchTrackingToken) {
+        const etag = weakEtagFor(body);
+        if (handleConditionalGet(req, res, etag)) return;
+        setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.search, etag });
+      } else {
+        res.setHeader('Cache-Control', 'private, no-store');
+      }
+      successResponse(res, enriched, 200, { ...result.meta, ...(searchTrackingToken ? { searchTrackingToken } : {}) });
+      return;
+    }
   } catch (error) {
     next(error);
   }
@@ -118,7 +133,16 @@ export async function unifiedSearch(req: Request, res: Response, next: NextFunct
       enrichProductReactions(result.food ?? [], req.user?.userId ?? null),
       enrichProductReactions(result.services, req.user?.userId ?? null),
     ]);
-    res.setHeader('Cache-Control', 'private, no-store');
+    {
+      const dataBody = { success: true as const, data: { ...result, products, food, services }, meta: { ...(searchTrackingToken ? { searchTrackingToken } : {}) } };
+      if (!req.user && !searchTrackingToken) {
+        const etag = weakEtagFor(dataBody);
+        if (handleConditionalGet(req, res, etag)) return;
+        setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.search, etag });
+      } else {
+        res.setHeader('Cache-Control', 'private, no-store');
+      }
+    }
     successResponse(res, { ...result, products, food, services }, 200, { ...(searchTrackingToken ? { searchTrackingToken } : {}) });
   } catch (error) {
     next(error);
@@ -147,6 +171,13 @@ export async function autocomplete(req: Request, res: Response, next: NextFuncti
   try {
     const data = z.object({ q: z.string().max(100) }).parse(req.query);
     const result = await searchService.autocomplete(data.q);
+    // Autocomplete is anonymous, tiny and hot — edge-cache 10s with ETag
+    {
+      const body = { success: true, data: result };
+      const etag = weakEtagFor(body);
+      if (handleConditionalGet(req, res, etag)) return;
+      setPublicCache(res, { maxAgeSeconds: 10, staleWhileRevalidateSeconds: 30, etag });
+    }
     successResponse(res, result);
   } catch (error) {
     next(error);
@@ -156,6 +187,13 @@ export async function autocomplete(req: Request, res: Response, next: NextFuncti
 export async function trending(req: Request, res: Response, next: NextFunction) {
   try {
     const result = await searchService.trendingSearches();
+    // Trending re-computes from analytics — 60s is fresh enough
+    {
+      const body = { success: true, data: result };
+      const etag = weakEtagFor(body);
+      if (handleConditionalGet(req, res, etag)) return;
+      setPublicCache(res, { maxAgeSeconds: 60, staleWhileRevalidateSeconds: 120, etag });
+    }
     successResponse(res, result);
   } catch (error) {
     next(error);
