@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import ServiceAccessGate from '@/components/layout/ServiceAccessGate';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
@@ -130,6 +131,19 @@ function FlightsPage() {
       <div>
         <h2 className="text-2xl font-black text-slate-900">Flight booking</h2>
         <p className="text-sm text-gray-500">Search multi-airline inventory, choose a fare and pay securely from your account. {airlines.length} partner airlines.</p>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200 bg-teal-50 p-4">
+        <div>
+          <p className="text-sm font-bold text-teal-900">Domestic &amp; international supplier fares</p>
+          <p className="text-xs text-teal-800">
+            The full WMPC flight platform searches live airline suppliers, re-validates the fare before checkout and
+            issues e-tickets. This page remains available for the WMPC simulator inventory.
+          </p>
+        </div>
+        <Link href="/flights" className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-bold text-white">
+          Open flight search
+        </Link>
       </div>
 
       <Card className="p-4">

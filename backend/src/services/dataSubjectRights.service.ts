@@ -66,7 +66,14 @@ const GROUPS: GroupSpec[] = [
       // device evidence on the row is not exported.
       'auction_bids',
       'ce_credits', 'certificates', 'coupon_usages', 'course_enrollments', 'customer_bank_accounts',
-      'digital_access', 'digital_certificates', 'flight_bookings', 'gift_card_authorizations',
+      'digital_access', 'digital_certificates', 'flight_bookings',
+      // Flight booking platform (2026-10-31). A ticket sale is a financial and
+      // travel record; passenger identity is severed on erasure but the PNR,
+      // ticket number and amount survive for tax, chargeback and airline rules.
+      // (flight_tickets is reached through its booking; its passenger_name is
+      // severed with the booking rather than registered as a separate subject.)
+      'flight_booking_orders', 'flight_payments', 'flight_refund_requests',
+      'gift_card_authorizations',
       'gift_card_redemptions', 'gift_card_trade_quotes', 'gift_card_trade_redemptions',
       'gift_card_wallet_redemptions', 'loyalty_accounts',
       'loyalty_transactions', 'nigerian_service_orders', 'payment_transactions',
@@ -229,7 +236,11 @@ const GROUPS: GroupSpec[] = [
       'notifications', 'organization_members', 'playback_events', 'product_compare',
       'product_favorites', 'product_likes', 'product_views', 'recommendation_feedback',
       'recommendation_sessions', 'reputation_scores', 'saved_searches', 'search_analytics',
-      'search_history', 'search_queries', 'smm_favorite_services', 'smm_user_prices',
+      'search_history', 'search_queries',
+      // A flight query holds origin/destination, dates and passenger counts.
+      // Browsing data with no retention duty.
+      'flight_search_requests',
+      'smm_favorite_services', 'smm_user_prices',
       // A negotiated per-user SMS price tier (user_id + the admin who set it).
       // Ordinary commercial configuration with no retention duty; campaigns keep
       // their own priced snapshot, so erasing the rule leaves billing intact.

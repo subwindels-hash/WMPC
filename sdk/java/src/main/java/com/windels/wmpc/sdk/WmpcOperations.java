@@ -596,6 +596,144 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/admin/financial-overview", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/admin/flights/adapters · operationId: adminFlight_supplierAdapterCatalogue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_supplierAdapterCatalogue()
+    {
+        return client.request("GET", "/api/v1/admin/flights/adapters", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/flights/bookings · operationId: adminFlight_listBookings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_listBookings()
+    {
+        return client.request("GET", "/api/v1/admin/flights/bookings", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/flights/bookings/{bookingRef} · operationId: adminFlight_getBooking · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_getBooking(String bookingRef)
+    {
+        return client.request("GET", "/api/v1/admin/flights/bookings/{bookingRef}", WmpcClient.of("bookingRef", bookingRef), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/flights/bookings/{bookingRef}/retry · operationId: adminFlight_retryFulfilment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_retryFulfilment(String bookingRef, String body)
+    {
+        return client.request("POST", "/api/v1/admin/flights/bookings/{bookingRef}/retry", WmpcClient.of("bookingRef", bookingRef), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/flights/bookings/{bookingRef}/tickets · operationId: adminFlight_recordTickets · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_recordTickets(String bookingRef, String body)
+    {
+        return client.request("POST", "/api/v1/admin/flights/bookings/{bookingRef}/tickets", WmpcClient.of("bookingRef", bookingRef), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/flights/dashboard · operationId: adminFlight_dashboard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_dashboard()
+    {
+        return client.request("GET", "/api/v1/admin/flights/dashboard", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/flights/markup-rules · operationId: adminFlight_listMarkupRules · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_listMarkupRules()
+    {
+        return client.request("GET", "/api/v1/admin/flights/markup-rules", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/flights/markup-rules · operationId: adminFlight_createMarkupRule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_createMarkupRule(String body)
+    {
+        return client.request("POST", "/api/v1/admin/flights/markup-rules", Map.of(), Map.of(), body);
+    }
+
+    /** PATCH /api/v1/admin/flights/markup-rules/{ruleId} · operationId: adminFlight_updateMarkupRule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_updateMarkupRule(String ruleId, String body)
+    {
+        return client.request("PATCH", "/api/v1/admin/flights/markup-rules/{ruleId}", WmpcClient.of("ruleId", ruleId), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/admin/flights/markup-rules/{ruleId} · operationId: adminFlight_deleteMarkupRule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_deleteMarkupRule(String ruleId)
+    {
+        return client.request("DELETE", "/api/v1/admin/flights/markup-rules/{ruleId}", WmpcClient.of("ruleId", ruleId), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/flights/payments/reconcile · operationId: adminFlight_reconcilePendingPayments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_reconcilePendingPayments(String body)
+    {
+        return client.request("POST", "/api/v1/admin/flights/payments/reconcile", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/flights/reports/failures · operationId: adminFlight_failureReport · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_failureReport()
+    {
+        return client.request("GET", "/api/v1/admin/flights/reports/failures", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/flights/reports/revenue · operationId: adminFlight_revenueReport · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_revenueReport()
+    {
+        return client.request("GET", "/api/v1/admin/flights/reports/revenue", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/flights/requests · operationId: adminFlight_listRefundRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_listRefundRequests()
+    {
+        return client.request("GET", "/api/v1/admin/flights/requests", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/flights/requests/{requestId}/complete-refund · operationId: adminFlight_completeRefund · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_completeRefund(String requestId, String body)
+    {
+        return client.request("POST", "/api/v1/admin/flights/requests/{requestId}/complete-refund", WmpcClient.of("requestId", requestId), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/flights/requests/{requestId}/decision · operationId: adminFlight_decideRefund · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_decideRefund(String requestId, String body)
+    {
+        return client.request("POST", "/api/v1/admin/flights/requests/{requestId}/decision", WmpcClient.of("requestId", requestId), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/flights/suppliers · operationId: adminFlight_listSuppliers · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_listSuppliers()
+    {
+        return client.request("GET", "/api/v1/admin/flights/suppliers", Map.of(), Map.of(), null);
+    }
+
+    /** PATCH /api/v1/admin/flights/suppliers/{code} · operationId: adminFlight_updateSupplier · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_updateSupplier(String code, String body)
+    {
+        return client.request("PATCH", "/api/v1/admin/flights/suppliers/{code}", WmpcClient.of("code", code), Map.of(), body);
+    }
+
+    /** PUT /api/v1/admin/flights/suppliers/{code}/credentials · operationId: adminFlight_saveCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_saveCredentials(String code, String body)
+    {
+        return client.request("PUT", "/api/v1/admin/flights/suppliers/{code}/credentials", WmpcClient.of("code", code), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/flights/suppliers/{code}/test · operationId: adminFlight_testConnection · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_testConnection(String code, String body)
+    {
+        return client.request("POST", "/api/v1/admin/flights/suppliers/{code}/test", WmpcClient.of("code", code), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/flights/suppliers/{code}/verify · operationId: adminFlight_probeCoverage · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_probeCoverage(String code, String body)
+    {
+        return client.request("POST", "/api/v1/admin/flights/suppliers/{code}/verify", WmpcClient.of("code", code), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/flights/transactions · operationId: adminFlight_listSupplierTransactions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_listSupplierTransactions()
+    {
+        return client.request("GET", "/api/v1/admin/flights/transactions", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/flights/transactions/{transactionId}/reconcile · operationId: adminFlight_reconcileTransaction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminFlight_reconcileTransaction(String transactionId, String body)
+    {
+        return client.request("POST", "/api/v1/admin/flights/transactions/{transactionId}/reconcile", WmpcClient.of("transactionId", transactionId), Map.of(), body);
+    }
+
     /** GET /api/v1/admin/launch-readiness · operationId: admin_getLaunchReadiness · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object admin_getLaunchReadiness()
     {
@@ -6090,6 +6228,90 @@ public final class WmpcOperations
     public Object flashSale_stopFlashSale(String productId)
     {
         return client.request("DELETE", "/api/v1/flash-sales/{productId}", WmpcClient.of("productId", productId), Map.of(), null);
+    }
+
+    /** GET /api/v1/flights/airlines · operationId: flight_listAirlines · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_listAirlines()
+    {
+        return client.request("GET", "/api/v1/flights/airlines", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/flights/airlines/{airlineCode}/coverage · operationId: flight_airlineCoverage · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_airlineCoverage(String airlineCode)
+    {
+        return client.request("GET", "/api/v1/flights/airlines/{airlineCode}/coverage", WmpcClient.of("airlineCode", airlineCode), Map.of(), null);
+    }
+
+    /** GET /api/v1/flights/airports · operationId: flight_listAirports · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_listAirports()
+    {
+        return client.request("GET", "/api/v1/flights/airports", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/flights/bookings · operationId: flight_listBookings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_listBookings()
+    {
+        return client.request("GET", "/api/v1/flights/bookings", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/flights/bookings · operationId: flight_createBooking · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_createBooking(String body)
+    {
+        return client.request("POST", "/api/v1/flights/bookings", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/flights/bookings/{bookingRef} · operationId: flight_getBooking · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_getBooking(String bookingRef)
+    {
+        return client.request("GET", "/api/v1/flights/bookings/{bookingRef}", WmpcClient.of("bookingRef", bookingRef), Map.of(), null);
+    }
+
+    /** POST /api/v1/flights/bookings/{bookingRef}/cancel · operationId: flight_cancelBooking · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_cancelBooking(String bookingRef, String body)
+    {
+        return client.request("POST", "/api/v1/flights/bookings/{bookingRef}/cancel", WmpcClient.of("bookingRef", bookingRef), Map.of(), body);
+    }
+
+    /** POST /api/v1/flights/bookings/{bookingRef}/confirm-payment · operationId: flight_confirmPayment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_confirmPayment(String bookingRef, String body)
+    {
+        return client.request("POST", "/api/v1/flights/bookings/{bookingRef}/confirm-payment", WmpcClient.of("bookingRef", bookingRef), Map.of(), body);
+    }
+
+    /** POST /api/v1/flights/bookings/{bookingRef}/pay · operationId: flight_initiatePayment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_initiatePayment(String bookingRef, String body)
+    {
+        return client.request("POST", "/api/v1/flights/bookings/{bookingRef}/pay", WmpcClient.of("bookingRef", bookingRef), Map.of(), body);
+    }
+
+    /** POST /api/v1/flights/bookings/{bookingRef}/requests · operationId: flight_createRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_createRequest(String bookingRef, String body)
+    {
+        return client.request("POST", "/api/v1/flights/bookings/{bookingRef}/requests", WmpcClient.of("bookingRef", bookingRef), Map.of(), body);
+    }
+
+    /** GET /api/v1/flights/bookings/{bookingRef}/ticket.pdf · operationId: flight_downloadTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_downloadTicket(String bookingRef)
+    {
+        return client.request("GET", "/api/v1/flights/bookings/{bookingRef}/ticket.pdf", WmpcClient.of("bookingRef", bookingRef), Map.of(), null);
+    }
+
+    /** GET /api/v1/flights/offers/{offerRef} · operationId: flight_getOffer · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_getOffer(String offerRef)
+    {
+        return client.request("GET", "/api/v1/flights/offers/{offerRef}", WmpcClient.of("offerRef", offerRef), Map.of(), null);
+    }
+
+    /** GET /api/v1/flights/requests · operationId: flight_listRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_listRequests()
+    {
+        return client.request("GET", "/api/v1/flights/requests", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/flights/search · operationId: flight_search · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object flight_search(String body)
+    {
+        return client.request("POST", "/api/v1/flights/search", Map.of(), Map.of(), body);
     }
 
     /** POST /api/v1/food/dishes · operationId: food_createDish · requires bearer JWT (tenant scoping server-side via RLS) */

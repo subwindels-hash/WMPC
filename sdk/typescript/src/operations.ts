@@ -492,6 +492,121 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/financial-overview', { method: 'GET' });
   }
 
+  /** GET /api/v1/admin/flights/adapters · operationId: adminFlight_supplierAdapterCatalogue · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_supplierAdapterCatalogue(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/adapters', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/flights/bookings · operationId: adminFlight_listBookings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_listBookings(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/bookings', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/flights/bookings/{bookingRef} · operationId: adminFlight_getBooking · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_getBooking(bookingRef: string): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/bookings/{bookingRef}', { method: 'GET', pathParams: { bookingRef } });
+  }
+
+  /** POST /api/v1/admin/flights/bookings/{bookingRef}/retry · operationId: adminFlight_retryFulfilment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_retryFulfilment(bookingRef: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/bookings/{bookingRef}/retry', { method: 'POST', pathParams: { bookingRef }, body });
+  }
+
+  /** POST /api/v1/admin/flights/bookings/{bookingRef}/tickets · operationId: adminFlight_recordTickets · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_recordTickets(bookingRef: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/bookings/{bookingRef}/tickets', { method: 'POST', pathParams: { bookingRef }, body });
+  }
+
+  /** GET /api/v1/admin/flights/dashboard · operationId: adminFlight_dashboard · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_dashboard(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/dashboard', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/flights/markup-rules · operationId: adminFlight_listMarkupRules · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_listMarkupRules(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/markup-rules', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/flights/markup-rules · operationId: adminFlight_createMarkupRule · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_createMarkupRule(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/markup-rules', { method: 'POST', body });
+  }
+
+  /** PATCH /api/v1/admin/flights/markup-rules/{ruleId} · operationId: adminFlight_updateMarkupRule · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_updateMarkupRule(ruleId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/markup-rules/{ruleId}', { method: 'PATCH', pathParams: { ruleId }, body });
+  }
+
+  /** DELETE /api/v1/admin/flights/markup-rules/{ruleId} · operationId: adminFlight_deleteMarkupRule · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_deleteMarkupRule(ruleId: string): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/markup-rules/{ruleId}', { method: 'DELETE', pathParams: { ruleId } });
+  }
+
+  /** POST /api/v1/admin/flights/payments/reconcile · operationId: adminFlight_reconcilePendingPayments · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_reconcilePendingPayments(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/payments/reconcile', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/admin/flights/reports/failures · operationId: adminFlight_failureReport · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_failureReport(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/reports/failures', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/flights/reports/revenue · operationId: adminFlight_revenueReport · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_revenueReport(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/reports/revenue', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/flights/requests · operationId: adminFlight_listRefundRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_listRefundRequests(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/requests', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/flights/requests/{requestId}/complete-refund · operationId: adminFlight_completeRefund · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_completeRefund(requestId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/requests/{requestId}/complete-refund', { method: 'POST', pathParams: { requestId }, body });
+  }
+
+  /** POST /api/v1/admin/flights/requests/{requestId}/decision · operationId: adminFlight_decideRefund · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_decideRefund(requestId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/requests/{requestId}/decision', { method: 'POST', pathParams: { requestId }, body });
+  }
+
+  /** GET /api/v1/admin/flights/suppliers · operationId: adminFlight_listSuppliers · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_listSuppliers(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/suppliers', { method: 'GET' });
+  }
+
+  /** PATCH /api/v1/admin/flights/suppliers/{code} · operationId: adminFlight_updateSupplier · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_updateSupplier(code: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/suppliers/{code}', { method: 'PATCH', pathParams: { code }, body });
+  }
+
+  /** PUT /api/v1/admin/flights/suppliers/{code}/credentials · operationId: adminFlight_saveCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_saveCredentials(code: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/suppliers/{code}/credentials', { method: 'PUT', pathParams: { code }, body });
+  }
+
+  /** POST /api/v1/admin/flights/suppliers/{code}/test · operationId: adminFlight_testConnection · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_testConnection(code: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/suppliers/{code}/test', { method: 'POST', pathParams: { code }, body });
+  }
+
+  /** POST /api/v1/admin/flights/suppliers/{code}/verify · operationId: adminFlight_probeCoverage · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_probeCoverage(code: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/suppliers/{code}/verify', { method: 'POST', pathParams: { code }, body });
+  }
+
+  /** GET /api/v1/admin/flights/transactions · operationId: adminFlight_listSupplierTransactions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_listSupplierTransactions(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/transactions', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/flights/transactions/{transactionId}/reconcile · operationId: adminFlight_reconcileTransaction · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminFlight_reconcileTransaction(transactionId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/flights/transactions/{transactionId}/reconcile', { method: 'POST', pathParams: { transactionId }, body });
+  }
+
   /** GET /api/v1/admin/launch-readiness · operationId: admin_getLaunchReadiness · requires bearer JWT (tenant scoping server-side via RLS) */
   async admin_getLaunchReadiness(): Promise<unknown> {
     return this.client.request('/api/v1/admin/launch-readiness', { method: 'GET' });
@@ -5070,6 +5185,76 @@ export class WmpcOperations {
   /** DELETE /api/v1/flash-sales/{productId} · operationId: flashSale_stopFlashSale · requires bearer JWT (tenant scoping server-side via RLS) */
   async flashSale_stopFlashSale(productId: string): Promise<unknown> {
     return this.client.request('/api/v1/flash-sales/{productId}', { method: 'DELETE', pathParams: { productId } });
+  }
+
+  /** GET /api/v1/flights/airlines · operationId: flight_listAirlines · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_listAirlines(): Promise<unknown> {
+    return this.client.request('/api/v1/flights/airlines', { method: 'GET' });
+  }
+
+  /** GET /api/v1/flights/airlines/{airlineCode}/coverage · operationId: flight_airlineCoverage · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_airlineCoverage(airlineCode: string): Promise<unknown> {
+    return this.client.request('/api/v1/flights/airlines/{airlineCode}/coverage', { method: 'GET', pathParams: { airlineCode } });
+  }
+
+  /** GET /api/v1/flights/airports · operationId: flight_listAirports · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_listAirports(): Promise<unknown> {
+    return this.client.request('/api/v1/flights/airports', { method: 'GET' });
+  }
+
+  /** GET /api/v1/flights/bookings · operationId: flight_listBookings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_listBookings(): Promise<unknown> {
+    return this.client.request('/api/v1/flights/bookings', { method: 'GET' });
+  }
+
+  /** POST /api/v1/flights/bookings · operationId: flight_createBooking · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_createBooking(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/flights/bookings', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/flights/bookings/{bookingRef} · operationId: flight_getBooking · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_getBooking(bookingRef: string): Promise<unknown> {
+    return this.client.request('/api/v1/flights/bookings/{bookingRef}', { method: 'GET', pathParams: { bookingRef } });
+  }
+
+  /** POST /api/v1/flights/bookings/{bookingRef}/cancel · operationId: flight_cancelBooking · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_cancelBooking(bookingRef: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/flights/bookings/{bookingRef}/cancel', { method: 'POST', pathParams: { bookingRef }, body });
+  }
+
+  /** POST /api/v1/flights/bookings/{bookingRef}/confirm-payment · operationId: flight_confirmPayment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_confirmPayment(bookingRef: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/flights/bookings/{bookingRef}/confirm-payment', { method: 'POST', pathParams: { bookingRef }, body });
+  }
+
+  /** POST /api/v1/flights/bookings/{bookingRef}/pay · operationId: flight_initiatePayment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_initiatePayment(bookingRef: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/flights/bookings/{bookingRef}/pay', { method: 'POST', pathParams: { bookingRef }, body });
+  }
+
+  /** POST /api/v1/flights/bookings/{bookingRef}/requests · operationId: flight_createRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_createRequest(bookingRef: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/flights/bookings/{bookingRef}/requests', { method: 'POST', pathParams: { bookingRef }, body });
+  }
+
+  /** GET /api/v1/flights/bookings/{bookingRef}/ticket.pdf · operationId: flight_downloadTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_downloadTicket(bookingRef: string): Promise<unknown> {
+    return this.client.request('/api/v1/flights/bookings/{bookingRef}/ticket.pdf', { method: 'GET', pathParams: { bookingRef } });
+  }
+
+  /** GET /api/v1/flights/offers/{offerRef} · operationId: flight_getOffer · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_getOffer(offerRef: string): Promise<unknown> {
+    return this.client.request('/api/v1/flights/offers/{offerRef}', { method: 'GET', pathParams: { offerRef } });
+  }
+
+  /** GET /api/v1/flights/requests · operationId: flight_listRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_listRequests(): Promise<unknown> {
+    return this.client.request('/api/v1/flights/requests', { method: 'GET' });
+  }
+
+  /** POST /api/v1/flights/search · operationId: flight_search · requires bearer JWT (tenant scoping server-side via RLS) */
+  async flight_search(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/flights/search', { method: 'POST', body });
   }
 
   /** POST /api/v1/food/dishes · operationId: food_createDish · requires bearer JWT (tenant scoping server-side via RLS) */

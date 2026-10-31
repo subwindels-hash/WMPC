@@ -62,7 +62,7 @@ The frontend proxies `/api/v1`, `/socket.io` and `/uploads` to the backend
 (see `next.config.mjs`), so the browser only ever talks to port 3000 and
 `NEXT_PUBLIC_API_URL` can stay unset.
 
-**Tenant context.** 791 tables enforce row-level security. Requests carry
+**Tenant context.** 833 tables enforce row-level security. Requests carry
 their tenant via the `X-Tenant-ID` header (id or slug — `1` / `wmpc` for the
 seeded default tenant); without it, tenant-scoped reads are empty by design.
 
@@ -227,6 +227,8 @@ SHOP/
 - ✅ **Session 99** — Documentation portal (STEP 212/233): `docs/portal/index.html` (self-contained single-file portal — 73 documents · 8 sections · 11 artifacts, searchable, zero deps) + `docs/portal/index.json` + frontend `/docs` + `/docs/[slug]` (73 SSG pages, typechecked + built: 251 static pages) + DB-gated 16-volume library seed; guarded by `docs-portal:check` + `tests/documentationPortal.test.ts` (6 tests) + release-gate #13. See `COMPLETED_MODULES.md` #58.
 - ✅ **Session 100** — Component library (STEP 211/227): `packages/wmpc-ui` (`@wmpc/ui`) — 13 zero-dependency React primitives styled exclusively from `var(--wmpc-*)` design tokens (status palettes + semantic status colors added to the derived token system); `/design-system` showcase page (252 static pages); component catalog derived by `frontend/scripts/generate-component-catalog.mjs`; guarded by `ui:check` + `tests/designSystemPackage.test.ts` (6, incl. token drift lock) + `tokens:check` + release-gate #13. See `COMPLETED_MODULES.md` #59.
 - ✅ **Session 101** — Parts XVI & XXI proper implementation (Steps 191–200/271–280): 20-step coverage map (`docs/part-xvi-xxi-coverage.md`; 18 steps map to existing modules); genuine gaps built end-to-end — Step 191 AI Commerce Assistant (grounded replies from verified data only, `CommerceAssistantSession`/`Message`) and Step 192 Advanced Product Discovery (`SimilarProduct`/`FrequentlyPurchasedWith`, recompute from real order history) with migration `20260815100000_parts_xvi_xxi_commerce` (4 tenant-bound RLS tables), routes, 23 tests, census re-pins (685 tables / 656 FORCE candidates). See `COMPLETED_MODULES.md` #60.
+
+- ✅ **Session 102** — Flight booking platform (domestic + international): pluggable supplier architecture (Duffel, Tripgic, TRIPS, Travu, Travelport, Sabre, Amadeus + a test-only contract sandbox); live search with one-way/return/multi-city, four cabins, passenger bands, flexible dates, fare comparison and re-pricing before checkout; hold → verified payment (wallet/Paystack/Flutterwave/Stripe/PayPal) → supplier reservation → e-ticket with a conditional PAID-to-processing claim, deterministic references and an NGN ledger; customer and admin consoles; encrypted write-only supplier credentials with enable/verify guards; refunds, reschedules, supplier reconciliation and revenue reporting. Suppliers ship disabled and coverage `UNVERIFIED`; only a live probe can verify them. Sandbox end-to-end tests pass for Air Peace, Ibom Air, United Nigeria, Aero Contractors, Emirates, Qatar, Turkish and Ethiopian. Live ticketing still requires supplier contracts and credentials. See `docs/flights/FLIGHT_BOOKING_PLATFORM.md`.
 
 ## Validation
 

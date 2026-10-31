@@ -16317,6 +16317,458 @@ model FlightBooking {
 }
 
 // ============================================================
+// Flight Booking Platform (multi-supplier, 2026-10-31)
+//
+// Additive to the deterministic `flight_*` inventory above (which
+// remains the legacy /ng/flights sandbox). These tables are the
+// real supplier integration: encrypted credentials, per-supplier
+// airline coverage evidence, live offer snapshots, the booking
+// state machine, payment attempts, ticket documents, supplier
+// transactions for reconciliation, refunds/reschedules and a
+// dedicated revenue ledger.
+//
+// Truthfulness rule: no airline is marked VERIFIED for a supplier
+// until a probe against that supplier's real API proves it. Rows
+// seeded by the migration are UNVERIFIED by definition.
+// ============================================================
+
+model FlightSupplier {
+  id                       Int       @id @default(autoincrement())
+  tenant_id                Int?      @map("tenant_id")
+  code                     String    @unique // DUFFEL | TRIPGIC | TRIPS | TRAVU | TRAVELPORT | SABRE | AMADEUS | SANDBOX
+  name                     String
+  kind                     String    @default("AGGREGATOR") // GDS | NDC | AGGREGATOR | DOMESTIC | SANDBOX
+  status                   String    @default("PENDING_CREDENTIALS") // PENDING_CREDENTIALS | SANDBOX | LIVE | DISABLED | ERROR
+  environment              String    @default("sandbox") // sandbox | live
+  base_url                 String?   @map("base_url")
+  priority                 Int       @default(100)
+  timeout_ms               Int       @default(15000) @map("timeout_ms")
+  capabilities             Json      @default("{}")
+  supported_currencies     Json      @default("[]") @map("supported_currencies")
+  commission_percent       Decimal   @default(0) @db.Decimal(6, 3) @map("commission_percent")
+  markup_percent           Decimal   @default(0) @db.Decimal(6, 3) @map("markup_percent")
+  markup_fixed             Decimal   @default(0) @db.Decimal(12, 2) @map("markup_fixed")
+  is_enabled               Boolean   @default(false) @map("is_enabled")
+  contract_verified_at     DateTime? @map("contract_verified_at")
+  contract_verified_by     Int?      @map("contract_verified_by")
+  credential_rotation_days Int       @default(90) @map("credential_rotation_days")
+  last_health_at           DateTime? @map("last_health_at")
+  last_health_status       String?   @map("last_health_status") // OK | DEGRADED | FAILED
+  last_health_latency_ms   Int?      @map("last_health_latency_ms")
+  last_error               String?   @map("last_error")
+  notes                    String?
+  created_at               DateTime  @default(now()) @map("created_at")
+  updated_at               DateTime  @updatedAt @map("updated_at")
+
+  secret                   FlightSupplierSecret?
+  airlines                 FlightSupplierAirline[]
+  offers                   FlightOffer[]
+  bookings                 FlightBookingOrder[]
+  transactions             FlightSupplierTransaction[]
+  markup_rules             FlightMarkupRule[]
+
+  @@index([tenant_id])
+  @@index([is_enabled, status])
+  @@map("flight_suppliers")
+}
+
+/// Encrypted credential bundle. There is deliberately NO read API that
+/// returns `encrypted_bundle`; the admin surface only receives the masked
+/// field descriptors in `field_names`.
+model FlightSupplierSecret {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  supplier_id       Int      @unique @map("supplier_id")
+  encrypted_bundle  String   @map("encrypted_bundle")
+  key_version       String   @default("v1") @map("key_version")
+  field_names       Json     @default("[]") @map("field_names") // [{ name, masked, updatedAt }]
+  rotated_at        DateTime @default(now()) @map("rotated_at")
+  rotated_by        Int?     @map("rotated_by")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  supplier          FlightSupplier @relation(fields: [supplier_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@map("flight_supplier_secrets")
+}
+
+model FlightSupplierAirline {
+  id               Int       @id @default(autoincrement())
+  tenant_id        Int?      @map("tenant_id")
+  supplier_id      Int       @map("supplier_id")
+  airline_code     String    @map("airline_code") // IATA
+  airline_name     String    @map("airline_name")
+  domestic         Boolean   @default(false)
+  international    Boolean   @default(false)
+  coverage_status  String    @default("UNVERIFIED") @map("coverage_status") // VERIFIED | UNVERIFIED | UNSUPPORTED
+  evidence         Json      @default("{}")
+  verified_at      DateTime? @map("verified_at")
+  created_at       DateTime  @default(now()) @map("created_at")
+  updated_at       DateTime  @updatedAt @map("updated_at")
+
+  supplier         FlightSupplier @relation(fields: [supplier_id], references: [id], onDelete: Cascade)
+
+  @@unique([supplier_id, airline_code])
+  @@index([tenant_id])
+  @@index([airline_code, coverage_status])
+  @@map("flight_supplier_airlines")
+}
+
+model FlightAirlineProfile {
+  id            Int      @id @default(autoincrement())
+  tenant_id     Int?     @map("tenant_id")
+  iata_code     String   @unique @map("iata_code")
+  icao_code     String?  @map("icao_code")
+  name          String
+  country_code  String   @map("country_code")
+  logo_url      String?  @map("logo_url")
+  is_domestic_ng Boolean @default(false) @map("is_domestic_ng")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([is_domestic_ng, is_active])
+  @@map("flight_airline_profiles")
+}
+
+model FlightAirport {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  code           String   @unique // IATA
+  name           String
+  city           String
+  country_code   String   @map("country_code")
+  timezone       String   @default("Africa/Lagos")
+  is_domestic_ng Boolean  @default(false) @map("is_domestic_ng")
+  latitude       Decimal? @db.Decimal(10, 7)
+  longitude      Decimal? @db.Decimal(10, 7)
+  is_active      Boolean  @default(true) @map("is_active")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([country_code, is_active])
+  @@map("flight_airports")
+}
+
+model FlightMarkupRule {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  supplier_id        Int?     @map("supplier_id")
+  airline_code       String?  @map("airline_code")
+  origin             String?
+  destination        String?
+  cabin              String?
+  category           String? // DOMESTIC | INTERNATIONAL
+  commission_percent Decimal  @default(0) @db.Decimal(6, 3) @map("commission_percent")
+  markup_percent     Decimal  @default(0) @db.Decimal(6, 3) @map("markup_percent")
+  markup_fixed       Decimal  @default(0) @db.Decimal(12, 2) @map("markup_fixed")
+  priority           Int      @default(100)
+  is_active          Boolean  @default(true) @map("is_active")
+  created_by         Int?     @map("created_by")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  supplier           FlightSupplier? @relation(fields: [supplier_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([is_active, priority])
+  @@map("flight_markup_rules")
+}
+
+model FlightSearchRequest {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  search_ref         String   @unique @map("search_ref")
+  user_id            Int?     @map("user_id")
+  query              Json     @default("{}")
+  trip_type          String   @map("trip_type")
+  origin             String
+  destination        String
+  depart_date        DateTime @map("depart_date") @db.Date
+  return_date        DateTime? @map("return_date") @db.Date
+  cabin              String   @default("ECONOMY")
+  adults             Int      @default(1)
+  children           Int      @default(0)
+  infants            Int      @default(0)
+  currency           String   @default("NGN") @db.Char(3)
+  category           String   @default("DOMESTIC") // DOMESTIC | INTERNATIONAL
+  status             String   @default("COMPLETED")
+  suppliers_queried  Json     @default("[]") @map("suppliers_queried")
+  suppliers_succeeded Json    @default("[]") @map("suppliers_succeeded")
+  suppliers_failed   Json     @default("[]") @map("suppliers_failed")
+  offer_count        Int      @default(0) @map("offer_count")
+  duration_ms        Int      @default(0) @map("duration_ms")
+  created_at         DateTime @default(now()) @map("created_at")
+  expires_at         DateTime @map("expires_at")
+
+  @@index([tenant_id])
+  @@index([user_id, created_at])
+  @@index([origin, destination, depart_date])
+  @@map("flight_search_requests")
+}
+
+model FlightOffer {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  search_id         Int      @map("search_id")
+  supplier_id       Int      @map("supplier_id")
+  offer_ref         String   @unique @map("offer_ref")
+  supplier_offer_id String   @map("supplier_offer_id")
+  airline_code      String   @map("airline_code")
+  airline_name      String   @map("airline_name")
+  airline_logo_url  String?  @map("airline_logo_url")
+  trip_type         String   @map("trip_type")
+  cabin             String
+  category          String   @default("DOMESTIC")
+  currency          String   @db.Char(3)
+  base_amount       Decimal  @default(0) @db.Decimal(14, 2) @map("base_amount")
+  tax_amount        Decimal  @default(0) @db.Decimal(14, 2) @map("tax_amount")
+  supplier_total    Decimal  @db.Decimal(14, 2) @map("supplier_total")
+  markup_amount     Decimal  @default(0) @db.Decimal(14, 2) @map("markup_amount")
+  commission_amount Decimal  @default(0) @db.Decimal(14, 2) @map("commission_amount")
+  total_amount      Decimal  @db.Decimal(14, 2) @map("total_amount")
+  charge_currency   String   @default("NGN") @db.Char(3) @map("charge_currency")
+  charge_amount     Decimal  @db.Decimal(14, 2) @map("charge_amount")
+  fx_rate           Decimal  @default(1) @db.Decimal(18, 8) @map("fx_rate")
+  fare_brand        String?  @map("fare_brand")
+  baggage           Json     @default("{}")
+  fare_rules        Json     @default("{}") @map("fare_rules")
+  itinerary         Json     @default("[]")
+  segments          Json     @default("[]")
+  passenger_counts  Json     @default("{}") @map("passenger_counts")
+  seats_remaining   Int?     @map("seats_remaining")
+  is_available      Boolean  @default(true) @map("is_available")
+  expires_at        DateTime @map("expires_at")
+  raw               Json     @default("{}")
+  created_at        DateTime @default(now()) @map("created_at")
+
+  supplier          FlightSupplier @relation(fields: [supplier_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([search_id])
+  @@index([supplier_id, is_available])
+  @@index([airline_code])
+  @@map("flight_offers")
+}
+
+model FlightBookingOrder {
+  id                    Int       @id @default(autoincrement())
+  tenant_id             Int?      @map("tenant_id")
+  booking_ref           String    @unique @map("booking_ref")
+  idempotency_key       String    @unique @map("idempotency_key")
+  user_id               Int       @map("user_id")
+  search_id             Int?      @map("search_id")
+  offer_id              Int?      @map("offer_id")
+  supplier_id           Int       @map("supplier_id")
+  status                String    @default("AWAITING_PAYMENT")
+  payment_status        String    @default("PENDING") @map("payment_status")
+  trip_type             String    @map("trip_type")
+  cabin                 String
+  category              String    @default("DOMESTIC")
+  currency              String    @db.Char(3)
+  supplier_currency     String    @db.Char(3) @map("supplier_currency")
+  supplier_total        Decimal   @db.Decimal(14, 2) @map("supplier_total")
+  base_fare             Decimal   @default(0) @db.Decimal(14, 2) @map("base_fare")
+  taxes                 Decimal   @default(0) @db.Decimal(14, 2) @map("taxes")
+  markup                Decimal   @default(0) @db.Decimal(14, 2) @map("markup")
+  commission            Decimal   @default(0) @db.Decimal(14, 2) @map("commission")
+  service_fee           Decimal   @default(0) @db.Decimal(14, 2) @map("service_fee")
+  total_amount          Decimal   @db.Decimal(14, 2) @map("total_amount")
+  charge_currency       String    @db.Char(3) @map("charge_currency")
+  charge_amount         Decimal   @db.Decimal(14, 2) @map("charge_amount")
+  fx_rate               Decimal   @default(1) @db.Decimal(18, 8) @map("fx_rate")
+  payment_method        String?   @map("payment_method")
+  payment_reference     String?   @unique @map("payment_reference")
+  payment_transaction_id Int?     @map("payment_transaction_id")
+  paid_at               DateTime? @map("paid_at")
+  payment_verified_at   DateTime? @map("payment_verified_at")
+  supplier_order_id     String?   @map("supplier_order_id")
+  supplier_booking_ref  String?   @map("supplier_booking_ref")
+  supplier_status       String?   @map("supplier_status")
+  pnr                   String?   @unique
+  ticket_numbers        Json      @default("[]") @map("ticket_numbers")
+  ticketed_at           DateTime? @map("ticketed_at")
+  confirmed_at          DateTime? @map("confirmed_at")
+  cancelled_at          DateTime? @map("cancelled_at")
+  failure_code          String?   @map("failure_code")
+  failure_reason        String?   @map("failure_reason")
+  contact               Json      @default("{}")
+  passengers            Json      @default("[]")
+  itinerary             Json      @default("[]")
+  segments              Json      @default("[]")
+  baggage               Json      @default("{}")
+  fare_rules            Json      @default("{}") @map("fare_rules")
+  policy                Json      @default("{}")
+  offer_snapshot        Json      @default("{}") @map("offer_snapshot")
+  supplier_reference    String?   @map("supplier_reference")
+  created_at            DateTime  @default(now()) @map("created_at")
+  updated_at            DateTime  @updatedAt @map("updated_at")
+  expires_at            DateTime  @map("expires_at")
+
+  supplier              FlightSupplier @relation(fields: [supplier_id], references: [id])
+  tickets               FlightTicket[]
+  events                FlightBookingEvent[]
+  payments              FlightPayment[]
+  refund_requests       FlightRefundRequest[]
+
+  @@index([tenant_id])
+  @@index([user_id, status])
+  @@index([supplier_id, status])
+  @@index([status, created_at])
+  @@index([pnr])
+  @@map("flight_booking_orders")
+}
+
+model FlightTicket {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  booking_id      Int      @map("booking_id")
+  passenger_index Int      @map("passenger_index")
+  passenger_name  String   @map("passenger_name")
+  passenger_type  String   @map("passenger_type")
+  ticket_number   String   @unique @map("ticket_number")
+  pnr             String?
+  airline_code    String   @map("airline_code")
+  flight_number   String?  @map("flight_number")
+  status          String   @default("ISSUED")
+  issued_at       DateTime @default(now()) @map("issued_at")
+  document_number String?  @map("document_number")
+  raw             Json     @default("{}")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  booking         FlightBookingOrder @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([booking_id])
+  @@map("flight_tickets")
+}
+
+model FlightBookingEvent {
+  id         Int      @id @default(autoincrement())
+  tenant_id  Int?     @map("tenant_id")
+  booking_id Int      @map("booking_id")
+  event      String
+  detail     Json     @default("{}")
+  actor      String   @default("SYSTEM")
+  created_at DateTime @default(now()) @map("created_at")
+
+  booking    FlightBookingOrder @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([booking_id, created_at])
+  @@map("flight_booking_events")
+}
+
+model FlightPayment {
+  id                     Int       @id @default(autoincrement())
+  tenant_id              Int?      @map("tenant_id")
+  booking_id             Int       @map("booking_id")
+  user_id                Int       @map("user_id")
+  method                 String // WALLET | PAYSTACK | FLUTTERWAVE | STRIPE | PAYPAL
+  gateway                String?
+  reference              String    @unique
+  amount                 Decimal   @db.Decimal(14, 2)
+  currency               String    @db.Char(3)
+  status                 String    @default("PENDING")
+  provider_transaction_id String?  @map("provider_transaction_id")
+  payment_transaction_id Int?      @map("payment_transaction_id")
+  authorization_url      String?   @map("authorization_url")
+  verified_at            DateTime? @map("verified_at")
+  failure_reason         String?   @map("failure_reason")
+  metadata               Json      @default("{}")
+  created_at             DateTime  @default(now()) @map("created_at")
+  updated_at             DateTime  @updatedAt @map("updated_at")
+
+  booking                FlightBookingOrder @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([booking_id, status])
+  @@map("flight_payments")
+}
+
+model FlightSupplierTransaction {
+  id                 Int       @id @default(autoincrement())
+  tenant_id          Int?      @map("tenant_id")
+  booking_id         Int?      @map("booking_id")
+  supplier_id        Int       @map("supplier_id")
+  operation          String // SEARCH | PRICE | BOOK | TICKET | CANCEL | REFUND | RESCHEDULE | HEALTH
+  idempotency_key    String?   @map("idempotency_key")
+  supplier_reference String?   @map("supplier_reference")
+  status             String // SUCCESS | FAILED | PENDING
+  request_hash       String?   @map("request_hash")
+  response_hash      String?   @map("response_hash")
+  amount             Decimal?  @db.Decimal(14, 2)
+  currency           String?   @db.Char(3)
+  latency_ms         Int?      @map("latency_ms")
+  error_code         String?   @map("error_code")
+  error_message      String?   @map("error_message")
+  reconciliation_status String @default("PENDING") @map("reconciliation_status") // PENDING | MATCHED | MISMATCH | IGNORED
+  reconciled_at      DateTime? @map("reconciled_at")
+  reconciled_by      Int?      @map("reconciled_by")
+  metadata           Json      @default("{}")
+  created_at         DateTime  @default(now()) @map("created_at")
+
+  supplier           FlightSupplier @relation(fields: [supplier_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([supplier_id, created_at])
+  @@index([booking_id])
+  @@index([reconciliation_status])
+  @@map("flight_supplier_transactions")
+}
+
+model FlightRefundRequest {
+  id                Int       @id @default(autoincrement())
+  tenant_id         Int?      @map("tenant_id")
+  booking_id        Int       @map("booking_id")
+  user_id           Int       @map("user_id")
+  type              String    @default("REFUND") // CANCEL | REFUND | RESCHEDULE
+  status            String    @default("REQUESTED") // REQUESTED | APPROVED | REJECTED | PROCESSING | COMPLETED | FAILED
+  reason            String?
+  requested_amount  Decimal?  @db.Decimal(14, 2) @map("requested_amount")
+  approved_amount   Decimal?  @db.Decimal(14, 2) @map("approved_amount")
+  currency          String    @default("NGN") @db.Char(3)
+  supplier_reference String?  @map("supplier_reference")
+  refund_reference  String?   @map("refund_reference")
+  admin_id          Int?      @map("admin_id")
+  admin_note        String?   @map("admin_note")
+  metadata          Json      @default("{}")
+  requested_at      DateTime  @default(now()) @map("requested_at")
+  processed_at      DateTime? @map("processed_at")
+  updated_at        DateTime  @updatedAt @map("updated_at")
+
+  booking           FlightBookingOrder @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([booking_id, status])
+  @@index([status, requested_at])
+  @@map("flight_refund_requests")
+}
+
+model FlightLedgerEntry {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  booking_id  Int      @map("booking_id")
+  entry_type  String   @map("entry_type") // SALE | COMMISSION | SUPPLIER_COST | FEE | REFUND | ADJUSTMENT
+  debit       Decimal  @default(0) @db.Decimal(14, 2)
+  credit      Decimal  @default(0) @db.Decimal(14, 2)
+  currency    String   @default("NGN") @db.Char(3)
+  amount_ngn  Decimal  @default(0) @db.Decimal(14, 2) @map("amount_ngn")
+  reference   String   @unique
+  description String?
+  metadata    Json     @default("{}")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id])
+  @@index([booking_id])
+  @@index([entry_type, created_at])
+  @@map("flight_ledger_entries")
+}
+
+// ============================================================
 // Gift card completion (session 35, continued)
 // Reload ledger + corporate issuance approval workflow +
 // breakage forecasting snapshots.

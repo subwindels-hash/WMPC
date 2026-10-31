@@ -46,6 +46,8 @@ tags:
     description: Operations mounted at /api/v1/admin
   - name: Admin Delivery
     description: Operations mounted at /api/v1/admin/delivery
+  - name: Admin Flight
+    description: Operations mounted at /api/v1/admin/flights
   - name: Admin Product
     description: Operations mounted at /api/v1/admin-products
   - name: Admin Retail
@@ -264,6 +266,8 @@ tags:
     description: Operations mounted at /api/v1/financial-events
   - name: Flash Sale
     description: Operations mounted at /api/v1/flash-sales
+  - name: Flight
+    description: Operations mounted at /api/v1/flights
   - name: Flight Booking
     description: Operations mounted at /api/v1/ng/flights
   - name: Food
@@ -2432,6 +2436,476 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/adapters:
+    get:
+      operationId: adminFlight_supplierAdapterCatalogue
+      summary: Supplier adapter catalogue
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.supplierAdapterCatalogue
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/bookings:
+    get:
+      operationId: adminFlight_listBookings
+      summary: List bookings
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.listBookings
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/bookings/{bookingRef}:
+    parameters:
+      - name: bookingRef
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: adminFlight_getBooking
+      summary: Get booking
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.getBooking
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/bookings/{bookingRef}/retry:
+    parameters:
+      - name: bookingRef
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminFlight_retryFulfilment
+      summary: Retry fulfilment
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.retryFulfilment
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/bookings/{bookingRef}/tickets:
+    parameters:
+      - name: bookingRef
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminFlight_recordTickets
+      summary: Record tickets
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.recordTickets
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/dashboard:
+    get:
+      operationId: adminFlight_dashboard
+      summary: Dashboard
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.dashboard
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/markup-rules:
+    get:
+      operationId: adminFlight_listMarkupRules
+      summary: List markup rules
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.listMarkupRules
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: adminFlight_createMarkupRule
+      summary: Create markup rule
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.createMarkupRule
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/markup-rules/{ruleId}:
+    parameters:
+      - name: ruleId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: adminFlight_updateMarkupRule
+      summary: Update markup rule
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.updateMarkupRule
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      operationId: adminFlight_deleteMarkupRule
+      summary: Delete markup rule
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.deleteMarkupRule
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/payments/reconcile:
+    post:
+      operationId: adminFlight_reconcilePendingPayments
+      summary: Reconcile pending payments
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.reconcilePendingPayments
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/reports/failures:
+    get:
+      operationId: adminFlight_failureReport
+      summary: Failure report
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.failureReport
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/reports/revenue:
+    get:
+      operationId: adminFlight_revenueReport
+      summary: Revenue report
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.revenueReport
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/requests:
+    get:
+      operationId: adminFlight_listRefundRequests
+      summary: List refund requests
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.listRefundRequests
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/requests/{requestId}/complete-refund:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminFlight_completeRefund
+      summary: Complete refund
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.completeRefund
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/requests/{requestId}/decision:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminFlight_decideRefund
+      summary: Decide refund
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.decideRefund
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/suppliers:
+    get:
+      operationId: adminFlight_listSuppliers
+      summary: List suppliers
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.listSuppliers
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/suppliers/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: adminFlight_updateSupplier
+      summary: Update supplier
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.updateSupplier
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/suppliers/{code}/credentials:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: adminFlight_saveCredentials
+      summary: Save credentials
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.saveCredentials
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/suppliers/{code}/test:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminFlight_testConnection
+      summary: Test connection
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.testConnection
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/suppliers/{code}/verify:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminFlight_probeCoverage
+      summary: Probe coverage
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.probeCoverage
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/transactions:
+    get:
+      operationId: adminFlight_listSupplierTransactions
+      summary: List supplier transactions
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.listSupplierTransactions
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/flights/transactions/{transactionId}/reconcile:
+    parameters:
+      - name: transactionId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminFlight_reconcileTransaction
+      summary: Reconcile transaction
+      tags: [Admin Flight]
+      description: Handled by adminFlight.controller.reconcileTransaction
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/launch-readiness:
     get:
@@ -20587,6 +21061,293 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/flights/airlines:
+    get:
+      operationId: flight_listAirlines
+      summary: List airlines
+      tags: [Flight]
+      description: Handled by flight.controller.listAirlines
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/flights/airlines/{airlineCode}/coverage:
+    parameters:
+      - name: airlineCode
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: flight_airlineCoverage
+      summary: Airline coverage
+      tags: [Flight]
+      description: Handled by flight.controller.airlineCoverage
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/flights/airports:
+    get:
+      operationId: flight_listAirports
+      summary: List airports
+      tags: [Flight]
+      description: Handled by flight.controller.listAirports
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/flights/bookings:
+    post:
+      operationId: flight_createBooking
+      summary: Create booking
+      tags: [Flight]
+      description: Handled by flight.controller.createBooking
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: flight_listBookings
+      summary: List bookings
+      tags: [Flight]
+      description: Handled by flight.controller.listBookings
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/flights/bookings/{bookingRef}:
+    parameters:
+      - name: bookingRef
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: flight_getBooking
+      summary: Get booking
+      tags: [Flight]
+      description: Handled by flight.controller.getBooking
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/flights/bookings/{bookingRef}/cancel:
+    parameters:
+      - name: bookingRef
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: flight_cancelBooking
+      summary: Cancel booking
+      tags: [Flight]
+      description: Handled by flight.controller.cancelBooking
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/flights/bookings/{bookingRef}/confirm-payment:
+    parameters:
+      - name: bookingRef
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: flight_confirmPayment
+      summary: Confirm payment
+      tags: [Flight]
+      description: Handled by flight.controller.confirmPayment
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/flights/bookings/{bookingRef}/pay:
+    parameters:
+      - name: bookingRef
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: flight_initiatePayment
+      summary: Initiate payment
+      tags: [Flight]
+      description: Handled by flight.controller.initiatePayment
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/flights/bookings/{bookingRef}/requests:
+    parameters:
+      - name: bookingRef
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: flight_createRequest
+      summary: Create request
+      tags: [Flight]
+      description: Handled by flight.controller.createRequest
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/flights/bookings/{bookingRef}/ticket.pdf:
+    parameters:
+      - name: bookingRef
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: flight_downloadTicket
+      summary: Download ticket
+      tags: [Flight]
+      description: Handled by flight.controller.downloadTicket
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/flights/offers/{offerRef}:
+    parameters:
+      - name: offerRef
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: flight_getOffer
+      summary: Get offer
+      tags: [Flight]
+      description: Handled by flight.controller.getOffer
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/flights/requests:
+    get:
+      operationId: flight_listRequests
+      summary: List requests
+      tags: [Flight]
+      description: Handled by flight.controller.listRequests
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/flights/search:
+    post:
+      operationId: flight_search
+      summary: Search
+      tags: [Flight]
+      description: Handled by flight.controller.search
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/food/dishes:
     post:

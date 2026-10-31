@@ -401,6 +401,98 @@ class WmpcOperations:
         """GET /api/v1/admin/financial-overview · operationId: admin_getFinancialOverview · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/financial-overview")
 
+    def adminFlight_supplierAdapterCatalogue(self) -> object:
+        """GET /api/v1/admin/flights/adapters · operationId: adminFlight_supplierAdapterCatalogue · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/flights/adapters")
+
+    def adminFlight_listBookings(self) -> object:
+        """GET /api/v1/admin/flights/bookings · operationId: adminFlight_listBookings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/flights/bookings")
+
+    def adminFlight_getBooking(self, bookingRef: str) -> object:
+        """GET /api/v1/admin/flights/bookings/{bookingRef} · operationId: adminFlight_getBooking · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/flights/bookings/{bookingRef}", path_params={"bookingRef": bookingRef})
+
+    def adminFlight_retryFulfilment(self, bookingRef: str, body: object) -> object:
+        """POST /api/v1/admin/flights/bookings/{bookingRef}/retry · operationId: adminFlight_retryFulfilment · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/flights/bookings/{bookingRef}/retry", path_params={"bookingRef": bookingRef}, body=body)
+
+    def adminFlight_recordTickets(self, bookingRef: str, body: object) -> object:
+        """POST /api/v1/admin/flights/bookings/{bookingRef}/tickets · operationId: adminFlight_recordTickets · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/flights/bookings/{bookingRef}/tickets", path_params={"bookingRef": bookingRef}, body=body)
+
+    def adminFlight_dashboard(self) -> object:
+        """GET /api/v1/admin/flights/dashboard · operationId: adminFlight_dashboard · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/flights/dashboard")
+
+    def adminFlight_listMarkupRules(self) -> object:
+        """GET /api/v1/admin/flights/markup-rules · operationId: adminFlight_listMarkupRules · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/flights/markup-rules")
+
+    def adminFlight_createMarkupRule(self, body: object) -> object:
+        """POST /api/v1/admin/flights/markup-rules · operationId: adminFlight_createMarkupRule · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/flights/markup-rules", body=body)
+
+    def adminFlight_updateMarkupRule(self, ruleId: str, body: object) -> object:
+        """PATCH /api/v1/admin/flights/markup-rules/{ruleId} · operationId: adminFlight_updateMarkupRule · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/admin/flights/markup-rules/{ruleId}", path_params={"ruleId": ruleId}, body=body)
+
+    def adminFlight_deleteMarkupRule(self, ruleId: str) -> object:
+        """DELETE /api/v1/admin/flights/markup-rules/{ruleId} · operationId: adminFlight_deleteMarkupRule · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/admin/flights/markup-rules/{ruleId}", path_params={"ruleId": ruleId})
+
+    def adminFlight_reconcilePendingPayments(self, body: object) -> object:
+        """POST /api/v1/admin/flights/payments/reconcile · operationId: adminFlight_reconcilePendingPayments · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/flights/payments/reconcile", body=body)
+
+    def adminFlight_failureReport(self) -> object:
+        """GET /api/v1/admin/flights/reports/failures · operationId: adminFlight_failureReport · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/flights/reports/failures")
+
+    def adminFlight_revenueReport(self) -> object:
+        """GET /api/v1/admin/flights/reports/revenue · operationId: adminFlight_revenueReport · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/flights/reports/revenue")
+
+    def adminFlight_listRefundRequests(self) -> object:
+        """GET /api/v1/admin/flights/requests · operationId: adminFlight_listRefundRequests · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/flights/requests")
+
+    def adminFlight_completeRefund(self, requestId: str, body: object) -> object:
+        """POST /api/v1/admin/flights/requests/{requestId}/complete-refund · operationId: adminFlight_completeRefund · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/flights/requests/{requestId}/complete-refund", path_params={"requestId": requestId}, body=body)
+
+    def adminFlight_decideRefund(self, requestId: str, body: object) -> object:
+        """POST /api/v1/admin/flights/requests/{requestId}/decision · operationId: adminFlight_decideRefund · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/flights/requests/{requestId}/decision", path_params={"requestId": requestId}, body=body)
+
+    def adminFlight_listSuppliers(self) -> object:
+        """GET /api/v1/admin/flights/suppliers · operationId: adminFlight_listSuppliers · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/flights/suppliers")
+
+    def adminFlight_updateSupplier(self, code: str, body: object) -> object:
+        """PATCH /api/v1/admin/flights/suppliers/{code} · operationId: adminFlight_updateSupplier · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/admin/flights/suppliers/{code}", path_params={"code": code}, body=body)
+
+    def adminFlight_saveCredentials(self, code: str, body: object) -> object:
+        """PUT /api/v1/admin/flights/suppliers/{code}/credentials · operationId: adminFlight_saveCredentials · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/admin/flights/suppliers/{code}/credentials", path_params={"code": code}, body=body)
+
+    def adminFlight_testConnection(self, code: str, body: object) -> object:
+        """POST /api/v1/admin/flights/suppliers/{code}/test · operationId: adminFlight_testConnection · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/flights/suppliers/{code}/test", path_params={"code": code}, body=body)
+
+    def adminFlight_probeCoverage(self, code: str, body: object) -> object:
+        """POST /api/v1/admin/flights/suppliers/{code}/verify · operationId: adminFlight_probeCoverage · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/flights/suppliers/{code}/verify", path_params={"code": code}, body=body)
+
+    def adminFlight_listSupplierTransactions(self) -> object:
+        """GET /api/v1/admin/flights/transactions · operationId: adminFlight_listSupplierTransactions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/flights/transactions")
+
+    def adminFlight_reconcileTransaction(self, transactionId: str, body: object) -> object:
+        """POST /api/v1/admin/flights/transactions/{transactionId}/reconcile · operationId: adminFlight_reconcileTransaction · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/flights/transactions/{transactionId}/reconcile", path_params={"transactionId": transactionId}, body=body)
+
     def admin_getLaunchReadiness(self) -> object:
         """GET /api/v1/admin/launch-readiness · operationId: admin_getLaunchReadiness · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/launch-readiness")
@@ -4064,6 +4156,62 @@ class WmpcOperations:
     def flashSale_stopFlashSale(self, productId: str) -> object:
         """DELETE /api/v1/flash-sales/{productId} · operationId: flashSale_stopFlashSale · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("DELETE", "/api/v1/flash-sales/{productId}", path_params={"productId": productId})
+
+    def flight_listAirlines(self) -> object:
+        """GET /api/v1/flights/airlines · operationId: flight_listAirlines · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/flights/airlines")
+
+    def flight_airlineCoverage(self, airlineCode: str) -> object:
+        """GET /api/v1/flights/airlines/{airlineCode}/coverage · operationId: flight_airlineCoverage · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/flights/airlines/{airlineCode}/coverage", path_params={"airlineCode": airlineCode})
+
+    def flight_listAirports(self) -> object:
+        """GET /api/v1/flights/airports · operationId: flight_listAirports · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/flights/airports")
+
+    def flight_listBookings(self) -> object:
+        """GET /api/v1/flights/bookings · operationId: flight_listBookings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/flights/bookings")
+
+    def flight_createBooking(self, body: object) -> object:
+        """POST /api/v1/flights/bookings · operationId: flight_createBooking · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/flights/bookings", body=body)
+
+    def flight_getBooking(self, bookingRef: str) -> object:
+        """GET /api/v1/flights/bookings/{bookingRef} · operationId: flight_getBooking · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/flights/bookings/{bookingRef}", path_params={"bookingRef": bookingRef})
+
+    def flight_cancelBooking(self, bookingRef: str, body: object) -> object:
+        """POST /api/v1/flights/bookings/{bookingRef}/cancel · operationId: flight_cancelBooking · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/flights/bookings/{bookingRef}/cancel", path_params={"bookingRef": bookingRef}, body=body)
+
+    def flight_confirmPayment(self, bookingRef: str, body: object) -> object:
+        """POST /api/v1/flights/bookings/{bookingRef}/confirm-payment · operationId: flight_confirmPayment · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/flights/bookings/{bookingRef}/confirm-payment", path_params={"bookingRef": bookingRef}, body=body)
+
+    def flight_initiatePayment(self, bookingRef: str, body: object) -> object:
+        """POST /api/v1/flights/bookings/{bookingRef}/pay · operationId: flight_initiatePayment · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/flights/bookings/{bookingRef}/pay", path_params={"bookingRef": bookingRef}, body=body)
+
+    def flight_createRequest(self, bookingRef: str, body: object) -> object:
+        """POST /api/v1/flights/bookings/{bookingRef}/requests · operationId: flight_createRequest · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/flights/bookings/{bookingRef}/requests", path_params={"bookingRef": bookingRef}, body=body)
+
+    def flight_downloadTicket(self, bookingRef: str) -> object:
+        """GET /api/v1/flights/bookings/{bookingRef}/ticket.pdf · operationId: flight_downloadTicket · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/flights/bookings/{bookingRef}/ticket.pdf", path_params={"bookingRef": bookingRef})
+
+    def flight_getOffer(self, offerRef: str) -> object:
+        """GET /api/v1/flights/offers/{offerRef} · operationId: flight_getOffer · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/flights/offers/{offerRef}", path_params={"offerRef": offerRef})
+
+    def flight_listRequests(self) -> object:
+        """GET /api/v1/flights/requests · operationId: flight_listRequests · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/flights/requests")
+
+    def flight_search(self, body: object) -> object:
+        """POST /api/v1/flights/search · operationId: flight_search · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/flights/search", body=body)
 
     def food_createDish(self, body: object) -> object:
         """POST /api/v1/food/dishes · operationId: food_createDish · requires bearer JWT (tenant scoping server-side via RLS)"""

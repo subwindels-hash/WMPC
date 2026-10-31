@@ -128,4 +128,17 @@ describe('isWalletTopUp', () => {
     expect(isWalletTopUp({ order_id: undefined as never })).toBe(true);
     expect(isWalletTopUp({ order_id: 7 })).toBe(false);
   });
+
+  it('never treats an order-less product purchase as a wallet top-up', () => {
+    // Flight bookings have no marketplace order_id. Crediting the wallet for
+    // them would hand the customer a free ticket AND free money.
+    expect(isWalletTopUp({ order_id: null, metadata: { purpose: 'FLIGHT_BOOKING' } })).toBe(false);
+    expect(isWalletTopUp({ order_id: null, metadata: { purpose: 'flight_booking' } })).toBe(false);
+    expect(isWalletTopUp({ order_id: null, metadata: { purpose: 'NIGERIAN_SERVICE' } })).toBe(false);
+    expect(isWalletTopUp({ order_id: null, metadata: { purpose: '  ' } })).toBe(true);
+    expect(isWalletTopUp({ order_id: null, metadata: {} })).toBe(true);
+    expect(isWalletTopUp({ order_id: null, metadata: { purpose: 'WALLET_TOPUP' } })).toBe(true);
+    expect(isWalletTopUp({ order_id: null, metadata: { purpose: 'wallet_topup' } })).toBe(true);
+    expect(isWalletTopUp({ order_id: null, metadata: null })).toBe(true);
+  });
 });
