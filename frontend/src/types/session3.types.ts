@@ -8,6 +8,7 @@ export interface Review {
   title?: string | null;
   body?: string | null;
   is_verified_purchase: boolean;
+  is_demo?: boolean;
   vendor_reply?: string | null;
   vendor_replied_at?: string | null;
   status: string;

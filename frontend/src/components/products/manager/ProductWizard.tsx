@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { vendorProductsApi, type CategoryAttributeDef, type PostingLimits } from '@/lib/vendorProducts';
+import { adminProductsApi, vendorProductsApi, type CategoryAttributeDef, type PostingLimits } from '@/lib/vendorProducts';
 import { formatMoneyDisplay } from '@/components/marketplace/formatMoney';
 import CategoryCascade from './CategoryCascade';
 import RichTextEditor from './RichTextEditor';
@@ -63,8 +63,8 @@ function errMsg(e: unknown, fallback: string): string {
   return m || fallback;
 }
 
-export default function ProductWizard({ kind = 'simple', productId, draftId: initialDraftId, onCreated }: {
-  kind?: WizardKind; productId?: number; draftId?: number; onCreated?: (id: number) => void;
+export default function ProductWizard({ kind = 'simple', productId, draftId: initialDraftId, onCreated, adminMode = false }: {
+  kind?: WizardKind; productId?: number; draftId?: number; onCreated?: (id: number) => void; adminMode?: boolean;
 }) {
   const router = useRouter();
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -110,7 +110,7 @@ export default function ProductWizard({ kind = 'simple', productId, draftId: ini
           setStep(draft.step ?? 0);
           if (draft.product_id) setSavedId(draft.product_id);
         } else if (productId) {
-          const { product: p, quality: q } = await vendorProductsApi.detail(productId) as unknown as { product: Record<string, any>; quality: QualityData };
+          const { product: p, quality: q } = await (adminMode ? adminProductsApi.detail(productId) : vendorProductsApi.detail(productId)) as unknown as { product: Record<string, any>; quality: QualityData };
           if (cancelled) return;
           setQuality(q); setStatus(p.status);
           setForm({
@@ -253,7 +253,8 @@ export default function ProductWizard({ kind = 'simple', productId, draftId: ini
     if (!(Number(form.price) > 0)) { setError('Enter a price greater than zero (Step 3).'); setStep(2); return null; }
     setSaving(true);
     try {
-      const result = await vendorProductsApi.save(buildPayload());
+      const payload = buildPayload();
+      const result = adminMode && savedId ? await adminProductsApi.save(savedId, payload) : await vendorProductsApi.save(payload);
       setSavedId(result.product.id);
       setDraftId(undefined);
       setNotice('Product saved.');
@@ -274,7 +275,7 @@ export default function ProductWizard({ kind = 'simple', productId, draftId: ini
     if (action === 'save_draft') { setNotice('Saved as draft.'); return; }
     setSaving(true);
     try {
-      if (action !== 'save_draft') await vendorProductsApi.save({ ...buildPayload(), productId: id });
+      if (action !== 'save_draft') await (adminMode ? adminProductsApi.save(id, { ...buildPayload(), productId: id }) : vendorProductsApi.save({ ...buildPayload(), productId: id }));
       const check = await vendorProductsApi.publishCheck(id);
       if (!check.ok && action !== 'archive' && action !== 'unpublish') { setMissing(check.missing); setSaving(false); return; }
       const out = await vendorProductsApi.publish(id, action, action === 'schedule' ? { scheduledAt: scheduleAt } : {});

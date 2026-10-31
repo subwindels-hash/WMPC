@@ -13,7 +13,7 @@ import type { Product } from '@/types/product.types';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
 import StorefrontGrid from '@/components/storefront/StorefrontGrid';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
-import { DEMO_CATEGORIES, DEMO_PRODUCTS } from '@/components/marketplace-home/demoData';
+import { DEMO_CATEGORIES } from '@/components/marketplace-home/demoData';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import FoodQuickOrder from '@/components/food/FoodQuickOrder';
 import { BrandLockup } from '@/components/brand/BrandLogo';
@@ -143,11 +143,11 @@ export default function ClassicHomepage({ homepage }: { homepage: Homepage | nul
       if (cancelled) return;
       const feed = results[0].status === 'fulfilled' ? results[0].value?.data?.data : undefined;
       const cats = results[1].status === 'fulfilled' ? results[1].value?.data?.data : undefined;
-      setProducts(Array.isArray(feed) && feed.length ? feed : DEMO_PRODUCTS);
+      setProducts(Array.isArray(feed) ? feed : []);
       setCategories(Array.isArray(cats) && cats.length ? cats.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) })) : DEMO_CATEGORIES);
       setLoading(false);
     }
-    load().catch(() => { if (!cancelled) { setProducts(DEMO_PRODUCTS); setCategories(DEMO_CATEGORIES); setLoading(false); } });
+    load().catch(() => { if (!cancelled) { setProducts([]); setCategories(DEMO_CATEGORIES); setLoading(false); } });
     return () => { cancelled = true; };
   }, [template]);
 

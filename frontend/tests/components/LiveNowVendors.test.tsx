@@ -99,8 +99,8 @@ describe('Live Now — live vendor cards', () => {
 describe('Top vendor subscriptions — vendor avatars', () => {
   it('uses the vendor logo, falling back to initials when it is missing or fails', () => {
     render(<VendorSubscriptions vendors={[
-      { id: 1, name: 'Ada Fashion Hub', rating: 4.5, reviews: 36, logo: '/uploads/ada.png', initials: 'AF' },
-      { id: 2, name: 'Naija Bites', rating: 4.5, reviews: 24, logo: null, initials: 'NB' },
+      { id: 1, name: 'Ada Fashion Hub', rating: 4.5, reviews: 36, logo: '/uploads/ada.png', initials: 'AF', productCount: 1, verified: false, isDemo: false },
+      { id: 2, name: 'Naija Bites', rating: 4.5, reviews: 24, logo: null, initials: 'NB', productCount: 1, verified: false, isDemo: false },
     ]} />);
     const ada = screen.getByRole('img', { name: 'Ada Fashion Hub logo' });
     expect(ada).toHaveAttribute('src', '/uploads/ada.png');

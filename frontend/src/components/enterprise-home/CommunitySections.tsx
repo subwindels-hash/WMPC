@@ -23,7 +23,7 @@ export function ServicesSection({ services, loading }: { services: EnterpriseSer
       ) : services.length ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {services.slice(0, 6).map(service => (
-            <Link key={service.id} href="/services" className="group rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-center transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-[#E5E7EB]/70">
+            <Link key={service.id} href={`/products/${service.id}`} className="group rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-center transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-[#E5E7EB]/70">
               <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl shadow-sm ring-1 ring-slate-100">{service.icon}</span>
               <strong className="mt-2 block truncate text-[11px] text-slate-900">{service.name}</strong>
               <span className="mt-0.5 block truncate text-[9px] text-slate-500">{service.provider}{service.location ? ` · ${service.location}` : ''}</span>
@@ -54,12 +54,12 @@ export function CreatorSection({ creators, loading }: { creators: EnterpriseCrea
           {creators.map(creator => (
             <div key={creator.id} className="min-w-[200px] snap-start rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-[#E5E7EB]/80 p-4 text-center transition hover:-translate-y-0.5 hover:shadow-lg">
               <span className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary-600 to-primary-500 text-lg font-black text-white ring-4 ring-white shadow-lg">{creator.avatar ? <SmartImage src={creator.avatar} alt="" className="h-full w-full object-cover" /> : creator.initials}</span>
-              <h3 className="mt-2 truncate text-xs font-extrabold text-slate-900">{creator.name}{creator.verified && <span className="ml-1 text-emerald-600" title="Verified creator">✓</span>}</h3>
+              <h3 className="mt-2 truncate text-xs font-extrabold text-slate-900">{creator.name}{creator.id < 0 && <span className="ml-1 rounded bg-amber-100 px-1 text-[8px] text-amber-800">DEMO</span>}{creator.verified && <span className="ml-1 text-emerald-600" title="Verified creator">✓</span>}</h3>
               <p className="truncate text-[9px] text-slate-400">@{creator.handle}</p>
               <p className="mt-1 line-clamp-2 min-h-7 text-[9px] leading-3.5 text-slate-500">{creator.bio || 'WMPC creator'}</p>
               {creator.featuredProduct && <p className="mt-1.5 truncate text-[9px] font-bold text-primary-700">{creator.featuredProduct.name} · ₦{Number(creator.featuredProduct.price).toLocaleString()}</p>}
               <p className="mt-1 text-[9px] font-semibold text-slate-500">{creator.followers >= 1000 ? `${(creator.followers / 1000).toFixed(1)}K` : creator.followers} followers</p>
-              <Link href="/creator" className="mt-2.5 block rounded-lg bg-primary-700 py-1.5 text-[9px] font-extrabold text-white transition hover:bg-primary-900">Follow</Link>
+              <Link href={creator.featuredProduct?.id ? `/products/${creator.featuredProduct.id}` : '/creator'} className="mt-2.5 block rounded-lg bg-primary-700 py-1.5 text-[9px] font-extrabold text-white transition hover:bg-primary-900">Follow</Link>
             </div>
           ))}
         </div>

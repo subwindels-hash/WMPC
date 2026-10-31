@@ -25,7 +25,7 @@ export interface CommerceStory {
   avatar?: string | null;
   image: string;
   caption: string;
-  product?: { name: string; price: string };
+  product?: { id?: number; name: string; price: string };
   live?: boolean;
 }
 

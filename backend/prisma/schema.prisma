@@ -223,6 +223,7 @@ model User {
   account_status      AccountStatus    @default(ACTIVE) @map("account_status")
   affiliate_status    AffiliateStatus  @default(ACTIVE) @map("affiliate_status")
   email_verified      Boolean          @default(false) @map("email_verified")
+  is_demo             Boolean          @default(false) @map("is_demo")
   two_factor_enabled  Boolean          @default(false) @map("two_factor_enabled")
   two_factor_secret   String?          @map("two_factor_secret")
   last_login_at       DateTime?        @map("last_login_at")
@@ -375,6 +376,7 @@ model VendorProfile {
   logo_url              String?    @map("logo_url")
   cover_image_url       String?    @map("cover_image_url")
   is_verified           Boolean    @default(false) @map("is_verified")
+  is_demo               Boolean    @default(false) @map("is_demo")
   default_country_id    Int?       @map("default_country_id") // For location visibility
   created_at            DateTime   @default(now()) @map("created_at")
   updated_at            DateTime   @updatedAt @map("updated_at")
@@ -496,6 +498,7 @@ model Order {
   gift_card_amount Decimal      @default("0.00") @db.Decimal(12, 2) @map("gift_card_amount")
   promotion_id    Int?         @map("promotion_id")
   currency        String       @default("NGN") @db.Char(3)
+  is_demo         Boolean      @default(false) @map("is_demo")
   payment_method  PaymentMethod @map("payment_method")
   payment_reference String?    @map("payment_reference") // External gateway ref
   shipping_address Json?       @map("shipping_address")
@@ -553,11 +556,31 @@ model Order {
   @@map("orders")
 }
 
+/// Immutable provenance for a demonstration listing. Promotion edits the
+/// existing Product and its relationships; it never clones the listing.
+model ProductDemo {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id     Int      @unique @map("product_id")
+  source_key     String   @unique @map("source_key")
+  source_version String   @map("source_version")
+  occurrences    Json
+  original_data  Json
+  promoted_at    DateTime? @map("promoted_at")
+  promoted_by    Int?      @map("promoted_by")
+  created_at     DateTime @default(now()) @map("created_at")
+  product        Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  @@index([tenant_id])
+  @@map("product_demo_metadata")
+}
+
 model OrderItem {
   id            Int     @id @default(autoincrement())
   tenant_id     Int?    @map("tenant_id")
   order_id      Int     @map("order_id")
   product_id    Int     @map("product_id") // FK to products (Session 3+)
+  variation_id  Int?    @map("variation_id")
+  variation     ProductVariation? @relation(fields: [variation_id], references: [id], onDelete: SetNull)
   product_name  String  @map("product_name") // Snapshot at order time
   quantity      Int
   unit_price    Decimal @db.Decimal(12, 2) @map("unit_price")
@@ -1108,6 +1131,9 @@ model Product {
   published_at        DateTime?     @map("published_at")
   is_featured         Boolean       @default(false) @map("is_featured")
   quality_score       Int           @default(0) @map("quality_score")
+  is_demo             Boolean       @default(false) @map("is_demo")
+  is_best_seller      Boolean       @default(false) @map("is_best_seller")
+  demo_metadata       ProductDemo?
   created_at     DateTime       @default(now()) @map("created_at")
   updated_at     DateTime       @updatedAt @map("updated_at")
 
@@ -1368,6 +1394,7 @@ model Review {
   title                String?
   body                 String?
   is_verified_purchase Boolean      @default(false) @map("is_verified_purchase")
+  is_demo              Boolean      @default(false) @map("is_demo")
   vendor_reply         String?      @map("vendor_reply")
   vendor_replied_at    DateTime?    @map("vendor_replied_at")
   status               ReviewStatus @default(PUBLISHED)
@@ -5036,6 +5063,7 @@ model ProductVariation {
 
   product         Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
   options         ProductVariationOption[]
+  order_items     OrderItem[]
 
   @@index([product_id])
   @@index([tenant_id])
@@ -5056,6 +5084,7 @@ model ProductAttribute {
 
   product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
 
+  @@unique([product_id, name])
   @@index([product_id])
   @@index([name, is_filterable])
   @@index([tenant_id])
@@ -5493,6 +5522,7 @@ model ProductVariationOption {
 
   variation    ProductVariation @relation(fields: [variation_id], references: [id], onDelete: Cascade)
 
+  @@unique([variation_id, name, value])
   @@index([variation_id])
   @@index([tenant_id])
   @@map("product_variation_options")
@@ -5605,6 +5635,7 @@ model ProductMedia {
 
   product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
 
+  @@unique([product_id, url])
   @@index([product_id, position])
   @@index([tenant_id])
   @@map("product_media")

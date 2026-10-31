@@ -42,7 +42,8 @@ export function MarketplaceProductCard({ product }: { product: Product }) {
     event.preventDefault(); event.stopPropagation();
     if (!liveProduct) { window.location.href = '/products'; return; }
     if (!inStock) return;
-    dispatch(addToCart({ productId: product.id, vendorId: product.vendor_id, vendorName: product.vendor?.vendor_profile?.business_name || 'WMPC Vendor', name: product.name, slug: product.slug, price, image: productImage(product), maxStock: product.stock }));
+    if (product.variations?.length || product.variant_options) { window.location.href = `/products/${product.id}`; return; }
+    dispatch(addToCart({ productId: product.id, vendorId: product.vendor_id, vendorName: product.vendor?.vendor_profile?.business_name || 'WMPC Vendor', name: product.name, slug: product.slug, price, image: productImage(product), maxStock: product.stock, isDemo: product.is_demo }));
   }
   return (
     <article className="group relative flex h-full w-full min-w-[158px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-lg sm:min-w-0">
@@ -57,6 +58,7 @@ export function MarketplaceProductCard({ product }: { product: Product }) {
       </div>
       <Link href={href} className="block flex-1 p-3">
         <h3 className="line-clamp-2 min-h-8 text-[11px] font-semibold leading-4 text-slate-900">{product.name}</h3>
+        {product.is_demo && <span className="text-[9px] font-bold text-amber-800">DEMO · sample offer</span>}
         <p className="mt-1 text-xs font-extrabold text-primary-700">{formatNaira(price)}</p>
         {product.flash_sale && <p className="text-[9px] text-slate-400 line-through">{formatNaira(Number(product.price))}</p>}
         <div className="mt-2 flex items-center gap-1 text-[9px]"><span className="flex text-amber-400">★★★★★</span><strong className="text-slate-600">{Number(product.average_rating).toFixed(1)}</strong><span className="text-slate-400">({product.rating_count})</span></div>

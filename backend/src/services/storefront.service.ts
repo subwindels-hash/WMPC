@@ -255,10 +255,11 @@ export async function getStorefrontFeed(opts: {
     FEED_POOL_TTL_SECONDS,
     async () => {
       let rows = await prisma.product.findMany({
-        where: { status: 'ACTIVE', ...(opts.categoryId ? { category: { is: { OR: [{ id: opts.categoryId }, { parent_id: opts.categoryId, is_active: true }] } } } : {}) },
+        where: { status: 'ACTIVE', ...(opts.categoryId ? { category: { is: { OR: [{ id: opts.categoryId }, { parent_id: opts.categoryId, is_active: true }, { parent: { parent_id: opts.categoryId, is_active: true } }] } } } : {}) },
         include: {
           category: { select: { id: true, name: true, slug: true } },
           vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
+          variations: { where: { is_active: true }, orderBy: { id: 'asc' } },
         },
         take: 200, // candidate pool
         orderBy: { created_at: 'desc' },
@@ -336,6 +337,25 @@ export function invalidateShuffleCache(): void {
 export async function enrichWithFlashSales<T extends Record<string, unknown>>(
   rows: T[]
 ): Promise<T[]> {
+  return enrichDemoPresentation(await enrichFlashOnly(rows));
+}
+
+export async function enrichDemoPresentation<T extends Record<string, unknown>>(rows: T[]): Promise<T[]> {
+  const ids = rows.filter(r => r.is_demo).map(r => Number(r.id));
+  if (!ids.length) return rows;
+  return withTenantContext(catalogPlatformContext(), async tx => {
+    const demos = await tx.productDemo.findMany({ where: { product_id: { in: ids } } });
+    const byId = new Map(demos.map(d => [d.product_id, d]));
+    return rows.map(row => {
+      const d = byId.get(Number(row.id));
+      if (!d) return row;
+      const original = d.original_data as { canonical?: { sampleRating?: number; sampleRatingCount?: number; shipping?: unknown } };
+      return { ...row, demo: { source_key: d.source_key, sample_rating: original.canonical?.sampleRating ?? null, sample_rating_count: original.canonical?.sampleRatingCount ?? 0, promoted_at: d.promoted_at, label: `Demo listing — sample price, stock and review; not a verified offer`, shipping: original.canonical?.shipping ?? null } };
+    });
+  });
+}
+
+async function enrichFlashOnly<T extends Record<string, unknown>>(rows: T[]): Promise<T[]> {
   if (rows.length === 0) return rows;
   const ids = rows.map((r) => Number(r.id)).filter((n) => Number.isFinite(n));
   if (ids.length === 0) return rows;

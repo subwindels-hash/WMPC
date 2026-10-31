@@ -45,6 +45,8 @@ interface AddItemPayload {
   maxStock?: number;
   quantity?: number;
   options?: SelectedOptions;
+  isDemo?: boolean;
+  minOrderQty?: number;
 }
 
 export const cartSlice = createSlice({
@@ -74,6 +76,7 @@ export const cartSlice = createSlice({
           maxStock,
           quantity: maxStock ? Math.min(maxStock, quantity) : quantity,
           ...(options && Object.keys(options).length > 0 ? { options } : {}),
+          isDemo: action.payload.isDemo, minOrderQty: action.payload.minOrderQty,
         });
       }
       state.open = true;

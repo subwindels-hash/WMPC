@@ -25,7 +25,7 @@ export async function createReview(req: Request, res: Response, next: NextFuncti
 export async function listProductReviews(req: Request, res: Response, next: NextFunction) {
   try {
     const result = await reviewService.listProductReviews(Number(req.params.productId), req.query as never);
-    successResponse(res, result.items, 200, result.meta);
+    successResponse(res, result.items, 200, { pagination: result.meta, distribution: result.distribution });
   } catch (error) {
     next(error);
   }

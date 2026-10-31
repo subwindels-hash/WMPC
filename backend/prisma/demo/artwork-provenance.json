@@ -1,0 +1,157 @@
+{
+  "notice": "Illustrative demo artwork only. Third-party rights are not granted by this repository. Replace with vendor-owned/licensed assets before commercial promotion. Some sources are representative rather than exact product photography; descriptions explicitly disclose this.",
+  "assets": {
+    "apple-watch-series-9.jpg": {
+      "source": "https://www.apple.com/newsroom/2023/09/apple-introduces-the-advanced-new-apple-watch-series-9/",
+      "local": "frontend/public/images/demo-products/apple-watch-series-9.jpg"
+    },
+    "sony-wh-1000xm5.jpg": {
+      "source": "https://www.cnet.com/tech/mobile/sony-wh-1000xm5-headphones-review/",
+      "local": "frontend/public/images/demo-products/sony-wh-1000xm5.jpg"
+    },
+    "egusi-pounded-yam.jpg": {
+      "source": "https://www.preciouscore.com/egusi-soup/",
+      "local": "frontend/public/images/demo-products/egusi-pounded-yam.jpg"
+    },
+    "ofada-ayamase.jpg": {
+      "source": "https://cheflolaskitchen.com/ayamase-stew-ofada-stew/",
+      "local": "frontend/public/images/demo-products/ofada-ayamase.jpg"
+    },
+    "beef-suya.jpg": {
+      "source": "https://food52.com/recipes/12359-nigerian-beef-suya",
+      "local": "frontend/public/images/demo-products/beef-suya.jpg"
+    },
+    "chicken-suya.jpg": {
+      "source": "https://nkechiajaeroh.com/recipes/nigerian-food/healthy-nigerian-chicken-suya-skewers-recipe/",
+      "local": "frontend/public/images/demo-products/chicken-suya.jpg"
+    },
+    "kilishi.jpg": {
+      "source": "https://www.etsy.com/market/kilishi_meat_nigerian_foods",
+      "local": "frontend/public/images/demo-products/kilishi.jpg"
+    },
+    "chicken-quinoa-bowl.jpg": {
+      "source": "https://thebakermama.com/recipes/chicken-quinoa-powerhouse-salad-with-lemon-parsley-vinaigrette",
+      "local": "frontend/public/images/demo-products/chicken-quinoa-bowl.jpg"
+    },
+    "avocado-salad.jpg": {
+      "source": "https://www.pexels.com/search/avocado%20salad/",
+      "local": "frontend/public/images/demo-products/avocado-salad.jpg"
+    },
+    "ginger-pineapple-juice.jpg": {
+      "source": "https://www.pexels.com/search/ginger%20juice/",
+      "local": "frontend/public/images/demo-products/ginger-pineapple-juice.jpg"
+    },
+    "amala-ewedu-gbegiri.jpg": {
+      "source": "https://commons.wikimedia.org/wiki/File:Amala_and_Gbegiri_with_Ewedu_soup.jpg",
+      "local": "frontend/public/images/demo-products/amala-ewedu-gbegiri.jpg"
+    },
+    "moi-moi.jpg": {
+      "source": "https://www.yummymedley.com/moi-moi-steamed-black-eyed-peas-pudding/",
+      "local": "frontend/public/images/demo-products/moi-moi.jpg"
+    },
+    "efo-riro-semo.jpg": {
+      "source": "https://dreamstime.com/photos-images/nigerian-efo-riro.html",
+      "local": "frontend/public/images/demo-products/efo-riro-semo.jpg"
+    },
+    "cassava-flour.jpg": {
+      "source": "https://www.istockphoto.com/photos/cassava-flour",
+      "local": "frontend/public/images/demo-products/cassava-flour.jpg"
+    },
+    "air-fryer.jpg": {
+      "source": "https://rawpixel.com/search/air%20fryer?page=1&sort=popular",
+      "local": "frontend/public/images/demo-products/air-fryer.jpg"
+    },
+    "resistance-bands.jpg": {
+      "source": "https://www.pexels.com/search/resistance%20bands/",
+      "local": "frontend/public/images/demo-products/resistance-bands.jpg"
+    },
+    "sofa-set.jpg": {
+      "source": "https://pexels.com/photo/cozy-living-room-with-comfy-armchair-and-couch-and-modern-tv-set-7060811",
+      "local": "frontend/public/images/demo-products/sofa-set.jpg"
+    },
+    "perfume-set.jpg": {
+      "source": "https://pexels.com/search/perfume%20set",
+      "local": "frontend/public/images/demo-products/perfume-set.jpg"
+    },
+    "fashion-ebook.jpg": {
+      "source": "https://www.pexels.com/photo/a-woman-making-sewing-pattern-6461088/",
+      "local": "frontend/public/images/demo-products/fashion-ebook.jpg"
+    },
+    "ankara-fabric.jpg": {
+      "source": "https://www.pexels.com/search/textile/",
+      "local": "frontend/public/images/demo-products/ankara-fabric.jpg"
+    },
+    "adire-scarf.jpg": {
+      "source": "https://www.pexels.com/search/indigo%20dye/",
+      "local": "frontend/public/images/demo-products/adire-scarf.jpg"
+    },
+    "steel-bottle.jpg": {
+      "source": "https://www.pexels.com/search/stainless%20steel%20bottle/",
+      "local": "frontend/public/images/demo-products/steel-bottle.jpg"
+    },
+    "tailoring-course.jpg": {
+      "source": "https://www.pexels.com/photo/hands-of-a-person-sewing-fabric-with-a-sewing-machine-5830695/",
+      "local": "frontend/public/images/demo-products/tailoring-course.jpg"
+    },
+    "concert-ticket.jpg": {
+      "source": "https://www.pexels.com/photo/crowd-in-front-of-blue-and-orange-stage-during-a-concert-at-night-1387174/",
+      "local": "frontend/public/images/demo-products/concert-ticket.jpg"
+    },
+    "laptop-repair.jpg": {
+      "source": "https://pexels.com/photo/a-man-fixing-a-laptop-7639370",
+      "local": "frontend/public/images/demo-products/laptop-repair.jpg"
+    },
+    "website-development.jpg": {
+      "source": "https://www.pexels.com/search/web%20development/",
+      "local": "frontend/public/images/demo-products/website-development.jpg"
+    },
+    "plumbing.jpg": {
+      "source": "https://www.pexels.com/search/plumbing%20repair/",
+      "local": "frontend/public/images/demo-products/plumbing.jpg"
+    },
+    "photography.jpg": {
+      "source": "https://pexels.com/search/event%20photography",
+      "local": "frontend/public/images/demo-products/photography.jpg"
+    },
+    "ac-service.jpg": {
+      "source": "https://www.pexels.com/search/air%20conditioner%20repair/",
+      "local": "frontend/public/images/demo-products/ac-service.jpg"
+    },
+    "vitamin-c-serum.jpg": {
+      "source": "https://www.pexels.com/search/vitamin%20c%20serum/",
+      "local": "frontend/public/images/demo-products/vitamin-c-serum.jpg"
+    },
+    "farm-eggs.jpg": {
+      "source": "https://www.pexels.com/search/egg%20farm/",
+      "local": "frontend/public/images/demo-products/farm-eggs.jpg"
+    },
+    "car-service.jpg": {
+      "source": "https://www.pexels.com/search/mechanic/",
+      "local": "frontend/public/images/demo-products/car-service.jpg"
+    },
+    "tutoring.jpg": {
+      "source": "https://www.pexels.com/search/tutor/",
+      "local": "frontend/public/images/demo-products/tutoring.jpg"
+    },
+    "branding.jpg": {
+      "source": "https://www.pexels.com/search/graphics%20design/",
+      "local": "frontend/public/images/demo-products/branding.jpg"
+    },
+    "ankara-two-piece.jpg": {
+      "source": "https://www.etsy.com/in-en/market/ankara_two_piece",
+      "local": "frontend/public/images/demo-products/ankara-two-piece.jpg"
+    },
+    "school-backpack.jpg": {
+      "source": "https://www.pexels.com/photo/person-holding-black-backpack-3731256/",
+      "local": "frontend/public/images/demo-products/school-backpack.jpg"
+    },
+    "led-bulb.jpg": {
+      "source": "https://www.pexels.com/search/led%20bulb/",
+      "local": "frontend/public/images/demo-products/led-bulb.jpg"
+    },
+    "cookware-set.jpg": {
+      "source": "https://fromourplace.com/collections/cookware",
+      "local": "frontend/public/images/demo-products/cookware-set.jpg"
+    }
+  }
+}

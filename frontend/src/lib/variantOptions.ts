@@ -44,11 +44,11 @@ export function weightPremium(def: VariantOptionsDef | null | undefined, sel: Se
 /** Stable key for a selection; two cart lines of one product differ only by this. */
 export function optionsKey(sel: SelectedOptions | undefined): string {
   if (!sel) return '';
-  return [sel.color ?? '', sel.size ?? '', sel.weight ?? ''].join('|');
+  return [sel.variationId ?? '', sel.color ?? '', sel.size ?? '', sel.weight ?? ''].join('|');
 }
 
 /** Human label, e.g. "Red · M · 5 kg". Empty when nothing is chosen. */
 export function formatOptions(sel: SelectedOptions | undefined): string {
   if (!sel) return '';
-  return [sel.color, sel.size, sel.weight].filter(Boolean).join(' · ');
+  return [sel.color, sel.size, sel.weight].filter(Boolean).join(' · ') || (sel.variationId ? `Variation #${sel.variationId}` : '');
 }

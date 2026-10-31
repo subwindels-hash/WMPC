@@ -57,9 +57,12 @@ function ReviewForm({ productId, onChanged }: { productId: number; onChanged: ()
   </form>;
 }
 
-export default function ReviewList({ productId, reviews, onChanged, loading = false, error = null }: { productId: number; reviews: Review[]; onChanged: () => void; loading?: boolean; error?: string | null }) {
+export default function ReviewList({ productId, reviews, distribution = [], onChanged, loading = false, error = null }: { productId: number; reviews: Review[]; distribution?: Array<{ rating: number; is_demo: boolean; count: number }>; onChanged: () => void; loading?: boolean; error?: string | null }) {
+  const counts = [5,4,3,2,1].map(rating => ({ rating, count: distribution.filter(d => d.rating === rating).reduce((n,d) => n+d.count,0) }));
+  const total = counts.reduce((n,d) => n+d.count,0);
   return <div className="space-y-6">
     <ReviewForm key={productId} productId={productId} onChanged={onChanged} />
+    {total > 0 && <section aria-label="Rating distribution" className="rounded-xl border bg-white p-4"><h3 className="mb-2 text-sm font-semibold">Rating distribution ({total} reviews; sample reviews labelled below)</h3>{counts.map(row => <div key={row.rating} className="flex items-center gap-2 text-xs"><span className="w-10">{row.rating} star</span><span className="h-2 flex-1 rounded bg-gray-100"><span className="block h-2 rounded bg-amber-500" style={{ width: `${row.count / total * 100}%` }} /></span><span className="w-6 text-right">{row.count}</span></div>)}</section>}
     {loading ? <p role="status">Loading product reviews…</p> : error ? <div role="alert" className="rounded-xl border border-gray-200 bg-white p-4"><p>{error}</p><button type="button" onClick={onChanged} className="mt-3 text-sm font-semibold text-orange-800 underline">Retry reviews</button></div> : <div className="space-y-3">
       {reviews.length === 0 && <div className="overflow-hidden rounded-xl border bg-white"><Image src="/images/review-community.png" alt="WINDELS marketplace customers and business owners" width={1000} height={600} className="h-44 w-full object-cover" /><p className="p-4 text-sm text-gray-600">No reviews yet — be the first to help the WMPC community shop with confidence.</p></div>}
       {reviews.map(review => <div key={review.id} className="rounded-xl border border-gray-200 bg-white p-4">
@@ -67,6 +70,7 @@ export default function ReviewList({ productId, reviews, onChanged, loading = fa
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-amber-800" aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}<span className="text-gray-500">{'★'.repeat(5 - review.rating)}</span></span>
             <span className="text-sm font-medium text-gray-900">{review.user ? `${review.user.first_name} ${review.user.last_name}` : 'Customer'}</span>
+            {review.is_demo && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Sample review · not a purchase</span>}
             {review.is_verified_purchase && <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800">✓ Verified purchase</span>}
           </div>
           <span className="text-xs text-gray-600">{new Date(review.created_at).toLocaleDateString()}</span>

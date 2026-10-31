@@ -11,8 +11,8 @@ import { vendorsFromProducts } from '@/components/marketplace-home/vendorDerivat
 import type { HomeAnnouncement, HomeCategory, HomeLiveStream } from '@/components/marketplace-home/types';
 import { DEMO_BANNERS } from '@/components/enterprise-home/demoData';
 import {
-  DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES, DEMO_CREATORS, DEMO_MANUFACTURERS, DEMO_MARKETS,
-  DEMO_PRODUCTS, DEMO_SERVICES, DEMO_STREAMS, DEMO_TRENDING_SEARCHES, DEMO_WHOLESALE,
+  DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES, DEMO_MANUFACTURERS, DEMO_MARKETS,
+  DEMO_STREAMS, DEMO_TRENDING_SEARCHES,
 } from './demoData';
 import type { Manufacturer, SourcingHomeData, WholesaleOffer } from './types';
 import { categoryIcon } from '@/lib/categoryIcon';
@@ -21,21 +21,21 @@ function deriveWholesale(products: Product[], vendors: ReturnType<typeof vendors
   const city = locationLabel.split(',')[0]?.trim() || 'Lagos';
   const offers: WholesaleOffer[] = [];
   for (const product of products) {
-    if (!['PHYSICAL', 'FOOD'].includes(String(product.product_type || '').toUpperCase())) continue;
+    if (!product.wholesale_price || !product.min_order_qty) continue;
     const supplier = product.vendor?.vendor_profile?.business_name || 'WMPC Supplier';
     offers.push({
       id: product.id,
       name: product.name,
       image: (product.images as { images?: string[] } | null)?.images?.[0] || '',
-      unitPrice: Number(product.price),
-      minOrder: 10 + (offers.length * 7) % 60,
+      unitPrice: Number(product.wholesale_price),
+      minOrder: product.min_order_qty,
       supplier,
       supplierVerified: Boolean(product.vendor?.vendor_profile?.is_verified),
       location: product.id > 0 ? `${city} area` : 'Online supplier',
       leadTime: '3-7 days',
-      availableQuantity: Math.max(50, Number(product.stock) * 4),
-      rating: Number(product.average_rating) || 4.5,
-      moqDiscount: 5 + (offers.length % 3) * 5,
+      availableQuantity: Number(product.stock),
+      rating: Number(product.average_rating) || 0,
+      moqDiscount: Math.round((1 - Number(product.wholesale_price) / Number(product.price)) * 100),
     });
   }
   return offers.slice(0, 6);
@@ -97,14 +97,14 @@ export function useSourcingHome() {
       const trendingResponse = responseData(5);
       const bannerResponse = responseData(6);
 
-      const products = Array.isArray(productResponse) && productResponse.length ? productResponse as Product[] : DEMO_PRODUCTS;
+      const products = Array.isArray(productResponse) ? productResponse as Product[] : [];
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
         ? categoryResponse.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) })).slice(0, 18)
         : DEMO_CATEGORIES;
       const streams = Array.isArray(streamResponse) ? streamResponse as HomeLiveStream[] : DEMO_STREAMS;
       const announcements = Array.isArray(announcementResponse) ? announcementResponse as HomeAnnouncement[] : DEMO_ANNOUNCEMENTS;
       const vendors = vendorsFromProducts(products);
-      const wholesale = vendors.length ? deriveWholesale(products, vendors, locationLabel) : DEMO_WHOLESALE;
+      const wholesale = deriveWholesale(products, vendors, locationLabel);
       const manufacturers = vendors.length ? deriveManufacturers(vendors, locationLabel) : DEMO_MANUFACTURERS;
       const trendingSearches = Array.isArray(trendingResponse) && trendingResponse.length
         ? trendingResponse.slice(0, 6).map((item: any) => (typeof item === 'string' ? item : item.query || item.label))
@@ -115,7 +115,7 @@ export function useSourcingHome() {
 
       setData({
         products, categories, streams, announcements, vendors, manufacturers, wholesale,
-        markets: DEMO_MARKETS, creators: DEMO_CREATORS, services: DEMO_SERVICES, banners,
+        markets: DEMO_MARKETS, creators: [], services: products.filter(p => p.product_type === 'SERVICE').map(p => ({ id: p.id, name: p.name, icon: '🛠️', provider: p.vendor?.vendor_profile?.business_name || 'WMPC provider', rating: Number(p.average_rating) || 0, reviews: p.rating_count, category: p.category?.name || 'Service' })), banners,
         trendingSearches, homepage: responseData(4) ?? null,
         walletBalance: null,
         locationLabel,
@@ -125,10 +125,10 @@ export function useSourcingHome() {
     load().catch(() => {
       if (!cancelled) {
         setData({
-          ...initial, products: DEMO_PRODUCTS, categories: DEMO_CATEGORIES, streams: DEMO_STREAMS,
-          announcements: DEMO_ANNOUNCEMENTS, vendors: vendorsFromProducts(DEMO_PRODUCTS),
-          manufacturers: DEMO_MANUFACTURERS, wholesale: DEMO_WHOLESALE,
-          creators: DEMO_CREATORS, services: DEMO_SERVICES, banners: DEMO_BANNERS,
+          ...initial, products: [], categories: DEMO_CATEGORIES, streams: DEMO_STREAMS,
+          announcements: DEMO_ANNOUNCEMENTS, vendors: vendorsFromProducts([]),
+          manufacturers: DEMO_MANUFACTURERS, wholesale: ([] as WholesaleOffer[]),
+          creators: [], services: [], banners: DEMO_BANNERS,
           trendingSearches: DEMO_TRENDING_SEARCHES,
         });
         setLoading(false);

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import ProductWizard from '@/components/products/manager/ProductWizard';
 import { adminProductsApi, vendorProductsApi, STATUS_LABELS, type CategoryNode, type CategoryAttributeDef, type PostingLimits } from '@/lib/vendorProducts';
 import { formatMoneyDisplay } from '@/components/marketplace/formatMoney';
 
@@ -22,6 +23,7 @@ function ModerationInner() {
   const [error, setError] = useState('');
   const [detail, setDetail] = useState<{ product: Record<string, any>; quality: { score: number } } | null>(null);
   const [note, setNote] = useState('');
+  const [replacementVendor, setReplacementVendor] = useState('');
   const [promos, setPromos] = useState<Promo[]>([]);
   const [categories, setCategories] = useState<CategoryNode[]>([]);
   const [attrCategory, setAttrCategory] = useState('');
@@ -182,6 +184,8 @@ function ModerationInner() {
             <button className={btn} onClick={() => setDetail(null)}>Close</button>
           </div>
           <p className="mt-1 text-xs text-slate-500">Quality score {detail.quality.score}/100 · Status {detail.product.status} · {detail.product.category?.name ?? 'No category'}</p>
+          {Boolean(detail.product.is_demo) && <form className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3" onSubmit={async e => { e.preventDefault(); try { await adminProductsApi.replaceDemoVendor(Number(detail.product.id), Number(replacementVendor), note); toast.success('Vendor replaced; product ID preserved and listing sent for review'); setDetail(null); setReplacementVendor(''); load(); } catch { toast.error('Use an active, verified non-demo vendor ID and a verification note'); } }}><h3 className="text-sm font-bold">Replace demo vendor</h3><p className="my-1 text-xs">The product, media, variations and source history keep their IDs. Enter the verified vendor’s user ID and verification note.</p><label className="text-xs">Verified vendor user ID <input required type="number" min="1" value={replacementVendor} onChange={e => setReplacementVendor(e.target.value)} className="ml-2 rounded border px-2 py-1" /></label><textarea required aria-label="Vendor replacement verification note" value={note} onChange={e => setNote(e.target.value)} placeholder="Verification evidence and replacement reason" className="mt-2 block w-full rounded border p-2 text-xs" /><button className={`${good} mt-2`} type="submit">Replace vendor & request review</button></form>}
+          <details className="mt-3 rounded-lg border p-3"><summary className="cursor-pointer text-sm font-bold">Edit product (Super Admin)</summary><ProductWizard productId={Number(detail.product.id)} kind={detail.product.product_type === 'DIGITAL' ? 'digital' : 'simple'} adminMode /></details>
           <div className="mt-2 flex gap-2 overflow-x-auto">
             {(detail.product.media ?? []).filter((m: any) => m.type === 'image').map((m: any) => (
               <img key={m.id} src={m.variants?.medium || m.url} alt={m.alt || ''} className="h-24 w-24 shrink-0 rounded-lg object-cover" loading="lazy" />

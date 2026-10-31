@@ -139,6 +139,7 @@ export default function CartDrawer() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs text-slate-500">{item.vendorName}</p>
                   <p className="mt-0.5 line-clamp-2 text-sm font-semibold leading-5 text-slate-900">{item.name}</p>
+                  {item.isDemo && <p className="text-[10px] font-bold text-amber-800">DEMO · sample price and stock</p>}
                   {formatOptions(item.options) && (
                     <p className="mt-0.5 truncate text-xs text-slate-500">{formatOptions(item.options)}</p>
                   )}

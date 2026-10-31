@@ -14,7 +14,7 @@ function ratingLabel(vendor: FoodVendor) {
 }
 
 function menuHref(vendor: FoodVendor) {
-  return vendor.sample || vendor.id <= 0 ? `/food/sample/${vendor.id}` : `/stores/${vendor.id}`;
+  return `/stores/${vendor.id}`;
 }
 
 // Same rail behaviour as the "Live Now" card: a horizontal scroll on phones and
@@ -47,12 +47,12 @@ function FoodSkeletons({ count }: { count: number }) {
  * dish. Full menus live on the /food directory and each vendor's store page.
  */
 export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
-  const { vendors, loading, error, retry } = useFoodVendors(limit, false);
+  const { vendors, loading, error, retry } = useFoodVendors(limit, true);
   const headingId = useId();
   const dispatch = useDispatch();
 
   function quickAdd(vendor: FoodVendor, dish: FoodDish) {
-    if (vendor.sample || vendor.id <= 0 || !vendor.isOpen || !Number.isSafeInteger(dish.productId) || dish.productId <= 0 || !Number.isSafeInteger(dish.stock) || dish.stock <= 0 || !Number.isFinite(dish.price) || dish.price < 0) return;
+    if (vendor.id <= 0 || !vendor.isOpen || !Number.isSafeInteger(dish.productId) || dish.productId <= 0 || !Number.isSafeInteger(dish.stock) || dish.stock <= 0 || !Number.isFinite(dish.price) || dish.price < 0) return;
     dispatch(
       addToCart({
         productId: dish.productId,
@@ -62,6 +62,7 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
         price: dish.price,
         image: dish.image ?? undefined,
         maxStock: dish.stock > 0 ? dish.stock : undefined,
+        isDemo: vendor.sample,
       }),
     );
   }
@@ -113,7 +114,7 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <h3 className="truncate text-[11px] font-bold leading-4 text-slate-900 group-hover:text-amber-700">
-                      {vendor.name}
+                      {vendor.name}{vendor.sample ? " · DEMO" : ""}
                       {vendor.isVerified && (
                         <span aria-label="Verified vendor" className="ml-1 text-emerald-600">
                           ✓
@@ -128,12 +129,12 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
                       <span>{Number.isFinite(vendor.prepTimeMinutes) && vendor.prepTimeMinutes > 0 ? `${vendor.prepTimeMinutes} min prep` : 'See menu'}</span>
                     </p>
                     <span className="mt-1 inline-flex items-center gap-1 text-[9px] font-bold text-primary-700">
-                      {vendor.sample ? 'Browse kitchens' : 'Order now'}
+                      {'Order now'}
                       <MarketplaceIcon name="arrowRight" className="h-3 w-3" />
                     </span>
                   </div>
                 </Link>
-                {!vendor.sample && vendor.id > 0 && vendor.isOpen && quickDish && (
+                {vendor.id > 0 && vendor.isOpen && quickDish && (
                   <button
                     type="button"
                     onClick={() => quickAdd(vendor, quickDish)}

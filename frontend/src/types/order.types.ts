@@ -6,6 +6,7 @@ export interface Order {
   customerId: number;
   vendorId: number;
   status: OrderStatus;
+  is_demo?: boolean;
   subtotal: string;
   totalAmount: string;
   shippingFee: string;

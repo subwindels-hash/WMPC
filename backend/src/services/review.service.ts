@@ -79,6 +79,7 @@ export async function createReview(input: CreateReviewInput) {
     where: {
       customer_id: input.userId,
       status: 'COMPLETED',
+      is_demo: false,
       items: { some: { product_id: input.productId } },
     },
   });
@@ -118,7 +119,7 @@ async function recalculateProductRating(productId: number) {
   const prisma = dbtx;
 
   const agg = await prisma.review.aggregate({
-    where: { product_id: productId, status: 'PUBLISHED' },
+    where: { product_id: productId, status: 'PUBLISHED', is_demo: false },
     _avg: { rating: true },
     _count: { rating: true },
   });
@@ -137,6 +138,7 @@ export async function listProductReviews(productId: number, query: { page?: numb
   return withTenantContext(reviewPlatformContext(), async (dbtx) => {
     const prisma = dbtx;
     const where = { product_id: productId, status: 'PUBLISHED' as ReviewStatus };
+    const distribution = await prisma.review.groupBy({ by: ['rating', 'is_demo'], where, _count: { _all: true } });
     const [items, total] = await Promise.all([
       prisma.review.findMany({
         where,
@@ -147,7 +149,7 @@ export async function listProductReviews(productId: number, query: { page?: numb
       }),
       prisma.review.count({ where }),
     ]);
-    return { items, meta: paginationMeta(page, limit, total) };
+    return { items, meta: paginationMeta(page, limit, total), distribution: distribution.map(d => ({ rating: d.rating, is_demo: d.is_demo, count: d._count._all })) };
   });
 }
 

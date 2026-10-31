@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
-import { SAMPLE_FOOD_VENDORS } from './demoFoodVendors';
 import type { FoodVendor } from './food.types';
 
 interface FoodVendorsResponse {
@@ -38,15 +37,15 @@ export function useFoodVendors(limit = 8, allowSamples = true) {
           setVendors(list.filter(vendor => allowSamples || (!vendor.sample && Number.isSafeInteger(vendor.id) && vendor.id > 0)).slice(0, limit));
           setSample(false);
         } else {
-          setVendors(allowSamples ? SAMPLE_FOOD_VENDORS.slice(0, limit) : []);
-          setSample(allowSamples);
+          setVendors([]);
+          setSample(false);
         }
       })
       .catch(() => {
         if (cancelled) return;
         setError('Food vendors are temporarily unavailable. Please try again.');
-        setVendors(allowSamples ? SAMPLE_FOOD_VENDORS.slice(0, limit) : []);
-        setSample(allowSamples);
+        setVendors([]);
+        setSample(false);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

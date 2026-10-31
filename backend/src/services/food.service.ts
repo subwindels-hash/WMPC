@@ -220,6 +220,7 @@ export interface FoodVendorProfileSource {
   business_description?: string | null;
   what_are_you_selling?: string | null;
   vendor_type?: string;
+  is_demo?: boolean;
 }
 
 export interface FoodVendorDish {
@@ -246,6 +247,7 @@ export interface FoodVendorSummary {
   dishCount: number;
   isOpen: boolean;
   dishes: FoodVendorDish[];
+  sample?: boolean;
 }
 
 /** First image from the Product.images JSON (`{ images: string[] }`, array or string). */
@@ -321,6 +323,7 @@ export function summariseFoodVendors(
       prepTimeMinutes: prepTimes.length ? Math.min(...prepTimes) : 15,
       dishCount: ranked.length,
       isOpen: true,
+      sample: Boolean(profile.is_demo),
       dishes: ranked.slice(0, 4).map((row) => ({
         productId: row.product_id,
         name: row.product_name,
@@ -385,6 +388,7 @@ export async function listFoodVendors(limit = 8) {
             business_name: true,
             logo_url: true,
             is_verified: true,
+            is_demo: true,
             business_description: true,
             what_are_you_selling: true,
             vendor_type: true,

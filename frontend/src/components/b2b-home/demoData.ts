@@ -1,13 +1,11 @@
 import {
   DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES, DEMO_CREATORS, DEMO_MANUFACTURERS, DEMO_MARKETS,
-  DEMO_PRODUCTS, DEMO_SERVICES, DEMO_STREAMS, DEMO_TRENDING_SEARCHES, DEMO_WHOLESALE,
-} from '@/components/sourcing-home/demoData';
+  DEMO_STREAMS, DEMO_TRENDING_SEARCHES, } from '@/components/sourcing-home/demoData';
 import type { InspirationCard } from './types';
 
 export {
   DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES, DEMO_CREATORS, DEMO_MANUFACTURERS, DEMO_MARKETS,
-  DEMO_PRODUCTS, DEMO_SERVICES, DEMO_STREAMS, DEMO_TRENDING_SEARCHES, DEMO_WHOLESALE,
-};
+  DEMO_STREAMS, DEMO_TRENDING_SEARCHES, };
 
 export const DEMO_INSPIRATION: InspirationCard[] = [
   { id: -1, icon: '🏠', title: 'Home Ideas', text: 'Furniture, decor and smart-home picks for every room.', href: '/search?q=home ideas', className: 'from-[#F1F5F9] to-[#E5E7EB] text-[#1F2937]' },

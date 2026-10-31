@@ -52,7 +52,7 @@ const mediaItem = z.object({
   isPrimary: z.boolean().optional(), variants: z.unknown().optional(), contentHash: z.string().max(128).optional(),
   width: z.number().int().optional(), height: z.number().int().optional(), sizeBytes: z.number().int().optional(),
 });
-const wizardSchema = z.object({
+export const wizardSchema = z.object({
   productId: z.number().int().positive().optional(),
   name: z.string().min(2).max(200),
   subtitle: z.string().max(300).optional(), shortDescription: z.string().max(500).optional(),

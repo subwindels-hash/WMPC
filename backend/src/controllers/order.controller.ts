@@ -10,6 +10,7 @@ const createOrderSchema = z.object({
   vendorId: z.number().int().positive(),
   items: z.array(z.object({
     productId: z.number().int().positive(),
+    variationId: z.number().int().positive().optional(),
     productName: z.string().min(1),
     quantity: z.number().int().positive(),
     unitPrice: z.number().positive(),

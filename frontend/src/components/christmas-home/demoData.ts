@@ -42,29 +42,6 @@ const festive = (
   created_at: new Date(Date.now() - index * 43_200_000).toISOString(),
 });
 
-export const DEMO_PRODUCTS: Product[] = [
-  festive('Apple Watch Series 9 (45mm, Festive Edition)', 210000, 235000, '/images/demo-products/apple-watch-series-9.webp', 4.8, 312, 'Gadget World', 0, 'PHYSICAL', true),
-  festive('JBL Charge 5 Portable Bluetooth Speaker', 148000, 185000, '/images/demo-products/jbl-charge-5.png', 4.7, 264, 'Sound City', 1, 'PHYSICAL', true),
-  festive('Pre-Lit Artificial Christmas Tree (7ft)', 96000, 145000, '/images/demo-products/prelit-christmas-tree.jpg', 4.9, 188, 'Decor Palace', 2, 'PHYSICAL', true),
-  festive('Luxury Christmas Gift Hamper (Deluxe)', 68000, 95000, '/images/demo-products/christmas-gift-hamper.jpg', 4.8, 143, 'Festive Hampers NG', 3, 'PHYSICAL', true),
-  festive('Warm White Christmas Fairy Lights (20m)', 12500, 19000, '/images/demo-products/warm-white-fairy-lights.jpg', 4.6, 421, 'Decor Palace', 4, 'PHYSICAL', true),
-  festive('Sony WH-1000XM5 Noise Cancelling Headphones', 398000, 450000, '/images/demo-products/sony-wh-1000xm5.jpg', 4.9, 356, 'Gadget World', 5, 'PHYSICAL', true),
-  festive('Family Christmas Sweater Set (4 pcs)', 42000, 58000, '/images/demo-products/family-christmas-sweater-set.jpg', 4.5, 97, "Bella's Boutique", 6),
-  festive('Luxury Eau de Parfum Gift Set', 89000, 120000, '/images/demo-products/eau-de-parfum-gift-set.webp', 4.7, 209, 'Luxury Scents', 7),
-  festive('PlayStation 5 Controller (Festive Bundle)', 78000, 92000, '/images/demo-products/ps5-controller.jpg', 4.8, 176, 'Kids World', 8),
-  festive('Christmas Ornament Set (36 pcs, Red & Gold)', 22500, 32000, '/images/demo-products/christmas-ornament-set.jpg', 4.6, 254, 'Decor Palace', 9),
-  festive('Velvet Christmas Table Runner & Napkins', 18500, 26000, '/images/demo-products/velvet-table-runner.jpg', 4.5, 88, 'Home Essentials', 10),
-  festive('Handmade Christmas Wreath (Premium)', 34000, 45000, '/images/demo-products/handmade-wreath.jpg', 4.7, 112, 'Decor Palace', 11),
-  festive('Kids Wooden Educational Toy Set', 26500, 35000, '/images/demo-products/wooden-toy-set.jpg', 4.8, 198, 'Kids World', 12),
-  festive('Christmas Cookie Baking Kit', 15500, 21000, '/images/demo-products/christmas-cookie-kit.jpg', 4.6, 145, 'Sweet Treats NG', 13, 'FOOD'),
-  festive('Premium Christmas Chocolate Box', 24000, 31000, '/images/demo-products/christmas-chocolate-box.jpg', 4.7, 233, 'Sweet Treats NG', 14, 'FOOD'),
-  festive('Sparkling Celebration Drinks Pack (6)', 32000, 42000, '/images/demo-products/celebration-drinks-pack.jpg', 4.5, 121, 'Festive Hampers NG', 15, 'FOOD'),
-  festive('Elegant Holiday Party Dress', 56000, 78000, '/images/demo-products/holiday-party-dress.jpg', 4.6, 164, "Bella's Boutique", 16),
-  festive('Men’s Slim-Fit Christmas Suit', 125000, 165000, '/images/demo-products/mens-christmas-suit.jpg', 4.7, 92, 'StyleHub Lagos', 17),
-  festive('Christmas Stockings Set (6 pcs)', 14500, 20000, '/images/demo-products/christmas-stockings.jpg', 4.4, 176, 'Decor Palace', 18),
-  festive('Outdoor Christmas Light Projector', 45000, 62000, '/images/demo-products/christmas-light-projector.jpg', 4.6, 134, 'Gadget World', 19),
-];
-
 export const DEMO_CATEGORIES: HomeCategory[] = [
   ...BASE_CATEGORIES,
   { id: -101, name: 'Grocery', slug: 'grocery', icon: '🛒' },
@@ -81,29 +58,11 @@ export const DEMO_STREAMS: HomeLiveStream[] = [
   { id: -6, title: 'Christmas Feast Cook-Along', status: 'SCHEDULED', viewer_count: 0, thumbnail_url: IMG('photo-1481391319762-47dff72954d9'), vendor: { id: 306, vendor_profile: { business_name: 'Sweet Treats NG', is_verified: false } } },
 ];
 
-export const DEMO_STORES: EnterpriseStore[] = [
-  { id: -1, name: 'Decor Palace', initials: 'DP', rating: 4.9, reviews: 1840, products: 512, location: 'Wuse II, Abuja', distanceKm: 2.8, verified: true },
-  { id: -2, name: 'Tech World', initials: 'TW', rating: 4.8, reviews: 2410, products: 786, location: 'Garki, Abuja', distanceKm: 4.1, verified: true },
-  { id: -3, name: "Bella's Boutique", initials: 'BB', rating: 4.9, reviews: 1290, products: 640, location: 'Maitama, Abuja', distanceKm: 6.5, verified: true },
-  { id: -4, name: 'Festive Hampers NG', initials: 'FH', rating: 4.7, reviews: 620, products: 148, location: 'Gwarinpa, Abuja', distanceKm: 9.2, verified: true },
-  { id: -5, name: 'Kids World', initials: 'KW', rating: 4.8, reviews: 980, products: 430, location: 'Jabi, Abuja', distanceKm: 11.4, verified: true },
-  { id: -6, name: 'Luxury Scents', initials: 'LS', rating: 4.9, reviews: 1450, products: 268, location: 'Asokoro, Abuja', distanceKm: 13.8, verified: false },
-];
-
 export const DEMO_CREATORS: EnterpriseCreator[] = [
-  { id: -1, name: 'Amina Styles', handle: 'aminastyles', initials: 'AS', followers: 42000, verified: true, bio: 'Holiday lookbooks, festive styling and live try-ons.', featuredProduct: { name: 'Elegant Holiday Party Dress', price: '56000' } },
-  { id: -2, name: 'TechBro Naija', handle: 'techbronaija', initials: 'TN', followers: 86000, verified: true, bio: 'Christmas tech gift guides and honest unboxings.', featuredProduct: { name: 'Apple Watch Series 9', price: '210000' } },
-  { id: -3, name: 'Chef Zee', handle: 'chefzee', initials: 'CZ', followers: 31000, verified: true, bio: 'Christmas feast recipes, hampers and baking kits.', featuredProduct: { name: 'Christmas Cookie Baking Kit', price: '15500' } },
-  { id: -4, name: 'Home With Dami', handle: 'homewithdami', initials: 'HD', followers: 23000, verified: false, bio: 'Christmas decor ideas on every budget.', featuredProduct: { name: 'Handmade Christmas Wreath', price: '34000' } },
-];
-
-export const DEMO_SERVICES: EnterpriseService[] = [
-  { id: -1, name: 'Christmas Event Decorating', icon: '🎄', provider: 'Festive Interiors', rating: 4.9, reviews: 218, location: 'Abuja', category: 'Decor' },
-  { id: -2, name: 'Holiday Event Photography', icon: '📷', provider: 'LensCraft Studios', rating: 4.9, reviews: 265, location: 'Abuja', category: 'Events' },
-  { id: -3, name: 'Christmas Party Catering', icon: '🍽️', provider: 'Royal Plates NG', rating: 4.8, reviews: 342, location: 'Abuja', category: 'Catering' },
-  { id: -4, name: 'Post-Party Deep Cleaning', icon: '🧹', provider: 'Spotless NG', rating: 4.7, reviews: 410, location: 'Abuja', category: 'Home' },
-  { id: -5, name: 'Christmas Party Planning', icon: '🎉', provider: 'Celebrate Co.', rating: 4.8, reviews: 176, location: 'Abuja', category: 'Events' },
-  { id: -6, name: 'Premium Gift Wrapping', icon: '🎁', provider: 'Wrap It Right', rating: 4.9, reviews: 129, location: 'Abuja', category: 'Gifting' },
+  { id: -1, name: 'Amina Styles', handle: 'aminastyles', initials: 'AS', followers: 42000, verified: false, bio: 'Holiday lookbooks, festive styling and live try-ons.' },
+  { id: -2, name: 'TechBro Naija', handle: 'techbronaija', initials: 'TN', followers: 86000, verified: false, bio: 'Christmas tech gift guides and honest unboxings.' },
+  { id: -3, name: 'Chef Zee', handle: 'chefzee', initials: 'CZ', followers: 31000, verified: false, bio: 'Christmas feast recipes, hampers and baking kits.' },
+  { id: -4, name: 'Home With Dami', handle: 'homewithdami', initials: 'HD', followers: 23000, verified: false, bio: 'Christmas decor ideas on every budget.' },
 ];
 
 export const DEMO_GIFT_GUIDE: ChristmasGiftCategory[] = [

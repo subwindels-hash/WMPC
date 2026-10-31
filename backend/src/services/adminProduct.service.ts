@@ -52,7 +52,7 @@ export async function listAdminProducts(query: AdminListQuery) {
         image: ((p.images as { images?: string[] } | null)?.images ?? [])[0] ?? null,
         price: p.price, salePrice: p.sale_price, currency: p.currency,
         stock: p.inventory?.available ?? p.stock, status: p.status,
-        productType: p.product_type, isFeatured: p.is_featured, qualityScore: p.quality_score,
+        productType: p.product_type, isFeatured: p.is_featured, isDemo: p.is_demo, qualityScore: p.quality_score,
         sales: p.sales_count,
         category: p.category ? { id: p.category.id, name: p.category.name } : null,
         vendor: {
@@ -232,5 +232,29 @@ export async function decidePromotionRequest(adminId: number, requestId: number,
     body: note ?? `Your ${result.kind} request was ${approve ? 'approved' : 'declined'}.`,
     data: { productId: result.product_id, eventKey: `promotion-decision:${requestId}` },
   }).catch(() => undefined);
+  return result;
+}
+
+/** Replace the sample owner without rebuilding the product or its stable ID.
+ * Promotion is an explicit admin decision; demo provenance remains auditable.
+ * The target must be a real, verified vendor in the product's tenant.
+ */
+export async function replaceDemoVendor(adminId: number, productId: number, vendorId: number, note: string) {
+  if (!note?.trim()) throw createError(400, 'REASON_REQUIRED', 'Record the vendor verification and replacement reason');
+  const result = await withFreshTenantContext(catalogPlatformContext(), async tx => {
+    const product = await tx.product.findUnique({ where: { id: productId }, include: { demo_metadata: true } });
+    if (!product?.is_demo || !product.demo_metadata) throw createError(404, 'DEMO_PRODUCT_NOT_FOUND', 'Imported demo product not found');
+    if (product.demo_metadata.promoted_at) throw createError(409, 'ALREADY_PROMOTED', 'This demo product already has a replacement vendor');
+    const vendor = await tx.user.findUnique({ where: { id: vendorId }, include: { vendor_profile: true, role: true } });
+    if (!vendor || vendor.role.name !== 'VENDOR' || vendor.is_demo || !vendor.vendor_profile || !vendor.vendor_profile.is_verified || vendor.vendor_profile.is_demo || vendor.tenant_id !== product.tenant_id || vendor.account_status !== 'ACTIVE') {
+      throw createError(422, 'REAL_VERIFIED_VENDOR_REQUIRED', 'Choose an active, verified, non-demo vendor in this marketplace tenant');
+    }
+    const updated = await tx.product.update({ where: { id: productId }, data: { vendor_id: vendorId, status: 'PENDING_REVIEW' } });
+    await tx.productDemo.update({ where: { product_id: productId }, data: { promoted_at: new Date(), promoted_by: adminId } });
+    await tx.productStatusHistory.create({ data: withTenantId({ product_id: productId, from_status: product.status, to_status: 'PENDING_REVIEW', changed_by: adminId, note: `Demo vendor ${product.vendor_id} replaced by ${vendorId}: ${note}` }) });
+    return { product: updated, previousVendorId: product.vendor_id, vendorId };
+  });
+  await recordAdminAudit(adminId, 'demo_vendor_replaced', 'product', productId, { previousVendorId: result.previousVendorId, vendorId, note });
+  invalidateCatalogCaches(productId);
   return result;
 }
