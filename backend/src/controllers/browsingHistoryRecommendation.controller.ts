@@ -27,6 +27,7 @@ const recommendationSchema = z.object({
     maxPrice: z.number().nonnegative().optional(),
   }).strict().optional(),
   customerLocation: locationSchema.nullish(),
+  department: z.enum(['marketplace', 'food', 'services', 'all']).optional(),
 }).strict().superRefine((body, context) => {
   if (
     body.preferences?.minPrice !== undefined &&

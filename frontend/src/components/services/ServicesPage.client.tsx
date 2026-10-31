@@ -297,6 +297,11 @@ function Services() {
 
   return (
     <div className="space-y-6">
+      <div className="mb-4 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-primary-900">
+        Looking for a professional? Browse the dedicated{' '}
+        <Link href="/professional-services" className="font-black underline">Professional Services department</Link>{' '}
+        — every service listing on WMPC lives there, not in the general marketplace.
+      </div>
       <ProfessionalServicesDirectory />
       <div>
         <h2 className="text-2xl font-black text-slate-900">Service orders</h2>

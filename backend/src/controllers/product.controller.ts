@@ -41,6 +41,7 @@ const listSchema = z.object({
   maxPrice: z.coerce.number().optional(),
   tags: z.string().optional(),
   productType: z.string().optional(),
+  department: z.enum(['marketplace', 'food', 'services', 'all']).optional(),
   animalCategory: z.string().optional(),
   species: z.string().optional(),
   breed: z.string().optional(),
@@ -128,9 +129,13 @@ export async function listProducts(req: Request, res: Response, next: NextFuncti
   }
 }
 
-export async function listCategories(_req: Request, res: Response, next: NextFunction) {
+export async function listCategories(req: Request, res: Response, next: NextFunction) {
   try {
-    const categories = await productService.listCategories();
+    const departmentParam = typeof req.query.department === 'string'
+      && ['marketplace', 'food', 'services', 'all'].includes(req.query.department)
+      ? req.query.department
+      : undefined;
+    const categories = await productService.listCategories(departmentParam);
     successResponse(res, categories);
   } catch (error) {
     next(error);

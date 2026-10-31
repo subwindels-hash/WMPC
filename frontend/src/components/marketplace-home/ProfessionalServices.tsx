@@ -65,7 +65,7 @@ export default function ProfessionalServices() {
               <ul className="mt-2 space-y-1">
                 {group.items.map(item => (
                   <li key={item.label}>
-                    <Link href={`/search?q=${encodeURIComponent(item.query)}`} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB] hover:text-primary-800">
+                    <Link href={`/search?q=${encodeURIComponent(item.query)}&entityType=service`} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#E5E7EB] hover:text-primary-800">
                       <span aria-hidden="true">{item.icon}</span>
                       <span>{item.label}</span>
                     </Link>
@@ -77,7 +77,10 @@ export default function ProfessionalServices() {
         </div>
         <div className="mt-4 flex flex-col gap-2 rounded-lg border border-[#A8B0BA] bg-[#E5E7EB] p-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs font-semibold text-slate-700">Do you offer a professional service? Register as a vendor and list the services you render.</p>
-          <Link href="/vendor/register?vendorType=SERVICE" className="shrink-0 rounded-lg bg-primary-700 px-3 py-1.5 text-center text-xs font-bold text-white hover:bg-primary-800">Register as a service provider</Link>
+          <span className="flex shrink-0 flex-wrap gap-2">
+            <Link href="/professional-services" className="rounded-lg border border-primary-700 bg-white px-3 py-1.5 text-center text-xs font-bold text-primary-800 hover:bg-primary-50">Browse all services</Link>
+            <Link href="/vendor/register?vendorType=SERVICE" className="rounded-lg bg-primary-700 px-3 py-1.5 text-center text-xs font-bold text-white hover:bg-primary-800">Register as a service provider</Link>
+          </span>
         </div>
       </details>
     </section>

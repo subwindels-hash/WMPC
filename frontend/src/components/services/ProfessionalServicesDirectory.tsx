@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
 import Loading from '@/components/ui/Loading';
-import type { Product } from '@/types/product.types';
+import type { Product, ProductCategory } from '@/types/product.types';
 import { SERVICE_CATEGORIES, serviceCategoryForTags } from '@/lib/serviceCategories';
 import { formatNaira } from '@/lib/constants';
 import SmartImage from '@/components/ui/SmartImage';
@@ -13,8 +13,12 @@ function productImage(product: Product) {
   return product.images?.images?.[0];
 }
 
+type ProviderVendor = { id: number; name: string; vendor_type?: string; is_verified?: boolean; logo_url?: string | null; what_are_you_selling?: string; store_url?: string };
+
 export default function ProfessionalServicesDirectory() {
   const [services, setServices] = useState<Product[]>([]);
+  const [providers, setProviders] = useState<ProviderVendor[]>([]);
+  const [categoryTree, setCategoryTree] = useState<ProductCategory[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -23,12 +27,21 @@ export default function ProfessionalServicesDirectory() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all(['SERVICE', 'BOOKING'].map((productType) =>
-      api.get('/products', { params: { productType, limit: 100 } }).then((response) => response.data?.data ?? []),
-    )).then((results) => {
+    // Department separation (2026-10-31): the dedicated Professional Services
+    // page lists ONLY the services department — department=services selects
+    // SERVICE/BOOKING listings, SERVICE vendors and the services category
+    // tree at the API level (the general catalog excludes them).
+    Promise.all([
+      api.get('/products', { params: { department: 'services', limit: 100 } }).then((response) => (response.data?.data ?? []) as Product[]),
+      api.get('/search/unified', { params: { entityType: 'vendor', vendorType: 'SERVICE', limit: 8 } })
+        .then((response) => (response.data?.data?.vendors ?? []) as ProviderVendor[])
+        .catch(() => [] as ProviderVendor[]),
+      api.get('/products/categories', { params: { department: 'services' } }).then((response) => (response.data?.data ?? []) as ProductCategory[]).catch(() => [] as ProductCategory[]),
+    ]).then(([listings, vendorList, categories]) => {
       if (!active) return;
-      const merged = results.flat() as Product[];
-      setServices(merged.filter((product) => ['SERVICE', 'BOOKING'].includes(String(product.product_type).toUpperCase())));
+      setServices(listings);
+      setProviders(vendorList);
+      setCategoryTree(categories);
       setLoadError(false);
     }).catch(() => {
       if (active) setLoadError(true);
@@ -55,6 +68,40 @@ export default function ProfessionalServicesDirectory() {
           <Link href="/vendor/products/new?type=SERVICE" className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">Already a provider? List a service</Link>
         </div>
       </div>
+
+      {categoryTree.length > 0 && (
+        <div aria-label="Service department categories" className="flex flex-wrap gap-1.5">
+          {categoryTree.flatMap((root) => [root, ...((root.children ?? []) as ProductCategory[])]).slice(0, 18).map((category) => (
+            <Link
+              key={category.id}
+              href={`/products?categoryId=${category.id}`}
+              className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-bold text-slate-700 transition hover:border-primary-300 hover:text-primary-700"
+            >
+              {category.name}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {providers.length > 0 && (
+        <section aria-label="Service providers" className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-sm font-extrabold text-slate-900">Verified service providers</h3>
+            <Link href="/search?entityType=vendor&vendorType=SERVICE" className="text-[11px] font-bold text-primary-700 hover:underline">All providers →</Link>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {providers.map((provider) => (
+              <Link key={provider.id} href={provider.store_url || `/stores/${provider.id}`} className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 hover:border-primary-300 hover:shadow-sm">
+                {provider.logo_url ? <img src={provider.logo_url} alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100" aria-hidden="true">🛠️</span>}
+                <span className="min-w-0">
+                  <strong className="block truncate text-xs font-bold text-slate-900">{provider.name}</strong>
+                  <span className="mt-0.5 block truncate text-[10px] text-slate-500">{provider.is_verified ? '✓ Verified provider' : 'Service provider'}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div aria-label="Filter professional services by category" className="flex gap-2 overflow-x-auto pb-1">
         <button type="button" aria-pressed={selectedCategory === 'all'} onClick={() => setSelectedCategory('all')} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold ${selectedCategory === 'all' ? 'border-primary-700 bg-primary-700 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>All services</button>

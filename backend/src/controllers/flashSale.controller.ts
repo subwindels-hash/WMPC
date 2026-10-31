@@ -17,7 +17,11 @@ export async function listFlashSales(req: Request, res: Response, next: NextFunc
     const activeOnly = req.query.active === 'true';
     // Public can see active deals; vendors see their own (all).
     const vendorId = req.user?.roleName === 'VENDOR' && req.query.mine === 'true' ? req.user.userId : undefined;
-    const sales = await flashSaleService.listFlashSales({ activeOnly, vendorId });
+    const departmentParam = typeof req.query.department === 'string'
+      && ['marketplace', 'food', 'services', 'all'].includes(req.query.department)
+      ? req.query.department
+      : undefined;
+    const sales = await flashSaleService.listFlashSales({ activeOnly, vendorId, department: departmentParam });
     successResponse(res, sales);
   } catch (e) { next(e); }
 }

@@ -7,6 +7,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { cacheKeys, remember } from './cache.service.js';
+import { applyDepartmentWhere, normalizeDepartment, productDepartmentFilter } from './department.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -53,6 +54,7 @@ function searchFingerprint(query: SearchQuery): string {
     productType: query.productType ?? null,
     productTypes: [...(query.productTypes ?? [])].sort(),
     vendorType: query.vendorType ?? null,
+    department: query.department ?? null,
     minPrice: query.minPrice ?? null,
     maxPrice: query.maxPrice ?? null,
     minRating: query.minRating ?? null,
@@ -126,6 +128,15 @@ async function resolveVendorIds(
 export interface SearchQuery {
   currency?: string;
   q?: string;
+  /**
+   * Listing department (2026-10-31): 'marketplace' | 'food' | 'services' |
+   * 'all'. Explicit values are always honored. When omitted, explicitly
+   * scoped queries (categoryId/vendorId/productType(s)/vendorType) stay
+   * unrestricted, while general text search defaults to the marketplace
+   * department so food and professional-service listings never leak into
+   * general results.
+   */
+  department?: string;
   categoryId?: number;
   minPrice?: number;
   maxPrice?: number;
@@ -466,9 +477,17 @@ async function executeSearchProducts(query: SearchQuery) {
   const { page, limit, skip } = getPagination(query);
   const q = query.q?.trim();
 
-  const where: Record<string, unknown> = { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } };
+  let where: Record<string, unknown> = { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } };
   const backingIds = await giftCardBackingProductIds(dbtx);
   if (backingIds.length) where.id = { notIn: backingIds };
+
+  // Department scoping (2026-10-31), enforced in SQL: an explicit department
+  // always applies; category/vendor/type-scoped searches stay unrestricted;
+  // general text search defaults to marketplace-only.
+  const department = query.department
+    ? normalizeDepartment(query.department, 'marketplace')
+    : (query.categoryId || query.vendorId || query.productType || (query.productTypes?.length ?? 0) > 0 || query.vendorType ? 'all' : 'marketplace');
+  where = applyDepartmentWhere(where, await productDepartmentFilter(dbtx as never, department)) as Record<string, unknown>;
 
   if (q) {
     const synonymRows = await prisma.searchSynonym.findMany({
@@ -678,17 +697,26 @@ async function executeSearchProducts(query: SearchQuery) {
 }
 
 export interface UnifiedDiscoveryQuery extends SearchQuery {
-  entityType?: 'all' | 'product' | 'service' | 'vendor';
+  entityType?: 'all' | 'product' | 'food' | 'service' | 'vendor';
 }
 
 /**
  * Mixed discovery contract for the website/mobile main search. It delegates to
  * the existing catalog search and location/visibility rules; services remain
  * Product rows (SERVICE/BOOKING), not a second source of business data.
+ *
+ * Department separation (2026-10-31): results are split into three listing
+ * departments, all read from the same products table —
+ *   products  → general marketplace listings (never food/services)
+ *   food      → restaurants, meals, bakeries, catering, grocery, FOOD vendors
+ *   services  → professional service listings (SERVICE/BOOKING types, SERVICE
+ *               vendors, and the services category tree)
+ * entityType picks one bucket ('all' returns all three plus vendors). An
+ * explicit ?department= overrides the bucket default.
  */
 export async function searchUnified(query: UnifiedDiscoveryQuery & { currency?: string; denomination?: number }) {
   query = { ...query, q: normalizeCatalogueQuery(query.q ?? '') };
-  const allCatalogueOffers = query.entityType === 'service' || query.entityType === 'vendor' ? [] : await searchPublicCatalogueSources(query);
+  const allCatalogueOffers = query.entityType === 'service' || query.entityType === 'food' || query.entityType === 'vendor' ? [] : await searchPublicCatalogueSources(query);
   const offerPage = Math.max(1, query.page ?? 1), offerLimit = Math.min(100, Math.max(1, query.limit ?? 24));
   const catalogueOffers = allCatalogueOffers.slice((offerPage - 1) * offerLimit, offerPage * offerLimit);
   const entityType = query.entityType ?? 'all';
@@ -696,14 +724,19 @@ export async function searchUnified(query: UnifiedDiscoveryQuery & { currency?: 
   const allTypes = query.productType ? [query.productType.toUpperCase()] : ['PHYSICAL', 'DIGITAL', 'EVENT_TICKET', 'SUBSCRIPTION', 'SERVICE', 'COURSE', 'BOOKING', 'BUNDLE', 'MEMBERSHIP', 'STREAM', 'INSTALLMENT', 'COMMUNITY', 'ANIMAL', 'GIFT_CARD'];
   const productTypes = allTypes.filter((type) => type !== 'SERVICE' && type !== 'BOOKING');
   const serviceTypes = allTypes.filter((type) => type === 'SERVICE' || type === 'BOOKING');
-  const productQuery: SearchQuery = { ...common, productType: undefined, productTypes };
-  const serviceQuery: SearchQuery = { ...common, productType: undefined, productTypes: serviceTypes };
+  // Each bucket is department-scoped at the SQL level (see department.service).
+  const productQuery: SearchQuery = { ...common, productType: undefined, productTypes, department: common.department ?? 'marketplace' };
+  const foodQuery: SearchQuery = { ...common, productType: undefined, productTypes: undefined, department: common.department ?? 'food' };
+  const serviceQuery: SearchQuery = { ...common, productType: undefined, productTypes: serviceTypes, department: common.department ?? 'services' };
   const hasLocationFilter = Boolean(query.countryId || query.stateId || query.cityId || query.country?.trim() || query.state?.trim() || query.city?.trim());
-  const [productResult, serviceResult, vendorResult] = await Promise.all([
-    entityType === 'service' || entityType === 'vendor' || productTypes.length === 0
+  const [productResult, foodResult, serviceResult, vendorResult] = await Promise.all([
+    entityType === 'service' || entityType === 'food' || entityType === 'vendor' || productTypes.length === 0
       ? Promise.resolve(null)
       : searchProducts(productQuery),
-    entityType === 'product' || entityType === 'vendor' || serviceTypes.length === 0
+    entityType === 'service' || entityType === 'product' || entityType === 'vendor'
+      ? Promise.resolve(null)
+      : searchProducts(foodQuery),
+    entityType === 'product' || entityType === 'food' || entityType === 'vendor' || serviceTypes.length === 0
       ? Promise.resolve(null)
       : searchProducts(serviceQuery),
     entityType === 'vendor'
@@ -711,15 +744,17 @@ export async function searchUnified(query: UnifiedDiscoveryQuery & { currency?: 
       : Promise.resolve(null),
   ]);
   const products = productResult?.items ?? [];
+  const food = foodResult?.items ?? [];
   const services = serviceResult?.items ?? [];
   const productMeta = productResult?.meta as { pagination?: unknown; vendors?: VendorSearchResult[] } | undefined;
+  const foodMeta = foodResult?.meta as { pagination?: unknown; vendors?: VendorSearchResult[] } | undefined;
   const serviceMeta = serviceResult?.meta as { pagination?: unknown; vendors?: VendorSearchResult[] } | undefined;
   const vendorMeta = vendorResult?.meta as { vendors?: VendorSearchResult[] } | undefined;
   const vendorMap = new Map<number, VendorSearchResult>();
-  for (const vendor of [...(productMeta?.vendors ?? []), ...(serviceMeta?.vendors ?? []), ...(vendorMeta?.vendors ?? [])]) vendorMap.set(vendor.id, vendor);
+  for (const vendor of [...(productMeta?.vendors ?? []), ...(foodMeta?.vendors ?? []), ...(serviceMeta?.vendors ?? []), ...(vendorMeta?.vendors ?? [])]) vendorMap.set(vendor.id, vendor);
   let vendorResults = [...vendorMap.values()].filter((vendor) => !query.vendorType || vendor.vendor_type === query.vendorType);
   if (hasLocationFilter) {
-    const sourceRows = entityType === 'vendor' ? (vendorResult?.items ?? []) : [...products, ...services];
+    const sourceRows = entityType === 'vendor' ? (vendorResult?.items ?? []) : [...products, ...food, ...services];
     const visibleVendorIds = new Set(sourceRows.map((item) => Number((item as { vendor_id?: number }).vendor_id)).filter((id) => Number.isSafeInteger(id) && id > 0));
     vendorResults = vendorResults.filter((vendor) => visibleVendorIds.has(vendor.id));
   }
@@ -727,16 +762,19 @@ export async function searchUnified(query: UnifiedDiscoveryQuery & { currency?: 
     query: query.q?.trim() ?? '',
     catalogueOffers,
     products,
+    food,
     services,
-    vendors: entityType === 'product' || entityType === 'service' ? [] : vendorResults,
+    vendors: entityType === 'product' || entityType === 'food' || entityType === 'service' ? [] : vendorResults,
     meta: {
       catalogueOffers: { page: offerPage, limit: offerLimit, total: allCatalogueOffers.length, totalPages: Math.ceil(allCatalogueOffers.length / offerLimit) },
       products: productMeta?.pagination ?? { page: query.page ?? 1, limit: query.limit ?? 24, total: products.length, totalPages: 1 },
+      food: foodMeta?.pagination ?? { page: query.page ?? 1, limit: query.limit ?? 24, total: food.length, totalPages: 1 },
       services: serviceMeta?.pagination ?? { page: query.page ?? 1, limit: query.limit ?? 24, total: services.length, totalPages: 1 },
-      total: catalogueOffers.length + products.length + services.length + (entityType === 'vendor' ? vendorResults.length : 0),
+      total: catalogueOffers.length + products.length + food.length + services.length + (entityType === 'vendor' ? vendorResults.length : 0),
     },
   };
 }
+
 
 // ---- Location resolvers (name → ID, case-insensitive, best-effort) ----
 

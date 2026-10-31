@@ -31,7 +31,7 @@ const MENU_LINKS: Array<{ label: string; href: string; icon: MarketplaceIconName
   { label: 'Subscriptions', href: '/subscriptions', icon: 'quality' },
   { label: 'Digital Products', href: '/products?productType=DIGITAL', icon: 'shop' },
   { label: 'Vendors', href: '/store', icon: 'user' },
-  { label: 'Food vendors', href: '/food', icon: 'shop' },
+  { label: 'Food vendors', href: '/food-vendors', icon: 'shop' },
   { label: 'Wallet', href: '/wallet', icon: 'wallet' },
   { label: 'Orders', href: '/orders', icon: 'orders' },
   { label: 'Messages', href: '/messages', icon: 'messages' },

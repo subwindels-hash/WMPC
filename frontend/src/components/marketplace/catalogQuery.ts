@@ -59,6 +59,9 @@ export function catalogQuery(params: URLSearchParams, vendorId?: number) {
     ...(Number.isFinite(minRating) && minRating > 0 ? { minRating } : {}),
     ...(params.get('verifiedOnly') === '1' ? { verifiedOnly: true } : {}),
     ...(params.get('productType') ? { productType: String(params.get('productType')).slice(0, 40) } : {}),
+    // Department separation (2026-10-31): pass an explicit department filter
+    // through to the search API (marketplace | food | services | all).
+    ...(['marketplace', 'food', 'services', 'all'].includes(String(params.get('department'))) ? { department: String(params.get('department')) } : {}),
     ...(params.get('lat') && params.get('lng')
       ? { lat: Number(params.get('lat')), lng: Number(params.get('lng')), ...(params.get('radiusKm') ? { radiusKm: Number(params.get('radiusKm')) } : {}) }
       : {}),

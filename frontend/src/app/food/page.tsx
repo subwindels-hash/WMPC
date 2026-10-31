@@ -1,13 +1,10 @@
-import type { Metadata } from 'next';
-import FoodDirectory from '@/components/food/FoodDirectory';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = {
-  title: 'Food vendors — quick food order',
-  description:
-    'Order hot meals, local dishes and fresh bowls from verified WMPC food vendors near you — live menus, prep times, ratings and secure checkout.',
-  alternates: { canonical: '/food' },
-};
-
-export default function FoodVendorsPage() {
-  return <FoodDirectory />;
+/**
+ * /food is the legacy URL for the Food Vendors department — the dedicated
+ * department page now lives at /food-vendors (department separation,
+ * 2026-10-31). Old links keep working via this redirect.
+ */
+export default function FoodLegacyPage() {
+  redirect('/food-vendors');
 }

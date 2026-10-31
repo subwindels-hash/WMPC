@@ -9,6 +9,7 @@ import { MobileCategoryScroller } from './MobileMarketplaceNav';
 import { PopularCategories, TrustServiceBar } from './TrustAndCategories';
 import { AnnouncementsPanel, FeaturedProducts } from './FeaturedMarketplace';
 import { PromotionalCards, TopRatedVendors } from './PromotionsAndVendors';
+import FoodDepartmentCard from './FoodDepartmentCard';
 import FoodQuickOrder from '@/components/food/FoodQuickOrder';
 import NigeriaServices from './NigeriaServices';
 import UpcomingEventsTickets from './UpcomingEventsTickets';
@@ -45,14 +46,18 @@ export default function MarketplaceHome({ initialCategories = [] }: { initialCat
     <MobileCategoryScroller categories={data.categories}/>
     <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:pb-10 xl:px-8">
       {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} streamsUnavailable={data.streamsUnavailable} vendors={data.vendors} config={config.hero} loading={loading} between={enabled('nigeriaServices') ? <NigeriaServices/> : null}/>{/* 13/40 is 65% of the former half-width; xl restores a full-width stack. */}<div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,27fr)_minmax(0,13fr)] xl:grid-cols-1"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div>}
-      {/* Food vendors sit above the product grid: quick food ordering is a
-          top-of-page job on mobile, not a discovery section further down. */}
-      {enabled('foodVendors') && <div style={{ order: order('foodVendors', 25) }}><FoodQuickOrder limit={4}/></div>}
-      {/* Keep the mixed-media promotions rail directly below Popular
-          Categories. They share an order slot so homepage section ordering
-          cannot separate the two; product discovery follows afterward. */}
+      {/* Department separation (2026-10-31): the homepage product sections show
+          general marketplace products only. Food listings live on the Food
+          Vendors page — the quick order rail below lists food vendors (not food
+          products) from the dedicated /food/vendors endpoint, and the Food
+          Vendors department card sits below Gift cards. */}
+      {/* Popular Categories and Promotions in motion share an order slot; the
+          quick food order rail sits between the two, so section ordering keeps
+          it below Popular Categories and above Promotions in motion. Product
+          discovery follows afterward. */}
       <div className="flex min-w-0 flex-col gap-3" style={{ order: order('popularCategories', 30) }}>
         {enabled('popularCategories') && <PopularCategories categories={data.categories} loading={loading && data.categories.length === 0}/>}
+        {enabled('foodVendors') && <FoodQuickOrder limit={4}/>}
         {enabled('promoCarousel') && <PromotionalCarousel config={config.promotionalCarousel} loading={loading}/>}
       </div>
       {enabled('topSellingProducts') && (
@@ -80,6 +85,9 @@ export default function MarketplaceHome({ initialCategories = [] }: { initialCat
           />
         )}
         {enabled('giftCards') && <GiftCardBrands/>}
+        {/* Food Vendors department card: entry point into the dedicated food
+            department, placed directly below Gift cards. */}
+        {enabled('foodVendors') && <FoodDepartmentCard/>}
         <BrowsingHistoryRecommendations/>
       </div>
       {enabled('promotions') && <div style={{ order: order('promotions', 50) }}><PromotionalCards/></div>}
