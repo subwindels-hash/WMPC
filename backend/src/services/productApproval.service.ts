@@ -13,16 +13,19 @@ const prisma = new PrismaClient(prismaClientOptions());
 // ============================================================
 
 export const APPROVAL_TRANSITIONS: Record<string, string[]> = {
-  DRAFT: ['PENDING_REVIEW', 'ARCHIVED'],
+  DRAFT: ['PENDING_REVIEW', 'ARCHIVED', 'SCHEDULED', 'ACTIVE'],
   PENDING_REVIEW: ['APPROVED', 'REJECTED', 'DRAFT'],
-  APPROVED: ['PUBLISHED', 'REJECTED', 'ARCHIVED'],
-  PUBLISHED: ['FEATURED', 'ARCHIVED', 'ACTIVE', 'INACTIVE', 'DRAFT'],
-  ACTIVE: ['PUBLISHED', 'FEATURED', 'ARCHIVED', 'INACTIVE'],
-  FEATURED: ['PUBLISHED', 'ACTIVE', 'ARCHIVED'],
+  APPROVED: ['PUBLISHED', 'REJECTED', 'ARCHIVED', 'SCHEDULED', 'ACTIVE'],
+  PUBLISHED: ['FEATURED', 'ARCHIVED', 'ACTIVE', 'INACTIVE', 'DRAFT', 'SUSPENDED'],
+  ACTIVE: ['PUBLISHED', 'FEATURED', 'ARCHIVED', 'INACTIVE', 'SUSPENDED'],
+  FEATURED: ['PUBLISHED', 'ACTIVE', 'ARCHIVED', 'SUSPENDED'],
   REJECTED: ['DRAFT', 'PENDING_REVIEW'],
   INACTIVE: ['DRAFT', 'PENDING_REVIEW', 'ACTIVE', 'PUBLISHED'],
-  OUT_OF_STOCK: ['ACTIVE', 'INACTIVE', 'ARCHIVED'],
+  OUT_OF_STOCK: ['ACTIVE', 'INACTIVE', 'ARCHIVED', 'SUSPENDED'],
   ARCHIVED: ['DRAFT'],
+  // Product Management Engine: scheduled publication + admin suspension.
+  SCHEDULED: ['ACTIVE', 'PUBLISHED', 'DRAFT', 'ARCHIVED'],
+  SUSPENDED: ['DRAFT', 'ACTIVE', 'PUBLISHED', 'ARCHIVED'],
 };
 
 export function canTransitionStatus(from: string, to: string): boolean {

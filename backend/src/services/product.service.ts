@@ -107,6 +107,17 @@ async function unindexProduct(productId: number): Promise<void> {
 // into the polymorphic Unified Commerce Product Engine; this session's features
 // (reviews, wishlist, affiliate, events, analytics, search) all hang off it.
 
+/**
+ * Product Management Engine — `cost_price` is private to the owning vendor
+ * and authorized administrators. Public catalogue reads return full product
+ * rows, so strip it before anything leaves these read paths.
+ */
+export function stripPrivateProductFields<T extends Record<string, unknown>>(product: T): T {
+  if (!product || typeof product !== 'object') return product;
+  const { cost_price: _cost, ...safe } = product as Record<string, unknown>;
+  return safe as T;
+}
+
 function slugify(name: string): string {
   return name
     .toLowerCase()
@@ -364,9 +375,9 @@ async function executeGetProduct(productId: number, includeInactive: boolean, cu
   if (customerLocation && customerLocation.countryId != null) {
     const { enrichWithRegionPricing } = await import('./location.service.js');
     const [regionEnriched] = await enrichWithRegionPricing([enriched as unknown as { id: number; price: unknown }], customerLocation);
-    return regionEnriched;
+    return stripPrivateProductFields(regionEnriched as Record<string, unknown>);
   }
-  return { ...(enriched as Record<string, unknown>), region_price: null };
+  return { ...stripPrivateProductFields(enriched as Record<string, unknown>), region_price: null };
   });
 }
 
@@ -463,7 +474,8 @@ async function executeListProducts(query: ListProductsQuery, page: number, limit
   ]);
 
   // Session 6 Deep Batch 2 — flash-price coherence across list pages.
-  const items = await enrichWithFlashSales(rawItems as unknown as Record<string, unknown>[]);
+  const items = (await enrichWithFlashSales(rawItems as unknown as Record<string, unknown>[]))
+    .map(stripPrivateProductFields);
   return { items, meta: paginationMeta(page, limit, total) };
   });
 }

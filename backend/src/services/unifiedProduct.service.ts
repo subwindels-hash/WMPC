@@ -94,7 +94,7 @@ export async function setProductType(vendorId: number, productId: number, type: 
   });}
 
 export async function getWithType(productId: number) {
-  return withTenantContext(catalogPlatformContext(), (tx) =>
+  const product = await withTenantContext(catalogPlatformContext(), (tx) =>
     tx.product.findUnique({
       where: { id: productId },
       include: {
@@ -110,6 +110,10 @@ export async function getWithType(productId: number) {
       },
     }),
   );
+  // Public read (GET /unified-products/:id): never expose the vendor's cost price.
+  if (!product) return product;
+  const { cost_price: _cost, ...safe } = product as unknown as Record<string, unknown>;
+  return safe as typeof product;
 }
 
 // ---- Variations ----

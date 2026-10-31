@@ -815,6 +815,11 @@ enum ProductStatus {
   PUBLISHED
   FEATURED
   ARCHIVED
+  // Product Management Engine (2026-10-31): APPROVED was already used by
+  // productApproval.service but missing from the enum (moderation approve
+  // could never persist); SCHEDULED backs scheduled publication.
+  APPROVED
+  SCHEDULED
 }
 
 enum SubscriptionStatus {
@@ -1040,6 +1045,7 @@ model ProductCategory {
   parent     ProductCategory?  @relation("CategoryTree", fields: [parent_id], references: [id])
   children   ProductCategory[] @relation("CategoryTree")
   products   Product[]
+  attribute_definitions CategoryAttributeDefinition[]
 
   @@index([tenant_id])
   @@map("product_categories")
@@ -1074,6 +1080,34 @@ model Product {
   food_attributes Json?         @map("food_attributes")
   // Colour, size and weight options the buyer chooses from ({colors, sizes, weights}).
   variant_options Json?         @map("variant_options")
+  // Product Management Engine (2026-10-31) — professional listing fields.
+  // All nullable/defaulted: every pre-existing product row stays valid.
+  subtitle            String?
+  short_description   String?       @map("short_description")
+  sku                 String?
+  manufacturer        String?
+  model_number        String?       @map("model_number")
+  condition           String        @default("NEW")
+  country_of_origin   String?       @map("country_of_origin")
+  warranty_info       String?       @map("warranty_info")
+  sale_price          Decimal?      @db.Decimal(12, 2) @map("sale_price")
+  compare_at_price    Decimal?      @db.Decimal(12, 2) @map("compare_at_price")
+  cost_price          Decimal?      @db.Decimal(12, 2) @map("cost_price")
+  wholesale_price     Decimal?      @db.Decimal(12, 2) @map("wholesale_price")
+  promotion_starts_at DateTime?     @map("promotion_starts_at")
+  promotion_ends_at   DateTime?     @map("promotion_ends_at")
+  min_order_qty       Int           @default(1) @map("min_order_qty")
+  max_order_qty       Int?          @map("max_order_qty")
+  tax_class           String        @default("STANDARD") @map("tax_class")
+  tax_inclusive       Boolean       @default(false) @map("tax_inclusive")
+  negotiable          Boolean       @default(false)
+  allow_backorder     Boolean       @default(false) @map("allow_backorder")
+  allow_preorder      Boolean       @default(false) @map("allow_preorder")
+  preorder_release_at DateTime?     @map("preorder_release_at")
+  scheduled_at        DateTime?     @map("scheduled_at")
+  published_at        DateTime?     @map("published_at")
+  is_featured         Boolean       @default(false) @map("is_featured")
+  quality_score       Int           @default(0) @map("quality_score")
   created_at     DateTime       @default(now()) @map("created_at")
   updated_at     DateTime       @updatedAt @map("updated_at")
 
@@ -1150,6 +1184,9 @@ model Product {
   status_history       ProductStatusHistory[]
   order_items          OrderItem[]
   capture_sessions     Product360CaptureSession[]
+  // Product Management Engine (2026-10-31)
+  vendor_drafts        ProductDraft[]
+  promotion_requests   ProductPromotionRequest[]
 
   // Session 14 product-type deep extensions
   service_intake_forms ServiceIntakeForm[]
@@ -4985,6 +5022,14 @@ model ProductVariation {
   stock           Int      @default(0)
   weight_grams    Int?     @map("weight_grams")
   media           Json?    // images specific to this variation
+  // Product Management Engine (2026-10-31) — sellable-variation completeness.
+  barcode         String?
+  regular_price   Decimal? @db.Decimal(12, 2) @map("regular_price")
+  sale_price      Decimal? @db.Decimal(12, 2) @map("sale_price")
+  length_cm       Decimal? @db.Decimal(8, 2) @map("length_cm")
+  width_cm        Decimal? @db.Decimal(8, 2) @map("width_cm")
+  height_cm       Decimal? @db.Decimal(8, 2) @map("height_cm")
+  image_url       String?  @map("image_url")
   is_active       Boolean  @default(true) @map("is_active")
   created_at      DateTime @default(now()) @map("created_at")
   updated_at      DateTime @updatedAt @map("updated_at")
@@ -5551,6 +5596,11 @@ model ProductMedia {
   position   Int      @default(0)
   size_bytes Int?     @map("size_bytes")
   is_primary Boolean  @default(false) @map("is_primary")
+  // Product Management Engine (2026-10-31): responsive variants, dedupe hash, dimensions.
+  variants   Json?
+  content_hash String? @map("content_hash")
+  width      Int?
+  height     Int?
   created_at DateTime @default(now()) @map("created_at")
 
   product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
@@ -5960,6 +6010,135 @@ model ProductStatusHistory {
   @@index([tenant_id])
   @@map("product_status_history")
 
+}
+// ============================================================
+// Product Management Engine (2026-10-31) — vendor product posting
+// ============================================================
+
+/// Autosaved product-editor draft. The database (not localStorage) is the
+/// source of truth, so a draft survives device/browser changes. `payload`
+/// is the full wizard state; `product_id` links a draft to the product it
+/// edits (null while the product has never been saved).
+model ProductDraft {
+  id         Int      @id @default(autoincrement())
+  tenant_id  Int?     @map("tenant_id")
+  vendor_id  Int      @map("vendor_id")
+  product_id Int?     @map("product_id")
+  title      String   @default("Untitled product")
+  step       Int      @default(0)
+  payload    Json     @default("{}")
+  created_at DateTime @default(now()) @map("created_at")
+  updated_at DateTime @updatedAt @map("updated_at")
+
+  product    Product? @relation(fields: [product_id], references: [id], onDelete: SetNull)
+
+  @@index([vendor_id, updated_at])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("product_drafts")
+}
+
+/// Super-Admin-defined specification field for a category (e.g. Electronics →
+/// RAM). Drives the wizard's dynamic Specifications step and storefront filters.
+model CategoryAttributeDefinition {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  category_id  Int      @map("category_id")
+  name         String
+  field_type   String   @default("text") @map("field_type") // text | number | select | boolean | textarea
+  unit         String?
+  options      Json?    // string[] for select
+  is_required  Boolean  @default(false) @map("is_required")
+  is_searchable Boolean @default(true) @map("is_searchable")
+  is_filterable Boolean @default(true) @map("is_filterable")
+  sort_order   Int      @default(0) @map("sort_order")
+  help_text    String?  @map("help_text")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  category     ProductCategory @relation(fields: [category_id], references: [id], onDelete: Cascade)
+
+  @@unique([category_id, name])
+  @@index([category_id, sort_order])
+  @@index([tenant_id])
+  @@map("category_attribute_definitions")
+}
+
+/// Bulk import/export/catalogue-sync job with progress + validation report.
+model ProductImportJob {
+  id           Int       @id @default(autoincrement())
+  tenant_id    Int?      @map("tenant_id")
+  vendor_id    Int       @map("vendor_id")
+  kind         String    @default("IMPORT") // IMPORT | EXPORT | SYNC
+  format       String    @default("csv") // csv | xlsx | json_feed
+  status       String    @default("PENDING") // PENDING | PROCESSING | AWAITING_CONFIRMATION | COMPLETED | FAILED
+  file_name    String?   @map("file_name")
+  source_url   String?   @map("source_url")
+  total_rows   Int       @default(0) @map("total_rows")
+  processed_rows Int     @default(0) @map("processed_rows")
+  succeeded_rows Int     @default(0) @map("succeeded_rows")
+  failed_rows  Int       @default(0) @map("failed_rows")
+  mode         String    @default("create") // create | update | upsert
+  mapping      Json?     // external field → WMPC field map (sync/import)
+  preview      Json?     // parsed preview rows awaiting vendor confirmation
+  report       Json?     // completion summary
+  result_url   String?   @map("result_url")
+  error        String?
+  started_at   DateTime? @map("started_at")
+  finished_at  DateTime? @map("finished_at")
+  created_at   DateTime  @default(now()) @map("created_at")
+  updated_at   DateTime  @updatedAt @map("updated_at")
+
+  errors       ProductImportError[]
+
+  @@index([vendor_id, created_at])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("product_import_jobs")
+}
+
+model ProductImportError {
+  id         Int      @id @default(autoincrement())
+  tenant_id  Int?     @map("tenant_id")
+  job_id     Int      @map("job_id")
+  row_number Int      @map("row_number")
+  message    String
+  raw        Json?
+  created_at DateTime @default(now()) @map("created_at")
+
+  job        ProductImportJob @relation(fields: [job_id], references: [id], onDelete: Cascade)
+
+  @@index([job_id])
+  @@index([tenant_id])
+  @@map("product_import_errors")
+}
+
+/// Vendor request to merchandise a product (featured/flash-sale/sponsored).
+/// Approved FEATURED requests set products.is_featured; FLASH_SALE approvals
+/// are fulfilled through the existing flash-sale system; SPONSORED routes to
+/// the existing monetization/boost system — no parallel advertising system.
+model ProductPromotionRequest {
+  id           Int       @id @default(autoincrement())
+  tenant_id    Int?      @map("tenant_id")
+  product_id   Int       @map("product_id")
+  vendor_id    Int       @map("vendor_id")
+  kind         String    // FEATURED | FLASH_SALE | SPONSORED
+  status       String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  note         String?
+  decision_note String?  @map("decision_note")
+  reviewed_by  Int?      @map("reviewed_by")
+  reviewed_at  DateTime? @map("reviewed_at")
+  starts_at    DateTime? @map("starts_at")
+  ends_at      DateTime? @map("ends_at")
+  created_at   DateTime  @default(now()) @map("created_at")
+  updated_at   DateTime  @updatedAt @map("updated_at")
+
+  product      Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([vendor_id, created_at])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("product_promotion_requests")
 }
 // ---- Deep extensions for 12 product types (thin tables reusing existing systems) ----
 

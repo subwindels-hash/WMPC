@@ -169,6 +169,14 @@ export const envSchema = z.object({
   AI_STT_API_URL: z.string().optional(),
   AI_STT_API_KEY: z.string().optional(),
 
+  // Product Management Engine — OPTIONAL external providers. When unset the
+  // vendor tools report "not configured" honestly (local catalogue barcode
+  // lookup still works; background removal stays unavailable).
+  BARCODE_LOOKUP_API_URL: z.string().url().optional(),
+  BARCODE_LOOKUP_API_KEY: z.string().optional(),
+  BG_REMOVAL_API_URL: z.string().url().optional(),
+  BG_REMOVAL_API_KEY: z.string().optional(),
+
   // ------------------------------------------------------------
   // Unified search (5 modes) — capability configuration.
   // Every value here is REPORTED to clients by GET /api/v1/search/capabilities

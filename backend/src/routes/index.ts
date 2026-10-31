@@ -29,6 +29,8 @@ import { escrowRoutes } from './escrow.routes.js';
 import { walletRoutes } from './wallet.routes.js';
 import { fraudRoutes } from './fraud.routes.js';
 import { productRoutes } from './product.routes.js';
+import { vendorProductRoutes } from './vendorProduct.routes.js';
+import { adminProductRoutes } from './adminProduct.routes.js';
 import { subscriptionRoutes } from './subscription.routes.js';
 import { reviewRoutes } from './review.routes.js';
 import { wishlistRoutes } from './wishlist.routes.js';
@@ -277,6 +279,10 @@ router.use('/announcements', announcementRoutes);
 
 // Session 3 routes
 router.use('/products', productRoutes);
+// Product Management Engine (2026-10-31) — vendor product posting/management
+// + Super Admin marketplace product moderation (extends /products + /catalog).
+router.use('/vendor-products', vendorProductRoutes);
+router.use('/admin-products', adminProductRoutes);
 router.use('/subscriptions', subscriptionRoutes);
 router.use('/reviews', reviewRoutes);
 router.use('/wishlist', wishlistRoutes);

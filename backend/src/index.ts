@@ -177,6 +177,16 @@ if (env.NODE_ENV !== 'test') {
   }, 60_000).unref();
 }
 
+// ---- Scheduled product publication (Product Management Engine) ----
+if (env.NODE_ENV !== 'test') {
+  const productScheduleSweep = () =>
+    import('./jobs/productSchedule.job.js')
+      .then((m) => m.runProductScheduleSweep())
+      .catch((err) => console.error('[product-schedule] sweep failed:', (err as Error).message));
+  setTimeout(() => { void productScheduleSweep(); }, 20_000).unref();
+  setInterval(() => { void productScheduleSweep(); }, 60_000).unref();
+}
+
 // ---- Security PIN automatic rotation sweep (24h) ----
 // Also rotates on-demand via rotatePinIfDue() at every verification surface,
 // but this background job ensures expired PINs are invalidated even for

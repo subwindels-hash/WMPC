@@ -16,6 +16,8 @@ import UnifiedProductForm from '@/components/products/UnifiedProductForm';
 import AdvancedLocationSelector from '@/components/location/AdvancedLocationSelector';
 import api from '@/lib/api';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import ProductWizard from '@/components/products/manager/ProductWizard';
+import ProductManagerNav from '@/components/products/manager/ProductManagerNav';
 
 // Presentation subset of productApproval.service's state machine. The server
 // remains authoritative; reviewer-only approval/rejection/featuring is not offered.
@@ -116,6 +118,28 @@ function EditProductPageInner() {
       <div role="status" aria-label="Loading product editor" className="mx-auto max-w-6xl space-y-4 p-6">
         <div className="h-8 w-56 animate-pulse rounded bg-slate-200" />
         <div className="h-40 animate-pulse rounded-2xl bg-slate-100" />
+      </div>
+    );
+  }
+
+  // Product Management Engine: physical/digital products use the full 9-step
+  // wizard (media pipeline, tiers, variations, shipping, SEO, scheduling).
+  // Type-extension products (service/course/booking…) keep the classic editor
+  // below so their dedicated configuration is never overwritten. `?classic=1`
+  // forces the classic editor for any type.
+  const wizardEligible = ['PHYSICAL', 'DIGITAL'].includes(String(product.product_type ?? 'PHYSICAL'));
+  const forceClassic = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('classic') === '1';
+  if (wizardEligible && !forceClassic) {
+    return (
+      <div className="mx-auto max-w-7xl space-y-4 p-4 sm:p-6">
+        <ProductManagerNav />
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-black text-slate-900">Edit product</h1>
+            <p className="mt-1 text-xs text-slate-500">{product.name} · full listing editor. Prefer the old screen? <Link href={`/vendor/products/${productId}/edit?classic=1`} className="text-[#c54300] underline">Open classic editor</Link></p>
+          </div>
+        </header>
+        <ProductWizard productId={productId} kind={product.product_type === 'DIGITAL' ? 'digital' : 'simple'} />
       </div>
     );
   }
