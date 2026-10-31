@@ -128,6 +128,34 @@ export async function createTransfer(vendorId: number, input: { fromWarehouseId:
   return prisma.warehouseTransfer.create({ data: withTenantId({ from_warehouse_id: input.fromWarehouseId, to_warehouse_id: input.toWarehouseId, items: input.items as any, status: 'PENDING', created_by: vendorId }) });
   });}
 
+/**
+ * Product Management Engine — complete a transfer by actually moving stock
+ * between warehouse_items (guarded conditional decrement, so a transfer can
+ * never drive a location negative). Marks the transfer COMPLETED exactly once.
+ */
+export async function completeTransfer(vendorId: number, transferId: number) {
+  return withTenantContext(getServiceContext('warehouse.service'), async (dbtx) => {
+  const prisma = dbtx;
+  const transfer = await prisma.warehouseTransfer.findUnique({ where: { id: transferId } });
+  if (!transfer || transfer.created_by !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your transfer');
+  if (transfer.status === 'COMPLETED') return transfer;
+  if (transfer.status === 'CANCELLED') throw createError(400, 'TRANSFER_CANCELLED', 'This transfer was cancelled.');
+  const items = (transfer.items as Array<{ productId: number; quantity: number }>) ?? [];
+  for (const item of items) {
+    const dec = await prisma.warehouseItem.updateMany({
+      where: { warehouse_id: transfer.from_warehouse_id, product_id: item.productId, quantity: { gte: item.quantity } },
+      data: { quantity: { decrement: item.quantity } },
+    });
+    if (dec.count !== 1) throw createError(409, 'INSUFFICIENT_WAREHOUSE_STOCK', `Not enough stock of product ${item.productId} in the source warehouse.`);
+    await prisma.warehouseItem.upsert({
+      where: { warehouse_id_product_id: { warehouse_id: transfer.to_warehouse_id, product_id: item.productId } },
+      update: { quantity: { increment: item.quantity } },
+      create: { warehouse_id: transfer.to_warehouse_id, product_id: item.productId, quantity: item.quantity },
+    });
+  }
+  return prisma.warehouseTransfer.update({ where: { id: transferId }, data: { status: 'COMPLETED' } });
+  });}
+
 export async function listTransfers(vendorId: number) {
   // Module 37 — the vendor's OWN warehouse transfers under the vendor's OWN tenant.
   return withTenantContext(warehouseUserContext(await resolveWarehouseUserTenant(vendorId)), async (dbtx) => {

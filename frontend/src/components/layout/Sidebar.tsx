@@ -15,6 +15,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
   SUPER_ADMIN: [
     { label: 'Dashboard', href: '/dashboard/super-admin', icon: '📊' },
     { label: 'Operations', href: '/dashboard/admin/operations', icon: '🩺' },
+    { label: 'Product Moderation', href: '/dashboard/admin/product-moderation', icon: '🏷️' },
     { label: 'Search Quality', href: '/dashboard/admin/search-quality', icon: '🔎' },
     { label: 'Support', href: '/dashboard/admin/support', icon: '🎧' },
     { label: 'Admins', href: '/dashboard/super-admin#admins', icon: '👤' },
@@ -45,6 +46,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
   ADMIN: [
     { label: 'Dashboard', href: '/dashboard/admin', icon: '📊' },
     { label: 'Operations', href: '/dashboard/admin/operations', icon: '🩺' },
+    { label: 'Product Moderation', href: '/dashboard/admin/product-moderation', icon: '🏷️' },
     { label: 'Search Quality', href: '/dashboard/admin/search-quality', icon: '🔎' },
     { label: 'Support', href: '/dashboard/admin/support', icon: '🎧' },
     { label: 'Reports', href: '/dashboard/admin/reports', icon: '📈' },
@@ -94,8 +96,11 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Coupons', href: '/vendor/coupons', icon: '🎟️' },
     { label: 'Flash Sales', href: '/vendor/flash-sales', icon: '⚡' },
     { label: 'My Auctions', href: '/vendor/auctions', icon: '🔨' },
-    { label: 'Bulk Upload', href: '/vendor/bulk-upload', icon: '📥' },
+    { label: 'Bulk Import/Export', href: '/vendor/products/bulk', icon: '📥' },
     { label: 'Products', href: '/vendor/products', icon: '🏷️' },
+    { label: 'Add Product', href: '/vendor/products/new', icon: '➕' },
+    { label: 'Inventory', href: '/vendor/products/inventory', icon: '📦' },
+    { label: 'Product Reviews', href: '/vendor/products/reviews', icon: '⭐' },
     { label: 'Security Hire', href: '/dashboard/vendor/security', icon: '🛡️' },
     { label: 'Professional Services', href: '/dashboard/vendor/services', icon: '🧰' },
     { label: 'Bulk SMS', href: '/dashboard/sms', icon: '💬' },

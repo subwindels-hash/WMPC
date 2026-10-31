@@ -296,3 +296,28 @@ export const serveUpload: RequestHandler = async (req, res, next) => {
 };
 
 export const storageDir = getStorageDir;
+
+/**
+ * Product Management Engine — persist an in-memory buffer (e.g. a `sharp`
+ * WebP variant or an export file) through the SAME storage as multipart
+ * uploads (malware scan → local disk or private S3) and return the public
+ * `/uploads/<file>` URL. Never introduces a second storage system.
+ */
+export async function storePublicBuffer(buffer: Buffer, extension: string, contentType: string): Promise<string> {
+  const safeExt = extension.replace(/[^.a-zA-Z0-9]/g, '').slice(0, 10) || '.bin';
+  const filename = `${Date.now()}-${crypto.randomBytes(12).toString('hex')}${safeExt.startsWith('.') ? safeExt : `.${safeExt}`}`;
+  await scanBufferForMalware(buffer);
+  if (env.STORAGE_PROVIDER === 's3') {
+    await s3().send(new PutObjectCommand({
+      Bucket: env.S3_BUCKET,
+      Key: objectKey(filename),
+      Body: buffer,
+      ContentType: contentType,
+      ServerSideEncryption: env.S3_SERVER_SIDE_ENCRYPTION === 'none' ? undefined : 'AES256',
+      CacheControl: 'public, max-age=604800, immutable',
+    }));
+  } else {
+    await fs.promises.writeFile(path.join(getStorageDir(), filename), buffer);
+  }
+  return `/uploads/${filename}`;
+}
