@@ -45,12 +45,17 @@ export interface PurchasableProduct {
   slug?: string;
   vendor_id?: number;
   currency?: string;
+  sale_price?: string | number | null;
   stock?: number | null;
   images?: unknown;
   flash_sale?: { price: number; ends_at: string; stock_remaining: number | null } | null;
   display_price?: number | null;
   /** Colour / size / weight options the vendor offers. */
   variant_options?: VariantOptionsDef | null;
+  variations?: import('@/types/product.types').ProductVariation[];
+  is_demo?: boolean;
+  min_order_qty?: number;
+  wholesale_price?: string | number | null;
   vendor?: { vendor_profile?: { business_name?: string | null; is_verified?: boolean } | null } | null;
 }
 
@@ -61,7 +66,7 @@ type CartPayload = Parameters<typeof addToCart>[0];
 /** Effective unit price: flash-sale display price when present (exactly what
  *  checkout charges), otherwise the regular price. */
 export function productUnitPrice(product: PurchasableProduct): number {
-  const raw = Number(product.display_price ?? product.price);
+  const raw = Number(product.display_price ?? product.sale_price ?? product.price);
   return Number.isFinite(raw) ? raw : 0;
 }
 
@@ -84,16 +89,19 @@ export function toCartPayload(
 ): CartPayload {
   const images = (product.images as { images?: string[] } | null)?.images ?? [];
   const chosen = options && Object.keys(options).length > 0 ? options : undefined;
+  const variation = product.variations?.find(v => v.id === chosen?.variationId);
+  const price = variation ? Number(variation.sale_price ?? variation.regular_price ?? (productUnitPrice(product) + Number(variation.price_adjustment))) : productUnitPrice(product) + weightPremium(product.variant_options, chosen);
   return {
     productId: product.id,
     vendorId: Number(product.vendor_id) || 0,
     vendorName: product.vendor?.vendor_profile?.business_name || 'WMPC Vendor',
     name: product.name,
     slug: product.slug,
-    price: productUnitPrice(product) + weightPremium(product.variant_options, chosen),
-    image: images[0],
-    maxStock: productStock(product) ?? undefined,
-    quantity: Math.max(1, Math.floor(Number(quantity) || 1)),
+    price: product.wholesale_price && Math.max(product.min_order_qty ?? 1, Math.floor(Number(quantity) || 1)) >= (product.min_order_qty ?? 1) ? Number(product.wholesale_price) : price,
+    image: variation?.image_url || images[0],
+    maxStock: variation?.stock ?? productStock(product) ?? undefined,
+    quantity: Math.max(product.min_order_qty ?? 1, Math.floor(Number(quantity) || 1)),
+    isDemo: product.is_demo, minOrderQty: product.min_order_qty,
     ...(chosen ? { options: chosen } : {}),
   };
 }
@@ -165,12 +173,14 @@ export default function ProductActions({
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
 
-  const stock = productStock(product);
+  const selectedVariation = product.variations?.find(v => v.id === selectedOptions?.variationId);
+  const stock = selectedVariation?.stock ?? productStock(product);
   const outOfStock = stock !== null && stock <= 0;
   const qty = Math.max(1, Math.floor(Number(quantity) || 1));
   const premium = weightPremium(product.variant_options, selectedOptions);
-  const total = (productUnitPrice(product) + premium) * qty;
-  const needsOptions = hasVariantOptions(product.variant_options) && !optionsComplete(product.variant_options, selectedOptions);
+  const unit = selectedVariation ? Number(selectedVariation.sale_price ?? selectedVariation.regular_price ?? productUnitPrice(product) + Number(selectedVariation.price_adjustment)) : productUnitPrice(product) + premium;
+  const total = (product.wholesale_price && qty >= (product.min_order_qty ?? 1) ? Number(product.wholesale_price) : unit) * qty;
+  const needsOptions = Boolean(product.variations?.length && !selectedVariation) || (hasVariantOptions(product.variant_options) && !optionsComplete(product.variant_options, selectedOptions));
 
   const add = useCallback(
     (goToCheckout: boolean) => {
@@ -180,7 +190,7 @@ export default function ProductActions({
       }
       if (needsOptions) {
         // Options are chosen on the product page, so send the buyer there.
-        toast.error('Choose a colour, size or weight first');
+        toast.error('Choose an available product variation first');
         if (layout !== 'detail') router.push(`/products/${product.id}`);
         return;
       }

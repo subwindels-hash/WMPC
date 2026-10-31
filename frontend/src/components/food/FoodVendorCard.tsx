@@ -33,10 +33,10 @@ function ratingLabel(vendor: FoodVendor) {
 export default function FoodVendorCard({ vendor }: { vendor: FoodVendor }) {
   const dispatch = useDispatch();
   const eta = vendor.prepTimeMinutes + 10;
-  const menuHref = vendor.sample || vendor.id <= 0 ? `/food/sample/${vendor.id}` : `/stores/${vendor.id}`;
+  const menuHref = `/stores/${vendor.id}`;
 
   function addDish(dish: FoodDish) {
-    if (vendor.sample || vendor.id <= 0 || dish.productId <= 0) return;
+    if (vendor.id <= 0 || dish.productId <= 0) return;
     dispatch(
       addToCart({
         productId: dish.productId,
@@ -46,6 +46,7 @@ export default function FoodVendorCard({ vendor }: { vendor: FoodVendor }) {
         price: dish.price,
         image: dish.image ?? undefined,
         maxStock: dish.stock > 0 ? dish.stock : undefined,
+        isDemo: vendor.sample,
       }),
     );
   }
@@ -90,7 +91,7 @@ export default function FoodVendorCard({ vendor }: { vendor: FoodVendor }) {
 
         <Link href={menuHref} className="mt-2 min-w-0">
           <h3 className="flex items-center gap-1.5 truncate text-sm font-extrabold text-slate-900 group-hover:text-amber-700">
-            <span className="truncate">{vendor.name}</span>
+            <span className="truncate">{vendor.name}</span>{vendor.sample && <span className="rounded bg-amber-100 px-1 text-[9px] text-amber-800">DEMO</span>}
             {vendor.isVerified && (
               <span aria-label="Verified vendor" className="shrink-0 text-emerald-600">
                 ✓
@@ -115,7 +116,7 @@ export default function FoodVendorCard({ vendor }: { vendor: FoodVendor }) {
                   )}
                 </span>
               </span>
-              {!vendor.sample && dish.stock > 0 && (
+              {dish.stock > 0 && (
                 <button
                   type="button"
                   onClick={() => addDish(dish)}
@@ -131,7 +132,7 @@ export default function FoodVendorCard({ vendor }: { vendor: FoodVendor }) {
 
         <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
           <Link href={menuHref} className="text-[10px] font-black text-amber-700 hover:text-amber-800">
-            {vendor.sample ? 'Browse food vendors →' : `Order now · ${vendor.dishCount} dishes →`}
+            {`Order now · ${vendor.dishCount} dishes →`}
           </Link>
           {vendor.sample && (
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[8px] font-black uppercase tracking-wide text-slate-500">

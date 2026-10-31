@@ -11,14 +11,15 @@ import type { Product } from '@/types/product.types';
 import { vendorsFromProducts } from '@/components/marketplace-home/vendorDerivation';
 import type { HomeAnnouncement, HomeCategory, HomeLiveStream } from '@/components/marketplace-home/types';
 import {
-  DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES, DEMO_CREATORS, DEMO_PRODUCTS, DEMO_SERVICES,
-  DEMO_STORES, DEMO_STORIES, DEMO_STREAMS, DEMO_TRENDING_SEARCHES,
+  DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES,
+  DEMO_STORIES, DEMO_STREAMS, DEMO_TRENDING_SEARCHES,
 } from './demoData';
 import { DEMO_BANNERS } from '@/components/enterprise-home/demoData';
+import type { HomeVendor } from '@/components/marketplace-home/types';
 import type { CommerceHomeData, CommerceStore, SimpleProduct } from './types';
 import { categoryIcon } from '@/lib/categoryIcon';
 
-function storesFromVendors(vendors: Array<{ id: number; name: string; rating: number; reviews: number; logo?: string | null; initials: string }>, locationLabel: string): CommerceStore[] {
+function storesFromVendors(vendors: HomeVendor[], locationLabel: string): CommerceStore[] {
   const city = locationLabel.split(',')[0]?.trim();
   return vendors.map((vendor, index) => ({
     id: vendor.id,
@@ -27,12 +28,12 @@ function storesFromVendors(vendors: Array<{ id: number; name: string; rating: nu
     initials: vendor.initials,
     rating: vendor.rating,
     reviews: vendor.reviews,
-    products: Math.max(1, Math.round(vendor.reviews / 4)),
+    products: vendor.productCount,
     location: city ? `${city} area` : 'Online store',
-    distanceKm: vendor.id > 0 ? null : undefined,
-    eta: index % 3 === 0 ? '25-40 min' : undefined,
-    openNow: index % 4 !== 3,
-    verified: index % 3 !== 1,
+    distanceKm: null,
+    eta: undefined,
+    openNow: undefined,
+    verified: vendor.verified,
   }));
 }
 
@@ -93,14 +94,14 @@ export function useCommerceHome() {
         ? bannerResponse.map((banner: any) => ({ id: banner.id, title: banner.title, subtitle: banner.subtitle, href: banner.link_url || '/store', image: banner.image_url, placement: banner.placement }))
         : DEMO_BANNERS;
 
-      const products = Array.isArray(productResponse) && productResponse.length ? productResponse as Product[] : DEMO_PRODUCTS;
+      const products = Array.isArray(productResponse) ? productResponse as Product[] : [];
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
         ? categoryResponse.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) })).slice(0, 16)
         : DEMO_CATEGORIES;
       const streams = Array.isArray(streamResponse) ? streamResponse as HomeLiveStream[] : DEMO_STREAMS;
       const announcements = Array.isArray(announcementResponse) ? announcementResponse as HomeAnnouncement[] : DEMO_ANNOUNCEMENTS;
       const vendors = vendorsFromProducts(products);
-      const stores: CommerceStore[] = vendors.length ? storesFromVendors(vendors, locationLabel) : DEMO_STORES;
+      const stores: CommerceStore[] = storesFromVendors(vendors, locationLabel);
       const trendingSearches = Array.isArray(trendingResponse) && trendingResponse.length
         ? trendingResponse.slice(0, 6).map((item: any) => (typeof item === 'string' ? item : item.query || item.label))
         : DEMO_TRENDING_SEARCHES;
@@ -139,7 +140,11 @@ export function useCommerceHome() {
 
       setData({
         products, categories, streams, announcements, vendors, stores,
-        creators: DEMO_CREATORS, services: DEMO_SERVICES, stories: DEMO_STORIES,
+        creators: [], services: products.filter(p => p.product_type === 'SERVICE').map(p => ({ id: p.id, name: p.name, icon: '🛠️', provider: p.vendor?.vendor_profile?.business_name || 'WMPC provider', rating: Number(p.average_rating) || 0, reviews: p.rating_count, category: p.category?.name || 'Service' })), stories: DEMO_STORIES.map(story => {
+          const slugs: Record<number,string> = { [-1]: 'ankara-print-midi-dress', [-2]: 'samsung-galaxy-s24-ultra', [-3]: 'vitamin-c-serum', [-4]: 'jollof-rice-party-pack-serves-10', [-5]: 'resistance-band-set', [-6]: 'farm-fresh-eggs-crate' };
+          const pick = products.find(p => p.slug === slugs[story.id]);
+          return { ...story, product: pick ? { id: pick.id, name: pick.name, price: String(pick.price) } : undefined };
+        }),
         trendingSearches, recentlyViewed, buyAgain, banners,
         homepage: responseData(4) ?? null,
         walletBalance: null,
@@ -150,9 +155,9 @@ export function useCommerceHome() {
     load().catch(() => {
       if (!cancelled) {
         setData({
-          ...initial, products: DEMO_PRODUCTS, categories: DEMO_CATEGORIES, streams: DEMO_STREAMS,
-          announcements: DEMO_ANNOUNCEMENTS, vendors: vendorsFromProducts(DEMO_PRODUCTS), stores: DEMO_STORES,
-          creators: DEMO_CREATORS, services: DEMO_SERVICES, stories: DEMO_STORIES,
+          ...initial, products: [], categories: DEMO_CATEGORIES, streams: DEMO_STREAMS,
+          announcements: DEMO_ANNOUNCEMENTS, vendors: vendorsFromProducts([]), stores: [],
+          creators: [], services: [], stories: [],
           trendingSearches: DEMO_TRENDING_SEARCHES, banners: DEMO_BANNERS,
         });
         setLoading(false);

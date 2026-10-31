@@ -33,6 +33,7 @@ export default function ProductCard({ product, onClick, catalogDetails = true, s
       </div>
       <div className={styles.cardBody}>
         <h3 className={`${styles.cardTitle} line-clamp-2`}>{product.name}</h3>
+        {product.is_demo && <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">DEMO · sample offer</span>}
         <p className={styles.price}>{formatMoneyDisplay(price, product.currency)}</p>
         {discounted && <p className="text-[11px] text-neutral-400 line-through">{formatMoney(product.price, product.currency)}</p>}
         <p className="mt-1 text-[11px] text-neutral-500">{serviceListing ? 'Provider confirms service availability' : catalogDetails ? Number(product.stock) > 0 ? `${product.stock.toLocaleString()} available` : 'Currently unavailable' : 'Check listing for availability'}{product.sales_count > 0 ? ` · ${product.sales_count.toLocaleString()} sold` : ''}</p>

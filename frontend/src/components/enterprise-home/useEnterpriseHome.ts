@@ -12,7 +12,7 @@ import { vendorsFromProducts } from '@/components/marketplace-home/vendorDerivat
 import type { HomeAnnouncement, HomeCategory, HomeLiveStream, HomeVendor } from '@/components/marketplace-home/types';
 import {
   DEMO_ANNOUNCEMENTS, DEMO_BANNERS, DEMO_CATEGORIES, DEMO_CREATORS, DEMO_DISCOVER,
-  DEMO_PRODUCTS, DEMO_REVIEWS, DEMO_SERVICES, DEMO_STORES, DEMO_STREAMS, DEMO_TRENDING_SEARCHES,
+  DEMO_STREAMS, DEMO_TRENDING_SEARCHES,
 } from './demoData';
 import type { EnterpriseCreator, EnterpriseDiscoverItem, EnterpriseHomeData, EnterpriseReview, EnterpriseService, EnterpriseStore } from './types';
 import { categoryIcon } from '@/lib/categoryIcon';
@@ -28,10 +28,10 @@ function storesFromVendors(vendors: HomeVendor[], locationLabel: string): Enterp
     initials: vendor.initials,
     rating: vendor.rating,
     reviews: vendor.reviews,
-    products: Math.max(1, Math.round(vendor.reviews / 4)),
+    products: vendor.productCount,
     location: city ? `${city} area` : 'Online store',
-    distanceKm: vendor.id > 0 ? null : undefined,
-    verified: index % 3 !== 1,
+    distanceKm: null,
+    verified: vendor.verified,
   })).slice(0, 8);
 }
 
@@ -95,15 +95,15 @@ export function useEnterpriseHome() {
       const blogResponse = responseData(6);
       const bannerResponse = responseData(7);
 
-      const products = Array.isArray(productResponse) && productResponse.length ? productResponse as Product[] : DEMO_PRODUCTS;
+      const products = Array.isArray(productResponse) ? productResponse as Product[] : [];
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
         ? categoryResponse.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) })).slice(0, 16)
         : DEMO_CATEGORIES;
       const streams = Array.isArray(streamResponse) ? streamResponse as HomeLiveStream[] : DEMO_STREAMS;
       const announcements = Array.isArray(announcementResponse) ? announcementResponse as HomeAnnouncement[] : DEMO_ANNOUNCEMENTS;
       const vendors = vendorsFromProducts(products);
-      const stores = vendors.length ? storesFromVendors(vendors, locationLabel) : DEMO_STORES;
-      const services = servicesFromProducts(products, locationLabel).length ? servicesFromProducts(products, locationLabel) : DEMO_SERVICES;
+      const stores = storesFromVendors(vendors, locationLabel);
+      const services = servicesFromProducts(products, locationLabel);
       const trendingSearches = Array.isArray(trendingResponse) && trendingResponse.length
         ? trendingResponse.slice(0, 6).map((item: any) => (typeof item === 'string' ? item : item.query || item.label))
         : DEMO_TRENDING_SEARCHES;
@@ -137,9 +137,13 @@ export function useEnterpriseHome() {
           }
         } catch { /* demo fallback below */ }
       }
-      if (!reviews.length) reviews = DEMO_REVIEWS;
 
-      let creators: EnterpriseCreator[] = DEMO_CREATORS;
+
+      const creatorPicks: Record<string, string> = { aminastyles: 'ankara-print-midi-dress', techbronaija: 'budget-phone-guide', chefzee: 'air-fryer-5-5l', fitwithdami: 'resistance-band-set' };
+      let creators: EnterpriseCreator[] = DEMO_CREATORS.map(creator => {
+        const pick = products.find(p => p.slug === creatorPicks[creator.handle]);
+        return { ...creator, featuredProduct: pick ? { id: pick.id, name: pick.name, price: String(pick.price) } : undefined };
+      });
       if (isAuthenticated) {
         try {
           const creatorRes = await api.get('/creator/leaderboard', { params: { limit: 4 } });
@@ -172,9 +176,9 @@ export function useEnterpriseHome() {
     load().catch(() => {
       if (!cancelled) {
         setData({
-          ...initial, products: DEMO_PRODUCTS, categories: DEMO_CATEGORIES, streams: DEMO_STREAMS,
-          announcements: DEMO_ANNOUNCEMENTS, vendors: vendorsFromProducts(DEMO_PRODUCTS), stores: DEMO_STORES,
-          creators: DEMO_CREATORS, services: DEMO_SERVICES, reviews: DEMO_REVIEWS, discover: DEMO_DISCOVER,
+          ...initial, products: [], categories: DEMO_CATEGORIES, streams: DEMO_STREAMS,
+          announcements: DEMO_ANNOUNCEMENTS, vendors: vendorsFromProducts([]), stores: [],
+          creators: [], services: [], reviews: [], discover: DEMO_DISCOVER,
           banners: DEMO_BANNERS, trendingSearches: DEMO_TRENDING_SEARCHES,
         });
         setLoading(false);

@@ -57,4 +57,22 @@ export interface Product {
   flash_sale?: { price: number; ends_at: string; stock_remaining: number | null } | null;
   display_price?: number | null;
   created_at: string;
+  is_demo?: boolean;
+  is_featured?: boolean;
+  is_best_seller?: boolean;
+  sale_price?: string | number | null;
+  wholesale_price?: string | number | null;
+  min_order_qty?: number;
+  short_description?: string | null;
+  demo?: { source_key: string; sample_rating: number | null; sample_rating_count: number; label: string; promoted_at?: string | null; shipping?: { mode: string; handlingDays: number; returns: string } | null };
+  variations?: ProductVariation[];
+  attributes?: { id: number; name: string; value: string }[];
+  media?: { id: number; url: string; alt: string | null; variants?: { thumb?: string; medium?: string; large?: string; avif?: string } }[];
+  shipping_profile?: { ship_class: string | null; package_type: string | null } | null;
+  pricing_rules?: { id: number; min_qty: number; price: string; rule_type: string }[];
+}
+export interface ProductVariation {
+  id: number; sku: string | null; name: string; attributes: Record<string,string>;
+  stock: number; price_adjustment: string | number; regular_price: string | number | null;
+  sale_price: string | number | null; image_url: string | null; is_active: boolean;
 }

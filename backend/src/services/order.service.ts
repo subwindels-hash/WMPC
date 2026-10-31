@@ -215,6 +215,7 @@ export function composeOrderNotes(
 
 export interface OrderPricingRequestItem {
   productId: number;
+  variationId?: number;
   quantity: number;
   /** Colour / size / weight the buyer chose (validated against the product's options). */
   options?: unknown;
@@ -233,6 +234,9 @@ export interface OrderPricingProduct {
   installment_config?: { deposit_amount?: unknown; installment_count?: number | null; interval_days?: number | null } | null;
   /** Colour / size / weight options the vendor offers ({colors, sizes, weights}). */
   variant_options?: unknown;
+  min_order_qty?: number;
+  wholesale_price?: unknown;
+  variations?: Array<{ id: number; product_id: number; sku: string | null; name: string; attributes: unknown; stock: number; is_active: boolean; price_adjustment: unknown; regular_price: unknown; sale_price: unknown; image_url?: string | null }>;
 }
 
 export interface PricedOrderLine {
@@ -288,6 +292,7 @@ export function resolveOrderPricing(
   priceOverrides?: Map<number, number> | null
 ): { lines: PricedOrderLine[]; subtotal: number; flashClaims: { productId: number; quantity: number }[] } {
   const byId = new Map(products.map((p) => [p.id, p]));
+  const variationQty = new Map<number, number>();
   const lines: PricedOrderLine[] = [];
   const flashClaims: { productId: number; quantity: number }[] = [];
 
@@ -311,7 +316,19 @@ export function resolveOrderPricing(
       throw createError(400, 'INSUFFICIENT_STOCK', `Only ${product.stock} of “${product.name}” in stock`);
     }
 
-    // Options are checked against the vendor's offer; a weight option adds its premium per unit.
+    const requestedQty = items.filter(i => i.productId === product.id).reduce((n, i) => n + i.quantity, 0);
+    if ((product.min_order_qty ?? 1) > 1 && requestedQty < product.min_order_qty!) throw createError(400, 'MIN_ORDER_QUANTITY', `Minimum order for “${product.name}” is ${product.min_order_qty} units`);
+    // A canonical variation is authoritative for its own SKU, price and stock.
+    const requestedVariation = item.variationId ?? (item.options as { variationId?: number } | undefined)?.variationId;
+    const activeVariations = (product.variations ?? []).filter(v => v.is_active);
+    if (activeVariations.length && !requestedVariation) throw createError(400, 'VARIATION_REQUIRED', `Choose a variation of “${product.name}”`);
+    const variation = requestedVariation ? activeVariations.find(v => v.id === requestedVariation && v.product_id === product.id) : undefined;
+    if (requestedVariation && !variation) throw createError(400, 'INVALID_VARIATION', 'The selected variation is not available for this product');
+    if (variation) {
+      const totalQty = (variationQty.get(variation.id) ?? 0) + item.quantity;
+      if (totalQty > variation.stock) throw createError(409, 'INSUFFICIENT_STOCK', `Only ${variation.stock} of “${product.name} — ${variation.name}” in stock`);
+      variationQty.set(variation.id, totalQty);
+    }
     const chosen = resolveSelectedOptions(product.variant_options, item.options);
 
     const animal = product.product_type === 'ANIMAL'
@@ -320,7 +337,7 @@ export function resolveOrderPricing(
     const perKg = animal?.pricing_unit === 'KG';
     const effectiveQuantity = perKg ? 1 : item.quantity;
 
-    const basePrice = Math.round(Number(product.price) * 100) / 100;
+    const basePrice = Math.round(Number(!variation && product.wholesale_price && requestedQty >= (product.min_order_qty ?? 1) ? product.wholesale_price : variation ? (variation.sale_price ?? variation.regular_price ?? (Number(product.price) + Number(variation.price_adjustment))) : product.price) * 100) / 100;
     if (!(basePrice > 0)) {
       throw createError(400, 'INVALID_PRICE', `“${product.name}” has no purchasable price`);
     }
@@ -342,7 +359,7 @@ export function resolveOrderPricing(
       }
     }
 
-    if (flashSales) {
+    if (flashSales && !variation) {
       const sale = flashSales.get(product.id) ?? null;
       if (sale) {
         const decision = resolveFlashPrice(
@@ -388,7 +405,8 @@ export function resolveOrderPricing(
 
     lines.push({
       productId: product.id,
-      productName: product.name,
+      ...(variation ? { variationId: variation.id } : {}),
+      productName: variation ? `${product.name} — ${variation.name}` : product.name,
       quantity: item.quantity,
       unitPrice,
       ...(Object.keys(chosen.selected).length > 0 ? { selectedOptions: chosen.selected } : {}),
@@ -532,7 +550,7 @@ export async function createOrder(input: CreateOrderInput) {
   const products = await prisma.product.findMany({
     where: { id: { in: productIds } },
     // Session 36 Module 2 — installment config drives the initial-payment price.
-    include: { installment_config: true },
+    include: { variations: true, installment_config: true },
   });
   // Deep Batch 2 (Session 6) — flash sales reprice lines server-side. An
   // in-window, active-but-exhausted sale hard-fails checkout (never charge an
@@ -819,6 +837,7 @@ export async function createOrder(input: CreateOrderInput) {
           gift_card_id: giftCardId,
           gift_card_amount: giftCardAmount,
           currency: input.currency || 'NGN',
+          is_demo: products.some(p => p.is_demo),
           payment_method: input.paymentMethod as any,
           shipping_address: input.shippingAddress || null,
           discount_amount: discount,
@@ -832,6 +851,7 @@ export async function createOrder(input: CreateOrderInput) {
             create: priced.lines.map((line) =>
               withTenantId({
                 product_id: line.productId,
+                variation_id: line.variationId ?? null,
                 product_name: line.productName,
                 quantity: line.quantity,
                 unit_price: line.unitPrice,
@@ -1097,9 +1117,10 @@ export async function payOrderWithWallet(input: {
   // settlement to a vendor of their choosing).
   const payable = await prisma.order.findUnique({
     where: { id: input.orderId },
-    select: { customer_id: true, vendor_id: true, total_amount: true },
+    select: { customer_id: true, vendor_id: true, total_amount: true, is_demo: true },
   });
   if (!payable) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
+  if (payable.is_demo) throw createError(409, 'DEMO_PAYMENT_DISABLED', 'Demo orders cannot collect payment. Replace the demo vendor and publish a verified listing first.');
   if (payable.customer_id !== input.customerId) {
     throw createError(403, 'ORDER_FORBIDDEN', 'This order does not belong to you');
   }
@@ -1505,6 +1526,7 @@ export async function updateOrderStatus(
  */
 export async function createPaymentIntentForOrder(order: any) {
   if (!order || order.payment_method === 'WALLET') return null;
+  if (order.is_demo) throw createError(409, 'DEMO_PAYMENT_DISABLED', 'Demo orders cannot collect payment. Replace the demo vendor and publish a verified listing first.');
 
   const { createPaymentIntent } = await import('./paymentIntentEngine.service.js');
 

@@ -59,7 +59,7 @@ export default function OrderList() {
                   <td className="py-2 px-2 font-medium">
                     <Link href={`/orders?id=${o.id}`} className="text-primary-600 hover:underline">
                       {o.order_number || o.orderNumber}
-                    </Link>
+                    </Link>{o.is_demo && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">DEMO ORDER</span>}
                   </td>
                   <td className="py-2 px-2 text-gray-500">{o.items?.length || 0} item(s)</td>
                   {/* Session 11 — shipping fee is now real (Session 10 zone rates); show the breakdown */}

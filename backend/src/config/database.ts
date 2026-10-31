@@ -213,6 +213,7 @@ async function executeInTx<T>(
   client: PrismaClient,
   ctx: RequestContext,
   callback: (tx: Prisma.TransactionClient) => Promise<T>,
+  options?: { timeout?: number; maxWait?: number },
 ): Promise<T> {
   const hooks: PostCommitHook[] = [];
   return postCommitHooksStorage.run(hooks, async () => {
@@ -228,7 +229,7 @@ async function executeInTx<T>(
         await raw.$executeRawUnsafe(batch.sql, ...batch.params);
         return callback(tx);
       },
-      { maxWait: 5000, timeout: 15000, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+      { maxWait: options?.maxWait ?? 5000, timeout: options?.timeout ?? 15000, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
     // Post-commit hooks fire only after successful commit
     for (const hook of hooks) {
@@ -257,6 +258,7 @@ const activeTxStorage = new AsyncLocalStorage<Prisma.TransactionClient>();
 export async function withTenantContext<T>(
   ctx: RequestContext,
   callback: (tx: Prisma.TransactionClient) => Promise<T>,
+  options?: { timeout?: number; maxWait?: number },
 ): Promise<T> {
   const existing = activeTxStorage.getStore();
   if (existing) {
@@ -271,7 +273,7 @@ export async function withTenantContext<T>(
         return activeTxStorage.run(tx, async () => {
           return await callback(tx);
         });
-      });
+      }, options);
     });
   });
 }

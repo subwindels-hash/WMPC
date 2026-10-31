@@ -361,8 +361,22 @@ async function executeGetProduct(productId: number, includeInactive: boolean, cu
     where: { id: productId, ...(includeInactive ? {} : { status: 'ACTIVE' }) },
     include: {
       vendor: { select: { id: true, first_name: true, last_name: true, vendor_profile: { select: { business_name: true, is_verified: true, logo_url: true } } } },
-      category: { select: { id: true, name: true, slug: true } },
       animal_extension: true,
+      brand: true,
+      category: { select: { id: true, name: true, slug: true, parent_id: true, parent: { select: { id: true, name: true, slug: true, parent_id: true } } } },
+      variations: { where: { is_active: true }, orderBy: { id: 'asc' } },
+      attributes: { orderBy: { name: 'asc' } },
+      media: { where: { type: 'image' }, orderBy: { position: 'asc' } },
+      inventory: true,
+      shipping_profile: true,
+      pricing_rules: { where: { is_active: true }, orderBy: { min_qty: 'asc' } },
+      service_extension: true,
+      course_extension: true,
+      membership_extension: true,
+      animal_extension: true,
+      digital_product: true,
+      demo_metadata: true,
+      dishes: { include: { menu_category: true } },
     },
   });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
@@ -375,9 +389,13 @@ async function executeGetProduct(productId: number, includeInactive: boolean, cu
   if (customerLocation && customerLocation.countryId != null) {
     const { enrichWithRegionPricing } = await import('./location.service.js');
     const [regionEnriched] = await enrichWithRegionPricing([enriched as unknown as { id: number; price: unknown }], customerLocation);
-    return stripPrivateProductFields(regionEnriched as Record<string, unknown>);
+    const { enrichDemoPresentation } = await import('./storefront.service.js');
+    const [presented] = await enrichDemoPresentation([stripPrivateProductFields(regionEnriched as Record<string, unknown>)]);
+    return presented;
   }
-  return { ...stripPrivateProductFields(enriched as Record<string, unknown>), region_price: null };
+  const { enrichDemoPresentation } = await import('./storefront.service.js');
+  const [presented] = await enrichDemoPresentation([stripPrivateProductFields(enriched as Record<string, unknown>)]);
+  return { ...presented, region_price: null };
   });
 }
 
@@ -430,7 +448,7 @@ async function executeListProducts(query: ListProductsQuery, page: number, limit
   return withTenantContext(catalogPlatformContext(), async (prisma) => {
 
   const where: Record<string, unknown> = { status: 'ACTIVE' };
-  if (query.categoryId) where.category = { is: { OR: [{ id: query.categoryId }, { parent_id: query.categoryId, is_active: true }] } };
+  if (query.categoryId) where.category = { is: { OR: [{ id: query.categoryId }, { parent_id: query.categoryId, is_active: true }, { parent: { parent_id: query.categoryId, is_active: true } }] } };
   if (query.vendorId) where.vendor_id = query.vendorId;
   if (query.minPrice !== undefined || query.maxPrice !== undefined) {
     where.price = {

@@ -140,10 +140,10 @@ describe('product and review response ordering', () => {
   });
   it('clears prior reviews and ignores stale success and error actions', () => {
     let state = reviewReducer(undefined, fetchProductReviews.pending('old', 9));
-    state = reviewReducer(state, fetchProductReviews.fulfilled([review], 'old', 9));
+    state = reviewReducer(state, fetchProductReviews.fulfilled({ reviews: [review], distribution: [] }, 'old', 9));
     state = reviewReducer(state, fetchProductReviews.pending('new', 10));
     expect(state.reviews).toEqual([]);
-    state = reviewReducer(state, fetchProductReviews.fulfilled([review], 'old', 9));
+    state = reviewReducer(state, fetchProductReviews.fulfilled({ reviews: [review], distribution: [] }, 'old', 9));
     state = reviewReducer(state, fetchProductReviews.rejected(new Error('late'), 'old', 9));
     expect(state).toMatchObject({ productId: 10, requestId: 'new', loading: true, error: null, reviews: [] });
   });

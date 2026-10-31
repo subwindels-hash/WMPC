@@ -99,3 +99,29 @@ export async function decidePromotion(req: Request, res: Response, next: NextFun
     successResponse(res, await svc.decidePromotionRequest(adminId(req), idParam(req, 'requestId'), body.approve, body.note));
   } catch (e) { next(e); }
 }
+
+export async function replaceDemoVendor(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { z } = await import('zod');
+    const input = z.object({ vendorId: z.number().int().positive(), note: z.string().trim().min(5).max(2000) }).strict().parse(req.body);
+    const { replaceDemoVendor } = await import('../services/adminProduct.service.js');
+    const result = await replaceDemoVendor(req.user!.userId, Number(req.params.id), input.vendorId, input.note);
+    const { successResponse } = await import('../utils/response.js');
+    successResponse(res, result);
+  } catch (error) { next(error); }
+}
+
+/** Super Admin edits use the same validated wizard and owning-vendor tenant scope. */
+export async function saveProduct(req: Request, res: Response, next: NextFunction) {
+  try {
+    const id = idParam(req);
+    const { wizardSchema } = await import('./vendorProduct.controller.js');
+    const input = wizardSchema.parse({ ...req.body, productId: id });
+    const { withFreshTenantContext } = await import('../config/database.js');
+    const { catalogPlatformContext } = await import('../services/storefront.service.js');
+    const { saveVendorProduct } = await import('../services/vendorProduct.service.js');
+    const vendorIdValue = await withFreshTenantContext(catalogPlatformContext(), async (tx) => (await tx.product.findUnique({ where: { id }, select: { vendor_id: true } }))?.vendor_id);
+    if (!vendorIdValue) throw createError(404, 'NOT_FOUND', 'Product not found');
+    successResponse(res, await saveVendorProduct(vendorIdValue, input as never));
+  } catch (e) { next(e); }
+}

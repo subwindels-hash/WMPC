@@ -34,6 +34,7 @@ export type VariantOptions = z.infer<typeof variantOptionsSchema>;
 /** What the buyer picked. Only the options the product offers may be set. */
 export const selectedOptionsSchema = z
   .object({
+    variationId: z.number().int().positive().optional(),
     color: z.string().trim().min(1).max(40).optional(),
     size: z.string().trim().min(1).max(40).optional(),
     weight: z.string().trim().min(1).max(40).optional(),
@@ -65,10 +66,10 @@ export function resolveSelectedOptions(
   const picked = parsed.data;
 
   if (!offer) {
-    if (Object.keys(picked).length > 0) {
+    if (Object.keys(picked).some(k => k !== 'variationId')) {
       throw createError(400, 'INVALID_OPTIONS', 'This product has no options to choose');
     }
-    return { selected: {}, priceAdjustment: 0 };
+    return { selected: picked.variationId ? { variationId: picked.variationId } : {}, priceAdjustment: 0 };
   }
 
   if (offer.colors.length > 0 && !offer.colors.includes(picked.color ?? '')) {
@@ -92,6 +93,7 @@ export function resolveSelectedOptions(
 
   const weight = offer.weights.find((w) => w.label === picked.weight);
   const selected: SelectedOptions = {
+    ...(picked.variationId !== undefined && { variationId: picked.variationId }),
     ...(picked.color !== undefined && { color: picked.color }),
     ...(picked.size !== undefined && { size: picked.size }),
     ...(picked.weight !== undefined && { weight: picked.weight }),

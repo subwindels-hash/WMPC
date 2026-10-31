@@ -106,7 +106,7 @@ export const vendorProductsApi = {
   completeTransfer: (id: number) => data(api.post(`/vendor-products/warehouses/transfers/${id}/complete`)),
 
   analytics: (params: Record<string, unknown> = {}) =>
-    data<{ totals: { views: number; addToCart: number; purchases: number; revenue: number; unitsSold: number }; products: Array<Record<string, unknown>>; dailyViews: Array<{ date: string; count: number }> }>(api.get('/vendor-products/analytics/overview', { params })),
+    data<{ totals: { views: number; addToCart: number; purchases: number; revenue: number; unitsSold: number }; products: Array<{ productId: number; name: string; views: number; addToCart: number; purchases: number; revenue: number; unitsSold: number; conversionRate: number; rating: string | number; ratingCount: number }>; dailyViews: Array<{ date: string; count: number }> }>(api.get('/vendor-products/analytics/overview', { params })),
   reviews: (params: Record<string, unknown>) => api.get('/vendor-products/reviews', { params }).then((r) => ({
     items: (r.data.data ?? []) as Array<Record<string, unknown>>,
     pagination: (r.data.meta?.pagination ?? { total: 0, totalPages: 1 }) as { total: number; totalPages: number },
@@ -144,7 +144,9 @@ export const adminProductsApi = {
     pagination: (r.data.meta?.pagination ?? { total: 0, totalPages: 1 }) as { total: number; totalPages: number },
   })),
   detail: (id: number) => data<{ product: Record<string, unknown>; quality: { score: number } }>(api.get(`/admin-products/${id}`)),
+  save: (id: number, payload: Record<string, unknown>) => data<{ product: { id: number }; quality: { score: number } }>(api.put(`/admin-products/${id}`, payload)),
   moderate: (id: number, action: string, note?: string) => data(api.post(`/admin-products/${id}/moderate`, { action, note })),
+  replaceDemoVendor: (id: number, vendorId: number, note: string) => data(api.post(`/admin-products/${id}/replace-demo-vendor`, { vendorId, note })),
   vendorHistory: (vendorId: number) => data(api.get(`/admin-products/vendors/${vendorId}/history`)),
   limits: () => data<PostingLimits>(api.get('/admin-products/limits')),
   updateLimits: (patch: Record<string, unknown>) => data(api.put('/admin-products/limits', patch)),

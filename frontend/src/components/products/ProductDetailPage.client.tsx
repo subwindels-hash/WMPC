@@ -190,7 +190,8 @@ export default function ProductDetailPageClient() {
   // Session 6 Deep Batch 2 — flash-sale display. display_price is the exact
   // price checkout charges server-side; cart carries it for price coherence.
   const flash = product.flash_sale ?? null;
-  const unitPrice = Number(product.display_price ?? product.price);
+  const selectedVariation = product.variations?.find(v => v.id === options.variationId);
+  const unitPrice = selectedVariation ? Number(selectedVariation.sale_price ?? selectedVariation.regular_price ?? Number(product.price) + Number(selectedVariation.price_adjustment)) : Number(product.display_price ?? product.sale_price ?? product.price);
 
   // Buy Now (ProductActions) routes through the checkout flow — inherits
   // server-authoritative pricing, idempotency keys, shipping address capture
@@ -208,10 +209,12 @@ export default function ProductDetailPageClient() {
   const discountPercent = hasDiscount ? Math.round(((listPrice - unitPrice) / listPrice) * 100) : 0;
   const ratingValue = Number(product.average_rating) || 0;
   const ratingCount = Number(product.rating_count) || 0;
-  const inStock = product.stock > 0;
+  const availableStock = selectedVariation?.stock ?? product.stock;
+  const inStock = availableStock > 0;
   const lowStock = inStock && product.stock <= 5;
   const bullets = aboutBullets(product.description);
   const specifications: Array<{ label: string; value: string }> = [
+    ...(product.attributes ?? []).map(a => ({ label: a.name, value: a.value })),
     { label: 'Vendor', value: vendorName },
     { label: 'Department', value: product.category?.name || product.product_type || 'Marketplace' },
     ...(product.product_type && product.category?.name ? [{ label: 'Product type', value: product.product_type }] : []),
@@ -270,7 +273,7 @@ export default function ProductDetailPageClient() {
               inside the frame, so the price and the buy box beside it are never
               covered and the layout never shifts. */}
           <ProductImageGallery
-            images={product.images}
+            images={product.media?.length ? product.media.map(m => m.url) : ((product.images as { images?: string[] } | null)?.images ?? [])}
             alt={product.name}
             priority
             overlay={<ApplauseButton targetType="PRODUCT" targetId={product.id} />}
@@ -343,7 +346,9 @@ export default function ProductDetailPageClient() {
           <LocationIndicator vendorName={vendorName} />
 
           {/* Colour / size / weight the buyer must choose before adding to cart */}
+          {Boolean(product.variations?.length) && <fieldset className="my-4"><legend className="mb-2 font-semibold">Choose a variation</legend><div className="flex flex-wrap gap-2">{product.variations!.map(v => <button key={v.id} type="button" aria-pressed={options.variationId === v.id} disabled={v.stock <= 0} onClick={() => setOptions({ variationId: v.id })} className={`rounded border px-3 py-2 text-sm ${options.variationId === v.id ? 'border-orange-600 bg-orange-50' : 'border-gray-300'} disabled:opacity-40`}>{v.name} · {v.stock > 0 ? `${v.stock} available` : 'Out of stock'}</button>)}</div></fieldset>}
           <VariantOptionsPicker definition={product.variant_options} value={options} onChange={setOptions} currency={product.currency} />
+          {product.is_demo && <aside role="note" className="my-4 rounded border border-amber-300 bg-amber-50 p-3 text-sm"><strong>Demo listing.</strong> Prices, inventory and sample reviews illustrate the marketplace; this is not a verified vendor offer. Confirm with the seller before purchase.{product.demo?.sample_rating != null && <span className="mt-1 block text-xs">Sample rating: {product.demo.sample_rating}/5 · {product.demo.sample_rating_count} sample reviews · excluded from verified customer ratings.</span>}</aside>}
 
         </div>
 
@@ -353,6 +358,7 @@ export default function ProductDetailPageClient() {
           {bullets.length > 0 && (
             <div className="border-t border-[#E7E7E7] pt-4">
               <h2 className="text-base font-bold text-[#0F1111]">About this item</h2>
+              {product.demo?.shipping && <div className="mt-3 rounded border border-slate-200 p-3 text-xs"><strong>Shipping & returns</strong><p>Fulfilment: {product.demo.shipping.mode.replace(/_/g, ' ').toLowerCase()} · handling: {product.demo.shipping.handlingDays} day(s).</p><p className="mt-1">{product.demo.shipping.returns}</p><p className="mt-1 text-slate-500">Final delivery availability and fees are confirmed at checkout.</p></div>}
               <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#0F1111]">
                 {bullets.map((line, index) => <li key={`${index}-${line.slice(0, 24)}`}>{line}</li>)}
               </ul>
@@ -505,7 +511,7 @@ export default function ProductDetailPageClient() {
       {/* Reviews */}
       <section id="reviews" className="mt-10 scroll-mt-24">
         <h2 className="mb-4 text-2xl font-bold text-[#0F1111]">Ratings &amp; reviews</h2>
-        <ReviewList key={productId} productId={productId} reviews={reviewState.productId === productId ? reviewState.reviews : []} loading={reviewState.productId !== productId || reviewState.loading} error={reviewState.productId === productId ? reviewState.error : null} onChanged={() => dispatch(fetchProductReviews(productId))} />
+        <ReviewList key={productId} productId={productId} reviews={reviewState.productId === productId ? reviewState.reviews : []} distribution={reviewState.productId === productId ? reviewState.distribution : []} loading={reviewState.productId !== productId || reviewState.loading} error={reviewState.productId === productId ? reviewState.error : null} onChanged={() => dispatch(fetchProductReviews(productId))} />
       </section>
 
       {/* Recommendations (Step 30) */}

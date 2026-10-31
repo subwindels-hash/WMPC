@@ -118,7 +118,7 @@ function StoryViewer({ stories, startIndex, onClose }: { stories: CommerceStory[
                 <strong className="block truncate text-xs text-slate-900">{story.product.name}</strong>
                 <span className="text-sm font-extrabold text-primary-700">{formatNaira(Number(story.product.price))}</span>
               </span>
-              <Link href="/products" onClick={onClose} className="shrink-0 rounded-lg bg-primary-700 px-4 py-2 text-[10px] font-extrabold text-white">Shop Now</Link>
+              <Link href={story.product.id ? `/products/${story.product.id}` : '/products'} onClick={onClose} className="shrink-0 rounded-lg bg-primary-700 px-4 py-2 text-[10px] font-extrabold text-white">Shop Now</Link>
             </div>
           )}
           <button onClick={() => pausedRef.current = !pausedRef.current} aria-label="Pause story" className="mt-2 rounded-full bg-black/40 px-3 py-1.5 text-[9px] font-bold text-white backdrop-blur">Pause / Resume</button>

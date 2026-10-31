@@ -23,7 +23,7 @@ export interface EnterpriseCreator {
   initials: string;
   followers: number;
   verified: boolean;
-  featuredProduct?: { name: string; price: string };
+  featuredProduct?: { id?: number; name: string; price: string };
   bio?: string;
 }
 

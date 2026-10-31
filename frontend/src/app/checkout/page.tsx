@@ -178,7 +178,7 @@ function Checkout() {
             vendorId: group.vendorId,
             ...(selectedAddressId ? { addressId: selectedAddressId } : {}),
             address: { ...shipping, city, state },
-            items: group.items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+            items: group.items.map((item) => ({ productId: item.productId, quantity: item.quantity, ...(item.options?.variationId ? { variationId: item.options.variationId } : {}), ...(item.options ? { options: item.options } : {}) })),
             orderSubtotal: group.subtotal,
           });
           if (cancelled) return;
@@ -222,7 +222,7 @@ function Checkout() {
         vendorId: group.vendorId,
         ...(selectedAddressId ? { addressId: selectedAddressId } : {}),
         address: { ...shipping },
-        items: (cart?.items ?? []).map((item) => ({ productId: item.productId, quantity: item.quantity })),
+        items: (cart?.items ?? []).map((item) => ({ productId: item.productId, quantity: item.quantity, ...(item.options?.variationId ? { variationId: item.options.variationId } : {}), ...(item.options ? { options: item.options } : {}) })),
         method: option.method as DeliveryMethod,
         serviceLevel: option.serviceLevel,
         providerCode: option.providerCode,
@@ -332,6 +332,7 @@ function Checkout() {
           vendorId: group.vendorId,
           items: group.items.map((i) => ({
             productId: i.productId,
+            ...(i.options?.variationId ? { variationId: i.options.variationId } : {}),
             productName: i.name,
             quantity: i.quantity,
             unitPrice: i.price,

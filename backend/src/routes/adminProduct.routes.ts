@@ -18,5 +18,7 @@ router.post('/categories/attributes', requireRoles('SUPER_ADMIN'), c.upsertAttri
 router.delete('/categories/attributes/:id', requireRoles('SUPER_ADMIN'), c.deleteAttribute);
 router.get('/:id', c.detail);
 router.post('/:id/moderate', c.moderate);
+router.put('/:id', requireRoles('SUPER_ADMIN'), c.saveProduct);
+router.post('/:id/replace-demo-vendor', requireRoles('SUPER_ADMIN'), c.replaceDemoVendor);
 
 export { router as adminProductRoutes };

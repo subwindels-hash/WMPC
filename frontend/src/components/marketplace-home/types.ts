@@ -37,6 +37,9 @@ export interface HomeVendor {
   reviews: number;
   logo?: string | null;
   initials: string;
+  productCount: number;
+  verified: boolean;
+  isDemo: boolean;
 }
 
 export interface MarketplaceHomeData {

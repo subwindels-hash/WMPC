@@ -1,7 +1,7 @@
 {
   "name": "wmpc-backend",
   "version": "1.0.0",
-  "description": "WINDELS MarketPlace Community — Backend API",
+  "description": "WINDELS MarketPlace Community \u2014 Backend API",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -56,7 +56,9 @@
     "site-catalog:generate": "node scripts/generate-site-catalog.mjs",
     "site-catalog:check": "node scripts/generate-site-catalog.mjs --check",
     "categories:normalize": "node --env-file=.env.local --import tsx scripts/normalize-product-categories.mts",
-    "categories:seed": "tsx scripts/seed-marketplace-categories.ts"
+    "categories:seed": "tsx scripts/seed-marketplace-categories.ts",
+    "catalog:demo": "node --env-file=.env.local --import tsx scripts/import-demo-catalog.ts",
+    "build:transpile": "node scripts/build-transpile.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1141.0",

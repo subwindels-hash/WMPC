@@ -12,7 +12,6 @@ import MenuHeader from '@/components/layout/MenuHeader';
 import { selectCartCount, setCartOpen } from '@/store/cartSlice';
 import { loadCustomerLocation, saveCustomerLocation } from '@/lib/cartStorage';
 import api from '@/lib/api';
-import { matchSampleFoodVendors } from '@/components/food/demoFoodVendors';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from './MarketplaceIcon';
 import MarketplaceMediaSearch from './MarketplaceMediaSearch';
@@ -82,7 +81,7 @@ export function MarketplaceSearch({ categories, compact = false }: { categories:
         .then((res: any) => {
           if (cancelled) return;
           const v = Array.isArray(res?.data?.data?.vendors) ? res.data.data.vendors : [];
-          const sampleV = matchSampleFoodVendors(q);
+          const sampleV: any[] = [];
           const seen = new Set(v.map((item: { id: number }) => item.id));
           const p = [...(res?.data?.data?.suggestions ?? []), ...(res?.data?.data?.tags ?? [])]
             .map((item: { label?: string }) => item?.label)

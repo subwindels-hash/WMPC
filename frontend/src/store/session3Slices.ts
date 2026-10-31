@@ -560,15 +560,15 @@ const searchSlice = createSlice({
 
 // ---- Reviews ----
 
-interface ReviewState { reviews: Review[]; loading: boolean; productId: number | null; requestId: string | null; error: string | null }
+interface ReviewState { reviews: Review[]; distribution: Array<{ rating: number; is_demo: boolean; count: number }>; loading: boolean; productId: number | null; requestId: string | null; error: string | null }
 
-const initialReviewState: ReviewState = { reviews: [], loading: false, productId: null, requestId: null, error: null };
+const initialReviewState: ReviewState = { reviews: [], distribution: [], loading: false, productId: null, requestId: null, error: null };
 
 export const fetchProductReviews = createAsyncThunk('reviews/list', async (productId: number, { rejectWithValue, signal }) => {
   try {
     const res = await api.get(`/reviews/product/${productId}`, { signal });
     if (!Array.isArray(res.data?.data) || res.data.data.some((review: Review) => !Number.isSafeInteger(review?.id) || review.id <= 0 || review.product_id !== productId || !Number.isInteger(review.rating) || review.rating < 1 || review.rating > 5)) throw new Error('Invalid reviews response');
-    return res.data.data;
+    return { reviews: res.data.data as Review[], distribution: (res.data.meta?.distribution ?? []) as ReviewState['distribution'] };
   } catch (err: any) {
     return rejectWithValue('Failed to load reviews');
   }
@@ -586,7 +586,7 @@ const reviewSlice = createSlice({
       })
       .addCase(fetchProductReviews.fulfilled, (state, action) => {
         if (state.requestId !== action.meta.requestId) return;
-        state.reviews = action.payload; state.loading = false; state.requestId = null;
+        state.reviews = action.payload.reviews; state.distribution = action.payload.distribution; state.loading = false; state.requestId = null;
       })
       .addCase(fetchProductReviews.rejected, (state, action) => {
         if (state.requestId !== action.meta.requestId) return;

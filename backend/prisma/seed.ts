@@ -461,23 +461,11 @@ async function main() {
   const digitalCategory = await prisma.productCategory.findUniqueOrThrow({ where: { slug: 'digital-products' } });
   console.log('  → Marketplace departments and subcategories ready');
 
-  // ---- Demo products ----
-  const demoProducts = [
-    { vendor_id: vendorId, category_id: fashionCategory.id, name: 'Ankara Print Dress', price: 18500, stock: 40, tags: ['fashion', 'ankara', 'women'], images: ['/images/demo-products/ankara-print-dress.jpg'] },
-    { vendor_id: vendorId, category_id: fashionCategory.id, name: 'Handwoven Aso Oke Clutch', price: 12500, stock: 25, tags: ['fashion', 'accessories', 'handmade'], images: ['/images/demo-products/aso-oke-clutch.png'] },
-    { vendor_id: vendorId, category_id: digitalCategory.id, name: 'Nigerian Fashion Design E-Book', price: 4500, stock: 999, tags: ['digital', 'ebook', 'fashion'], images: ['/images/demo-products/fashion-ebook.png'] },
-    { vendor_id: foodVendorId, category_id: foodCategory.id, name: 'Jollof Rice Party Pack (serves 10)', price: 28000, stock: 30, tags: ['food', 'jollof', 'party'], images: ['/images/demo-products/jollof-party-pack.jpg'] },
-    { vendor_id: foodVendorId, category_id: foodCategory.id, name: 'Suya Spice Box', price: 6500, stock: 60, tags: ['food', 'suya', 'spices'], images: ['/images/demo-products/suya-spice-box.jpg'] },
-  ];
-  for (const p of demoProducts) {
-    const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    const exists = await prisma.product.findUnique({ where: { slug } });
-    if (exists) continue;
-    await prisma.product.create({
-      data: { ...p, slug, tenant_id: defaultTenant.id, status: 'ACTIVE', average_rating: 4.5, rating_count: 12, sales_count: 8, images: { images: p.images } },
-    });
-  }
-  console.log('  → Demo products: 5');
+  // Canonical demo catalog uses the same relational importer as local preview.
+  // Legacy names are explicit aliases; existing product IDs and vendor edits survive.
+  const { importDemoCatalog } = await import('../src/services/demoCatalog.service.js');
+  const demoReport = await importDemoCatalog();
+  console.log('  → Demo catalog:', demoReport);
 
   // ---- Subscription plans ----
   const plans = [

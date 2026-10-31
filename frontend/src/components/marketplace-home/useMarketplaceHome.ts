@@ -8,7 +8,7 @@ import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product } from '@/types/product.types';
 import type { HomeAnnouncement, HomeCategory, HomeLiveStream, MarketplaceHomeData } from './types';
-import { DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES, DEMO_PRODUCTS } from './demoData';
+import { DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES } from './demoData';
 import { vendorsFromProducts } from './vendorDerivation';
 import { categoryIcon } from '@/lib/categoryIcon';
 
@@ -56,7 +56,7 @@ export function useMarketplaceHome(initialCategories: HomeCategory[] = []) {
       const categoryResponse = responseData(1);
       const streamResponse = responseData(2);
       const announcementResponse = responseData(3);
-      const products = shuffleProducts(Array.isArray(productResponse) && productResponse.length ? productResponse as Product[] : DEMO_PRODUCTS);
+      const products = shuffleProducts(Array.isArray(productResponse) ? productResponse as Product[] : []);
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
         ? (() => {
             const real = categoryResponse.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) }));
@@ -78,7 +78,7 @@ export function useMarketplaceHome(initialCategories: HomeCategory[] = []) {
     }
     load().catch(() => {
       if (!cancelled) {
-        const fallbackProducts = shuffleProducts(DEMO_PRODUCTS);
+        const fallbackProducts: Product[] = [];
         setData({ ...initial, products: fallbackProducts, categories: DEMO_CATEGORIES, streams: [], streamsUnavailable: true, announcements: DEMO_ANNOUNCEMENTS, vendors: vendorsFromProducts(fallbackProducts) });
         setLoading(false);
       }

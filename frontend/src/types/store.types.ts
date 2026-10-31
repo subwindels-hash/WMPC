@@ -45,6 +45,7 @@ export type StorefrontProduct = Product;
 
 /** Colour / size / weight the buyer chose for a product. */
 export interface SelectedOptions {
+  variationId?: number;
   color?: string;
   size?: string;
   weight?: string;
@@ -62,6 +63,8 @@ export interface CartItem {
   maxStock?: number;
   /** Options chosen on the product page; a product can appear once per option choice. */
   options?: SelectedOptions;
+  isDemo?: boolean;
+  minOrderQty?: number;
 }
 
 export interface CartVendorGroup {

@@ -72,7 +72,7 @@ export async function decrementOrderStock(
 ): Promise<void> {
   const items = await tx.orderItem.findMany({
     where: { order_id: orderId },
-    select: { product_id: true, quantity: true },
+    select: { product_id: true, variation_id: true, quantity: true },
   });
   if (items.length === 0) return;
   const products = await tx.product.findMany({
@@ -82,11 +82,15 @@ export async function decrementOrderStock(
   const physical = new Map<number, number>();
   for (const p of products) {
     if (p.product_type === 'PHYSICAL') {
-      const qty = items.find((i) => i.product_id === p.id)?.quantity ?? 0;
+      const qty = items.filter((i) => i.product_id === p.id).reduce((n, i) => n + i.quantity, 0);
       if (qty > 0) physical.set(p.id, qty);
     }
   }
   for (const [productId, qty] of physical) {
+    for (const line of items.filter(i => i.product_id === productId && i.variation_id)) {
+      const guard = await tx.productVariation.updateMany({ where: { id: line.variation_id!, product_id: productId, stock: { gte: line.quantity } }, data: { stock: { decrement: line.quantity } } });
+      if (!guard.count) throw createError(409, 'INSUFFICIENT_STOCK', 'Variation stock changed concurrently; payment rolled back');
+    }
     const before = await tx.product.findUnique({ where: { id: productId }, select: { stock: true } });
     const stockBefore = Number(before?.stock ?? 0);
     const guard = await tx.product.updateMany({
@@ -150,7 +154,7 @@ export async function restockOrder(
 ): Promise<void> {
   const items = await tx.orderItem.findMany({
     where: { order_id: orderId },
-    select: { product_id: true, quantity: true },
+    select: { product_id: true, variation_id: true, quantity: true },
   });
   if (items.length === 0) return;
   const products = await tx.product.findMany({
@@ -159,8 +163,11 @@ export async function restockOrder(
   });
   for (const p of products) {
     if (p.product_type !== 'PHYSICAL') continue;
-    const qty = items.find((i) => i.product_id === p.id)?.quantity ?? 0;
+    const qty = items.filter((i) => i.product_id === p.id).reduce((n, i) => n + i.quantity, 0);
     if (qty <= 0) continue;
+    for (const line of items.filter(i => i.product_id === p.id && i.variation_id)) {
+      await tx.productVariation.updateMany({ where: { id: line.variation_id!, product_id: p.id }, data: { stock: { increment: line.quantity } } });
+    }
     const before = await tx.product.findUnique({ where: { id: p.id }, select: { stock: true } });
     const stockBefore = Number(before?.stock ?? 0);
     await tx.product.updateMany({

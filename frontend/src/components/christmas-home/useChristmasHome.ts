@@ -12,7 +12,7 @@ import type { HomeAnnouncement, HomeCategory, HomeLiveStream } from '@/component
 import type { EnterpriseStore } from '@/components/enterprise-home/types';
 import {
   DEMO_ANNOUNCEMENTS, DEMO_BANNERS, DEMO_CATEGORIES, DEMO_COMMUNITY, DEMO_CREATORS,
-  DEMO_PRODUCTS, DEMO_SERVICES, DEMO_STORES, DEMO_STREAMS, DEMO_TRENDING_SEARCHES,
+  DEMO_STREAMS, DEMO_TRENDING_SEARCHES,
 } from './demoData';
 import type { ChristmasHomeData } from './types';
 
@@ -41,10 +41,10 @@ function toStores(products: Product[], locationLabel: string): EnterpriseStore[]
     logo: vendor.logo,
     rating: vendor.rating,
     reviews: vendor.reviews,
-    products: Math.max(12, Math.round(vendor.reviews / 3)),
+    products: vendor.productCount,
     location: `${city} area`,
-    distanceKm: Number((1.8 + index * 2.3).toFixed(1)),
-    verified: index % 4 !== 3,
+    distanceKm: null,
+    verified: vendor.verified,
   }));
 }
 
@@ -101,7 +101,7 @@ export function useChristmasHome() {
       const apiUnreachable = results[0]?.status === 'rejected';
       const products: Product[] = Array.isArray(productResponse) && productResponse.length
         ? (productResponse as Product[])
-        : apiUnreachable ? DEMO_PRODUCTS : [];
+        : [];
 
       const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
         ? categoryResponse.filter((category: any) => !category.parent_id).map((category: any) => ({
@@ -121,7 +121,7 @@ export function useChristmasHome() {
         : DEMO_ANNOUNCEMENTS;
 
       const vendors = vendorsFromProducts(products);
-      const stores = products.length ? toStores(products, locationLabel) : apiUnreachable ? DEMO_STORES : [];
+      const stores = toStores(products, locationLabel);
 
       const trendingSearches = Array.isArray(trendingResponse) && trendingResponse.length
         ? trendingResponse.slice(0, 12).map((item: any) => (typeof item === 'string' ? item : item.query || item.label))
@@ -136,7 +136,11 @@ export function useChristmasHome() {
 
       setData({
         products, categories, streams, announcements, vendors, stores,
-        creators: DEMO_CREATORS, services: DEMO_SERVICES, banners, community: DEMO_COMMUNITY,
+        creators: DEMO_CREATORS.map(creator => {
+          const slugs: Record<string,string> = { aminastyles: 'elegant-holiday-party-dress', techbronaija: 'apple-watch-series-9', chefzee: 'christmas-cookie-baking-kit', homewithdami: 'handmade-christmas-wreath-premium' };
+          const pick = products.find(p => p.slug === slugs[creator.handle]);
+          return { ...creator, featuredProduct: pick ? { id: pick.id, name: pick.name, price: String(pick.price) } : undefined };
+        }), services: products.filter(p => p.product_type === 'SERVICE').map(p => ({ id: p.id, name: p.name, icon: '🛠️', provider: p.vendor?.vendor_profile?.business_name || 'WMPC provider', rating: Number(p.average_rating) || 0, reviews: p.rating_count, category: p.category?.name || 'Service' })), banners, community: DEMO_COMMUNITY,
         trendingSearches, homepage: value(4) ?? null,
         walletBalance: null,
         locationLabel,
@@ -148,14 +152,13 @@ export function useChristmasHome() {
       if (cancelled) return;
       setData({
         ...initial,
-        products: DEMO_PRODUCTS,
-        categories: DEMO_CATEGORIES,
+        products: [], categories: DEMO_CATEGORIES,
         streams: DEMO_STREAMS,
         announcements: DEMO_ANNOUNCEMENTS,
-        vendors: vendorsFromProducts(DEMO_PRODUCTS),
-        stores: DEMO_STORES,
-        creators: DEMO_CREATORS,
-        services: DEMO_SERVICES,
+        vendors: vendorsFromProducts([]),
+        stores: [],
+        creators: [],
+        services: [],
         banners: DEMO_BANNERS,
         community: DEMO_COMMUNITY,
         trendingSearches: DEMO_TRENDING_SEARCHES,

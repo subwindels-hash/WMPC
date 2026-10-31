@@ -1,0 +1,2023 @@
+{
+  "market": [
+    {
+      "id": -1,
+      "vendor_id": 100,
+      "category_id": null,
+      "name": "Samsung Galaxy S24 Ultra",
+      "slug": "samsung-galaxy-s24-ultra",
+      "price": "1250000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/samsung-galaxy-s24-ultra.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.8",
+      "rating_count": 245,
+      "sales_count": 245,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 100,
+        "vendor_profile": {
+          "business_name": "Gadget World"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -2,
+      "vendor_id": 101,
+      "category_id": null,
+      "name": "Sony WH-1000XM5",
+      "slug": "sony-wh-1000xm5",
+      "price": "450000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/sony-wh-1000xm5.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.7",
+      "rating_count": 189,
+      "sales_count": 189,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 101,
+        "vendor_profile": {
+          "business_name": "StyleHub Lagos"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -3,
+      "vendor_id": 102,
+      "category_id": null,
+      "name": "MacBook Air M2",
+      "slug": "macbook-air-m2",
+      "price": "1650000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/macbook-air-m2.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.9",
+      "rating_count": 312,
+      "sales_count": 312,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 102,
+        "vendor_profile": {
+          "business_name": "Gadget World"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -4,
+      "vendor_id": 103,
+      "category_id": null,
+      "name": "JBL Charge 5 Speaker",
+      "slug": "jbl-charge-5-speaker",
+      "price": "180000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/jbl-charge-5.png"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.6",
+      "rating_count": 98,
+      "sales_count": 98,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 103,
+        "vendor_profile": {
+          "business_name": "Sound City"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -5,
+      "vendor_id": 104,
+      "category_id": null,
+      "name": "Men's Smart Watch",
+      "slug": "men-s-smart-watch",
+      "price": "95000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/mens-smart-watch.png"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.5",
+      "rating_count": 76,
+      "sales_count": 76,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 104,
+        "vendor_profile": {
+          "business_name": "FitNation"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -6,
+      "vendor_id": 105,
+      "category_id": null,
+      "name": "Premium Leather Bag",
+      "slug": "premium-leather-bag",
+      "price": "120000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/premium-leather-bag.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.4",
+      "rating_count": 54,
+      "sales_count": 54,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 105,
+        "vendor_profile": {
+          "business_name": "StyleHub Lagos"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -7,
+      "vendor_id": 106,
+      "category_id": null,
+      "name": "Wireless Earbuds Pro",
+      "slug": "wireless-earbuds-pro",
+      "price": "65000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/wireless-earbuds-pro.png"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.7",
+      "rating_count": 132,
+      "sales_count": 132,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 106,
+        "vendor_profile": {
+          "business_name": "Sound City"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -8,
+      "vendor_id": 107,
+      "category_id": null,
+      "name": "4K Action Camera",
+      "slug": "4k-action-camera",
+      "price": "210000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/4k-action-camera.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.6",
+      "rating_count": 88,
+      "sales_count": 88,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 107,
+        "vendor_profile": {
+          "business_name": "Gadget World"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -9,
+      "vendor_id": 108,
+      "category_id": null,
+      "name": "Apple Watch Series 9",
+      "slug": "apple-watch-series-9",
+      "price": "210000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/apple-watch-series-9.webp"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.8",
+      "rating_count": 204,
+      "sales_count": 204,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 108,
+        "vendor_profile": {
+          "business_name": "Gadget World"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -10,
+      "vendor_id": 109,
+      "category_id": null,
+      "name": "PlayStation 5 Controller",
+      "slug": "playstation-5-controller",
+      "price": "78000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/ps5-controller.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.8",
+      "rating_count": 176,
+      "sales_count": 176,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 109,
+        "vendor_profile": {
+          "business_name": "StyleHub Lagos"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -11,
+      "vendor_id": 110,
+      "category_id": null,
+      "name": "Ankara Print Midi Dress",
+      "slug": "ankara-print-midi-dress",
+      "price": "45000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/ankara-print-dress.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.7",
+      "rating_count": 142,
+      "sales_count": 142,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 110,
+        "vendor_profile": {
+          "business_name": "Gadget World"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -12,
+      "vendor_id": 111,
+      "category_id": null,
+      "name": "Handcrafted Aso-Oke Clutch",
+      "slug": "handcrafted-aso-oke-clutch",
+      "price": "38000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/aso-oke-clutch.png"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.6",
+      "rating_count": 91,
+      "sales_count": 91,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 111,
+        "vendor_profile": {
+          "business_name": "Sound City"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -13,
+      "vendor_id": 112,
+      "category_id": null,
+      "name": "Luxury Eau de Parfum Set",
+      "slug": "luxury-eau-de-parfum-set",
+      "price": "89000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/eau-de-parfum-gift-set.webp"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.7",
+      "rating_count": 209,
+      "sales_count": 209,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 112,
+        "vendor_profile": {
+          "business_name": "FitNation"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -14,
+      "vendor_id": 113,
+      "category_id": null,
+      "name": "Wooden Educational Toy Set",
+      "slug": "wooden-educational-toy-set",
+      "price": "26500",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/wooden-toy-set.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.8",
+      "rating_count": 165,
+      "sales_count": 165,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 113,
+        "vendor_profile": {
+          "business_name": "StyleHub Lagos"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -15,
+      "vendor_id": 114,
+      "category_id": null,
+      "name": "Fashion Design Masterclass Ebook",
+      "slug": "fashion-design-masterclass-ebook",
+      "price": "15000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/fashion-ebook.png"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.5",
+      "rating_count": 118,
+      "sales_count": 118,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 114,
+        "vendor_profile": {
+          "business_name": "Sound City"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -16,
+      "vendor_id": 115,
+      "category_id": null,
+      "name": "Elegant Evening Party Dress",
+      "slug": "elegant-evening-party-dress",
+      "price": "56000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/holiday-party-dress.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.6",
+      "rating_count": 164,
+      "sales_count": 164,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 115,
+        "vendor_profile": {
+          "business_name": "Gadget World"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -17,
+      "vendor_id": 116,
+      "category_id": null,
+      "name": "Men's Tailored Formal Suit",
+      "slug": "men-s-tailored-formal-suit",
+      "price": "125000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/mens-christmas-suit.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.7",
+      "rating_count": 92,
+      "sales_count": 92,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 116,
+        "vendor_profile": {
+          "business_name": "Gadget World"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -18,
+      "vendor_id": 117,
+      "category_id": null,
+      "name": "Velvet Table Runner & Napkins",
+      "slug": "velvet-table-runner-napkins",
+      "price": "18500",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/velvet-table-runner.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.5",
+      "rating_count": 88,
+      "sales_count": 88,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 117,
+        "vendor_profile": {
+          "business_name": "StyleHub Lagos"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -19,
+      "vendor_id": 118,
+      "category_id": null,
+      "name": "Warm White LED Fairy Lights",
+      "slug": "warm-white-led-fairy-lights",
+      "price": "12500",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/warm-white-fairy-lights.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.6",
+      "rating_count": 215,
+      "sales_count": 215,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 118,
+        "vendor_profile": {
+          "business_name": "Gadget World"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -20,
+      "vendor_id": 119,
+      "category_id": null,
+      "name": "Outdoor LED Light Projector",
+      "slug": "outdoor-led-light-projector",
+      "price": "45000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/christmas-light-projector.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.6",
+      "rating_count": 134,
+      "sales_count": 134,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 119,
+        "vendor_profile": {
+          "business_name": "Sound City"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -21,
+      "vendor_id": 120,
+      "category_id": null,
+      "name": "Artisan Suya Spice Gift Box",
+      "slug": "artisan-suya-spice-gift-box",
+      "price": "14000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/suya-spice-box.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.8",
+      "rating_count": 179,
+      "sales_count": 179,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 120,
+        "vendor_profile": {
+          "business_name": "FitNation"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.920Z"
+    },
+    {
+      "id": -22,
+      "vendor_id": 121,
+      "category_id": null,
+      "name": "Assorted Fresh Vegetable Basket",
+      "slug": "assorted-fresh-vegetable-basket",
+      "price": "12000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/fresh-vegetable-basket.png"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.8",
+      "rating_count": 156,
+      "sales_count": 156,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 121,
+        "vendor_profile": {
+          "business_name": "StyleHub Lagos"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.921Z"
+    },
+    {
+      "id": -23,
+      "vendor_id": 122,
+      "category_id": null,
+      "name": "Deluxe Gourmet Gift Hamper",
+      "slug": "deluxe-gourmet-gift-hamper",
+      "price": "68000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/christmas-gift-hamper.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.8",
+      "rating_count": 143,
+      "sales_count": 143,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 122,
+        "vendor_profile": {
+          "business_name": "Sound City"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.921Z"
+    },
+    {
+      "id": -24,
+      "vendor_id": 123,
+      "category_id": null,
+      "name": "Belgian Chocolate Assortment Box",
+      "slug": "belgian-chocolate-assortment-box",
+      "price": "24000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/christmas-chocolate-box.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.7",
+      "rating_count": 201,
+      "sales_count": 201,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 123,
+        "vendor_profile": {
+          "business_name": "Gadget World"
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.921Z"
+    }
+  ],
+  "commerce": [
+    {
+      "id": -100,
+      "vendor_id": 200,
+      "category_id": null,
+      "name": "Jollof Rice & Grilled Chicken Meal",
+      "slug": "jollof-rice-grilled-chicken-meal",
+      "price": "6500",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 40,
+      "images": {
+        "images": [
+          "/images/demo-products/jollof-rice-grilled-chicken-meal.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.7",
+      "rating_count": 214,
+      "sales_count": 214,
+      "product_type": "FOOD",
+      "vendor": {
+        "id": 200,
+        "vendor_profile": {
+          "business_name": "Mama Put Kitchen",
+          "is_verified": true
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.941Z"
+    },
+    {
+      "id": -101,
+      "vendor_id": 201,
+      "category_id": null,
+      "name": "Fresh Vegetable Basket (Assorted)",
+      "slug": "fresh-vegetable-basket-assorted-",
+      "price": "12000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 40,
+      "images": {
+        "images": [
+          "/images/demo-products/fresh-vegetable-basket.png"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.8",
+      "rating_count": 156,
+      "sales_count": 156,
+      "product_type": "FOOD",
+      "vendor": {
+        "id": 201,
+        "vendor_profile": {
+          "business_name": "GreenGrocer NG",
+          "is_verified": true
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.941Z"
+    },
+    {
+      "id": -102,
+      "vendor_id": 202,
+      "category_id": null,
+      "name": "Small Chops Party Pack (30 pcs)",
+      "slug": "small-chops-party-pack-30-pcs-",
+      "price": "18000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 40,
+      "images": {
+        "images": [
+          "/images/demo-products/small-chops-party-pack.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.6",
+      "rating_count": 98,
+      "sales_count": 98,
+      "product_type": "FOOD",
+      "vendor": {
+        "id": 202,
+        "vendor_profile": {
+          "business_name": "Lagos Small Chops",
+          "is_verified": true
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.941Z"
+    },
+    {
+      "id": -103,
+      "vendor_id": 203,
+      "category_id": null,
+      "name": "Broiler Day-Old Chicks (50 pcs)",
+      "slug": "broiler-day-old-chicks-50-pcs-",
+      "price": "45000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 40,
+      "images": {
+        "images": [
+          "/images/demo-products/broiler-day-old-chicks.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.5",
+      "rating_count": 43,
+      "sales_count": 43,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 203,
+        "vendor_profile": {
+          "business_name": "AgroVet Farms",
+          "is_verified": true
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.941Z"
+    },
+    {
+      "id": -104,
+      "vendor_id": 204,
+      "category_id": null,
+      "name": "Hybrid Maize Seeds (10kg Bag)",
+      "slug": "hybrid-maize-seeds-10kg-bag-",
+      "price": "28000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 40,
+      "images": {
+        "images": [
+          "/images/demo-products/hybrid-maize-seeds.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.7",
+      "rating_count": 88,
+      "sales_count": 88,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 204,
+        "vendor_profile": {
+          "business_name": "GreenField Agro",
+          "is_verified": true
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.941Z"
+    },
+    {
+      "id": -105,
+      "vendor_id": 205,
+      "category_id": null,
+      "name": "Premium Home Cleaning (3hrs)",
+      "slug": "premium-home-cleaning-3hrs-",
+      "price": "25000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 40,
+      "images": {
+        "images": [
+          "/images/demo-products/premium-home-cleaning.jpg"
+        ]
+      },
+      "tags": [],
+      "average_rating": "4.8",
+      "rating_count": 132,
+      "sales_count": 132,
+      "product_type": "SERVICE",
+      "vendor": {
+        "id": 205,
+        "vendor_profile": {
+          "business_name": "Spotless NG",
+          "is_verified": true
+        }
+      },
+      "created_at": "2026-10-31T08:10:12.941Z"
+    }
+  ],
+  "christmas": [
+    {
+      "id": -300,
+      "vendor_id": 300,
+      "category_id": null,
+      "name": "Apple Watch Series 9 (45mm, Festive Edition)",
+      "slug": "apple-watch-series-9-45mm-festive-edition-",
+      "price": "235000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 18,
+      "images": {
+        "images": [
+          "/images/demo-products/apple-watch-series-9.webp"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.8",
+      "rating_count": 312,
+      "sales_count": 624,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 300,
+        "vendor_profile": {
+          "business_name": "Gadget World",
+          "is_verified": true
+        }
+      },
+      "display_price": 210000,
+      "flash_sale": {
+        "price": 210000,
+        "ends_at": "2026-10-31T12:42:30.950Z",
+        "stock_remaining": 6
+      },
+      "created_at": "2026-10-31T08:10:12.950Z"
+    },
+    {
+      "id": -301,
+      "vendor_id": 301,
+      "category_id": null,
+      "name": "JBL Charge 5 Portable Bluetooth Speaker",
+      "slug": "jbl-charge-5-portable-bluetooth-speaker",
+      "price": "185000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 25,
+      "images": {
+        "images": [
+          "/images/demo-products/jbl-charge-5.png"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.7",
+      "rating_count": 264,
+      "sales_count": 528,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 301,
+        "vendor_profile": {
+          "business_name": "Sound City",
+          "is_verified": true
+        }
+      },
+      "display_price": 148000,
+      "flash_sale": {
+        "price": 148000,
+        "ends_at": "2026-10-31T12:42:30.950Z",
+        "stock_remaining": 11
+      },
+      "created_at": "2026-10-30T20:10:12.950Z"
+    },
+    {
+      "id": -302,
+      "vendor_id": 302,
+      "category_id": null,
+      "name": "Pre-Lit Artificial Christmas Tree (7ft)",
+      "slug": "pre-lit-artificial-christmas-tree-7ft-",
+      "price": "145000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 32,
+      "images": {
+        "images": [
+          "/images/demo-products/prelit-christmas-tree.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.9",
+      "rating_count": 188,
+      "sales_count": 376,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 302,
+        "vendor_profile": {
+          "business_name": "Decor Palace",
+          "is_verified": true
+        }
+      },
+      "display_price": 96000,
+      "flash_sale": {
+        "price": 96000,
+        "ends_at": "2026-10-31T12:42:30.950Z",
+        "stock_remaining": 16
+      },
+      "created_at": "2026-10-30T08:10:12.950Z"
+    },
+    {
+      "id": -303,
+      "vendor_id": 303,
+      "category_id": null,
+      "name": "Luxury Christmas Gift Hamper (Deluxe)",
+      "slug": "luxury-christmas-gift-hamper-deluxe-",
+      "price": "95000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 39,
+      "images": {
+        "images": [
+          "/images/demo-products/christmas-gift-hamper.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.8",
+      "rating_count": 143,
+      "sales_count": 286,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 303,
+        "vendor_profile": {
+          "business_name": "Festive Hampers NG",
+          "is_verified": false
+        }
+      },
+      "display_price": 68000,
+      "flash_sale": {
+        "price": 68000,
+        "ends_at": "2026-10-31T12:42:30.950Z",
+        "stock_remaining": 21
+      },
+      "created_at": "2026-10-29T20:10:12.950Z"
+    },
+    {
+      "id": -304,
+      "vendor_id": 304,
+      "category_id": null,
+      "name": "Warm White Christmas Fairy Lights (20m)",
+      "slug": "warm-white-christmas-fairy-lights-20m-",
+      "price": "19000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 46,
+      "images": {
+        "images": [
+          "/images/demo-products/warm-white-fairy-lights.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.6",
+      "rating_count": 421,
+      "sales_count": 842,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 304,
+        "vendor_profile": {
+          "business_name": "Decor Palace",
+          "is_verified": true
+        }
+      },
+      "display_price": 12500,
+      "flash_sale": {
+        "price": 12500,
+        "ends_at": "2026-10-31T12:42:30.950Z",
+        "stock_remaining": 26
+      },
+      "created_at": "2026-10-29T08:10:12.950Z"
+    },
+    {
+      "id": -305,
+      "vendor_id": 305,
+      "category_id": null,
+      "name": "Sony WH-1000XM5 Noise Cancelling Headphones",
+      "slug": "sony-wh-1000xm5-noise-cancelling-headphones",
+      "price": "450000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 53,
+      "images": {
+        "images": [
+          "/images/demo-products/sony-wh-1000xm5.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.9",
+      "rating_count": 356,
+      "sales_count": 712,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 305,
+        "vendor_profile": {
+          "business_name": "Gadget World",
+          "is_verified": true
+        }
+      },
+      "display_price": 398000,
+      "flash_sale": {
+        "price": 398000,
+        "ends_at": "2026-10-31T12:42:30.950Z",
+        "stock_remaining": 9
+      },
+      "created_at": "2026-10-28T20:10:12.950Z"
+    },
+    {
+      "id": -306,
+      "vendor_id": 306,
+      "category_id": null,
+      "name": "Family Christmas Sweater Set (4 pcs)",
+      "slug": "family-christmas-sweater-set-4-pcs-",
+      "price": "58000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 20,
+      "images": {
+        "images": [
+          "/images/demo-products/family-christmas-sweater-set.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.5",
+      "rating_count": 97,
+      "sales_count": 194,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 306,
+        "vendor_profile": {
+          "business_name": "Bella's Boutique",
+          "is_verified": true
+        }
+      },
+      "display_price": 42000,
+      "flash_sale": null,
+      "created_at": "2026-10-28T08:10:12.951Z"
+    },
+    {
+      "id": -307,
+      "vendor_id": 307,
+      "category_id": null,
+      "name": "Luxury Eau de Parfum Gift Set",
+      "slug": "luxury-eau-de-parfum-gift-set",
+      "price": "120000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 27,
+      "images": {
+        "images": [
+          "/images/demo-products/eau-de-parfum-gift-set.webp"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.7",
+      "rating_count": 209,
+      "sales_count": 418,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 307,
+        "vendor_profile": {
+          "business_name": "Luxury Scents",
+          "is_verified": false
+        }
+      },
+      "display_price": 89000,
+      "flash_sale": null,
+      "created_at": "2026-10-27T20:10:12.951Z"
+    },
+    {
+      "id": -308,
+      "vendor_id": 308,
+      "category_id": null,
+      "name": "PlayStation 5 Controller (Festive Bundle)",
+      "slug": "playstation-5-controller-festive-bundle-",
+      "price": "92000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 34,
+      "images": {
+        "images": [
+          "/images/demo-products/ps5-controller.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.8",
+      "rating_count": 176,
+      "sales_count": 352,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 308,
+        "vendor_profile": {
+          "business_name": "Kids World",
+          "is_verified": true
+        }
+      },
+      "display_price": 78000,
+      "flash_sale": null,
+      "created_at": "2026-10-27T08:10:12.951Z"
+    },
+    {
+      "id": -309,
+      "vendor_id": 309,
+      "category_id": null,
+      "name": "Christmas Ornament Set (36 pcs, Red & Gold)",
+      "slug": "christmas-ornament-set-36-pcs-red-gold-",
+      "price": "32000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 41,
+      "images": {
+        "images": [
+          "/images/demo-products/christmas-ornament-set.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.6",
+      "rating_count": 254,
+      "sales_count": 508,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 309,
+        "vendor_profile": {
+          "business_name": "Decor Palace",
+          "is_verified": true
+        }
+      },
+      "display_price": 22500,
+      "flash_sale": null,
+      "created_at": "2026-10-26T20:10:12.951Z"
+    },
+    {
+      "id": -310,
+      "vendor_id": 310,
+      "category_id": null,
+      "name": "Velvet Christmas Table Runner & Napkins",
+      "slug": "velvet-christmas-table-runner-napkins",
+      "price": "26000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 48,
+      "images": {
+        "images": [
+          "/images/demo-products/velvet-table-runner.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.5",
+      "rating_count": 88,
+      "sales_count": 176,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 310,
+        "vendor_profile": {
+          "business_name": "Home Essentials",
+          "is_verified": true
+        }
+      },
+      "display_price": 18500,
+      "flash_sale": null,
+      "created_at": "2026-10-26T08:10:12.951Z"
+    },
+    {
+      "id": -311,
+      "vendor_id": 311,
+      "category_id": null,
+      "name": "Handmade Christmas Wreath (Premium)",
+      "slug": "handmade-christmas-wreath-premium-",
+      "price": "45000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 55,
+      "images": {
+        "images": [
+          "/images/demo-products/handmade-wreath.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.7",
+      "rating_count": 112,
+      "sales_count": 224,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 311,
+        "vendor_profile": {
+          "business_name": "Decor Palace",
+          "is_verified": false
+        }
+      },
+      "display_price": 34000,
+      "flash_sale": null,
+      "created_at": "2026-10-25T20:10:12.951Z"
+    },
+    {
+      "id": -312,
+      "vendor_id": 312,
+      "category_id": null,
+      "name": "Kids Wooden Educational Toy Set",
+      "slug": "kids-wooden-educational-toy-set",
+      "price": "35000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 22,
+      "images": {
+        "images": [
+          "/images/demo-products/wooden-toy-set.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.8",
+      "rating_count": 198,
+      "sales_count": 396,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 312,
+        "vendor_profile": {
+          "business_name": "Kids World",
+          "is_verified": true
+        }
+      },
+      "display_price": 26500,
+      "flash_sale": null,
+      "created_at": "2026-10-25T08:10:12.951Z"
+    },
+    {
+      "id": -313,
+      "vendor_id": 313,
+      "category_id": null,
+      "name": "Christmas Cookie Baking Kit",
+      "slug": "christmas-cookie-baking-kit",
+      "price": "21000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 29,
+      "images": {
+        "images": [
+          "/images/demo-products/christmas-cookie-kit.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.6",
+      "rating_count": 145,
+      "sales_count": 290,
+      "product_type": "FOOD",
+      "vendor": {
+        "id": 313,
+        "vendor_profile": {
+          "business_name": "Sweet Treats NG",
+          "is_verified": true
+        }
+      },
+      "display_price": 15500,
+      "flash_sale": null,
+      "created_at": "2026-10-24T20:10:12.951Z"
+    },
+    {
+      "id": -314,
+      "vendor_id": 314,
+      "category_id": null,
+      "name": "Premium Christmas Chocolate Box",
+      "slug": "premium-christmas-chocolate-box",
+      "price": "31000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 36,
+      "images": {
+        "images": [
+          "/images/demo-products/christmas-chocolate-box.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.7",
+      "rating_count": 233,
+      "sales_count": 466,
+      "product_type": "FOOD",
+      "vendor": {
+        "id": 314,
+        "vendor_profile": {
+          "business_name": "Sweet Treats NG",
+          "is_verified": true
+        }
+      },
+      "display_price": 24000,
+      "flash_sale": null,
+      "created_at": "2026-10-24T08:10:12.951Z"
+    },
+    {
+      "id": -315,
+      "vendor_id": 315,
+      "category_id": null,
+      "name": "Sparkling Celebration Drinks Pack (6)",
+      "slug": "sparkling-celebration-drinks-pack-6-",
+      "price": "42000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 43,
+      "images": {
+        "images": [
+          "/images/demo-products/celebration-drinks-pack.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.5",
+      "rating_count": 121,
+      "sales_count": 242,
+      "product_type": "FOOD",
+      "vendor": {
+        "id": 315,
+        "vendor_profile": {
+          "business_name": "Festive Hampers NG",
+          "is_verified": false
+        }
+      },
+      "display_price": 32000,
+      "flash_sale": null,
+      "created_at": "2026-10-23T20:10:12.951Z"
+    },
+    {
+      "id": -316,
+      "vendor_id": 316,
+      "category_id": null,
+      "name": "Elegant Holiday Party Dress",
+      "slug": "elegant-holiday-party-dress",
+      "price": "78000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 50,
+      "images": {
+        "images": [
+          "/images/demo-products/holiday-party-dress.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.6",
+      "rating_count": 164,
+      "sales_count": 328,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 316,
+        "vendor_profile": {
+          "business_name": "Bella's Boutique",
+          "is_verified": true
+        }
+      },
+      "display_price": 56000,
+      "flash_sale": null,
+      "created_at": "2026-10-23T08:10:12.951Z"
+    },
+    {
+      "id": -317,
+      "vendor_id": 317,
+      "category_id": null,
+      "name": "Men’s Slim-Fit Christmas Suit",
+      "slug": "men-s-slim-fit-christmas-suit",
+      "price": "165000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 57,
+      "images": {
+        "images": [
+          "/images/demo-products/mens-christmas-suit.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.7",
+      "rating_count": 92,
+      "sales_count": 184,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 317,
+        "vendor_profile": {
+          "business_name": "StyleHub Lagos",
+          "is_verified": true
+        }
+      },
+      "display_price": 125000,
+      "flash_sale": null,
+      "created_at": "2026-10-22T20:10:12.951Z"
+    },
+    {
+      "id": -318,
+      "vendor_id": 318,
+      "category_id": null,
+      "name": "Christmas Stockings Set (6 pcs)",
+      "slug": "christmas-stockings-set-6-pcs-",
+      "price": "20000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 24,
+      "images": {
+        "images": [
+          "/images/demo-products/christmas-stockings.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.4",
+      "rating_count": 176,
+      "sales_count": 352,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 318,
+        "vendor_profile": {
+          "business_name": "Decor Palace",
+          "is_verified": true
+        }
+      },
+      "display_price": 14500,
+      "flash_sale": null,
+      "created_at": "2026-10-22T08:10:12.951Z"
+    },
+    {
+      "id": -319,
+      "vendor_id": 319,
+      "category_id": null,
+      "name": "Outdoor Christmas Light Projector",
+      "slug": "outdoor-christmas-light-projector",
+      "price": "62000",
+      "currency": "NGN",
+      "status": "ACTIVE",
+      "stock": 31,
+      "images": {
+        "images": [
+          "/images/demo-products/christmas-light-projector.jpg"
+        ]
+      },
+      "tags": [
+        "christmas"
+      ],
+      "average_rating": "4.6",
+      "rating_count": 134,
+      "sales_count": 268,
+      "product_type": "PHYSICAL",
+      "vendor": {
+        "id": 319,
+        "vendor_profile": {
+          "business_name": "Gadget World",
+          "is_verified": false
+        }
+      },
+      "display_price": 45000,
+      "flash_sale": null,
+      "created_at": "2026-10-21T20:10:12.951Z"
+    }
+  ],
+  "wholesale": [
+    {
+      "id": -1,
+      "name": "Ankara Wax Fabric (6 yards, 50 pcs lot)",
+      "image": "https://images.unsplash.com/photo-1590736969955-71cc94901144?w=700",
+      "unitPrice": 8500,
+      "minOrder": 50,
+      "supplier": "Lagos Textiles Co.",
+      "supplierVerified": true,
+      "location": "Ikeja, Lagos",
+      "leadTime": "3-5 days",
+      "availableQuantity": 4200,
+      "rating": 4.8,
+      "moqDiscount": 12
+    },
+    {
+      "id": -2,
+      "name": "Wireless Earbuds (100 pcs carton)",
+      "image": "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=700",
+      "unitPrice": 9200,
+      "minOrder": 100,
+      "supplier": "NovaTech Assembly",
+      "supplierVerified": true,
+      "location": "Ota, Ogun",
+      "leadTime": "5-7 days",
+      "availableQuantity": 850,
+      "rating": 4.7,
+      "moqDiscount": 8
+    },
+    {
+      "id": -3,
+      "name": "Stainless Cookware Set (24 pcs lot)",
+      "image": "https://images.unsplash.com/photo-1590794056226-79ef3a8147e1?w=700",
+      "unitPrice": 15000,
+      "minOrder": 24,
+      "supplier": "Kaduna Steel Works",
+      "supplierVerified": true,
+      "location": "Kaduna",
+      "leadTime": "7-10 days",
+      "availableQuantity": 320,
+      "rating": 4.6,
+      "moqDiscount": 10
+    },
+    {
+      "id": -4,
+      "name": "Processed Cassava Flour (25kg bags)",
+      "image": "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=700",
+      "unitPrice": 18500,
+      "minOrder": 20,
+      "supplier": "Benin Agro Processing",
+      "supplierVerified": false,
+      "location": "Benin City, Edo",
+      "leadTime": "2-4 days",
+      "availableQuantity": 540,
+      "rating": 4.5,
+      "moqDiscount": 5
+    },
+    {
+      "id": -5,
+      "name": "School Backpacks (48 pcs lot)",
+      "image": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=700",
+      "unitPrice": 7500,
+      "minOrder": 48,
+      "supplier": "Lagos Textiles Co.",
+      "supplierVerified": true,
+      "location": "Ikeja, Lagos",
+      "leadTime": "3-6 days",
+      "availableQuantity": 1250,
+      "rating": 4.8,
+      "moqDiscount": 15
+    },
+    {
+      "id": -6,
+      "name": "LED Bulbs (200 pcs carton)",
+      "image": "https://images.unsplash.com/photo-1550985616-10810253b84d?w=700",
+      "unitPrice": 1450,
+      "minOrder": 200,
+      "supplier": "NovaTech Assembly",
+      "supplierVerified": true,
+      "location": "Ota, Ogun",
+      "leadTime": "4-8 days",
+      "availableQuantity": 5200,
+      "rating": 4.7,
+      "moqDiscount": 6
+    }
+  ],
+  "creators": [
+    {
+      "id": -1,
+      "name": "Amina Styles",
+      "handle": "aminastyles",
+      "initials": "AS",
+      "followers": 42000,
+      "verified": true,
+      "bio": "Fashion & styling guides, lookbooks and live try-ons.",
+      "featuredProduct": {
+        "name": "Ankara Wrap Dress",
+        "price": "45000"
+      }
+    },
+    {
+      "id": -2,
+      "name": "TechBro Naija",
+      "handle": "techbronaija",
+      "initials": "TN",
+      "followers": 86000,
+      "verified": true,
+      "bio": "Honest tech reviews, unboxings and budget picks.",
+      "featuredProduct": {
+        "name": "Budget Phone Guide",
+        "price": "95000"
+      }
+    },
+    {
+      "id": -3,
+      "name": "Chef Zee",
+      "handle": "chefzee",
+      "initials": "CZ",
+      "followers": 31000,
+      "verified": true,
+      "bio": "Recipes, kitchen gadgets and grocery hauls.",
+      "featuredProduct": {
+        "name": "Air Fryer 5.5L",
+        "price": "120000"
+      }
+    },
+    {
+      "id": -4,
+      "name": "Fit With Dami",
+      "handle": "fitwithdami",
+      "initials": "FD",
+      "followers": 23000,
+      "verified": false,
+      "bio": "Home workouts, gear reviews and wellness tips.",
+      "featuredProduct": {
+        "name": "Resistance Band Set",
+        "price": "18000"
+      }
+    }
+  ],
+  "services": [
+    {
+      "id": -1,
+      "name": "Phone & Laptop Repair",
+      "icon": "🔧",
+      "provider": "FixIt Hub",
+      "rating": 4.8,
+      "reviews": 320,
+      "location": "Ikeja, Lagos",
+      "category": "Repairs"
+    },
+    {
+      "id": -2,
+      "name": "Home Cleaning",
+      "icon": "🧹",
+      "provider": "Spotless NG",
+      "rating": 4.7,
+      "reviews": 410,
+      "location": "Abuja",
+      "category": "Home"
+    },
+    {
+      "id": -3,
+      "name": "Event Photography",
+      "icon": "📷",
+      "provider": "LensCraft Studios",
+      "rating": 4.9,
+      "reviews": 265,
+      "location": "Lekki, Lagos",
+      "category": "Events"
+    },
+    {
+      "id": -4,
+      "name": "AC Installation & Service",
+      "icon": "❄️",
+      "provider": "CoolZone Tech",
+      "rating": 4.6,
+      "reviews": 188,
+      "location": "Port Harcourt",
+      "category": "Appliances"
+    },
+    {
+      "id": -5,
+      "name": "Private Tutoring",
+      "icon": "📚",
+      "provider": "Bright Minds Tutors",
+      "rating": 4.9,
+      "reviews": 512,
+      "location": "Ibadan",
+      "category": "Education"
+    },
+    {
+      "id": -6,
+      "name": "Car Servicing & Repairs",
+      "icon": "🚗",
+      "provider": "AutoCare Express",
+      "rating": 4.7,
+      "reviews": 244,
+      "location": "Kano",
+      "category": "Automotive"
+    }
+  ],
+  "reviews": [
+    {
+      "id": -1,
+      "author": "Chinedu O.",
+      "initials": "CO",
+      "rating": 5,
+      "body": "Ordered the Galaxy S24 Ultra on Monday, delivered in Lagos by Wednesday. Genuine product and the seller answered every question. WMPC escrow made it stress-free.",
+      "productName": "Samsung Galaxy S24 Ultra",
+      "verified": true
+    },
+    {
+      "id": -2,
+      "author": "Fatima A.",
+      "initials": "FA",
+      "rating": 5,
+      "body": "My first time buying furniture online. The delivery team assembled everything and took away the packaging. Highly recommend Home Essentials.",
+      "productName": "Home Essentials Sofa Set",
+      "verified": true
+    },
+    {
+      "id": -3,
+      "author": "Tunde B.",
+      "initials": "TB",
+      "rating": 4,
+      "body": "Great prices on tech during the flash sale. One star off because delivery to Ibadan took an extra day, but customer support kept me updated throughout.",
+      "productName": "Sony WH-1000XM5",
+      "verified": true
+    }
+  ],
+  "food": [
+    {
+      "id": -1,
+      "name": "Mama Nkechi Kitchen",
+      "logo": null,
+      "isVerified": true,
+      "description": "Home-style Nigerian cooking — jollof, soups and swallows made fresh daily.",
+      "vendorType": "FOOD",
+      "cuisines": [
+        "Nigerian",
+        "Soups",
+        "Rice"
+      ],
+      "rating": 4.8,
+      "reviews": 412,
+      "prepTimeMinutes": 20,
+      "dishCount": 3,
+      "isOpen": true,
+      "sample": true,
+      "dishes": [
+        {
+          "productId": -101,
+          "name": "Jollof rice & grilled chicken",
+          "price": 3800,
+          "image": null,
+          "stock": 20,
+          "prepTimeMinutes": 20,
+          "spicyLevel": 1
+        },
+        {
+          "productId": -102,
+          "name": "Egusi soup & pounded yam",
+          "price": 4200,
+          "image": null,
+          "stock": 15,
+          "prepTimeMinutes": 25,
+          "spicyLevel": 1
+        },
+        {
+          "productId": -103,
+          "name": "Ofada rice & ayamase",
+          "price": 4500,
+          "image": null,
+          "stock": 10,
+          "prepTimeMinutes": 30,
+          "spicyLevel": 3
+        }
+      ]
+    },
+    {
+      "id": -2,
+      "name": "Suya Republic",
+      "logo": null,
+      "isVerified": true,
+      "description": "Charcoal-grilled suya, kilishi and peppered grills — ready in minutes.",
+      "vendorType": "FOOD",
+      "cuisines": [
+        "Grills",
+        "Street food"
+      ],
+      "rating": 4.9,
+      "reviews": 286,
+      "prepTimeMinutes": 15,
+      "dishCount": 3,
+      "isOpen": true,
+      "sample": true,
+      "dishes": [
+        {
+          "productId": -201,
+          "name": "Beef suya plate",
+          "price": 3000,
+          "image": null,
+          "stock": 25,
+          "prepTimeMinutes": 15,
+          "spicyLevel": 2
+        },
+        {
+          "productId": -202,
+          "name": "Chicken suya & onions",
+          "price": 3500,
+          "image": null,
+          "stock": 18,
+          "prepTimeMinutes": 18,
+          "spicyLevel": 2
+        },
+        {
+          "productId": -203,
+          "name": "Kilishi snack pack",
+          "price": 2500,
+          "image": null,
+          "stock": 30,
+          "prepTimeMinutes": 5,
+          "spicyLevel": 1
+        }
+      ]
+    },
+    {
+      "id": -3,
+      "name": "Green Bowl Abuja",
+      "logo": null,
+      "isVerified": true,
+      "description": "Fresh bowls, salads and cold-pressed juices for a lighter lunch.",
+      "vendorType": "FOOD",
+      "cuisines": [
+        "Healthy",
+        "Salads",
+        "Juices"
+      ],
+      "rating": 4.7,
+      "reviews": 174,
+      "prepTimeMinutes": 12,
+      "dishCount": 3,
+      "isOpen": true,
+      "sample": true,
+      "dishes": [
+        {
+          "productId": -301,
+          "name": "Grilled chicken power bowl",
+          "price": 4500,
+          "image": null,
+          "stock": 12,
+          "prepTimeMinutes": 12,
+          "spicyLevel": 0
+        },
+        {
+          "productId": -302,
+          "name": "Avocado garden salad",
+          "price": 3200,
+          "image": null,
+          "stock": 16,
+          "prepTimeMinutes": 8,
+          "spicyLevel": 0
+        },
+        {
+          "productId": -303,
+          "name": "Ginger & pineapple juice",
+          "price": 1500,
+          "image": null,
+          "stock": 40,
+          "prepTimeMinutes": 3,
+          "spicyLevel": 0
+        }
+      ]
+    },
+    {
+      "id": -4,
+      "name": "Iya Basira Foods",
+      "logo": null,
+      "isVerified": false,
+      "description": "Amala, ewedu and local delicacies cooked the traditional way.",
+      "vendorType": "FOOD",
+      "cuisines": [
+        "Local dishes",
+        "Amala"
+      ],
+      "rating": 4.6,
+      "reviews": 98,
+      "prepTimeMinutes": 25,
+      "dishCount": 3,
+      "isOpen": true,
+      "sample": true,
+      "dishes": [
+        {
+          "productId": -401,
+          "name": "Amala, ewedu & gbegiri",
+          "price": 3500,
+          "image": null,
+          "stock": 14,
+          "prepTimeMinutes": 25,
+          "spicyLevel": 1
+        },
+        {
+          "productId": -402,
+          "name": "Moi moi (2 wraps)",
+          "price": 1200,
+          "image": null,
+          "stock": 24,
+          "prepTimeMinutes": 10,
+          "spicyLevel": 1
+        },
+        {
+          "productId": -403,
+          "name": "Efo riro & semo",
+          "price": 4000,
+          "image": null,
+          "stock": 10,
+          "prepTimeMinutes": 28,
+          "spicyLevel": 2
+        }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": -1,
+      "name": "Electronics",
+      "slug": "electronics",
+      "icon": "📱"
+    },
+    {
+      "id": -2,
+      "name": "Phones & Tablets",
+      "slug": "phones-tablets",
+      "icon": "📲"
+    },
+    {
+      "id": -3,
+      "name": "Computers",
+      "slug": "computers",
+      "icon": "💻"
+    },
+    {
+      "id": -4,
+      "name": "Fashion",
+      "slug": "fashion",
+      "icon": "👕"
+    },
+    {
+      "id": -5,
+      "name": "Home & Kitchen",
+      "slug": "home-kitchen",
+      "icon": "🏠"
+    },
+    {
+      "id": -6,
+      "name": "Beauty & Health",
+      "slug": "beauty-health",
+      "icon": "💄"
+    },
+    {
+      "id": -7,
+      "name": "Sports & Outdoors",
+      "slug": "sports-outdoors",
+      "icon": "⚽"
+    },
+    {
+      "id": -8,
+      "name": "Books & Stationery",
+      "slug": "books-stationery",
+      "icon": "📚"
+    },
+    {
+      "id": -9,
+      "name": "Automotive",
+      "slug": "automotive",
+      "icon": "🚙"
+    },
+    {
+      "id": -10,
+      "name": "Baby & Kids",
+      "slug": "baby-kids",
+      "icon": "🧸"
+    }
+  ]
+}
