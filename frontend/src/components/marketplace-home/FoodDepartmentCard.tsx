@@ -18,9 +18,9 @@ export default function FoodDepartmentCard() {
           <div>
             <h2 className="text-sm font-extrabold text-slate-900 sm:text-base">Hungry? Order from WMPC food vendors</h2>
             <p className="mt-1 max-w-xl text-xs leading-5 text-slate-600">
-              Restaurants, prepared meals, bakeries, catering and groceries live in the dedicated Food Vendors
-              department — with live menus, delivery and pickup options. The general marketplace below stays
-              focused on products.
+              Discover restaurants, freshly prepared meals, bakeries, catering services and grocery stores in
+              our dedicated Food Vendors department. Explore live menus, check availability, and order for home
+              delivery or store pickup.
             </p>
           </div>
         </div>

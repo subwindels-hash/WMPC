@@ -52,12 +52,12 @@ export default function MarketplaceHome({ initialCategories = [] }: { initialCat
           products) from the dedicated /food/vendors endpoint, and the Food
           Vendors department card sits below Gift cards. */}
       {/* Popular Categories and Promotions in motion share an order slot; the
-          quick food order rail sits between the two, so section ordering keeps
-          it below Popular Categories and above Promotions in motion. Product
+          quick food order rail leads that slot, so section ordering keeps it
+          above Popular Categories and above Promotions in motion. Product
           discovery follows afterward. */}
       <div className="flex min-w-0 flex-col gap-3" style={{ order: order('popularCategories', 30) }}>
-        {enabled('popularCategories') && <PopularCategories categories={data.categories} loading={loading && data.categories.length === 0}/>}
         {enabled('foodVendors') && <FoodQuickOrder limit={4}/>}
+        {enabled('popularCategories') && <PopularCategories categories={data.categories} loading={loading && data.categories.length === 0}/>}
         {enabled('promoCarousel') && <PromotionalCarousel config={config.promotionalCarousel} loading={loading}/>}
       </div>
       {enabled('topSellingProducts') && (
