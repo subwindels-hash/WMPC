@@ -5,6 +5,14 @@ import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { CACHE_NAMESPACE, cacheInvalidatePrefix, remember } from './cache.service.js';
 import { validateHomepagePromotionalCarousel } from './promotionalCarousel.schema.js';
+import {
+  applyDepartmentWhere,
+  classifyProductDepartment,
+  departmentCategoryIds,
+  normalizeDepartment,
+  productDepartmentFilter,
+  type Department,
+} from './department.service.js';
 
 // Shared (Redis/memory) L2 for the expensive candidate-pool build. Same TTL
 // as the process-local shuffle cache so display prices stay approximately
@@ -210,19 +218,26 @@ interface CachedShuffle {
 const shuffleCache = new Map<string, CachedShuffle>();
 const SHUFFLE_CACHE_TTL_MS = 30_000; // 30s — fresh on every meaningful reload
 
-function cacheKey(limit: number, categoryId?: number, template?: string): string {
-  return `feed:${template || 'all'}:${categoryId || 'all'}:${limit}`;
+function cacheKey(limit: number, categoryId?: number, template?: string, department?: string): string {
+  return `feed:${template || 'all'}:${categoryId || 'all'}:${department || 'marketplace'}:${limit}`;
 }
 
 /**
  * Return up to `limit` products in a freshly weighted-shuffled order.
  * Caches the ordered id list briefly so a single page render (and concurrent
  * reads) are stable, but each new visit re-shuffles.
+ *
+ * Department scoping (2026-10-31): the storefront feed defaults to the
+ * GENERAL MARKETPLACE department — food listings and professional service
+ * listings are excluded at the query level (see department.service.ts), so
+ * they never reach homepage product sections. `department: 'food' |
+ * 'services' | 'all'` feeds the dedicated department pages instead.
  */
 export async function getStorefrontFeed(opts: {
   limit?: number;
   categoryId?: number;
   template?: string;
+  department?: string;
   customerLocation?: { countryId?: number | null; stateId?: number | null; cityId?: number | null } | null;
 } = {}): Promise<{ items: (WeightableProduct & Record<string, unknown>)[]; shuffled: boolean }> {
   // Module 13 — cross-tenant mall read (see catalogPlatformContext).
@@ -230,8 +245,9 @@ export async function getStorefrontFeed(opts: {
   const prisma = dbtx;
 
   const limit = Math.min(48, Math.max(1, opts.limit || 16));
+  const department = normalizeDepartment(opts.department, 'marketplace');
   // Geo-filter cache key includes the customer country so different regions get different shuffles.
-  const key = cacheKey(limit, opts.categoryId, opts.template) + `:loc:${opts.customerLocation?.countryId ?? 'all'}`;
+  const key = cacheKey(limit, opts.categoryId, opts.template, department) + `:loc:${opts.customerLocation?.countryId ?? 'all'}`;
 
   const cached = shuffleCache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
@@ -254,8 +270,13 @@ export async function getStorefrontFeed(opts: {
     sharedKey,
     FEED_POOL_TTL_SECONDS,
     async () => {
+      // Department filter resolved inside the platform tx (category tree read).
+      const departmentFilter = await productDepartmentFilter(prisma as never, department);
       let rows = await prisma.product.findMany({
-        where: { status: 'ACTIVE', ...(opts.categoryId ? { category: { is: { OR: [{ id: opts.categoryId }, { parent_id: opts.categoryId, is_active: true }, { parent: { parent_id: opts.categoryId, is_active: true } }] } } } : {}) },
+        where: applyDepartmentWhere(
+          { status: 'ACTIVE', ...(opts.categoryId ? { category: { is: { OR: [{ id: opts.categoryId }, { parent_id: opts.categoryId, is_active: true }, { parent: { parent_id: opts.categoryId, is_active: true } }] } } } : {}) },
+          departmentFilter,
+        ) as never,
         include: {
           category: { select: { id: true, name: true, slug: true } },
           vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
@@ -391,8 +412,47 @@ async function enrichFlashOnly<T extends Record<string, unknown>>(rows: T[]): Pr
 // ---- Product recommendations (Step 30 — product detail page) ----
 // "customers also viewed" style: same category → same vendor → shared tags,
 // excluding the current product. Reuses the existing Product model only.
+//
+// Department scoping (2026-10-31): recommendations stay inside the source
+// product's department by default (a food dish recommends food, a service
+// recommends services, a general product never leaks food/service listings),
+// so general homepage/product sections only ever see marketplace items.
+// `department` in opts overrides explicitly ('all' allowed).
 
-export async function getRecommendations(productId: number, limit = 6) {
+interface RecommendationScope {
+  department?: string;
+}
+
+/** Resolve the department a product-scoped rail should draw from. */
+async function resolveProductDepartmentScope(
+  prisma: { product: { findUnique: (...args: unknown[]) => Promise<any> } } & Parameters<typeof departmentCategoryIds>[0],
+  productId: number,
+  explicit?: string,
+): Promise<Department> {
+  if (explicit) return normalizeDepartment(explicit, 'marketplace');
+  const product = await prisma.product.findUnique({
+    where: { id: productId },
+    select: {
+      product_type: true,
+      food_attributes: true,
+      category_id: true,
+      vendor: { select: { vendor_profile: { select: { vendor_type: true } } } },
+    },
+  });
+  if (!product) return 'marketplace';
+  return classifyProductDepartment(
+    {
+      product_type: product.product_type,
+      food_attributes: product.food_attributes,
+      category_id: product.category_id,
+      vendor_type: product.vendor?.vendor_profile?.vendor_type ?? null,
+    },
+    await departmentCategoryIds(prisma as never, 'food'),
+    await departmentCategoryIds(prisma as never, 'services'),
+  );
+}
+
+export async function getRecommendations(productId: number, limit = 6, scope: RecommendationScope = {}) {
   // Module 13 — cross-tenant mall read (recommendations span the catalog).
   return withTenantContext(catalogPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
@@ -403,12 +463,15 @@ export async function getRecommendations(productId: number, limit = 6) {
   });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
 
+  const department = await resolveProductDepartmentScope(prisma as never, productId, scope.department);
+  const departmentFilter = await productDepartmentFilter(prisma as never, department);
+
   const take = Math.min(12, Math.max(1, limit));
 
   // Score candidates: 3 pts same category, 2 pts same vendor, 1 pt per shared tag.
   // Done in app over a bounded candidate set to stay DB-portable (no PG-specific SQL).
   const candidates = await prisma.product.findMany({
-    where: {
+    where: applyDepartmentWhere({
       status: 'ACTIVE',
       id: { not: productId },
       OR: [
@@ -416,7 +479,7 @@ export async function getRecommendations(productId: number, limit = 6) {
         { vendor_id: product.vendor_id },
         ...(product.tags.length ? [{ tags: { hasSome: product.tags } }] : []),
       ],
-    },
+    }, departmentFilter) as never,
     include: {
       category: { select: { id: true, name: true, slug: true } },
       vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
@@ -570,10 +633,13 @@ export function scoreCoOccurrences(productIds: number[]): Array<{ productId: num
  * "Frequently bought together" — products most often co-purchased with the
  * given product. Derived from OrderItem co-occurrence (no extra table).
  */
-export async function getFrequentlyBoughtTogether(productId: number, limit = 4) {
+export async function getFrequentlyBoughtTogether(productId: number, limit = 4, scope: RecommendationScope = {}) {
   // Module 13 — cross-tenant mall read (co-purchase spans the catalog).
   return withTenantContext(catalogPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
+
+  const department = await resolveProductDepartmentScope(prisma as never, productId, scope.department);
+  const departmentFilter = await productDepartmentFilter(prisma as never, department);
 
   const items = await prisma.orderItem.findMany({
     where: { product_id: productId },
@@ -594,7 +660,7 @@ export async function getFrequentlyBoughtTogether(productId: number, limit = 4) 
   if (topIds.length === 0) return [];
 
   const products = await prisma.product.findMany({
-    where: { id: { in: topIds }, status: 'ACTIVE' },
+    where: applyDepartmentWhere({ id: { in: topIds }, status: 'ACTIVE' }, departmentFilter) as never,
     include: {
       category: { select: { id: true, name: true, slug: true } },
       vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
@@ -610,7 +676,7 @@ export async function getFrequentlyBoughtTogether(productId: number, limit = 4) 
  * "Customers also viewed" — products viewed (ProductView) by users who also
  * viewed the given product, with a same-category/vendor backfill.
  */
-export async function getCustomersAlsoViewed(productId: number, limit = 6) {
+export async function getCustomersAlsoViewed(productId: number, limit = 6, scope: RecommendationScope = {}) {
   // Module 13 — cross-tenant mall read.
   return withTenantContext(catalogPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
@@ -620,6 +686,9 @@ export async function getCustomersAlsoViewed(productId: number, limit = 6) {
     select: { id: true, category_id: true, vendor_id: true },
   });
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
+
+  const department = await resolveProductDepartmentScope(prisma as never, productId, scope.department);
+  const departmentFilter = await productDepartmentFilter(prisma as never, department);
 
   const views = await prisma.productView.findMany({
     where: { product_id: productId },
@@ -645,14 +714,14 @@ export async function getCustomersAlsoViewed(productId: number, limit = 6) {
 
   if (ranked.length < limit) {
     const fallback = await prisma.product.findMany({
-      where: {
+      where: applyDepartmentWhere({
         status: 'ACTIVE',
         id: { not: productId, notIn: ranked.map((r) => r.productId) },
         OR: [
           ...(product.category_id ? [{ category_id: product.category_id }] : []),
           { vendor_id: product.vendor_id },
         ],
-      },
+      }, departmentFilter) as never,
       select: { id: true },
       take: limit * 2,
     });
@@ -662,7 +731,7 @@ export async function getCustomersAlsoViewed(productId: number, limit = 6) {
   const topIds = ranked.slice(0, limit).map((r) => r.productId);
   if (topIds.length === 0) return [];
   const products = await prisma.product.findMany({
-    where: { id: { in: topIds } },
+    where: applyDepartmentWhere({ id: { in: topIds } }, departmentFilter) as never,
     include: {
       category: { select: { id: true, name: true, slug: true } },
       vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
@@ -673,11 +742,16 @@ export async function getCustomersAlsoViewed(productId: number, limit = 6) {
 }
 
 /** Personalized recommendations from the user's view history; cold-start falls back to top-rated. */
-export async function getPersonalizedRecommendations(userId: number, limit = 8) {
+export async function getPersonalizedRecommendations(userId: number, limit = 8, scope: RecommendationScope = {}) {
   // Module 13 — cross-tenant mall read; results still filtered by the
   // caller's OWN userId (no cross-tenant disclosure).
   return withTenantContext(catalogPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
+
+  // Department scoping (2026-10-31): the general rail never mixes in food or
+  // service listings; pass department=food|services|all to open a rail up.
+  const department = normalizeDepartment(scope.department, 'marketplace');
+  const departmentFilter = await productDepartmentFilter(prisma as never, department);
 
   const history = await prisma.productView.findMany({
     where: { user_id: userId },
@@ -687,7 +761,7 @@ export async function getPersonalizedRecommendations(userId: number, limit = 8) 
 
   if (history.length === 0) {
     return prisma.product.findMany({
-      where: { status: 'ACTIVE' },
+      where: applyDepartmentWhere({ status: 'ACTIVE' }, departmentFilter) as never,
       orderBy: [{ average_rating: 'desc' }, { sales_count: 'desc' }],
       take: limit,
       include: {
@@ -707,13 +781,13 @@ export async function getPersonalizedRecommendations(userId: number, limit = 8) 
   const favVendors = Array.from(vendorCounts.entries()).sort((a, b) => b[1] - a[1]).map(([id]) => id);
 
   return prisma.product.findMany({
-    where: {
+    where: applyDepartmentWhere({
       status: 'ACTIVE',
       OR: [
         ...(favCategories.length ? [{ category_id: { in: favCategories } }] : []),
         ...(favVendors.length ? [{ vendor_id: { in: favVendors } }] : []),
       ],
-    },
+    }, departmentFilter) as never,
     orderBy: [{ average_rating: 'desc' }, { sales_count: 'desc' }],
     take: limit,
     include: {
@@ -782,11 +856,15 @@ export async function recordRecommendationFeedback(
   });}
 
 // Session 6 — Recently viewed products for a user (reuses ProductView).
-export async function getRecentlyViewed(userId: number, limit = 10) {
+export async function getRecentlyViewed(userId: number, limit = 10, scope: RecommendationScope = {}) {
   // Module 13 — cross-tenant mall read; results filtered by the caller's
   // OWN userId (no cross-tenant disclosure).
   return withTenantContext(catalogPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
+
+  // Department scoping (2026-10-31): default rail is general marketplace only.
+  const department = normalizeDepartment(scope.department, 'marketplace');
+  const departmentFilter = await productDepartmentFilter(prisma as never, department);
 
   const views = await prisma.productView.findMany({
     where: { user_id: userId },
@@ -797,7 +875,7 @@ export async function getRecentlyViewed(userId: number, limit = 10) {
   const ids = views.map((v) => v.product_id);
   if (ids.length === 0) return [];
   const products = await prisma.product.findMany({
-    where: { id: { in: ids } },
+    where: applyDepartmentWhere({ id: { in: ids } }, departmentFilter) as never,
     include: {
       category: { select: { id: true, name: true, slug: true } },
       vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
@@ -833,19 +911,26 @@ export async function getRecentlyViewed(userId: number, limit = 10) {
  */
 const TOP_SELLING_CACHE_TTL_MS = 60_000;
 const TOP_SELLING_MAX_RANKED = 200;
-let topSellingCache: { at: number; items: Array<Record<string, unknown>> } | null = null;
+// Memoized per department: the homepage rail defaults to the general
+// marketplace department (2026-10-31) while department pages can rank
+// food / services separately.
+const topSellingCache = new Map<Department, { at: number; items: Array<Record<string, unknown>> }>();
 
 export interface TopSellingProductsParams {
   limit?: number;
   offset?: number;
+  department?: string;
 }
 
 /** Paginated slice of the ranked top-selling items (rank order preserved). */
 export async function getTopSellingProducts(params: TopSellingProductsParams = {}) {
   const limit = Math.min(48, Math.max(1, Math.trunc(params.limit ?? 10)));
   const offset = Math.max(0, Math.trunc(params.offset ?? 0));
-  if (!topSellingCache || Date.now() - topSellingCache.at > TOP_SELLING_CACHE_TTL_MS) {
+  const department = normalizeDepartment(params.department, 'marketplace');
+  const cached = topSellingCache.get(department);
+  if (!cached || Date.now() - cached.at > TOP_SELLING_CACHE_TTL_MS) {
     const items = await withTenantContext(catalogPlatformContext(), async (dbtx) => {
+      const departmentFilter = await productDepartmentFilter(dbtx as never, department);
       const grouped = await dbtx.orderItem.groupBy({
         by: ['product_id'],
         where: { order: { status: { in: ['PAID', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED'] } } },
@@ -856,7 +941,7 @@ export async function getTopSellingProducts(params: TopSellingProductsParams = {
       if (grouped.length === 0) return [];
       const unitsByProductId = new Map(grouped.map((g) => [g.product_id, g._sum.quantity ?? 0]));
       const products = await dbtx.product.findMany({
-        where: { id: { in: Array.from(unitsByProductId.keys()) }, status: 'ACTIVE' },
+        where: applyDepartmentWhere({ id: { in: Array.from(unitsByProductId.keys()) }, status: 'ACTIVE' }, departmentFilter) as never,
         include: {
           category: { select: { id: true, name: true, slug: true } },
           vendor: { select: { id: true, vendor_profile: { select: { business_name: true } } } },
@@ -866,20 +951,21 @@ export async function getTopSellingProducts(params: TopSellingProductsParams = {
       const ranked: Array<Record<string, unknown>> = [];
       for (const g of grouped) {
         const product = productById.get(g.product_id);
-        if (!product) continue; // delisted/inactive: drop out, ranks stay contiguous
+        if (!product) continue; // delisted/inactive or out-of-department: drop out, ranks stay contiguous
         ranked.push({ ...product, units_sold: unitsByProductId.get(g.product_id) ?? 0, rank: ranked.length + 1 });
       }
       return ranked;
     });
-    topSellingCache = { at: Date.now(), items };
+    topSellingCache.set(department, { at: Date.now(), items });
   }
+  const active = topSellingCache.get(department)!;
   return {
-    items: topSellingCache.items.slice(offset, offset + limit),
-    total: topSellingCache.items.length,
+    items: active.items.slice(offset, offset + limit),
+    total: active.items.length,
   };
 }
 
 /** Test/ops hook — drop the memoized ranking so the next read re-aggregates. */
 export function invalidateTopSellingCache(): void {
-  topSellingCache = null;
+  topSellingCache.clear();
 }

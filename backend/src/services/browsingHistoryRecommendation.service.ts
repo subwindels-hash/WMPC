@@ -5,6 +5,11 @@ import {
   catalogPlatformContext,
   enrichWithFlashSales,
 } from './storefront.service.js';
+import {
+  applyDepartmentWhere,
+  normalizeDepartment,
+  productDepartmentFilter,
+} from './department.service.js';
 
 /**
  * Homepage "customers also viewed" recommendations.
@@ -54,6 +59,12 @@ export interface BrowsingHistoryRecommendationInput {
   personalize?: boolean;
   preferences?: RecommendationPreferences;
   customerLocation?: RecommendationLocation | null;
+  /**
+   * Listing department for the rail (2026-10-31). Defaults to the general
+   * marketplace department so the homepage rail never shows food or
+   * professional-service listings; 'food' | 'services' | 'all' open it up.
+   */
+  department?: string;
 }
 
 export interface RecommendationCandidate {
@@ -258,7 +269,10 @@ export async function getBrowsingHistoryRecommendations(input: BrowsingHistoryRe
       for (const row of unliked) excludedIds.add(row.product_id);
     }
 
-    const eligibleProductWhere = recommendableProductWhere();
+    // Department scoping (2026-10-31): enforced at the query level — the
+    // homepage rail is general-marketplace only unless a department is given.
+    const departmentFilter = await productDepartmentFilter(db, normalizeDepartment(input.department, 'marketplace'));
+    const eligibleProductWhere = applyDepartmentWhere(recommendableProductWhere(), departmentFilter);
 
     const eligibleWhere: Prisma.ProductWhereInput = {
       ...eligibleProductWhere,

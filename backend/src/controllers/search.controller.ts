@@ -39,7 +39,9 @@ const searchSchema = z.object({
   vendorType: z.enum(['GENERAL', 'FOOD', 'DIGITAL', 'SERVICE']).optional(),
   minRating: z.coerce.number().min(0).max(5).optional(),
   availableOnly: z.union([z.boolean(), z.enum(['true', 'false']).transform((value) => value === 'true')]).optional(),
-  entityType: z.enum(['all', 'product', 'service', 'vendor']).optional(),
+  entityType: z.enum(['all', 'product', 'food', 'service', 'vendor']).optional(),
+  // Listing department (2026-10-31): marketplace | food | services | all.
+  department: z.enum(['marketplace', 'food', 'services', 'all']).optional(),
 });
 
 export async function search(req: Request, res: Response, next: NextFunction) {
@@ -101,7 +103,7 @@ export async function unifiedSearch(req: Request, res: Response, next: NextFunct
       ipAddress: req.ip,
     }).catch(() => null);
     const { recordSearchMeasurement } = await import('../services/searchMeasurement.service.js');
-    const resultIds = [...result.products, ...result.services]
+    const resultIds = [...result.products, ...(result.food ?? []), ...result.services]
       .map((item) => Number((item as { id: unknown }).id))
       .filter((id) => Number.isSafeInteger(id) && id > 0);
     const searchTrackingToken = await recordSearchMeasurement({
@@ -111,12 +113,13 @@ export async function unifiedSearch(req: Request, res: Response, next: NextFunct
       searchType: 'FULL_TEXT',
       filters: { entityType: query.entityType ?? 'all', ...(query.vendorType ? { vendorType: query.vendorType } : {}) },
     }).catch(() => null);
-    const [products, services] = await Promise.all([
+    const [products, food, services] = await Promise.all([
       enrichProductReactions(result.products, req.user?.userId ?? null),
+      enrichProductReactions(result.food ?? [], req.user?.userId ?? null),
       enrichProductReactions(result.services, req.user?.userId ?? null),
     ]);
     res.setHeader('Cache-Control', 'private, no-store');
-    successResponse(res, { ...result, products, services }, 200, { ...(searchTrackingToken ? { searchTrackingToken } : {}) });
+    successResponse(res, { ...result, products, food, services }, 200, { ...(searchTrackingToken ? { searchTrackingToken } : {}) });
   } catch (error) {
     next(error);
   }
@@ -279,7 +282,7 @@ export async function voiceSearch(req: Request, res: Response, next: NextFunctio
     }).catch(() => null);
 
     const { recordSearchMeasurement } = await import('../services/searchMeasurement.service.js');
-    const resultIds = [...result.products, ...result.services]
+    const resultIds = [...result.products, ...(result.food ?? []), ...result.services]
       .map((item) => Number((item as { id: unknown }).id))
       .filter((id) => Number.isSafeInteger(id) && id > 0);
     const searchTrackingToken = await recordSearchMeasurement({

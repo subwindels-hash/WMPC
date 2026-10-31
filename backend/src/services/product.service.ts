@@ -13,6 +13,7 @@ import type { VariantOptions } from '../utils/variantOptions.js';
 import { CACHE_NAMESPACE, cacheDelete, cacheInvalidatePrefix, cacheKeys, remember } from './cache.service.js';
 import { categoryKey, humaniseCategoryName, resolveCategoryNames } from './categoryNaming.service.js';
 import { notifyWebsiteContentChanged } from './websiteContentIndex.service.js';
+import { applyDepartmentWhere, departmentCategoryIds, invalidateDepartmentCategoryCache, normalizeDepartment, productDepartmentFilter } from './department.service.js';
 
 // Public catalog display caches. Short TTLs keep flash-sale prices and
 // inventory approximately fresh; checkout and payment never consult this
@@ -36,6 +37,9 @@ function stableHash(value: string): string {
  * mutations too, and without this the 30s product-detail cache kept telling
  * shoppers the pre-order stock after checkout. */
 export function invalidateCatalogCaches(productId?: number): void {
+  // Category-tree-dependent department filters share the category cache
+  // lifetime; drop the in-memory tree whenever catalog caches are invalidated.
+  invalidateDepartmentCategoryCache();
   onPostCommit(() => {
     const keys = [
       cacheKeys.categories(),
@@ -409,6 +413,15 @@ export interface ListProductsQuery {
   maxPrice?: number;
   tags?: string[];
   productType?: string;
+  /**
+   * Listing department (2026-10-31): 'marketplace' | 'food' | 'services' |
+   * 'all'. Explicit values are always honored. When omitted, vendor-scoped
+   * and category-scoped browsing (vendorId/categoryId/productType) stays
+   * unrestricted so storefronts and category trees keep showing everything
+   * they own, while the general catalog defaults to the marketplace
+   * department (no food or professional-service listings).
+   */
+  department?: string;
   animalCategory?: string;
   species?: string;
   breed?: string;
@@ -434,6 +447,7 @@ export async function listProducts(query: ListProductsQuery) {
     maxPrice: query.maxPrice ?? null,
     tags: [...(query.tags ?? [])].sort(),
     productType: query.productType?.toUpperCase() ?? null,
+    department: query.department ?? null,
     animalCategory: query.animalCategory?.toUpperCase() ?? null,
     species: query.species?.trim().toLowerCase() ?? null,
     breed: query.breed?.trim().toLowerCase() ?? null,
@@ -447,7 +461,15 @@ export async function listProducts(query: ListProductsQuery) {
 async function executeListProducts(query: ListProductsQuery, page: number, limit: number, skip: number) {
   return withTenantContext(catalogPlatformContext(), async (prisma) => {
 
-  const where: Record<string, unknown> = { status: 'ACTIVE' };
+  // Department scoping (2026-10-31), enforced in SQL: an explicit department
+  // always applies; vendor/category/type-scoped reads stay unrestricted;
+  // the general catalog defaults to marketplace-only.
+  const department = query.department
+    ? normalizeDepartment(query.department, 'marketplace')
+    : (query.vendorId || query.categoryId || query.productType ? 'all' : 'marketplace');
+  const departmentFilter = await productDepartmentFilter(prisma as never, department);
+
+  const where: Record<string, unknown> = applyDepartmentWhere({ status: 'ACTIVE' }, departmentFilter) as Record<string, unknown>;
   if (query.categoryId) where.category = { is: { OR: [{ id: query.categoryId }, { parent_id: query.categoryId, is_active: true }, { parent: { parent_id: query.categoryId, is_active: true } }] } };
   if (query.vendorId) where.vendor_id = query.vendorId;
   if (query.minPrice !== undefined || query.maxPrice !== undefined) {
@@ -500,18 +522,30 @@ async function executeListProducts(query: ListProductsQuery, page: number, limit
 
 // ---- Categories ----
 
-export async function listCategories() {
+export async function listCategories(department?: string) {
   // Platform-global, rarely-changing reference data read on virtually every
   // catalog/search screen (web and mobile). Cached for 5 minutes; category
   // writes invalidate explicitly via invalidateCatalogCaches().
-  return remember(cacheKeys.categories(), CATEGORIES_TTL_SECONDS, async () => {
-    const rows = await withTenantContext(catalogPlatformContext(), (tx) =>
-      tx.productCategory.findMany({
+  // Department scoping (2026-10-31): department=food|services returns only
+  // that department's category tree (used by the dedicated department pages);
+  // the default returns the full tree.
+  const dept = department ? normalizeDepartment(department, 'all') : 'all';
+  return remember(cacheKeys.categories() + (dept === 'all' ? '' : `:dept:${dept}`), CATEGORIES_TTL_SECONDS, async () => {
+    const rows = await withTenantContext(catalogPlatformContext(), async (tx) => {
+      if (dept !== 'all') {
+        const ids = await departmentCategoryIds(tx as never, dept as 'food' | 'services');
+        return tx.productCategory.findMany({
+          where: { is_active: true, id: { in: ids } },
+          orderBy: { name: 'asc' },
+          include: { children: { where: { is_active: true }, orderBy: { name: 'asc' } } },
+        });
+      }
+      return tx.productCategory.findMany({
         where: { is_active: true, OR: [{ parent_id: null }, { parent: { is_active: true } }] },
         orderBy: { name: 'asc' },
         include: { children: { where: { is_active: true }, orderBy: { name: 'asc' } } },
-      }),
-    );
+      });
+    });
     // Category NAMES are customer-facing copy. A bulk upload once created
     // categories named after a supplier's sheet value ("Solar Agro Equipment
     // mvukofbc"), which then rendered as if they were database keys. Every

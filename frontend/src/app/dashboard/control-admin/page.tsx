@@ -159,7 +159,8 @@ export default function ControlAdminDashboard() {
     setProductsState('loading');
     setProductsError('');
     try {
-      const res = await api.get('/products', { params: { limit: 50, ...(search.trim() ? { search: search.trim() } : {}) } });
+      // Admin overview spans every department (food + services included).
+      const res = await api.get('/products', { params: { limit: 50, department: 'all', ...(search.trim() ? { search: search.trim() } : {}) } });
       setProducts(Array.isArray(res.data?.data) ? res.data.data : []);
       setProductsState('idle');
     } catch (err) {

@@ -3,6 +3,7 @@ import type { RequestContext } from '../config/database.js';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
+import { applyDepartmentWhere, normalizeDepartment, productDepartmentFilter } from './department.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -161,7 +162,7 @@ export function liveFlashBadge(
 
 // ---- CRUD ----
 
-export async function listFlashSales(opts: { vendorId?: number; activeOnly?: boolean } = {}) {
+export async function listFlashSales(opts: { vendorId?: number; activeOnly?: boolean; department?: string } = {}) {
   const where: Record<string, unknown> = {};
   if (opts.vendorId) {
     where.product = { vendor_id: opts.vendorId };
@@ -173,8 +174,18 @@ export async function listFlashSales(opts: { vendorId?: number; activeOnly?: boo
   // Module 33 — public deals page spans the mall.
   return withTenantContext(flashSalePlatformContext(), async (dbtx) => {
     const prisma = dbtx;
+    // Department scoping (2026-10-31): the public deals feed defaults to the
+    // general marketplace department — food promotions and service offers are
+    // excluded at the query level and surface on their department pages.
+    // Vendor-scoped reads (mine=true) stay unrestricted.
+    const department = opts.vendorId ? 'all' : normalizeDepartment(opts.department, 'marketplace');
+    const departmentFilter = await productDepartmentFilter(prisma as never, department as never);
+    const productWhere = applyDepartmentWhere(
+      (where.product as Record<string, unknown> | undefined) ?? {},
+      departmentFilter,
+    );
     return prisma.flashSale.findMany({
-      where,
+      where: { ...where, product: productWhere },
       include: { product: { select: { id: true, name: true, vendor_id: true, price: true } } },
       orderBy: { ends_at: 'asc' },
     });

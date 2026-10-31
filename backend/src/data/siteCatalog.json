@@ -48,13 +48,20 @@
     "featured": true
   },
   {
-    "href": "/food",
+    "href": "/food-vendors",
     "label": "Food vendors",
     "group": "Shop",
-    "description": "Order hot meals, local dishes, groceries and drinks from verified food vendors near you with quick local delivery.",
+    "description": "Order hot meals, local dishes, groceries and drinks from verified food vendors near you with quick local delivery. The dedicated food department: restaurants, bakeries, catering and grocery.",
     "menu": true,
     "featured": true,
     "badge": "NEW"
+  },
+  {
+    "href": "/food",
+    "label": "Food vendors (legacy link)",
+    "group": "Shop",
+    "description": "Redirects to the Food Vendors department page.",
+    "menu": false
   },
   {
     "href": "/gift-cards",
@@ -238,6 +245,14 @@
     "group": "Shop",
     "description": "Shop across WMPC’s federated marketplace network and regional storefronts.",
     "menu": false
+  },
+  {
+    "href": "/professional-services",
+    "label": "Professional services",
+    "group": "Services & Experiences",
+    "description": "The dedicated professional services department: categories, providers, pricing, availability, ratings and booking for legal, accounting, IT, design, repair and more.",
+    "menu": true,
+    "featured": true
   },
   {
     "href": "/services",

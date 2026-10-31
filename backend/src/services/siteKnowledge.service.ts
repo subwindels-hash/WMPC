@@ -283,7 +283,7 @@ const NAVIGATION_LEAD = /^(?:take me to|take me|bring me to|navigate to|go to|op
  */
 const SUPPORT_SIGNAL = /\b(?:policy|policies|refunds?|returns?|warrant(?:y|ies)|complaints?|disputes?|shipping|deliver(?:y|ies)|payments?|invoices?|receipts?|cancell?(?:ation|ed)?|passwords?|log ?in|sign ?in|track(?:ing)?|charges?|charged|wallet|cart|basket|checkout|orders?|bookings?|tickets?|reservations?|coupons?|promos?|promotions?|vouchers?|discounts?|accounts?|profiles?|commissions?|fees?)\b/;
 /** Hub pages that belong to catalogue browsing unless the user asks for them by name. */
-const GENERIC_HUB_HREFS = new Set(['/', '/products', '/services', '/store', '/search', '/deals', '/categories', '/recommendations']);
+const GENERIC_HUB_HREFS = new Set(['/', '/products', '/services', '/store', '/search', '/deals', '/categories', '/recommendations', '/food-vendors', '/professional-services']);
 const ACCESS_LEAD = /^(?:how (?:do|can) i (?:join|sign ?up|register|subscribe|access|use|start|apply|get started|get access|create|set ?up|enrol|enroll)|what do i need to (?:join|access|use|start)|how do i get started|how does? (?:joining|onboarding|signing up) work)\b/;
 const INFO_LEAD = /^(?:tell me|what|explain|describe|define|how does|how do|where|which|can you tell|is there|are there|why|benefits?)\b/;
 /**
