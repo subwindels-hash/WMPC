@@ -1147,6 +1147,28 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: adminProduct_saveProduct
+      summary: Save product
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.saveProduct
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin-products/{id}/moderate:
     parameters:
       - name: id
@@ -1160,6 +1182,34 @@ paths:
       description: Handled by adminProduct.controller.moderate
       x-schema-derived: false
       x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin-products/{id}/replace-demo-vendor:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminProduct_replaceDemoVendor
+      summary: Replace demo vendor
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.replaceDemoVendor
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       requestBody:
         required: true
         content:

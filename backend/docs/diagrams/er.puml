@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (844 models).
+' Machine-derived from prisma/schema.prisma (845 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -31,6 +31,7 @@ entity "users" as User {
   * account_status : AccountStatus
   * affiliate_status : AffiliateStatus
   * email_verified : Boolean
+  * is_demo : Boolean
   * two_factor_enabled : Boolean
   * two_factor_secret : String
   * last_login_at : DateTime
@@ -51,6 +52,7 @@ entity "vendor_profiles" as VendorProfile {
   * logo_url : String
   * cover_image_url : String
   * is_verified : Boolean
+  * is_demo : Boolean
   * default_country_id : Int
   * created_at : DateTime
   * updated_at : DateTime
@@ -117,6 +119,7 @@ entity "orders" as Order {
   * gift_card_amount : Decimal
   * promotion_id : Int
   * currency : String
+  * is_demo : Boolean
   * payment_method : PaymentMethod
   * payment_reference : String
   * shipping_address : Json
@@ -132,11 +135,24 @@ entity "orders" as Order {
   * auction_id : Int
   * auction_winner_id : Int
 }
+entity "product_demo_metadata" as ProductDemo {
+  * id : Int
+  * tenant_id : Int
+  * product_id : Int
+  * source_key : String
+  * source_version : String
+  * occurrences : Json
+  * original_data : Json
+  * promoted_at : DateTime
+  * promoted_by : Int
+  * created_at : DateTime
+}
 entity "order_items" as OrderItem {
   * id : Int
   * tenant_id : Int
   * order_id : Int
   * product_id : Int
+  * variation_id : Int
   * product_name : String
   * quantity : Int
   * unit_price : Decimal
@@ -320,6 +336,8 @@ entity "products" as Product {
   * published_at : DateTime
   * is_featured : Boolean
   * quality_score : Int
+  * is_demo : Boolean
+  * is_best_seller : Boolean
   * created_at : DateTime
   * updated_at : DateTime
   * product_type : ProductType
@@ -405,6 +423,7 @@ entity "reviews" as Review {
   * title : String
   * body : String
   * is_verified_purchase : Boolean
+  * is_demo : Boolean
   * vendor_reply : String
   * vendor_replied_at : DateTime
   * status : ReviewStatus
@@ -11314,6 +11333,8 @@ Order ||--o| Dispute : "dispute"
 Order ||--o{ Refund : "refunds"
 Order ||--o| Auction : "auction"
 Order ||--o| AuctionWinner : "auction_winner_record"
+ProductDemo ||--|| Product : "product"
+OrderItem ||--o| ProductVariation : "variation"
 OrderItem ||--|| Order : "order"
 OrderItem ||--|| Product : "product"
 OrderStatusHistory ||--|| Order : "order"
@@ -11330,6 +11351,7 @@ ProductCategory ||--o| ProductCategory : "parent"
 ProductCategory ||--o{ ProductCategory : "children"
 ProductCategory ||--o{ Product : "products"
 ProductCategory ||--o{ CategoryAttributeDefinition : "attribute_definitions"
+Product ||--o| ProductDemo : "demo_metadata"
 Product ||--|| User : "vendor"
 Product ||--o| ProductCategory : "category"
 Product ||--o{ Review : "reviews"
@@ -11607,6 +11629,7 @@ ProductRegionPricing ||--o| State : "state"
 ProductRegionPricing ||--o| City : "city"
 ProductVariation ||--|| Product : "product"
 ProductVariation ||--o{ ProductVariationOption : "options"
+ProductVariation ||--o{ OrderItem : "order_items"
 ProductAttribute ||--|| Product : "product"
 ProfessionalServiceProfile ||--|| User : "user"
 ServiceProduct ||--|| Product : "product"

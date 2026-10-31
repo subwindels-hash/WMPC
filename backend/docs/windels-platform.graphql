@@ -9631,6 +9631,7 @@ type Order {
   gift_card_amount: Decimal!
   promotion_id: Int
   currency: String!
+  is_demo: Boolean!
   payment_method: PaymentMethod!
   payment_reference: String
   shipping_address: JSON
@@ -9671,6 +9672,8 @@ type OrderItem {
   tenant_id: Int
   order_id: Int!
   product_id: Int!
+  variation_id: Int
+  variation: ProductVariation
   product_name: String!
   quantity: Int!
   unit_price: Decimal!
@@ -10557,6 +10560,9 @@ type Product {
   published_at: DateTime
   is_featured: Boolean!
   quality_score: Int!
+  is_demo: Boolean!
+  is_best_seller: Boolean!
+  demo_metadata: ProductDemo
   created_at: DateTime!
   updated_at: DateTime!
   vendor: User!
@@ -10882,6 +10888,22 @@ type ProductCompare {
   product_id: Int!
   user_id: Int!
   session_id: String
+  created_at: DateTime!
+  product: Product!
+}
+"""Prisma model `ProductDemo` — see prisma/schema.prisma for constraints.
+Maps to table `product_demo_metadata`.
+"""
+type ProductDemo {
+  id: Int!
+  tenant_id: Int
+  product_id: Int!
+  source_key: String!
+  source_version: String!
+  occurrences: JSON!
+  original_data: JSON!
+  promoted_at: DateTime
+  promoted_by: Int
   created_at: DateTime!
   product: Product!
 }
@@ -11362,6 +11384,7 @@ type ProductVariation {
   updated_at: DateTime!
   product: Product!
   options: [ProductVariationOption!]!
+  order_items: [OrderItem!]!
 }
 """Prisma model `ProductVariationOption` — see prisma/schema.prisma for constraints.
 Maps to table `product_variation_options`.
@@ -12358,6 +12381,7 @@ type Review {
   title: String
   body: String
   is_verified_purchase: Boolean!
+  is_demo: Boolean!
   vendor_reply: String
   vendor_replied_at: DateTime
   status: ReviewStatus!
@@ -14700,6 +14724,7 @@ type User {
   account_status: AccountStatus!
   affiliate_status: AffiliateStatus!
   email_verified: Boolean!
+  is_demo: Boolean!
   two_factor_enabled: Boolean!
   two_factor_secret: String
   last_login_at: DateTime
@@ -15005,6 +15030,7 @@ type VendorProfile {
   logo_url: String
   cover_image_url: String
   is_verified: Boolean!
+  is_demo: Boolean!
   default_country_id: Int
   created_at: DateTime!
   updated_at: DateTime!
@@ -17751,8 +17777,12 @@ type Mutation {
   accountSecurity_issueStepUp(input: JSON!): JSON
   """POST /api/v1/account-security/username · operationId `accountSecurity_changeMyUsername` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   accountSecurity_changeMyUsername(input: JSON!): JSON
+  """PUT /api/v1/admin-products/{id} · operationId `adminProduct_saveProduct` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_saveProduct(id: String!, input: JSON!): JSON
   """POST /api/v1/admin-products/{id}/moderate · operationId `adminProduct_moderate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminProduct_moderate(id: String!, input: JSON!): JSON
+  """POST /api/v1/admin-products/{id}/replace-demo-vendor · operationId `adminProduct_replaceDemoVendor` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminProduct_replaceDemoVendor(id: String!, input: JSON!): JSON
   """POST /api/v1/admin-products/categories/attributes · operationId `adminProduct_upsertAttribute` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminProduct_upsertAttribute(input: JSON!): JSON
   """DELETE /api/v1/admin-products/categories/attributes/{id} · operationId `adminProduct_deleteAttribute` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

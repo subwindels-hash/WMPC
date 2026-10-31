@@ -114,6 +114,8 @@ erDiagram
     ORDER ||--o{ REFUND : "refunds"
     ORDER ||--o| AUCTION : "auction"
     ORDER ||--o| AUCTIONWINNER : "auction_winner_record"
+    PRODUCTDEMO ||--|| PRODUCT : "product"
+    ORDERITEM ||--o| PRODUCTVARIATION : "variation"
     ORDERITEM ||--|| ORDER : "order"
     ORDERITEM ||--|| PRODUCT : "product"
     ORDERSTATUSHISTORY ||--|| ORDER : "order"
@@ -130,6 +132,7 @@ erDiagram
     PRODUCTCATEGORY ||--o{ PRODUCTCATEGORY : "children"
     PRODUCTCATEGORY ||--o{ PRODUCT : "products"
     PRODUCTCATEGORY ||--o{ CATEGORYATTRIBUTEDEFINITION : "attribute_definitions"
+    PRODUCT ||--o| PRODUCTDEMO : "demo_metadata"
     PRODUCT ||--|| USER : "vendor"
     PRODUCT ||--o| PRODUCTCATEGORY : "category"
     PRODUCT ||--o{ REVIEW : "reviews"
@@ -407,6 +410,7 @@ erDiagram
     PRODUCTREGIONPRICING ||--o| CITY : "city"
     PRODUCTVARIATION ||--|| PRODUCT : "product"
     PRODUCTVARIATION ||--o{ PRODUCTVARIATIONOPTION : "options"
+    PRODUCTVARIATION ||--o{ ORDERITEM : "order_items"
     PRODUCTATTRIBUTE ||--|| PRODUCT : "product"
     PROFESSIONALSERVICEPROFILE ||--|| USER : "user"
     SERVICEPRODUCT ||--|| PRODUCT : "product"
@@ -862,6 +866,7 @@ erDiagram
         AccountStatus account_status
         AffiliateStatus affiliate_status
         Boolean email_verified
+        Boolean is_demo
         Boolean two_factor_enabled
         String two_factor_secret
         DateTime last_login_at
@@ -882,6 +887,7 @@ erDiagram
         String logo_url
         String cover_image_url
         Boolean is_verified
+        Boolean is_demo
         Int default_country_id
         DateTime created_at
         DateTime updated_at
@@ -948,6 +954,7 @@ erDiagram
         Decimal gift_card_amount
         Int promotion_id
         String currency
+        Boolean is_demo
         PaymentMethod payment_method
         String payment_reference
         Json shipping_address
@@ -963,11 +970,24 @@ erDiagram
         Int auction_id
         Int auction_winner_id
     }
+    PRODUCTDEMO {
+        Int id
+        Int tenant_id
+        Int product_id
+        String source_key
+        String source_version
+        Json occurrences
+        Json original_data
+        DateTime promoted_at
+        Int promoted_by
+        DateTime created_at
+    }
     ORDERITEM {
         Int id
         Int tenant_id
         Int order_id
         Int product_id
+        Int variation_id
         String product_name
         Int quantity
         Decimal unit_price
@@ -1151,6 +1171,8 @@ erDiagram
         DateTime published_at
         Boolean is_featured
         Int quality_score
+        Boolean is_demo
+        Boolean is_best_seller
         DateTime created_at
         DateTime updated_at
         ProductType product_type
@@ -1236,6 +1258,7 @@ erDiagram
         String title
         String body
         Boolean is_verified_purchase
+        Boolean is_demo
         String vendor_reply
         DateTime vendor_replied_at
         ReviewStatus status

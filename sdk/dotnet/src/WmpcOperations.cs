@@ -122,9 +122,17 @@ public sealed class WmpcOperations
     public Task<object?> AdminProductDetail(string id) =>
         _client.Request("GET", "/api/v1/admin-products/{id}", new Dictionary<string, object?> { ["id"] = id });
 
+    /// <summary>PUT /api/v1/admin-products/{id} · operationId: adminProduct_saveProduct · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminProductSaveProduct(string id, object? body) =>
+        _client.Request("PUT", "/api/v1/admin-products/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
     /// <summary>POST /api/v1/admin-products/{id}/moderate · operationId: adminProduct_moderate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminProductModerate(string id, object? body) =>
         _client.Request("POST", "/api/v1/admin-products/{id}/moderate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/admin-products/{id}/replace-demo-vendor · operationId: adminProduct_replaceDemoVendor · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminProductReplaceDemoVendor(string id, object? body) =>
+        _client.Request("POST", "/api/v1/admin-products/{id}/replace-demo-vendor", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
     /// <summary>GET /api/v1/admin-products/categories/{categoryId}/attributes · operationId: adminProduct_listAttributes · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminProductListAttributes(string categoryId) =>

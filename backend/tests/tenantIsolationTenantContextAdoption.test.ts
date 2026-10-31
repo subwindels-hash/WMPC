@@ -1018,10 +1018,17 @@ describe('module 13 — storefront/catalog read posture', () => {
     // top-selling/best-sellers ranking (OrderItem aggregation over paid/
     // fulfilled orders) reads the cross-tenant ACTIVE catalog, so it takes
     // the exact module-13 read posture (explicit catalogPlatformContext()).
-    expect(hits).toBe(9); // 8 read functions + recordProductView's product-tenant resolution
+    // Re-pinned 2026-10-31: 9 → 10. +1 enrichDemoPresentation — PR #156's
+    // demo-presentation enricher reads product rows cross-tenant to attach
+    // demo badges/provenance to storefront payloads, same explicit posture
+    // (two overloads = two call sites). Its former direct caller
+    // enrichWithFlashSales now composes through it: enrichWithFlashSales →
+    // enrichDemoPresentation → catalogPlatformContext, so the posture still
+    // holds for flash-sale rows — checked below via the enricher itself.
+    expect(hits).toBe(10); // 10 call sites across 9 functions
     for (const fn of [
       'getStorefrontFeed',
-      'enrichWithFlashSales',
+      'enrichDemoPresentation',
       'getRecommendations',
       'getFrequentlyBoughtTogether',
       'getCustomersAlsoViewed',

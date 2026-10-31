@@ -380,6 +380,7 @@ CREATE TABLE "users" (
   "account_status" "AccountStatus" NOT NULL DEFAULT 'ACTIVE',
   "affiliate_status" "AffiliateStatus" NOT NULL DEFAULT 'ACTIVE',
   "email_verified" BOOLEAN NOT NULL DEFAULT false,
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "two_factor_enabled" BOOLEAN NOT NULL DEFAULT false,
   "two_factor_secret" TEXT,
   "last_login_at" TIMESTAMP(3),
@@ -403,6 +404,7 @@ CREATE TABLE "vendor_profiles" (
   "logo_url" TEXT,
   "cover_image_url" TEXT,
   "is_verified" BOOLEAN NOT NULL DEFAULT false,
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "default_country_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
@@ -484,6 +486,7 @@ CREATE TABLE "orders" (
   "gift_card_amount" DECIMAL(12, 2) NOT NULL DEFAULT 0,
   "promotion_id" INTEGER,
   "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "payment_method" "PaymentMethod" NOT NULL,
   "payment_reference" TEXT,
   "shipping_address" JSONB,
@@ -501,12 +504,28 @@ CREATE TABLE "orders" (
   CONSTRAINT "orders_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: ProductDemo
+CREATE TABLE "product_demo_metadata" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "product_id" INTEGER NOT NULL,
+  "source_key" TEXT NOT NULL,
+  "source_version" TEXT NOT NULL,
+  "occurrences" JSONB NOT NULL,
+  "original_data" JSONB NOT NULL,
+  "promoted_at" TIMESTAMP(3),
+  "promoted_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "product_demo_metadata_pkey" PRIMARY KEY ("id")
+);
+
 -- Table: OrderItem
 CREATE TABLE "order_items" (
   "id" SERIAL NOT NULL,
   "tenant_id" INTEGER,
   "order_id" INTEGER NOT NULL,
   "product_id" INTEGER NOT NULL,
+  "variation_id" INTEGER,
   "product_name" TEXT NOT NULL,
   "quantity" INTEGER NOT NULL,
   "unit_price" DECIMAL(12, 2) NOT NULL,
@@ -720,6 +739,8 @@ CREATE TABLE "products" (
   "published_at" TIMESTAMP(3),
   "is_featured" BOOLEAN NOT NULL DEFAULT false,
   "quality_score" INTEGER NOT NULL DEFAULT 0,
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
+  "is_best_seller" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   "product_type" "ProductType" NOT NULL DEFAULT 'PHYSICAL',
@@ -823,6 +844,7 @@ CREATE TABLE "reviews" (
   "title" TEXT,
   "body" TEXT,
   "is_verified_purchase" BOOLEAN NOT NULL DEFAULT false,
+  "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "vendor_reply" TEXT,
   "vendor_replied_at" TIMESTAMP(3),
   "status" "ReviewStatus" NOT NULL DEFAULT 'PUBLISHED',
@@ -14139,6 +14161,12 @@ CREATE INDEX "orders_created_at_idx" ON "orders" ("created_at");
 
 CREATE INDEX "orders_tenant_id_idx" ON "orders" ("tenant_id");
 
+CREATE UNIQUE INDEX "product_demo_metadata_product_id_key" ON "product_demo_metadata" ("product_id");
+
+CREATE UNIQUE INDEX "product_demo_metadata_source_key_key" ON "product_demo_metadata" ("source_key");
+
+CREATE INDEX "product_demo_metadata_tenant_id_idx" ON "product_demo_metadata" ("tenant_id");
+
 CREATE INDEX "order_items_order_id_idx" ON "order_items" ("order_id");
 
 CREATE INDEX "order_items_product_id_idx" ON "order_items" ("product_id");
@@ -15059,6 +15087,8 @@ CREATE INDEX "product_variations_product_id_idx" ON "product_variations" ("produ
 
 CREATE INDEX "product_variations_tenant_id_idx" ON "product_variations" ("tenant_id");
 
+CREATE UNIQUE INDEX "product_attributes_product_id_name_key" ON "product_attributes" ("product_id", "name");
+
 CREATE INDEX "product_attributes_product_id_idx" ON "product_attributes" ("product_id");
 
 CREATE INDEX "product_attributes_name_is_filterable_idx" ON "product_attributes" ("name", "is_filterable");
@@ -15155,6 +15185,8 @@ CREATE INDEX "product_attribute_values_attribute_name_idx" ON "product_attribute
 
 CREATE INDEX "product_attribute_values_tenant_id_idx" ON "product_attribute_values" ("tenant_id");
 
+CREATE UNIQUE INDEX "product_variation_options_variation_id_name_value_key" ON "product_variation_options" ("variation_id", "name", "value");
+
 CREATE INDEX "product_variation_options_variation_id_idx" ON "product_variation_options" ("variation_id");
 
 CREATE INDEX "product_variation_options_tenant_id_idx" ON "product_variation_options" ("tenant_id");
@@ -15178,6 +15210,8 @@ CREATE UNIQUE INDEX "product_batches_batch_code_key" ON "product_batches" ("batc
 CREATE INDEX "product_batches_product_id_idx" ON "product_batches" ("product_id");
 
 CREATE INDEX "product_batches_tenant_id_idx" ON "product_batches" ("tenant_id");
+
+CREATE UNIQUE INDEX "product_media_product_id_url_key" ON "product_media" ("product_id", "url");
 
 CREATE INDEX "product_media_product_id_position_idx" ON "product_media" ("product_id", "position");
 
@@ -18782,6 +18816,10 @@ ALTER TABLE "orders" ADD CONSTRAINT "orders_customer_id_fkey" FOREIGN KEY ("cust
 ALTER TABLE "orders" ADD CONSTRAINT "orders_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "orders" ADD CONSTRAINT "orders_auction_id_fkey" FOREIGN KEY ("auction_id") REFERENCES "auctions" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "product_demo_metadata" ADD CONSTRAINT "product_demo_metadata_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "order_items" ADD CONSTRAINT "order_items_variation_id_fkey" FOREIGN KEY ("variation_id") REFERENCES "product_variations" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

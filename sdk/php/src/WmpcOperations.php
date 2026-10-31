@@ -163,10 +163,22 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/admin-products/{id}', ['id' => $id]);
     }
 
+    /** PUT /api/v1/admin-products/{id} · operationId: adminProduct_saveProduct · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminProduct_saveProduct(string $id, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/admin-products/{id}', ['id' => $id], body: $body);
+    }
+
     /** POST /api/v1/admin-products/{id}/moderate · operationId: adminProduct_moderate · requires bearer JWT (tenant scoping server-side via RLS) */
     public function adminProduct_moderate(string $id, array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/admin-products/{id}/moderate', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/admin-products/{id}/replace-demo-vendor · operationId: adminProduct_replaceDemoVendor · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminProduct_replaceDemoVendor(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin-products/{id}/replace-demo-vendor', ['id' => $id], body: $body);
     }
 
     /** GET /api/v1/admin-products/categories/{categoryId}/attributes · operationId: adminProduct_listAttributes · requires bearer JWT (tenant scoping server-side via RLS) */

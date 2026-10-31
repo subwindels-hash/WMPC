@@ -10,10 +10,10 @@ package "AI & Intelligence (42 models)" {
     sample tables: fraud_alerts, fraud_rules, analytics_events, recommendation_feedback, risk_scores, …
   end note
 }
-package "Catalog & Fulfillment (112 models)" {
+package "Catalog & Fulfillment (113 models)" {
   component "Catalog & Fulfillment" as C_CatalogFulfillment
   note right of C_CatalogFulfillment
-    sample tables: product_categories, products, product_barcodes, product_visual_index, reviews, …
+    sample tables: product_demo_metadata, product_categories, products, product_barcodes, product_visual_index, …
   end note
 }
 package "Commerce & Payments (98 models)" {

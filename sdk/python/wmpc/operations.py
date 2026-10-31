@@ -117,9 +117,17 @@ class WmpcOperations:
         """GET /api/v1/admin-products/{id} · operationId: adminProduct_detail · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin-products/{id}", path_params={"id": id})
 
+    def adminProduct_saveProduct(self, id: str, body: object) -> object:
+        """PUT /api/v1/admin-products/{id} · operationId: adminProduct_saveProduct · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/admin-products/{id}", path_params={"id": id}, body=body)
+
     def adminProduct_moderate(self, id: str, body: object) -> object:
         """POST /api/v1/admin-products/{id}/moderate · operationId: adminProduct_moderate · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/admin-products/{id}/moderate", path_params={"id": id}, body=body)
+
+    def adminProduct_replaceDemoVendor(self, id: str, body: object) -> object:
+        """POST /api/v1/admin-products/{id}/replace-demo-vendor · operationId: adminProduct_replaceDemoVendor · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin-products/{id}/replace-demo-vendor", path_params={"id": id}, body=body)
 
     def adminProduct_listAttributes(self, categoryId: str) -> object:
         """GET /api/v1/admin-products/categories/{categoryId}/attributes · operationId: adminProduct_listAttributes · requires bearer JWT (tenant scoping server-side via RLS)"""

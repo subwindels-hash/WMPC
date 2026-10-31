@@ -170,10 +170,22 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/admin-products/{id}", WmpcClient.of("id", id), Map.of(), null);
     }
 
+    /** PUT /api/v1/admin-products/{id} · operationId: adminProduct_saveProduct · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminProduct_saveProduct(String id, String body)
+    {
+        return client.request("PUT", "/api/v1/admin-products/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
     /** POST /api/v1/admin-products/{id}/moderate · operationId: adminProduct_moderate · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object adminProduct_moderate(String id, String body)
     {
         return client.request("POST", "/api/v1/admin-products/{id}/moderate", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin-products/{id}/replace-demo-vendor · operationId: adminProduct_replaceDemoVendor · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminProduct_replaceDemoVendor(String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin-products/{id}/replace-demo-vendor", WmpcClient.of("id", id), Map.of(), body);
     }
 
     /** GET /api/v1/admin-products/categories/{categoryId}/attributes · operationId: adminProduct_listAttributes · requires bearer JWT (tenant scoping server-side via RLS) */

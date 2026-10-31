@@ -137,9 +137,19 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin-products/{id}', { method: 'GET', pathParams: { id } });
   }
 
+  /** PUT /api/v1/admin-products/{id} · operationId: adminProduct_saveProduct · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminProduct_saveProduct(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin-products/{id}', { method: 'PUT', pathParams: { id }, body });
+  }
+
   /** POST /api/v1/admin-products/{id}/moderate · operationId: adminProduct_moderate · requires bearer JWT (tenant scoping server-side via RLS) */
   async adminProduct_moderate(id: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/admin-products/{id}/moderate', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/admin-products/{id}/replace-demo-vendor · operationId: adminProduct_replaceDemoVendor · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminProduct_replaceDemoVendor(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin-products/{id}/replace-demo-vendor', { method: 'POST', pathParams: { id }, body });
   }
 
   /** GET /api/v1/admin-products/categories/{categoryId}/attributes · operationId: adminProduct_listAttributes · requires bearer JWT (tenant scoping server-side via RLS) */
