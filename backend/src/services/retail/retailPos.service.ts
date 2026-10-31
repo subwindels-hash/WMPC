@@ -214,7 +214,7 @@ export async function lookupForCashier(
       throw createError(403, 'CASHIER_REQUIRED', 'POS lookup requires an active cashier profile');
     }
     const found = await lookupSaleableProduct(prisma, {
-      vendorId: cashier.store.vendor_id,
+      vendorId: cashier.branch.store.vendor_id,
       branchId: cashier.branch_id,
       productId: query.productId,
       sku: query.sku,

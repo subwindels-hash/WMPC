@@ -222,6 +222,29 @@ export async function productsWithLocationStock(dbtx: Dbtx, productIds: number[]
   return new Set(rows.map((r) => r.product_id));
 }
 
+/**
+ * Attach product summaries to location rows.
+ *
+ * LocationInventory / LocationInventoryMovement store product_id as a scalar
+ * with a database FK but WITHOUT a modeled Prisma relation, so `include:
+ * { product }` throws at runtime (verified live 2026-10-31). This hydrates
+ * the same select shape manually instead.
+ */
+export async function hydrateLocationProducts<T extends { product_id: number }>(dbtx: Dbtx, rows: T[]) {
+  const ids = [...new Set(rows.map((r) => r.product_id))];
+  const products = ids.length
+    ? await dbtx.product.findMany({
+        where: { id: { in: ids } },
+        select: {
+          id: true, name: true, slug: true, sku: true, price: true,
+          cost_price: true, images: true, stock: true,
+        },
+      })
+    : [];
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return rows.map((r) => ({ ...r, product: byId.get(r.product_id) ?? null }));
+}
+
 // ------------------------------------------------------------------
 // Online order lifecycle hooks (called from order.service /
 // productInventory.service inside the SAME money-moving transaction).

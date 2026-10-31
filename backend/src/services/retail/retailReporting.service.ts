@@ -6,7 +6,9 @@
 
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../../config/prismaAdapter.js';
+import { withTenantContext } from '../../config/database.js';
 import { locationAvailable } from './retailTypes.js';
+import { hydrateLocationProducts } from './retailInventory.service.js';
 import { retailUserContext, resolveRetailUserTenant } from './retailStores.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -151,13 +153,13 @@ export async function retailInventoryValuation(vendorId: number) {
       where: { branch: { store: { vendor_id: vendorId } } },
       include: {
         branch: { select: { id: true, name: true, code: true } },
-        product: { select: { id: true, name: true, sku: true, cost_price: true, price: true } },
       },
     });
+    const withProducts = await hydrateLocationProducts(dbtx, balances);
     let totalValue = 0;
     let unknownCostCount = 0;
     const byBranch = new Map<number, { branchId: number; name: string; value: number; units: number }>();
-    for (const b of balances) {
+    for (const b of withProducts) {
       const avail = locationAvailable(b.on_hand, b.reserved, b.damaged);
       const cost = b.cost_price !== null ? Number(b.cost_price) : b.product?.cost_price !== null && b.product?.cost_price !== undefined ? Number(b.product.cost_price) : null;
       if (cost === null) {
@@ -190,11 +192,10 @@ export async function retailDiscrepancies(vendorId: number, limit = 50) {
       },
       include: {
         branch: { select: { id: true, name: true } },
-        product: { select: { id: true, name: true, sku: true } },
       },
       orderBy: { created_at: 'desc' },
       take: Math.min(limit, 200),
     });
-    return movements;
+    return hydrateLocationProducts(dbtx, movements);
   });
 }

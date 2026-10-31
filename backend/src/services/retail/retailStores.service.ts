@@ -12,7 +12,7 @@ import { authIdentityContext } from '../auth.service.js';
 import { hashPassword } from '../../utils/hash.js';
 import { appendRealtimeEvent } from '../realtimeEvent.service.js';
 import { computeShiftClosing, newAuditRef } from './retailTypes.js';
-import { creditBranchStock, syncAggregateStock } from './retailInventory.service.js';
+import { creditBranchStock, syncAggregateStock, hydrateLocationProducts } from './retailInventory.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -754,12 +754,12 @@ export async function listBranchInventory(vendorId: number, opts: { branchId?: n
       },
       include: {
         branch: { select: { id: true, name: true, code: true, store: { select: { id: true, name: true } } } },
-        product: { select: { id: true, name: true, slug: true, sku: true, price: true, cost_price: true, images: true, stock: true } },
       },
       orderBy: { updated_at: 'desc' },
       take: 500,
     });
-    const mapped = rows.map((r) => ({
+    const withProducts = await hydrateLocationProducts(dbtx, rows);
+    const mapped = withProducts.map((r) => ({
       ...r,
       available: Math.max(0, r.on_hand - r.reserved - r.damaged),
       product_name: r.product?.name ?? '',
@@ -773,7 +773,7 @@ export async function listBranchInventory(vendorId: number, opts: { branchId?: n
 
 export async function listInventoryMovements(vendorId: number, opts: { branchId?: number; productId?: number; limit?: number } = {}) {
   return withTenantContext(retailUserContext(await resolveRetailUserTenant(vendorId)), async (dbtx) => {
-    return dbtx.locationInventoryMovement.findMany({
+    const rows = await dbtx.locationInventoryMovement.findMany({
       where: {
         branch: { store: { vendor_id: vendorId } },
         ...(opts.branchId ? { branch_id: opts.branchId } : {}),
@@ -781,10 +781,10 @@ export async function listInventoryMovements(vendorId: number, opts: { branchId?
       },
       include: {
         branch: { select: { id: true, name: true, code: true } },
-        product: { select: { id: true, name: true, sku: true } },
       },
       orderBy: { created_at: 'desc' },
       take: Math.min(opts.limit ?? 100, 500),
     });
+    return hydrateLocationProducts(dbtx, rows);
   });
 }
