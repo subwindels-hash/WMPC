@@ -430,22 +430,41 @@ export async function createCashier(
   });
 }
 
+interface CashierUser {
+  id: number;
+  email: string;
+  account_status: string;
+}
+
 export async function listCashiers(vendorId: number, opts: { storeId?: number; branchId?: number } = {}) {
   return withTenantContext(retailUserContext(await resolveRetailUserTenant(vendorId)), async (dbtx) => {
-    return dbtx.cashierProfile.findMany({
+    const profiles = await dbtx.cashierProfile.findMany({
       where: {
         store: { vendor_id: vendorId },
         ...(opts.storeId ? { store_id: opts.storeId } : {}),
         ...(opts.branchId ? { branch_id: opts.branchId } : {}),
       },
       include: {
-        user: { select: { id: true, email: true, account_status: true } },
         branch: { select: { id: true, name: true, code: true } },
         terminal: { select: { id: true, name: true, code: true } },
         shifts: { where: { status: 'OPEN' }, take: 1 },
       },
       orderBy: { created_at: 'desc' },
     });
+    if (!profiles.length) return [] as Array<(typeof profiles)[number] & { user: CashierUser | null }>;
+
+    // `CashierProfile` stores `user_id` but deliberately declares no Prisma
+    // relation to `User`, so the account row has to be joined explicitly. The
+    // previous `include: { user: … }` was rejected at validation time
+    // ("Unknown field `user` for include statement on model `CashierProfile`")
+    // and turned GET /api/v1/retail/cashiers into a 500 for every vendor.
+    // The response shape is unchanged: each row still carries `user`.
+    const users = await dbtx.user.findMany({
+      where: { id: { in: profiles.map((profile) => profile.user_id) } },
+      select: { id: true, email: true, account_status: true },
+    });
+    const usersById = new Map(users.map((user) => [user.id, user]));
+    return profiles.map((profile) => ({ ...profile, user: usersById.get(profile.user_id) ?? null }));
   });
 }
 
