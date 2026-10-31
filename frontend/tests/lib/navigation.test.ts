@@ -25,6 +25,10 @@ const SYSTEM_ROUTES = new Set([
   // is `robots: noindex` and must never appear in the menu, footer or public
   // directory, so it belongs here rather than in the site catalog.
   '/gift-cards/claim',
+  // POS workstation surfaces (`/pos` + hardware check). Till software an
+  // authenticated cashier opens on the shop-floor device — never a public
+  // directory page or a menu/footer link.
+  '/pos', '/pos/hardware',
 ]);
 
 const hrefs = (guest: boolean) =>

@@ -46,6 +46,10 @@ tags:
     description: Operations mounted at /api/v1/admin
   - name: Admin Delivery
     description: Operations mounted at /api/v1/admin/delivery
+  - name: Admin Product
+    description: Operations mounted at /api/v1/admin-products
+  - name: Admin Retail
+    description: Operations mounted at /api/v1/admin/retail
   - name: Adr
     description: Operations mounted at /api/v1/adrs
   - name: Affiliate
@@ -378,6 +382,8 @@ tags:
     description: Operations mounted at /api/v1/admin/features
   - name: Policy Management
     description: Operations mounted at /api/v1/policies
+  - name: Pos
+    description: Operations mounted at /api/v1/pos
   - name: Private Security
     description: Operations mounted at /api/v1/private-security
   - name: Procurement
@@ -398,6 +404,8 @@ tags:
     description: Operations mounted at /api/v1/refunds
   - name: Reliability Platform
     description: Operations mounted at /api/v1/reliability
+  - name: Retail
+    description: Operations mounted at /api/v1/retail
   - name: Return Request
     description: Operations mounted at /api/v1/returns
   - name: Revenue Guardian
@@ -462,6 +470,8 @@ tags:
     description: Operations mounted at /api/v1/vendor/delivery
   - name: Vendor Payout
     description: Operations mounted at /api/v1/vendor-payouts
+  - name: Vendor Product
+    description: Operations mounted at /api/v1/vendor-products
   - name: Vendor Settlement
     description: Operations mounted at /api/v1/vendor-settlements
   - name: Vendor Sla
@@ -905,6 +915,315 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin-products:
+    get:
+      operationId: adminProduct_list
+      summary: List
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.list
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin-products/categories/attributes:
+    post:
+      operationId: adminProduct_upsertAttribute
+      summary: Upsert attribute
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.upsertAttribute
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin-products/categories/attributes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      operationId: adminProduct_deleteAttribute
+      summary: Delete attribute
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.deleteAttribute
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin-products/categories/{categoryId}/attributes:
+    parameters:
+      - name: categoryId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: adminProduct_listAttributes
+      summary: List attributes
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.listAttributes
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin-products/limits:
+    get:
+      operationId: adminProduct_getLimits
+      summary: Get limits
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.getLimits
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: adminProduct_updateLimits
+      summary: Update limits
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.updateLimits
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin-products/promotions:
+    get:
+      operationId: adminProduct_listPromotions
+      summary: List promotions
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.listPromotions
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin-products/promotions/{requestId}/decide:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminProduct_decidePromotion
+      summary: Decide promotion
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.decidePromotion
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin-products/stats:
+    get:
+      operationId: adminProduct_stats
+      summary: Stats
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.stats
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin-products/vendors/{vendorId}/history:
+    parameters:
+      - name: vendorId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: adminProduct_vendorHistory
+      summary: Vendor history
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.vendorHistory
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin-products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: adminProduct_detail
+      summary: Detail
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.detail
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: adminProduct_saveProduct
+      summary: Save product
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.saveProduct
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin-products/{id}/moderate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminProduct_moderate
+      summary: Moderate
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.moderate
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin-products/{id}/replace-demo-vendor:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminProduct_replaceDemoVendor
+      summary: Replace demo vendor
+      tags: [Admin Product]
+      description: Handled by adminProduct.controller.replaceDemoVendor
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/accounts:
     post:
@@ -2386,6 +2705,180 @@ paths:
       description: Handled by admin.controller.getTaxSummary
       x-schema-derived: false
       x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/retail/audit-movements:
+    get:
+      operationId: adminRetail_platformAuditMovements
+      summary: Platform audit movements
+      tags: [Admin Retail]
+      description: Handled by adminRetail.controller.platformAuditMovements
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN, CONTROL_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/retail/demo-batches:
+    get:
+      operationId: adminRetail_listDemos
+      summary: List demos
+      tags: [Admin Retail]
+      description: Handled by adminRetail.controller.listDemos
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN, CONTROL_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/retail/demo/purge:
+    post:
+      operationId: adminRetail_purgeDemo
+      summary: Purge demo
+      tags: [Admin Retail]
+      description: Handled by adminRetail.controller.purgeDemo
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/retail/overview:
+    get:
+      operationId: adminRetail_platformOverview
+      summary: Platform overview
+      tags: [Admin Retail]
+      description: Handled by adminRetail.controller.platformOverview
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN, CONTROL_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/retail/reconcile:
+    post:
+      operationId: adminRetail_runReconciliation
+      summary: Run reconciliation
+      tags: [Admin Retail]
+      description: Handled by adminRetail.controller.runReconciliation
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN, CONTROL_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/retail/refunds:
+    get:
+      operationId: adminRetail_platformRefunds
+      summary: Platform refunds
+      tags: [Admin Retail]
+      description: Handled by adminRetail.controller.platformRefunds
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN, CONTROL_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/retail/terminals:
+    get:
+      operationId: adminRetail_platformTerminals
+      summary: Platform terminals
+      tags: [Admin Retail]
+      description: Handled by adminRetail.controller.platformTerminals
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN, CONTROL_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/retail/terminals/{id}/status:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adminRetail_suspendTerminal
+      summary: Suspend terminal
+      tags: [Admin Retail]
+      description: Handled by adminRetail.controller.suspendTerminal
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN, CONTROL_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/retail/transactions:
+    get:
+      operationId: adminRetail_platformTransactions
+      summary: Platform transactions
+      tags: [Admin Retail]
+      description: Handled by adminRetail.controller.platformTransactions
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN, ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -33543,6 +34036,463 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/availability:
+    get:
+      operationId: pos_branchAvailability
+      summary: Branch availability
+      tags: [Pos]
+      description: Handled by pos.controller.branchAvailability
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/cash-movements:
+    post:
+      operationId: pos_cashMovement
+      summary: Cash movement
+      tags: [Pos]
+      description: Handled by pos.controller.cashMovement
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/checkout:
+    post:
+      operationId: pos_checkout
+      summary: Checkout
+      tags: [Pos]
+      description: Handled by pos.controller.checkout
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/hardware:
+    get:
+      operationId: pos_hardwareList
+      summary: Hardware list
+      tags: [Pos]
+      description: Handled by pos.controller.hardwareList
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/hardware/kinds:
+    get:
+      operationId: pos_get_hardware_kinds
+      summary: GET /api/v1/pos/hardware/kinds
+      tags: [Pos]
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/hardware/test:
+    post:
+      operationId: pos_hardwareTest
+      summary: Hardware test
+      tags: [Pos]
+      description: Handled by pos.controller.hardwareTest
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/hardware/{kind}/guidance:
+    parameters:
+      - name: kind
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: pos_hardwareGuidance
+      summary: Hardware guidance
+      tags: [Pos]
+      description: Handled by pos.controller.hardwareGuidance
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/heartbeat:
+    post:
+      operationId: pos_post_heartbeat
+      summary: POST /api/v1/pos/heartbeat
+      tags: [Pos]
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/lookup:
+    get:
+      operationId: pos_lookup
+      summary: Lookup
+      tags: [Pos]
+      description: Handled by pos.controller.lookup
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/me:
+    get:
+      operationId: pos_myCashier
+      summary: My cashier
+      tags: [Pos]
+      description: Handled by pos.controller.myCashier
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/ping:
+    get:
+      operationId: pos_ping
+      summary: Ping
+      tags: [Pos]
+      description: Handled by pos.controller.ping
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/receipts:
+    get:
+      operationId: pos_get_receipts
+      summary: GET /api/v1/pos/receipts
+      tags: [Pos]
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/returns:
+    post:
+      operationId: pos_post_returns
+      summary: POST /api/v1/pos/returns
+      tags: [Pos]
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/returns/{id}/approve:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pos_post_returns_id_approve
+      summary: POST /api/v1/pos/returns/{id}/approve
+      tags: [Pos]
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/returns/{id}/inspect:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pos_post_returns_id_inspect
+      summary: POST /api/v1/pos/returns/{id}/inspect
+      tags: [Pos]
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/returns/{id}/refund:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pos_post_returns_id_refund
+      summary: POST /api/v1/pos/returns/{id}/refund
+      tags: [Pos]
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/shifts:
+    get:
+      operationId: pos_myShifts
+      summary: My shifts
+      tags: [Pos]
+      description: Handled by pos.controller.myShifts
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/shifts/close:
+    post:
+      operationId: pos_closeShift
+      summary: Close shift
+      tags: [Pos]
+      description: Handled by pos.controller.closeShift
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/shifts/open:
+    post:
+      operationId: pos_openShift
+      summary: Open shift
+      tags: [Pos]
+      description: Handled by pos.controller.openShift
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/sync:
+    post:
+      operationId: pos_syncOffline
+      summary: Sync offline
+      tags: [Pos]
+      description: Handled by pos.controller.syncOffline
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/transactions:
+    get:
+      operationId: pos_myTransactions
+      summary: My transactions
+      tags: [Pos]
+      description: Handled by pos.controller.myTransactions
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/pos/transactions/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: pos_cancelTransaction
+      summary: Cancel transaction
+      tags: [Pos]
+      description: Handled by pos.controller.cancelTransaction
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/private-security/admin/analytics:
     get:
       operationId: privateSecurity_adminAnalytics
@@ -34798,6 +35748,7 @@ paths:
       tags: [Product]
       description: Handled by product.controller.createCategory
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -34810,6 +35761,52 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/products/categories/manage:
+    get:
+      operationId: product_listManagedCategories
+      summary: List managed categories
+      tags: [Product]
+      description: Handled by product.controller.listManagedCategories
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/products/categories/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: product_updateCategory
+      summary: Update category
+      tags: [Product]
+      description: Handled by product.controller.updateCategory
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/products/media-upload:
     post:
@@ -35689,6 +36686,765 @@ paths:
             schema: { type: object, additionalProperties: true }
       responses:
         '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/branches:
+    post:
+      operationId: retail_createBranch
+      summary: Create branch
+      tags: [Retail]
+      description: Handled by retail.controller.createBranch
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: retail_listBranches
+      summary: List branches
+      tags: [Retail]
+      description: Handled by retail.controller.listBranches
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/branches/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: retail_updateBranch
+      summary: Update branch
+      tags: [Retail]
+      description: Handled by retail.controller.updateBranch
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/cashiers:
+    post:
+      operationId: retail_createCashier
+      summary: Create cashier
+      tags: [Retail]
+      description: Handled by retail.controller.createCashier
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: retail_listCashiers
+      summary: List cashiers
+      tags: [Retail]
+      description: Handled by retail.controller.listCashiers
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/cashiers/{id}/status:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: retail_setCashierStatus
+      summary: Set cashier status
+      tags: [Retail]
+      description: Handled by retail.controller.setCashierStatus
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/demo/seed:
+    post:
+      operationId: retail_seedDemo
+      summary: Seed demo
+      tags: [Retail]
+      description: Handled by retail.controller.seedDemo
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/goods-receipts:
+    get:
+      operationId: retail_listReceipts
+      summary: List receipts
+      tags: [Retail]
+      description: Handled by retail.controller.listReceipts
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/inventory:
+    get:
+      operationId: retail_listInventory
+      summary: List inventory
+      tags: [Retail]
+      description: Handled by retail.controller.listInventory
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN, CASHIER]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/inventory/availability:
+    get:
+      operationId: retail_availability
+      summary: Availability
+      tags: [Retail]
+      description: Handled by retail.controller.availability
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN, CASHIER]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/inventory/movements:
+    get:
+      operationId: retail_listMovements
+      summary: List movements
+      tags: [Retail]
+      description: Handled by retail.controller.listMovements
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/inventory/stock:
+    put:
+      operationId: retail_setStock
+      summary: Set stock
+      tags: [Retail]
+      description: Handled by retail.controller.setStock
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/pos-session:
+    get:
+      operationId: retail_myCashier
+      summary: My cashier
+      tags: [Retail]
+      description: Handled by retail.controller.myCashier
+      x-schema-derived: false
+      x-required-roles: [CASHIER, VENDOR, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/purchase-orders:
+    post:
+      operationId: retail_createPo
+      summary: Create po
+      tags: [Retail]
+      description: Handled by retail.controller.createPo
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: retail_listPos
+      summary: List pos
+      tags: [Retail]
+      description: Handled by retail.controller.listPos
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/purchase-orders/{id}/advance:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: retail_advancePo
+      summary: Advance po
+      tags: [Retail]
+      description: Handled by retail.controller.advancePo
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/purchase-orders/{id}/receive:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: retail_receivePo
+      summary: Receive po
+      tags: [Retail]
+      description: Handled by retail.controller.receivePo
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/reports/discrepancies:
+    get:
+      operationId: retail_discrepancies
+      summary: Discrepancies
+      tags: [Retail]
+      description: Handled by retail.controller.discrepancies
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/reports/products:
+    get:
+      operationId: retail_productPerformance
+      summary: Product performance
+      tags: [Retail]
+      description: Handled by retail.controller.productPerformance
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/reports/sales:
+    get:
+      operationId: retail_salesOverview
+      summary: Sales overview
+      tags: [Retail]
+      description: Handled by retail.controller.salesOverview
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/reports/valuation:
+    get:
+      operationId: retail_inventoryValuation
+      summary: Inventory valuation
+      tags: [Retail]
+      description: Handled by retail.controller.inventoryValuation
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/returns:
+    get:
+      operationId: retail_listReturns
+      summary: List returns
+      tags: [Retail]
+      description: Handled by retail.controller.listReturns
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/shifts:
+    get:
+      operationId: retail_get_shifts
+      summary: GET /api/v1/retail/shifts
+      tags: [Retail]
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/stores:
+    post:
+      operationId: retail_createStore
+      summary: Create store
+      tags: [Retail]
+      description: Handled by retail.controller.createStore
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: retail_listStores
+      summary: List stores
+      tags: [Retail]
+      description: Handled by retail.controller.listStores
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/stores/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: retail_updateStore
+      summary: Update store
+      tags: [Retail]
+      description: Handled by retail.controller.updateStore
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/supplier-returns:
+    post:
+      operationId: retail_supplierReturn
+      summary: Supplier return
+      tags: [Retail]
+      description: Handled by retail.controller.supplierReturn
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/suppliers:
+    post:
+      operationId: retail_createSupplier
+      summary: Create supplier
+      tags: [Retail]
+      description: Handled by retail.controller.createSupplier
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: retail_listSuppliers
+      summary: List suppliers
+      tags: [Retail]
+      description: Handled by retail.controller.listSuppliers
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/suppliers/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: retail_updateSupplier
+      summary: Update supplier
+      tags: [Retail]
+      description: Handled by retail.controller.updateSupplier
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/terminals:
+    post:
+      operationId: retail_registerTerminal
+      summary: Register terminal
+      tags: [Retail]
+      description: Handled by retail.controller.registerTerminal
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: retail_listTerminals
+      summary: List terminals
+      tags: [Retail]
+      description: Handled by retail.controller.listTerminals
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/terminals/{id}/status:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: retail_setTerminalStatus
+      summary: Set terminal status
+      tags: [Retail]
+      description: Handled by retail.controller.setTerminalStatus
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/transactions:
+    get:
+      operationId: retail_listTransactions
+      summary: List transactions
+      tags: [Retail]
+      description: Handled by retail.controller.listTransactions
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/transfers:
+    post:
+      operationId: retail_createTransfer
+      summary: Create transfer
+      tags: [Retail]
+      description: Handled by retail.controller.createTransfer
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: retail_listTransfers
+      summary: List transfers
+      tags: [Retail]
+      description: Handled by retail.controller.listTransfers
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN, ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/retail/transfers/{id}/advance:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: retail_advanceTransfer
+      summary: Advance transfer
+      tags: [Retail]
+      description: Handled by retail.controller.advanceTransfer
+      x-schema-derived: false
+      x-required-roles: [VENDOR, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
           description: Successful response
           content:
             application/json:
@@ -42532,6 +44288,950 @@ paths:
             schema: { type: object, additionalProperties: true }
       responses:
         '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products:
+    get:
+      operationId: vendorProduct_list
+      summary: List
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.list
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: vendorProduct_save
+      summary: Save
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.save
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/ai/assist:
+    post:
+      operationId: vendorProduct_aiAssist
+      summary: Ai assist
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.aiAssist
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/analytics/overview:
+    get:
+      operationId: vendorProduct_analytics
+      summary: Analytics
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.analytics
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/barcode/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: vendorProduct_barcodeLookup
+      summary: Barcode lookup
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.barcodeLookup
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/bulk:
+    post:
+      operationId: vendorProduct_bulk
+      summary: Bulk
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.bulk
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/capabilities:
+    get:
+      operationId: vendorProduct_mediaCapabilities
+      summary: Media capabilities
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.mediaCapabilities
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/categories/tree:
+    get:
+      operationId: vendorProduct_categories
+      summary: Categories
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.categories
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/categories/{categoryId}/attributes:
+    parameters:
+      - name: categoryId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: vendorProduct_categoryAttributes
+      summary: Category attributes
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.categoryAttributes
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/drafts:
+    get:
+      operationId: vendorProduct_listDrafts
+      summary: List drafts
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.listDrafts
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: vendorProduct_saveDraft
+      summary: Save draft
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.saveDraft
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/drafts/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: vendorProduct_getDraft
+      summary: Get draft
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.getDraft
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      operationId: vendorProduct_deleteDraft
+      summary: Delete draft
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.deleteDraft
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/export:
+    post:
+      operationId: vendorProduct_exportProducts
+      summary: Export products
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.exportProducts
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/import:
+    post:
+      operationId: vendorProduct_startImport
+      summary: Start import
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.startImport
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/import/jobs:
+    get:
+      operationId: vendorProduct_listJobs
+      summary: List jobs
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.listJobs
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/import/jobs/{jobId}:
+    parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: vendorProduct_getJob
+      summary: Get job
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.getJob
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/import/jobs/{jobId}/confirm:
+    parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorProduct_confirmImport
+      summary: Confirm import
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.confirmImport
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/import/template:
+    get:
+      operationId: vendorProduct_importTemplate
+      summary: Import template
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.importTemplate
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/limits:
+    get:
+      operationId: vendorProduct_limits
+      summary: Limits
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.limits
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/media:
+    get:
+      operationId: vendorProduct_mediaLibrary
+      summary: Media library
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.mediaLibrary
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/media/crop-image:
+    post:
+      operationId: vendorProduct_cropImage
+      summary: Crop image
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.cropImage
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/media/remove-background:
+    post:
+      operationId: vendorProduct_removeBg
+      summary: Remove bg
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.removeBg
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/media/upload-file:
+    post:
+      operationId: vendorProduct_uploadFile
+      summary: Upload file
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.uploadFile
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/media/upload-image:
+    post:
+      operationId: vendorProduct_uploadImage
+      summary: Upload image
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.uploadImage
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/media/{mediaId}:
+    parameters:
+      - name: mediaId
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: vendorProduct_updateMedia
+      summary: Update media
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.updateMedia
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      operationId: vendorProduct_deleteMedia
+      summary: Delete media
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.deleteMedia
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/promotions:
+    get:
+      operationId: vendorProduct_listPromotions
+      summary: List promotions
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.listPromotions
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: vendorProduct_createPromotion
+      summary: Create promotion
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.createPromotion
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/reviews:
+    get:
+      operationId: vendorProduct_reviews
+      summary: Reviews
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.reviews
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/reviews/{reviewId}/reply:
+    parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorProduct_replyReview
+      summary: Reply review
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.replyReview
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/seo/suggest:
+    post:
+      operationId: vendorProduct_seoSuggest
+      summary: Seo suggest
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.seoSuggest
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/stats:
+    get:
+      operationId: vendorProduct_stats
+      summary: Stats
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.stats
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/sync:
+    post:
+      operationId: vendorProduct_startSync
+      summary: Start sync
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.startSync
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/variations/combinations:
+    post:
+      operationId: vendorProduct_variationCombinations
+      summary: Variation combinations
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.variationCombinations
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/warehouses:
+    get:
+      operationId: vendorProduct_listWarehouses
+      summary: List warehouses
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.listWarehouses
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: vendorProduct_createWarehouse
+      summary: Create warehouse
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.createWarehouse
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/warehouses/stock:
+    get:
+      operationId: vendorProduct_warehouseStock
+      summary: Warehouse stock
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.warehouseStock
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: vendorProduct_upsertWarehouseStock
+      summary: Upsert warehouse stock
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.upsertWarehouseStock
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/warehouses/transfers:
+    get:
+      operationId: vendorProduct_listTransfers
+      summary: List transfers
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.listTransfers
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: vendorProduct_createTransfer
+      summary: Create transfer
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.createTransfer
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/warehouses/transfers/{transferId}/complete:
+    parameters:
+      - name: transferId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorProduct_completeTransfer
+      summary: Complete transfer
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.completeTransfer
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: vendorProduct_detail
+      summary: Detail
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.detail
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/{id}/duplicate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorProduct_duplicate
+      summary: Duplicate
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.duplicate
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/{id}/inventory/adjust:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorProduct_adjustInventory
+      summary: Adjust inventory
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.adjustInventory
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/{id}/inventory/history:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: vendorProduct_inventoryHistoryHandler
+      summary: Inventory history handler
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.inventoryHistoryHandler
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/{id}/media/reorder:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorProduct_reorderMedia
+      summary: Reorder media
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.reorderMedia
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/{id}/publish:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: vendorProduct_publish
+      summary: Publish
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.publish
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/vendor-products/{id}/publish-check:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: vendorProduct_publishCheck
+      summary: Publish check
+      tags: [Vendor Product]
+      description: Handled by vendorProduct.controller.publishCheck
+      x-schema-derived: false
+      responses:
+        '200':
           description: Successful response
           content:
             application/json:

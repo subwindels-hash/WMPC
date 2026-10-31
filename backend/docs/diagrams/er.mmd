@@ -114,6 +114,8 @@ erDiagram
     ORDER ||--o{ REFUND : "refunds"
     ORDER ||--o| AUCTION : "auction"
     ORDER ||--o| AUCTIONWINNER : "auction_winner_record"
+    PRODUCTDEMO ||--|| PRODUCT : "product"
+    ORDERITEM ||--o| PRODUCTVARIATION : "variation"
     ORDERITEM ||--|| ORDER : "order"
     ORDERITEM ||--|| PRODUCT : "product"
     ORDERSTATUSHISTORY ||--|| ORDER : "order"
@@ -129,6 +131,8 @@ erDiagram
     PRODUCTCATEGORY ||--o| PRODUCTCATEGORY : "parent"
     PRODUCTCATEGORY ||--o{ PRODUCTCATEGORY : "children"
     PRODUCTCATEGORY ||--o{ PRODUCT : "products"
+    PRODUCTCATEGORY ||--o{ CATEGORYATTRIBUTEDEFINITION : "attribute_definitions"
+    PRODUCT ||--o| PRODUCTDEMO : "demo_metadata"
     PRODUCT ||--|| USER : "vendor"
     PRODUCT ||--o| PRODUCTCATEGORY : "category"
     PRODUCT ||--o{ REVIEW : "reviews"
@@ -186,6 +190,8 @@ erDiagram
     PRODUCT ||--o{ PRODUCTSTATUSHISTORY : "status_history"
     PRODUCT ||--o{ ORDERITEM : "order_items"
     PRODUCT ||--o{ PRODUCT360CAPTURESESSION : "capture_sessions"
+    PRODUCT ||--o{ PRODUCTDRAFT : "vendor_drafts"
+    PRODUCT ||--o{ PRODUCTPROMOTIONREQUEST : "promotion_requests"
     PRODUCT ||--o{ SERVICEINTAKEFORM : "service_intake_forms"
     PRODUCT ||--o{ SERVICEMILESTONE : "service_milestones"
     PRODUCT ||--o{ COURSECHAPTER : "course_chapters"
@@ -404,6 +410,7 @@ erDiagram
     PRODUCTREGIONPRICING ||--o| CITY : "city"
     PRODUCTVARIATION ||--|| PRODUCT : "product"
     PRODUCTVARIATION ||--o{ PRODUCTVARIATIONOPTION : "options"
+    PRODUCTVARIATION ||--o{ ORDERITEM : "order_items"
     PRODUCTATTRIBUTE ||--|| PRODUCT : "product"
     PROFESSIONALSERVICEPROFILE ||--|| USER : "user"
     SERVICEPRODUCT ||--|| PRODUCT : "product"
@@ -452,6 +459,11 @@ erDiagram
     PRODUCTANALYTICS ||--|| PRODUCT : "product"
     PRODUCTSEARCHINDEX ||--|| PRODUCT : "product"
     PRODUCTSTATUSHISTORY ||--|| PRODUCT : "product"
+    PRODUCTDRAFT ||--o| PRODUCT : "product"
+    CATEGORYATTRIBUTEDEFINITION ||--|| PRODUCTCATEGORY : "category"
+    PRODUCTIMPORTJOB ||--o{ PRODUCTIMPORTERROR : "errors"
+    PRODUCTIMPORTERROR ||--|| PRODUCTIMPORTJOB : "job"
+    PRODUCTPROMOTIONREQUEST ||--|| PRODUCT : "product"
     SERVICEINTAKEFORM ||--|| PRODUCT : "product"
     SERVICEMILESTONE ||--|| PRODUCT : "product"
     COURSECHAPTER ||--|| PRODUCT : "product"
@@ -761,6 +773,72 @@ erDiagram
     DELIVERYPROVIDERBILLING ||--|| DELIVERYPROVIDER : "provider"
     DELIVERYPROVIDERBILLING ||--o| SHIPMENT : "shipment"
     DELIVERYWEBHOOKEVENT ||--|| DELIVERYPROVIDER : "provider"
+    RETAILSTORE ||--o{ RETAILBRANCH : "branches"
+    RETAILSTORE ||--o{ POSTERMINAL : "terminals"
+    RETAILSTORE ||--o{ CASHIERPROFILE : "cashiers"
+    RETAILSTORE ||--o{ POSTRANSACTION : "transactions"
+    RETAILBRANCH ||--|| RETAILSTORE : "store"
+    RETAILBRANCH ||--o{ POSTERMINAL : "terminals"
+    RETAILBRANCH ||--o{ CASHIERPROFILE : "cashiers"
+    RETAILBRANCH ||--o{ POSSHIFT : "shifts"
+    RETAILBRANCH ||--o{ POSTRANSACTION : "transactions"
+    RETAILBRANCH ||--o{ LOCATIONINVENTORY : "inventory"
+    RETAILBRANCH ||--o{ LOCATIONINVENTORYMOVEMENT : "movements"
+    RETAILBRANCH ||--o{ STOCKRESERVATION : "reservations"
+    RETAILBRANCH ||--o{ STOCKTRANSFER : "transfers_out"
+    RETAILBRANCH ||--o{ STOCKTRANSFER : "transfers_in"
+    RETAILBRANCH ||--o{ RETAILPURCHASEORDER : "purchase_orders"
+    RETAILBRANCH ||--o{ RETAILRETURN : "returns"
+    POSTERMINAL ||--|| RETAILSTORE : "store"
+    POSTERMINAL ||--|| RETAILBRANCH : "branch"
+    POSTERMINAL ||--o{ CASHIERPROFILE : "cashiers"
+    POSTERMINAL ||--o{ POSSHIFT : "shifts"
+    POSTERMINAL ||--o{ POSTRANSACTION : "transactions"
+    POSTERMINAL ||--o{ HARDWAREINTEGRATION : "hardware"
+    CASHIERPROFILE ||--|| RETAILSTORE : "store"
+    CASHIERPROFILE ||--|| RETAILBRANCH : "branch"
+    CASHIERPROFILE ||--o| POSTERMINAL : "terminal"
+    CASHIERPROFILE ||--o{ POSSHIFT : "shifts"
+    CASHIERPROFILE ||--o{ POSTRANSACTION : "transactions"
+    POSSHIFT ||--|| CASHIERPROFILE : "cashier"
+    POSSHIFT ||--|| RETAILBRANCH : "branch"
+    POSSHIFT ||--o| POSTERMINAL : "terminal"
+    POSSHIFT ||--o{ POSTRANSACTION : "transactions"
+    POSSHIFT ||--o{ POSCASHMOVEMENT : "cash_movements"
+    POSCASHMOVEMENT ||--o| POSSHIFT : "shift"
+    LOCATIONINVENTORY ||--|| RETAILBRANCH : "branch"
+    LOCATIONINVENTORYMOVEMENT ||--|| RETAILBRANCH : "branch"
+    STOCKRESERVATION ||--|| RETAILBRANCH : "branch"
+    POSTRANSACTION ||--|| RETAILSTORE : "store"
+    POSTRANSACTION ||--|| RETAILBRANCH : "branch"
+    POSTRANSACTION ||--|| POSTERMINAL : "terminal"
+    POSTRANSACTION ||--|| CASHIERPROFILE : "cashier"
+    POSTRANSACTION ||--o| POSSHIFT : "shift"
+    POSTRANSACTION ||--o{ POSTRANSACTIONITEM : "items"
+    POSTRANSACTION ||--o{ POSPAYMENT : "payments"
+    POSTRANSACTION ||--o{ RETAILRETURN : "returns"
+    POSTRANSACTION ||--o{ RETAILREFUND : "refunds"
+    POSTRANSACTIONITEM ||--|| POSTRANSACTION : "transaction"
+    POSTRANSACTIONITEM ||--o{ RETAILRETURNITEM : "return_items"
+    POSPAYMENT ||--|| POSTRANSACTION : "transaction"
+    RETAILSUPPLIER ||--o{ RETAILPURCHASEORDER : "purchase_orders"
+    RETAILPURCHASEORDER ||--|| RETAILSUPPLIER : "supplier"
+    RETAILPURCHASEORDER ||--|| RETAILBRANCH : "branch"
+    RETAILPURCHASEORDER ||--o{ RETAILPURCHASEORDERITEM : "items"
+    RETAILPURCHASEORDERITEM ||--|| RETAILPURCHASEORDER : "purchase_order"
+    STOCKTRANSFER ||--|| RETAILBRANCH : "from_branch"
+    STOCKTRANSFER ||--|| RETAILBRANCH : "to_branch"
+    STOCKTRANSFER ||--o{ STOCKTRANSFERITEM : "items"
+    STOCKTRANSFERITEM ||--|| STOCKTRANSFER : "transfer"
+    RETAILRETURN ||--|| RETAILBRANCH : "branch"
+    RETAILRETURN ||--o| POSTRANSACTION : "transaction"
+    RETAILRETURN ||--o{ RETAILRETURNITEM : "items"
+    RETAILRETURN ||--o{ RETAILREFUND : "refunds"
+    RETAILRETURNITEM ||--|| RETAILRETURN : "return_request"
+    RETAILRETURNITEM ||--o| POSTRANSACTIONITEM : "transaction_item"
+    RETAILREFUND ||--o| RETAILRETURN : "return_request"
+    RETAILREFUND ||--o| POSTRANSACTION : "transaction"
+    HARDWAREINTEGRATION ||--|| POSTERMINAL : "terminal"
     ROLE {
         Int id
         RoleName name
@@ -788,6 +866,7 @@ erDiagram
         AccountStatus account_status
         AffiliateStatus affiliate_status
         Boolean email_verified
+        Boolean is_demo
         Boolean two_factor_enabled
         String two_factor_secret
         DateTime last_login_at
@@ -808,6 +887,7 @@ erDiagram
         String logo_url
         String cover_image_url
         Boolean is_verified
+        Boolean is_demo
         Int default_country_id
         DateTime created_at
         DateTime updated_at
@@ -874,6 +954,7 @@ erDiagram
         Decimal gift_card_amount
         Int promotion_id
         String currency
+        Boolean is_demo
         PaymentMethod payment_method
         String payment_reference
         Json shipping_address
@@ -889,11 +970,24 @@ erDiagram
         Int auction_id
         Int auction_winner_id
     }
+    PRODUCTDEMO {
+        Int id
+        Int tenant_id
+        Int product_id
+        String source_key
+        String source_version
+        Json occurrences
+        Json original_data
+        DateTime promoted_at
+        Int promoted_by
+        DateTime created_at
+    }
     ORDERITEM {
         Int id
         Int tenant_id
         Int order_id
         Int product_id
+        Int variation_id
         String product_name
         Int quantity
         Decimal unit_price
@@ -1021,6 +1115,7 @@ erDiagram
         Int tenant_id
         String name
         String slug
+        String icon
         Int parent_id
         Boolean is_active
         DateTime created_at
@@ -1050,6 +1145,34 @@ erDiagram
         String affiliate_terms
         Json food_attributes
         Json variant_options
+        String subtitle
+        String short_description
+        String sku
+        String manufacturer
+        String model_number
+        String condition
+        String country_of_origin
+        String warranty_info
+        Decimal sale_price
+        Decimal compare_at_price
+        Decimal cost_price
+        Decimal wholesale_price
+        DateTime promotion_starts_at
+        DateTime promotion_ends_at
+        Int min_order_qty
+        Int max_order_qty
+        String tax_class
+        Boolean tax_inclusive
+        Boolean negotiable
+        Boolean allow_backorder
+        Boolean allow_preorder
+        DateTime preorder_release_at
+        DateTime scheduled_at
+        DateTime published_at
+        Boolean is_featured
+        Int quality_score
+        Boolean is_demo
+        Boolean is_best_seller
         DateTime created_at
         DateTime updated_at
         ProductType product_type
@@ -1135,6 +1258,7 @@ erDiagram
         String title
         String body
         Boolean is_verified_purchase
+        Boolean is_demo
         String vendor_reply
         DateTime vendor_replied_at
         ReviewStatus status
@@ -2830,6 +2954,13 @@ erDiagram
         Int stock
         Int weight_grams
         Json media
+        String barcode
+        Decimal regular_price
+        Decimal sale_price
+        Decimal length_cm
+        Decimal width_cm
+        Decimal height_cm
+        String image_url
         Boolean is_active
         DateTime created_at
         DateTime updated_at
@@ -3167,6 +3298,10 @@ erDiagram
         Int position
         Int size_bytes
         Boolean is_primary
+        Json variants
+        String content_hash
+        Int width
+        Int height
         DateTime created_at
     }
     PRODUCTVIDEO {
@@ -3392,6 +3527,82 @@ erDiagram
         Int changed_by
         String note
         DateTime created_at
+    }
+    PRODUCTDRAFT {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        Int product_id
+        String title
+        Int step
+        Json payload
+        DateTime created_at
+        DateTime updated_at
+    }
+    CATEGORYATTRIBUTEDEFINITION {
+        Int id
+        Int tenant_id
+        Int category_id
+        String name
+        String field_type
+        String unit
+        Json options
+        Boolean is_required
+        Boolean is_searchable
+        Boolean is_filterable
+        Int sort_order
+        String help_text
+        DateTime created_at
+        DateTime updated_at
+    }
+    PRODUCTIMPORTJOB {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        String kind
+        String format
+        String status
+        String file_name
+        String source_url
+        Int total_rows
+        Int processed_rows
+        Int succeeded_rows
+        Int failed_rows
+        String mode
+        Json mapping
+        Json preview
+        Json report
+        String result_url
+        String error
+        DateTime started_at
+        DateTime finished_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    PRODUCTIMPORTERROR {
+        Int id
+        Int tenant_id
+        Int job_id
+        Int row_number
+        String message
+        Json raw
+        DateTime created_at
+    }
+    PRODUCTPROMOTIONREQUEST {
+        Int id
+        Int tenant_id
+        Int product_id
+        Int vendor_id
+        String kind
+        String status
+        String note
+        String decision_note
+        Int reviewed_by
+        DateTime reviewed_at
+        DateTime starts_at
+        DateTime ends_at
+        DateTime created_at
+        DateTime updated_at
     }
     SERVICEINTAKEFORM {
         Int id
@@ -11455,6 +11666,390 @@ erDiagram
         String agreement_reference
         DateTime activated_at
         Int activated_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    RETAILSTORE {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        String name
+        String code
+        String logo_url
+        String cover_image_url
+        Int manager_user_id
+        String contact_email
+        String contact_phone
+        String country
+        String state
+        String city
+        String address
+        Decimal latitude
+        Decimal longitude
+        Json operating_hours
+        String status
+        Boolean pos_enabled
+        Boolean allow_pickup
+        Boolean allow_delivery
+        Boolean is_demo
+        String demo_batch_id
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    RETAILBRANCH {
+        Int id
+        Int tenant_id
+        Int store_id
+        String name
+        String code
+        Int manager_user_id
+        String contact_email
+        String contact_phone
+        String country
+        String state
+        String city
+        String address
+        Decimal latitude
+        Decimal longitude
+        Json operating_hours
+        String status
+        Boolean online_fulfilment
+        Boolean pickup_enabled
+        Boolean stockroom
+        Boolean is_demo
+        String demo_batch_id
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    POSTERMINAL {
+        Int id
+        Int tenant_id
+        Int store_id
+        Int branch_id
+        String name
+        String code
+        String device_token_hash
+        String status
+        String app_version
+        DateTime last_seen_at
+        Boolean enable_offline
+        Int offline_credit_limit
+        Int registered_by
+        DateTime revoked_at
+        Int revoked_by
+        Boolean is_demo
+        String demo_batch_id
+        DateTime created_at
+        DateTime updated_at
+    }
+    CASHIERPROFILE {
+        Int id
+        Int tenant_id
+        Int user_id
+        Int store_id
+        Int branch_id
+        Int terminal_id
+        String name
+        String code
+        String pin_hash
+        String permission_level
+        String status
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    POSSHIFT {
+        Int id
+        Int tenant_id
+        Int cashier_id
+        Int branch_id
+        Int terminal_id
+        String status
+        DateTime opened_at
+        Decimal opening_float
+        Decimal expected_closing
+        Decimal actual_closing
+        Decimal difference
+        DateTime closed_at
+        Int closed_by
+        String notes
+        DateTime created_at
+        DateTime updated_at
+    }
+    POSCASHMOVEMENT {
+        Int id
+        Int tenant_id
+        Int shift_id
+        Int transaction_id
+        String type
+        Decimal amount
+        String method
+        String reason
+        Int authorized_by
+        Int actor_user_id
+        DateTime created_at
+    }
+    LOCATIONINVENTORY {
+        Int id
+        Int tenant_id
+        Int branch_id
+        Int product_id
+        Int on_hand
+        Int reserved
+        Int damaged
+        Int incoming
+        Decimal cost_price
+        Int low_stock_threshold
+        DateTime created_at
+        DateTime updated_at
+    }
+    LOCATIONINVENTORYMOVEMENT {
+        Int id
+        Int tenant_id
+        Int branch_id
+        Int product_id
+        String movement_type
+        Int quantity
+        Int quantity_before
+        Int quantity_after
+        String field
+        String reference_type
+        Int reference_id
+        Int actor_user_id
+        String reason
+        String audit_ref
+        Boolean is_demo
+        String demo_batch_id
+        DateTime created_at
+    }
+    STOCKRESERVATION {
+        Int id
+        Int tenant_id
+        Int branch_id
+        Int product_id
+        Int order_id
+        Int pos_transaction_id
+        Int quantity
+        String status
+        DateTime expires_at
+        DateTime released_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    POSTRANSACTION {
+        Int id
+        Int tenant_id
+        String transaction_number
+        String idempotency_key
+        Int store_id
+        Int branch_id
+        Int terminal_id
+        Int cashier_id
+        Int shift_id
+        Int customer_user_id
+        Int order_id
+        String status
+        Boolean offline
+        DateTime synced_at
+        Decimal subtotal
+        Decimal discount_total
+        Decimal tax_total
+        Decimal total
+        Decimal amount_paid
+        Decimal change_given
+        Json receipt_payload
+        Boolean is_demo
+        String demo_batch_id
+        DateTime created_at
+        DateTime updated_at
+    }
+    POSTRANSACTIONITEM {
+        Int id
+        Int tenant_id
+        Int transaction_id
+        Int product_id
+        String product_name
+        String sku
+        String barcode
+        Int quantity
+        Decimal unit_price
+        Decimal discount
+        Decimal tax
+        Decimal total
+        Int returned_quantity
+        DateTime created_at
+    }
+    POSPAYMENT {
+        Int id
+        Int tenant_id
+        Int transaction_id
+        String method
+        Decimal amount
+        String reference
+        String status
+        DateTime confirmed_at
+        DateTime created_at
+    }
+    RETAILSUPPLIER {
+        Int id
+        Int tenant_id
+        Int vendor_id
+        String name
+        String code
+        String contact_name
+        String contact_email
+        String contact_phone
+        String address
+        String country
+        String payment_terms
+        String notes
+        String status
+        Boolean is_demo
+        String demo_batch_id
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    RETAILPURCHASEORDER {
+        Int id
+        Int tenant_id
+        String po_number
+        Int vendor_id
+        Int supplier_id
+        Int branch_id
+        String status
+        Decimal subtotal
+        Decimal tax_total
+        Decimal total
+        String currency
+        String notes
+        DateTime expected_at
+        DateTime submitted_at
+        DateTime approved_at
+        DateTime received_at
+        DateTime cancelled_at
+        Int created_by
+        Boolean is_demo
+        String demo_batch_id
+        DateTime created_at
+        DateTime updated_at
+    }
+    RETAILPURCHASEORDERITEM {
+        Int id
+        Int tenant_id
+        Int purchase_order_id
+        Int product_id
+        String product_name
+        Int quantity_ordered
+        Int quantity_received
+        Decimal unit_cost
+        Decimal tax
+        Decimal total
+        String notes
+        DateTime created_at
+    }
+    STOCKTRANSFER {
+        Int id
+        Int tenant_id
+        String transfer_number
+        Int vendor_id
+        Int from_branch_id
+        Int to_branch_id
+        String status
+        Int initiated_by
+        Int approved_by
+        DateTime approved_at
+        DateTime dispatched_at
+        DateTime received_at
+        String notes
+        Boolean is_demo
+        String demo_batch_id
+        DateTime created_at
+        DateTime updated_at
+    }
+    STOCKTRANSFERITEM {
+        Int id
+        Int tenant_id
+        Int transfer_id
+        Int product_id
+        String product_name
+        Int quantity
+        Int quantity_received
+        DateTime created_at
+    }
+    RETAILRETURN {
+        Int id
+        Int tenant_id
+        String return_number
+        Int vendor_id
+        Int branch_id
+        Int pos_transaction_id
+        Int order_id
+        Int requested_by
+        String type
+        String reason
+        String status
+        String inspection_notes
+        Boolean resalable
+        Decimal refund_total
+        String refund_method
+        Int approved_by
+        DateTime approved_at
+        DateTime refunded_at
+        Json audit_history
+        Boolean is_demo
+        String demo_batch_id
+        DateTime created_at
+        DateTime updated_at
+    }
+    RETAILRETURNITEM {
+        Int id
+        Int tenant_id
+        Int return_id
+        Int pos_transaction_item_id
+        Int product_id
+        String product_name
+        Int quantity
+        Decimal unit_price
+        Decimal total
+        Boolean restocked
+        DateTime created_at
+    }
+    RETAILREFUND {
+        Int id
+        Int tenant_id
+        String refund_number
+        Int return_id
+        Int pos_transaction_id
+        Int order_id
+        Int vendor_id
+        Int branch_id
+        String method
+        Decimal amount
+        String status
+        String provider_reference
+        DateTime confirmed_at
+        Int processed_by
+        String notes
+        Boolean is_demo
+        String demo_batch_id
+        DateTime created_at
+        DateTime updated_at
+    }
+    HARDWAREINTEGRATION {
+        Int id
+        Int tenant_id
+        Int terminal_id
+        String device_kind
+        String connection
+        String brand
+        String model
+        String status
+        Json config
+        DateTime last_test_at
+        Json last_test_result
         DateTime created_at
         DateTime updated_at
     }

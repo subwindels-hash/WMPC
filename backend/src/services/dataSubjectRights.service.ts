@@ -199,6 +199,7 @@ const GROUPS: GroupSpec[] = [
     // provider and its historical reviews must keep referential integrity.
     tables: [
       'developer_accounts', 'drivers', 'healthcare_provider_staff', 'professional_service_profiles',
+      'retail_branches', 'retail_stores', 'retail_suppliers',
       'suppliers', 'users', 'vendor_profiles',
     ],
   },
@@ -216,6 +217,11 @@ const GROUPS: GroupSpec[] = [
       // retention duty.
       'auction_watchers',
       'cart_sessions',
+      // Omnichannel POS: the cashier's employment profile is keyed to their
+      // user account, but pos_transactions.cashier_id is FK RESTRICT — a
+      // subject request must never cascade into financial sale history, so
+      // the row is human-reviewed before erasure (TABLE_LINKS: null).
+      'cashier_profiles',
       'charter_members', 'commerce_assistant_sessions', 'conversation_participants',
       'content_applause', 'customer_360_profiles', 'customer_interactions', 'device_profiles',
       'digital_course_progress', 'event_waitlists', 'learning_progresses', 'marketplace_rfqs',
@@ -291,6 +297,14 @@ export const TABLE_LINKS: Record<string, string | null> = {
   // Reachable only through a vendor or a gift card, not a natural person.
   warehouses: null,
   suppliers: null,
+  // Omnichannel POS: retail stores/branches/suppliers are vendor business
+  // entities (like suppliers/warehouses) whose contact blocks are scrubbed on
+  // human review; the cashier profile is FK RESTRICT-linked to pos_transactions
+  // financial history, so it is reviewed manually before any erasure.
+  retail_branches: null,
+  retail_stores: null,
+  retail_suppliers: null,
+  cashier_profiles: null,
   gift_card_authorizations: null,
   // Social sign-in state names the requester `link_user_id`, not `user_id`.
   oauth_authorization_requests: 'link_user_id',
@@ -316,6 +330,9 @@ export const SENSITIVE_EXPORT_COLUMNS: Record<string, string[]> = {
   customer_bank_accounts: [
     'encrypted_account_number', 'account_number_hash', 'masked_account_number', 'recipient_code',
   ],
+  // Omnichannel POS: the cashier's terminal PIN hash is authentication
+  // material — never part of a subject-access export.
+  cashier_profiles: ['pin_hash'],
 };
 
 /** Remove credentials and payment secrets from a subject-access row while
@@ -330,6 +347,11 @@ export function redactSensitiveExportRow(table: string, row: unknown): unknown {
 export const DENORMALISED_PERSONAL_COLUMNS: Record<string, string[]> = {
   users: ['email', 'first_name', 'last_name', 'phone'],
   suppliers: ['email', 'phone'],
+  // Omnichannel POS: supplier/store/branch contact blocks are inline copies of
+  // a named person's details — scrubbed on human review (null link column).
+  retail_suppliers: ['contact_name', 'contact_email', 'contact_phone'],
+  retail_stores: ['contact_email', 'contact_phone'],
+  retail_branches: ['contact_email', 'contact_phone'],
   identity_federations: ['email'],
   warehouses: ['address'],
   gift_card_authorizations: ['ip_address'],

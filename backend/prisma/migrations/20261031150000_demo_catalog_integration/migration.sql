@@ -11,10 +11,10 @@ CREATE TABLE IF NOT EXISTS product_demo_metadata (
  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS product_demo_metadata_tenant_id_idx ON product_demo_metadata(tenant_id);
-ALTER TABLE product_demo_metadata ENABLE ROW LEVEL SECURITY;
-ALTER TABLE product_demo_metadata FORCE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS tenant_isolation ON product_demo_metadata;
-CREATE POLICY tenant_isolation ON product_demo_metadata USING (
+ALTER TABLE "product_demo_metadata" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "product_demo_metadata" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "product_demo_metadata";
+CREATE POLICY tenant_isolation ON "product_demo_metadata" USING (
  tenant_id::text = NULLIF(current_setting('app.tenant_id', true), '') OR app_is_super_admin()
 ) WITH CHECK (
  tenant_id::text = NULLIF(current_setting('app.tenant_id', true), '') OR app_is_super_admin()

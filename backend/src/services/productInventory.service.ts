@@ -140,6 +140,18 @@ export async function decrementOrderStock(
     const { invalidateCatalogCaches } = await import('./product.service.js');
     invalidateCatalogCaches(productId);
   }
+
+  // Omnichannel POS (2026-10-31): commit branch-level location inventory for
+  // this paid order. No-op for vendors without retail locations. The
+  // aggregate products.stock was already decremented above — the retail hook
+  // only moves per-branch on_hand and closes reservations.
+  try {
+    const { commitForPaidOrder } = await import('./retail/retailInventory.service.js');
+    await commitForPaidOrder(tx, orderId);
+  } catch (retailErr) {
+    console.error('[retail] commitForPaidOrder failed:', (retailErr as Error).message);
+    throw retailErr; // tenant tx: never swallow — surfaces to the payment path
+  }
 }
 
 /**
@@ -207,6 +219,17 @@ export async function restockOrder(
     // a catalog mutation and the product page must show the returned units.
     const { invalidateCatalogCaches } = await import('./product.service.js');
     invalidateCatalogCaches(p.id);
+  }
+
+  // Omnichannel POS (2026-10-31): restore branch-level stock for this
+  // cancelled/refunded order (symmetric with commitForPaidOrder). No-op for
+  // vendors without retail locations.
+  try {
+    const { restockForOrder } = await import('./retail/retailInventory.service.js');
+    await restockForOrder(tx, orderId);
+  } catch (retailErr) {
+    console.error('[retail] restockForOrder failed:', (retailErr as Error).message);
+    throw retailErr;
   }
 }
 

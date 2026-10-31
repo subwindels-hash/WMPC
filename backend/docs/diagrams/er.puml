@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (818 models).
+' Machine-derived from prisma/schema.prisma (845 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -31,6 +31,7 @@ entity "users" as User {
   * account_status : AccountStatus
   * affiliate_status : AffiliateStatus
   * email_verified : Boolean
+  * is_demo : Boolean
   * two_factor_enabled : Boolean
   * two_factor_secret : String
   * last_login_at : DateTime
@@ -51,6 +52,7 @@ entity "vendor_profiles" as VendorProfile {
   * logo_url : String
   * cover_image_url : String
   * is_verified : Boolean
+  * is_demo : Boolean
   * default_country_id : Int
   * created_at : DateTime
   * updated_at : DateTime
@@ -117,6 +119,7 @@ entity "orders" as Order {
   * gift_card_amount : Decimal
   * promotion_id : Int
   * currency : String
+  * is_demo : Boolean
   * payment_method : PaymentMethod
   * payment_reference : String
   * shipping_address : Json
@@ -132,11 +135,24 @@ entity "orders" as Order {
   * auction_id : Int
   * auction_winner_id : Int
 }
+entity "product_demo_metadata" as ProductDemo {
+  * id : Int
+  * tenant_id : Int
+  * product_id : Int
+  * source_key : String
+  * source_version : String
+  * occurrences : Json
+  * original_data : Json
+  * promoted_at : DateTime
+  * promoted_by : Int
+  * created_at : DateTime
+}
 entity "order_items" as OrderItem {
   * id : Int
   * tenant_id : Int
   * order_id : Int
   * product_id : Int
+  * variation_id : Int
   * product_name : String
   * quantity : Int
   * unit_price : Decimal
@@ -264,6 +280,7 @@ entity "product_categories" as ProductCategory {
   * tenant_id : Int
   * name : String
   * slug : String
+  * icon : String
   * parent_id : Int
   * is_active : Boolean
   * created_at : DateTime
@@ -293,6 +310,34 @@ entity "products" as Product {
   * affiliate_terms : String
   * food_attributes : Json
   * variant_options : Json
+  * subtitle : String
+  * short_description : String
+  * sku : String
+  * manufacturer : String
+  * model_number : String
+  * condition : String
+  * country_of_origin : String
+  * warranty_info : String
+  * sale_price : Decimal
+  * compare_at_price : Decimal
+  * cost_price : Decimal
+  * wholesale_price : Decimal
+  * promotion_starts_at : DateTime
+  * promotion_ends_at : DateTime
+  * min_order_qty : Int
+  * max_order_qty : Int
+  * tax_class : String
+  * tax_inclusive : Boolean
+  * negotiable : Boolean
+  * allow_backorder : Boolean
+  * allow_preorder : Boolean
+  * preorder_release_at : DateTime
+  * scheduled_at : DateTime
+  * published_at : DateTime
+  * is_featured : Boolean
+  * quality_score : Int
+  * is_demo : Boolean
+  * is_best_seller : Boolean
   * created_at : DateTime
   * updated_at : DateTime
   * product_type : ProductType
@@ -378,6 +423,7 @@ entity "reviews" as Review {
   * title : String
   * body : String
   * is_verified_purchase : Boolean
+  * is_demo : Boolean
   * vendor_reply : String
   * vendor_replied_at : DateTime
   * status : ReviewStatus
@@ -2073,6 +2119,13 @@ entity "product_variations" as ProductVariation {
   * stock : Int
   * weight_grams : Int
   * media : Json
+  * barcode : String
+  * regular_price : Decimal
+  * sale_price : Decimal
+  * length_cm : Decimal
+  * width_cm : Decimal
+  * height_cm : Decimal
+  * image_url : String
   * is_active : Boolean
   * created_at : DateTime
   * updated_at : DateTime
@@ -2410,6 +2463,10 @@ entity "product_media" as ProductMedia {
   * position : Int
   * size_bytes : Int
   * is_primary : Boolean
+  * variants : Json
+  * content_hash : String
+  * width : Int
+  * height : Int
   * created_at : DateTime
 }
 entity "product_videos" as ProductVideo {
@@ -2635,6 +2692,82 @@ entity "product_status_history" as ProductStatusHistory {
   * changed_by : Int
   * note : String
   * created_at : DateTime
+}
+entity "product_drafts" as ProductDraft {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * product_id : Int
+  * title : String
+  * step : Int
+  * payload : Json
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "category_attribute_definitions" as CategoryAttributeDefinition {
+  * id : Int
+  * tenant_id : Int
+  * category_id : Int
+  * name : String
+  * field_type : String
+  * unit : String
+  * options : Json
+  * is_required : Boolean
+  * is_searchable : Boolean
+  * is_filterable : Boolean
+  * sort_order : Int
+  * help_text : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "product_import_jobs" as ProductImportJob {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * kind : String
+  * format : String
+  * status : String
+  * file_name : String
+  * source_url : String
+  * total_rows : Int
+  * processed_rows : Int
+  * succeeded_rows : Int
+  * failed_rows : Int
+  * mode : String
+  * mapping : Json
+  * preview : Json
+  * report : Json
+  * result_url : String
+  * error : String
+  * started_at : DateTime
+  * finished_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "product_import_errors" as ProductImportError {
+  * id : Int
+  * tenant_id : Int
+  * job_id : Int
+  * row_number : Int
+  * message : String
+  * raw : Json
+  * created_at : DateTime
+}
+entity "product_promotion_requests" as ProductPromotionRequest {
+  * id : Int
+  * tenant_id : Int
+  * product_id : Int
+  * vendor_id : Int
+  * kind : String
+  * status : String
+  * note : String
+  * decision_note : String
+  * reviewed_by : Int
+  * reviewed_at : DateTime
+  * starts_at : DateTime
+  * ends_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
 }
 entity "service_intake_forms" as ServiceIntakeForm {
   * id : Int
@@ -10701,6 +10834,390 @@ entity "warehouse_fulfilment_enrolments" as WarehouseFulfilmentEnrolment {
   * created_at : DateTime
   * updated_at : DateTime
 }
+entity "retail_stores" as RetailStore {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * name : String
+  * code : String
+  * logo_url : String
+  * cover_image_url : String
+  * manager_user_id : Int
+  * contact_email : String
+  * contact_phone : String
+  * country : String
+  * state : String
+  * city : String
+  * address : String
+  * latitude : Decimal
+  * longitude : Decimal
+  * operating_hours : Json
+  * status : String
+  * pos_enabled : Boolean
+  * allow_pickup : Boolean
+  * allow_delivery : Boolean
+  * is_demo : Boolean
+  * demo_batch_id : String
+  * created_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "retail_branches" as RetailBranch {
+  * id : Int
+  * tenant_id : Int
+  * store_id : Int
+  * name : String
+  * code : String
+  * manager_user_id : Int
+  * contact_email : String
+  * contact_phone : String
+  * country : String
+  * state : String
+  * city : String
+  * address : String
+  * latitude : Decimal
+  * longitude : Decimal
+  * operating_hours : Json
+  * status : String
+  * online_fulfilment : Boolean
+  * pickup_enabled : Boolean
+  * stockroom : Boolean
+  * is_demo : Boolean
+  * demo_batch_id : String
+  * created_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "pos_terminals" as PosTerminal {
+  * id : Int
+  * tenant_id : Int
+  * store_id : Int
+  * branch_id : Int
+  * name : String
+  * code : String
+  * device_token_hash : String
+  * status : String
+  * app_version : String
+  * last_seen_at : DateTime
+  * enable_offline : Boolean
+  * offline_credit_limit : Int
+  * registered_by : Int
+  * revoked_at : DateTime
+  * revoked_by : Int
+  * is_demo : Boolean
+  * demo_batch_id : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "cashier_profiles" as CashierProfile {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * store_id : Int
+  * branch_id : Int
+  * terminal_id : Int
+  * name : String
+  * code : String
+  * pin_hash : String
+  * permission_level : String
+  * status : String
+  * created_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "pos_shifts" as PosShift {
+  * id : Int
+  * tenant_id : Int
+  * cashier_id : Int
+  * branch_id : Int
+  * terminal_id : Int
+  * status : String
+  * opened_at : DateTime
+  * opening_float : Decimal
+  * expected_closing : Decimal
+  * actual_closing : Decimal
+  * difference : Decimal
+  * closed_at : DateTime
+  * closed_by : Int
+  * notes : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "pos_cash_movements" as PosCashMovement {
+  * id : Int
+  * tenant_id : Int
+  * shift_id : Int
+  * transaction_id : Int
+  * type : String
+  * amount : Decimal
+  * method : String
+  * reason : String
+  * authorized_by : Int
+  * actor_user_id : Int
+  * created_at : DateTime
+}
+entity "location_inventory" as LocationInventory {
+  * id : Int
+  * tenant_id : Int
+  * branch_id : Int
+  * product_id : Int
+  * on_hand : Int
+  * reserved : Int
+  * damaged : Int
+  * incoming : Int
+  * cost_price : Decimal
+  * low_stock_threshold : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "location_inventory_movements" as LocationInventoryMovement {
+  * id : Int
+  * tenant_id : Int
+  * branch_id : Int
+  * product_id : Int
+  * movement_type : String
+  * quantity : Int
+  * quantity_before : Int
+  * quantity_after : Int
+  * field : String
+  * reference_type : String
+  * reference_id : Int
+  * actor_user_id : Int
+  * reason : String
+  * audit_ref : String
+  * is_demo : Boolean
+  * demo_batch_id : String
+  * created_at : DateTime
+}
+entity "stock_reservations" as StockReservation {
+  * id : Int
+  * tenant_id : Int
+  * branch_id : Int
+  * product_id : Int
+  * order_id : Int
+  * pos_transaction_id : Int
+  * quantity : Int
+  * status : String
+  * expires_at : DateTime
+  * released_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "pos_transactions" as PosTransaction {
+  * id : Int
+  * tenant_id : Int
+  * transaction_number : String
+  * idempotency_key : String
+  * store_id : Int
+  * branch_id : Int
+  * terminal_id : Int
+  * cashier_id : Int
+  * shift_id : Int
+  * customer_user_id : Int
+  * order_id : Int
+  * status : String
+  * offline : Boolean
+  * synced_at : DateTime
+  * subtotal : Decimal
+  * discount_total : Decimal
+  * tax_total : Decimal
+  * total : Decimal
+  * amount_paid : Decimal
+  * change_given : Decimal
+  * receipt_payload : Json
+  * is_demo : Boolean
+  * demo_batch_id : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "pos_transaction_items" as PosTransactionItem {
+  * id : Int
+  * tenant_id : Int
+  * transaction_id : Int
+  * product_id : Int
+  * product_name : String
+  * sku : String
+  * barcode : String
+  * quantity : Int
+  * unit_price : Decimal
+  * discount : Decimal
+  * tax : Decimal
+  * total : Decimal
+  * returned_quantity : Int
+  * created_at : DateTime
+}
+entity "pos_payments" as PosPayment {
+  * id : Int
+  * tenant_id : Int
+  * transaction_id : Int
+  * method : String
+  * amount : Decimal
+  * reference : String
+  * status : String
+  * confirmed_at : DateTime
+  * created_at : DateTime
+}
+entity "retail_suppliers" as RetailSupplier {
+  * id : Int
+  * tenant_id : Int
+  * vendor_id : Int
+  * name : String
+  * code : String
+  * contact_name : String
+  * contact_email : String
+  * contact_phone : String
+  * address : String
+  * country : String
+  * payment_terms : String
+  * notes : String
+  * status : String
+  * is_demo : Boolean
+  * demo_batch_id : String
+  * created_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "retail_purchase_orders" as RetailPurchaseOrder {
+  * id : Int
+  * tenant_id : Int
+  * po_number : String
+  * vendor_id : Int
+  * supplier_id : Int
+  * branch_id : Int
+  * status : String
+  * subtotal : Decimal
+  * tax_total : Decimal
+  * total : Decimal
+  * currency : String
+  * notes : String
+  * expected_at : DateTime
+  * submitted_at : DateTime
+  * approved_at : DateTime
+  * received_at : DateTime
+  * cancelled_at : DateTime
+  * created_by : Int
+  * is_demo : Boolean
+  * demo_batch_id : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "retail_purchase_order_items" as RetailPurchaseOrderItem {
+  * id : Int
+  * tenant_id : Int
+  * purchase_order_id : Int
+  * product_id : Int
+  * product_name : String
+  * quantity_ordered : Int
+  * quantity_received : Int
+  * unit_cost : Decimal
+  * tax : Decimal
+  * total : Decimal
+  * notes : String
+  * created_at : DateTime
+}
+entity "stock_transfers" as StockTransfer {
+  * id : Int
+  * tenant_id : Int
+  * transfer_number : String
+  * vendor_id : Int
+  * from_branch_id : Int
+  * to_branch_id : Int
+  * status : String
+  * initiated_by : Int
+  * approved_by : Int
+  * approved_at : DateTime
+  * dispatched_at : DateTime
+  * received_at : DateTime
+  * notes : String
+  * is_demo : Boolean
+  * demo_batch_id : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "stock_transfer_items" as StockTransferItem {
+  * id : Int
+  * tenant_id : Int
+  * transfer_id : Int
+  * product_id : Int
+  * product_name : String
+  * quantity : Int
+  * quantity_received : Int
+  * created_at : DateTime
+}
+entity "retail_returns" as RetailReturn {
+  * id : Int
+  * tenant_id : Int
+  * return_number : String
+  * vendor_id : Int
+  * branch_id : Int
+  * pos_transaction_id : Int
+  * order_id : Int
+  * requested_by : Int
+  * type : String
+  * reason : String
+  * status : String
+  * inspection_notes : String
+  * resalable : Boolean
+  * refund_total : Decimal
+  * refund_method : String
+  * approved_by : Int
+  * approved_at : DateTime
+  * refunded_at : DateTime
+  * audit_history : Json
+  * is_demo : Boolean
+  * demo_batch_id : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "retail_return_items" as RetailReturnItem {
+  * id : Int
+  * tenant_id : Int
+  * return_id : Int
+  * pos_transaction_item_id : Int
+  * product_id : Int
+  * product_name : String
+  * quantity : Int
+  * unit_price : Decimal
+  * total : Decimal
+  * restocked : Boolean
+  * created_at : DateTime
+}
+entity "retail_refunds" as RetailRefund {
+  * id : Int
+  * tenant_id : Int
+  * refund_number : String
+  * return_id : Int
+  * pos_transaction_id : Int
+  * order_id : Int
+  * vendor_id : Int
+  * branch_id : Int
+  * method : String
+  * amount : Decimal
+  * status : String
+  * provider_reference : String
+  * confirmed_at : DateTime
+  * processed_by : Int
+  * notes : String
+  * is_demo : Boolean
+  * demo_batch_id : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "hardware_integrations" as HardwareIntegration {
+  * id : Int
+  * tenant_id : Int
+  * terminal_id : Int
+  * device_kind : String
+  * connection : String
+  * brand : String
+  * model : String
+  * status : String
+  * config : Json
+  * last_test_at : DateTime
+  * last_test_result : Json
+  * created_at : DateTime
+  * updated_at : DateTime
+}
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
@@ -10816,6 +11333,8 @@ Order ||--o| Dispute : "dispute"
 Order ||--o{ Refund : "refunds"
 Order ||--o| Auction : "auction"
 Order ||--o| AuctionWinner : "auction_winner_record"
+ProductDemo ||--|| Product : "product"
+OrderItem ||--o| ProductVariation : "variation"
 OrderItem ||--|| Order : "order"
 OrderItem ||--|| Product : "product"
 OrderStatusHistory ||--|| Order : "order"
@@ -10831,6 +11350,8 @@ FraudAlert ||--o| User : "flagged_by_user"
 ProductCategory ||--o| ProductCategory : "parent"
 ProductCategory ||--o{ ProductCategory : "children"
 ProductCategory ||--o{ Product : "products"
+ProductCategory ||--o{ CategoryAttributeDefinition : "attribute_definitions"
+Product ||--o| ProductDemo : "demo_metadata"
 Product ||--|| User : "vendor"
 Product ||--o| ProductCategory : "category"
 Product ||--o{ Review : "reviews"
@@ -10888,6 +11409,8 @@ Product ||--o| ProductSearchIndex : "search_index"
 Product ||--o{ ProductStatusHistory : "status_history"
 Product ||--o{ OrderItem : "order_items"
 Product ||--o{ Product360CaptureSession : "capture_sessions"
+Product ||--o{ ProductDraft : "vendor_drafts"
+Product ||--o{ ProductPromotionRequest : "promotion_requests"
 Product ||--o{ ServiceIntakeForm : "service_intake_forms"
 Product ||--o{ ServiceMilestone : "service_milestones"
 Product ||--o{ CourseChapter : "course_chapters"
@@ -11106,6 +11629,7 @@ ProductRegionPricing ||--o| State : "state"
 ProductRegionPricing ||--o| City : "city"
 ProductVariation ||--|| Product : "product"
 ProductVariation ||--o{ ProductVariationOption : "options"
+ProductVariation ||--o{ OrderItem : "order_items"
 ProductAttribute ||--|| Product : "product"
 ProfessionalServiceProfile ||--|| User : "user"
 ServiceProduct ||--|| Product : "product"
@@ -11154,6 +11678,11 @@ ProductAnswer ||--|| ProductQuestion : "question"
 ProductAnalytics ||--|| Product : "product"
 ProductSearchIndex ||--|| Product : "product"
 ProductStatusHistory ||--|| Product : "product"
+ProductDraft ||--o| Product : "product"
+CategoryAttributeDefinition ||--|| ProductCategory : "category"
+ProductImportJob ||--o{ ProductImportError : "errors"
+ProductImportError ||--|| ProductImportJob : "job"
+ProductPromotionRequest ||--|| Product : "product"
 ServiceIntakeForm ||--|| Product : "product"
 ServiceMilestone ||--|| Product : "product"
 CourseChapter ||--|| Product : "product"
@@ -11463,4 +11992,70 @@ PickupLocation ||--o{ Shipment : "shipments"
 DeliveryProviderBilling ||--|| DeliveryProvider : "provider"
 DeliveryProviderBilling ||--o| Shipment : "shipment"
 DeliveryWebhookEvent ||--|| DeliveryProvider : "provider"
+RetailStore ||--o{ RetailBranch : "branches"
+RetailStore ||--o{ PosTerminal : "terminals"
+RetailStore ||--o{ CashierProfile : "cashiers"
+RetailStore ||--o{ PosTransaction : "transactions"
+RetailBranch ||--|| RetailStore : "store"
+RetailBranch ||--o{ PosTerminal : "terminals"
+RetailBranch ||--o{ CashierProfile : "cashiers"
+RetailBranch ||--o{ PosShift : "shifts"
+RetailBranch ||--o{ PosTransaction : "transactions"
+RetailBranch ||--o{ LocationInventory : "inventory"
+RetailBranch ||--o{ LocationInventoryMovement : "movements"
+RetailBranch ||--o{ StockReservation : "reservations"
+RetailBranch ||--o{ StockTransfer : "transfers_out"
+RetailBranch ||--o{ StockTransfer : "transfers_in"
+RetailBranch ||--o{ RetailPurchaseOrder : "purchase_orders"
+RetailBranch ||--o{ RetailReturn : "returns"
+PosTerminal ||--|| RetailStore : "store"
+PosTerminal ||--|| RetailBranch : "branch"
+PosTerminal ||--o{ CashierProfile : "cashiers"
+PosTerminal ||--o{ PosShift : "shifts"
+PosTerminal ||--o{ PosTransaction : "transactions"
+PosTerminal ||--o{ HardwareIntegration : "hardware"
+CashierProfile ||--|| RetailStore : "store"
+CashierProfile ||--|| RetailBranch : "branch"
+CashierProfile ||--o| PosTerminal : "terminal"
+CashierProfile ||--o{ PosShift : "shifts"
+CashierProfile ||--o{ PosTransaction : "transactions"
+PosShift ||--|| CashierProfile : "cashier"
+PosShift ||--|| RetailBranch : "branch"
+PosShift ||--o| PosTerminal : "terminal"
+PosShift ||--o{ PosTransaction : "transactions"
+PosShift ||--o{ PosCashMovement : "cash_movements"
+PosCashMovement ||--o| PosShift : "shift"
+LocationInventory ||--|| RetailBranch : "branch"
+LocationInventoryMovement ||--|| RetailBranch : "branch"
+StockReservation ||--|| RetailBranch : "branch"
+PosTransaction ||--|| RetailStore : "store"
+PosTransaction ||--|| RetailBranch : "branch"
+PosTransaction ||--|| PosTerminal : "terminal"
+PosTransaction ||--|| CashierProfile : "cashier"
+PosTransaction ||--o| PosShift : "shift"
+PosTransaction ||--o{ PosTransactionItem : "items"
+PosTransaction ||--o{ PosPayment : "payments"
+PosTransaction ||--o{ RetailReturn : "returns"
+PosTransaction ||--o{ RetailRefund : "refunds"
+PosTransactionItem ||--|| PosTransaction : "transaction"
+PosTransactionItem ||--o{ RetailReturnItem : "return_items"
+PosPayment ||--|| PosTransaction : "transaction"
+RetailSupplier ||--o{ RetailPurchaseOrder : "purchase_orders"
+RetailPurchaseOrder ||--|| RetailSupplier : "supplier"
+RetailPurchaseOrder ||--|| RetailBranch : "branch"
+RetailPurchaseOrder ||--o{ RetailPurchaseOrderItem : "items"
+RetailPurchaseOrderItem ||--|| RetailPurchaseOrder : "purchase_order"
+StockTransfer ||--|| RetailBranch : "from_branch"
+StockTransfer ||--|| RetailBranch : "to_branch"
+StockTransfer ||--o{ StockTransferItem : "items"
+StockTransferItem ||--|| StockTransfer : "transfer"
+RetailReturn ||--|| RetailBranch : "branch"
+RetailReturn ||--o| PosTransaction : "transaction"
+RetailReturn ||--o{ RetailReturnItem : "items"
+RetailReturn ||--o{ RetailRefund : "refunds"
+RetailReturnItem ||--|| RetailReturn : "return_request"
+RetailReturnItem ||--o| PosTransactionItem : "transaction_item"
+RetailRefund ||--o| RetailReturn : "return_request"
+RetailRefund ||--o| PosTransaction : "transaction"
+HardwareIntegration ||--|| PosTerminal : "terminal"
 @enduml

@@ -581,7 +581,7 @@ ALTER TABLE "chat_audit_logs" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "chat_attachments" NO FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 04-catalog-media (63 tables) ----------
+-- ---------- Domain: 04-catalog-media (68 tables) ----------
 BEGIN;
 ALTER TABLE "warehouses" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "warehouse_transfers" NO FORCE ROW LEVEL SECURITY;
@@ -612,13 +612,17 @@ ALTER TABLE "product_seo" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_search_index" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_region_pricing" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_questions" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "product_promotion_requests" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_pricing_rules" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_price_history" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_media" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_likes" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_inventory_transactions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_inventory" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "product_import_jobs" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "product_import_errors" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_favorites" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "product_drafts" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_documents" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_display_locations" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "product_discount_rules" NO FORCE ROW LEVEL SECURITY;
@@ -645,6 +649,7 @@ ALTER TABLE "mdm_merge_requests" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "mdm_duplicates" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "inventory_optimizations" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "digital_assets" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "category_attribute_definitions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "branding_footer_templates" NO FORCE ROW LEVEL SECURITY;
 COMMIT;
 

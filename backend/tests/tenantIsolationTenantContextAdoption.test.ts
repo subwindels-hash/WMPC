@@ -630,8 +630,18 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // assistantVariantsQuery) deliberately do NOT appear here: they use the
     // withFreshTenantContext form, like the other assistant query modules, so
     // they neither add to this census nor change its file set.
-    expect(spans).toBe(1178);
-    expect(files).toBe(246);
+    // Re-pinned 2026-10-31 (Omnichannel POS module): pristine HEAD measured
+    // 1179 spans / 246 files (the pin was stale by one); the five new retail
+    // service files join the census — retailPos (+11), retailStores (+13),
+    // retailSuppliers (+6), retailTransfers (+2), retailDemo (+1) — all
+    // opening their ambient wrappers with getServiceContext('retail.*') so
+    // every POS/stock/supplier write is tenant-scoped by construction.
+    // retailInventory and retailReporting run inside the caller's open
+    // transaction (they take the tx as a parameter) or under retailUserContext
+    // (vendor-derived scope), so neither form counts here. 1179 -> 1212 spans,
+    // 246 -> 251 files.
+    expect(spans).toBe(1212);
+    expect(files).toBe(251);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -1008,10 +1018,17 @@ describe('module 13 — storefront/catalog read posture', () => {
     // top-selling/best-sellers ranking (OrderItem aggregation over paid/
     // fulfilled orders) reads the cross-tenant ACTIVE catalog, so it takes
     // the exact module-13 read posture (explicit catalogPlatformContext()).
-    expect(hits).toBe(9); // 8 read functions + recordProductView's product-tenant resolution
+    // Re-pinned 2026-10-31: 9 → 10. +1 enrichDemoPresentation — PR #156's
+    // demo-presentation enricher reads product rows cross-tenant to attach
+    // demo badges/provenance to storefront payloads, same explicit posture
+    // (two overloads = two call sites). Its former direct caller
+    // enrichWithFlashSales now composes through it: enrichWithFlashSales →
+    // enrichDemoPresentation → catalogPlatformContext, so the posture still
+    // holds for flash-sale rows — checked below via the enricher itself.
+    expect(hits).toBe(10); // 10 call sites across 9 functions
     for (const fn of [
       'getStorefrontFeed',
-      'enrichWithFlashSales',
+      'enrichDemoPresentation',
       'getRecommendations',
       'getFrequentlyBoughtTogether',
       'getCustomersAlsoViewed',

@@ -2720,6 +2720,21 @@
             "description": "See schema constraints for productType."
           },
           {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "marketplace",
+                "food",
+                "services",
+                "all"
+              ]
+            },
+            "description": "See schema constraints for department."
+          },
+          {
             "name": "animalCategory",
             "in": "query",
             "required": false,
@@ -4052,11 +4067,27 @@
               "enum": [
                 "all",
                 "product",
+                "food",
                 "service",
                 "vendor"
               ]
             },
             "description": "See schema constraints for entityType."
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "marketplace",
+                "food",
+                "services",
+                "all"
+              ]
+            },
+            "description": "See schema constraints for department."
           }
         ],
         "responses": {

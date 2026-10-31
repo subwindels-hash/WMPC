@@ -910,6 +910,32 @@ export async function createOrder(input: CreateOrderInput) {
         }
       }
 
+      // Omnichannel POS (2026-10-31): reserve branch stock for lines when the
+      // vendor operates retail locations. Conditional per-branch update — the
+      // last-unit race with a concurrent POS sale or online checkout is
+      // decided in the database. No-op for marketplace-only vendors.
+      // Payment failure / cancel releases the reservation.
+      try {
+        const { reserveForOnlineOrder, productsWithLocationStock } = await import('./retail/retailInventory.service.js');
+        const orderLines = priced.lines.map((line) => ({ product_id: line.productId, quantity: line.quantity }));
+        if (orderLines.length > 0) {
+          const stocked = await productsWithLocationStock(tx as never, orderLines.map((l) => l.product_id));
+          const retailLines = orderLines.filter((l) => stocked.has(l.product_id));
+          if (retailLines.length > 0) {
+            await reserveForOnlineOrder(tx as never, {
+              orderId: created.id,
+              vendorId: input.vendorId,
+              items: retailLines,
+              customerId: input.customerId,
+            });
+          }
+        }
+      } catch (retailErr) {
+        // Insufficient branch stock is a hard checkout failure (oversell
+        // protection). The order never exists without its reservation.
+        throw retailErr;
+      }
+
       // Product analytics aggregation (purchases + revenue) — same tx, best-effort.
       const { incrementProductAnalytics } = await import('./productAnalytics.service.js');
       for (const line of priced.lines) {
@@ -1486,6 +1512,15 @@ export async function updateOrderStatus(
       const { restockEligible, restockOrder } = await import('./productInventory.service.js');
       if (restockEligible(order.status)) {
         await restockOrder(tx as never, orderId);
+      } else {
+        // Omnichannel POS: PENDING (never-paid) cancel releases the branch
+        // reservation taken at checkout. No-op when no reservation exists.
+        try {
+          const { releaseForCancelledOrder } = await import('./retail/retailInventory.service.js');
+          await releaseForCancelledOrder(tx as never, orderId);
+        } catch (retailErr) {
+          console.error('[retail] releaseForCancelledOrder failed:', (retailErr as Error).message);
+        }
       }
     }
 

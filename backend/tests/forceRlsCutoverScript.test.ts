@@ -17,7 +17,7 @@ function tablesIn(sql: string, regex: RegExp): string[] {
 describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
-  it('census matches reality: 791 tenant-bound tables, 100 already FORCE, 691 candidates', () => {
+  it('census matches reality: 818 tenant-bound tables, 122 already FORCE, 696 candidates', () => {
     // 731 static `ALTER TABLE "x" ENABLE ROW LEVEL SECURITY` statements +
     // 60 tables across PL/pgSQL `FOREACH ... IN ARRAY ARRAY[...]` additive
     // verticals (vendor payout, marketplace funding, security identity,
@@ -27,9 +27,19 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     // 100 of those already carry FORCE ROW LEVEL SECURITY in migrations
     // (58 static + 42 FOREACH); the remaining 691 (673 prior + 18 delivery
     // service engine tables) are flipped to FORCE by force-rls-cutover.sql.
-    expect(enabled.size).toBe(791);
-    expect(forced.size).toBe(100);
-    expect(candidates.length).toBe(691); // 791 enabled - 100 already FORCE
+    // Re-pinned 2026-10-31 (Omnichannel POS module): +21 tenant-bound tables
+    // from 20261031150000_omnichannel_pos_retail, each installed ENABLE+FORCE
+    // from its migration's FOREACH loop, so they move both `enabled` and
+    // `forced` and leave the ENABLE-only candidate set at 696 (696 = 817 -
+    // 121; the checked-in cutover/rollback scripts were regenerated with
+    // `node scripts/force-rls-cutover.mjs`, which also absorbed the five
+    // tables that had drifted ahead of the pins). 791/100/691 -> 817/121/696.
+    // 817/121/696 -> 818/122/696: PR #156's product_demo_metadata is a new
+    // tenant-bound table that its migration already ships ENABLE+FORCE, so
+    // the candidate set is unchanged.
+    expect(enabled.size).toBe(818);
+    expect(forced.size).toBe(122);
+    expect(candidates.length).toBe(696); // 818 enabled - 122 already FORCE
   });
 
   it('covers every ENABLE-only candidate exactly once in the cutover script', () => {

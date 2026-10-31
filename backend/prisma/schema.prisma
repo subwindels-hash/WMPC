@@ -30,6 +30,7 @@ enum RoleName {
   VENDOR
   CUSTOMER
   DELIVERY
+  CASHIER
 }
 
 enum VendorType {
@@ -19479,4 +19480,656 @@ model WarehouseFulfilmentEnrolment {
   @@index([tenant_id])
   @@index([warehouse_id])
   @@map("warehouse_fulfilment_enrolments")
+}
+
+// ============================================================
+// WMPC Omnichannel POS & Retail Management (2026-10-31)
+//
+// Location-level authoritative inventory that connects physical
+// supermarket branches and POS terminals to the online marketplace.
+// One product catalogue (products) — many sales channels.
+//
+// Plain Int foreign keys (no Prisma relation edges to the hot
+// Product/User models) — matching the Warehouse module posture.
+// Physical FKs exist in migration 20261031150000_omnichannel_pos_retail.
+// ============================================================
+
+model RetailStore {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  vendor_id       Int      @map("vendor_id")
+  name            String
+  code            String
+  logo_url        String?  @map("logo_url")
+  cover_image_url String?  @map("cover_image_url")
+  manager_user_id Int?     @map("manager_user_id")
+  contact_email   String?  @map("contact_email")
+  contact_phone   String?  @map("contact_phone")
+  country         String   @default("NG")
+  state           String?
+  city            String?
+  address         String?
+  latitude        Decimal? @db.Decimal(10, 7)
+  longitude       Decimal? @db.Decimal(10, 7)
+  operating_hours Json     @default("{}") @map("operating_hours")
+  status          String   @default("ACTIVE") // ACTIVE | INACTIVE | SUSPENDED
+  pos_enabled     Boolean  @default(true) @map("pos_enabled")
+  allow_pickup    Boolean  @default(true) @map("allow_pickup")
+  allow_delivery  Boolean  @default(true) @map("allow_delivery")
+  is_demo         Boolean  @default(false) @map("is_demo")
+  demo_batch_id   String?  @map("demo_batch_id")
+  created_by      Int?     @map("created_by")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  branches        RetailBranch[]
+  terminals       PosTerminal[]
+  cashiers        CashierProfile[]
+  transactions    PosTransaction[]
+
+  @@unique([vendor_id, code])
+  @@index([vendor_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("retail_stores")
+}
+
+model RetailBranch {
+  id               Int      @id @default(autoincrement())
+  tenant_id        Int?     @map("tenant_id")
+  store_id         Int      @map("store_id")
+  name             String
+  code             String
+  manager_user_id  Int?     @map("manager_user_id")
+  contact_email    String?  @map("contact_email")
+  contact_phone    String?  @map("contact_phone")
+  country          String   @default("NG")
+  state            String?
+  city             String?
+  address          String?
+  latitude         Decimal? @db.Decimal(10, 7)
+  longitude        Decimal? @db.Decimal(10, 7)
+  operating_hours  Json     @default("{}") @map("operating_hours")
+  status           String   @default("ACTIVE") // ACTIVE | INACTIVE | SUSPENDED
+  online_fulfilment Boolean @default(true) @map("online_fulfilment")
+  pickup_enabled   Boolean  @default(true) @map("pickup_enabled")
+  stockroom        Boolean  @default(false)
+  is_demo          Boolean  @default(false) @map("is_demo")
+  demo_batch_id    String?  @map("demo_batch_id")
+  created_by       Int?     @map("created_by")
+  created_at       DateTime @default(now()) @map("created_at")
+  updated_at       DateTime @updatedAt @map("updated_at")
+
+  store            RetailStore @relation(fields: [store_id], references: [id], onDelete: Cascade)
+  terminals        PosTerminal[]
+  cashiers         CashierProfile[]
+  shifts           PosShift[]
+  transactions     PosTransaction[]
+  inventory        LocationInventory[]
+  movements        LocationInventoryMovement[]
+  reservations     StockReservation[]
+  transfers_out    StockTransfer[] @relation("TransferFrom")
+  transfers_in     StockTransfer[] @relation("TransferTo")
+  purchase_orders  RetailPurchaseOrder[]
+  returns          RetailReturn[]
+
+  @@unique([store_id, code])
+  @@index([store_id])
+  @@index([status])
+  @@index([online_fulfilment])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("retail_branches")
+}
+
+model PosTerminal {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  store_id            Int      @map("store_id")
+  branch_id           Int      @map("branch_id")
+  name                String
+  code                String   @unique
+  device_token_hash   String?  @map("device_token_hash")
+  status              String   @default("ACTIVE") // ACTIVE | SUSPENDED | REVOKED
+  app_version         String?  @map("app_version")
+  last_seen_at        DateTime? @map("last_seen_at")
+  enable_offline      Boolean  @default(true) @map("enable_offline")
+  offline_credit_limit Int     @default(50) @map("offline_credit_limit")
+  registered_by       Int?     @map("registered_by")
+  revoked_at          DateTime? @map("revoked_at")
+  revoked_by          Int?     @map("revoked_by")
+  is_demo             Boolean  @default(false) @map("is_demo")
+  demo_batch_id       String?  @map("demo_batch_id")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  store               RetailStore @relation(fields: [store_id], references: [id], onDelete: Cascade)
+  branch              RetailBranch @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  cashiers            CashierProfile[] @relation("CashierTerminal")
+  shifts              PosShift[] @relation("ShiftTerminal")
+  transactions        PosTransaction[]
+  hardware            HardwareIntegration[]
+
+  @@index([store_id])
+  @@index([branch_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("pos_terminals")
+}
+
+model CashierProfile {
+  id               Int      @id @default(autoincrement())
+  tenant_id        Int?     @map("tenant_id")
+  user_id          Int      @unique @map("user_id")
+  store_id         Int      @map("store_id")
+  branch_id        Int      @map("branch_id")
+  terminal_id      Int?     @map("terminal_id")
+  name             String
+  code             String   @unique
+  pin_hash         String?  @map("pin_hash")
+  permission_level String   @default("CASHIER") // CASHIER | SUPERVISOR | MANAGER
+  status           String   @default("ACTIVE") // ACTIVE | SUSPENDED
+  created_by       Int?     @map("created_by")
+  created_at       DateTime @default(now()) @map("created_at")
+  updated_at       DateTime @updatedAt @map("updated_at")
+
+  store            RetailStore @relation(fields: [store_id], references: [id], onDelete: Cascade)
+  branch           RetailBranch @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  terminal         PosTerminal? @relation("CashierTerminal", fields: [terminal_id], references: [id], onDelete: SetNull)
+  shifts           PosShift[]
+  transactions     PosTransaction[]
+
+  @@index([store_id])
+  @@index([branch_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("cashier_profiles")
+}
+
+model PosShift {
+  id               Int      @id @default(autoincrement())
+  tenant_id        Int?     @map("tenant_id")
+  cashier_id       Int      @map("cashier_id")
+  branch_id        Int      @map("branch_id")
+  terminal_id      Int?     @map("terminal_id")
+  status           String   @default("OPEN") // OPEN | CLOSED
+  opened_at        DateTime @default(now()) @map("opened_at")
+  opening_float    Decimal  @default("0.00") @db.Decimal(12, 2) @map("opening_float")
+  expected_closing Decimal? @db.Decimal(12, 2) @map("expected_closing")
+  actual_closing   Decimal? @db.Decimal(12, 2) @map("actual_closing")
+  difference       Decimal? @db.Decimal(12, 2)
+  closed_at        DateTime? @map("closed_at")
+  closed_by        Int?     @map("closed_by")
+  notes            String?
+  created_at       DateTime @default(now()) @map("created_at")
+  updated_at       DateTime @updatedAt @map("updated_at")
+
+  cashier          CashierProfile @relation(fields: [cashier_id], references: [id], onDelete: Cascade)
+  branch           RetailBranch   @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  terminal         PosTerminal?   @relation("ShiftTerminal", fields: [terminal_id], references: [id], onDelete: SetNull)
+  transactions     PosTransaction[]
+  cash_movements   PosCashMovement[]
+
+  @@index([cashier_id])
+  @@index([branch_id, status])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("pos_shifts")
+}
+
+model PosCashMovement {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  shift_id       Int?     @map("shift_id")
+  transaction_id Int?     @map("transaction_id")
+  type           String   // OPENING_FLOAT | SALE | REFUND | WITHDRAWAL | CLOSING | VARIANCE
+  amount         Decimal  @db.Decimal(12, 2)
+  method         String   @default("CASH")
+  reason         String?
+  authorized_by  Int?     @map("authorized_by")
+  actor_user_id  Int?     @map("actor_user_id")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  shift          PosShift? @relation(fields: [shift_id], references: [id], onDelete: SetNull)
+
+  @@index([shift_id])
+  @@index([transaction_id])
+  @@index([type])
+  @@index([tenant_id])
+  @@map("pos_cash_movements")
+}
+
+model LocationInventory {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  branch_id          Int      @map("branch_id")
+  product_id         Int      @map("product_id")
+  on_hand            Int      @default(0)
+  reserved           Int      @default(0)
+  damaged            Int      @default(0)
+  incoming           Int      @default(0)
+  cost_price         Decimal? @db.Decimal(12, 2) @map("cost_price")
+  low_stock_threshold Int     @default(5) @map("low_stock_threshold")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  branch             RetailBranch @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+
+  @@unique([branch_id, product_id])
+  @@index([product_id])
+  @@index([branch_id])
+  @@index([tenant_id])
+  @@map("location_inventory")
+}
+
+model LocationInventoryMovement {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  branch_id       Int      @map("branch_id")
+  product_id      Int      @map("product_id")
+  movement_type   String
+  // INITIAL_STOCK | PURCHASE_RECEIVED | POS_SALE | ONLINE_SALE | RESERVATION |
+  // RESERVATION_RELEASE | CUSTOMER_RETURN | SUPPLIER_RETURN | DAMAGED |
+  // ADJUSTMENT | TRANSFER_OUT | TRANSFER_IN | EXPIRED | CORRECTION
+  quantity        Int
+  quantity_before Int      @map("quantity_before")
+  quantity_after  Int      @map("quantity_after")
+  field           String   @default("on_hand")
+  reference_type  String?  @map("reference_type")
+  reference_id    Int?     @map("reference_id")
+  actor_user_id   Int?     @map("actor_user_id")
+  reason          String?
+  audit_ref       String   @map("audit_ref")
+  is_demo         Boolean  @default(false) @map("is_demo")
+  demo_batch_id   String?  @map("demo_batch_id")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  branch          RetailBranch @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+
+  @@index([branch_id, product_id, created_at])
+  @@index([product_id])
+  @@index([movement_type])
+  @@index([reference_type, reference_id])
+  @@index([audit_ref])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("location_inventory_movements")
+}
+
+model StockReservation {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  branch_id         Int      @map("branch_id")
+  product_id        Int      @map("product_id")
+  order_id          Int?     @map("order_id")
+  pos_transaction_id Int?    @map("pos_transaction_id")
+  quantity          Int
+  status            String   @default("RESERVED") // RESERVED | COMMITTED | RELEASED | EXPIRED
+  expires_at        DateTime? @map("expires_at")
+  released_at       DateTime? @map("released_at")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  branch            RetailBranch @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id])
+  @@index([status])
+  @@index([branch_id, product_id, status])
+  @@index([expires_at])
+  @@index([tenant_id])
+  @@map("stock_reservations")
+}
+
+model PosTransaction {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  transaction_number String   @unique @map("transaction_number")
+  idempotency_key    String   @unique @map("idempotency_key")
+  store_id           Int      @map("store_id")
+  branch_id          Int      @map("branch_id")
+  terminal_id        Int      @map("terminal_id")
+  cashier_id         Int      @map("cashier_id")
+  shift_id           Int?     @map("shift_id")
+  customer_user_id   Int?     @map("customer_user_id")
+  order_id           Int?     @map("order_id")
+  status             String   @default("COMPLETED")
+  // COMPLETED | REFUNDED | PARTIALLY_REFUNDED | CANCELLED | OFFLINE_PENDING | NEEDS_REVIEW | SYNCED
+  offline            Boolean  @default(false)
+  synced_at          DateTime? @map("synced_at")
+  subtotal           Decimal  @default("0.00") @db.Decimal(12, 2)
+  discount_total     Decimal  @default("0.00") @db.Decimal(12, 2) @map("discount_total")
+  tax_total          Decimal  @default("0.00") @db.Decimal(12, 2) @map("tax_total")
+  total              Decimal  @default("0.00") @db.Decimal(12, 2)
+  amount_paid        Decimal  @default("0.00") @db.Decimal(12, 2) @map("amount_paid")
+  change_given       Decimal  @default("0.00") @db.Decimal(12, 2) @map("change_given")
+  receipt_payload    Json     @default("{}") @map("receipt_payload")
+  is_demo            Boolean  @default(false) @map("is_demo")
+  demo_batch_id      String?  @map("demo_batch_id")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  store              RetailStore @relation(fields: [store_id], references: [id])
+  branch             RetailBranch @relation(fields: [branch_id], references: [id])
+  terminal           PosTerminal @relation(fields: [terminal_id], references: [id])
+  cashier            CashierProfile @relation(fields: [cashier_id], references: [id])
+  shift              PosShift? @relation(fields: [shift_id], references: [id], onDelete: SetNull)
+  items              PosTransactionItem[]
+  payments           PosPayment[]
+  returns            RetailReturn[]
+  refunds            RetailRefund[]
+
+  @@index([branch_id, created_at])
+  @@index([terminal_id])
+  @@index([cashier_id])
+  @@index([shift_id])
+  @@index([status])
+  @@index([order_id])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("pos_transactions")
+}
+
+model PosTransactionItem {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  transaction_id    Int      @map("transaction_id")
+  product_id        Int      @map("product_id")
+  product_name      String   @map("product_name")
+  sku               String?
+  barcode           String?
+  quantity          Int
+  unit_price        Decimal  @db.Decimal(12, 2) @map("unit_price")
+  discount          Decimal  @default("0.00") @db.Decimal(12, 2)
+  tax               Decimal  @default("0.00") @db.Decimal(12, 2)
+  total             Decimal  @db.Decimal(12, 2)
+  returned_quantity Int      @default(0) @map("returned_quantity")
+  created_at        DateTime @default(now()) @map("created_at")
+
+  transaction       PosTransaction @relation(fields: [transaction_id], references: [id], onDelete: Cascade)
+  return_items      RetailReturnItem[]
+
+  @@index([transaction_id])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("pos_transaction_items")
+}
+
+model PosPayment {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  transaction_id Int      @map("transaction_id")
+  method         String   // CASH | CARD | BANK_TRANSFER | WALLET | OTHER
+  amount         Decimal  @db.Decimal(12, 2)
+  reference      String?
+  status         String   @default("CONFIRMED") // CONFIRMED | PENDING | FAILED
+  confirmed_at   DateTime? @map("confirmed_at")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  transaction    PosTransaction @relation(fields: [transaction_id], references: [id], onDelete: Cascade)
+
+  @@index([transaction_id])
+  @@index([status])
+  @@index([method])
+  @@index([tenant_id])
+  @@map("pos_payments")
+}
+
+model RetailSupplier {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  vendor_id      Int      @map("vendor_id")
+  name           String
+  code           String
+  contact_name   String?  @map("contact_name")
+  contact_email  String?  @map("contact_email")
+  contact_phone  String?  @map("contact_phone")
+  address        String?
+  country        String?  @default("NG")
+  payment_terms  String   @default("NET_30") @map("payment_terms")
+  notes          String?
+  status         String   @default("ACTIVE") // ACTIVE | INACTIVE
+  is_demo        Boolean  @default(false) @map("is_demo")
+  demo_batch_id  String?  @map("demo_batch_id")
+  created_by     Int?     @map("created_by")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  purchase_orders RetailPurchaseOrder[]
+
+  @@unique([vendor_id, code])
+  @@index([vendor_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("retail_suppliers")
+}
+
+model RetailPurchaseOrder {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  po_number    String   @unique @map("po_number")
+  vendor_id    Int      @map("vendor_id")
+  supplier_id  Int      @map("supplier_id")
+  branch_id    Int      @map("branch_id")
+  status       String   @default("DRAFT")
+  // DRAFT | SUBMITTED | APPROVED | PARTIALLY_RECEIVED | RECEIVED | CANCELLED
+  subtotal     Decimal  @default("0.00") @db.Decimal(12, 2)
+  tax_total    Decimal  @default("0.00") @db.Decimal(12, 2) @map("tax_total")
+  total        Decimal  @default("0.00") @db.Decimal(12, 2)
+  currency     String   @default("NGN") @db.Char(3)
+  notes        String?
+  expected_at  DateTime? @map("expected_at")
+  submitted_at DateTime? @map("submitted_at")
+  approved_at  DateTime? @map("approved_at")
+  received_at  DateTime? @map("received_at")
+  cancelled_at DateTime? @map("cancelled_at")
+  created_by   Int?     @map("created_by")
+  is_demo      Boolean  @default(false) @map("is_demo")
+  demo_batch_id String? @map("demo_batch_id")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  supplier      RetailSupplier @relation(fields: [supplier_id], references: [id])
+  branch        RetailBranch @relation(fields: [branch_id], references: [id])
+  items         RetailPurchaseOrderItem[]
+
+  @@index([vendor_id, status])
+  @@index([supplier_id])
+  @@index([branch_id])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("retail_purchase_orders")
+}
+
+model RetailPurchaseOrderItem {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  purchase_order_id Int      @map("purchase_order_id")
+  product_id        Int      @map("product_id")
+  product_name      String   @map("product_name")
+  quantity_ordered  Int      @map("quantity_ordered")
+  quantity_received Int      @default(0) @map("quantity_received")
+  unit_cost         Decimal  @default("0.00") @db.Decimal(12, 2) @map("unit_cost")
+  tax               Decimal  @default("0.00") @db.Decimal(12, 2)
+  total             Decimal  @default("0.00") @db.Decimal(12, 2)
+  notes             String?
+  created_at        DateTime @default(now()) @map("created_at")
+
+  purchase_order    RetailPurchaseOrder @relation(fields: [purchase_order_id], references: [id], onDelete: Cascade)
+
+  @@index([purchase_order_id])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("retail_purchase_order_items")
+}
+
+model StockTransfer {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  transfer_number String   @unique @map("transfer_number")
+  vendor_id       Int      @map("vendor_id")
+  from_branch_id  Int      @map("from_branch_id")
+  to_branch_id    Int      @map("to_branch_id")
+  status          String   @default("PENDING")
+  // PENDING | APPROVED | IN_TRANSIT | RECEIVED | PARTIALLY_RECEIVED | CANCELLED
+  initiated_by    Int?     @map("initiated_by")
+  approved_by     Int?     @map("approved_by")
+  approved_at     DateTime? @map("approved_at")
+  dispatched_at   DateTime? @map("dispatched_at")
+  received_at     DateTime? @map("received_at")
+  notes           String?
+  is_demo         Boolean  @default(false) @map("is_demo")
+  demo_batch_id   String?  @map("demo_batch_id")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  from_branch     RetailBranch @relation("TransferFrom", fields: [from_branch_id], references: [id])
+  to_branch       RetailBranch @relation("TransferTo", fields: [to_branch_id], references: [id])
+  items           StockTransferItem[]
+
+  @@index([vendor_id, status])
+  @@index([from_branch_id])
+  @@index([to_branch_id])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("stock_transfers")
+}
+
+model StockTransferItem {
+  id               Int      @id @default(autoincrement())
+  tenant_id        Int?     @map("tenant_id")
+  transfer_id      Int      @map("transfer_id")
+  product_id       Int      @map("product_id")
+  product_name     String   @map("product_name")
+  quantity         Int
+  quantity_received Int     @default(0) @map("quantity_received")
+  created_at       DateTime @default(now()) @map("created_at")
+
+  transfer         StockTransfer @relation(fields: [transfer_id], references: [id], onDelete: Cascade)
+
+  @@index([transfer_id])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("stock_transfer_items")
+}
+
+model RetailReturn {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  return_number     String   @unique @map("return_number")
+  vendor_id         Int      @map("vendor_id")
+  branch_id         Int      @map("branch_id")
+  pos_transaction_id Int?    @map("pos_transaction_id")
+  order_id          Int?     @map("order_id")
+  requested_by      Int?     @map("requested_by")
+  type              String   @default("RETURN") // RETURN | EXCHANGE
+  reason            String
+  status            String   @default("REQUESTED")
+  // REQUESTED | APPROVED | REJECTED | INSPECTED | RESTOCKED | REFUNDED | EXCHANGED
+  inspection_notes  String?  @map("inspection_notes")
+  resalable         Boolean?
+  refund_total      Decimal  @default("0.00") @db.Decimal(12, 2) @map("refund_total")
+  refund_method     String?  @map("refund_method")
+  approved_by       Int?     @map("approved_by")
+  approved_at       DateTime? @map("approved_at")
+  refunded_at       DateTime? @map("refunded_at")
+  audit_history     Json     @default("[]") @map("audit_history")
+  is_demo           Boolean  @default(false) @map("is_demo")
+  demo_batch_id     String?  @map("demo_batch_id")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  branch            RetailBranch @relation(fields: [branch_id], references: [id])
+  transaction       PosTransaction? @relation(fields: [pos_transaction_id], references: [id], onDelete: SetNull)
+  items             RetailReturnItem[]
+  refunds           RetailRefund[]
+
+  @@index([pos_transaction_id])
+  @@index([order_id])
+  @@index([vendor_id, status])
+  @@index([branch_id])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("retail_returns")
+}
+
+model RetailReturnItem {
+  id                      Int      @id @default(autoincrement())
+  tenant_id               Int?     @map("tenant_id")
+  return_id               Int      @map("return_id")
+  pos_transaction_item_id Int?     @map("pos_transaction_item_id")
+  product_id              Int      @map("product_id")
+  product_name            String   @map("product_name")
+  quantity                Int
+  unit_price              Decimal  @default("0.00") @db.Decimal(12, 2) @map("unit_price")
+  total                   Decimal  @default("0.00") @db.Decimal(12, 2)
+  restocked               Boolean  @default(false)
+  created_at              DateTime @default(now()) @map("created_at")
+
+  return_request          RetailReturn @relation(fields: [return_id], references: [id], onDelete: Cascade)
+  transaction_item        PosTransactionItem? @relation(fields: [pos_transaction_item_id], references: [id], onDelete: SetNull)
+
+  @@index([return_id])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("retail_return_items")
+}
+
+model RetailRefund {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  refund_number     String   @unique @map("refund_number")
+  return_id         Int?     @map("return_id")
+  pos_transaction_id Int?    @map("pos_transaction_id")
+  order_id          Int?     @map("order_id")
+  vendor_id         Int      @map("vendor_id")
+  branch_id         Int?     @map("branch_id")
+  method            String   @default("CASH") // CASH | CARD | BANK_TRANSFER | WALLET | GIFT_CARD
+  amount            Decimal  @db.Decimal(12, 2)
+  status            String   @default("PENDING") // PENDING | CONFIRMED | FAILED
+  provider_reference String?  @map("provider_reference")
+  confirmed_at      DateTime? @map("confirmed_at")
+  processed_by      Int?     @map("processed_by")
+  notes             String?
+  is_demo           Boolean  @default(false) @map("is_demo")
+  demo_batch_id     String?  @map("demo_batch_id")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  return_request    RetailReturn? @relation(fields: [return_id], references: [id], onDelete: SetNull)
+  transaction       PosTransaction? @relation(fields: [pos_transaction_id], references: [id], onDelete: SetNull)
+
+  @@index([return_id])
+  @@index([pos_transaction_id])
+  @@index([order_id])
+  @@index([vendor_id, status])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("retail_refunds")
+}
+
+model HardwareIntegration {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  terminal_id       Int      @map("terminal_id")
+  device_kind       String   // SCANNER | THERMAL_PRINTER | CASH_DRAWER | CUSTOMER_DISPLAY | SCALE | TERMINAL
+  connection        String   @default("BROWSER") // USB | BLUETOOTH | NETWORK | BROWSER | BRIDGE
+  brand             String?
+  model             String?
+  status            String   @default("UNKNOWN") // CONNECTED | DISCONNECTED | ERROR | UNKNOWN
+  config            Json     @default("{}")
+  last_test_at      DateTime? @map("last_test_at")
+  last_test_result  Json?    @map("last_test_result")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  terminal          PosTerminal @relation(fields: [terminal_id], references: [id], onDelete: Cascade)
+
+  @@unique([terminal_id, device_kind])
+  @@index([terminal_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("hardware_integrations")
 }
