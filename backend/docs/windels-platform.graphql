@@ -6393,6 +6393,40 @@ type FlightAirline {
   updated_at: DateTime!
   routes: [FlightRoute!]!
 }
+"""Prisma model `FlightAirlineProfile` — see prisma/schema.prisma for constraints.
+Maps to table `flight_airline_profiles`.
+"""
+type FlightAirlineProfile {
+  id: Int!
+  tenant_id: Int
+  iata_code: String!
+  icao_code: String
+  name: String!
+  country_code: String!
+  logo_url: String
+  is_domestic_ng: Boolean!
+  is_active: Boolean!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `FlightAirport` — see prisma/schema.prisma for constraints.
+Maps to table `flight_airports`.
+"""
+type FlightAirport {
+  id: Int!
+  tenant_id: Int
+  code: String!
+  name: String!
+  city: String!
+  country_code: String!
+  timezone: String!
+  is_domestic_ng: Boolean!
+  latitude: Decimal
+  longitude: Decimal
+  is_active: Boolean!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `FlightBooking` — see prisma/schema.prisma for constraints.
 Maps to table `flight_bookings`.
 """
@@ -6417,6 +6451,207 @@ type FlightBooking {
   created_at: DateTime!
   updated_at: DateTime!
 }
+"""Prisma model `FlightBookingEvent` — see prisma/schema.prisma for constraints.
+Maps to table `flight_booking_events`.
+"""
+type FlightBookingEvent {
+  id: Int!
+  tenant_id: Int
+  booking_id: Int!
+  event: String!
+  detail: JSON!
+  actor: String!
+  created_at: DateTime!
+  booking: FlightBookingOrder!
+}
+"""Prisma model `FlightBookingOrder` — see prisma/schema.prisma for constraints.
+Maps to table `flight_booking_orders`.
+"""
+type FlightBookingOrder {
+  id: Int!
+  tenant_id: Int
+  booking_ref: String!
+  idempotency_key: String!
+  user_id: Int!
+  search_id: Int
+  offer_id: Int
+  supplier_id: Int!
+  status: String!
+  payment_status: String!
+  trip_type: String!
+  cabin: String!
+  category: String!
+  currency: String!
+  supplier_currency: String!
+  supplier_total: Decimal!
+  base_fare: Decimal!
+  taxes: Decimal!
+  markup: Decimal!
+  commission: Decimal!
+  service_fee: Decimal!
+  total_amount: Decimal!
+  charge_currency: String!
+  charge_amount: Decimal!
+  fx_rate: Decimal!
+  payment_method: String
+  payment_reference: String
+  payment_transaction_id: Int
+  paid_at: DateTime
+  payment_verified_at: DateTime
+  supplier_order_id: String
+  supplier_booking_ref: String
+  supplier_status: String
+  pnr: String
+  ticket_numbers: JSON!
+  ticketed_at: DateTime
+  confirmed_at: DateTime
+  cancelled_at: DateTime
+  failure_code: String
+  failure_reason: String
+  contact: JSON!
+  passengers: JSON!
+  itinerary: JSON!
+  segments: JSON!
+  baggage: JSON!
+  fare_rules: JSON!
+  policy: JSON!
+  offer_snapshot: JSON!
+  supplier_reference: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  expires_at: DateTime!
+  supplier: FlightSupplier!
+  tickets: [FlightTicket!]!
+  events: [FlightBookingEvent!]!
+  payments: [FlightPayment!]!
+  refund_requests: [FlightRefundRequest!]!
+}
+"""Prisma model `FlightLedgerEntry` — see prisma/schema.prisma for constraints.
+Maps to table `flight_ledger_entries`.
+"""
+type FlightLedgerEntry {
+  id: Int!
+  tenant_id: Int
+  booking_id: Int!
+  entry_type: String!
+  debit: Decimal!
+  credit: Decimal!
+  currency: String!
+  amount_ngn: Decimal!
+  reference: String!
+  description: String
+  metadata: JSON!
+  created_at: DateTime!
+}
+"""Prisma model `FlightMarkupRule` — see prisma/schema.prisma for constraints.
+Maps to table `flight_markup_rules`.
+"""
+type FlightMarkupRule {
+  id: Int!
+  tenant_id: Int
+  supplier_id: Int
+  airline_code: String
+  origin: String
+  destination: String
+  cabin: String
+  category: String
+  commission_percent: Decimal!
+  markup_percent: Decimal!
+  markup_fixed: Decimal!
+  priority: Int!
+  is_active: Boolean!
+  created_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  supplier: FlightSupplier
+}
+"""Prisma model `FlightOffer` — see prisma/schema.prisma for constraints.
+Maps to table `flight_offers`.
+"""
+type FlightOffer {
+  id: Int!
+  tenant_id: Int
+  search_id: Int!
+  supplier_id: Int!
+  offer_ref: String!
+  supplier_offer_id: String!
+  airline_code: String!
+  airline_name: String!
+  airline_logo_url: String
+  trip_type: String!
+  cabin: String!
+  category: String!
+  currency: String!
+  base_amount: Decimal!
+  tax_amount: Decimal!
+  supplier_total: Decimal!
+  markup_amount: Decimal!
+  commission_amount: Decimal!
+  total_amount: Decimal!
+  charge_currency: String!
+  charge_amount: Decimal!
+  fx_rate: Decimal!
+  fare_brand: String
+  baggage: JSON!
+  fare_rules: JSON!
+  itinerary: JSON!
+  segments: JSON!
+  passenger_counts: JSON!
+  seats_remaining: Int
+  is_available: Boolean!
+  expires_at: DateTime!
+  raw: JSON!
+  created_at: DateTime!
+  supplier: FlightSupplier!
+}
+"""Prisma model `FlightPayment` — see prisma/schema.prisma for constraints.
+Maps to table `flight_payments`.
+"""
+type FlightPayment {
+  id: Int!
+  tenant_id: Int
+  booking_id: Int!
+  user_id: Int!
+  method: String!
+  gateway: String
+  reference: String!
+  amount: Decimal!
+  currency: String!
+  status: String!
+  provider_transaction_id: String
+  payment_transaction_id: Int
+  authorization_url: String
+  verified_at: DateTime
+  failure_reason: String
+  metadata: JSON!
+  created_at: DateTime!
+  updated_at: DateTime!
+  booking: FlightBookingOrder!
+}
+"""Prisma model `FlightRefundRequest` — see prisma/schema.prisma for constraints.
+Maps to table `flight_refund_requests`.
+"""
+type FlightRefundRequest {
+  id: Int!
+  tenant_id: Int
+  booking_id: Int!
+  user_id: Int!
+  type: String!
+  status: String!
+  reason: String
+  requested_amount: Decimal
+  approved_amount: Decimal
+  currency: String!
+  supplier_reference: String
+  refund_reference: String
+  admin_id: Int
+  admin_note: String
+  metadata: JSON!
+  requested_at: DateTime!
+  processed_at: DateTime
+  updated_at: DateTime!
+  booking: FlightBookingOrder!
+}
 """Prisma model `FlightRoute` — see prisma/schema.prisma for constraints.
 Maps to table `flight_routes`.
 """
@@ -6434,6 +6669,157 @@ type FlightRoute {
   created_at: DateTime!
   updated_at: DateTime!
   airline: FlightAirline!
+}
+"""Prisma model `FlightSearchRequest` — see prisma/schema.prisma for constraints.
+Maps to table `flight_search_requests`.
+"""
+type FlightSearchRequest {
+  id: Int!
+  tenant_id: Int
+  search_ref: String!
+  user_id: Int
+  query: JSON!
+  trip_type: String!
+  origin: String!
+  destination: String!
+  depart_date: DateTime!
+  return_date: DateTime
+  cabin: String!
+  adults: Int!
+  children: Int!
+  infants: Int!
+  currency: String!
+  category: String!
+  status: String!
+  suppliers_queried: JSON!
+  suppliers_succeeded: JSON!
+  suppliers_failed: JSON!
+  offer_count: Int!
+  duration_ms: Int!
+  created_at: DateTime!
+  expires_at: DateTime!
+}
+"""Prisma model `FlightSupplier` — see prisma/schema.prisma for constraints.
+Maps to table `flight_suppliers`.
+"""
+type FlightSupplier {
+  id: Int!
+  tenant_id: Int
+  code: String!
+  name: String!
+  kind: String!
+  status: String!
+  environment: String!
+  base_url: String
+  priority: Int!
+  timeout_ms: Int!
+  capabilities: JSON!
+  supported_currencies: JSON!
+  commission_percent: Decimal!
+  markup_percent: Decimal!
+  markup_fixed: Decimal!
+  is_enabled: Boolean!
+  contract_verified_at: DateTime
+  contract_verified_by: Int
+  credential_rotation_days: Int!
+  last_health_at: DateTime
+  last_health_status: String
+  last_health_latency_ms: Int
+  last_error: String
+  notes: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  secret: FlightSupplierSecret
+  airlines: [FlightSupplierAirline!]!
+  offers: [FlightOffer!]!
+  bookings: [FlightBookingOrder!]!
+  transactions: [FlightSupplierTransaction!]!
+  markup_rules: [FlightMarkupRule!]!
+}
+"""Prisma model `FlightSupplierAirline` — see prisma/schema.prisma for constraints.
+Maps to table `flight_supplier_airlines`.
+"""
+type FlightSupplierAirline {
+  id: Int!
+  tenant_id: Int
+  supplier_id: Int!
+  airline_code: String!
+  airline_name: String!
+  domestic: Boolean!
+  international: Boolean!
+  coverage_status: String!
+  evidence: JSON!
+  verified_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  supplier: FlightSupplier!
+}
+"""Prisma model `FlightSupplierSecret` — see prisma/schema.prisma for constraints.
+Maps to table `flight_supplier_secrets`.
+"""
+type FlightSupplierSecret {
+  id: Int!
+  tenant_id: Int
+  supplier_id: Int!
+  encrypted_bundle: String!
+  sandbox_encrypted_bundle: String
+  live_encrypted_bundle: String
+  sandbox_rotated_at: DateTime
+  live_rotated_at: DateTime
+  key_version: String!
+  field_names: JSON!
+  rotated_at: DateTime!
+  rotated_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+  supplier: FlightSupplier!
+}
+"""Prisma model `FlightSupplierTransaction` — see prisma/schema.prisma for constraints.
+Maps to table `flight_supplier_transactions`.
+"""
+type FlightSupplierTransaction {
+  id: Int!
+  tenant_id: Int
+  booking_id: Int
+  supplier_id: Int!
+  operation: String!
+  idempotency_key: String
+  supplier_reference: String
+  status: String!
+  request_hash: String
+  response_hash: String
+  amount: Decimal
+  currency: String
+  latency_ms: Int
+  error_code: String
+  error_message: String
+  reconciliation_status: String!
+  reconciled_at: DateTime
+  reconciled_by: Int
+  metadata: JSON!
+  created_at: DateTime!
+  supplier: FlightSupplier!
+}
+"""Prisma model `FlightTicket` — see prisma/schema.prisma for constraints.
+Maps to table `flight_tickets`.
+"""
+type FlightTicket {
+  id: Int!
+  tenant_id: Int
+  booking_id: Int!
+  passenger_index: Int!
+  passenger_name: String!
+  passenger_type: String!
+  ticket_number: String!
+  pnr: String
+  airline_code: String!
+  flight_number: String
+  status: String!
+  issued_at: DateTime!
+  document_number: String
+  raw: JSON!
+  created_at: DateTime!
+  booking: FlightBookingOrder!
 }
 """Prisma model `FoodMenu` — see prisma/schema.prisma for constraints.
 Maps to table `food_menus`.
@@ -14613,6 +14999,45 @@ type TranslationMemory {
   hits: Int!
   created_at: DateTime!
 }
+"""Prisma model `TripGicApiLog` — see prisma/schema.prisma for constraints.
+Maps to table `tripgic_api_logs`.
+"""
+type TripGicApiLog {
+  id: Int!
+  tenant_id: Int
+  service_key: String!
+  environment: String!
+  operation: String!
+  endpoint: String!
+  method: String!
+  status: String!
+  http_status: Int
+  latency_ms: Int
+  request_hash: String
+  response_hash: String
+  request_summary: JSON!
+  response_summary: JSON!
+  error_code: String
+  retryable: Boolean!
+  retry_count: Int!
+  retry_of: Int
+  actor_id: Int
+  booking_ref: String
+  created_at: DateTime!
+  completed_at: DateTime
+}
+"""Prisma model `TripGicServiceConfig` — see prisma/schema.prisma for constraints.
+Maps to table `tripgic_service_configs`.
+"""
+type TripGicServiceConfig {
+  id: Int!
+  tenant_id: Int
+  service_key: String!
+  is_enabled: Boolean!
+  updated_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `TrustAdjustment` — see prisma/schema.prisma for constraints.
 Maps to table `trust_adjustments`.
 """
@@ -15760,6 +16185,26 @@ type Query {
   platformFeatureControl_globalAudit: JSON
   """GET /api/v1/admin/financial-overview · operationId `admin_getFinancialOverview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getFinancialOverview: JSON
+  """GET /api/v1/admin/flights/adapters · operationId `adminFlight_supplierAdapterCatalogue` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_supplierAdapterCatalogue: JSON
+  """GET /api/v1/admin/flights/bookings · operationId `adminFlight_listBookings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_listBookings: JSON
+  """GET /api/v1/admin/flights/bookings/{bookingRef} · operationId `adminFlight_getBooking` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_getBooking(bookingRef: String!): JSON
+  """GET /api/v1/admin/flights/dashboard · operationId `adminFlight_dashboard` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_dashboard: JSON
+  """GET /api/v1/admin/flights/markup-rules · operationId `adminFlight_listMarkupRules` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_listMarkupRules: JSON
+  """GET /api/v1/admin/flights/reports/failures · operationId `adminFlight_failureReport` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_failureReport: JSON
+  """GET /api/v1/admin/flights/reports/revenue · operationId `adminFlight_revenueReport` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_revenueReport: JSON
+  """GET /api/v1/admin/flights/requests · operationId `adminFlight_listRefundRequests` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_listRefundRequests: JSON
+  """GET /api/v1/admin/flights/suppliers · operationId `adminFlight_listSuppliers` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_listSuppliers: JSON
+  """GET /api/v1/admin/flights/transactions · operationId `adminFlight_listSupplierTransactions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_listSupplierTransactions: JSON
   """GET /api/v1/admin/launch-readiness · operationId `admin_getLaunchReadiness` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getLaunchReadiness: JSON
   """GET /api/v1/admin/moderation · operationId `admin_moderationQueueHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16570,6 +17015,22 @@ type Query {
   finOps_listCosts: JSON
   """GET /api/v1/flash-sales · operationId `flashSale_listFlashSales` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   flashSale_listFlashSales: JSON
+  """GET /api/v1/flights/airlines · operationId `flight_listAirlines` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_listAirlines: JSON
+  """GET /api/v1/flights/airlines/{airlineCode}/coverage · operationId `flight_airlineCoverage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_airlineCoverage(airlineCode: String!): JSON
+  """GET /api/v1/flights/airports · operationId `flight_listAirports` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_listAirports: JSON
+  """GET /api/v1/flights/bookings · operationId `flight_listBookings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_listBookings: JSON
+  """GET /api/v1/flights/bookings/{bookingRef} · operationId `flight_getBooking` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_getBooking(bookingRef: String!): JSON
+  """GET /api/v1/flights/bookings/{bookingRef}/ticket.pdf · operationId `flight_downloadTicket` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_downloadTicket(bookingRef: String!): JSON
+  """GET /api/v1/flights/offers/{offerRef} · operationId `flight_getOffer` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_getOffer(offerRef: String!): JSON
+  """GET /api/v1/flights/requests · operationId `flight_listRequests` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_listRequests: JSON
   """GET /api/v1/food/kitchen · operationId `food_listKitchenQueue` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   food_listKitchenQueue: JSON
   """GET /api/v1/food/menus · operationId `food_listMyMenus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17580,6 +18041,12 @@ type Query {
   superAdminConfiguration_providerOverview: JSON
   """GET /api/v1/super-admin/payout-policy · operationId `superAdminConfiguration_getPolicy` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   superAdminConfiguration_getPolicy: JSON
+  """GET /api/v1/super-admin/tripgic · operationId `superAdminConfiguration_overview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_overview: JSON
+  """GET /api/v1/super-admin/tripgic/logs · operationId `superAdminConfiguration_logs` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_logs: JSON
+  """GET /api/v1/super-admin/tripgic/monitoring · operationId `superAdminConfiguration_monitoring` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_monitoring: JSON
   """GET /api/v1/tax/rules · operationId `taxIntelligence_listRules` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   taxIntelligence_listRules: JSON
   """GET /api/v1/telegram/admin/analytics · operationId `telegram_analytics_2` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17598,6 +18065,8 @@ type Query {
   themeStudio_brandingFooter: JSON
   """GET /api/v1/themes/packages · operationId `themeStudio_listPackages` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   themeStudio_listPackages: JSON
+  """GET /api/v1/tripgic/services · operationId `tripgic_get_services` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  tripgic_get_services: JSON
   """GET /api/v1/trust-reputation/scores · operationId `trustReputation_listScores` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   trustReputation_listScores: JSON
   """GET /api/v1/unified-products/{id} · operationId `unifiedProduct_getProduct` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17857,6 +18326,32 @@ type Mutation {
   platformFeatureControl_syncRegistry(input: JSON!): JSON
   """POST /api/v1/admin/features/ops/scheduler/run · operationId `platformFeatureControl_runScheduler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   platformFeatureControl_runScheduler(input: JSON!): JSON
+  """POST /api/v1/admin/flights/bookings/{bookingRef}/retry · operationId `adminFlight_retryFulfilment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_retryFulfilment(bookingRef: String!, input: JSON!): JSON
+  """POST /api/v1/admin/flights/bookings/{bookingRef}/tickets · operationId `adminFlight_recordTickets` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_recordTickets(bookingRef: String!, input: JSON!): JSON
+  """POST /api/v1/admin/flights/markup-rules · operationId `adminFlight_createMarkupRule` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_createMarkupRule(input: JSON!): JSON
+  """PATCH /api/v1/admin/flights/markup-rules/{ruleId} · operationId `adminFlight_updateMarkupRule` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_updateMarkupRule(ruleId: String!, input: JSON!): JSON
+  """DELETE /api/v1/admin/flights/markup-rules/{ruleId} · operationId `adminFlight_deleteMarkupRule` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_deleteMarkupRule(ruleId: String!): JSON
+  """POST /api/v1/admin/flights/payments/reconcile · operationId `adminFlight_reconcilePendingPayments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_reconcilePendingPayments(input: JSON!): JSON
+  """POST /api/v1/admin/flights/requests/{requestId}/complete-refund · operationId `adminFlight_completeRefund` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_completeRefund(requestId: String!, input: JSON!): JSON
+  """POST /api/v1/admin/flights/requests/{requestId}/decision · operationId `adminFlight_decideRefund` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_decideRefund(requestId: String!, input: JSON!): JSON
+  """PATCH /api/v1/admin/flights/suppliers/{code} · operationId `adminFlight_updateSupplier` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_updateSupplier(code: String!, input: JSON!): JSON
+  """PUT /api/v1/admin/flights/suppliers/{code}/credentials · operationId `adminFlight_saveCredentials` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_saveCredentials(code: String!, input: JSON!): JSON
+  """POST /api/v1/admin/flights/suppliers/{code}/test · operationId `adminFlight_testConnection` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_testConnection(code: String!, input: JSON!): JSON
+  """POST /api/v1/admin/flights/suppliers/{code}/verify · operationId `adminFlight_probeCoverage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_probeCoverage(code: String!, input: JSON!): JSON
+  """POST /api/v1/admin/flights/transactions/{transactionId}/reconcile · operationId `adminFlight_reconcileTransaction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminFlight_reconcileTransaction(transactionId: String!, input: JSON!): JSON
   """PUT /api/v1/admin/moderation/messages/{messageId} · operationId `admin_adminModerateMessage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_adminModerateMessage(messageId: String!, input: JSON!): JSON
   """PUT /api/v1/admin/moderation/reviews/{reviewId} · operationId `admin_adminModerateReview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18879,6 +19374,18 @@ type Mutation {
   flashSale_createFlashSale(input: JSON!): JSON
   """DELETE /api/v1/flash-sales/{productId} · operationId `flashSale_stopFlashSale` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   flashSale_stopFlashSale(productId: String!): JSON
+  """POST /api/v1/flights/bookings · operationId `flight_createBooking` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_createBooking(input: JSON!): JSON
+  """POST /api/v1/flights/bookings/{bookingRef}/cancel · operationId `flight_cancelBooking` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_cancelBooking(bookingRef: String!, input: JSON!): JSON
+  """POST /api/v1/flights/bookings/{bookingRef}/confirm-payment · operationId `flight_confirmPayment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_confirmPayment(bookingRef: String!, input: JSON!): JSON
+  """POST /api/v1/flights/bookings/{bookingRef}/pay · operationId `flight_initiatePayment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_initiatePayment(bookingRef: String!, input: JSON!): JSON
+  """POST /api/v1/flights/bookings/{bookingRef}/requests · operationId `flight_createRequest` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_createRequest(bookingRef: String!, input: JSON!): JSON
+  """POST /api/v1/flights/search · operationId `flight_search` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  flight_search(input: JSON!): JSON
   """POST /api/v1/food/dishes · operationId `food_createDish` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   food_createDish(input: JSON!): JSON
   """PUT /api/v1/food/kitchen/{orderId}/advance · operationId `food_advanceKitchenOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20087,6 +20594,16 @@ type Mutation {
   superAdminConfiguration_updatePolicy(input: JSON!): JSON
   """POST /api/v1/super-admin/payout-policy/sweep · operationId `superAdminConfiguration_runSweep` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   superAdminConfiguration_runSweep(input: JSON!): JSON
+  """PUT /api/v1/super-admin/tripgic/credentials/{environment} · operationId `superAdminConfiguration_saveCredentials` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_saveCredentials(environment: String!, input: JSON!): JSON
+  """PATCH /api/v1/super-admin/tripgic/environment · operationId `superAdminConfiguration_selectEnvironment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_selectEnvironment(input: JSON!): JSON
+  """POST /api/v1/super-admin/tripgic/logs/{logId}/retry · operationId `superAdminConfiguration_retry` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_retry(logId: String!, input: JSON!): JSON
+  """PATCH /api/v1/super-admin/tripgic/services/{service} · operationId `superAdminConfiguration_changeService` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_changeService(service: String!, input: JSON!): JSON
+  """POST /api/v1/super-admin/tripgic/services/{service}/test · operationId `superAdminConfiguration_testConnection` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_testConnection(service: String!, input: JSON!): JSON
   """POST /api/v1/supply-chain/forecasts · operationId `supplyChain_forecast` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   supplyChain_forecast(input: JSON!): JSON
   """POST /api/v1/supply-chain/optimization · operationId `supplyChain_optimization` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

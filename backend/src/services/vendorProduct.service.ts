@@ -265,7 +265,6 @@ export async function getVendorProductDetail(vendorId: number, productId: number
   });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function computeQualityFor(tx: Tx, product: any) {
   const defs = product.category_id ? await getCategoryAttributes(product.category_id) : [];
   const required = defs.filter((d) => d.is_required);

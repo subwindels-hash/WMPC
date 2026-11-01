@@ -669,6 +669,13 @@ export async function fulfilBooking(bookingRef: string, options: { clientIp?: st
     if (existing.status === 'SUPPLIER_PROCESSING') return existing;
     throw createError(409, 'INVALID_BOOKING_STATE', `Cannot fulfil a ${existing.status} booking`);
   }
+  // Historical offers/orders must not bypass a subsequently withdrawn contract.
+  // Leave payment intact for reconciliation; do not auto-refund an ambiguous
+  // historical supplier reservation merely because its codec is now blocked.
+  const preflightSupplier = await getSupplierById(existing.supplier_id);
+  if (preflightSupplier.code === 'TRIPGIC') {
+    throw createError(503, 'TRIPGIC_CONTRACT_BLOCKED', 'TripGic fulfilment requires a certified booking contract; payment remains held for reconciliation');
+  }
 
   const claim = await withTenantContext(context, (db) =>
     db.flightBookingOrder.updateMany({

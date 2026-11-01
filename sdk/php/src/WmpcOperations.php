@@ -12961,6 +12961,54 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/super-admin/payout-policy/sweep', body: $body);
     }
 
+    /** GET /api/v1/super-admin/tripgic · operationId: superAdminConfiguration_overview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_overview(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/super-admin/tripgic');
+    }
+
+    /** PUT /api/v1/super-admin/tripgic/credentials/{environment} · operationId: superAdminConfiguration_saveCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_saveCredentials(string $environment, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/super-admin/tripgic/credentials/{environment}', ['environment' => $environment], body: $body);
+    }
+
+    /** PATCH /api/v1/super-admin/tripgic/environment · operationId: superAdminConfiguration_selectEnvironment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_selectEnvironment(array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/super-admin/tripgic/environment', body: $body);
+    }
+
+    /** GET /api/v1/super-admin/tripgic/logs · operationId: superAdminConfiguration_logs · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_logs(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/super-admin/tripgic/logs');
+    }
+
+    /** POST /api/v1/super-admin/tripgic/logs/{logId}/retry · operationId: superAdminConfiguration_retry · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_retry(string $logId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/super-admin/tripgic/logs/{logId}/retry', ['logId' => $logId], body: $body);
+    }
+
+    /** GET /api/v1/super-admin/tripgic/monitoring · operationId: superAdminConfiguration_monitoring · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_monitoring(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/super-admin/tripgic/monitoring');
+    }
+
+    /** PATCH /api/v1/super-admin/tripgic/services/{service} · operationId: superAdminConfiguration_changeService · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_changeService(string $service, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/super-admin/tripgic/services/{service}', ['service' => $service], body: $body);
+    }
+
+    /** POST /api/v1/super-admin/tripgic/services/{service}/test · operationId: superAdminConfiguration_testConnection · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function superAdminConfiguration_testConnection(string $service, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/super-admin/tripgic/services/{service}/test', ['service' => $service], body: $body);
+    }
+
     /** POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS) */
     public function supplyChain_forecast(array $body): mixed
     {
@@ -13115,6 +13163,12 @@ final class WmpcOperations
     public function themeStudio_createPackage(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/themes/packages', body: $body);
+    }
+
+    /** GET /api/v1/tripgic/services · operationId: tripgic_get_services · public endpoint (no bearer token required) */
+    public function tripgic_get_services(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/tripgic/services');
     }
 
     /** POST /api/v1/trust-reputation/adjustments · operationId: trustReputation_recordAdjustment · requires bearer JWT (tenant scoping server-side via RLS) */

@@ -182,6 +182,9 @@ export async function ensureFlightCatalogue(): Promise<void> {
           name: supplier.name,
           kind: supplier.kind,
           status: supplier.code === 'SANDBOX' ? 'DISABLED' : 'PENDING_CREDENTIALS',
+          // Primary by default, but PENDING_CREDENTIALS is excluded from search.
+          // Optional TripGic products have separate, default-off switches.
+          is_enabled: supplier.code === 'TRIPGIC',
           environment: 'sandbox',
           base_url: supplier.baseUrl,
           priority: supplier.priority,
@@ -342,6 +345,15 @@ const ALLOWED_STATUS = new Set(['PENDING_CREDENTIALS', 'SANDBOX', 'LIVE', 'DISAB
 export async function updateSupplier(adminId: number, code: string, input: SupplierUpdateInput): Promise<SupplierPublic> {
   const supplier = await getSupplierByCode(code);
   const adapter = getAdapter(supplier.code);
+  if (supplier.code === 'TRIPGIC') {
+    const { assertTripGicSuperAdmin, setTripGicServiceEnabled } = await import('../tripgic/store.js');
+    await assertTripGicSuperAdmin(adminId);
+    if (Object.keys(input).some((key) => key !== 'isEnabled')) {
+      throw createError(409, 'USE_TRIPGIC_ADMIN', 'Manage TripGic environment, credentials and policy in Super Admin → TripGic API');
+    }
+    if (input.isEnabled !== undefined) await setTripGicServiceEnabled(adminId, 'FLIGHTS', input.isEnabled);
+    return getSupplierPublic(code);
+  }
 
   if (input.priority !== undefined && (!Number.isInteger(input.priority) || input.priority < 0 || input.priority > 1000)) {
     throw createError(400, 'INVALID_PRIORITY', 'priority must be an integer between 0 and 1000');
@@ -424,6 +436,11 @@ export async function saveSupplierCredentials(
   update: Record<string, unknown>,
 ): Promise<SupplierPublic> {
   const supplier = await getSupplierByCode(code);
+  if (supplier.code === 'TRIPGIC') {
+    const { saveTripGicCredentials } = await import('../tripgic/admin.service.js');
+    await saveTripGicCredentials(adminId, supplier.environment as 'sandbox' | 'live', update);
+    return getSupplierPublic(code);
+  }
   const adapter = getAdapter(supplier.code);
   const existing = supplier.secret?.encrypted_bundle
     ? openFlightCredentials(supplier.secret.encrypted_bundle)
@@ -492,6 +509,11 @@ export interface HealthResult {
 }
 
 export async function testSupplierConnection(adminId: number | null, code: string): Promise<HealthResult> {
+  if (code.toUpperCase() === 'TRIPGIC') {
+    if (!adminId) throw createError(401, 'UNAUTHORIZED', 'A Super Admin actor is required for TripGic connection tests');
+    const { testTripGicConnection } = await import('../tripgic/admin.service.js');
+    return testTripGicConnection(adminId, 'FLIGHTS');
+  }
   const ctx = await buildSupplierContext(code, { fetchImpl: undefined });
   const adapter = getAdapter(ctx.supplier.code);
   const result = await adapter.health(ctx);
@@ -561,6 +583,9 @@ export async function probeSupplierCoverage(
   } = {},
 ): Promise<{ supplierCode: string; environment: string; results: CoverageProbeResult[] }> {
   const supplier = await getSupplierByCode(code);
+  if (supplier.code === 'TRIPGIC') {
+    throw createError(503, 'TRIPGIC_CONTRACT_BLOCKED', 'Airline coverage cannot be certified until the complete TripGic inventory and booking schemas are reviewed');
+  }
   const adapter = getAdapter(supplier.code);
   const ctx = await buildSupplierContext(code, { fetchImpl: options.fetchImpl });
   const airlines = TARGET_AIRLINES.filter((airline) =>

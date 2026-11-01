@@ -179,6 +179,6 @@ describe('tenant RLS migration integrity', () => {
     // installs ENABLE + FORCE + tenant_isolation for all 21, so the
     // uncovered-list assertion above stays empty: completeness moves with the
     // system rather than the expectation being relaxed.
-    expect(tenantBoundTables.size).toBe(818); // 817 → 818: PR #156's product_demo_metadata (tenant-scoped demo catalog provenance)
+    expect(tenantBoundTables.size).toBe(835); // 835 after baseline regeneration includes the existing flight platform tables + two new TripGic FORCE-RLS tables
   });
 });

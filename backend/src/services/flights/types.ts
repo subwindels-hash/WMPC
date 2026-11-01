@@ -199,6 +199,8 @@ export interface SupplierContext {
   credentials: Record<string, string>;
   /** Test seam: adapters accept an injected fetch implementation. */
   fetchImpl?: typeof fetch;
+  /** Internal audit attribution; never serialized to a client or supplier. */
+  audit?: { actorId?: number | null; retryOf?: number };
 }
 
 export interface SupplierAdapter {

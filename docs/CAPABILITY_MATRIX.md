@@ -9,7 +9,7 @@ Every figure below is measured from the repository at generation time.
 No count in this file is maintained by hand, and no status tier can be
 claimed without the evidence described in "How a tier is earned".
 
-Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-10-30.
+Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-11-01.
 
 ## How a tier is earned
 
@@ -67,6 +67,7 @@ which is the correct reading while hosted blockers remain open.
 | Capability | Implemented | Tested | Staged | Certified | Tier |
 |---|---|---|---|---|---|
 | Nigerian services (`nigerian-services`) | yes | yes | yes | no | `STAGED` |
+| TripGic travel control plane (`tripgic`) | yes | yes | no | no | `TESTED` |
 
 ### Segments
 
@@ -89,7 +90,7 @@ which is the correct reading while hosted blockers remain open.
 |---|---|
 | `PRODUCTION_CERTIFIED` | 0 |
 | `STAGED` | 22 |
-| `TESTED` | 0 |
+| `TESTED` | 1 |
 | `IMPLEMENTED` | 0 |
 | `ABSENT` | 0 |
 
@@ -97,17 +98,17 @@ which is the correct reading while hosted blockers remain open.
 
 | Artifact | Count | Measured from |
 |---|---|---|
-| Prisma models | 860 | `backend/prisma/schema.prisma` |
+| Prisma models | 862 | `backend/prisma/schema.prisma` |
 | Prisma enums | 114 | `backend/prisma/schema.prisma` |
-| Migrations | 134 | `backend/prisma/migrations/` |
-| Mounted API route groups | 234 | `backend/src/routes/index.ts` |
-| Route modules | 233 | `backend/src/routes/*.routes.ts` |
-| Service modules | 486 | `backend/src/services/` |
+| Migrations | 135 | `backend/prisma/migrations/` |
+| Mounted API route groups | 235 | `backend/src/routes/index.ts` |
+| Route modules | 234 | `backend/src/routes/*.routes.ts` |
+| Service modules | 490 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 448 | `backend/tests/` |
-| Frontend test files | 169 | `frontend/tests/` |
+| Backend test files | 450 | `backend/tests/` |
+| Frontend test files | 170 | `frontend/tests/` |
 | Browser E2E specs | 8 | `frontend/e2e/` |
-| Frontend pages | 322 | `frontend/src/app/**/page.tsx` |
+| Frontend pages | 323 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 9 | `.github/workflows/` |
 | Operational runbooks | 15 | `docs/ops/*-runbook.md` |
 
@@ -136,6 +137,7 @@ which is the correct reading while hosted blockers remain open.
 | `hosted-disaster-recovery` | database-operations | Restored database identifiers, timestamps, checksum results, RTO/RPO measurements, and retained drill artifacts. |
 | `accessibility-compliance` | governance | Approved audit reports, remediation dispositions, and signed release attestations. |
 | `github-actions-billing` | github-account-owner | Successful hosted CI, browser-journey and deployment workflow URLs for the current marketplace revision. Historical success and local checks do not substitute for this evidence. |
+| `tripgic-supplier-contract` | integration-operations | Official per-product schemas, authentication/base URL confirmation, webhook signature/replay contract, idempotency and duplicate-charge guarantees, credentialed sandbox transcripts for search→verify→book→pay→confirm→issue→cancel/refund→status, and Super Admin approval. See docs/tripgic/INTEGRATION_STATUS.md. |
 
 ---
 

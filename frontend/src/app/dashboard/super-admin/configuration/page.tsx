@@ -555,6 +555,11 @@ function ConfigurationInner() {
         </div>
       </Card>
 
+      <Card title="TripGic travel APIs" subtitle="Dedicated Super Admin controls for the 12 advertised travel services">
+        <p className="mb-3 text-sm text-gray-600">Flight Aggregation is primary. Optional services start disabled. Manage encrypted environment credentials, availability, connection checks, redacted logs and booking monitoring in the dedicated section.</p>
+        <a href="/dashboard/super-admin/tripgic" className="text-sm font-semibold text-teal-700 underline">Open TripGic API management →</a>
+      </Card>
+
       {/* Configurable authentication providers live in this same screen: same
           SUPER_ADMIN guard, same audit trail, same encrypted vault. */}
       <AuthProviderSettings notify={notify} />

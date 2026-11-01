@@ -8775,7 +8775,8 @@
         "/dashboard/super-admin/gift-card-store",
         "/dashboard/super-admin/gift-card-trading",
         "/dashboard/super-admin/gift-cards",
-        "/dashboard/super-admin/security"
+        "/dashboard/super-admin/security",
+        "/dashboard/super-admin/tripgic"
       ],
       "navigationLocations": [],
       "visibility": "ROLE_RESTRICTED",
@@ -8819,7 +8820,7 @@
       "title": "Dashboard — Super Admin — Configuration",
       "pageTitle": "Dashboard — Super Admin — Configuration",
       "description": "Dashboard — Super Admin — Configuration workspace and resources on Windels Marketplace Community.",
-      "content": "Dashboard — Super Admin — Configuration workspace and resources on Windels Marketplace Community. Credentials are encrypted before they are stored and are never shown again — only the last four characters. Saving an empty credential leaves the stored one untouched. · ` : ' · default'} Every third-party API the platform calls and the platform-wide settings, in one place. Credentials are encrypted and write-only. Could not read: . Their rows show only what the vault knows.",
+      "content": "Dashboard — Super Admin — Configuration workspace and resources on Windels Marketplace Community. Credentials are encrypted before they are stored and are never shown again — only the last four characters. Saving an empty credential leaves the stored one untouched. · ` : ' · default'} Every third-party API the platform calls and the platform-wide settings, in one place. Credentials are encrypted and write-only. Could not read: . Their rows show only what the vault knows. Flight Aggregation is primary. Optional services start disabled. Manage encrypted environment credentials, availability, connection checks, redacted logs and booking monitoring in the dedicated section.",
       "pageType": "admin",
       "group": "Workspace",
       "badge": null,
@@ -8963,6 +8964,30 @@
         "super",
         "admin",
         "security"
+      ]
+    },
+    {
+      "href": "/dashboard/super-admin/tripgic",
+      "title": "Dashboard — Super Admin — Tripgic",
+      "pageTitle": "Dashboard — Super Admin — Tripgic",
+      "description": "Dashboard — Super Admin — Tripgic workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Super Admin — Tripgic workspace and resources on Windels Marketplace Community.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/super-admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "super",
+        "admin",
+        "tripgic"
       ]
     },
     {
@@ -20181,6 +20206,23 @@
       "authOnly": true
     },
     {
+      "title": "Open TripGic API management →",
+      "url": "/dashboard/super-admin/tripgic",
+      "destinationPath": "/dashboard/super-admin/tripgic",
+      "destinationTitle": "Dashboard — Super Admin — Tripgic",
+      "sourcePage": "/dashboard/super-admin/configuration",
+      "sourcePages": [
+        "/dashboard/super-admin/configuration"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Dashboard — Super Admin — Gift Card API",
       "url": "/dashboard/super-admin/gift-card-api",
       "destinationPath": "/dashboard/super-admin/gift-card-api",
@@ -20253,6 +20295,23 @@
       "url": "/dashboard/super-admin/security",
       "destinationPath": "/dashboard/super-admin/security",
       "destinationTitle": "Dashboard — Super Admin — Security",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Super Admin — Tripgic",
+      "url": "/dashboard/super-admin/tripgic",
+      "destinationPath": "/dashboard/super-admin/tripgic",
+      "destinationTitle": "Dashboard — Super Admin — Tripgic",
       "sourcePage": "Site Directory (Workspace)",
       "sourcePages": [
         "Site Directory (Workspace)"
@@ -23561,6 +23620,7 @@
     "/dashboard/super-admin/gift-card-trading",
     "/dashboard/super-admin/gift-cards",
     "/dashboard/super-admin/security",
+    "/dashboard/super-admin/tripgic",
     "/dashboard/vendor",
     "/dashboard/vendor/invoices",
     "/dashboard/vendor/invoices/[id]",

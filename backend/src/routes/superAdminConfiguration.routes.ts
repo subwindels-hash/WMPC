@@ -4,6 +4,7 @@ import { requireRoles } from '../middleware/rbac.middleware.js';
 import * as c from '../controllers/superAdminConfiguration.controller.js';
 import * as authProviders from '../controllers/authProvider.controller.js';
 import * as payout from '../controllers/vendorPayout.controller.js';
+import * as tripgic from '../controllers/tripgic.controller.js';
 
 // ============================================================
 // Super Admin configuration — the API surface behind the Configuration section
@@ -23,6 +24,17 @@ const router = Router();
 
 router.use(authenticate);
 router.use(requireRoles('SUPER_ADMIN'));
+
+// Dedicated TripGic control plane. The router-wide SUPER_ADMIN guard applies
+// before every handler; services repeat the active-account role check.
+router.get('/tripgic', tripgic.overview);
+router.patch('/tripgic/services/:service', tripgic.changeService);
+router.put('/tripgic/credentials/:environment', tripgic.saveCredentials);
+router.patch('/tripgic/environment', tripgic.selectEnvironment);
+router.post('/tripgic/services/:service/test', tripgic.testConnection);
+router.get('/tripgic/logs', tripgic.logs);
+router.post('/tripgic/logs/:logId/retry', tripgic.retry);
+router.get('/tripgic/monitoring', tripgic.monitoring);
 
 router.get('/configuration', c.configurationOverview);
 router.patch('/configuration/integrations/:id', c.updateIntegrationConfig);

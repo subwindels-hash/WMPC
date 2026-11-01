@@ -210,6 +210,7 @@ import { vendorDeliveryRoutes } from './vendorDelivery.routes.js';
 import { adminDeliveryRoutes } from './adminDelivery.routes.js';
 import { flightRoutes } from './flight.routes.js';
 import { adminFlightRoutes } from './adminFlight.routes.js';
+import { tripgicRoutes } from './tripgic.routes.js';
 import { deliveryWebhookRoutes } from './deliveryWebhook.routes.js';
 import { futureReadyStandardsRoutes } from './futureReadyStandards.routes.js';
 import { globalReadinessRoutes } from './globalReadiness.routes.js';
@@ -350,6 +351,7 @@ router.use('/sms-api', smsDeveloperRoutes);
 router.use('/ng/flights', flightBookingRoutes);
 // Supplier-backed flight booking platform (domestic + international).
 router.use('/flights', flightRoutes);
+router.use('/tripgic', tripgicRoutes);
 router.use('/smm', smmPanelRoutes);
 router.use('/builder', visualBuilderRoutes);
 router.use('/voice', voiceCallRoutes);

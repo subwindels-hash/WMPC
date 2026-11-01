@@ -462,6 +462,8 @@ tags:
     description: Operations mounted at /api/v1/integrations/telegram
   - name: Theme Studio
     description: Operations mounted at /api/v1/themes
+  - name: Tripgic
+    description: Operations mounted at /api/v1/tripgic
   - name: Trust Reputation
     description: Operations mounted at /api/v1/trust-reputation
   - name: Unified Commerce Engine
@@ -43558,6 +43560,191 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/tripgic:
+    get:
+      operationId: superAdminConfiguration_overview
+      summary: Overview
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.overview
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/tripgic/credentials/{environment}:
+    parameters:
+      - name: environment
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: superAdminConfiguration_saveCredentials
+      summary: Save credentials
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.saveCredentials
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/tripgic/environment:
+    patch:
+      operationId: superAdminConfiguration_selectEnvironment
+      summary: Select environment
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.selectEnvironment
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/tripgic/logs:
+    get:
+      operationId: superAdminConfiguration_logs
+      summary: Logs
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.logs
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/tripgic/logs/{logId}/retry:
+    parameters:
+      - name: logId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: superAdminConfiguration_retry
+      summary: Retry
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.retry
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/tripgic/monitoring:
+    get:
+      operationId: superAdminConfiguration_monitoring
+      summary: Monitoring
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.monitoring
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/tripgic/services/{service}:
+    parameters:
+      - name: service
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      operationId: superAdminConfiguration_changeService
+      summary: Change service
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.changeService
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/super-admin/tripgic/services/{service}/test:
+    parameters:
+      - name: service
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: superAdminConfiguration_testConnection
+      summary: Test connection
+      tags: [Super Admin Configuration]
+      description: Handled by superAdminConfiguration.controller.testConnection
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/supply-chain/forecasts:
     post:
       operationId: supplyChain_forecast
@@ -44057,6 +44244,20 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/tripgic/services:
+    get:
+      operationId: tripgic_get_services
+      summary: GET /api/v1/tripgic/services
+      tags: [Tripgic]
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/trust-reputation/adjustments:
     post:

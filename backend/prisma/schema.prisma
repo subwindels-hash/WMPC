@@ -16380,6 +16380,10 @@ model FlightSupplierSecret {
   tenant_id         Int?     @map("tenant_id")
   supplier_id       Int      @unique @map("supplier_id")
   encrypted_bundle  String   @map("encrypted_bundle")
+  sandbox_encrypted_bundle String? @map("sandbox_encrypted_bundle")
+  live_encrypted_bundle    String? @map("live_encrypted_bundle")
+  sandbox_rotated_at       DateTime? @map("sandbox_rotated_at")
+  live_rotated_at          DateTime? @map("live_rotated_at")
   key_version       String   @default("v1") @map("key_version")
   field_names       Json     @default("[]") @map("field_names") // [{ name, masked, updatedAt }]
   rotated_at        DateTime @default(now()) @map("rotated_at")
@@ -16391,6 +16395,53 @@ model FlightSupplierSecret {
 
   @@index([tenant_id])
   @@map("flight_supplier_secrets")
+}
+
+// TripGic optional-service switches. FLIGHTS deliberately reuses flight_suppliers
+// so the existing search/booking gate and this console cannot diverge.
+model TripGicServiceConfig {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  service_key String   @unique @map("service_key")
+  is_enabled  Boolean  @default(false) @map("is_enabled")
+  updated_by  Int?     @map("updated_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@map("tripgic_service_configs")
+}
+
+/// Redacted operational evidence, never raw credentials, traveller data or bodies.
+model TripGicApiLog {
+  id               Int       @id @default(autoincrement())
+  tenant_id        Int?      @map("tenant_id")
+  service_key      String    @map("service_key")
+  environment      String
+  operation        String
+  endpoint         String
+  method           String    @default("POST")
+  status           String    @default("PENDING")
+  http_status      Int?      @map("http_status")
+  latency_ms       Int?      @map("latency_ms")
+  request_hash     String?   @map("request_hash")
+  response_hash    String?   @map("response_hash")
+  request_summary  Json      @default("{}") @map("request_summary")
+  response_summary Json      @default("{}") @map("response_summary")
+  error_code       String?   @map("error_code")
+  retryable        Boolean   @default(false)
+  retry_count      Int       @default(0) @map("retry_count")
+  retry_of         Int?      @map("retry_of")
+  actor_id         Int?      @map("actor_id")
+  booking_ref      String?   @map("booking_ref")
+  created_at       DateTime  @default(now()) @map("created_at")
+  completed_at     DateTime? @map("completed_at")
+
+  @@index([tenant_id])
+  @@index([service_key, created_at])
+  @@index([status, created_at])
+  @@index([retry_of])
+  @@map("tripgic_api_logs")
 }
 
 model FlightSupplierAirline {
