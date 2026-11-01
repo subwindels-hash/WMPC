@@ -73,19 +73,13 @@ const nextConfig = {
         ],
       },
       {
-        source: '/_next/image:path*',
+        source: '/_next/image',
         headers: [
           // Optimized image derivatives are deterministic per source+params,
           // but source may change (vendor re-upload) — 24h fresh matches
           // images.minimumCacheTTL (86400).
           { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
         ],
-      },
-      {
-        // Static assets shipped from /public (favicon, og-image, manifest,
-        // icon.png, etc.) — fingerprinted by deployment, safe to edge-cache.
-        source: '/:path*.(png|jpg|jpeg|gif|webp|avif|svg|ico|woff|woff2|ttf|otf|webmanifest)',
-        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
       },
       {
         // Preconnect hints are emitted via <link> in layout; this header
