@@ -6,6 +6,7 @@ import {
   scheduleWebsiteContentSync,
   syncWebsiteContentEntity,
 } from '../src/services/websiteContentIndex.service.js';
+import { getWebsiteIndexingFailures, retryFailedWebsiteIndexOps, setWebsiteIndexWriteInterceptorForTest } from '../src/services/websiteContentIndex.service.js';
 import {
   getKnowledgeLedgerSummary,
   getKnowledgeSyncHistory,
@@ -44,6 +45,7 @@ let category: number;
 let product: number;
 let announcement: number;
 const createdAnnouncements: number[] = [];
+const disposableCategoryIds: number[] = [];
 
 const PRODUCT_NAME = `${tag} Solar Lantern`;
 
@@ -118,6 +120,14 @@ describeDb('website AI — marketplace records stay synchronized with the live d
       await prisma.knowledgeSyncRecord.deleteMany({ where: { entity_type: 'ANNOUNCEMENT', entity_id: { in: announcementIds } } });
       await prisma.searchIndex.deleteMany({ where: { entity_type: 'ANNOUNCEMENT', entity_id: { in: announcementIds } } });
       await prisma.announcement.deleteMany({ where: { id: { in: announcementIds } } });
+    }
+    const disposableIds = disposableCategoryIds.filter((id): id is number => Number.isInteger(id));
+    if (disposableIds.length) {
+      await prisma.knowledgeSyncEvent.deleteMany({ where: { entity_type: 'PRODUCT_CATEGORY', entity_id: { in: disposableIds } } });
+      await prisma.knowledgeSyncRecord.deleteMany({ where: { entity_type: 'PRODUCT_CATEGORY', entity_id: { in: disposableIds } } });
+      await prisma.searchIndex.deleteMany({ where: { entity_type: 'PRODUCT_CATEGORY', entity_id: { in: disposableIds } } });
+      // The row itself is already deleted by the test; deleteMany is a no-op then.
+      await prisma.productCategory.deleteMany({ where: { id: { in: disposableIds } } });
     }
     const categoryIds = [category].filter((id): id is number => Number.isInteger(id));
     if (categoryIds.length) {
@@ -280,6 +290,62 @@ describeDb('website AI — marketplace records stay synchronized with the live d
     const recent = await listRecentKnowledgeSyncEvents(5);
     expect(recent.length).toBeGreaterThan(0);
     expect(recent[0]).toHaveProperty('entity_type');
+  }, 60_000);
+
+  itDb('withdraws a deleted record so it stops being retrievable (#11)', async () => {
+    const doomed = await prisma.productCategory.create({
+      data: { tenant_id: tenant, name: `${tag} Temporary Department`, slug: `${tag}-temporary`, parent_id: null } as never,
+    });
+    const doomedId = doomed.id;
+    disposableCategoryIds.push(doomedId);
+
+    const indexed = await syncWebsiteContentEntity({ entityType: 'PRODUCT_CATEGORY', entityId: doomedId, action: 'UPSERT' });
+    expect(['INDEXED', 'UNCHANGED']).toContain(indexed.status);
+    expect((await indexRow('PRODUCT_CATEGORY', doomedId))?.is_active).toBe(true);
+
+    await prisma.productCategory.delete({ where: { id: doomedId } });
+    const afterDelete = await syncWebsiteContentEntity({ entityType: 'PRODUCT_CATEGORY', entityId: doomedId, action: 'UPSERT' });
+    expect(afterDelete.status).toBe('DEACTIVATED');
+
+    const row = await indexRow('PRODUCT_CATEGORY', doomedId);
+    expect(row?.is_active).toBe(false);
+
+    // The ledger must say the record was withdrawn, not silently vanish.
+    const { record } = await getKnowledgeSyncHistory('PRODUCT_CATEGORY', doomedId, 10);
+    expect(record?.is_published).toBe(false);
+    expect(record?.sync_status).toBe('DEACTIVATED');
+  }, 60_000);
+
+  itDb('retries a failed indexing job and records both attempts (#12)', async () => {
+    // Force a genuine failure through the same code path a database hiccup would
+    // take, then let the retry run for real — no mocked retry result.
+    setWebsiteIndexWriteInterceptorForTest(() => {
+      throw new Error('simulated index write failure');
+    });
+    try {
+      const failed = await syncWebsiteContentEntity(
+        { entityType: 'PRODUCT', entityId: product, action: 'UPSERT' },
+        { safe: true },
+      );
+      expect(failed.status).toBe('FAILED');
+      const queued = getWebsiteIndexingFailures().find((entry) => entry.entityType === 'PRODUCT' && entry.entityId === product);
+      expect(queued?.status).toBe('PENDING_RETRY');
+      expect(queued?.attempts).toBeGreaterThanOrEqual(1);
+    } finally {
+      setWebsiteIndexWriteInterceptorForTest(null);
+    }
+
+    const retried = await retryFailedWebsiteIndexOps({ force: true });
+    expect(retried.succeeded).toBeGreaterThanOrEqual(1);
+    const resolved = getWebsiteIndexingFailures().find((entry) => entry.entityType === 'PRODUCT' && entry.entityId === product);
+    expect(resolved?.status).toBe('RESOLVED');
+
+    const { events } = await getKnowledgeSyncHistory('PRODUCT', product, 25);
+    const failureEvent = events.find((event) => event.status === 'FAILED');
+    expect(failureEvent).toBeTruthy();
+    expect(String(failureEvent?.error)).toContain('simulated index write failure');
+    // The record is healthy again afterwards.
+    expect(events.some((event) => event.status === 'INDEXED' || event.status === 'UNCHANGED')).toBe(true);
   }, 60_000);
 
   itDb('covers every marketplace entity type the assistant may be asked about', async () => {

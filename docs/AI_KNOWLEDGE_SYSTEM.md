@@ -208,10 +208,11 @@ POST /admin/knowledge/retry-failed  → {"attempted":0}
 
 | Suite | Result |
 |---|---|
-| `tests/aiKnowledgeMarketplaceSync.test.ts` (DB) | 7 / 7 |
+| `tests/aiKnowledgeMarketplaceSync.test.ts` (DB) | 10 / 10 (incl. #11 deleted record, #12 failed-job retry, ledger) |
+| `tests/aiKnowledgeVisibility.test.ts` | 7 / 7 (staff surfaces never customer-visible) |
 | `tests/aiKnowledgeFactsDb.test.ts` (DB) | 7 / 7 |
 | `tests/aiKnowledgeFacts.test.ts` | 11 / 11 |
-| assistant/knowledge/website sweep (39 files) | 556 passed, 53 skipped |
+| assistant/knowledge/website sweep (37 files, DB suites excluded) | 586 passed, 19 skipped |
 
 The DB suite proves the behaviour on the persisted row, not just the return
 value: price edit re-hashes the record, `OUT_OF_STOCK` stays publishable and
@@ -222,12 +223,12 @@ reaches the table, and every count on the dashboard equals the same
 
 ### Still open (Phase 4)
 
-- Embeddings / hybrid recall: rows carry a pgvector-ready `embedding` slot that
-  currently holds the grounded metadata + content hash, and lexical retrieval is
-  used for candidate recall. No vector search is claimed or faked.
-- `KnowledgeSyncRecord` as a first-class table: version history today lives in
-  `search_indexes.embedding.contentHash`, the durable sync-state row and the
-  failure registry. Per-record revision history is the remaining piece of §7.
+- **Semantic recall.** This PostgreSQL build has no `pgvector` (see §7.4), so
+  embeddings are not stored or queried. Retrieval is lexical, facts come from the
+  live database, and nothing here claims otherwise. Implementing it needs either a
+  pgvector-enabled Postgres or an embedding service.
+- Everything else in §7 (ledger, version, per-record history, deletion and
+  publication state) and §8 (admin console) is built and covered by tests.
 
 ---
 
