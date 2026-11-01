@@ -1139,16 +1139,16 @@ ORDER BY tbl;
 --    community_webinars → "community_webinars"."event_id" → "community_events".tenant_id
 --    coupon_usages → "coupon_usages"."coupon_id" → "coupons".tenant_id; "coupon_usages"."user_id" → "users".tenant_id
 --    course_chapters → "course_chapters"."product_id" → "products".tenant_id
---    course_lessons → "course_lessons"."chapter_id" → "course_chapters".tenant_id; "course_lessons"."product_id" → "products".tenant_id
+--    course_lessons → "course_lessons"."product_id" → "products".tenant_id; "course_lessons"."chapter_id" → "course_chapters".tenant_id
 --    course_products → "course_products"."product_id" → "products".tenant_id
 --    creator_onboarding → "creator_onboarding"."vendor_id" → "users".tenant_id
 --    data_requests → "data_requests"."user_id" → "users".tenant_id
 --    delivery_routes → "delivery_routes"."fleet_id" → "fleets".tenant_id
---    digital_access → "digital_access"."digital_product_id" → "digital_products".tenant_id; "digital_access"."user_id" → "users".tenant_id
---    digital_course_progress → "digital_course_progress"."digital_product_id" → "digital_products".tenant_id; "digital_course_progress"."user_id" → "users".tenant_id
+--    digital_access → "digital_access"."user_id" → "users".tenant_id; "digital_access"."digital_product_id" → "digital_products".tenant_id
+--    digital_course_progress → "digital_course_progress"."user_id" → "users".tenant_id; "digital_course_progress"."digital_product_id" → "digital_products".tenant_id
 --    digital_products → "digital_products"."product_id" → "products".tenant_id
---    dishes → "dishes"."menu_category_id" → "menu_categories".tenant_id; "dishes"."product_id" → "products".tenant_id
---    disputes → "disputes"."opened_by" → "users".tenant_id; "disputes"."order_id" → "orders".tenant_id; "disputes"."resolved_by" → "users".tenant_id
+--    dishes → "dishes"."product_id" → "products".tenant_id; "dishes"."menu_category_id" → "menu_categories".tenant_id
+--    disputes → "disputes"."order_id" → "orders".tenant_id; "disputes"."opened_by" → "users".tenant_id; "disputes"."resolved_by" → "users".tenant_id
 --    document_access_logs → "document_access_logs"."document_id" → "managed_documents".tenant_id
 --    document_ai_classifications → "document_ai_classifications"."document_id" → "managed_documents".tenant_id
 --    document_approvals → "document_approvals"."document_id" → "managed_documents".tenant_id
@@ -1169,18 +1169,18 @@ ORDER BY tbl;
 --    flash_sales → "flash_sales"."product_id" → "products".tenant_id
 --    food_menus → "food_menus"."vendor_id" → "users".tenant_id
 --    form_submissions → "form_submissions"."form_id" → "dynamic_forms".tenant_id
---    forum_posts → "forum_posts"."author_id" → "users".tenant_id; "forum_posts"."topic_id" → "forum_topics".tenant_id
---    forum_topics → "forum_topics"."author_id" → "users".tenant_id; "forum_topics"."category_id" → "forum_categories".tenant_id
---    fraud_alerts → "fraud_alerts"."flagged_by" → "users".tenant_id; "fraud_alerts"."target_user_id" → "users".tenant_id
---    homepages → "homepages"."activated_by" → "users".tenant_id; "homepages"."created_by" → "users".tenant_id
+--    forum_posts → "forum_posts"."topic_id" → "forum_topics".tenant_id; "forum_posts"."author_id" → "users".tenant_id
+--    forum_topics → "forum_topics"."category_id" → "forum_categories".tenant_id; "forum_topics"."author_id" → "users".tenant_id
+--    fraud_alerts → "fraud_alerts"."target_user_id" → "users".tenant_id; "fraud_alerts"."flagged_by" → "users".tenant_id
+--    homepages → "homepages"."created_by" → "users".tenant_id; "homepages"."activated_by" → "users".tenant_id
 --    human_reviews → "human_reviews"."model_id" → "ai_models".tenant_id
 --    installment_plans → "installment_plans"."product_id" → "products".tenant_id
 --    installment_schedules → "installment_schedules"."plan_id" → "installment_plans".tenant_id
---    kitchen_orders → "kitchen_orders"."customer_id" → "users".tenant_id; "kitchen_orders"."order_id" → "orders".tenant_id; "kitchen_orders"."vendor_id" → "users".tenant_id
+--    kitchen_orders → "kitchen_orders"."order_id" → "orders".tenant_id; "kitchen_orders"."vendor_id" → "users".tenant_id; "kitchen_orders"."customer_id" → "users".tenant_id
 --    learning_progresses → "learning_progresses"."program_id" → "certification_programs".tenant_id
---    legal_acceptances → "legal_acceptances"."document_id" → "legal_documents".tenant_id; "legal_acceptances"."user_id" → "users".tenant_id
---    license_keys → "license_keys"."assigned_to_user_id" → "users".tenant_id; "license_keys"."digital_product_id" → "digital_products".tenant_id
---    live_stream_products → "live_stream_products"."product_id" → "products".tenant_id; "live_stream_products"."stream_id" → "live_streams".tenant_id
+--    legal_acceptances → "legal_acceptances"."user_id" → "users".tenant_id; "legal_acceptances"."document_id" → "legal_documents".tenant_id
+--    license_keys → "license_keys"."digital_product_id" → "digital_products".tenant_id; "license_keys"."assigned_to_user_id" → "users".tenant_id
+--    live_stream_products → "live_stream_products"."stream_id" → "live_streams".tenant_id; "live_stream_products"."product_id" → "products".tenant_id
 --    live_streams → "live_streams"."vendor_id" → "users".tenant_id
 --    login_activity → "login_activity"."user_id" → "users".tenant_id
 --    loyalty_accounts → "loyalty_accounts"."user_id" → "users".tenant_id
@@ -1223,14 +1223,14 @@ ORDER BY tbl;
 --    product_favorites → "product_favorites"."product_id" → "products".tenant_id
 --    product_inventory → "product_inventory"."product_id" → "products".tenant_id
 --    product_inventory_transactions → "product_inventory_transactions"."product_id" → "products".tenant_id
---    product_likes → "product_likes"."product_id" → "products".tenant_id; "product_likes"."user_id" → "users".tenant_id
+--    product_likes → "product_likes"."user_id" → "users".tenant_id; "product_likes"."product_id" → "products".tenant_id
 --    product_price_history → "product_price_history"."product_id" → "products".tenant_id
 --    product_pricing_rules → "product_pricing_rules"."product_id" → "products".tenant_id
 --    product_questions → "product_questions"."product_id" → "products".tenant_id
 --    product_region_pricing → "product_region_pricing"."product_id" → "products".tenant_id
 --    product_search_index → "product_search_index"."product_id" → "products".tenant_id
 --    product_seo → "product_seo"."product_id" → "products".tenant_id
---    product_serial_numbers → "product_serial_numbers"."batch_id" → "product_batches".tenant_id; "product_serial_numbers"."product_id" → "products".tenant_id
+--    product_serial_numbers → "product_serial_numbers"."product_id" → "products".tenant_id; "product_serial_numbers"."batch_id" → "product_batches".tenant_id
 --    product_shipping_locations → "product_shipping_locations"."product_id" → "products".tenant_id
 --    product_shipping_profiles → "product_shipping_profiles"."product_id" → "products".tenant_id
 --    product_shipping_rules → "product_shipping_rules"."product_id" → "products".tenant_id
@@ -1242,10 +1242,10 @@ ORDER BY tbl;
 --    product_views → "product_views"."product_id" → "products".tenant_id; "product_views"."user_id" → "users".tenant_id
 --    product_visual_index → "product_visual_index"."product_id" → "products".tenant_id
 --    promotion_rules → "promotion_rules"."promotion_id" → "promotions".tenant_id
---    promotion_usages → "promotion_usages"."order_id" → "orders".tenant_id; "promotion_usages"."promotion_id" → "promotions".tenant_id
+--    promotion_usages → "promotion_usages"."promotion_id" → "promotions".tenant_id; "promotion_usages"."order_id" → "orders".tenant_id
 --    prompt_versions → "prompt_versions"."prompt_id" → "ai_prompts".tenant_id
 --    purchase_orders → "purchase_orders"."account_id" → "b2b_accounts".tenant_id
---    recommendation_feedback → "recommendation_feedback"."product_id" → "products".tenant_id; "recommendation_feedback"."user_id" → "users".tenant_id
+--    recommendation_feedback → "recommendation_feedback"."user_id" → "users".tenant_id; "recommendation_feedback"."product_id" → "products".tenant_id
 --    refresh_tokens → "refresh_tokens"."user_id" → "users".tenant_id
 --    refunds → "refunds"."order_id" → "orders".tenant_id; "refunds"."processed_by" → "users".tenant_id
 --    restore_tests → "restore_tests"."backup_id" → "backup_records".tenant_id
@@ -1257,7 +1257,7 @@ ORDER BY tbl;
 --    service_milestones → "service_milestones"."product_id" → "products".tenant_id
 --    service_products → "service_products"."product_id" → "products".tenant_id
 --    shipment_status_history → "shipment_status_history"."shipment_id" → "shipments".tenant_id
---    shipments → "shipments"."delivery_user_id" → "users".tenant_id; "shipments"."order_id" → "orders".tenant_id
+--    shipments → "shipments"."order_id" → "orders".tenant_id; "shipments"."delivery_user_id" → "users".tenant_id; "shipments"."fulfilment_group_id" → "fulfilment_groups".tenant_id; "shipments"."provider_id" → "delivery_providers".tenant_id; "shipments"."pickup_location_id" → "pickup_locations".tenant_id
 --    shipping_zone_rates → "shipping_zone_rates"."product_id" → "products".tenant_id
 --    show_love_payments → "show_love_payments"."from_user_id" → "users".tenant_id; "show_love_payments"."to_user_id" → "users".tenant_id
 --    stream_products → "stream_products"."product_id" → "products".tenant_id
@@ -1274,7 +1274,7 @@ ORDER BY tbl;
 --    vendor_scorecards → "vendor_scorecards"."supplier_id" → "suppliers".tenant_id
 --    vendor_store_settings → "vendor_store_settings"."vendor_id" → "users".tenant_id
 --    warehouse_items → "warehouse_items"."warehouse_id" → "warehouses".tenant_id
---    wishlist_items → "wishlist_items"."list_id" → "wishlists".tenant_id; "wishlist_items"."product_id" → "products".tenant_id; "wishlist_items"."user_id" → "users".tenant_id
+--    wishlist_items → "wishlist_items"."user_id" → "users".tenant_id; "wishlist_items"."product_id" → "products".tenant_id; "wishlist_items"."list_id" → "wishlists".tenant_id
 --
 -- 3) Execute per-bucket backfill only after the product owner signs
 --    the classification report (PRODUCTION_READINESS.md §4).

@@ -21,6 +21,29 @@ const ENTITY_TYPES: Array<{ id: EntityType; label: string }> = [
   { id: 'all', label: 'Everything' }, { id: 'product', label: 'Products' }, { id: 'food', label: 'Food & restaurants' }, { id: 'service', label: 'Services' }, { id: 'vendor', label: 'Vendors' },
 ];
 
+/**
+ * Official records the shopper's term resolved to (category, page, store, post…).
+ * Delivered by the API as `meta.recordMatches`, with names exactly as stored and
+ * the URL the site really serves — the search box must never make a shopper type
+ * an official name, and must never invent one either.
+ */
+type RecordMatch = { type: string; title: string; url: string | null; matchedAlias: string; confidence: 'high' | 'medium' | 'low' };
+type RecordResolution = { status: 'resolved' | 'ambiguous' | 'none'; question: string | null; officialName: string | null };
+
+const RECORD_TYPE_LABEL: Record<string, string> = {
+  PRODUCT_CATEGORY: 'Category',
+  PRODUCT: 'Product',
+  VENDOR_STORE: 'Store',
+  STATIC_PAGE: 'Page',
+  WEBSITE_PAGE: 'Page',
+  STATIC_HELP_ARTICLE: 'Help article',
+  FAQ_ITEM: 'FAQ',
+  BLOG_POST: 'Blog post',
+  EVENT: 'Event',
+  ANNOUNCEMENT: 'Announcement',
+  PROMOTION: 'Promotion',
+};
+
 function categoriesFromRows(rows: ProductCategory[]): Array<{ id: number; label: string }> {
   const out: Array<{ id: number; label: string }> = [];
   const visited = new Set<number>();
@@ -52,6 +75,8 @@ export default function UnifiedSearchResults() {
   const [food, setFood] = useState<Product[]>([]);
   const [services, setServices] = useState<Product[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [recordMatches, setRecordMatches] = useState<RecordMatch[]>([]);
+  const [recordResolution, setRecordResolution] = useState<RecordResolution | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [moreLoading, setMoreLoading] = useState(false);
@@ -110,6 +135,16 @@ export default function UnifiedSearchResults() {
         return next;
       });
       setData(result);
+      {
+        // The API sends these on the response meta, not inside `data`.
+        const responseMeta = (response.data?.meta ?? {}) as { recordMatches?: unknown; recordResolution?: unknown };
+        const matches = Array.isArray(responseMeta.recordMatches) ? (responseMeta.recordMatches as RecordMatch[]).filter((match) => match && typeof match.title === 'string') : [];
+        setRecordMatches(currentPage === 1 ? matches : (previous) => [...previous, ...matches.filter((match) => !previous.some((old) => old.title === match.title && old.type === match.type))]);
+        const resolution = responseMeta.recordResolution as RecordResolution | undefined;
+        if (resolution && typeof resolution.status === 'string') setRecordResolution(resolution);
+        else if (matches.length) setRecordResolution({ status: 'resolved', question: null, officialName: matches[0].title });
+        else setRecordResolution(null);
+      }
       if (currentPage === 1) {
         setCatalogueOffers(result.catalogueOffers ?? []);
         setProducts(result.products);
@@ -241,7 +276,30 @@ export default function UnifiedSearchResults() {
       {!loading && !error && products.length > 0 && (entityType === 'all' || entityType === 'product') && <section aria-label="Product results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Products</h2><p className="mb-3 text-xs text-slate-500">General marketplace listings — food and professional services live in their own departments below.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{products.map((product, index) => <SearchResultCard key={`product-${product.id}`} product={product} position={index + 1} onProductClick={track} />)}</div></section>}
       {!loading && !error && food.length > 0 && (entityType === 'all' || entityType === 'food') && <section aria-label="Food and restaurant results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Food, restaurants & groceries</h2><p className="mb-3 text-xs text-slate-500">Prepared meals, bakeries, catering and grocery from WMPC food vendors — order from the <Link href="/food-vendors" className="font-bold text-primary-700 underline">Food Vendors</Link> page.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{food.map((item, index) => <SearchResultCard key={`food-${item.id}`} product={item} position={products.length + index + 1} onProductClick={track} />)}</div></section>}
       {!loading && !error && services.length > 0 && (entityType === 'all' || entityType === 'service') && <section aria-label="Professional service results"><h2 className="mb-3 text-sm font-extrabold text-slate-900">Professional services and bookings</h2><p className="mb-3 text-xs text-slate-500">Prices and provider details come from active marketplace listings. Booking availability is confirmed before checkout.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{services.map((service, index) => <SearchResultCard key={`service-${service.id}`} product={service} service position={products.length + index + 1} onProductClick={track} />)}</div></section>}
-      {!loading && !error && data?.meta.total === 0 && <p role="status" className="rounded-xl bg-slate-50 p-8 text-center text-sm text-slate-600">No published results match these terms. Try another phrase or broaden the filters.</p>}
+      {!loading && !error && recordMatches.length > 0 && (
+        <section aria-label="Matching records on WMPC" className="rounded-xl border border-primary-200 bg-primary-50/60 p-4">
+          <h2 className="text-sm font-extrabold text-slate-900">
+            {recordResolution?.status === 'ambiguous' ? 'More than one record on WMPC matches — which did you mean?' : 'WMPC recognises this term'}
+          </h2>
+          {recordResolution?.question && <p className="mt-1 text-xs text-slate-600">{recordResolution.question}</p>}
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {recordMatches.map((match) => (
+              <li key={`${match.type}-${match.title}`}>
+                {match.url ? (
+                  <Link href={match.url} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-primary-300 bg-white px-3 text-sm font-bold text-primary-800 hover:border-primary-500">
+                    <span>{match.title}</span>
+                    <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{RECORD_TYPE_LABEL[match.type] ?? match.type}</span>
+                  </Link>
+                ) : (
+                  <span className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700">{match.title}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[11px] text-slate-500">Names and links are taken from our records; nothing here is generated.</p>
+        </section>
+      )}
+      {!loading && !error && data?.meta.total === 0 && recordMatches.length === 0 && <p role="status" className="rounded-xl bg-slate-50 p-8 text-center text-sm text-slate-600">No published results match these terms. Try another phrase or broaden the filters.</p>}
       {!loading && canLoadMore && <button type="button" onClick={loadMore} disabled={moreLoading} className="mx-auto block min-h-11 rounded-lg border border-slate-300 bg-white px-5 text-sm font-bold text-slate-700 disabled:opacity-50">{moreLoading ? 'Loading…' : 'Load more results'}</button>}
     </section>
   );

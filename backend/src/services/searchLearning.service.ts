@@ -1,4 +1,4 @@
-import { prisma } from '../config/database.js';
+import { prisma, withTenantId } from '../config/database.js';
 import { aliasTokens, normalizeAliasText, editDistance } from './searchAlias.service.js';
 
 /**
@@ -140,7 +140,7 @@ export async function acceptLearnedAlias(input: AcceptAliasInput): Promise<{ ter
     console.log(`[search-learning] alias accepted by ${input.actorId}: "${term}" → ${merged.join(', ')} (${input.reason ?? 'no reason given'})`);
     return { term, synonyms: merged, created: false };
   }
-  await prisma.searchSynonym.create({ data: { term, synonyms, locale: 'en', is_active: true } });
+  await prisma.searchSynonym.create({ data: withTenantId({ term, synonyms, locale: 'en', is_active: true }) });
   console.log(`[search-learning] alias created by ${input.actorId}: "${term}" → ${synonyms.join(', ')} (${input.reason ?? 'no reason given'})`);
   return { term, synonyms, created: true };
 }
@@ -198,6 +198,8 @@ export async function recordZeroResultQuery(query: string): Promise<void> {
   // A whole sentence is not a search term; keep the feed to short phrases.
   if (term.split(' ').length > 8) return;
   await prisma.searchAnalytics.create({
-    data: { query: term, results_count: 0, click_count: 0, conversion: false, session_id: null, user_id: null },
+    // Every tenant-bound write carries the tenant, or FORCE RLS would reject it
+    // the moment this table is cut over.
+    data: withTenantId({ query: term, results_count: 0, click_count: 0, conversion: false, session_id: null, user_id: null }),
   }).catch(() => undefined);
 }

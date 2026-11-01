@@ -871,3 +871,144 @@ searches failed → the panel endpoint returned `{"query":"telly","count":2,
 *Televisions & Home Entertainment*. Probe rows and the probe synonym were deleted
 afterwards; both tables are back to empty, and the panel correspondingly shows its
 empty state.
+
+## 18. The whole site, not only the product search
+
+§16–§17 wired the alias dictionary and the learning loop into the assistant. The
+assistant was the easy half: the site's own search never consulted aliases at all,
+so a shopper typing "tv" into the search box got *nothing* while a Televisions
+category sat in the database. That is the gap this section closes.
+
+### 18.1 One dictionary, every search surface
+
+`expandMarketplaceQuery()` in `search.service.ts` is the single expansion step
+every catalogue search passes through (storefront search, unified search, the
+assistant's catalogue lookup). It now contributes each token's alias forms:
+
+```
+tv           → tv | television
+fridge       → fridge | fridges | refrigerator
+baby clothes → baby | babies | infant | toddler | child | children | …
+hp laptop    → hewlett | packard | laptop | laptops
+```
+
+The original words stay first, so an exact match still outranks an expansion —
+the ranking candidate order is unchanged, only the recall set grows. An unknown
+word only ever expands to its own grammatical forms (`qwxzzv` → `qwxzzv`,
+`qwxzzvs`), never onto another product; pinned in `tests/searchAlias.test.ts`
+("search engine alias expansion", 3 tests).
+
+Learned synonyms feed the same engine through the existing `search_synonym`
+lookup in `searchDiscovery`, so accepting an alias in the console changes the
+storefront search box and the assistant together — one system, no second copy.
+
+### 18.2 The search box now answers with official records
+
+Product matching alone cannot answer "tv": there are no TV products in the
+catalogue, only a category. Both public search endpoints (`GET /search` and
+`GET /search/unified`) therefore carry the records the term resolves to:
+
+```json
+"meta": {
+  "recordMatches": [
+    { "type": "PRODUCT_CATEGORY", "title": "Televisions & Home Entertainment",
+      "url": "/products?categoryId=…", "matchedAlias": "tv", "confidence": "high" }
+  ],
+  "recordResolution": { "status": "resolved", "question": null,
+                        "officialName": "Televisions & Home Entertainment" }
+}
+```
+
+Measured live on the running storefront API:
+
+| query | products | record matches | resolution |
+|---|---|---|---|
+| `tv` | 0 | Televisions & Home Entertainment (category) | resolved |
+| `fridge` | 0 | Refrigerators (category) | resolved |
+| `questions` | 0 | Frequently asked questions (help article) | resolved |
+| `gadget world` | 7 | Gadget World (store) | resolved |
+| `macbook` | 2 | MacBook Air M2 (product) | resolved |
+| `baby` | 3 | 5 baby categories | **ambiguous** |
+| `zzzz` | 0 | — | none |
+
+Two rules are enforced in code, not by convention: the title is the stored
+record name (`match.title === row.name`, asserted in `nameResolutionDb.test.ts`
+case 14 against the live index), and the URL is the one indexed from the record
+(`/products?categoryId=…`, not a guessed `/categories/…`). Ambiguity stays
+ambiguity — `status: "ambiguous"` plus a `question`, never a silent pick.
+
+The results page renders this above the product list
+(`UnifiedSearchResults.tsx`): "WMPC recognises this term" for a single match, or
+"More than one record on WMPC matches — which did you mean?" with one button per
+official record, labelled with its type. The empty-state sentence ("No published
+results match these terms") is now suppressed when a record match exists,
+because it would be false.
+
+### 18.3 Naming a store answers about the store
+
+"Show me gadget world" used to return the store's products. Naming a store is
+asking about the store, so the assistant answers with it — official name and a
+link to the real storefront. The guard is coverage: the query must account for
+at least half of the store's own name words, so "laptops" is *not* satisfied by
+"FixIt Laptop Clinic" and falls through to the category question it deserves:
+
+```
+Show me gadget world            → "Gadget World" is a store on WMPC…
+Show me macbook from Gadget World → 6 published products (product search, correctly)
+Show me laptops                 → options: Phone & Laptop Repair / Computers & Laptops / Laptop Bags
+Show me baby                    → 5 category options, "Which one did you mean?"
+```
+
+The catalogue-ambiguity guard matters because alias expansion is now broad
+enough to return one stray product for a category-level word ("baby" once
+matched a school backpack). When a real category ambiguity exists and the
+catalogue only scraped together ≤2 loose matches, asking wins.
+
+### 18.4 What the sweep turned up, and fixing it
+
+Making the feature real exposed repo-level gaps that the earlier phases had
+left behind. All of these were fixed rather than re-pinned:
+
+- `searchLearning.service.ts` wrote `search_synonyms` and `search_analytics`
+  rows **without a tenant stamp** (`withTenantId`). Under FORCE RLS those writes
+  would have been rejected the moment the tables were cut over — the
+  tenant-stamp ratchet caught exactly two writes.
+- `knowledge_sync_events` and `knowledge_sync_records` had a nullable
+  `tenant_id` and **no RLS policy at all**, so the runtime role could read
+  another tenant's synchronisation history. New migration
+  `20261101210000_knowledge_tenant_rls` installs ENABLE + FORCE +
+  `tenant_isolation` for both, written as explicit `ALTER TABLE` statements (a
+  `FOREACH` loop is invisible to the RLS census). Applied to the live database:
+  835 tables ENABLE, 139 FORCE, 835 policies.
+- `scripts/tenant-rls-knowledge-backfill-audit.sql` gives those tables the
+  backfill audit every other RLS module has, and closes the one pre-existing
+  gap (`product_demo_metadata`, which shipped with no audit file).
+- `KNOWLEDGE_EMBEDDING_API_KEY` was read by the embedding provider but missing
+  from the super-admin configuration registry — an operator could not see or
+  set it. Registered, along with `BARCODE_LOOKUP_API_KEY` and
+  `BG_REMOVAL_API_KEY`, which were missing for the same reason.
+- Generated artifacts re-derived from their sources instead of hand-edited:
+  OpenAPI (1920 paths / 2383 operations — the eleven `/admin/knowledge/*`
+  paths were absent, so the frontend contract test failed), GraphQL (1063
+  queries / 1320 mutations), diagrams, event catalogue, SDK, public API
+  reference, docs portal, baseline migration (862 models), and the inventory
+  pins in `docs/ops/production-status.json` + `README.md` (models 860 → 862
+  from the two learning-loop models, RLS tables 833 → 835).
+
+Two pins were also re-derived and say so in their comments: the FORCE-RLS
+census (818/122 → 835/139, candidates unchanged at 696) and the tenant-bound
+table count (818 → 835) — both had drifted 15 tables behind the migrations
+before this change, which is why the completeness assertion above them stayed
+green while the count did not.
+
+### 18.5 Test state
+
+- backend: 4580 passed / 743 skipped / 4 failed. The four are homepage-chrome
+  tests (`b2bHomepage`, `commerceHomepage`, `enterpriseHomepage`,
+  `sourcingHomepage`) pinning frontend source strings that were refactored
+  before this work — unrelated to search or knowledge, and untouched here.
+- frontend: 15 failures, all in vendor-catalogue / product-editor / services
+  components, none in search or knowledge.
+- new coverage this phase: `searchAlias.test.ts` +3 (engine expansion),
+  `nameResolutionDb.test.ts` +1 (store by name, real store URL, honest
+  ambiguity against the live index).

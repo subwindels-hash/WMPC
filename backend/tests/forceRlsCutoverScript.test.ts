@@ -34,11 +34,17 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     // 121; the checked-in cutover/rollback scripts were regenerated with
     // `node scripts/force-rls-cutover.mjs`, which also absorbed the five
     // tables that had drifted ahead of the pins). 791/100/691 -> 817/121/696.
-    // Regenerated baseline now includes the existing flight-platform tables;
-    // TripGic adds two more FORCE-RLS tables. ENABLE-only candidates stay 696.
     // 817/121/696 -> 818/122/696: PR #156's product_demo_metadata is a new
     // tenant-bound table that its migration already ships ENABLE+FORCE, so
     // the candidate set is unchanged.
+    // 818/122/696 -> 835/139/696 (2026-11-01): the pin had drifted 15 tables
+    // behind the migrations before this change (they already shipped
+    // ENABLE+FORCE, which is why the candidate set never moved), and the AI
+    // knowledge work added two more — knowledge_sync_events and
+    // knowledge_sync_records, now covered by 20261101210000_knowledge_tenant_rls.
+    // Re-derived from the migrations with `node scripts/force-rls-cutover.mjs`;
+    // candidates stay at 696, so the checked-in cutover/rollback scripts need no
+    // regeneration.
     expect(enabled.size).toBe(835);
     expect(forced.size).toBe(139);
     expect(candidates.length).toBe(696); // 835 enabled - 139 already FORCE

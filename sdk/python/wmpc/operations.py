@@ -493,6 +493,58 @@ class WmpcOperations:
         """POST /api/v1/admin/flights/transactions/{transactionId}/reconcile · operationId: adminFlight_reconcileTransaction · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/admin/flights/transactions/{transactionId}/reconcile", path_params={"transactionId": transactionId}, body=body)
 
+    def adminKnowledge_get_history(self) -> object:
+        """GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/knowledge/history")
+
+    def adminKnowledge_get_ledger(self) -> object:
+        """GET /api/v1/admin/knowledge/ledger · operationId: adminKnowledge_get_ledger · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/knowledge/ledger")
+
+    def adminKnowledge_get_ledger_entityType_entityId_history(self, entityType: str, entityId: str) -> object:
+        """GET /api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history · operationId: adminKnowledge_get_ledger_entityType_entityId_history · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history", path_params={"entityType": entityType, "entityId": entityId})
+
+    def adminKnowledge_get_query_insights(self) -> object:
+        """GET /api/v1/admin/knowledge/query-insights · operationId: adminKnowledge_get_query_insights · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/knowledge/query-insights")
+
+    def adminKnowledge_post_query_insights_synonym(self, body: object) -> object:
+        """POST /api/v1/admin/knowledge/query-insights/synonym · operationId: adminKnowledge_post_query_insights_synonym · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/knowledge/query-insights/synonym", body=body)
+
+    def adminKnowledge_post_rebuild(self, body: object) -> object:
+        """POST /api/v1/admin/knowledge/rebuild · operationId: adminKnowledge_post_rebuild · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/knowledge/rebuild", body=body)
+
+    def adminKnowledge_get_records(self) -> object:
+        """GET /api/v1/admin/knowledge/records · operationId: adminKnowledge_get_records · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/knowledge/records")
+
+    def adminKnowledge_get_records_entityType_entityId(self, entityType: str, entityId: str) -> object:
+        """GET /api/v1/admin/knowledge/records/{entityType}/{entityId} · operationId: adminKnowledge_get_records_entityType_entityId · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/knowledge/records/{entityType}/{entityId}", path_params={"entityType": entityType, "entityId": entityId})
+
+    def adminKnowledge_post_retry_failed(self, body: object) -> object:
+        """POST /api/v1/admin/knowledge/retry-failed · operationId: adminKnowledge_post_retry_failed · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/knowledge/retry-failed", body=body)
+
+    def adminKnowledge_get_semantic_search(self) -> object:
+        """GET /api/v1/admin/knowledge/semantic-search · operationId: adminKnowledge_get_semantic_search · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/knowledge/semantic-search")
+
+    def adminKnowledge_get_status(self) -> object:
+        """GET /api/v1/admin/knowledge/status · operationId: adminKnowledge_get_status · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/knowledge/status")
+
+    def adminKnowledge_post_sync_entity(self, body: object) -> object:
+        """POST /api/v1/admin/knowledge/sync/entity · operationId: adminKnowledge_post_sync_entity · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/knowledge/sync/entity", body=body)
+
+    def adminKnowledge_post_sync_type(self, body: object) -> object:
+        """POST /api/v1/admin/knowledge/sync/type · operationId: adminKnowledge_post_sync_type · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/knowledge/sync/type", body=body)
+
     def admin_getLaunchReadiness(self) -> object:
         """GET /api/v1/admin/launch-readiness · operationId: admin_getLaunchReadiness · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/launch-readiness")

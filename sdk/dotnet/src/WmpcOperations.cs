@@ -498,6 +498,58 @@ public sealed class WmpcOperations
     public Task<object?> AdminFlightReconcileTransaction(string transactionId, object? body) =>
         _client.Request("POST", "/api/v1/admin/flights/transactions/{transactionId}/reconcile", new Dictionary<string, object?> { ["transactionId"] = transactionId }, body: body);
 
+    /// <summary>GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminKnowledgeGetHistory() =>
+        _client.Request("GET", "/api/v1/admin/knowledge/history");
+
+    /// <summary>GET /api/v1/admin/knowledge/ledger · operationId: adminKnowledge_get_ledger · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminKnowledgeGetLedger() =>
+        _client.Request("GET", "/api/v1/admin/knowledge/ledger");
+
+    /// <summary>GET /api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history · operationId: adminKnowledge_get_ledger_entityType_entityId_history · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminKnowledgeGetLedgerEntityTypeEntityIdHistory(string entityType, string entityId) =>
+        _client.Request("GET", "/api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history", new Dictionary<string, object?> { ["entityType"] = entityType, ["entityId"] = entityId });
+
+    /// <summary>GET /api/v1/admin/knowledge/query-insights · operationId: adminKnowledge_get_query_insights · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminKnowledgeGetQueryInsights() =>
+        _client.Request("GET", "/api/v1/admin/knowledge/query-insights");
+
+    /// <summary>POST /api/v1/admin/knowledge/query-insights/synonym · operationId: adminKnowledge_post_query_insights_synonym · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminKnowledgePostQueryInsightsSynonym(object? body) =>
+        _client.Request("POST", "/api/v1/admin/knowledge/query-insights/synonym", body: body);
+
+    /// <summary>POST /api/v1/admin/knowledge/rebuild · operationId: adminKnowledge_post_rebuild · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminKnowledgePostRebuild(object? body) =>
+        _client.Request("POST", "/api/v1/admin/knowledge/rebuild", body: body);
+
+    /// <summary>GET /api/v1/admin/knowledge/records · operationId: adminKnowledge_get_records · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminKnowledgeGetRecords() =>
+        _client.Request("GET", "/api/v1/admin/knowledge/records");
+
+    /// <summary>GET /api/v1/admin/knowledge/records/{entityType}/{entityId} · operationId: adminKnowledge_get_records_entityType_entityId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminKnowledgeGetRecordsEntityTypeEntityId(string entityType, string entityId) =>
+        _client.Request("GET", "/api/v1/admin/knowledge/records/{entityType}/{entityId}", new Dictionary<string, object?> { ["entityType"] = entityType, ["entityId"] = entityId });
+
+    /// <summary>POST /api/v1/admin/knowledge/retry-failed · operationId: adminKnowledge_post_retry_failed · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminKnowledgePostRetryFailed(object? body) =>
+        _client.Request("POST", "/api/v1/admin/knowledge/retry-failed", body: body);
+
+    /// <summary>GET /api/v1/admin/knowledge/semantic-search · operationId: adminKnowledge_get_semantic_search · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminKnowledgeGetSemanticSearch() =>
+        _client.Request("GET", "/api/v1/admin/knowledge/semantic-search");
+
+    /// <summary>GET /api/v1/admin/knowledge/status · operationId: adminKnowledge_get_status · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminKnowledgeGetStatus() =>
+        _client.Request("GET", "/api/v1/admin/knowledge/status");
+
+    /// <summary>POST /api/v1/admin/knowledge/sync/entity · operationId: adminKnowledge_post_sync_entity · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminKnowledgePostSyncEntity(object? body) =>
+        _client.Request("POST", "/api/v1/admin/knowledge/sync/entity", body: body);
+
+    /// <summary>POST /api/v1/admin/knowledge/sync/type · operationId: adminKnowledge_post_sync_type · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminKnowledgePostSyncType(object? body) =>
+        _client.Request("POST", "/api/v1/admin/knowledge/sync/type", body: body);
+
     /// <summary>GET /api/v1/admin/launch-readiness · operationId: admin_getLaunchReadiness · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminGetLaunchReadiness() =>
         _client.Request("GET", "/api/v1/admin/launch-readiness");

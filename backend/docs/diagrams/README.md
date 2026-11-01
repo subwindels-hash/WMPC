@@ -17,7 +17,7 @@ services). Verify currency with `node scripts/generate-diagrams.mjs --check`.
 
 | Context | Models |
 |---|---|
-| AI & Intelligence | 42 |
+| AI & Intelligence | 44 |
 | Catalog & Fulfillment | 113 |
 | Commerce & Payments | 98 |
 | Communication | 32 |
@@ -25,7 +25,7 @@ services). Verify currency with `node scripts/generate-diagrams.mjs --check`.
 | Governance & Compliance | 27 |
 | Identity & Access | 27 |
 | Media & Assets | 26 |
-| Platform Core | 441 |
+| Platform Core | 456 |
 | Recurring & Subscriptions | 6 |
 
 Rendering: PlantUML (https://plantuml.com) or Mermaid Live for er.mmd.

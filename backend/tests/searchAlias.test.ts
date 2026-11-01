@@ -1,3 +1,4 @@
+import { expandMarketplaceQuery } from '../src/services/search.service.js';
 import { describe, expect, it } from 'vitest';
 import {
   ABBREVIATIONS,
@@ -147,5 +148,31 @@ describe('abbreviation dictionary', () => {
     expect(tokenVariants('tv')).toEqual(expect.arrayContaining(['television']));
     expect(tokenVariants('television')).toEqual(expect.arrayContaining(['tv']));
     expect(tokenVariants('refrigerator')).toEqual(expect.arrayContaining(['fridge']));
+  });
+});
+
+// §3 — the SITE-WIDE search path. Every storefront search (and the assistant's
+// catalogue search) goes through expandMarketplaceQuery, which now carries the
+// same alias dictionary. These assertions are the contract that the search box
+// understands a shopper's shorthand, not only the AI chat.
+describe('search engine alias expansion', () => {
+  it('expands abbreviations and synonyms into the query the database sees', () => {
+    expect(expandMarketplaceQuery('tv')).toContain('television');
+    expect(expandMarketplaceQuery('fridge')).toContain('refrigerator');
+    expect(expandMarketplaceQuery('hp laptop')).toEqual(expect.arrayContaining(['hewlett', 'packard']));
+  });
+
+  it('keeps the original words so exact matches still rank first', () => {
+    const expanded = expandMarketplaceQuery('television');
+    expect(expanded[0]).toBe('television');
+    expect(expanded).toContain('televisions');
+  });
+
+  it('never maps an unknown word onto another product', () => {
+    const expanded = expandMarketplaceQuery('qwxzzv');
+    // Only grammatical forms of what was typed — no dictionary word is invented.
+    expect(expanded[0]).toBe('qwxzzv');
+    expect(expanded.every((term) => term.startsWith('qwxzzv'))).toBe(true);
+    expect(expanded).not.toContain('television');
   });
 });

@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (845 models).
+' Machine-derived from prisma/schema.prisma (862 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -5961,6 +5961,9 @@ entity "search_indexes" as SearchIndex {
   * content : String
   * title : String
   * embedding : Json
+  * vector : Float[]
+  * vector_provider : String
+  * aliases : String[]
   * locale : String
   * is_active : Boolean
   * last_indexed_at : DateTime
@@ -8890,6 +8893,323 @@ entity "flight_bookings" as FlightBooking {
   * created_at : DateTime
   * updated_at : DateTime
 }
+entity "flight_suppliers" as FlightSupplier {
+  * id : Int
+  * tenant_id : Int
+  * code : String
+  * name : String
+  * kind : String
+  * status : String
+  * environment : String
+  * base_url : String
+  * priority : Int
+  * timeout_ms : Int
+  * capabilities : Json
+  * supported_currencies : Json
+  * commission_percent : Decimal
+  * markup_percent : Decimal
+  * markup_fixed : Decimal
+  * is_enabled : Boolean
+  * contract_verified_at : DateTime
+  * contract_verified_by : Int
+  * credential_rotation_days : Int
+  * last_health_at : DateTime
+  * last_health_status : String
+  * last_health_latency_ms : Int
+  * last_error : String
+  * notes : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "flight_supplier_secrets" as FlightSupplierSecret {
+  * id : Int
+  * tenant_id : Int
+  * supplier_id : Int
+  * encrypted_bundle : String
+  * key_version : String
+  * field_names : Json
+  * rotated_at : DateTime
+  * rotated_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "flight_supplier_airlines" as FlightSupplierAirline {
+  * id : Int
+  * tenant_id : Int
+  * supplier_id : Int
+  * airline_code : String
+  * airline_name : String
+  * domestic : Boolean
+  * international : Boolean
+  * coverage_status : String
+  * evidence : Json
+  * verified_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "flight_airline_profiles" as FlightAirlineProfile {
+  * id : Int
+  * tenant_id : Int
+  * iata_code : String
+  * icao_code : String
+  * name : String
+  * country_code : String
+  * logo_url : String
+  * is_domestic_ng : Boolean
+  * is_active : Boolean
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "flight_airports" as FlightAirport {
+  * id : Int
+  * tenant_id : Int
+  * code : String
+  * name : String
+  * city : String
+  * country_code : String
+  * timezone : String
+  * is_domestic_ng : Boolean
+  * latitude : Decimal
+  * longitude : Decimal
+  * is_active : Boolean
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "flight_markup_rules" as FlightMarkupRule {
+  * id : Int
+  * tenant_id : Int
+  * supplier_id : Int
+  * airline_code : String
+  * origin : String
+  * destination : String
+  * cabin : String
+  * category : String
+  * commission_percent : Decimal
+  * markup_percent : Decimal
+  * markup_fixed : Decimal
+  * priority : Int
+  * is_active : Boolean
+  * created_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "flight_search_requests" as FlightSearchRequest {
+  * id : Int
+  * tenant_id : Int
+  * search_ref : String
+  * user_id : Int
+  * query : Json
+  * trip_type : String
+  * origin : String
+  * destination : String
+  * depart_date : DateTime
+  * return_date : DateTime
+  * cabin : String
+  * adults : Int
+  * children : Int
+  * infants : Int
+  * currency : String
+  * category : String
+  * status : String
+  * suppliers_queried : Json
+  * suppliers_succeeded : Json
+  * suppliers_failed : Json
+  * offer_count : Int
+  * duration_ms : Int
+  * created_at : DateTime
+  * expires_at : DateTime
+}
+entity "flight_offers" as FlightOffer {
+  * id : Int
+  * tenant_id : Int
+  * search_id : Int
+  * supplier_id : Int
+  * offer_ref : String
+  * supplier_offer_id : String
+  * airline_code : String
+  * airline_name : String
+  * airline_logo_url : String
+  * trip_type : String
+  * cabin : String
+  * category : String
+  * currency : String
+  * base_amount : Decimal
+  * tax_amount : Decimal
+  * supplier_total : Decimal
+  * markup_amount : Decimal
+  * commission_amount : Decimal
+  * total_amount : Decimal
+  * charge_currency : String
+  * charge_amount : Decimal
+  * fx_rate : Decimal
+  * fare_brand : String
+  * baggage : Json
+  * fare_rules : Json
+  * itinerary : Json
+  * segments : Json
+  * passenger_counts : Json
+  * seats_remaining : Int
+  * is_available : Boolean
+  * expires_at : DateTime
+  * raw : Json
+  * created_at : DateTime
+}
+entity "flight_booking_orders" as FlightBookingOrder {
+  * id : Int
+  * tenant_id : Int
+  * booking_ref : String
+  * idempotency_key : String
+  * user_id : Int
+  * search_id : Int
+  * offer_id : Int
+  * supplier_id : Int
+  * status : String
+  * payment_status : String
+  * trip_type : String
+  * cabin : String
+  * category : String
+  * currency : String
+  * supplier_currency : String
+  * supplier_total : Decimal
+  * base_fare : Decimal
+  * taxes : Decimal
+  * markup : Decimal
+  * commission : Decimal
+  * service_fee : Decimal
+  * total_amount : Decimal
+  * charge_currency : String
+  * charge_amount : Decimal
+  * fx_rate : Decimal
+  * payment_method : String
+  * payment_reference : String
+  * payment_transaction_id : Int
+  * paid_at : DateTime
+  * payment_verified_at : DateTime
+  * supplier_order_id : String
+  * supplier_booking_ref : String
+  * supplier_status : String
+  * pnr : String
+  * ticket_numbers : Json
+  * ticketed_at : DateTime
+  * confirmed_at : DateTime
+  * cancelled_at : DateTime
+  * failure_code : String
+  * failure_reason : String
+  * contact : Json
+  * passengers : Json
+  * itinerary : Json
+  * segments : Json
+  * baggage : Json
+  * fare_rules : Json
+  * policy : Json
+  * offer_snapshot : Json
+  * supplier_reference : String
+  * created_at : DateTime
+  * updated_at : DateTime
+  * expires_at : DateTime
+}
+entity "flight_tickets" as FlightTicket {
+  * id : Int
+  * tenant_id : Int
+  * booking_id : Int
+  * passenger_index : Int
+  * passenger_name : String
+  * passenger_type : String
+  * ticket_number : String
+  * pnr : String
+  * airline_code : String
+  * flight_number : String
+  * status : String
+  * issued_at : DateTime
+  * document_number : String
+  * raw : Json
+  * created_at : DateTime
+}
+entity "flight_booking_events" as FlightBookingEvent {
+  * id : Int
+  * tenant_id : Int
+  * booking_id : Int
+  * event : String
+  * detail : Json
+  * actor : String
+  * created_at : DateTime
+}
+entity "flight_payments" as FlightPayment {
+  * id : Int
+  * tenant_id : Int
+  * booking_id : Int
+  * user_id : Int
+  * method : String
+  * gateway : String
+  * reference : String
+  * amount : Decimal
+  * currency : String
+  * status : String
+  * provider_transaction_id : String
+  * payment_transaction_id : Int
+  * authorization_url : String
+  * verified_at : DateTime
+  * failure_reason : String
+  * metadata : Json
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "flight_supplier_transactions" as FlightSupplierTransaction {
+  * id : Int
+  * tenant_id : Int
+  * booking_id : Int
+  * supplier_id : Int
+  * operation : String
+  * idempotency_key : String
+  * supplier_reference : String
+  * status : String
+  * request_hash : String
+  * response_hash : String
+  * amount : Decimal
+  * currency : String
+  * latency_ms : Int
+  * error_code : String
+  * error_message : String
+  * reconciliation_status : String
+  * reconciled_at : DateTime
+  * reconciled_by : Int
+  * metadata : Json
+  * created_at : DateTime
+}
+entity "flight_refund_requests" as FlightRefundRequest {
+  * id : Int
+  * tenant_id : Int
+  * booking_id : Int
+  * user_id : Int
+  * type : String
+  * status : String
+  * reason : String
+  * requested_amount : Decimal
+  * approved_amount : Decimal
+  * currency : String
+  * supplier_reference : String
+  * refund_reference : String
+  * admin_id : Int
+  * admin_note : String
+  * metadata : Json
+  * requested_at : DateTime
+  * processed_at : DateTime
+  * updated_at : DateTime
+}
+entity "flight_ledger_entries" as FlightLedgerEntry {
+  * id : Int
+  * tenant_id : Int
+  * booking_id : Int
+  * entry_type : String
+  * debit : Decimal
+  * credit : Decimal
+  * currency : String
+  * amount_ngn : Decimal
+  * reference : String
+  * description : String
+  * metadata : Json
+  * created_at : DateTime
+}
 entity "gift_card_reloads" as GiftCardReload {
   * id : Int
   * tenant_id : Int
@@ -11218,6 +11538,39 @@ entity "hardware_integrations" as HardwareIntegration {
   * created_at : DateTime
   * updated_at : DateTime
 }
+entity "knowledge_sync_records" as KnowledgeSyncRecord {
+  * id : Int
+  * tenant_id : Int
+  * entity_type : String
+  * entity_id : Int
+  * source_table : String
+  * vendor_id : Int
+  * label : String
+  * canonical_url : String
+  * version : Int
+  * content_hash : String
+  * sync_status : String
+  * attempts : Int
+  * last_error : String
+  * is_published : Boolean
+  * is_deleted : Boolean
+  * last_indexed_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "knowledge_sync_events" as KnowledgeSyncEvent {
+  * id : Int
+  * tenant_id : Int
+  * entity_type : String
+  * entity_id : Int
+  * action : String
+  * status : String
+  * version : Int
+  * content_hash : String
+  * detail : String
+  * error : String
+  * created_at : DateTime
+}
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
@@ -11868,6 +12221,26 @@ Meeting ||--o{ MeetingRecording : "recordings"
 MeetingRecording ||--|| Meeting : "meeting"
 FlightAirline ||--o{ FlightRoute : "routes"
 FlightRoute ||--|| FlightAirline : "airline"
+FlightSupplier ||--o| FlightSupplierSecret : "secret"
+FlightSupplier ||--o{ FlightSupplierAirline : "airlines"
+FlightSupplier ||--o{ FlightOffer : "offers"
+FlightSupplier ||--o{ FlightBookingOrder : "bookings"
+FlightSupplier ||--o{ FlightSupplierTransaction : "transactions"
+FlightSupplier ||--o{ FlightMarkupRule : "markup_rules"
+FlightSupplierSecret ||--|| FlightSupplier : "supplier"
+FlightSupplierAirline ||--|| FlightSupplier : "supplier"
+FlightMarkupRule ||--o| FlightSupplier : "supplier"
+FlightOffer ||--|| FlightSupplier : "supplier"
+FlightBookingOrder ||--|| FlightSupplier : "supplier"
+FlightBookingOrder ||--o{ FlightTicket : "tickets"
+FlightBookingOrder ||--o{ FlightBookingEvent : "events"
+FlightBookingOrder ||--o{ FlightPayment : "payments"
+FlightBookingOrder ||--o{ FlightRefundRequest : "refund_requests"
+FlightTicket ||--|| FlightBookingOrder : "booking"
+FlightBookingEvent ||--|| FlightBookingOrder : "booking"
+FlightPayment ||--|| FlightBookingOrder : "booking"
+FlightSupplierTransaction ||--|| FlightSupplier : "supplier"
+FlightRefundRequest ||--|| FlightBookingOrder : "booking"
 ExternalGiftCardProvider ||--o{ ExternalGiftCardBrand : "brands"
 ExternalGiftCardProvider ||--o{ ExternalGiftCardProduct : "products"
 ExternalGiftCardProvider ||--o{ ExternalGiftCardMarketplaceOrder : "orders"

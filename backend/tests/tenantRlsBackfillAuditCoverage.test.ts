@@ -66,6 +66,11 @@ const NAMED_AUDIT_FILES = [
   // coverage invariant one table short once the search and payout migrations
   // landed together.
   'tenant-rls-vendor-payout-confirmations-backfill-audit.sql',
+  // AI knowledge sync ledger + record state (20261101190000_knowledge_sync_ledger
+  // and 20261101210000_knowledge_tenant_rls). Installed through a FOREACH loop,
+  // which the batch generator does not scan, so it gets a named file like every
+  // other FOREACH module.
+  'tenant-rls-knowledge-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

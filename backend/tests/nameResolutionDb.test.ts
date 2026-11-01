@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import { afterAllDb, beforeAllDb, describeDb, itDb, uniq } from './dbGate.js';
 import { prisma } from '../src/config/database.js';
 import { resolveName } from '../src/services/nameResolution.service.js';
-import { buildSearchAliases } from '../src/services/searchAlias.service.js';
+import { aliasTokens, buildSearchAliases } from '../src/services/searchAlias.service.js';
 import { syncWebsiteContentEntity } from '../src/services/websiteContentIndex.service.js';
 
 /**
@@ -119,6 +119,37 @@ describeDb('name resolution over the live index', () => {
     } finally {
       await prisma.searchIndex.deleteMany({ where: { entity_type: 'PRODUCT_CATEGORY', entity_id: created.id } });
       await prisma.productCategory.deleteMany({ where: { id: created.id } });
+    }
+  }, 120_000);
+
+  // §3/§6 — the whole-site promises: a store is recognised by its own name and
+  // its real URL; a term that fits several records is reported as ambiguous
+  // rather than silently resolved; and every returned name is the stored one.
+  itDb('14 — store by name, real store URL, and honest ambiguity', async () => {
+    const store = await resolveName('gadget world', { entityTypes: ['VENDOR_STORE'] });
+    expect(store.status).toBe('resolved');
+    expect(store.matches[0].entityType).toBe('VENDOR_STORE');
+    expect(store.matches[0].tier).toBeLessThanOrEqual(2);
+    expect(store.matches[0].canonicalUrl).toContain('/stores/');
+    // The title is the stored record, not a prettified guess: the search index
+    // row it came from carries exactly this title.
+    const indexed = await prisma.searchIndex.findFirst({
+      where: { entity_type: 'VENDOR_STORE', entity_id: store.matches[0].entityId },
+      select: { title: true, embedding: true },
+    });
+    expect(indexed!.title).toBe(store.matches[0].title);
+    // The URL handed to the shopper is the one indexed from the real record.
+    const metadataUrl = (indexed!.embedding as { metadata?: { url?: string } } | null)?.metadata?.url ?? null;
+    if (metadataUrl) expect(store.matches[0].canonicalUrl).toBe(metadataUrl);
+
+    const baby = await resolveName('baby', { entityTypes: ['PRODUCT_CATEGORY'] });
+    expect(baby.status).toBe('ambiguous');
+    expect(baby.matches.length).toBeGreaterThan(1);
+    for (const match of baby.matches) {
+      const row = await prisma.productCategory.findUnique({ where: { id: match.entityId }, select: { name: true } });
+      expect(match.title).toBe(row!.name);
+      // Official, working storefront URL for a category (not a guessed path).
+      expect(match.canonicalUrl).toContain('/products?categoryId=');
     }
   }, 120_000);
 });

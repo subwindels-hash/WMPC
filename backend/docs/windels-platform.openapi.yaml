@@ -48,6 +48,8 @@ tags:
     description: Operations mounted at /api/v1/admin/delivery
   - name: Admin Flight
     description: Operations mounted at /api/v1/admin/flights
+  - name: Admin Knowledge
+    description: Operations mounted at /api/v1/admin/knowledge
   - name: Admin Product
     description: Operations mounted at /api/v1/admin-products
   - name: Admin Retail
@@ -2908,6 +2910,259 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/knowledge/history:
+    get:
+      operationId: adminKnowledge_get_history
+      summary: GET /api/v1/admin/knowledge/history
+      tags: [Admin Knowledge]
+      x-schema-derived: false
+      x-required-roles: [...READ_ROLES]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/knowledge/ledger:
+    get:
+      operationId: adminKnowledge_get_ledger
+      summary: GET /api/v1/admin/knowledge/ledger
+      tags: [Admin Knowledge]
+      x-schema-derived: false
+      x-required-roles: [...READ_ROLES]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history:
+    parameters:
+      - name: entityType
+        in: path
+        required: true
+        schema: { type: string }
+      - name: entityId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: adminKnowledge_get_ledger_entityType_entityId_history
+      summary: GET /api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history
+      tags: [Admin Knowledge]
+      x-schema-derived: false
+      x-required-roles: [...READ_ROLES]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/knowledge/query-insights:
+    get:
+      operationId: adminKnowledge_get_query_insights
+      summary: GET /api/v1/admin/knowledge/query-insights
+      tags: [Admin Knowledge]
+      x-schema-derived: false
+      x-required-roles: [...READ_ROLES]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/knowledge/query-insights/synonym:
+    post:
+      operationId: adminKnowledge_post_query_insights_synonym
+      summary: POST /api/v1/admin/knowledge/query-insights/synonym
+      tags: [Admin Knowledge]
+      x-schema-derived: false
+      x-required-roles: [...WRITE_ROLES]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/knowledge/rebuild:
+    post:
+      operationId: adminKnowledge_post_rebuild
+      summary: POST /api/v1/admin/knowledge/rebuild
+      tags: [Admin Knowledge]
+      x-schema-derived: false
+      x-required-roles: [...WRITE_ROLES]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/knowledge/records:
+    get:
+      operationId: adminKnowledge_get_records
+      summary: GET /api/v1/admin/knowledge/records
+      tags: [Admin Knowledge]
+      x-schema-derived: false
+      x-required-roles: [...READ_ROLES]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/knowledge/records/{entityType}/{entityId}:
+    parameters:
+      - name: entityType
+        in: path
+        required: true
+        schema: { type: string }
+      - name: entityId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: adminKnowledge_get_records_entityType_entityId
+      summary: GET /api/v1/admin/knowledge/records/{entityType}/{entityId}
+      tags: [Admin Knowledge]
+      x-schema-derived: false
+      x-required-roles: [...READ_ROLES]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/knowledge/retry-failed:
+    post:
+      operationId: adminKnowledge_post_retry_failed
+      summary: POST /api/v1/admin/knowledge/retry-failed
+      tags: [Admin Knowledge]
+      x-schema-derived: false
+      x-required-roles: [...WRITE_ROLES]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/knowledge/semantic-search:
+    get:
+      operationId: adminKnowledge_get_semantic_search
+      summary: GET /api/v1/admin/knowledge/semantic-search
+      tags: [Admin Knowledge]
+      x-schema-derived: false
+      x-required-roles: [...READ_ROLES]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/knowledge/status:
+    get:
+      operationId: adminKnowledge_get_status
+      summary: GET /api/v1/admin/knowledge/status
+      tags: [Admin Knowledge]
+      x-schema-derived: false
+      x-required-roles: [...READ_ROLES]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/knowledge/sync/entity:
+    post:
+      operationId: adminKnowledge_post_sync_entity
+      summary: POST /api/v1/admin/knowledge/sync/entity
+      tags: [Admin Knowledge]
+      x-schema-derived: false
+      x-required-roles: [...WRITE_ROLES]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/knowledge/sync/type:
+    post:
+      operationId: adminKnowledge_post_sync_type
+      summary: POST /api/v1/admin/knowledge/sync/type
+      tags: [Admin Knowledge]
+      x-schema-derived: false
+      x-required-roles: [...WRITE_ROLES]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/launch-readiness:
     get:

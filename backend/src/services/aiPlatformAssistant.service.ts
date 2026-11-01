@@ -1,5 +1,6 @@
 import { categorySearchKey, categoryNameFromAnswer, contentReference, retrieveKnowledge, retrieveMarketplaceCategories, retrieveMarketplaceCategoryDetail, summarizeSource, retrieveNavigation, type MarketplaceCategoryDetail } from './assistantKnowledge.service.js';
 import { labelForType, resolveName } from './nameResolution.service.js';
+import { aliasTokens } from './searchAlias.service.js';
 import { recordZeroResultQuery } from './searchLearning.service.js';
 import { answerVerifiedFact } from './marketplaceFactKnowledge.service.js';
 import { answerPlatformPolicy } from './platformPolicyKnowledge.service.js';
@@ -1055,6 +1056,57 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
         : state.kind === 'SERVICE' ? 'I couldn’t find a matching service right now. Would you like to try another service name or explore a similar category?'
         : state.kind === 'PROVIDER' ? 'I couldn’t find a matching vendor right now. Would you like to try another vendor name or explore a similar category?'
         : 'I couldn’t find a matching product right now. Would you like to try another product name or explore a similar category?';
+      // §6 — naming a store is asking about the store. Products from that vendor
+      // also match, so this runs even when the catalogue returned rows; the guard
+      // is that EVERY word of the query belongs to the store's own name (tier 1–2),
+      // which keeps "macbook from Gadget World" a product search.
+      if (result.items.length) {
+        // A term that denotes a CATEGORY ("baby", "phones") is ambiguous by nature,
+        // and alias expansion now makes the catalogue return a stray product or two
+        // for it. Answering with one backpack when nineteen categories fit is worse
+        // than asking — so when a real category ambiguity exists and the catalogue
+        // only scraped together a couple of loose matches, ask.
+        const categoryAmbiguity = await resolveName(trimmed, { entityTypes: ['PRODUCT_CATEGORY'], limit: 5 }).catch(() => undefined);
+        if (categoryAmbiguity?.status === 'ambiguous' && categoryAmbiguity.matches[0].tier <= 2 && result.items.length <= 2) {
+          const names = categoryAmbiguity.matches.map((match) => `• ${match.title}`);
+          answer = `That could mean more than one category on WMPC:\n${names.join('\n')}\nWhich one did you mean? Name any of them and I’ll open it.`;
+          source = 'name.resolution';
+          groundingToolCalls.push('name.resolve');
+          groups.products = [];
+          groups.services = [];
+          groups.providers = [];
+          for (const match of categoryAmbiguity.matches.slice(0, 4)) {
+            if (!match.canonicalUrl) continue;
+            actions.push({ type: 'OPEN_SEARCH', label: match.title, permission: 'READ', requiresConfirmation: false, url: match.canonicalUrl });
+          }
+        }
+      }
+      if (result.items.length) {
+        const store = await resolveName(trimmed, { entityTypes: ['VENDOR_STORE'], limit: 2 }).catch(() => undefined);
+        // A single generic word must not resolve to any shop whose name happens to
+        // contain it: "laptops" is a category, not "FixIt Laptop Clinic". Require the
+        // query to account for at least half of the store's own name words.
+        const storeCoversName = (() => {
+          if (!store || store.status !== 'resolved' || store.matches[0].tier > 2) return false;
+          const nameTokens = aliasTokens(store.matches[0].title);
+          const queryTokens = aliasTokens(trimmed);
+          if (!nameTokens.length || !queryTokens.length) return false;
+          const covered = nameTokens.filter((token) => queryTokens.includes(token)).length;
+          return covered / nameTokens.length >= 0.5 && (queryTokens.length >= 2 || nameTokens.length === 1);
+        })();
+        if (storeCoversName) {
+          const match = store!.matches[0];
+          answer = `“${match.title}” is a store on WMPC. I can open the storefront to see everything it sells.`;
+          source = 'name.resolution';
+          groundingToolCalls.push('name.resolve');
+          groups.products = [];
+          groups.services = [];
+          groups.providers = [];
+          if (match.canonicalUrl) {
+            actions.push({ type: 'OPEN_SEARCH', label: match.title, permission: 'READ', requiresConfirmation: false, url: match.canonicalUrl });
+          }
+        }
+      }
       if (!result.items.length) answer = await offerCategoryForEmptySearch() ?? answer;
       // Nothing in the catalogue matched the literal words. Before telling the
       // customer there is nothing, check whether the words are simply a NAME for
