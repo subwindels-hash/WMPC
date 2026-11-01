@@ -1,4 +1,5 @@
 import { categorySearchKey, categoryNameFromAnswer, contentReference, retrieveKnowledge, retrieveMarketplaceCategories, retrieveMarketplaceCategoryDetail, summarizeSource, retrieveNavigation, type MarketplaceCategoryDetail } from './assistantKnowledge.service.js';
+import { labelForType, resolveName } from './nameResolution.service.js';
 import { answerVerifiedFact } from './marketplaceFactKnowledge.service.js';
 import { answerPlatformPolicy } from './platformPolicyKnowledge.service.js';
 import { buildSiteAnswer, siteLookupShape, sitePageInText, SITE_PAGES, type SiteMatch } from './siteKnowledge.service.js';
@@ -1054,6 +1055,43 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
         : state.kind === 'PROVIDER' ? 'I couldn’t find a matching vendor right now. Would you like to try another vendor name or explore a similar category?'
         : 'I couldn’t find a matching product right now. Would you like to try another product name or explore a similar category?';
       if (!result.items.length) answer = await offerCategoryForEmptySearch() ?? answer;
+      // Nothing in the catalogue matched the literal words. Before telling the
+      // customer there is nothing, check whether the words are simply a NAME for
+      // something that does exist — an abbreviation ("tv"), a partial name
+      // ("baby"), a nickname ("questions"), a typo ("macboo"), or a colloquial way
+      // of asking to become a seller. Resolution only ever returns a real, active
+      // record, and when several records fit equally it asks instead of choosing.
+      if (!result.items.length) {
+        // The intent parser reduces a sentence to its search terms — "I want to
+        // sell here" arrives as "here", which resolves to nothing. If the reduced
+        // form finds no record, retry with the customer's own words, which is what
+        // "the name they know" actually means.
+        let resolution = await resolveName(state.query).catch(() => undefined);
+        if (!resolution || resolution.status === 'none') {
+          resolution = await resolveName(trimmed).catch(() => undefined);
+        }
+        if (resolution?.status === 'resolved' && resolution.matches.length === 1) {
+          const match = resolution.matches[0];
+          const categoryNote = match.entityType === 'PRODUCT_CATEGORY' ? 'catalogue category' : labelForType(match.entityType).replace(/s$/, '');
+          // Never quote the parser's reduced form back at the customer ("here"),
+          // and always give the record its full official name.
+          answer = `I recognise that as “${match.title}” — a ${categoryNote} on WMPC. I can open it, or search inside it for you.`;
+          source = 'name.resolution';
+          groundingToolCalls.push('name.resolve');
+          if (match.canonicalUrl) {
+            actions.push({ type: 'OPEN_SEARCH', label: match.title, permission: 'READ', requiresConfirmation: false, url: match.canonicalUrl });
+          }
+        } else if (resolution?.status === 'ambiguous') {
+          const names = resolution.matches.slice(0, 6).map((match) => `• ${match.title} (${labelForType(match.entityType)})`);
+          answer = `That could mean more than one thing on WMPC:\n${names.join('\n')}\nWhich one did you mean? Name any of them and I’ll open it.`;
+          source = 'name.resolution';
+          groundingToolCalls.push('name.resolve');
+          for (const match of resolution.matches.slice(0, 4)) {
+            if (!match.canonicalUrl) continue;
+            actions.push({ type: 'OPEN_SEARCH', label: match.title, permission: 'READ', requiresConfirmation: false, url: match.canonicalUrl });
+          }
+        }
+      }
       // A navigation-shaped question that matched no listing is a page
       // question, so it ends with the published directory instead of a
       // product dead end.

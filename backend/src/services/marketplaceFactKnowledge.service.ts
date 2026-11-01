@@ -1,3 +1,4 @@
+import { resolveName } from './nameResolution.service.js';
 import { withFreshTenantContext } from '../config/database.js';
 import { pageBuilderPlatformContext } from './pageBuilder.service.js';
 import { meaningfulTokens } from './discoveryIntent.js';
@@ -145,6 +146,38 @@ type ProductRow = {
 async function resolveByTrigramSimilarity(lookup: string, message: string): Promise<ProductRow | undefined> {
   const needle = lookup.trim();
   if (needle.length < 4) return undefined;
+  // This database has no pg_trgm (no contrib extensions at all), so the trigram
+  // query below can never succeed here — it used to fail silently through
+  // `.catch(() => [])`, which meant typo tolerance had never actually run. The
+  // alias resolver is the working path: it is plain application code, it only
+  // returns a listing that exists and is published, and it declines when the
+  // evidence is not decisive, exactly as the trigram path intended.
+  const resolved = await resolveName(needle, { entityTypes: ['PRODUCT'], limit: 2, ambiguousMargin: 0.08 })
+    .catch(() => undefined);
+  if (resolved?.status === 'resolved' && resolved.matches.length === 1) {
+    const match = resolved.matches[0];
+    const row = await withFreshTenantContext(pageBuilderPlatformContext(), async (db) =>
+      db.product?.findUnique?.({
+        where: { id: match.entityId },
+        select: {
+          id: true,
+          name: true,
+          price: true,
+          currency: true,
+          stock: true,
+          status: true,
+          product_type: true,
+          vendor_id: true,
+          vendor: { select: { vendor_profile: { select: { business_name: true, is_verified: true } } } },
+          category: { select: { id: true, name: true, parent: { select: { name: true, parent: { select: { name: true } } } } } },
+        },
+      }),
+    ).catch(() => null);
+    if (row && (PUBLIC_PRODUCT_STATUSES as readonly string[]).includes(row.status)) {
+      return row as unknown as ProductRow;
+    }
+  }
+  if (resolved?.status === 'ambiguous') return undefined;
   try {
     return await withFreshTenantContext(pageBuilderPlatformContext(), async (db) => {
       const rows = await db.$queryRawUnsafe<Array<{ id: number; sim: number }>>(

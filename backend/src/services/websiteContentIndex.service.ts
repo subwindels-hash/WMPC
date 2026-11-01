@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Prisma } from '@prisma/client';
 import { backfillKnowledgeLedgerFromIndex, raiseKnowledgeSyncAlerts, recordKnowledgeSync } from './knowledgeLedger.service.js';
 import { backfillKnowledgeVectors, embedText, embeddingBackendInfo, vectorCapability } from './knowledgeEmbedding.service.js';
+import { buildSearchAliases } from './searchAlias.service.js';
 import { onPostCommit, withFreshTenantContext, type RequestContext } from '../config/database.js';
 import publicSources from '../data/assistantPublicSources.json';
 
@@ -868,6 +869,10 @@ async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedInd
   // never queryable with a stale vector; a provider outage falls back to the
   // local vectoriser inside embedText().
   const embedding = await embedText(`${payload.title} ${payload.content}`);
+  // Alternative names, derived from the record's own title (§16). Recomputed on
+  // every write for the same reason the vector is: a renamed record must not keep
+  // answering to its old name.
+  const aliases = buildSearchAliases(payload.title);
 
   const now = new Date();
   if (primary) {
@@ -880,6 +885,7 @@ async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedInd
         embedding: payload.metadata as unknown as Prisma.InputJsonValue,
         vector: embedding.vector,
         vector_provider: embedding.provider,
+        aliases,
         is_active: true,
         last_indexed_at: now,
       },
@@ -895,6 +901,7 @@ async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedInd
         embedding: payload.metadata as unknown as Prisma.InputJsonValue,
         vector: embedding.vector,
         vector_provider: embedding.provider,
+        aliases,
         locale: 'en',
         is_active: true,
         last_indexed_at: now,
@@ -1905,6 +1912,34 @@ export async function syncDueScheduledContent(now = new Date()): Promise<{ promo
  * - `VendorProfile` storefronts
  * - Deactivates orphan/stale `SearchIndex` rows whose authoritative record was deleted or unpublished.
  */
+/**
+ * Populate `aliases` for rows indexed before §16 existed.
+ *
+ * Only touches rows whose alias list is empty, so it is cheap to run on every
+ * rebuild and never overwrites aliases with stale text after a rename.
+ */
+export async function backfillSearchAliases(batchSize = 500, options: { force?: boolean } = {}): Promise<{ updated: number; examined: number }> {
+  return withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
+    const rows = await db.searchIndex.findMany({
+      where: options.force ? {} : { aliases: { isEmpty: true } },
+      select: { id: true, title: true },
+      take: 5000,
+      orderBy: { id: 'asc' },
+    });
+    let updated = 0;
+    for (let index = 0; index < rows.length; index += batchSize) {
+      const chunk = rows.slice(index, index + batchSize);
+      for (const row of chunk) {
+        const aliases = buildSearchAliases(row.title ?? '');
+        if (!aliases.length) continue;
+        await db.searchIndex.update({ where: { id: row.id }, data: { aliases } });
+        updated += 1;
+      }
+    }
+    return { updated, examined: rows.length };
+  }).catch(() => ({ updated: 0, examined: 0 }));
+}
+
 export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Promise<{
   indexed: number;
   unchanged: number;
@@ -2202,6 +2237,7 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
   // Rows that were already present keep their previous vector; embed anything
   // missing so semantic retrieval covers the whole index after a rebuild.
   await backfillKnowledgeVectors();
+  await backfillSearchAliases();
   return { indexed, unchanged, deactivated, byEntityType, reindexedAt: lastFullReindexAt };
 }
 

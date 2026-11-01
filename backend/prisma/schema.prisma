@@ -11605,6 +11605,10 @@ model SearchIndex {
   /// Which backend produced `vector` ('provider' | 'local_hashed'). Vectors from
   /// different backends are never compared.
   vector_provider String? @map("vector_provider")
+  /// Alternative names customers use for this record (abbreviations, singular
+  /// forms, word windows, derived phrases). Rebuilt from the record's own name on
+  /// every index write — see searchAlias.service.ts.
+  aliases        String[] @default([])
   locale         String   @default("en")
   is_active      Boolean  @default(true) @map("is_active")
   last_indexed_at DateTime? @map("last_indexed_at")
