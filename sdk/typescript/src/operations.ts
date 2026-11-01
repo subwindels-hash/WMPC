@@ -10802,6 +10802,46 @@ export class WmpcOperations {
     return this.client.request('/api/v1/super-admin/payout-policy/sweep', { method: 'POST', body });
   }
 
+  /** GET /api/v1/super-admin/tripgic · operationId: superAdminConfiguration_overview · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_overview(): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/tripgic', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/super-admin/tripgic/credentials/{environment} · operationId: superAdminConfiguration_saveCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_saveCredentials(environment: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/tripgic/credentials/{environment}', { method: 'PUT', pathParams: { environment }, body });
+  }
+
+  /** PATCH /api/v1/super-admin/tripgic/environment · operationId: superAdminConfiguration_selectEnvironment · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_selectEnvironment(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/tripgic/environment', { method: 'PATCH', body });
+  }
+
+  /** GET /api/v1/super-admin/tripgic/logs · operationId: superAdminConfiguration_logs · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_logs(): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/tripgic/logs', { method: 'GET' });
+  }
+
+  /** POST /api/v1/super-admin/tripgic/logs/{logId}/retry · operationId: superAdminConfiguration_retry · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_retry(logId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/tripgic/logs/{logId}/retry', { method: 'POST', pathParams: { logId }, body });
+  }
+
+  /** GET /api/v1/super-admin/tripgic/monitoring · operationId: superAdminConfiguration_monitoring · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_monitoring(): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/tripgic/monitoring', { method: 'GET' });
+  }
+
+  /** PATCH /api/v1/super-admin/tripgic/services/{service} · operationId: superAdminConfiguration_changeService · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_changeService(service: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/tripgic/services/{service}', { method: 'PATCH', pathParams: { service }, body });
+  }
+
+  /** POST /api/v1/super-admin/tripgic/services/{service}/test · operationId: superAdminConfiguration_testConnection · requires bearer JWT (tenant scoping server-side via RLS) */
+  async superAdminConfiguration_testConnection(service: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/super-admin/tripgic/services/{service}/test', { method: 'POST', pathParams: { service }, body });
+  }
+
   /** POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS) */
   async supplyChain_forecast(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/supply-chain/forecasts', { method: 'POST', body });
@@ -10930,6 +10970,11 @@ export class WmpcOperations {
   /** POST /api/v1/themes/packages · operationId: themeStudio_createPackage · requires bearer JWT (tenant scoping server-side via RLS) */
   async themeStudio_createPackage(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/themes/packages', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/tripgic/services · operationId: tripgic_get_services · public endpoint (no bearer token required) */
+  async tripgic_get_services(): Promise<unknown> {
+    return this.client.request('/api/v1/tripgic/services', { method: 'GET' });
   }
 
   /** POST /api/v1/trust-reputation/adjustments · operationId: trustReputation_recordAdjustment · requires bearer JWT (tenant scoping server-side via RLS) */

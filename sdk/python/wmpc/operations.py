@@ -8649,6 +8649,38 @@ class WmpcOperations:
         """POST /api/v1/super-admin/payout-policy/sweep · operationId: superAdminConfiguration_runSweep · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/super-admin/payout-policy/sweep", body=body)
 
+    def superAdminConfiguration_overview(self) -> object:
+        """GET /api/v1/super-admin/tripgic · operationId: superAdminConfiguration_overview · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/super-admin/tripgic")
+
+    def superAdminConfiguration_saveCredentials(self, environment: str, body: object) -> object:
+        """PUT /api/v1/super-admin/tripgic/credentials/{environment} · operationId: superAdminConfiguration_saveCredentials · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/super-admin/tripgic/credentials/{environment}", path_params={"environment": environment}, body=body)
+
+    def superAdminConfiguration_selectEnvironment(self, body: object) -> object:
+        """PATCH /api/v1/super-admin/tripgic/environment · operationId: superAdminConfiguration_selectEnvironment · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/super-admin/tripgic/environment", body=body)
+
+    def superAdminConfiguration_logs(self) -> object:
+        """GET /api/v1/super-admin/tripgic/logs · operationId: superAdminConfiguration_logs · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/super-admin/tripgic/logs")
+
+    def superAdminConfiguration_retry(self, logId: str, body: object) -> object:
+        """POST /api/v1/super-admin/tripgic/logs/{logId}/retry · operationId: superAdminConfiguration_retry · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/super-admin/tripgic/logs/{logId}/retry", path_params={"logId": logId}, body=body)
+
+    def superAdminConfiguration_monitoring(self) -> object:
+        """GET /api/v1/super-admin/tripgic/monitoring · operationId: superAdminConfiguration_monitoring · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/super-admin/tripgic/monitoring")
+
+    def superAdminConfiguration_changeService(self, service: str, body: object) -> object:
+        """PATCH /api/v1/super-admin/tripgic/services/{service} · operationId: superAdminConfiguration_changeService · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/super-admin/tripgic/services/{service}", path_params={"service": service}, body=body)
+
+    def superAdminConfiguration_testConnection(self, service: str, body: object) -> object:
+        """POST /api/v1/super-admin/tripgic/services/{service}/test · operationId: superAdminConfiguration_testConnection · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/super-admin/tripgic/services/{service}/test", path_params={"service": service}, body=body)
+
     def supplyChain_forecast(self, body: object) -> object:
         """POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/supply-chain/forecasts", body=body)
@@ -8752,6 +8784,10 @@ class WmpcOperations:
     def themeStudio_createPackage(self, body: object) -> object:
         """POST /api/v1/themes/packages · operationId: themeStudio_createPackage · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/themes/packages", body=body)
+
+    def tripgic_get_services(self) -> object:
+        """GET /api/v1/tripgic/services · operationId: tripgic_get_services · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/tripgic/services")
 
     def trustReputation_recordAdjustment(self, body: object) -> object:
         """POST /api/v1/trust-reputation/adjustments · operationId: trustReputation_recordAdjustment · requires bearer JWT (tenant scoping server-side via RLS)"""

@@ -124,6 +124,7 @@ const CAPABILITIES = [
   { id: 'ai',                domain: 'Intelligence',    name: 'AI services',                 surface: /router\.use\('\/ai-agent'/,                   match: /\bai\b|llm|assistant/i },
   { id: 'ai-workforce',      domain: 'Intelligence',    name: 'AI workforce orchestration',  surface: /router\.use\('\/ai-workforce'/,                match: /workforce|orchestrat/i },
   { id: 'analytics',         domain: 'Intelligence',    name: 'Analytics & reporting',       surface: /router\.use\('\/analytics'/,                  match: /analytic|metric|measurement/i },
+  { id: 'tripgic',           domain: 'Regional',        name: 'TripGic travel control plane', surface: /router\.use\('\/tripgic'/,                    match: /tripgic/i },
 ];
 
 function tierFor(cap) {

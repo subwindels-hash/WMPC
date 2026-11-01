@@ -29,11 +29,13 @@ export async function processProductImage(buffer: Buffer, declaredMime: string):
   const height = meta.height ?? 0;
 
   const variant = async (maxEdge: number, format: 'webp' | 'avif') => {
-    const out = await sharp(buffer)
+    const resized = sharp(buffer)
       .rotate()
-      .resize(maxEdge, maxEdge, { fit: 'inside', withoutEnlargement: true })
-      [format === 'webp' ? 'webp' : 'avif']({ quality: format === 'webp' ? 82 : 60 })
-      .toBuffer();
+      .resize(maxEdge, maxEdge, { fit: 'inside', withoutEnlargement: true });
+    const encoded = format === 'webp'
+      ? resized.webp({ quality: 82 })
+      : resized.avif({ quality: 60 });
+    const out = await encoded.toBuffer();
     return storePublicBuffer(out, format === 'webp' ? '.webp' : '.avif', format === 'webp' ? 'image/webp' : 'image/avif');
   };
 

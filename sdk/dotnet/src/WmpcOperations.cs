@@ -8654,6 +8654,38 @@ public sealed class WmpcOperations
     public Task<object?> SuperAdminConfigurationRunSweep(object? body) =>
         _client.Request("POST", "/api/v1/super-admin/payout-policy/sweep", body: body);
 
+    /// <summary>GET /api/v1/super-admin/tripgic · operationId: superAdminConfiguration_overview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationOverview() =>
+        _client.Request("GET", "/api/v1/super-admin/tripgic");
+
+    /// <summary>PUT /api/v1/super-admin/tripgic/credentials/{environment} · operationId: superAdminConfiguration_saveCredentials · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationSaveCredentials(string environment, object? body) =>
+        _client.Request("PUT", "/api/v1/super-admin/tripgic/credentials/{environment}", new Dictionary<string, object?> { ["environment"] = environment }, body: body);
+
+    /// <summary>PATCH /api/v1/super-admin/tripgic/environment · operationId: superAdminConfiguration_selectEnvironment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationSelectEnvironment(object? body) =>
+        _client.Request("PATCH", "/api/v1/super-admin/tripgic/environment", body: body);
+
+    /// <summary>GET /api/v1/super-admin/tripgic/logs · operationId: superAdminConfiguration_logs · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationLogs() =>
+        _client.Request("GET", "/api/v1/super-admin/tripgic/logs");
+
+    /// <summary>POST /api/v1/super-admin/tripgic/logs/{logId}/retry · operationId: superAdminConfiguration_retry · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationRetry(string logId, object? body) =>
+        _client.Request("POST", "/api/v1/super-admin/tripgic/logs/{logId}/retry", new Dictionary<string, object?> { ["logId"] = logId }, body: body);
+
+    /// <summary>GET /api/v1/super-admin/tripgic/monitoring · operationId: superAdminConfiguration_monitoring · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationMonitoring() =>
+        _client.Request("GET", "/api/v1/super-admin/tripgic/monitoring");
+
+    /// <summary>PATCH /api/v1/super-admin/tripgic/services/{service} · operationId: superAdminConfiguration_changeService · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationChangeService(string service, object? body) =>
+        _client.Request("PATCH", "/api/v1/super-admin/tripgic/services/{service}", new Dictionary<string, object?> { ["service"] = service }, body: body);
+
+    /// <summary>POST /api/v1/super-admin/tripgic/services/{service}/test · operationId: superAdminConfiguration_testConnection · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> SuperAdminConfigurationTestConnection(string service, object? body) =>
+        _client.Request("POST", "/api/v1/super-admin/tripgic/services/{service}/test", new Dictionary<string, object?> { ["service"] = service }, body: body);
+
     /// <summary>POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> SupplyChainForecast(object? body) =>
         _client.Request("POST", "/api/v1/supply-chain/forecasts", body: body);
@@ -8757,6 +8789,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/themes/packages · operationId: themeStudio_createPackage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ThemeStudioCreatePackage(object? body) =>
         _client.Request("POST", "/api/v1/themes/packages", body: body);
+
+    /// <summary>GET /api/v1/tripgic/services · operationId: tripgic_get_services · public endpoint (no bearer token required)</summary>
+    public Task<object?> TripgicGetServices() =>
+        _client.Request("GET", "/api/v1/tripgic/services");
 
     /// <summary>POST /api/v1/trust-reputation/adjustments · operationId: trustReputation_recordAdjustment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> TrustReputationRecordAdjustment(object? body) =>

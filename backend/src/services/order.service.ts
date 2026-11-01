@@ -915,25 +915,22 @@ export async function createOrder(input: CreateOrderInput) {
       // last-unit race with a concurrent POS sale or online checkout is
       // decided in the database. No-op for marketplace-only vendors.
       // Payment failure / cancel releases the reservation.
-      try {
-        const { reserveForOnlineOrder, productsWithLocationStock } = await import('./retail/retailInventory.service.js');
-        const orderLines = priced.lines.map((line) => ({ product_id: line.productId, quantity: line.quantity }));
-        if (orderLines.length > 0) {
-          const stocked = await productsWithLocationStock(tx as never, orderLines.map((l) => l.product_id));
-          const retailLines = orderLines.filter((l) => stocked.has(l.product_id));
-          if (retailLines.length > 0) {
-            await reserveForOnlineOrder(tx as never, {
-              orderId: created.id,
-              vendorId: input.vendorId,
-              items: retailLines,
-              customerId: input.customerId,
-            });
-          }
+      // Insufficient branch stock is a hard checkout failure (oversell
+      // protection). The order never exists without its reservation, so let
+      // reservation errors propagate and roll back the surrounding transaction.
+      const { reserveForOnlineOrder, productsWithLocationStock } = await import('./retail/retailInventory.service.js');
+      const orderLines = priced.lines.map((line) => ({ product_id: line.productId, quantity: line.quantity }));
+      if (orderLines.length > 0) {
+        const stocked = await productsWithLocationStock(tx as never, orderLines.map((l) => l.product_id));
+        const retailLines = orderLines.filter((l) => stocked.has(l.product_id));
+        if (retailLines.length > 0) {
+          await reserveForOnlineOrder(tx as never, {
+            orderId: created.id,
+            vendorId: input.vendorId,
+            items: retailLines,
+            customerId: input.customerId,
+          });
         }
-      } catch (retailErr) {
-        // Insufficient branch stock is a hard checkout failure (oversell
-        // protection). The order never exists without its reservation.
-        throw retailErr;
       }
 
       // Product analytics aggregation (purchases + revenue) — same tx, best-effort.

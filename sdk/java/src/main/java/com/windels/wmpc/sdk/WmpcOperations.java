@@ -12968,6 +12968,54 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/super-admin/payout-policy/sweep", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/super-admin/tripgic · operationId: superAdminConfiguration_overview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_overview()
+    {
+        return client.request("GET", "/api/v1/super-admin/tripgic", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/super-admin/tripgic/credentials/{environment} · operationId: superAdminConfiguration_saveCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_saveCredentials(String environment, String body)
+    {
+        return client.request("PUT", "/api/v1/super-admin/tripgic/credentials/{environment}", WmpcClient.of("environment", environment), Map.of(), body);
+    }
+
+    /** PATCH /api/v1/super-admin/tripgic/environment · operationId: superAdminConfiguration_selectEnvironment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_selectEnvironment(String body)
+    {
+        return client.request("PATCH", "/api/v1/super-admin/tripgic/environment", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/super-admin/tripgic/logs · operationId: superAdminConfiguration_logs · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_logs()
+    {
+        return client.request("GET", "/api/v1/super-admin/tripgic/logs", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/super-admin/tripgic/logs/{logId}/retry · operationId: superAdminConfiguration_retry · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_retry(String logId, String body)
+    {
+        return client.request("POST", "/api/v1/super-admin/tripgic/logs/{logId}/retry", WmpcClient.of("logId", logId), Map.of(), body);
+    }
+
+    /** GET /api/v1/super-admin/tripgic/monitoring · operationId: superAdminConfiguration_monitoring · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_monitoring()
+    {
+        return client.request("GET", "/api/v1/super-admin/tripgic/monitoring", Map.of(), Map.of(), null);
+    }
+
+    /** PATCH /api/v1/super-admin/tripgic/services/{service} · operationId: superAdminConfiguration_changeService · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_changeService(String service, String body)
+    {
+        return client.request("PATCH", "/api/v1/super-admin/tripgic/services/{service}", WmpcClient.of("service", service), Map.of(), body);
+    }
+
+    /** POST /api/v1/super-admin/tripgic/services/{service}/test · operationId: superAdminConfiguration_testConnection · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object superAdminConfiguration_testConnection(String service, String body)
+    {
+        return client.request("POST", "/api/v1/super-admin/tripgic/services/{service}/test", WmpcClient.of("service", service), Map.of(), body);
+    }
+
     /** POST /api/v1/supply-chain/forecasts · operationId: supplyChain_forecast · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object supplyChain_forecast(String body)
     {
@@ -13122,6 +13170,12 @@ public final class WmpcOperations
     public Object themeStudio_createPackage(String body)
     {
         return client.request("POST", "/api/v1/themes/packages", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/tripgic/services · operationId: tripgic_get_services · public endpoint (no bearer token required) */
+    public Object tripgic_get_services()
+    {
+        return client.request("GET", "/api/v1/tripgic/services", Map.of(), Map.of(), null);
     }
 
     /** POST /api/v1/trust-reputation/adjustments · operationId: trustReputation_recordAdjustment · requires bearer JWT (tenant scoping server-side via RLS) */

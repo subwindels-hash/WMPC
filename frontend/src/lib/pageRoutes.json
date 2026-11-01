@@ -119,6 +119,7 @@
   "/dashboard/super-admin/gift-card-trading",
   "/dashboard/super-admin/gift-cards",
   "/dashboard/super-admin/security",
+  "/dashboard/super-admin/tripgic",
   "/dashboard/vendor",
   "/dashboard/vendor/invoices",
   "/dashboard/vendor/invoices/[id]",

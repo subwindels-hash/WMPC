@@ -7,7 +7,7 @@
 > Grounded in the current codebase: `backend/src/services/**`, `backend/src/routes/**`,
 > `backend/docs/*.yaml`, `.env.example`, and the module docs at the repo root.
 > Source of truth for counts: generated OpenAPI (`docs/windels-platform.openapi.yaml` —
-> **1,194 paths / 1,559 operations**) and AsyncAPI (`docs/asyncapi.yaml`).
+> **1,916 paths / 2,379 operations**) and AsyncAPI (`docs/asyncapi.yaml`).
 
 ---
 
@@ -76,7 +76,27 @@
 
 **Why:** WMPC-native AI, voice/image search and the AI care workforce improve marketplace access and conversion. The core Agent stays inside WMPC and degrades explicitly when private Ollama is unavailable.
 
-## 1.6 Infrastructure
+## 1.6 Travel (TripGic)
+
+| # | API | Provider / Endpoint | Why it's needed | Repo status |
+|---|---|---|---|---|
+| 1 | **TripGic Travel API** | Base URL is account-issued; public docs withhold auth/base URL. Documented flight search path: `/flight/search`. | Primary flight aggregation plus eleven optional products: hotel, transfer, car rental, activities & tours, tour package, train, visa, business lounge, meet & greet, travel eSIM, fast track. | ⚠️ **Control plane implemented; booking workflows contract-blocked.** `backend/src/services/tripgic/` + `backend/src/services/flights/providers/tripgic.ts`. Flight search transport only; no credentialed supplier success. Optional products default disabled. See `docs/tripgic/INTEGRATION_STATUS.md`. |
+
+**Switch policy.** Only an active `SUPER_ADMIN` may toggle a TripGic product.
+Disabled/uncertified products cannot send supplier requests, accept bookings, or
+process transactions. `GET /api/v1/tripgic/services` reports every product as
+unavailable until a workflow is certified.
+
+**Outbound guard.** `backend/src/services/tripgic/transport.ts` is the sole HTTP
+path: switch re-check, executable-operation allowlist, HTTPS/base-URL validation,
+60-second timeout, 2 MiB response cap, no redirects, no automatic retry, and
+durable redacted logs. Booking/fulfilment paths fail closed with
+`TRIPGIC_CONTRACT_BLOCKED` until the full supplier contract and sandbox
+certification exist.
+
+---
+
+## 1.7 Infrastructure
 
 | # | API | Provider | Why it's needed | Repo status |
 |---|---|---|---|---|
@@ -91,7 +111,7 @@
 
 ## 2.1 REST API — the full platform (`/api/v1`)
 
-**1,270 paths · 1,651 operations** — generated OpenAPI: `backend/docs/windels-platform.openapi.yaml` (verified 2026-09-27). Every feature is here: auth/RBAC, catalog, cart, checkout, orders, escrow, wallet, gift cards (native + external merchant network), payments (5 gateways), subscriptions, affiliate, loyalty, events/tickets, livestream, community, AI (copilot/assistant/SOC/recommendation), Nigerian services, WhatsApp/Telegram, admin console, analytics, fraud, AML, KYC, enterprise modules (ERP/CRM/POS), and more.
+**1,916 paths · 2,379 operations** — generated OpenAPI: `backend/docs/windels-platform.openapi.yaml` (verified 2026-11-01). Every feature is here: auth/RBAC, catalog, cart, checkout, orders, escrow, wallet, gift cards (native + external merchant network), payments (5 gateways), subscriptions, affiliate, loyalty, events/tickets, livestream, community, AI (copilot/assistant/SOC/recommendation), Nigerian services, WhatsApp/Telegram, admin console, analytics, fraud, AML, KYC, enterprise modules (ERP/CRM/POS), and more.
 
 **Why:** this is the primary integration surface for the web storefront, mobile app, dashboards, and third parties.
 
@@ -103,7 +123,7 @@ Machine-to-machine gateway (spec in `backend/docs/windels.openapi.yaml`): **`cli
 
 ## 2.3 GraphQL API
 
-**718 models · 79 enums · 720 queries · 931 mutations** (`scripts/generate-graphql.mjs`, drift-guarded; verified 2026-09-27).
+**862 models · 114 enums · 1,059 queries · 1,320 mutations** (`backend/scripts/generate-graphql.mjs`, drift-guarded; verified 2026-11-01).
 
 **Why:** flexible, typed reads/writes for clients that prefer GraphQL over REST; mirrors the Prisma schema exactly.
 
@@ -125,7 +145,7 @@ Machine-to-machine gateway (spec in `backend/docs/windels.openapi.yaml`): **`cli
 
 ## 2.6 SDKs & Developer Platform
 
-**Generated SDKs ×5 languages** — TypeScript, Python, Java, PHP, .NET (`sdk/`), each exposing the full 1,559-operation surface. Plus a docs portal (77 docs), OpenAPI + GraphQL + AsyncAPI artifacts, and the headless commerce/developer platform (Step 141: API keys, usage dashboards, sandbox vs production).
+**Generated SDKs ×5 languages** — TypeScript, Python, Java, PHP, .NET (`sdk/`), each exposing the full 2,379-operation surface. Plus a docs portal (166 docs), OpenAPI + GraphQL + AsyncAPI artifacts, and the headless commerce/developer platform (Step 141: API keys, usage dashboards, sandbox vs production).
 
 **Why:** one generated contract drives every client; drift guards (`openapi:check`, `graphql:check`, `sdk:check`, `events:check`, `docs-portal:check`) fail CI on any mismatch.
 

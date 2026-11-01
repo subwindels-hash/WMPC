@@ -16,6 +16,7 @@ import {
   type SearchResponse,
   type TripType,
 } from '@/lib/flights';
+import { getTripGicPublicServices } from '@/lib/tripgic';
 
 const CABINS: Array<{ value: CabinClass; label: string }> = [
   { value: 'ECONOMY', label: 'Economy' },
@@ -75,9 +76,14 @@ export default function FlightSearchPage() {
   const [sort, setSort] = useState<'price' | 'departure' | 'duration'>('price');
   const [airlineFilter, setAirlineFilter] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [tripgicNotice, setTripGicNotice] = useState('');
 
   useEffect(() => {
     getAirports().then(setAirports).catch(() => setAirports([]));
+    getTripGicPublicServices().then((status) => {
+      const flight = status.services.find((service) => service.key === 'FLIGHTS');
+      if (flight && !flight.available) setTripGicNotice(`TripGic primary supplier: ${flight.reason} Other configured suppliers may still return fares.`);
+    }).catch(() => setTripGicNotice('TripGic availability could not be checked. No TripGic booking is offered until the supplier contract is certified.'));
   }, []);
 
   useEffect(() => {
@@ -169,6 +175,8 @@ export default function FlightSearchPage() {
             airline before payment, and a booking is only shown as confirmed once the supplier confirms it.
           </p>
         </header>
+
+        {tripgicNotice && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{tripgicNotice}</div>}
 
         <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-center gap-2">

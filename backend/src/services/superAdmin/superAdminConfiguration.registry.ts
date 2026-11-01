@@ -502,6 +502,26 @@ export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
     fields: [],
   },
   {
+    id: 'product_barcode',
+    label: 'Product barcode lookup',
+    group: 'discovery',
+    purpose: 'Optional external barcode catalog lookup for the product management engine. Env-only; no local fake responses.',
+    credentials: [
+      { name: 'apiKey', label: 'API key', source: 'env', envVar: 'BARCODE_LOOKUP_API_KEY', required: false },
+    ],
+    fields: [],
+  },
+  {
+    id: 'product_bg_removal',
+    label: 'Product background removal',
+    group: 'media',
+    purpose: 'Optional external image background-removal provider for product media. Env-only; disabled when unconfigured.',
+    credentials: [
+      { name: 'apiKey', label: 'API key', source: 'env', envVar: 'BG_REMOVAL_API_KEY', required: true },
+    ],
+    fields: [],
+  },
+  {
     id: 'fx_rates',
     label: 'FX rate provider',
     group: 'commerce',

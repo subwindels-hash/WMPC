@@ -30,7 +30,7 @@ The legacy deterministic simulator at `GET /api/v1/ng/flights/*` is untouched an
 | Provider | Verdict from research | Role in WMPC |
 | --- | --- | --- |
 | **Duffel** | NDC/airline content for Emirates, Qatar, Turkish, Ethiopian. No Nigerian domestic carriers. Clean API: offer requests → offers → price → order. Offers expire in minutes. | Primary international adapter (`DUFFEL`) |
-| **Tripgic** | Nigerian + international airline content, documented HTTP contract, tiered plans with look-to-book limits. Published docs omit the full itinerary schema. | Nigerian aggregator adapter (`TRIPGIC`), tolerant normaliser, needs a live contract probe |
+| **Tripgic** | Advertises twelve travel products. Public docs list endpoints but omit full schemas/auth/base URL; four products have no endpoint contract. | Primary aggregator control plane (`TRIPGIC`) with default-off optional products; flight search transport only, booking fail-closed. See `docs/tripgic/INTEGRATION_STATUS.md`. |
 | **TRIPS (Trips Africa)** | Documented domestic **ticketing** lifecycle: search → price confirmation (`ConfirmationCode`, time limit) → issue ticket with a new `SessionId`. International confirmation uses a flatter body. | Alternative Nigerian aggregator adapter (`TRIPS`) |
 | **Travu Africa** | Flight API advertised as beta, no airline list, no ticketing lifecycle documentation. | Adapter present, not the domestic primary |
 | **Travelport** | Universal API closed to new customers; airline content requires an agency agreement. | Adapter present; commercial access required |
@@ -261,7 +261,7 @@ NODE_ENV=test WMPC_RUN_DB_TESTS=1 FLIGHT_ALLOW_SANDBOX=true DATABASE_URL="$DATAB
 | Gate | Result |
 | --- | --- |
 | `npx tsc --noEmit` (frontend, whole project) | **passes** |
-| `npx eslint` on the four flight pages, `lib/flights.ts`, `services/flights/page.tsx` | **clean** |
+| `npx eslint` on the four flight pages, `lib/flights.ts`, `frontend/src/app/services/flights/page.tsx` | **clean** |
 | `npm run routes:check` (site catalogue ↔ `pageRoutes.json`) | **passes** (288 pages, 564 internal links) |
 | `npm run openapi:check` / `sdk:check` | **passes** (1907 paths, 2370 operations × 5 SDK languages) |
 | `npm run privacy:check` / `events:check` / `capability:matrix --check` | **passes** |

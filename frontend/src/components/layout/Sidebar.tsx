@@ -42,6 +42,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Security & Payouts', href: '/dashboard/super-admin/security', icon: '🛡️' },
     { label: 'Private Security Hire', href: '/dashboard/admin/private-security', icon: '🛡️' },
     { label: 'Configuration', href: '/dashboard/super-admin/configuration', icon: '⚙️' },
+    { label: 'TripGic API', href: '/dashboard/super-admin/tripgic', icon: '🌍' },
   ],
   ADMIN: [
     { label: 'Dashboard', href: '/dashboard/admin', icon: '📊' },

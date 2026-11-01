@@ -161,6 +161,11 @@ export function defaultSql(field: Pick<DmmfField, 'type' | 'kind' | 'isList' | '
   const d = field.default;
   if (d === undefined || d === null) {
     if (field.isList) return `DEFAULT ARRAY[]::${sqlType}`;
+    // Prisma supplies @updatedAt application-side, but the checked-in baseline
+    // must also bootstrap databases that later replay idempotent module
+    // migrations whose seeds omit updated_at. A DB default keeps those seeds
+    // valid without changing the Prisma write contract.
+    if (field.isUpdatedAt && field.type === 'DateTime') return 'DEFAULT CURRENT_TIMESTAMP';
     return null;
   }
   if (typeof d === 'object' && !Array.isArray(d)) {
