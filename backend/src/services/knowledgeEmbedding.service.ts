@@ -253,7 +253,7 @@ export async function backfillKnowledgeVectors(batchSize = 200): Promise<{ embed
   return withFreshTenantContext(pageBuilderPlatformContext(), async (db) => {
     const rows = await db.searchIndex.findMany({
       where: { entity_type: { notIn: ['SYNC_STATE'] as never } },
-      select: { id: true, title: true, content: true, vector: true },
+      select: { id: true, title: true, content: true, vector: true, vector_provider: true },
       take: 5000,
     });
 
@@ -262,9 +262,13 @@ export async function backfillKnowledgeVectors(batchSize = 200): Promise<{ embed
       const chunk = rows.slice(index, index + batchSize);
       for (const row of chunk) {
         const existing = Array.isArray(row.vector) ? (row.vector as number[]) : null;
-        if (existing && existing.length === (dimension || existing.length)) continue;
-        const { vector } = await embedText(`${row.title ?? ''} ${row.content}`);
-        await db.searchIndex.update({ where: { id: row.id }, data: { vector } });
+        // A row is up to date only when it has a vector of the CURRENT dimension
+        // AND is labelled with the backend that produced it. Without the label,
+        // the console cannot tell a provider vector from a local one.
+        const upToDate = Boolean(existing) && existing!.length === (dimension || existing!.length) && Boolean(row.vector_provider);
+        if (upToDate) continue;
+        const { vector, provider } = await embedText(`${row.title ?? ''} ${row.content}`);
+        await db.searchIndex.update({ where: { id: row.id }, data: { vector, vector_provider: provider } });
         embedded += 1;
       }
     }

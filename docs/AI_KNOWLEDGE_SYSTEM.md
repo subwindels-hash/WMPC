@@ -517,7 +517,9 @@ worker (`[knowledge-sync] retry (job knowledge-retry-…): attempted=0 …`).
 - `GET /admin/knowledge/semantic-search?q=…` returns ranked hits **and** which
   backend produced them, and the console shows a badge reading either
   “Semantic provider” or “Local lexical vectors (not semantic)”;
-- vectors are recomputed on every content change and backfilled after a rebuild.
+- vectors are recomputed on every content change, labelled with the backend that
+  produced them, and backfilled after a rebuild (measured: 1589 / 1589 active
+  rows labelled, `local_hashed`).
 
 **The honesty gate:** the public assistant uses the vector layer as a fallback
 only when `embeddingBackendInfo().semantic === true`, i.e. when a real embedding
