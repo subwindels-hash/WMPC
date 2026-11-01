@@ -11597,7 +11597,18 @@ model SearchIndex {
   entity_id      Int      @map("entity_id")
   content        String   @db.Text
   title          String?
-  embedding      Json?    // vector placeholder — pgvector-ready / ES abstraction
+  embedding      Json?    // grounded metadata (content hash, price, stock, roles…)
+  /// Semantic embedding for the website-AI vector layer. DOUBLE PRECISION[] is
+  /// used because this PostgreSQL has no pgvector; similarity is computed in the
+  /// application (see knowledgeEmbedding.service.ts).
+  vector         Float[]
+  /// Which backend produced `vector` ('provider' | 'local_hashed'). Vectors from
+  /// different backends are never compared.
+  vector_provider String? @map("vector_provider")
+  /// Alternative names customers use for this record (abbreviations, singular
+  /// forms, word windows, derived phrases). Rebuilt from the record's own name on
+  /// every index write — see searchAlias.service.ts.
+  aliases        String[] @default([])
   locale         String   @default("en")
   is_active      Boolean  @default(true) @map("is_active")
   last_indexed_at DateTime? @map("last_indexed_at")
@@ -20635,4 +20646,58 @@ model HardwareIntegration {
   @@index([status])
   @@index([tenant_id])
   @@map("hardware_integrations")
+}
+
+// ---- Step 172: Website AI knowledge ledger (docs/AI_KNOWLEDGE_SYSTEM.md §7) ----
+//
+// `SearchIndex` answers "what can the assistant retrieve right now?". These two
+// models answer "why?" — which source table a record came from, its revision
+// count, how many synchronization attempts failed and with which error, and the
+// append-only log an operator can inspect from the AI Knowledge console.
+
+model KnowledgeSyncRecord {
+  id            Int       @id @default(autoincrement())
+  tenant_id     Int?      @map("tenant_id")
+  entity_type   String    @map("entity_type")
+  entity_id     Int       @map("entity_id")
+  source_table  String?   @map("source_table")
+  vendor_id     Int?      @map("vendor_id")
+  label         String?
+  canonical_url String?   @map("canonical_url")
+  version       Int       @default(0)
+  content_hash  String?   @map("content_hash")
+  sync_status   String    @default("PENDING") @map("sync_status")
+  attempts      Int       @default(0)
+  last_error    String?   @map("last_error")
+  is_published  Boolean   @default(true) @map("is_published")
+  is_deleted    Boolean   @default(false) @map("is_deleted")
+  last_indexed_at DateTime? @map("last_indexed_at")
+  created_at    DateTime  @default(now()) @map("created_at")
+  updated_at    DateTime  @updatedAt @map("updated_at")
+
+  @@unique([entity_type, entity_id], map: "knowledge_sync_records_entity_key")
+  @@index([sync_status], map: "knowledge_sync_records_status_idx")
+  @@index([entity_type, sync_status], map: "knowledge_sync_records_type_idx")
+  @@index([tenant_id], map: "knowledge_sync_records_tenant_idx")
+  @@index([vendor_id], map: "knowledge_sync_records_vendor_idx")
+  @@map("knowledge_sync_records")
+}
+
+model KnowledgeSyncEvent {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  entity_type  String   @map("entity_type")
+  entity_id    Int      @map("entity_id")
+  action       String
+  status       String
+  version      Int?
+  content_hash String?  @map("content_hash")
+  detail       String?
+  error        String?
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([entity_type, entity_id, created_at], map: "knowledge_sync_events_entity_idx")
+  @@index([created_at], map: "knowledge_sync_events_recent_idx")
+  @@index([status, created_at], map: "knowledge_sync_events_status_idx")
+  @@map("knowledge_sync_events")
 }

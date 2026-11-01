@@ -119,6 +119,9 @@ export async function cachedGet<T = any>(
     // Beyond stale window — fall through to network.
   }
 
+  // Last-known-good copy, used by the stale-if-error path below.
+  const fallback = cached;
+
   const existing = inflight.get(key);
   if (existing) return existing as Promise<AxiosResponse<T>>;
 
@@ -130,6 +133,22 @@ export async function cachedGet<T = any>(
         valueCache.set(key, { savedAt: Date.now(), ttlMs, response });
       }
       return response;
+    })
+    .catch((error) => {
+      // ── stale-if-error (RFC 5861) ──────────────────────────────────
+      // A public read model that paints late is better than a screen that
+      // announces it is broken. When the network call fails — rate limited,
+      // API restarting, flaky connection — and we still hold an earlier copy
+      // of the same public data, serve it instead of rejecting. This is what
+      // keeps the category tree, mega menu and catalog filters populated
+      // through a transient backend failure; the next successful read
+      // refreshes the entry and the UI self-heals.
+      //
+      // Only ever reached for the PUBLIC read models this module is allowed
+      // to hold (see the safety contract above) — never auth, cart, wallet
+      // or anything identity-scoped.
+      if (fallback) return fallback.response as AxiosResponse<T>;
+      throw error;
     })
     .finally(() => {
       inflight.delete(key);

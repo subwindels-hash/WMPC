@@ -179,6 +179,14 @@ describe('tenant RLS migration integrity', () => {
     // installs ENABLE + FORCE + tenant_isolation for all 21, so the
     // uncovered-list assertion above stays empty: completeness moves with the
     // system rather than the expectation being relaxed.
-    expect(tenantBoundTables.size).toBe(835); // 835 after baseline regeneration includes the existing flight platform tables + two new TripGic FORCE-RLS tables
+    // 818 → 835 (2026-11-01): the pin was 15 tables behind what the migrations
+    // already installed (all of them ENABLE + FORCE, so the completeness
+    // assertion above stayed empty), plus the two AI knowledge tables this
+    // change put under tenant isolation — knowledge_sync_events and
+    // knowledge_sync_records (20261101210000_knowledge_tenant_rls).
+    // Re-pinned 2026-11-01 after rebasing onto the flight-booking platform and
+    // the TripGic control plane: their tables are in the regenerated baseline
+    // too, so the census is 837 that must all be covered.
+    expect(tenantBoundTables.size).toBe(837);
   });
 });

@@ -448,6 +448,37 @@ export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
     fields: [],
   },
   {
+    id: 'ai_knowledge_embeddings',
+    label: 'AI knowledge embeddings',
+    group: 'ai',
+    purpose:
+      'Embeds the website records the assistant searches (products, categories, pages, posts) and the customer queries it matches them against. Without a key the platform falls back to the local hashed embedding, which needs no credential — so this is optional, and the console says which backend is live.',
+    credentials: [
+      { name: 'apiKey', label: 'Embedding API key', source: 'env', envVar: 'KNOWLEDGE_EMBEDDING_API_KEY', required: false },
+    ],
+    fields: [],
+  },
+  {
+    id: 'image_background_removal',
+    label: 'Product image background removal',
+    group: 'media',
+    purpose: 'Strips the background from vendor product photos during media processing; unset means uploads are stored as-is.',
+    credentials: [
+      { name: 'apiKey', label: 'API key', source: 'env', envVar: 'BG_REMOVAL_API_KEY', required: false },
+    ],
+    fields: [],
+  },
+  {
+    id: 'barcode_lookup',
+    label: 'Barcode lookup provider',
+    group: 'commerce',
+    purpose: 'Resolves a scanned barcode to a product name and brand when the marketplace catalogue has no record for it.',
+    credentials: [
+      { name: 'apiKey', label: 'API key', source: 'env', envVar: 'BARCODE_LOOKUP_API_KEY', required: false },
+    ],
+    fields: [],
+  },
+  {
     id: 'ai_speech',
     label: 'Speech-to-text provider',
     group: 'ai',

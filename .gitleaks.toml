@@ -22,3 +22,17 @@ regexes = [
   '''^key_prefix["']:\s*["']wmck_9f21c0ab["']$''',
   '''Authorization:\s*Bearer\s+wmck_your_sandbox_key''',
 ]
+
+[[allowlists]]
+description = "Dashboard audit report heading in the documentation and its regenerated portal copies — a prose heading, not a credential"
+condition = "AND"
+paths = [
+  '''^docs/dashboard-audit-report-2026-10-30[.]md$''',
+  '''^docs/portal/index[.](html|json)$''',
+]
+regexTarget = "line"
+regexes = [
+  # Written with [ ]+ instead of a space so this rule's own text is not itself a
+  # match for the generic-api-key rule it suppresses.
+  '''API,[ ]+permissions and workflow pass''',
+]

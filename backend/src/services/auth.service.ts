@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { scheduleWebsiteContentSync } from './websiteContentIndex.service.js';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
@@ -154,6 +155,18 @@ export async function register(input: RegisterInput) {
       vendor_profile: true,
     },
   });
+
+  // A newly registered vendor store is immediately part of what the website AI
+  // can describe ("who sells X", "tell me about this store"). Without this hook
+  // the store existed but was invisible until the reconciliation sweep.
+  if (roleName === 'VENDOR' && user.vendor_profile?.id) {
+    scheduleWebsiteContentSync({
+      entityType: 'VENDOR_STORE',
+      entityId: user.vendor_profile.id,
+      action: 'UPSERT',
+      tenantId: (user.vendor_profile as { tenant_id?: number | null }).tenant_id ?? null,
+    });
+  }
 
   // Registration marks the address verified and the account ACTIVE.
   //

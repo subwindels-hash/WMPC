@@ -52,6 +52,8 @@ const QUEUE_BASE_NAMES = {
   windelsEvents: 'wmpc-windels-events',
   financialEvents: 'wmpc-financial-events',
   aiWorkforce: 'wmpc-ai-workforce',
+  // Website AI knowledge synchronization (docs/AI_KNOWLEDGE_SYSTEM.md §9).
+  knowledgeSync: 'wmpc-knowledge-sync',
 } as const;
 
 // Environment namespace: `<ns>-` prefix when WMPC_QUEUE_NAMESPACE is set. Every
@@ -89,6 +91,27 @@ let notificationQueueInstance: Queue | null = null;
 let subscriptionQueueInstance: Queue | null = null;
 let eventQueueInstance: Queue | null = null;
 let windelsEventQueueInstance: Queue | null = null;
+
+/** Dedicated queue for website-AI knowledge synchronization work. */
+let knowledgeSyncQueueInstance: Queue | null = null;
+
+export function getKnowledgeSyncQueue(): Queue {
+  if (!knowledgeSyncQueueInstance) {
+    knowledgeSyncQueueInstance = new Queue(QUEUES.knowledgeSync, {
+      connection: getRedisConnection(),
+      defaultJobOptions: {
+        // Indexing is idempotent, so retrying is always safe; three attempts is
+        // enough to ride out a transient database or filesystem hiccup before the
+        // job lands in the failed set for the admin console to surface.
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 5000 },
+        removeOnComplete: { count: 200 },
+        removeOnFail: { count: 100 },
+      },
+    });
+  }
+  return knowledgeSyncQueueInstance;
+}
 
 export function getNotificationQueue(): Queue {
   if (!notificationQueueInstance) {
@@ -231,6 +254,7 @@ export function getQueue(queueKey: QueueKey): Queue {
     case 'windelsEvents': return getWindelsEventQueue();
     case 'financialEvents': return getFinancialEventQueue();
     case 'aiWorkforce': return getAiWorkforceQueue();
+    case 'knowledgeSync': return getKnowledgeSyncQueue();
   }
 }
 
@@ -402,6 +426,14 @@ export function startWorkers(): Promise<Worker[]> {
     eventTicketCleanup.startEventTicketCleanupWorker();
     vendorPayout.startVendorPayoutWorker();
     instantWithdrawal.startInstantWithdrawalWorker();
+    // Website AI knowledge sync worker (§9). The repeatable sweep is only
+    // scheduled when KNOWLEDGE_SYNC_QUEUE=true; the in-process scheduler stays
+    // the default so existing deployments keep behaving exactly as before.
+    if (process.env.KNOWLEDGE_SYNC_QUEUE === 'true') {
+      const knowledge = await import('../jobs/knowledgeSync.job.js');
+      registerWorker('knowledgeSync', knowledge.startKnowledgeSyncWorker());
+      await knowledge.scheduleKnowledgeSyncSweep();
+    }
     registerWorker('windelsEvents', windels.startWindelsEventsWorker());
     // Start only after all existing worker startup steps have succeeded.
     smsDispatch.startSmsDispatchWorker();

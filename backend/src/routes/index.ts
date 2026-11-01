@@ -31,6 +31,7 @@ import { fraudRoutes } from './fraud.routes.js';
 import { productRoutes } from './product.routes.js';
 import { vendorProductRoutes } from './vendorProduct.routes.js';
 import { adminProductRoutes } from './adminProduct.routes.js';
+import { adminKnowledgeRoutes } from './adminKnowledge.routes.js';
 import { subscriptionRoutes } from './subscription.routes.js';
 import { reviewRoutes } from './review.routes.js';
 import { wishlistRoutes } from './wishlist.routes.js';
@@ -245,6 +246,9 @@ export const router = Router();
 router.use('/auth', authRoutes);
 router.use('/realtime', realtimeRoutes);
 router.use('/users', userRoutes);
+// Mounted before the `/admin` router so `/admin/knowledge/*` can never be
+// swallowed by a broader admin path handler.
+router.use('/admin/knowledge', adminKnowledgeRoutes);
 router.use('/admin', adminRoutes);
 router.use('/api-gateways', apiGatewayRoutes);
 router.use('/api-keys', apiKeyRoutes);

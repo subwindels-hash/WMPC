@@ -76,7 +76,10 @@ describe('cachedGet', () => {
 
     await vi.advanceTimersByTimeAsync(2);
     await cachedGet('/x', undefined, 1_000);
-    expect(adapter).toHaveBeenCalledTimes(2);
+    // Past the TTL the cache serves the stale value and refreshes behind the
+    // caller (stale-while-revalidate), so the second request lands shortly
+    // after the call resolves rather than inside it.
+    await vi.waitFor(() => expect(adapter).toHaveBeenCalledTimes(2));
   });
 
   it('never caches failed responses and lets callers retry', async () => {
@@ -90,6 +93,29 @@ describe('cachedGet', () => {
     expect(retry.data.data).toBe('recovered');
     expect(adapter).toHaveBeenCalledTimes(2);
     expect(publicDataCacheSize()).toBe(1);
+  });
+
+  it('serves the last known good copy when a refresh fails (stale-if-error)', async () => {
+    // The category tree / homepage config must survive a transient backend
+    // failure (rate limited, API restarting, flaky connection) instead of
+    // blanking the storefront's menus and filters.
+    const adapter = vi.fn()
+      .mockResolvedValueOnce({ data: { data: [{ id: 7, name: 'Appliances' }] }, status: 200, statusText: 'OK', headers: {}, config: {} })
+      .mockRejectedValueOnce(new Error('429 Too Many Requests'));
+    api.defaults.adapter = adapter as never;
+
+    const first = await cachedGet('/products/categories', undefined, 10);
+    expect(first.data.data).toHaveLength(1);
+
+    // Move past the TTL *and* past the stale-while-revalidate window so the
+    // next read genuinely goes to the network — which now fails.
+    vi.useFakeTimers();
+    await vi.advanceTimersByTimeAsync(10 * 3 + 50);
+    const recovered = await cachedGet('/products/categories', undefined, 10);
+    vi.useRealTimers();
+
+    expect(adapter).toHaveBeenCalledTimes(2);
+    expect(recovered.data.data).toEqual([{ id: 7, name: 'Appliances' }]);
   });
 
   it('keeps tenant caches isolated by the stored tenant id', async () => {

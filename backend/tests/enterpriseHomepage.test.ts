@@ -29,7 +29,12 @@ describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
     expect(read('frontend/src/app/Providers.tsx')).toContain('<SiteChrome>');
     const siteChrome = read('frontend/src/components/layout/SiteChrome.tsx');
     expect(siteChrome).toContain("import GlobalFooter from './GlobalFooter'");
-    expect(siteChrome).toContain('active ? <MarketplaceFooter categories={categories} /> : <GlobalFooter categories={categories} />');
+    // The footer must be chosen by the template — MarketplaceFooter for an
+    // active marketplace template, GlobalFooter otherwise. Asserted structurally
+    // rather than as one frozen string: the chrome also forwards `shortLabels`,
+    // and pinning the literal line made a cosmetic prop addition look like a
+    // regression. What matters is the conditional and both branches.
+    expect(siteChrome).toMatch(/active \? <MarketplaceFooter categories=\{categories\}[^>]*\/> : <GlobalFooter categories=\{categories\}[^>]*\/>/);
     expect(home).not.toMatch(/bestbuy\.com|screenshot|homepage-reference/i);
   });
 

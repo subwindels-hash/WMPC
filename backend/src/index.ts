@@ -21,7 +21,7 @@ import { initPlatformFeatureControl, materializeScheduledFeatures } from './serv
 import { initAiInference } from './services/aiInference.service.js';
 import { healthPayload } from './utils/health.js';
 import { globalErrorHandler } from './middleware/errorHandler.js';
-import { rateLimiter } from './middleware/rateLimit.middleware.js';
+import { rateLimiter, publicCatalogLimiter } from './middleware/rateLimit.middleware.js';
 import { apiUsageMonitor } from './middleware/apiUsage.middleware.js';
 import { smmResellerRoutes } from './routes/smmReseller.routes.js';
 import { noStoreApiResponses } from './middleware/noStore.middleware.js';
@@ -102,6 +102,10 @@ if (env.NODE_ENV !== 'test') {
 }
 
 // ---- Rate Limiting ----
+// Public, cache-backed catalog reads are budgeted separately from page traffic
+// (they are the storefront's furniture — see rateLimit.middleware.ts), so an
+// exhausted page-traffic bucket can no longer blank the category tree.
+app.use(publicCatalogLimiter);
 app.use(rateLimiter);
 app.use(apiUsageMonitor); // Session 7 — API usage monitoring (in-memory window)
 app.use(requestMetrics); // p50/p95/p99 per route + X-Response-Time (no PII)

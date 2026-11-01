@@ -33,6 +33,65 @@ export const assistantTurnLimiter = rateLimit({
   keyGenerator: (req) => req.ip || 'unknown',
 });
 
+/**
+ * ── Public catalog reads ─────────────────────────────────────────────────
+ * The category tree, the product catalogue, the storefront feed and the
+ * promotion carousel are the storefront's page furniture: ONE navigation asks
+ * for several of them (the mega menu, the catalog filter and the categories
+ * page all read `/products/categories`), and each is already answered from the
+ * 5-minute Redis cache with an ETag and `Cache-Control: public` (see
+ * `httpCache.middleware.ts` / `PUBLIC_CACHE_POLICIES`).
+ *
+ * Counting them against the 200-request blanket page-traffic budget is what
+ * made "Categories are unavailable" and "Category options could not be loaded"
+ * a permanent state instead of a transient blip: by the time the category
+ * request went out, the bucket was already spent by the rest of the page, so
+ * the storefront looked broken while the API was healthy and the data was
+ * cached. They get their own, much larger budget and are excluded from the
+ * page-traffic bucket — the same carve-out assistant turns already have.
+ *
+ * Protection is not weakened:
+ *   • the carve-out is limited to GETs of these public read paths. Every
+ *     mutation, every auth endpoint, cart/checkout, wallet, and the whole
+ *     admin/vendor surface (`/products/categories/manage`, `/admin/*`,
+ *     `/vendor/*`, …) keeps the original 200/window budget — those paths are
+ *     matched by neither alternative below;
+ *   • it applies equally to signed-in and anonymous shoppers (a logged-in
+ *     customer browses the same cached catalogue, and keying on the absence
+ *     of an Authorization header would leave them with the same starvation);
+ *   • the dedicated bucket is still finite per IP per window, so a scraper
+ *     cannot pull the catalogue without limit.
+ */
+const PUBLIC_CATALOG_READ_PATHS =
+  /^\/api\/v1\/(?:products(?:\/categories|\/\d+)?|storefront(?:\/.*)?|monetization\/promotions)\/?$/;
+
+/**
+ * True for a read of a public, cache-backed catalog model.
+ */
+export function isPublicCatalogRead(req: { method: string; path: string }): boolean {
+  if (req.method !== 'GET') return false;
+  return PUBLIC_CATALOG_READ_PATHS.test(req.path);
+}
+
+// Budget for the cache-backed public catalog reads above. Far above the
+// page-traffic cap because these are cheap cache hits, but still bounded so a
+// scraper cannot pull the catalogue without limit.
+export const publicCatalogLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.PUBLIC_CATALOG_RATE_LIMIT_MAX) || 1200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => !isPublicCatalogRead(req),
+  message: {
+    success: false,
+    error: {
+      code: 'PUBLIC_CATALOG_RATE_LIMIT_EXCEEDED',
+      message: 'Too many catalog requests, please try again shortly',
+    },
+  },
+  keyGenerator: (req) => req.ip || 'unknown',
+});
+
 // General API rate limiter
 // RATE_LIMIT_MAX allows environments (CI, sandboxes, load tests) to raise the
 // per-window cap without code changes; defaults to 200 req / 15 min.
@@ -41,9 +100,10 @@ export const rateLimiter = rateLimit({
   max: Number(process.env.RATE_LIMIT_MAX) || 200, // 200 requests per window
   standardHeaders: true,
   legacyHeaders: false,
-  // Assistant turns have their own budget above; counting them twice starves
-  // the conversation as soon as the page-traffic bucket is spent.
-  skip: (req) => ASSISTANT_TURN_PATHS.test(req.path),
+  // Assistant turns and public catalog reads have their own budgets above;
+  // counting them twice starves them as soon as the page-traffic bucket is
+  // spent (which is exactly what broke the category tree).
+  skip: (req) => ASSISTANT_TURN_PATHS.test(req.path) || isPublicCatalogRead(req),
   message: {
     success: false,
     error: {

@@ -16,6 +16,8 @@
  * marketplace and no separate search index to keep in sync.
  */
 
+import { expandSymbolAbbreviations } from './searchAlias.service.js';
+
 export type DiscoveryEntityType = 'PRODUCT' | 'SERVICE' | 'PROVIDER';
 export type DiscoveryIntent = 'PRODUCT' | 'SERVICE' | 'PROVIDER' | 'MIXED';
 export type DiscoverySort = 'relevance' | 'rating' | 'price_asc' | 'price_desc' | 'distance' | 'availability' | 'newest';
@@ -107,7 +109,11 @@ export function tokenize(value: string): string[] {
 }
 
 export function meaningfulTokens(value: string): string[] {
-  return tokenize(value).filter((token) => token.length > 1 && !DISCOVERY_STOPWORDS.has(token));
+  // Symbol abbreviations ("T&C", "tnc", "tos") are expanded before tokenising.
+  // Their raw tokens are single letters, which the length filter below drops —
+  // which is exactly why "T&C" used to reach the assistant as an EMPTY query and
+  // get answered with "what products are you looking for?".
+  return tokenize(expandSymbolAbbreviations(value)).filter((token) => token.length > 1 && !DISCOVERY_STOPWORDS.has(token));
 }
 
 export function levenshtein(a: string, b: string): number {

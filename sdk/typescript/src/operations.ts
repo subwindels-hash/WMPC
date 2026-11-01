@@ -607,6 +607,71 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/flights/transactions/{transactionId}/reconcile', { method: 'POST', pathParams: { transactionId }, body });
   }
 
+  /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminKnowledge_get_history(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/knowledge/history', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/knowledge/ledger · operationId: adminKnowledge_get_ledger · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminKnowledge_get_ledger(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/knowledge/ledger', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history · operationId: adminKnowledge_get_ledger_entityType_entityId_history · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminKnowledge_get_ledger_entityType_entityId_history(entityType: string, entityId: string): Promise<unknown> {
+    return this.client.request('/api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history', { method: 'GET', pathParams: { entityType, entityId } });
+  }
+
+  /** GET /api/v1/admin/knowledge/query-insights · operationId: adminKnowledge_get_query_insights · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminKnowledge_get_query_insights(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/knowledge/query-insights', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/knowledge/query-insights/synonym · operationId: adminKnowledge_post_query_insights_synonym · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminKnowledge_post_query_insights_synonym(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/knowledge/query-insights/synonym', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/admin/knowledge/rebuild · operationId: adminKnowledge_post_rebuild · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminKnowledge_post_rebuild(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/knowledge/rebuild', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/admin/knowledge/records · operationId: adminKnowledge_get_records · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminKnowledge_get_records(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/knowledge/records', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/knowledge/records/{entityType}/{entityId} · operationId: adminKnowledge_get_records_entityType_entityId · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminKnowledge_get_records_entityType_entityId(entityType: string, entityId: string): Promise<unknown> {
+    return this.client.request('/api/v1/admin/knowledge/records/{entityType}/{entityId}', { method: 'GET', pathParams: { entityType, entityId } });
+  }
+
+  /** POST /api/v1/admin/knowledge/retry-failed · operationId: adminKnowledge_post_retry_failed · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminKnowledge_post_retry_failed(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/knowledge/retry-failed', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/admin/knowledge/semantic-search · operationId: adminKnowledge_get_semantic_search · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminKnowledge_get_semantic_search(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/knowledge/semantic-search', { method: 'GET' });
+  }
+
+  /** GET /api/v1/admin/knowledge/status · operationId: adminKnowledge_get_status · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminKnowledge_get_status(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/knowledge/status', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/knowledge/sync/entity · operationId: adminKnowledge_post_sync_entity · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminKnowledge_post_sync_entity(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/knowledge/sync/entity', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/admin/knowledge/sync/type · operationId: adminKnowledge_post_sync_type · requires bearer JWT (tenant scoping server-side via RLS) */
+  async adminKnowledge_post_sync_type(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/knowledge/sync/type', { method: 'POST', body });
+  }
+
   /** GET /api/v1/admin/launch-readiness · operationId: admin_getLaunchReadiness · requires bearer JWT (tenant scoping server-side via RLS) */
   async admin_getLaunchReadiness(): Promise<unknown> {
     return this.client.request('/api/v1/admin/launch-readiness', { method: 'GET' });

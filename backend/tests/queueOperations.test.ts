@@ -25,6 +25,9 @@ describe('queue operations hardening', () => {
       'financialEvents',
       // 2026-10-17 — AI workforce task execution (opt-in async; inline is the default).
       'aiWorkforce',
+      // 2026-11-01 — website AI knowledge synchronization (opt-in via
+      // KNOWLEDGE_SYNC_QUEUE; the in-process scheduler is the default).
+      'knowledgeSync',
     ]);
     expect(new Set(Object.values(QUEUES)).size).toBe(QUEUE_KEYS.length);
   });

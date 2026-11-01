@@ -7804,6 +7804,9 @@ CREATE TABLE "search_indexes" (
   "content" TEXT NOT NULL,
   "title" TEXT,
   "embedding" JSONB,
+  "vector" DOUBLE PRECISION[] NOT NULL DEFAULT ARRAY[]::DOUBLE PRECISION[],
+  "vector_provider" TEXT,
+  "aliases" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   "locale" TEXT NOT NULL DEFAULT 'en',
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "last_indexed_at" TIMESTAMP(3),
@@ -14500,6 +14503,45 @@ CREATE TABLE "hardware_integrations" (
   CONSTRAINT "hardware_integrations_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: KnowledgeSyncRecord
+CREATE TABLE "knowledge_sync_records" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "entity_type" TEXT NOT NULL,
+  "entity_id" INTEGER NOT NULL,
+  "source_table" TEXT,
+  "vendor_id" INTEGER,
+  "label" TEXT,
+  "canonical_url" TEXT,
+  "version" INTEGER NOT NULL DEFAULT 0,
+  "content_hash" TEXT,
+  "sync_status" TEXT NOT NULL DEFAULT 'PENDING',
+  "attempts" INTEGER NOT NULL DEFAULT 0,
+  "last_error" TEXT,
+  "is_published" BOOLEAN NOT NULL DEFAULT true,
+  "is_deleted" BOOLEAN NOT NULL DEFAULT false,
+  "last_indexed_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "knowledge_sync_records_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: KnowledgeSyncEvent
+CREATE TABLE "knowledge_sync_events" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "entity_type" TEXT NOT NULL,
+  "entity_id" INTEGER NOT NULL,
+  "action" TEXT NOT NULL,
+  "status" TEXT NOT NULL,
+  "version" INTEGER,
+  "content_hash" TEXT,
+  "detail" TEXT,
+  "error" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "knowledge_sync_events_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -19319,6 +19361,22 @@ CREATE INDEX "hardware_integrations_terminal_id_idx" ON "hardware_integrations" 
 CREATE INDEX "hardware_integrations_status_idx" ON "hardware_integrations" ("status");
 
 CREATE INDEX "hardware_integrations_tenant_id_idx" ON "hardware_integrations" ("tenant_id");
+
+CREATE UNIQUE INDEX "knowledge_sync_records_entity_type_entity_id_key" ON "knowledge_sync_records" ("entity_type", "entity_id");
+
+CREATE INDEX "knowledge_sync_records_sync_status_idx" ON "knowledge_sync_records" ("sync_status");
+
+CREATE INDEX "knowledge_sync_records_entity_type_sync_status_idx" ON "knowledge_sync_records" ("entity_type", "sync_status");
+
+CREATE INDEX "knowledge_sync_records_tenant_id_idx" ON "knowledge_sync_records" ("tenant_id");
+
+CREATE INDEX "knowledge_sync_records_vendor_id_idx" ON "knowledge_sync_records" ("vendor_id");
+
+CREATE INDEX "knowledge_sync_events_entity_type_entity_id_created_at_idx" ON "knowledge_sync_events" ("entity_type", "entity_id", "created_at");
+
+CREATE INDEX "knowledge_sync_events_created_at_idx" ON "knowledge_sync_events" ("created_at");
+
+CREATE INDEX "knowledge_sync_events_status_created_at_idx" ON "knowledge_sync_events" ("status", "created_at");
 
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

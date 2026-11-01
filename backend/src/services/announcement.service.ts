@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { scheduleWebsiteContentSync } from './websiteContentIndex.service.js';
 import { withTenantId, withTenantContext, withFreshTenantContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -145,6 +146,7 @@ export async function createAnnouncement(actorId: number, input: Record<string, 
     roles: ['ADMIN', 'SUPER_ADMIN'], publicAudience: isPublicAnnouncement(row),
     payload: { version: row.updated_at.toISOString() },
   });
+  scheduleWebsiteContentSync({ entityType: 'ANNOUNCEMENT', entityId: row.id, action: status === 'ACTIVE' || isPublicAnnouncement(row) ? 'UPSERT' : 'UNPUBLISH', tenantId: row.tenant_id ?? null });
   return row;
   });}
 
@@ -170,6 +172,9 @@ export async function updateAnnouncement(actorId: number, id: number, input: Rec
     roles: ['ADMIN', 'SUPER_ADMIN'], publicAudience: isPublicAnnouncement(existing) || isPublicAnnouncement(row),
     payload: { version: row.updated_at.toISOString() },
   });
+  // An edited announcement must change what customers are told immediately;
+  // otherwise the index keeps serving the previous wording until the next sweep.
+  scheduleWebsiteContentSync({ entityType: 'ANNOUNCEMENT', entityId: row.id, action: isPublicAnnouncement(row) ? 'UPSERT' : 'UNPUBLISH', tenantId: row.tenant_id ?? null });
   return row;
   });}
 export async function setAnnouncementStatus(actorId: number, id: number, status: string) {
@@ -177,7 +182,7 @@ export async function setAnnouncementStatus(actorId: number, id: number, status:
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(announcementPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
- const existing = await prisma.announcement.findUnique({ where: { id } }); if (!existing) throw createError(404, 'ANNOUNCEMENT_NOT_FOUND', 'Not found'); const row = await prisma.announcement.update({ where: { id }, data: { status: status as never, published_at: status === 'ACTIVE' ? new Date() : existing.published_at, updated_by: actorId } }); await audit(id, actorId, status, existing, row); await appendRealtimeEvent(prisma, { eventType: 'announcement.updated', entityType: 'announcement', entityId: row.id, roles: ['ADMIN', 'SUPER_ADMIN'], publicAudience: isPublicAnnouncement(existing) || isPublicAnnouncement(row), payload: { version: row.updated_at.toISOString() } }); return row;
+ const existing = await prisma.announcement.findUnique({ where: { id } }); if (!existing) throw createError(404, 'ANNOUNCEMENT_NOT_FOUND', 'Not found'); const row = await prisma.announcement.update({ where: { id }, data: { status: status as never, published_at: status === 'ACTIVE' ? new Date() : existing.published_at, updated_by: actorId } }); await audit(id, actorId, status, existing, row); await appendRealtimeEvent(prisma, { eventType: 'announcement.updated', entityType: 'announcement', entityId: row.id, roles: ['ADMIN', 'SUPER_ADMIN'], publicAudience: isPublicAnnouncement(existing) || isPublicAnnouncement(row), payload: { version: row.updated_at.toISOString() } }); scheduleWebsiteContentSync({ entityType: 'ANNOUNCEMENT', entityId: row.id, action: status === 'ACTIVE' || isPublicAnnouncement(row) ? 'UPSERT' : 'UNPUBLISH', tenantId: row.tenant_id ?? null }); return row;
   });}
 export async function listAnnouncements(query: { status?: string; location?: string; vendorId?: number; type?: string; limit?: number } = {}) {
   // Module 51 — public announcement catalog (any tenant's row must show).
@@ -271,7 +276,7 @@ export async function activateScheduled(now = new Date()) {
   // Scheduled catalog maintenance intentionally spans all announcement tenants.
   return withTenantContext(announcementPlatformContext(), async (dbtx) => {
   const prisma = dbtx;
- const rows = await prisma.announcement.findMany({ where: { status: 'SCHEDULED', start_at: { lte: now } }, select: { id: true } }); await prisma.announcement.updateMany({ where: { id: { in: rows.map(a=>a.id) } }, data: { status: 'ACTIVE', published_at: now } }); await prisma.announcement.updateMany({ where: { status: { in: ['ACTIVE','SCHEDULED'] }, end_at: { lte: now } }, data: { status: 'EXPIRED' } }); return { activated: rows.length };
+ const rows = await prisma.announcement.findMany({ where: { status: 'SCHEDULED', start_at: { lte: now } }, select: { id: true } }); const expiring = await prisma.announcement.findMany({ where: { status: { in: ['ACTIVE','SCHEDULED'] }, end_at: { lte: now } }, select: { id: true } }); await prisma.announcement.updateMany({ where: { id: { in: rows.map(a=>a.id) } }, data: { status: 'ACTIVE', published_at: now } }); await prisma.announcement.updateMany({ where: { id: { in: expiring.map(a=>a.id) } }, data: { status: 'EXPIRED' } }); for (const r of rows) scheduleWebsiteContentSync({ entityType: 'ANNOUNCEMENT', entityId: r.id, action: 'UPSERT', tenantId: null }); for (const r of expiring) scheduleWebsiteContentSync({ entityType: 'ANNOUNCEMENT', entityId: r.id, action: 'UNPUBLISH', tenantId: null }); return { activated: rows.length };
   });}
 export async function analytics(id: number) {
   // Module 51 — AUTH by-id announcement analytics (id is the credential).

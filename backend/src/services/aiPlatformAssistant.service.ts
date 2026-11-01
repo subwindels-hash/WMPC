@@ -1,4 +1,9 @@
 import { categorySearchKey, categoryNameFromAnswer, contentReference, retrieveKnowledge, retrieveMarketplaceCategories, retrieveMarketplaceCategoryDetail, summarizeSource, retrieveNavigation, type MarketplaceCategoryDetail } from './assistantKnowledge.service.js';
+import { labelForType, resolveName } from './nameResolution.service.js';
+import { aliasTokens, pageIntentPreference } from './searchAlias.service.js';
+import { recordZeroResultQuery } from './searchLearning.service.js';
+import { answerVerifiedFact } from './marketplaceFactKnowledge.service.js';
+import { answerPlatformPolicy } from './platformPolicyKnowledge.service.js';
 import { buildSiteAnswer, siteLookupShape, sitePageInText, SITE_PAGES, type SiteMatch } from './siteKnowledge.service.js';
 import { buildServiceAnswer, buildServiceComparisonAnswer, classifyServiceComparison } from './serviceCatalogueKnowledge.service.js';
 import {
@@ -590,6 +595,52 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   }
   if (!trimmed) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
   const blocked = classifyAssistantRequest(trimmed);
+  // ── Verified facts (docs/AI_KNOWLEDGE_SYSTEM.md, Phase 1) ──────────────
+  // A direct factual question about ONE named record ("what is the price of
+  // X", "which vendor sells X", "which subcategory is X in", "what is new",
+  // "any events coming up", "difference between two categories") is answered
+  // from the live catalogue row that the question resolved to. Running the
+  // discovery pipeline for these turned a precise question into a fuzzy list
+  // (price/stock questions returned three unrelated products, and "which
+  // vendor sells X" answered "I couldn't find a matching vendor" for a
+  // product whose vendor is on the row).
+  //
+  // The layer declines (returns undefined) when the message does not resolve
+  // to exactly one published record, so discovery, support and account
+  // conversations continue through the pipeline below unchanged.
+  if (!blocked.blocked) {
+    // Platform policy questions (delivery charges, payment options, plans) are
+    // answered from live configuration, not from prose.
+    const policyFact = await answerPlatformPolicy(trimmed).catch(() => undefined);
+    const verifiedFact = policyFact ?? await answerVerifiedFact(trimmed).catch(() => undefined);
+    if (verifiedFact) {
+      return {
+        sessionId: null,
+        messageId: null,
+        answer: verifiedFact.answer,
+        intent: verifiedFact.intent,
+        intentGroup: 'website_knowledge',
+        permission: 'READ',
+        groups: {
+          products: verifiedFact.products ?? [],
+          services: [],
+          providers: [],
+          bookings: [],
+          content: [],
+        },
+        actions: [],
+        requiresConfirmation: false,
+        pendingApproval: false,
+        fallbackSearch: { query: '', url: '/search' },
+        grounding: {
+          source: verifiedFact.source,
+          counts: { products: (verifiedFact.products ?? []).length },
+          toolCalls: ['marketplace.facts'],
+        },
+        runtime: { available: false, provider: 'NONE', model: 'marketplace-facts' },
+      };
+    }
+  }
   const websitePlan = routeWebsiteSearch(rawTrimmed, turns);
   const decision = understand(
     websitePlan.augmentsCatalogueTurn && websitePlan.catalogueQuery ? websitePlan.catalogueQuery : trimmed,
@@ -681,7 +732,28 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   const namesKnownHub = /\b(products?|services?|categor(?:y|ies)|deals?|shop|shopping|browse|search|marketplace)\b/i.test(trimmed);
   const navigationTargetsHub = Boolean(navigation && HUB_ROUTES.includes(String((navigation as { route?: string }).route)));
   const unknownSubjectNavigation = !decision.site && navigationTargetsHub && siteLookupShape(trimmed) && !namesKnownHub;
-  if (statedNow.optOut) {
+
+  /**
+   * §19 — when the whole message is a known page intent ("open a store",
+   * "where are my previous purchases", "T&C"), answer from the page that serves
+   * it before any looser matcher runs. Without this, "open a store" was answered
+   * by the website-directory blurb for "Opening Stores & vendors" — a real page,
+   * but not the one the customer asked for.
+   */
+  const intentPatterns = pageIntentPreference(trimmed);
+  const intentPage = intentPatterns.length
+    ? (await resolveName(trimmed, { preferHrefPatterns: intentPatterns, limit: 2 }).catch(() => undefined))
+    : undefined;
+  const intentPageHit = intentPage?.status === 'resolved' ? intentPage.matches[0] : undefined;
+  if (intentPageHit?.canonicalUrl) {
+    const gate = intentPageHit.visibility === 'AUTHENTICATED' && !options.authenticated ? ' You’ll need to sign in to use it.' : '';
+    answer = `“${intentPageHit.title}” is the WMPC page for that.${intentPageHit.excerpt ? ` ${intentPageHit.excerpt}` : ''} It opens at ${intentPageHit.canonicalUrl}.${gate}`;
+    source = 'name.resolution';
+    groundingToolCalls.push('name.resolve');
+    actions.push({ type: 'OPEN_SEARCH', label: intentPageHit.title, permission: 'READ', requiresConfirmation: false, url: intentPageHit.canonicalUrl });
+    if (gate) actions.push({ type: 'OPEN_SEARCH', label: 'Sign in', permission: 'READ', requiresConfirmation: false, url: '/login' });
+  }
+  else if (statedNow.optOut) {
     source = 'personalization';
     answer = 'Done — I’ve stopped using remembered preferences in this conversation, and I won’t store new ones. Your saved consent for AI personalization is managed in Privacy settings; clearing it there removes it for every future conversation. Your current request can still be answered from WMPC’s public catalogue and help content.';
     actions.push({ type: 'OPEN_SEARCH', label: 'Privacy settings', permission: 'READ', requiresConfirmation: false, url: '/settings/privacy' });
@@ -772,8 +844,9 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     // behaviour searched the catalogue for the word "cart" and answered
     // "I couldn't find a matching service".
     source = 'auth_required';
-    answer = 'Sign in and I can read and change your own cart — items, quantities and totals come from your real WMPC cart, not from me. Guests can still search the catalogue and open any product to add it.';
-    actions.push({ type: 'OPEN_SEARCH', label: 'Sign in to use your cart', permission: 'READ', requiresConfirmation: false, url: '/login' });
+    answer = '“Shopping cart” is the page that holds your items, and it opens at /cart — quantities and totals come from your real WMPC cart, not from me. Sign in and I can read and change your cart for you. Guests can still search the catalogue and open any product to add it.';
+    actions.push({ type: 'OPEN_SEARCH', label: 'Shopping cart', permission: 'READ', requiresConfirmation: false, url: '/cart' });
+    actions.push({ type: 'OPEN_SEARCH', label: 'Sign in', permission: 'READ', requiresConfirmation: false, url: '/login' });
   }
   else if (['gift_card_redeem', 'gift_card_balance', 'gift_card_sell'].includes(decision.intent)) {
     source = 'gift_card.workflow';
@@ -882,9 +955,38 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   }
   else if (navigation && !unknownSubjectNavigation && decision.intent !== 'order_tracking' && !decision.intent.startsWith('gift_card_')) {
     source = 'website_navigation';
+    // §19 — "open a store" is the sell concept's own phrase, and a looser
+    // navigation guess ("Opening Stores & vendors") used to win that turn. When
+    // the whole message is an intent the index can resolve, its page wins.
+    const conceptPatterns = pageIntentPreference(trimmed);
+    let answeredFromConcept = false;
+    if (conceptPatterns.length) {
+      const conceptPage = await resolveName(trimmed, { preferHrefPatterns: conceptPatterns, limit: 2 }).catch(() => undefined);
+      const hit = conceptPage?.status === 'resolved' ? conceptPage.matches[0] : undefined;
+      if (hit?.canonicalUrl && hit.canonicalUrl !== navigation.route) {
+        const gate = hit.visibility === 'AUTHENTICATED' && !options.authenticated ? ' You’ll need to sign in to use it.' : '';
+        answer = `“${hit.title}” is the WMPC page for that.${hit.excerpt ? ` ${hit.excerpt}` : ''} It opens at ${hit.canonicalUrl}.${gate}`;
+        source = 'name.resolution';
+        groundingToolCalls.push('name.resolve');
+        actions.push({ type: 'OPEN_SEARCH', label: hit.title, permission: 'READ', requiresConfirmation: false, url: hit.canonicalUrl });
+        if (gate) actions.push({ type: 'OPEN_SEARCH', label: 'Sign in', permission: 'READ', requiresConfirmation: false, url: '/login' });
+        answeredFromConcept = true;
+      }
+    }
+    if (!answeredFromConcept) {
     const needsSignIn = navigation.auth && !options.authenticated;
-    answer = `${needsSignIn ? 'Sign in first. ' : ''}${navigation.description}`;
-    actions.push({ type: 'OPEN_SEARCH', label: navigation.name, permission: 'READ', requiresConfirmation: false, url: needsSignIn ? '/login' : navigation.route });
+    // §4 — name the page in full, say what it is for, and give the URL the site
+    // actually serves. A sign-in gate is stated, never used to hide the address:
+    // sending the shopper to /login instead of the page they asked for loses the
+    // destination they came for.
+    answer = needsSignIn
+      ? `“${navigation.name}” is the WMPC page for that. ${navigation.description} It opens at ${navigation.route} — you’ll need to sign in first.`
+      : `“${navigation.name}” is the WMPC page for that. ${navigation.description} It opens at ${navigation.route}.`;
+    actions.push({ type: 'OPEN_SEARCH', label: navigation.name, permission: 'READ', requiresConfirmation: false, url: navigation.route });
+    if (needsSignIn) {
+      actions.push({ type: 'OPEN_SEARCH', label: 'Sign in', permission: 'READ', requiresConfirmation: false, url: '/login' });
+    }
+    }
   } else if (decision.intent === 'order_tracking') {
     // Tracking is a real page as well as an account view: give the destination
     // and say how tracking actually works instead of only pointing at Orders.
@@ -1005,7 +1107,112 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
         : state.kind === 'SERVICE' ? 'I couldn’t find a matching service right now. Would you like to try another service name or explore a similar category?'
         : state.kind === 'PROVIDER' ? 'I couldn’t find a matching vendor right now. Would you like to try another vendor name or explore a similar category?'
         : 'I couldn’t find a matching product right now. Would you like to try another product name or explore a similar category?';
+      // §6 — naming a store is asking about the store. Products from that vendor
+      // also match, so this runs even when the catalogue returned rows; the guard
+      // is that EVERY word of the query belongs to the store's own name (tier 1–2),
+      // which keeps "macbook from Gadget World" a product search.
+      if (result.items.length) {
+        // A term that denotes a CATEGORY ("baby", "phones") is ambiguous by nature,
+        // and alias expansion now makes the catalogue return a stray product or two
+        // for it. Answering with one backpack when nineteen categories fit is worse
+        // than asking — so when a real category ambiguity exists and the catalogue
+        // only scraped together a couple of loose matches, ask.
+        const categoryAmbiguity = await resolveName(trimmed, { entityTypes: ['PRODUCT_CATEGORY'], limit: 5 }).catch(() => undefined);
+        if (categoryAmbiguity?.status === 'ambiguous' && categoryAmbiguity.matches[0].tier <= 2 && result.items.length <= 2) {
+          const names = categoryAmbiguity.matches.map((match) => `• ${match.title}`);
+          answer = `That could mean more than one category on WMPC:\n${names.join('\n')}\nWhich one did you mean? Name any of them and I’ll open it.`;
+          source = 'name.resolution';
+          groundingToolCalls.push('name.resolve');
+          groups.products = [];
+          groups.services = [];
+          groups.providers = [];
+          for (const match of categoryAmbiguity.matches.slice(0, 4)) {
+            if (!match.canonicalUrl) continue;
+            actions.push({ type: 'OPEN_SEARCH', label: match.title, permission: 'READ', requiresConfirmation: false, url: match.canonicalUrl });
+          }
+        }
+      }
+      if (result.items.length) {
+        const store = await resolveName(trimmed, { entityTypes: ['VENDOR_STORE'], limit: 2 }).catch(() => undefined);
+        // A single generic word must not resolve to any shop whose name happens to
+        // contain it: "laptops" is a category, not "FixIt Laptop Clinic". Require the
+        // query to account for at least half of the store's own name words.
+        const storeCoversName = (() => {
+          if (!store || store.status !== 'resolved' || store.matches[0].tier > 2) return false;
+          const nameTokens = aliasTokens(store.matches[0].title);
+          const queryTokens = aliasTokens(trimmed);
+          if (!nameTokens.length || !queryTokens.length) return false;
+          const covered = nameTokens.filter((token) => queryTokens.includes(token)).length;
+          return covered / nameTokens.length >= 0.5 && (queryTokens.length >= 2 || nameTokens.length === 1);
+        })();
+        if (storeCoversName) {
+          const match = store!.matches[0];
+          answer = `“${match.title}” is a store on WMPC. I can open the storefront to see everything it sells.`;
+          source = 'name.resolution';
+          groundingToolCalls.push('name.resolve');
+          groups.products = [];
+          groups.services = [];
+          groups.providers = [];
+          if (match.canonicalUrl) {
+            actions.push({ type: 'OPEN_SEARCH', label: match.title, permission: 'READ', requiresConfirmation: false, url: match.canonicalUrl });
+          }
+        }
+      }
       if (!result.items.length) answer = await offerCategoryForEmptySearch() ?? answer;
+      // Nothing in the catalogue matched the literal words. Before telling the
+      // customer there is nothing, check whether the words are simply a NAME for
+      // something that does exist — an abbreviation ("tv"), a partial name
+      // ("baby"), a nickname ("questions"), a typo ("macboo"), or a colloquial way
+      // of asking to become a seller. Resolution only ever returns a real, active
+      // record, and when several records fit equally it asks instead of choosing.
+      if (!result.items.length) {
+        // The intent parser reduces a sentence to its search terms — "I want to
+        // sell here" arrives as "here", which resolves to nothing. If the reduced
+        // form finds no record, retry with the customer's own words, which is what
+        // "the name they know" actually means.
+        // §19 — if the whole message is a known intent ("my orders", "pay"),
+        // the page that serves it outranks a record that merely contains the
+        // word (a blog post about orders, the "Buy now, pay later" page).
+        const preferHrefPatterns = pageIntentPreference(trimmed);
+        let resolution = await resolveName(state.query, { preferHrefPatterns }).catch(() => undefined);
+        if (!resolution || resolution.status === 'none') {
+          resolution = await resolveName(trimmed, { preferHrefPatterns }).catch(() => undefined);
+        }
+        if (!resolution || resolution.status === 'none') {
+          // Anonymous feed for the learning loop (§11): recorded only after BOTH
+          // attempts failed, so the parser's reduced form ("here", from "I want to
+          // sell here") can never pollute the data with a phrase no customer typed.
+          // The recorder keeps the term only — no id, no session, no digits.
+          void recordZeroResultQuery(trimmed).catch(() => undefined);
+        }
+        if (resolution?.status === 'resolved' && resolution.matches.length === 1) {
+          const match = resolution.matches[0];
+          const categoryNote = match.entityType === 'PRODUCT_CATEGORY' ? 'catalogue category' : labelForType(match.entityType).replace(/s$/, '');
+          // Never quote the parser's reduced form back at the customer ("here"),
+          // and always give the record its full official name.
+          // §4 — the official name in full, what the page is for, and the URL the
+          // site actually serves. Sign-in is stated rather than hidden, and the
+          // link stays pointed at the page the customer asked for.
+          const purpose = match.excerpt ? ` ${match.excerpt}` : '';
+          const gate = match.visibility === 'AUTHENTICATED' ? ' You’ll need to sign in to use it.' : '';
+          const where = match.canonicalUrl ? ` It opens at ${match.canonicalUrl}.` : '';
+          answer = `I recognise that as “${match.title}” — a ${categoryNote} on WMPC.${purpose}${where}${gate} I can open it, or search inside it for you.`;
+          source = 'name.resolution';
+          groundingToolCalls.push('name.resolve');
+          if (match.canonicalUrl) {
+            actions.push({ type: 'OPEN_SEARCH', label: match.title, permission: 'READ', requiresConfirmation: false, url: match.canonicalUrl });
+          }
+        } else if (resolution?.status === 'ambiguous') {
+          const names = resolution.matches.slice(0, 6).map((match) => `• ${match.title} (${labelForType(match.entityType)})`);
+          answer = `That could mean more than one thing on WMPC:\n${names.join('\n')}\nWhich one did you mean? Name any of them and I’ll open it.`;
+          source = 'name.resolution';
+          groundingToolCalls.push('name.resolve');
+          for (const match of resolution.matches.slice(0, 4)) {
+            if (!match.canonicalUrl) continue;
+            actions.push({ type: 'OPEN_SEARCH', label: match.title, permission: 'READ', requiresConfirmation: false, url: match.canonicalUrl });
+          }
+        }
+      }
       // A navigation-shaped question that matched no listing is a page
       // question, so it ends with the published directory instead of a
       // product dead end.

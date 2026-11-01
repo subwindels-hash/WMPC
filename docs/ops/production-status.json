@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-11-01",
+  "asOf": "2026-10-30",
   "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
   "currentDirectivePhase": 2,
   "currentPhaseName": "Build and validate real staging infrastructure",
@@ -13,13 +13,16 @@
     "scope": "Historical successful hosted run; does not validate the current marketplace refresh."
   },
   "verifiedInventory": {
-    "prismaModels": 862,
+    "prismaModels": 864,
     "prismaEnums": 114,
-    "rlsTenantTables": 835,
-    "openApiPaths": 1916,
-    "openApiOperations": 2379,
-    "graphQlQueries": 1059,
-    "graphQlMutations": 1320
+    "rlsTenantTables": 837,
+    "openApiPaths": 1929,
+    "openApiOperations": 2392,
+    "graphQlQueries": 1067,
+    "graphQlMutations": 1325,
+    "backendTestsPassed": 4259,
+    "frontendTestsPassed": 1502,
+    "frontendStaticPages": 308
   },
   "certifiedCapabilities": [],
   "phases": [
@@ -111,12 +114,6 @@
       "owner": "github-account-owner",
       "action": "Resolve the GitHub Actions account payment or spending-limit issue, then rerun the current pull request checks and preview deployment.",
       "requiredEvidence": "Successful hosted CI, browser-journey and deployment workflow URLs for the current marketplace revision. Historical success and local checks do not substitute for this evidence."
-    },
-    {
-      "id": "tripgic-supplier-contract",
-      "owner": "integration-operations",
-      "action": "Obtain the complete supplier-issued TripGic contract and the location of the already-configured credentials, then certify each product in sandbox before enabling booking. Flight search transport exists but is not supplier-certified; price verification, booking, ticketing, cancellation/refund and status synchronization remain blocked. The eleven optional products stay disabled.",
-      "requiredEvidence": "Official per-product schemas, authentication/base URL confirmation, webhook signature/replay contract, idempotency and duplicate-charge guarantees, credentialed sandbox transcripts for search\u2192verify\u2192book\u2192pay\u2192confirm\u2192issue\u2192cancel/refund\u2192status, and Super Admin approval. See docs/tripgic/INTEGRATION_STATUS.md."
     }
   ],
   "localVerification": {

@@ -504,6 +504,14 @@ jobs:
           # Disable PR comments so a clean scan cannot fail while attempting a
           # write that the least-privilege token is not allowed to perform.
           GITLEAKS_ENABLE_COMMENTS: false
+          # Pinned deliberately. The action defaults to 8.24.3, whose config
+          # schema has only a singular [allowlist]; the repository's
+          # .gitleaks.toml is written with the newer `[[allowlists]]` array, so
+          # under the default every audited exception in it was silently
+          # ignored and only the .gitleaksignore fingerprints applied. 8.30.1
+          # reads the config as written, which is what the file was authored
+          # for. Bump both together — never one alone.
+          GITLEAKS_VERSION: 8.30.1
 
   rls-evidence:
     name: Tenant isolation evidence (real PostgreSQL 17)

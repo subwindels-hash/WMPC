@@ -13,6 +13,8 @@ import { canTransitionStatus } from './productApproval.service.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { notify } from './notification.service.js';
 import { invalidateCatalogCaches } from './product.service.js';
+import { notifyWebsiteContentChanged } from './websiteContentIndex.service.js';
+import { getCurrentTenantId } from '../config/database.js';
 import { getPostingLimits, DEFAULT_POSTING_LIMITS, type PostingLimits } from './vendorProduct.service.js';
 
 export interface AdminListQuery {
@@ -124,6 +126,15 @@ export async function moderateProduct(adminId: number, productId: number, action
   });
 
   invalidateCatalogCaches(productId);
+  // Moderation decides whether a listing is publicly visible at all, so the
+  // website AI's knowledge must follow immediately: approving publishes it,
+  // suspending/rejecting withdraws it from every answer.
+  void notifyWebsiteContentChanged({
+    entityType: 'PRODUCT',
+    entityId: productId,
+    action: ['approve', 'publish'].includes(action) ? 'UPSERT' : 'UNPUBLISH',
+    tenantId: getCurrentTenantId(),
+  }).catch(() => undefined);
   await recordAdminAudit(adminId, `product_moderation_${action}`, 'product', productId, { from: result.from, to: result.to, note });
   const titles: Record<ModerationAction, string> = {
     approve: 'Product approved', publish: 'Product published', reject: 'Product rejected',

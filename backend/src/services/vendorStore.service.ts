@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
+import { syncVendorStoreByUserId } from './websiteContentIndex.service.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { PrismaClient, Prisma } from '@prisma/client';
@@ -200,6 +201,13 @@ export async function updateStoreSettings(
       metadata: { categories: Object.keys(patch) },
     }),
   });
+
+  // Store policies (delivery, support, legal pages) are part of the store's
+  // public knowledge, so a change must reach the index immediately rather than
+  // waiting for the reconciliation sweep.
+  // `row.vendor_id` is a USER id; the index is keyed by vendor profile id, so
+  // resolve it before synchronizing (otherwise the wrong record is indexed).
+  void syncVendorStoreByUserId(row.vendor_id).catch(() => undefined);
 
   return {
     vendorId: row.vendor_id,

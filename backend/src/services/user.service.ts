@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { scheduleWebsiteContentSync } from './websiteContentIndex.service.js';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
@@ -133,12 +134,21 @@ export async function updateUserProfile(userId: number, input: UpdateProfileInpu
 
   // Update vendor profile image fields when the user is a vendor
   if (updated.role.name === 'VENDOR' && (input.coverImageUrl !== undefined || input.logoUrl !== undefined)) {
-    await prisma.vendorProfile.update({
+    const vendorProfile = await prisma.vendorProfile.update({
       where: { user_id: userId },
       data: {
         ...(input.coverImageUrl !== undefined && { cover_image_url: input.coverImageUrl }),
         ...(input.logoUrl !== undefined && { logo_url: input.logoUrl }),
       },
+      select: { id: true, tenant_id: true },
+    });
+    // The storefront record carries the logo, so the AI's store knowledge would
+    // otherwise stay stale until the 6-hour reconciliation.
+    scheduleWebsiteContentSync({
+      entityType: 'VENDOR_STORE',
+      entityId: vendorProfile.id,
+      action: 'UPSERT',
+      tenantId: vendorProfile.tenant_id ?? null,
     });
   }
 

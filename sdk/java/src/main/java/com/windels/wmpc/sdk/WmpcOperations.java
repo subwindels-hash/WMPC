@@ -734,6 +734,84 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/admin/flights/transactions/{transactionId}/reconcile", WmpcClient.of("transactionId", transactionId), Map.of(), body);
     }
 
+    /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminKnowledge_get_history()
+    {
+        return client.request("GET", "/api/v1/admin/knowledge/history", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/knowledge/ledger · operationId: adminKnowledge_get_ledger · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminKnowledge_get_ledger()
+    {
+        return client.request("GET", "/api/v1/admin/knowledge/ledger", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history · operationId: adminKnowledge_get_ledger_entityType_entityId_history · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminKnowledge_get_ledger_entityType_entityId_history(String entityType, String entityId)
+    {
+        return client.request("GET", "/api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history", WmpcClient.of("entityType", "entityId", entityType, entityId), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/knowledge/query-insights · operationId: adminKnowledge_get_query_insights · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminKnowledge_get_query_insights()
+    {
+        return client.request("GET", "/api/v1/admin/knowledge/query-insights", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/knowledge/query-insights/synonym · operationId: adminKnowledge_post_query_insights_synonym · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminKnowledge_post_query_insights_synonym(String body)
+    {
+        return client.request("POST", "/api/v1/admin/knowledge/query-insights/synonym", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/knowledge/rebuild · operationId: adminKnowledge_post_rebuild · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminKnowledge_post_rebuild(String body)
+    {
+        return client.request("POST", "/api/v1/admin/knowledge/rebuild", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/knowledge/records · operationId: adminKnowledge_get_records · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminKnowledge_get_records()
+    {
+        return client.request("GET", "/api/v1/admin/knowledge/records", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/knowledge/records/{entityType}/{entityId} · operationId: adminKnowledge_get_records_entityType_entityId · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminKnowledge_get_records_entityType_entityId(String entityType, String entityId)
+    {
+        return client.request("GET", "/api/v1/admin/knowledge/records/{entityType}/{entityId}", WmpcClient.of("entityType", "entityId", entityType, entityId), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/knowledge/retry-failed · operationId: adminKnowledge_post_retry_failed · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminKnowledge_post_retry_failed(String body)
+    {
+        return client.request("POST", "/api/v1/admin/knowledge/retry-failed", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/knowledge/semantic-search · operationId: adminKnowledge_get_semantic_search · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminKnowledge_get_semantic_search()
+    {
+        return client.request("GET", "/api/v1/admin/knowledge/semantic-search", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/knowledge/status · operationId: adminKnowledge_get_status · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminKnowledge_get_status()
+    {
+        return client.request("GET", "/api/v1/admin/knowledge/status", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/knowledge/sync/entity · operationId: adminKnowledge_post_sync_entity · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminKnowledge_post_sync_entity(String body)
+    {
+        return client.request("POST", "/api/v1/admin/knowledge/sync/entity", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/knowledge/sync/type · operationId: adminKnowledge_post_sync_type · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object adminKnowledge_post_sync_type(String body)
+    {
+        return client.request("POST", "/api/v1/admin/knowledge/sync/type", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/admin/launch-readiness · operationId: admin_getLaunchReadiness · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object admin_getLaunchReadiness()
     {

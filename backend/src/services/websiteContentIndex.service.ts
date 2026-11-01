@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Prisma } from '@prisma/client';
-import { withFreshTenantContext, type RequestContext } from '../config/database.js';
+import { backfillKnowledgeLedgerFromIndex, raiseKnowledgeSyncAlerts, recordKnowledgeSync } from './knowledgeLedger.service.js';
+import { backfillKnowledgeVectors, embedText, embeddingBackendInfo, vectorCapability } from './knowledgeEmbedding.service.js';
+import { buildSearchAliases, pageIntentAliases } from './searchAlias.service.js';
+import { onPostCommit, withFreshTenantContext, type RequestContext } from '../config/database.js';
 import publicSources from '../data/assistantPublicSources.json';
 
 /**
@@ -37,7 +40,16 @@ export type IndexedWebsiteEntityType =
   | 'FORUM_CATEGORY'
   | 'FORUM_TOPIC'
   | 'VENDOR_STORE'
-  | 'WEBSITE_LINK';
+  | 'WEBSITE_LINK'
+  // ── Marketplace knowledge (docs/AI_KNOWLEDGE_SYSTEM.md, Phase 2) ──────────
+  // The storefront's commerce records were the one part of the website the
+  // knowledge index did not cover, so price/stock/promotion changes had no
+  // synchronization trail. They are indexed here with the same publication,
+  // deactivation and content-hash guarantees as the CMS content above.
+  | 'PRODUCT'
+  | 'EVENT'
+  | 'ANNOUNCEMENT'
+  | 'PROMOTION';
 
 export const ALL_WEBSITE_INDEX_ENTITY_TYPES: readonly IndexedWebsiteEntityType[] = [
   'WEBSITE_PAGE',
@@ -56,6 +68,10 @@ export const ALL_WEBSITE_INDEX_ENTITY_TYPES: readonly IndexedWebsiteEntityType[]
   'FORUM_TOPIC',
   'VENDOR_STORE',
   'WEBSITE_LINK',
+  'PRODUCT',
+  'EVENT',
+  'ANNOUNCEMENT',
+  'PROMOTION',
 ] as const;
 
 export interface WebsiteIndexMetadata {
@@ -252,6 +268,34 @@ function classifyLiveStaticRouteAccess(cleanHref: string): {
       group: 'Delivery Partner',
     };
   }
+  // Platform-staff surfaces. These MUST be classified before the generic
+  // `/dashboard/*` rule below, which grants CUSTOMER access: without these
+  // branches every `/dashboard/super-admin/*` and `/dashboard/admin/*` page was
+  // indexed as readable by any signed-in customer, i.e. the AI could describe
+  // and link to staff-only screens (requirement §11 — no admin-only data to
+  // customers).
+  if (/^\/dashboard\/super-admin(\/|$)/.test(cleanHref)) {
+    return {
+      visibility: 'ROLE_RESTRICTED',
+      allowedRoles: ['SUPER_ADMIN'],
+      authOnly: true,
+      group: 'Platform Administration',
+    };
+  }
+  // NOTE: `/dashboard/security` and `/dashboard/legal` are deliberately NOT
+  // listed — despite the name those are customer self-service pages (security
+  // PIN, policy acceptance, GDPR export) and must stay visible to customers.
+  // `/dashboard/sms` is NOT listed either: its page guard is a plain
+  // `ProtectedRoute`, so it is a customer tool, not staff-only. Only routes
+  // whose own guard restricts the role belong here.
+  if (/^\/dashboard\/control-admin(\/|$)/.test(cleanHref)) {
+    return {
+      visibility: 'ROLE_RESTRICTED',
+      allowedRoles: ['ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+      authOnly: true,
+      group: 'Administration',
+    };
+  }
   if (
     /^\/(dashboard|account|profile|orders|wallet|wishlist|notifications|messages|bookings|addresses|security|settings|saved-searches|loyalty|referrals)(\/|$)/.test(
       cleanHref,
@@ -270,6 +314,35 @@ function classifyLiveStaticRouteAccess(cleanHref: string): {
     authOnly: false,
     group: 'Website',
   };
+}
+
+/**
+ * Combine a stored/snapshot classification with the live filesystem
+ * classification, and never loosen: the live classifier may TIGHTEN access
+ * (e.g. a snapshot entry for `/dashboard/sms` claiming CUSTOMER access), but it
+ * may not grant access a curated source deliberately withheld.
+ *
+ * Why this exists: `assistantPublicSources.json` is a generated snapshot. When a
+ * staff route was later added to the app, or a rule here was corrected, pages
+ * already listed in the snapshot kept their old, too-permissive roles forever —
+ * the exact failure that made `/dashboard/sms` readable by customers in the
+ * index even after the classifier was fixed.
+ */
+export function effectiveStaticPageAccess(
+  href: string,
+  storedVisibility: 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED',
+  storedRoles: string[],
+): { visibility: 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED'; allowedRoles: string[] } {
+  const live = classifyLiveStaticRouteAccess(href.split('?')[0].split('#')[0]);
+  if (live.visibility === 'ROLE_RESTRICTED') {
+    if (storedVisibility === 'ROLE_RESTRICTED') {
+      // Keep whichever list is narrower.
+      const narrowed = storedRoles.filter((role) => live.allowedRoles.includes(role));
+      return { visibility: 'ROLE_RESTRICTED', allowedRoles: narrowed.length ? narrowed : live.allowedRoles };
+    }
+    return { visibility: 'ROLE_RESTRICTED', allowedRoles: live.allowedRoles };
+  }
+  return { visibility: storedVisibility, allowedRoles: storedRoles };
 }
 
 function humanizeRouteTitle(href: string): string {
@@ -757,6 +830,30 @@ async function acquireEntityIndexLock(
   await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('wmpc_sidx'), hashtext(${lockKey}))`;
 }
 
+/**
+ * §19 — a page answers to what customers want to DO on it, not only to its name.
+ * Intent phrases are stored as aliases on the page's own row, so the shared
+ * resolver, the storefront search box and the assistant all understand
+ * "I want to save products" without a second search system. Recomputed on every
+ * index write, so a rename, move or republish regenerates them automatically.
+ */
+const PAGE_LIKE_ENTITY_TYPES = new Set(['STATIC_PAGE', 'WEBSITE_PAGE', 'WEBSITE_LINK', 'STATIC_HELP_ARTICLE', 'FAQ_ITEM']);
+
+function expectedAliases(payload: { entityType: string; title: string; metadata?: Record<string, unknown> }): string[] {
+  return mergeIntentAliases(payload);
+}
+
+function mergeIntentAliases(payload: { entityType: string; title: string; metadata?: Record<string, unknown> }): string[] {
+  const fromName = buildSearchAliases(payload.title);
+  if (!PAGE_LIKE_ENTITY_TYPES.has(payload.entityType)) return fromName;
+  const metadata = (payload.metadata ?? {}) as { canonicalUrl?: unknown; excerpt?: unknown; description?: unknown };
+  const href = typeof metadata.canonicalUrl === 'string' ? metadata.canonicalUrl : '';
+  if (!href) return fromName;
+  const description = typeof metadata.excerpt === 'string' ? metadata.excerpt : typeof metadata.description === 'string' ? metadata.description : '';
+  const extras = pageIntentAliases(href, payload.title, description);
+  return [...new Set([...fromName, ...extras])];
+}
+
 async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedIndexPayload): Promise<'INDEXED' | 'UNCHANGED' | 'DEACTIVATED'> {
   if (!db.searchIndex) return payload.isActive ? 'INDEXED' : 'DEACTIVATED';
   await acquireEntityIndexLock(db, payload.entityType, payload.entityId);
@@ -788,9 +885,27 @@ async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedInd
   }
 
   const prevHash = (primary?.embedding as { contentHash?: string } | null)?.contentHash;
-  if (primary && primary.is_active && prevHash === payload.metadata.contentHash && primary.title === payload.title) {
+  // The alias vocabulary is part of the record: if the pages a customer can reach
+  // it by changed (a rename, or the intent vocabulary itself gaining phrases),
+  // the row must be rewritten rather than reported unchanged. Without this a
+  // vocabulary change never reaches rows whose content hash had not moved.
+  const prevAliases = (primary?.aliases ?? []).slice().sort().join('\u0001');
+  const nextAliases = expectedAliases(payload).slice().sort().join('\u0001');
+  if (
+    primary && primary.is_active && prevHash === payload.metadata.contentHash
+    && primary.title === payload.title && prevAliases === nextAliases
+  ) {
     return 'UNCHANGED';
   }
+
+  // Semantic vector for this revision. Computed before the write so the row is
+  // never queryable with a stale vector; a provider outage falls back to the
+  // local vectoriser inside embedText().
+  const embedding = await embedText(`${payload.title} ${payload.content}`);
+  // Alternative names, derived from the record's own title (§16). Recomputed on
+  // every write for the same reason the vector is: a renamed record must not keep
+  // answering to its old name.
+  const aliases = mergeIntentAliases(payload);
 
   const now = new Date();
   if (primary) {
@@ -801,6 +916,9 @@ async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedInd
         title: payload.title.slice(0, 500),
         content: payload.content,
         embedding: payload.metadata as unknown as Prisma.InputJsonValue,
+        vector: embedding.vector,
+        vector_provider: embedding.provider,
+        aliases,
         is_active: true,
         last_indexed_at: now,
       },
@@ -814,6 +932,9 @@ async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedInd
         title: payload.title.slice(0, 500),
         content: payload.content,
         embedding: payload.metadata as unknown as Prisma.InputJsonValue,
+        vector: embedding.vector,
+        vector_provider: embedding.provider,
+        aliases,
         locale: 'en',
         is_active: true,
         last_indexed_at: now,
@@ -1240,12 +1361,25 @@ async function buildEntityPayloadFromLiveDb(
       if (!topic) return null;
       const cleanBody = stripMarkup(topic.body ?? '');
       const author = [topic.author?.first_name, topic.author?.last_name].filter(Boolean).join(' ') || null;
+      // Replies are part of the discussion a shopper may ask about ("what did
+      // people say about X?"). The reply TEXT is indexed; the repliers' names
+      // and ids are not, because a public thread is knowledge while its
+      // participants are private data (§11).
+      const replies = await (db as unknown as {
+        forumPost?: { count: (args: unknown) => Promise<number>; findMany: (args: unknown) => Promise<Array<{ body: string; created_at: Date }>> };
+      }).forumPost;
+      const replyCount = replies?.count ? await replies.count({ where: { topic_id: topic.id } }).catch(() => 0) : 0;
+      const recentReplies = replies?.findMany
+        ? await replies.findMany({ where: { topic_id: topic.id }, orderBy: [{ created_at: 'desc' }], take: 3, select: { body: true, created_at: true } }).catch(() => [])
+        : [];
+      const replyText = recentReplies.map((reply) => stripMarkup(reply.body)).filter(Boolean).join(' ');
+      const lastReplyAt = recentReplies[0]?.created_at?.toISOString?.() ?? null;
       return {
         entityType: 'FORUM_TOPIC',
         entityId: topic.id,
         tenantId: topic.tenant_id ?? null,
         title: topic.title,
-        content: [topic.title, topic.category?.name ?? '', cleanBody].filter(Boolean).join(' '),
+        content: [topic.title, topic.category?.name ?? '', cleanBody, replyText].filter(Boolean).join(' '),
         isActive: true,
         metadata: {
           canonicalUrl: `/forum/${topic.id}`,
@@ -1254,11 +1388,13 @@ async function buildEntityPayloadFromLiveDb(
           excerpt: makeExcerpt(cleanBody),
           category: topic.category?.name ?? 'Community Forum',
           author,
+          replyCount,
+          lastReplyAt,
           publishedAt: topic.created_at?.toISOString?.() ?? null,
           navigationPath: `Community Forum → ${topic.category?.name ?? 'Discussions'} → ${topic.title}`,
           visibility: 'PUBLIC',
           allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
-          contentHash: hashContent([topic.title, topic.slug, cleanBody, topic.category?.slug]),
+          contentHash: hashContent([topic.title, topic.slug, cleanBody, topic.category?.slug, String(replyCount), replyText]),
         },
       };
     }
@@ -1267,12 +1403,33 @@ async function buildEntityPayloadFromLiveDb(
       const vp = await db.vendorProfile?.findUnique?.({ where: { id: entityId } });
       if (!vp) return null;
       const desc = stripMarkup(vp.business_description || vp.what_are_you_selling || `${vp.business_name} store on WMPC.`);
+      // Public store policies the vendor configured (delivery, support channels,
+      // legal pages, charges). Only PUBLIC-SAFE settings are read: payout and
+      // password settings are never part of what the assistant may say.
+      // NOTE: `vendor_store_settings.vendor_id` references `users.id` (the FK is
+      // to User), NOT `vendor_profiles.id`. Reading it with the profile id
+      // silently returned nothing, so no store policy ever reached the index.
+      const settingRow = await db.vendorStoreSetting?.findUnique?.({ where: { vendor_id: vp.user_id } }).catch(() => null);
+      const settings = (settingRow?.settings ?? {}) as Record<string, unknown>;
+      const publicSettingText = (key: string, fields: string[]): string[] => {
+        const value = settings[key];
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
+        return fields
+          .map((field) => (value as Record<string, unknown>)[field])
+          .filter((raw): raw is string => typeof raw === 'string' && raw.trim().length > 0)
+          .map((raw) => stripMarkup(raw));
+      };
+      const deliveryNotes = publicSettingText('DELIVERY', ['description', 'policy', 'areas', 'timeframe', 'fee']);
+      const supportNotes = publicSettingText('SUPPORT_CHANNELS', ['email', 'phone', 'whatsapp', 'hours']);
+      const legalNotes = publicSettingText('LEGAL_PAGES', ['returns', 'refunds', 'terms', 'privacy']);
+      const chargeNotes = publicSettingText('CHARGES', ['description', 'note']);
+      const policyText = [...deliveryNotes, ...supportNotes, ...legalNotes, ...chargeNotes].join(' ');
       return {
         entityType: 'VENDOR_STORE',
         entityId: vp.id,
         tenantId: vp.tenant_id ?? null,
         title: vp.business_name,
-        content: [vp.business_name, vp.what_are_you_selling, desc].filter(Boolean).join(' '),
+        content: [vp.business_name, vp.what_are_you_selling, desc, policyText].filter(Boolean).join(' '),
         isActive: Boolean(vp.business_name?.trim()),
         metadata: {
           canonicalUrl: `/stores/${vp.user_id}`,
@@ -1284,7 +1441,180 @@ async function buildEntityPayloadFromLiveDb(
           navigationPath: `Supplier Stores → ${vp.business_name}`,
           visibility: 'PUBLIC',
           allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
-          contentHash: hashContent([vp.business_name, vp.what_are_you_selling, desc, String(vp.is_verified)]),
+          verified: Boolean(vp.is_verified),
+          deliveryPolicy: deliveryNotes.join(' '),
+          supportChannels: supportNotes.join(' '),
+          legalPolicies: legalNotes.join(' '),
+          contentHash: hashContent([
+            vp.business_name, vp.what_are_you_selling, desc, String(vp.is_verified),
+            deliveryNotes.join(' '), supportNotes.join(' '), legalNotes.join(' '), chargeNotes.join(' '),
+          ]),
+        },
+      };
+    }
+
+    case 'PRODUCT': {
+      // A listing is knowledge a shopper asks about constantly ("how much is
+      // this?", "is it in stock?"), so its synchronized record carries the live
+      // price, stock, availability and vendor. Only publicly purchasable
+      // statuses are active; anything else is deactivated immediately even
+      // though the row still exists.
+      const product = await db.product?.findUnique?.({
+        where: { id: entityId },
+        include: {
+          category: { select: { id: true, name: true, parent: { select: { name: true } } } },
+          vendor: { select: { vendor_profile: { select: { business_name: true, is_verified: true } } } },
+        },
+      });
+      if (!product) return null;
+      // Published rating summary. Reviews are a real part of what a shopper asks
+      // about ("what do buyers say?"), and a review landing or a moderation
+      // decision changes the answer — so it belongs in the record and its hash.
+      const ratingRows = await (db as unknown as {
+        review?: { aggregate?: (args: unknown) => Promise<{ _avg: { rating: number | null }; _count: { _all: number } }> };
+      }).review?.aggregate?.({
+        where: { product_id: product.id, status: 'PUBLISHED' },
+        _avg: { rating: true },
+        _count: { _all: true },
+      }).catch(() => null);
+      const ratingCount = Number(ratingRows?._count?._all ?? 0);
+      const averageRating = ratingRows?._avg?.rating == null ? null : Math.round(Number(ratingRows._avg.rating) * 10) / 10;
+      const purchasable = ['ACTIVE', 'PUBLISHED', 'OUT_OF_STOCK'].includes(String(product.status));
+      const vendorName = product.vendor?.vendor_profile?.business_name ?? null;
+      const inStock = Number(product.stock ?? 0) > 0 && String(product.status) !== 'OUT_OF_STOCK';
+      const price = Number(product.price);
+      const desc = stripMarkup(product.description || '');
+      const url = `/products/${product.id}`;
+      const availability = String(product.product_type) === 'SERVICE'
+        ? 'service'
+        : inStock ? 'in_stock' : 'out_of_stock';
+      return {
+        entityType: 'PRODUCT',
+        entityId: product.id,
+        tenantId: product.tenant_id ?? null,
+        title: product.name,
+        content: [product.name, product.slug, desc, product.category?.name ?? '', vendorName ?? '', String(price), ratingCount ? `rated ${averageRating} of 5 from ${ratingCount} reviews` : ''].filter(Boolean).join(' '),
+        isActive: purchasable,
+        metadata: {
+          canonicalUrl: url,
+          contentType: 'product',
+          slug: product.slug,
+          excerpt: makeExcerpt(desc || product.name),
+          category: product.category?.name ?? null,
+          parentCategory: product.category?.parent?.name ?? null,
+          vendor: vendorName,
+          vendorId: product.vendor_id ?? null,
+          ratingCount,
+          averageRating,
+          price,
+          currency: product.currency,
+          stock: Number(product.stock ?? 0),
+          availability,
+          productStatus: String(product.status),
+          featuredImage: null,
+          publishedAt: product.created_at?.toISOString?.() ?? null,
+          navigationPath: ['Products', product.category?.parent?.name, product.category?.name].filter(Boolean).join(' → '),
+          visibility: 'PUBLIC',
+          allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+          // Price and stock are part of the hash: a price or stock edit changes
+          // the version, so the sync ledger records a new revision instead of
+          // "UNCHANGED".
+          contentHash: hashContent([
+            product.name, product.slug, desc, String(price), product.currency,
+            String(product.stock ?? 0), String(product.status), vendorName,
+            product.category?.name ?? '', String(ratingCount), String(averageRating ?? ''),
+          ]),
+        },
+      };
+    }
+
+    case 'EVENT': {
+      const event = await db.event?.findUnique?.({ where: { id: entityId } });
+      if (!event) return null;
+      const live = ['PUBLISHED', 'LIVE'].includes(String(event.status)) && !event.cancelled_at;
+      const desc = stripMarkup(event.description || '');
+      const when = event.start_time?.toISOString?.() ?? null;
+      return {
+        entityType: 'EVENT',
+        entityId: event.id,
+        tenantId: event.tenant_id ?? null,
+        title: event.title,
+        content: [event.title, desc, event.location_name ?? '', when ? when.slice(0, 10) : ''].filter(Boolean).join(' '),
+        isActive: live,
+        metadata: {
+          canonicalUrl: `/events/${event.id}`,
+          contentType: 'event',
+          slug: event.slug,
+          excerpt: makeExcerpt(desc || event.title),
+          eventStatus: String(event.status),
+          startsAt: when,
+          endsAt: event.end_time?.toISOString?.() ?? null,
+          location: event.location_name ?? null,
+          isVirtual: Boolean(event.is_virtual),
+          featuredImage: event.cover_image_url ?? null,
+          navigationPath: `Events → ${event.title}`,
+          visibility: 'PUBLIC',
+          allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+          contentHash: hashContent([event.title, desc, String(event.status), when, event.location_name]),
+        },
+      };
+    }
+
+    case 'ANNOUNCEMENT': {
+      const item = await db.announcement?.findUnique?.({ where: { id: entityId } });
+      if (!item) return null;
+      const body = stripMarkup(item.message || '');
+      return {
+        entityType: 'ANNOUNCEMENT',
+        entityId: item.id,
+        tenantId: item.tenant_id ?? null,
+        title: item.title,
+        content: [item.title, body, item.cta_text ?? ''].filter(Boolean).join(' '),
+        isActive: String(item.status) === 'ACTIVE',
+        metadata: {
+          canonicalUrl: '/',
+          contentType: 'announcement',
+          excerpt: makeExcerpt(body || item.title),
+          announcementStatus: String(item.status),
+          priority: String(item.priority),
+          publishedAt: (item as { published_at?: Date | null }).published_at?.toISOString?.() ?? null,
+          navigationPath: 'Announcements',
+          visibility: 'PUBLIC',
+          allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+          contentHash: hashContent([item.title, body, String(item.status), String(item.priority)]),
+        },
+      };
+    }
+
+    case 'PROMOTION': {
+      const promo = await db.promotion?.findUnique?.({ where: { id: entityId } });
+      if (!promo) return null;
+      const nowIso = now.getTime();
+      const started = !promo.starts_at || promo.starts_at.getTime() <= nowIso;
+      const notEnded = !promo.ends_at || promo.ends_at.getTime() >= nowIso;
+      const active = Boolean(promo.is_active) && started && notEnded;
+      const summary = `${promo.name} — ${String(promo.discount_type).toLowerCase().replace(/_/g, ' ')} ${Number(promo.discount_value)}`;
+      return {
+        entityType: 'PROMOTION',
+        entityId: promo.id,
+        tenantId: promo.tenant_id ?? null,
+        title: promo.name,
+        content: [promo.name, promo.slug, summary, promo.scope].filter(Boolean).join(' '),
+        isActive: active,
+        metadata: {
+          canonicalUrl: '/deals',
+          contentType: 'promotion',
+          slug: promo.slug,
+          excerpt: makeExcerpt(summary),
+          discountType: String(promo.discount_type),
+          discountValue: Number(promo.discount_value),
+          scope: String(promo.scope),
+          startsAt: promo.starts_at?.toISOString?.() ?? null,
+          endsAt: promo.ends_at?.toISOString?.() ?? null,
+          navigationPath: `Promotions → ${promo.name}`,
+          visibility: 'PUBLIC',
+          allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+          contentHash: hashContent([promo.name, String(promo.discount_value), String(promo.is_active), promo.starts_at?.toISOString?.() ?? '', promo.ends_at?.toISOString?.() ?? '']),
         },
       };
     }
@@ -1427,6 +1757,9 @@ export async function syncWebsiteContentEntity(
     if (testWriteInterceptor) {
       await testWriteInterceptor(event);
     }
+    // Captured so the knowledge ledger can record what was actually stored
+    // (label, URL, vendor, content hash) without re-reading the row.
+    let captured: PreparedIndexPayload | null = null;
     const status = await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
       if (event.action === 'DELETE' || event.action === 'UNPUBLISH') {
         await deactivateIndexRow(db, event.entityType, event.entityId);
@@ -1437,14 +1770,40 @@ export async function syncWebsiteContentEntity(
         await deactivateIndexRow(db, event.entityType, event.entityId);
         return 'DEACTIVATED' as const;
       }
+      captured = payload;
       return upsertIndexRow(db, payload);
     });
     if (resolveFailureIfPresent(event.entityType, event.entityId)) {
       await persistDurableSyncState();
     }
+    // §7 change tracking: every attempt is written to the ledger, including
+    // "unchanged" (proof the sweep ran) and "deactivated" (proof the record was
+    // withdrawn rather than silently dropped). Best-effort by design — a ledger
+    // failure must never fail synchronization.
+    await recordKnowledgeSync({
+      entityType: event.entityType,
+      entityId: event.entityId,
+      action: event.action,
+      status,
+      tenantId: captured?.tenantId ?? null,
+      label: captured?.title ?? null,
+      canonicalUrl: captured?.metadata?.canonicalUrl ?? null,
+      vendorId: (captured?.metadata as { vendorId?: number | null } | undefined)?.vendorId ?? null,
+      contentHash: captured?.metadata?.contentHash ?? null,
+      isPublished: status === 'INDEXED' || status === 'UNCHANGED',
+    });
     return { status };
   } catch (error) {
     const failure = recordFailure(event, error);
+    await recordKnowledgeSync({
+      entityType: event.entityType,
+      entityId: event.entityId,
+      action: event.action,
+      status: 'FAILED',
+      tenantId: event.tenantId ?? null,
+      error: error instanceof Error ? error.message : String(error),
+      attempts: failure.attempts,
+    });
     if (!options.safe) throw error;
     return { status: 'FAILED', failure };
   }
@@ -1459,6 +1818,44 @@ export function notifyWebsiteContentChanged(event: WebsiteContentChangeEvent): P
   failure?: IndexingFailureRecord;
 }> {
   return syncWebsiteContentEntity(event, { safe: true });
+}
+
+/**
+ * Synchronize a vendor store when the caller only knows the vendor's USER id —
+ * which is what `vendor_store_settings` and the storefront URL use. The index is
+ * keyed by `vendor_profiles.id`, so the profile id is resolved first.
+ */
+export async function syncVendorStoreByUserId(userId: number): Promise<void> {
+  try {
+    const profileId = await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
+      const profile = await db.vendorProfile?.findUnique?.({ where: { user_id: userId }, select: { id: true } });
+      return profile?.id ?? null;
+    });
+    if (profileId) await notifyWebsiteContentChanged({ entityType: 'VENDOR_STORE', entityId: profileId, action: 'UPSERT' });
+  } catch {
+    // best-effort: the reconciliation sweep is the backstop
+  }
+}
+
+/**
+ * Fire-and-forget synchronization for call sites that run inside a transaction
+ * and cannot await indexing (events, announcements, promotions).
+ *
+ * Deferred to the next macrotask so the surrounding transaction has committed
+ * before the payload is read from the live row — indexing a row mid-transaction
+ * would snapshot state that may still roll back. Failures are swallowed here
+ * and left to `retryFailedWebsiteIndexOps` / the reconciliation sweep.
+ */
+export function scheduleWebsiteContentSync(event: WebsiteContentChangeEvent): void {
+  const notify = () => {
+    void notifyWebsiteContentChanged(event).catch(() => undefined);
+  };
+  // Inside a tenant transaction the row is not visible to any other connection
+  // until COMMIT, so reading it from a deferral can see nothing and mark the
+  // record withdrawn. `onPostCommit` guarantees the order; `setImmediate` is only
+  // the fallback for call sites that are not inside a transaction at all.
+  if (onPostCommit(notify)) return;
+  setImmediate(notify);
 }
 
 /**
@@ -1478,6 +1875,9 @@ export async function retryFailedWebsiteIndexOps(options: { force?: boolean; now
       entry.status === 'PENDING_RETRY' &&
       (options.force || new Date(entry.nextRetryAt).getTime() <= now.getTime()),
   );
+  // Alert on anything that has exhausted its attempts, before retrying: the
+  // operator should hear about a stuck record even if this pass fixes it.
+  await raiseKnowledgeSyncAlerts([...failureRegistry.values()]).catch(() => undefined);
   let succeeded = 0;
   let stillFailing = 0;
   for (const entry of pending) {
@@ -1545,6 +1945,38 @@ export async function syncDueScheduledContent(now = new Date()): Promise<{ promo
  * - `VendorProfile` storefronts
  * - Deactivates orphan/stale `SearchIndex` rows whose authoritative record was deleted or unpublished.
  */
+/**
+ * Populate `aliases` for rows indexed before §16 existed.
+ *
+ * Only touches rows whose alias list is empty, so it is cheap to run on every
+ * rebuild and never overwrites aliases with stale text after a rename.
+ */
+export async function backfillSearchAliases(batchSize = 500, options: { force?: boolean } = {}): Promise<{ updated: number; examined: number }> {
+  return withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
+    const rows = await db.searchIndex.findMany({
+      where: options.force ? {} : { aliases: { isEmpty: true } },
+      select: { id: true, title: true, entity_type: true, embedding: true },
+      take: 5000,
+      orderBy: { id: 'asc' },
+    });
+    let updated = 0;
+    for (let index = 0; index < rows.length; index += batchSize) {
+      const chunk = rows.slice(index, index + batchSize);
+      for (const row of chunk) {
+        const aliases = mergeIntentAliases({
+          entityType: row.entity_type,
+          title: row.title ?? '',
+          metadata: (row.embedding ?? {}) as Record<string, unknown>,
+        });
+        if (!aliases.length) continue;
+        await db.searchIndex.update({ where: { id: row.id }, data: { aliases } });
+        updated += 1;
+      }
+    }
+    return { updated, examined: rows.length };
+  }).catch(() => ({ updated: 0, examined: 0 }));
+}
+
 export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Promise<{
   indexed: number;
   unchanged: number;
@@ -1594,8 +2026,10 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
       const description = String(sp.description ?? '');
       const body = String(sp.content ?? description);
       const navLocs = Array.isArray(sp.navigationLocations) ? (sp.navigationLocations as string[]) : [];
-      const visibility = (sp.visibility as 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED') ?? 'PUBLIC';
-      const allowedRoles = Array.isArray(sp.allowedRoles) ? (sp.allowedRoles as string[]) : ['PUBLIC'];
+      const storedVisibility = (sp.visibility as 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED') ?? 'PUBLIC';
+      const storedRoles = Array.isArray(sp.allowedRoles) ? (sp.allowedRoles as string[]) : ['PUBLIC'];
+      // Snapshot metadata can only be tightened here, never loosened.
+      const { visibility, allowedRoles } = effectiveStaticPageAccess(href, storedVisibility, storedRoles);
       stagePayload({
         entityType: 'STATIC_PAGE',
         entityId: synId,
@@ -1701,6 +2135,10 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
       forumCats,
       forumTopics,
       vendorStores,
+      products,
+      events,
+      announcements,
+      promotions,
     ] = await Promise.all([
       db.page?.findMany?.({ select: { id: true, slug: true, status: true, blocks: { select: { config: true } } } }) ?? [],
       db.landingPage?.findMany?.({ select: { id: true, slug: true, status: true, blocks: true } }) ?? [],
@@ -1715,6 +2153,14 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
       db.forumCategory?.findMany?.({ select: { id: true } }) ?? [],
       db.forumTopic?.findMany?.({ select: { id: true } }) ?? [],
       db.vendorProfile?.findMany?.({ select: { id: true } }) ?? [],
+      // Marketplace knowledge (Phase 2): the storefront's commerce records are
+      // part of "everything published on the website", so the full
+      // reconciliation must cover them too — otherwise a price or stock change
+      // made while the API was down would never be re-indexed.
+      db.product?.findMany?.({ select: { id: true } }) ?? [],
+      db.event?.findMany?.({ select: { id: true } }) ?? [],
+      db.announcement?.findMany?.({ select: { id: true } }) ?? [],
+      db.promotion?.findMany?.({ select: { id: true } }) ?? [],
     ]);
 
     for (const row of pages) {
@@ -1756,6 +2202,10 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
     for (const row of forumCats) stagePayload(await buildEntityPayloadFromLiveDb(db, 'FORUM_CATEGORY', row.id, now));
     for (const row of forumTopics) stagePayload(await buildEntityPayloadFromLiveDb(db, 'FORUM_TOPIC', row.id, now));
     for (const row of vendorStores) stagePayload(await buildEntityPayloadFromLiveDb(db, 'VENDOR_STORE', row.id, now));
+    for (const row of products) stagePayload(await buildEntityPayloadFromLiveDb(db, 'PRODUCT', row.id, now));
+    for (const row of events) stagePayload(await buildEntityPayloadFromLiveDb(db, 'EVENT', row.id, now));
+    for (const row of announcements) stagePayload(await buildEntityPayloadFromLiveDb(db, 'ANNOUNCEMENT', row.id, now));
+    for (const row of promotions) stagePayload(await buildEntityPayloadFromLiveDb(db, 'PROMOTION', row.id, now));
   });
 
   // Phase B: Write deterministically sorted bounded batches (eliminates lock-order inversions & 5s tx timeouts)
@@ -1816,6 +2266,15 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
 
   lastFullReindexAt = now.toISOString();
   await persistDurableSyncState();
+  // A rebuild writes `search_indexes` directly, so records that were already
+  // present keep no per-record history. Seed the ledger for anything missing —
+  // otherwise the console would report zero tracked records right after an
+  // operator rebuild, which reads like total data loss.
+  await backfillKnowledgeLedgerFromIndex();
+  // Rows that were already present keep their previous vector; embed anything
+  // missing so semantic retrieval covers the whole index after a rebuild.
+  await backfillKnowledgeVectors();
+  await backfillSearchAliases();
   return { indexed, unchanged, deactivated, byEntityType, reindexedAt: lastFullReindexAt };
 }
 
@@ -1935,6 +2394,20 @@ export async function getWebsiteIndexingStatus(): Promise<{
   totalActive: number;
   lastFullReindexAt: string | null;
   lastSweepAt: string | null;
+  /**
+   * Which embedding backend produced the stored vectors, and which one is
+   * active now. Anything in `mismatched` cannot take part in retrieval until a
+   * rebuild re-embeds it, because vectors from different spaces are not
+   * comparable (§11) — so this has to be visible to an operator.
+   */
+  vectors: {
+    activeBackend: string;
+    semantic: boolean;
+    storedByBackend: Record<string, number>;
+    mismatched: number;
+    engine: string;
+    engineNote: string;
+  };
   failures: {
     pendingRetry: number;
     exhausted: number;
@@ -1958,6 +2431,14 @@ export async function getWebsiteIndexingStatus(): Promise<{
     return { active, inactive };
   });
 
+  const engine = await vectorCapability();
+  const vectors = await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
+    const grouped = await db.searchIndex.groupBy({ by: ['vector_provider'], _count: { _all: true } });
+    const storedByBackend: Record<string, number> = {};
+    for (const row of grouped) storedByBackend[row.vector_provider ?? 'none'] = row._count._all;
+    return storedByBackend;
+  }).catch(() => ({} as Record<string, number>));
+
   const activeByEntityType: Record<string, number> = {};
   let totalActive = 0;
   for (const row of counts.active) {
@@ -1972,6 +2453,22 @@ export async function getWebsiteIndexingStatus(): Promise<{
     totalActive,
     lastFullReindexAt,
     lastSweepAt,
+    vectors: (() => {
+      const info = embeddingBackendInfo();
+      const storedByBackend: Record<string, number> = {};
+      for (const [key, value] of Object.entries(vectors)) storedByBackend[key] = value;
+      const mismatched = Object.entries(storedByBackend)
+        .filter(([key]) => key !== info.provider && key !== 'none')
+        .reduce((total, [, value]) => total + value, 0);
+      return {
+        activeBackend: info.provider,
+        semantic: info.semantic,
+        storedByBackend,
+        mismatched,
+        engine: engine.engine,
+        engineNote: engine.note,
+      };
+    })(),
     failures: {
       pendingRetry: failures.filter((f) => f.status === 'PENDING_RETRY').length,
       exhausted: failures.filter((f) => f.status === 'EXHAUSTED').length,

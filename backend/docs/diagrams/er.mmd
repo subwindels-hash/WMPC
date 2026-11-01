@@ -649,6 +649,26 @@ erDiagram
     MEETINGRECORDING ||--|| MEETING : "meeting"
     FLIGHTAIRLINE ||--o{ FLIGHTROUTE : "routes"
     FLIGHTROUTE ||--|| FLIGHTAIRLINE : "airline"
+    FLIGHTSUPPLIER ||--o| FLIGHTSUPPLIERSECRET : "secret"
+    FLIGHTSUPPLIER ||--o{ FLIGHTSUPPLIERAIRLINE : "airlines"
+    FLIGHTSUPPLIER ||--o{ FLIGHTOFFER : "offers"
+    FLIGHTSUPPLIER ||--o{ FLIGHTBOOKINGORDER : "bookings"
+    FLIGHTSUPPLIER ||--o{ FLIGHTSUPPLIERTRANSACTION : "transactions"
+    FLIGHTSUPPLIER ||--o{ FLIGHTMARKUPRULE : "markup_rules"
+    FLIGHTSUPPLIERSECRET ||--|| FLIGHTSUPPLIER : "supplier"
+    FLIGHTSUPPLIERAIRLINE ||--|| FLIGHTSUPPLIER : "supplier"
+    FLIGHTMARKUPRULE ||--o| FLIGHTSUPPLIER : "supplier"
+    FLIGHTOFFER ||--|| FLIGHTSUPPLIER : "supplier"
+    FLIGHTBOOKINGORDER ||--|| FLIGHTSUPPLIER : "supplier"
+    FLIGHTBOOKINGORDER ||--o{ FLIGHTTICKET : "tickets"
+    FLIGHTBOOKINGORDER ||--o{ FLIGHTBOOKINGEVENT : "events"
+    FLIGHTBOOKINGORDER ||--o{ FLIGHTPAYMENT : "payments"
+    FLIGHTBOOKINGORDER ||--o{ FLIGHTREFUNDREQUEST : "refund_requests"
+    FLIGHTTICKET ||--|| FLIGHTBOOKINGORDER : "booking"
+    FLIGHTBOOKINGEVENT ||--|| FLIGHTBOOKINGORDER : "booking"
+    FLIGHTPAYMENT ||--|| FLIGHTBOOKINGORDER : "booking"
+    FLIGHTSUPPLIERTRANSACTION ||--|| FLIGHTSUPPLIER : "supplier"
+    FLIGHTREFUNDREQUEST ||--|| FLIGHTBOOKINGORDER : "booking"
     EXTERNALGIFTCARDPROVIDER ||--o{ EXTERNALGIFTCARDBRAND : "brands"
     EXTERNALGIFTCARDPROVIDER ||--o{ EXTERNALGIFTCARDPRODUCT : "products"
     EXTERNALGIFTCARDPROVIDER ||--o{ EXTERNALGIFTCARDMARKETPLACEORDER : "orders"
@@ -6796,6 +6816,9 @@ erDiagram
         String content
         String title
         Json embedding
+        Float vector[]
+        String vector_provider
+        String aliases[]
         String locale
         Boolean is_active
         DateTime last_indexed_at
@@ -9725,6 +9748,360 @@ erDiagram
         DateTime created_at
         DateTime updated_at
     }
+    FLIGHTSUPPLIER {
+        Int id
+        Int tenant_id
+        String code
+        String name
+        String kind
+        String status
+        String environment
+        String base_url
+        Int priority
+        Int timeout_ms
+        Json capabilities
+        Json supported_currencies
+        Decimal commission_percent
+        Decimal markup_percent
+        Decimal markup_fixed
+        Boolean is_enabled
+        DateTime contract_verified_at
+        Int contract_verified_by
+        Int credential_rotation_days
+        DateTime last_health_at
+        String last_health_status
+        Int last_health_latency_ms
+        String last_error
+        String notes
+        DateTime created_at
+        DateTime updated_at
+    }
+    FLIGHTSUPPLIERSECRET {
+        Int id
+        Int tenant_id
+        Int supplier_id
+        String encrypted_bundle
+        String sandbox_encrypted_bundle
+        String live_encrypted_bundle
+        DateTime sandbox_rotated_at
+        DateTime live_rotated_at
+        String key_version
+        Json field_names
+        DateTime rotated_at
+        Int rotated_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    TRIPGICSERVICECONFIG {
+        Int id
+        Int tenant_id
+        String service_key
+        Boolean is_enabled
+        Int updated_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    TRIPGICAPILOG {
+        Int id
+        Int tenant_id
+        String service_key
+        String environment
+        String operation
+        String endpoint
+        String method
+        String status
+        Int http_status
+        Int latency_ms
+        String request_hash
+        String response_hash
+        Json request_summary
+        Json response_summary
+        String error_code
+        Boolean retryable
+        Int retry_count
+        Int retry_of
+        Int actor_id
+        String booking_ref
+        DateTime created_at
+        DateTime completed_at
+    }
+    FLIGHTSUPPLIERAIRLINE {
+        Int id
+        Int tenant_id
+        Int supplier_id
+        String airline_code
+        String airline_name
+        Boolean domestic
+        Boolean international
+        String coverage_status
+        Json evidence
+        DateTime verified_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    FLIGHTAIRLINEPROFILE {
+        Int id
+        Int tenant_id
+        String iata_code
+        String icao_code
+        String name
+        String country_code
+        String logo_url
+        Boolean is_domestic_ng
+        Boolean is_active
+        DateTime created_at
+        DateTime updated_at
+    }
+    FLIGHTAIRPORT {
+        Int id
+        Int tenant_id
+        String code
+        String name
+        String city
+        String country_code
+        String timezone
+        Boolean is_domestic_ng
+        Decimal latitude
+        Decimal longitude
+        Boolean is_active
+        DateTime created_at
+        DateTime updated_at
+    }
+    FLIGHTMARKUPRULE {
+        Int id
+        Int tenant_id
+        Int supplier_id
+        String airline_code
+        String origin
+        String destination
+        String cabin
+        String category
+        Decimal commission_percent
+        Decimal markup_percent
+        Decimal markup_fixed
+        Int priority
+        Boolean is_active
+        Int created_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    FLIGHTSEARCHREQUEST {
+        Int id
+        Int tenant_id
+        String search_ref
+        Int user_id
+        Json query
+        String trip_type
+        String origin
+        String destination
+        DateTime depart_date
+        DateTime return_date
+        String cabin
+        Int adults
+        Int children
+        Int infants
+        String currency
+        String category
+        String status
+        Json suppliers_queried
+        Json suppliers_succeeded
+        Json suppliers_failed
+        Int offer_count
+        Int duration_ms
+        DateTime created_at
+        DateTime expires_at
+    }
+    FLIGHTOFFER {
+        Int id
+        Int tenant_id
+        Int search_id
+        Int supplier_id
+        String offer_ref
+        String supplier_offer_id
+        String airline_code
+        String airline_name
+        String airline_logo_url
+        String trip_type
+        String cabin
+        String category
+        String currency
+        Decimal base_amount
+        Decimal tax_amount
+        Decimal supplier_total
+        Decimal markup_amount
+        Decimal commission_amount
+        Decimal total_amount
+        String charge_currency
+        Decimal charge_amount
+        Decimal fx_rate
+        String fare_brand
+        Json baggage
+        Json fare_rules
+        Json itinerary
+        Json segments
+        Json passenger_counts
+        Int seats_remaining
+        Boolean is_available
+        DateTime expires_at
+        Json raw
+        DateTime created_at
+    }
+    FLIGHTBOOKINGORDER {
+        Int id
+        Int tenant_id
+        String booking_ref
+        String idempotency_key
+        Int user_id
+        Int search_id
+        Int offer_id
+        Int supplier_id
+        String status
+        String payment_status
+        String trip_type
+        String cabin
+        String category
+        String currency
+        String supplier_currency
+        Decimal supplier_total
+        Decimal base_fare
+        Decimal taxes
+        Decimal markup
+        Decimal commission
+        Decimal service_fee
+        Decimal total_amount
+        String charge_currency
+        Decimal charge_amount
+        Decimal fx_rate
+        String payment_method
+        String payment_reference
+        Int payment_transaction_id
+        DateTime paid_at
+        DateTime payment_verified_at
+        String supplier_order_id
+        String supplier_booking_ref
+        String supplier_status
+        String pnr
+        Json ticket_numbers
+        DateTime ticketed_at
+        DateTime confirmed_at
+        DateTime cancelled_at
+        String failure_code
+        String failure_reason
+        Json contact
+        Json passengers
+        Json itinerary
+        Json segments
+        Json baggage
+        Json fare_rules
+        Json policy
+        Json offer_snapshot
+        String supplier_reference
+        DateTime created_at
+        DateTime updated_at
+        DateTime expires_at
+    }
+    FLIGHTTICKET {
+        Int id
+        Int tenant_id
+        Int booking_id
+        Int passenger_index
+        String passenger_name
+        String passenger_type
+        String ticket_number
+        String pnr
+        String airline_code
+        String flight_number
+        String status
+        DateTime issued_at
+        String document_number
+        Json raw
+        DateTime created_at
+    }
+    FLIGHTBOOKINGEVENT {
+        Int id
+        Int tenant_id
+        Int booking_id
+        String event
+        Json detail
+        String actor
+        DateTime created_at
+    }
+    FLIGHTPAYMENT {
+        Int id
+        Int tenant_id
+        Int booking_id
+        Int user_id
+        String method
+        String gateway
+        String reference
+        Decimal amount
+        String currency
+        String status
+        String provider_transaction_id
+        Int payment_transaction_id
+        String authorization_url
+        DateTime verified_at
+        String failure_reason
+        Json metadata
+        DateTime created_at
+        DateTime updated_at
+    }
+    FLIGHTSUPPLIERTRANSACTION {
+        Int id
+        Int tenant_id
+        Int booking_id
+        Int supplier_id
+        String operation
+        String idempotency_key
+        String supplier_reference
+        String status
+        String request_hash
+        String response_hash
+        Decimal amount
+        String currency
+        Int latency_ms
+        String error_code
+        String error_message
+        String reconciliation_status
+        DateTime reconciled_at
+        Int reconciled_by
+        Json metadata
+        DateTime created_at
+    }
+    FLIGHTREFUNDREQUEST {
+        Int id
+        Int tenant_id
+        Int booking_id
+        Int user_id
+        String type
+        String status
+        String reason
+        Decimal requested_amount
+        Decimal approved_amount
+        String currency
+        String supplier_reference
+        String refund_reference
+        Int admin_id
+        String admin_note
+        Json metadata
+        DateTime requested_at
+        DateTime processed_at
+        DateTime updated_at
+    }
+    FLIGHTLEDGERENTRY {
+        Int id
+        Int tenant_id
+        Int booking_id
+        String entry_type
+        Decimal debit
+        Decimal credit
+        String currency
+        Decimal amount_ngn
+        String reference
+        String description
+        Json metadata
+        DateTime created_at
+    }
     GIFTCARDRELOAD {
         Int id
         Int tenant_id
@@ -12052,4 +12429,37 @@ erDiagram
         Json last_test_result
         DateTime created_at
         DateTime updated_at
+    }
+    KNOWLEDGESYNCRECORD {
+        Int id
+        Int tenant_id
+        String entity_type
+        Int entity_id
+        String source_table
+        Int vendor_id
+        String label
+        String canonical_url
+        Int version
+        String content_hash
+        String sync_status
+        Int attempts
+        String last_error
+        Boolean is_published
+        Boolean is_deleted
+        DateTime last_indexed_at
+        DateTime created_at
+        DateTime updated_at
+    }
+    KNOWLEDGESYNCEVENT {
+        Int id
+        Int tenant_id
+        String entity_type
+        Int entity_id
+        String action
+        String status
+        Int version
+        String content_hash
+        String detail
+        String error
+        DateTime created_at
     }

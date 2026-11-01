@@ -17,7 +17,7 @@ function tablesIn(sql: string, regex: RegExp): string[] {
 describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
-  it('census matches reality: 835 tenant-bound tables, 139 already FORCE, 696 candidates', () => {
+  it('census matches reality: 837 tenant-bound tables, 141 already FORCE, 696 candidates', () => {
     // 731 static `ALTER TABLE "x" ENABLE ROW LEVEL SECURITY` statements +
     // 60 tables across PL/pgSQL `FOREACH ... IN ARRAY ARRAY[...]` additive
     // verticals (vendor payout, marketplace funding, security identity,
@@ -34,14 +34,26 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     // 121; the checked-in cutover/rollback scripts were regenerated with
     // `node scripts/force-rls-cutover.mjs`, which also absorbed the five
     // tables that had drifted ahead of the pins). 791/100/691 -> 817/121/696.
-    // Regenerated baseline now includes the existing flight-platform tables;
-    // TripGic adds two more FORCE-RLS tables. ENABLE-only candidates stay 696.
     // 817/121/696 -> 818/122/696: PR #156's product_demo_metadata is a new
     // tenant-bound table that its migration already ships ENABLE+FORCE, so
     // the candidate set is unchanged.
-    expect(enabled.size).toBe(835);
-    expect(forced.size).toBe(139);
-    expect(candidates.length).toBe(696); // 835 enabled - 139 already FORCE
+    // 818/122/696 -> 835/139/696 (2026-11-01): the pin had drifted 15 tables
+    // behind the migrations before this change (they already shipped
+    // ENABLE+FORCE, which is why the candidate set never moved), and the AI
+    // knowledge work added two more — knowledge_sync_events and
+    // knowledge_sync_records, now covered by 20261101210000_knowledge_tenant_rls.
+    // Re-derived from the migrations with `node scripts/force-rls-cutover.mjs`;
+    // candidates stay at 696, so the checked-in cutover/rollback scripts need no
+    // regeneration.
+    // Re-pinned 2026-11-01 (rebased onto main after the flight-booking platform
+    // and the TripGic control plane landed): the regenerated baseline carries
+    // both branches' tables, so 837 enabled and 141 already FORCE.
+    // 818/122/696 -> 837/141/696. The ENABLE-only candidate set is unchanged at
+    // 696 because the new tables arrive from migrations that already install
+    // ENABLE+FORCE in the same FOREACH, so they move both counts together.
+    expect(enabled.size).toBe(837);
+    expect(forced.size).toBe(141);
+    expect(candidates.length).toBe(696); // 837 enabled - 141 already FORCE
   });
 
   it('covers every ENABLE-only candidate exactly once in the cutover script', () => {

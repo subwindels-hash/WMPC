@@ -8805,6 +8805,45 @@ type KnowledgeGraphNode {
   edges_to: [KnowledgeGraphEdge!]!
   tenant_id: Int
 }
+"""Prisma model `KnowledgeSyncEvent` — see prisma/schema.prisma for constraints.
+Maps to table `knowledge_sync_events`.
+"""
+type KnowledgeSyncEvent {
+  id: Int!
+  tenant_id: Int
+  entity_type: String!
+  entity_id: Int!
+  action: String!
+  status: String!
+  version: Int
+  content_hash: String
+  detail: String
+  error: String
+  created_at: DateTime!
+}
+"""Prisma model `KnowledgeSyncRecord` — see prisma/schema.prisma for constraints.
+Maps to table `knowledge_sync_records`.
+"""
+type KnowledgeSyncRecord {
+  id: Int!
+  tenant_id: Int
+  entity_type: String!
+  entity_id: Int!
+  source_table: String
+  vendor_id: Int
+  label: String
+  canonical_url: String
+  version: Int!
+  content_hash: String
+  sync_status: String!
+  attempts: Int!
+  last_error: String
+  is_published: Boolean!
+  is_deleted: Boolean!
+  last_indexed_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `LandingPage` — see prisma/schema.prisma for constraints.
 Maps to table `landing_pages`.
 """
@@ -12998,6 +13037,9 @@ type SearchIndex {
   content: String!
   title: String
   embedding: JSON
+  vector: [Float!]!
+  vector_provider: String
+  aliases: [String!]!
   locale: String!
   is_active: Boolean!
   last_indexed_at: DateTime
@@ -16205,6 +16247,22 @@ type Query {
   adminFlight_listSuppliers: JSON
   """GET /api/v1/admin/flights/transactions · operationId `adminFlight_listSupplierTransactions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminFlight_listSupplierTransactions: JSON
+  """GET /api/v1/admin/knowledge/history · operationId `adminKnowledge_get_history` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminKnowledge_get_history: JSON
+  """GET /api/v1/admin/knowledge/ledger · operationId `adminKnowledge_get_ledger` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminKnowledge_get_ledger: JSON
+  """GET /api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history · operationId `adminKnowledge_get_ledger_entityType_entityId_history` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminKnowledge_get_ledger_entityType_entityId_history(entityType: String!, entityId: String!): JSON
+  """GET /api/v1/admin/knowledge/query-insights · operationId `adminKnowledge_get_query_insights` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminKnowledge_get_query_insights: JSON
+  """GET /api/v1/admin/knowledge/records · operationId `adminKnowledge_get_records` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminKnowledge_get_records: JSON
+  """GET /api/v1/admin/knowledge/records/{entityType}/{entityId} · operationId `adminKnowledge_get_records_entityType_entityId` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminKnowledge_get_records_entityType_entityId(entityType: String!, entityId: String!): JSON
+  """GET /api/v1/admin/knowledge/semantic-search · operationId `adminKnowledge_get_semantic_search` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminKnowledge_get_semantic_search: JSON
+  """GET /api/v1/admin/knowledge/status · operationId `adminKnowledge_get_status` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminKnowledge_get_status: JSON
   """GET /api/v1/admin/launch-readiness · operationId `admin_getLaunchReadiness` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getLaunchReadiness: JSON
   """GET /api/v1/admin/moderation · operationId `admin_moderationQueueHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18352,6 +18410,16 @@ type Mutation {
   adminFlight_probeCoverage(code: String!, input: JSON!): JSON
   """POST /api/v1/admin/flights/transactions/{transactionId}/reconcile · operationId `adminFlight_reconcileTransaction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminFlight_reconcileTransaction(transactionId: String!, input: JSON!): JSON
+  """POST /api/v1/admin/knowledge/query-insights/synonym · operationId `adminKnowledge_post_query_insights_synonym` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminKnowledge_post_query_insights_synonym(input: JSON!): JSON
+  """POST /api/v1/admin/knowledge/rebuild · operationId `adminKnowledge_post_rebuild` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminKnowledge_post_rebuild(input: JSON!): JSON
+  """POST /api/v1/admin/knowledge/retry-failed · operationId `adminKnowledge_post_retry_failed` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminKnowledge_post_retry_failed(input: JSON!): JSON
+  """POST /api/v1/admin/knowledge/sync/entity · operationId `adminKnowledge_post_sync_entity` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminKnowledge_post_sync_entity(input: JSON!): JSON
+  """POST /api/v1/admin/knowledge/sync/type · operationId `adminKnowledge_post_sync_type` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  adminKnowledge_post_sync_type(input: JSON!): JSON
   """PUT /api/v1/admin/moderation/messages/{messageId} · operationId `admin_adminModerateMessage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_adminModerateMessage(messageId: String!, input: JSON!): JSON
   """PUT /api/v1/admin/moderation/reviews/{reviewId} · operationId `admin_adminModerateReview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

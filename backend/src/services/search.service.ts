@@ -1,5 +1,6 @@
 import { searchPublicCatalogueSources, giftCardBackingProductIds } from './catalogueSources.service.js';
 import { normalizeCatalogueQuery, catalogueTypeMatches } from './catalogueQuery.js';
+import { tokenVariants } from './searchAlias.service.js';
 import { PrismaClient, ProductType } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
@@ -220,7 +221,13 @@ const MARKETPLACE_SYNONYMS: Record<string, string[]> = {
 export function expandMarketplaceQuery(raw: string): string[] {
   const query = raw.toLowerCase().trim().replace(/\s+/g, ' ');
   const tokens = tokenize(query).filter((token) => !SEARCH_STOPWORDS.has(token));
-  const expanded = [query, ...tokens];
+  // Every token also contributes its alias forms (abbreviations, singular/plural,
+  // synonyms): "tv" → television, "clothes" → clothing, "fridge" → refrigerator.
+  // This is the same dictionary the assistant and the alias index use, so a shopper
+  // who types "tv" into the site search box and into the assistant gets the same
+  // understanding from one definition (searchAlias.service.ts).
+  const withAliases = tokens.flatMap((token) => [token, ...tokenVariants(token)]);
+  const expanded = [query, ...withAliases];
   for (const [term, synonyms] of Object.entries(MARKETPLACE_SYNONYMS)) {
     if (query.includes(term) || tokens.includes(term)) expanded.push(...synonyms);
   }
@@ -459,14 +466,51 @@ export async function searchProducts(query: SearchQuery) {
   // the full normalized query fingerprint) so repeated searches across
   // web/mobile clients avoid re-running the whole pipeline. Geo-personalized
   // and any location-scoped searches always execute fresh.
-  if (isSearchCacheable(query)) {
-    return remember(
-      cacheKeys.search(searchFingerprint(query)),
-      SEARCH_RESULT_TTL_SECONDS,
-      () => executeSearchProducts(query),
-    );
-  }
-  return executeSearchProducts(query);
+  const result = isSearchCacheable(query)
+    ? await remember(
+        cacheKeys.search(searchFingerprint(query)),
+        SEARCH_RESULT_TTL_SECONDS,
+        () => executeSearchProducts(query),
+      )
+    : await executeSearchProducts(query);
+
+  // §3 of the discovery spec — the site search box must not force a shopper to
+  // type an official name. Product matching alone answers "tv" with nothing while
+  // a Televisions category exists, so every text search also carries the official
+  // records its term resolves to (category, page, store, post…), each with the
+  // database name and the real URL. Computed outside the cached payload because a
+  // record rename must show up immediately, not after the 60 s product cache.
+  const term = query.q?.trim();
+  if (!term || term.length < 2) return result;
+  const recordMatches = await officialRecordMatches(term);
+  if (!recordMatches) return result;
+  return { ...result, meta: { ...result.meta, ...recordMatches } };
+}
+
+/**
+ * The official records a shopper's term resolves to, with the name exactly as it
+ * is stored and the URL the site actually serves. Ambiguity is reported as
+ * ambiguity — never collapsed into one arbitrary choice.
+ */
+async function officialRecordMatches(term: string) {
+  const { resolveName } = await import('./nameResolution.service.js');
+  const resolution = await resolveName(term, { limit: 5 }).catch(() => undefined);
+  if (!resolution || resolution.status === 'none' || !resolution.matches.length) return null;
+  return {
+    recordMatches: resolution.matches.map((match) => ({
+      type: match.entityType,
+      title: match.title,
+      url: match.canonicalUrl,
+      matchedAlias: match.matchedAlias,
+      confidence: match.tier <= 2 ? 'high' : match.tier === 3 ? 'medium' : 'low',
+    })),
+    recordResolution: {
+      status: resolution.status,
+      // Shown to the shopper when several records fit equally well.
+      question: resolution.ambiguous ? resolution.reason ?? null : null,
+      officialName: resolution.matches[0]?.title ?? null,
+    },
+  };
 }
 
 async function executeSearchProducts(query: SearchQuery) {
@@ -758,6 +802,12 @@ export async function searchUnified(query: UnifiedDiscoveryQuery & { currency?: 
     const visibleVendorIds = new Set(sourceRows.map((item) => Number((item as { vendor_id?: number }).vendor_id)).filter((id) => Number.isSafeInteger(id) && id > 0));
     vendorResults = vendorResults.filter((vendor) => visibleVendorIds.has(vendor.id));
   }
+  // Same official-record resolution as searchProducts: the storefront results
+  // page calls THIS function, so "tv" must be able to answer with the real
+  // Televisions & Home Entertainment category and its URL, not an empty list.
+  const unifiedTerm = query.q?.trim();
+  const recordMatches = unifiedTerm && unifiedTerm.length >= 2 ? await officialRecordMatches(unifiedTerm) : null;
+
   return {
     query: query.q?.trim() ?? '',
     catalogueOffers,
@@ -771,6 +821,7 @@ export async function searchUnified(query: UnifiedDiscoveryQuery & { currency?: 
       food: foodMeta?.pagination ?? { page: query.page ?? 1, limit: query.limit ?? 24, total: food.length, totalPages: 1 },
       services: serviceMeta?.pagination ?? { page: query.page ?? 1, limit: query.limit ?? 24, total: services.length, totalPages: 1 },
       total: catalogueOffers.length + products.length + food.length + services.length + (entityType === 'vendor' ? vendorResults.length : 0),
+      ...(recordMatches ?? {}),
     },
   };
 }

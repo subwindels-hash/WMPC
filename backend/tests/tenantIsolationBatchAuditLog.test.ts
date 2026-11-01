@@ -95,7 +95,13 @@ describe('batch auditLog stamps', () => {
     // inside the assistant's own tenant-scoped transaction and write only a
     // reason and an intent, never the message. The property is unchanged:
     // 0 unattributed sites, same 3 out-of-request writers.
-    expect(sites.length).toBe(62);
+    // Re-pinned 2026-11-01 (rebased onto main's TripGic control plane): 62 -> 66.
+    // services/tripgic/admin.service.ts adds three writers and
+    // services/tripgic/store.ts one. All four stamp withTenantId() inside a
+    // tenant-scoped transaction and write service/key names, never payloads.
+    // The property this test protects is unchanged: 0 unattributed sites and the
+    // same 3 out-of-request writers.
+    expect(sites.length).toBe(66);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

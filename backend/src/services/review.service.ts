@@ -1,4 +1,5 @@
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
+import { scheduleWebsiteContentSync } from './websiteContentIndex.service.js';
 import type { RequestContext } from '../config/database.js';
 import { PrismaClient, ReviewStatus } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
@@ -98,6 +99,9 @@ export async function createReview(input: CreateReviewInput) {
   });
 
   await recalculateProductRating(input.productId);
+  // A new review changes the product's published rating, so the AI's record of
+  // that listing must be re-synchronized rather than waiting for the sweep.
+  scheduleWebsiteContentSync({ entityType: 'PRODUCT', entityId: input.productId, action: 'UPSERT' });
 
   await prisma.auditLog.create({
     data: withTenantId({
@@ -186,6 +190,7 @@ export async function updateReview(reviewId: number, userId: number, data: { rat
     },
   });
   await recalculateProductRating(review.product_id);
+  scheduleWebsiteContentSync({ entityType: 'PRODUCT', entityId: review.product_id, action: 'UPSERT' });
   return updated;
   });}
 
