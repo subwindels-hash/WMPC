@@ -202,9 +202,16 @@ type PostCommitHook = () => Promise<void> | void;
 
 const postCommitHooksStorage = new AsyncLocalStorage<PostCommitHook[]>();
 
-export function onPostCommit(fn: PostCommitHook): void {
+/**
+ * Queue work to run after the current tenant transaction commits.
+ * Returns false when there is no transaction in this async context, so callers
+ * can fall back to their own scheduling instead of silently dropping the work.
+ */
+export function onPostCommit(fn: PostCommitHook): boolean {
   const hooks = postCommitHooksStorage.getStore();
-  if (hooks) hooks.push(fn);
+  if (!hooks) return false;
+  hooks.push(fn);
+  return true;
 }
 
 // Internal: execute callback inside a Prisma interactive transaction

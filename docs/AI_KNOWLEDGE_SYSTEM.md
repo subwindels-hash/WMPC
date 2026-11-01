@@ -423,3 +423,52 @@ private data (§11). Hook: `forum.service.createPost`.
   synchronization. It is a scale decision, not a correctness gap.
 - **Neural embeddings.** Impossible without pgvector on this database; see §7.4
   and §8.4 for what is actually implemented instead.
+
+---
+
+## 9. Live-sync ordering fix (found by an end-to-end registration test)
+
+Shipping a vendor registration hook exposed a defect in the hook mechanism
+itself. `scheduleWebsiteContentSync` deferred work with `setImmediate`, assuming
+the surrounding transaction would have committed by then. It had not: the index
+read runs on a different pooled connection, saw no row, and would have marked the
+store **withdrawn**. Every hook written that way (products, events,
+announcements, reviews, store settings, forum replies) was exposed to the same
+race — one that tests using direct service calls never hit.
+
+`database.ts` already had the right primitive (`onPostCommit`), so:
+
+- `onPostCommit` now returns `false` when there is no transaction in the async
+  context (instead of silently dropping the work);
+- `scheduleWebsiteContentSync` queues through it and only falls back to
+  `setImmediate` outside a transaction.
+
+Verified end to end: registering a vendor through `POST /auth/register` produced
+`{"title":"AI Probe Store …","is_active":true}` with ledger `INDEXED v1` seconds
+later, with no admin action. The three probe vendors were then deleted and the
+catalogue re-checked (84 products, 2 tenants, ledger back to 1588).
+
+## 10. Final acceptance status (the 14 required cases)
+
+| # | Acceptance test | Where it is proven |
+|---|---|---|
+| 1 | new category retrievable | live probe §1 (31 departments) + 652 indexed categories |
+| 2 | subcategory knows its parent | probe §1 (`Electronics → Computers & Laptops → Ultrabooks`) |
+| 3 | new vendor retrievable | end-to-end registration (above) + `VENDOR_STORE` sync test |
+| 4 | new product findable | `aiKnowledgeMarketplaceSync` #1 (index) + DB fact test |
+| 5 | price change reflected | DB fact test + sync test (hash change) |
+| 6 | stock change reported | DB fact test (`in stock` → `out of stock`) |
+| 7 | vendor profile update reflected | sync test: store policy change → `INDEXED`, payout/password never exposed |
+| 8 | new blog answerable | probe §2 (published post via live index) |
+| 9 | page update reflected | sync test: title change → `INDEXED`, `DRAFT` → `DEACTIVATED` |
+| 10 | unpublished product not recommended | DB fact test + sync test (`is_active=false`) |
+| 11 | deleted category gone | sync test: row deleted → `DEACTIVATED`, ledger says withdrawn |
+| 12 | failed job retried | sync test: forced failure → `PENDING_RETRY` → retried → `RESOLVED`, both attempts in history |
+| 13 | no invention without a record | DB fact test (`answerVerifiedFact` and `resolvePublishedProduct` both `undefined`) + probe §4 |
+| 14 | no private vendor/customer data | `aiKnowledgeVisibility` (7) + RBAC `401` for customers + no reviewer identity in review answers + no replier identity in forum records |
+
+**Test totals:** 21 DB-harness tests (`aiKnowledgeFactsDb` 8,
+`aiKnowledgeMarketplaceSync` 13), 7 visibility tests, 11 offline fact-contract
+tests, and 707 passing tests across the 43-file assistant/knowledge/website/forum
+sweep. Catalogue intact: 84 products, 2 tenants, 1588 ledger records, 0 stale
+test rows.

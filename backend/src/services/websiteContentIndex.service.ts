@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Prisma } from '@prisma/client';
 import { backfillKnowledgeLedgerFromIndex, raiseKnowledgeSyncAlerts, recordKnowledgeSync } from './knowledgeLedger.service.js';
-import { withFreshTenantContext, type RequestContext } from '../config/database.js';
+import { onPostCommit, withFreshTenantContext, type RequestContext } from '../config/database.js';
 import publicSources from '../data/assistantPublicSources.json';
 
 /**
@@ -1797,9 +1797,15 @@ export async function syncVendorStoreByUserId(userId: number): Promise<void> {
  * and left to `retryFailedWebsiteIndexOps` / the reconciliation sweep.
  */
 export function scheduleWebsiteContentSync(event: WebsiteContentChangeEvent): void {
-  setImmediate(() => {
+  const notify = () => {
     void notifyWebsiteContentChanged(event).catch(() => undefined);
-  });
+  };
+  // Inside a tenant transaction the row is not visible to any other connection
+  // until COMMIT, so reading it from a deferral can see nothing and mark the
+  // record withdrawn. `onPostCommit` guarantees the order; `setImmediate` is only
+  // the fallback for call sites that are not inside a transaction at all.
+  if (onPostCommit(notify)) return;
+  setImmediate(notify);
 }
 
 /**
