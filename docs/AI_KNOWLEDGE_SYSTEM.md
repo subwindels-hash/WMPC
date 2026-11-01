@@ -228,3 +228,91 @@ reaches the table, and every count on the dashboard equals the same
 - `KnowledgeSyncRecord` as a first-class table: version history today lives in
   `search_indexes.embedding.contentHash`, the durable sync-state row and the
   failure registry. Per-record revision history is the remaining piece of §7.
+
+---
+
+## 7. Phase 4a — sync ledger and the staff-surface leak it uncovered (built)
+
+### 7.1 The ledger
+
+`search_indexes` holds the *current* snapshot of a record. It could not answer
+"which table did this come from, what revision is live, why did it stop
+synchronizing". Two tables now do:
+
+| Table | Purpose |
+|---|---|
+| `knowledge_sync_records` | one row per indexed entity: `source_table`, `vendor_id`, `version`, `content_hash`, `sync_status`, `attempts`, `last_error`, `is_published`, `is_deleted`, `last_indexed_at` |
+| `knowledge_sync_events` | append-only log of every attempt: action, result, version, error |
+
+Migration: `prisma/migrations/20261101190000_knowledge_sync_ledger`.
+
+Wiring is at the **single choke point** every index write already passes through
+(`syncWebsiteContentEntity`), so no caller has to remember to record anything —
+product edits, moderation decisions, event/announcement hooks, targeted admin
+syncs and failures are all captured. Ledger writes are best-effort: a ledger
+failure can never fail a synchronization.
+
+Version semantics: `version` advances only when the stored `content_hash`
+changes, so a no-op sweep does not inflate the revision — "v7" means the content
+changed seven times, not that the sweeper ran seven times.
+
+A full rebuild writes `search_indexes` directly, so it seeds the ledger for any
+record that has no entry (`backfillKnowledgeLedgerFromIndex`). Without that, an
+operator would rebuild and see "0 tracked records", which reads like total data
+loss.
+
+### 7.2 New endpoints and console surface
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /admin/knowledge/ledger` | summary + per-record ledger rows (filter by type/status/published) |
+| `GET /admin/knowledge/ledger/:type/:id/history` | append-only history for one record |
+| `GET /admin/knowledge/history` | recent activity site-wide |
+
+The console now shows tracked/published/withdrawn counts, a **Recent
+synchronization activity** table, and a **Change tracking** block inside the
+record inspector (source table, version, sync status, published/deleted, vendor,
+per-attempt history).
+
+Measured live after a rebuild: `totalRecords 1588 · published 1588 · failing 0`,
+e.g. `Ai Knowledge → frontend:src/app v1 UNCHANGED`.
+
+### 7.3 Requirement §11 finding — staff pages were customer-visible
+
+Building the page surfaced a real leak that predates this work:
+
+- `/dashboard/super-admin/*` and `/dashboard/control-admin/*` fell into the
+  generic `/dashboard/*` rule, which grants `CUSTOMER`. The new
+  `/dashboard/super-admin/ai-knowledge` page was indexed with `allowedRoles`
+  containing **`CUSTOMER`**.
+- Worse, `assistantPublicSources.json` is a *generated snapshot*: a page whose
+  classification was later corrected kept its old, too-permissive roles forever.
+
+Two fixes:
+
+1. `classifyLiveStaticRouteAccess` now classifies `/dashboard/super-admin*`
+   (SUPER_ADMIN only) and `/dashboard/control-admin*` (ADMIN/CONTROL_ADMIN/
+   SUPER_ADMIN) **before** the generic dashboard rule.
+2. `effectiveStaticPageAccess()` combines snapshot metadata with live
+   classification and **only ever tightens** — a snapshot can never re-widen
+   access the code says should be restricted.
+
+Deliberately *not* restricted: `/dashboard/security`, `/dashboard/legal` and
+`/dashboard/sms` are guarded by plain `ProtectedRoute`, i.e. they are customer
+tools despite the names. Restricting them would hide real customer pages.
+Measured after the fix: 50 staff pages in the index, **0** reachable by
+`PUBLIC`/`CUSTOMER`.
+
+Regression guard: `tests/aiKnowledgeVisibility.test.ts` (7 tests) pins all of
+the above, including the "don't over-restrict" direction.
+
+### 7.4 Vector search — what is and is not available
+
+This deployment's PostgreSQL reports `pg_trgm` and `pgcrypto` as available
+extensions and **no `pgvector`**, so there is no `vector` type to store or query
+embeddings in. The semantic layer is therefore **not implemented, not stubbed and
+not simulated**. `search_indexes.embedding` currently holds the grounded metadata
+(content hash, price, stock, canonical URL, roles); retrieval is lexical and
+facts come from the live database. Adding real vectors requires either a
+pgvector-enabled Postgres or an external embedding service, and that decision is
+the remaining Phase 4 item.

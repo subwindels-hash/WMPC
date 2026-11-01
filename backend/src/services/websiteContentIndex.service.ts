@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Prisma } from '@prisma/client';
+import { backfillKnowledgeLedgerFromIndex, recordKnowledgeSync } from './knowledgeLedger.service.js';
 import { withFreshTenantContext, type RequestContext } from '../config/database.js';
 import publicSources from '../data/assistantPublicSources.json';
 
@@ -265,6 +266,34 @@ function classifyLiveStaticRouteAccess(cleanHref: string): {
       group: 'Delivery Partner',
     };
   }
+  // Platform-staff surfaces. These MUST be classified before the generic
+  // `/dashboard/*` rule below, which grants CUSTOMER access: without these
+  // branches every `/dashboard/super-admin/*` and `/dashboard/admin/*` page was
+  // indexed as readable by any signed-in customer, i.e. the AI could describe
+  // and link to staff-only screens (requirement §11 — no admin-only data to
+  // customers).
+  if (/^\/dashboard\/super-admin(\/|$)/.test(cleanHref)) {
+    return {
+      visibility: 'ROLE_RESTRICTED',
+      allowedRoles: ['SUPER_ADMIN'],
+      authOnly: true,
+      group: 'Platform Administration',
+    };
+  }
+  // NOTE: `/dashboard/security` and `/dashboard/legal` are deliberately NOT
+  // listed — despite the name those are customer self-service pages (security
+  // PIN, policy acceptance, GDPR export) and must stay visible to customers.
+  // `/dashboard/sms` is NOT listed either: its page guard is a plain
+  // `ProtectedRoute`, so it is a customer tool, not staff-only. Only routes
+  // whose own guard restricts the role belong here.
+  if (/^\/dashboard\/control-admin(\/|$)/.test(cleanHref)) {
+    return {
+      visibility: 'ROLE_RESTRICTED',
+      allowedRoles: ['ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+      authOnly: true,
+      group: 'Administration',
+    };
+  }
   if (
     /^\/(dashboard|account|profile|orders|wallet|wishlist|notifications|messages|bookings|addresses|security|settings|saved-searches|loyalty|referrals)(\/|$)/.test(
       cleanHref,
@@ -283,6 +312,35 @@ function classifyLiveStaticRouteAccess(cleanHref: string): {
     authOnly: false,
     group: 'Website',
   };
+}
+
+/**
+ * Combine a stored/snapshot classification with the live filesystem
+ * classification, and never loosen: the live classifier may TIGHTEN access
+ * (e.g. a snapshot entry for `/dashboard/sms` claiming CUSTOMER access), but it
+ * may not grant access a curated source deliberately withheld.
+ *
+ * Why this exists: `assistantPublicSources.json` is a generated snapshot. When a
+ * staff route was later added to the app, or a rule here was corrected, pages
+ * already listed in the snapshot kept their old, too-permissive roles forever —
+ * the exact failure that made `/dashboard/sms` readable by customers in the
+ * index even after the classifier was fixed.
+ */
+export function effectiveStaticPageAccess(
+  href: string,
+  storedVisibility: 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED',
+  storedRoles: string[],
+): { visibility: 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED'; allowedRoles: string[] } {
+  const live = classifyLiveStaticRouteAccess(href.split('?')[0].split('#')[0]);
+  if (live.visibility === 'ROLE_RESTRICTED') {
+    if (storedVisibility === 'ROLE_RESTRICTED') {
+      // Keep whichever list is narrower.
+      const narrowed = storedRoles.filter((role) => live.allowedRoles.includes(role));
+      return { visibility: 'ROLE_RESTRICTED', allowedRoles: narrowed.length ? narrowed : live.allowedRoles };
+    }
+    return { visibility: 'ROLE_RESTRICTED', allowedRoles: live.allowedRoles };
+  }
+  return { visibility: storedVisibility, allowedRoles: storedRoles };
 }
 
 function humanizeRouteTitle(href: string): string {
@@ -1340,6 +1398,7 @@ async function buildEntityPayloadFromLiveDb(
           category: product.category?.name ?? null,
           parentCategory: product.category?.parent?.name ?? null,
           vendor: vendorName,
+          vendorId: product.vendor_id ?? null,
           price,
           currency: product.currency,
           stock: Number(product.stock ?? 0),
@@ -1591,6 +1650,9 @@ export async function syncWebsiteContentEntity(
     if (testWriteInterceptor) {
       await testWriteInterceptor(event);
     }
+    // Captured so the knowledge ledger can record what was actually stored
+    // (label, URL, vendor, content hash) without re-reading the row.
+    let captured: PreparedIndexPayload | null = null;
     const status = await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
       if (event.action === 'DELETE' || event.action === 'UNPUBLISH') {
         await deactivateIndexRow(db, event.entityType, event.entityId);
@@ -1601,14 +1663,40 @@ export async function syncWebsiteContentEntity(
         await deactivateIndexRow(db, event.entityType, event.entityId);
         return 'DEACTIVATED' as const;
       }
+      captured = payload;
       return upsertIndexRow(db, payload);
     });
     if (resolveFailureIfPresent(event.entityType, event.entityId)) {
       await persistDurableSyncState();
     }
+    // §7 change tracking: every attempt is written to the ledger, including
+    // "unchanged" (proof the sweep ran) and "deactivated" (proof the record was
+    // withdrawn rather than silently dropped). Best-effort by design — a ledger
+    // failure must never fail synchronization.
+    await recordKnowledgeSync({
+      entityType: event.entityType,
+      entityId: event.entityId,
+      action: event.action,
+      status,
+      tenantId: captured?.tenantId ?? null,
+      label: captured?.title ?? null,
+      canonicalUrl: captured?.metadata?.canonicalUrl ?? null,
+      vendorId: (captured?.metadata as { vendorId?: number | null } | undefined)?.vendorId ?? null,
+      contentHash: captured?.metadata?.contentHash ?? null,
+      isPublished: status === 'INDEXED' || status === 'UNCHANGED',
+    });
     return { status };
   } catch (error) {
     const failure = recordFailure(event, error);
+    await recordKnowledgeSync({
+      entityType: event.entityType,
+      entityId: event.entityId,
+      action: event.action,
+      status: 'FAILED',
+      tenantId: event.tenantId ?? null,
+      error: error instanceof Error ? error.message : String(error),
+      attempts: failure.attempts,
+    });
     if (!options.safe) throw error;
     return { status: 'FAILED', failure };
   }
@@ -1773,8 +1861,10 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
       const description = String(sp.description ?? '');
       const body = String(sp.content ?? description);
       const navLocs = Array.isArray(sp.navigationLocations) ? (sp.navigationLocations as string[]) : [];
-      const visibility = (sp.visibility as 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED') ?? 'PUBLIC';
-      const allowedRoles = Array.isArray(sp.allowedRoles) ? (sp.allowedRoles as string[]) : ['PUBLIC'];
+      const storedVisibility = (sp.visibility as 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED') ?? 'PUBLIC';
+      const storedRoles = Array.isArray(sp.allowedRoles) ? (sp.allowedRoles as string[]) : ['PUBLIC'];
+      // Snapshot metadata can only be tightened here, never loosened.
+      const { visibility, allowedRoles } = effectiveStaticPageAccess(href, storedVisibility, storedRoles);
       stagePayload({
         entityType: 'STATIC_PAGE',
         entityId: synId,
@@ -2011,6 +2101,11 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
 
   lastFullReindexAt = now.toISOString();
   await persistDurableSyncState();
+  // A rebuild writes `search_indexes` directly, so records that were already
+  // present keep no per-record history. Seed the ledger for anything missing —
+  // otherwise the console would report zero tracked records right after an
+  // operator rebuild, which reads like total data loss.
+  await backfillKnowledgeLedgerFromIndex();
   return { indexed, unchanged, deactivated, byEntityType, reindexedAt: lastFullReindexAt };
 }
 

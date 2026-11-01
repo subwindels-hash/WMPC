@@ -33,6 +33,46 @@ type KnowledgeStatus = {
   failures: { pendingRetry: number; exhausted: number; resolved: number; items: IndexingFailure[] };
 };
 
+type LedgerSummary = {
+  totalRecords: number;
+  byStatus: Record<string, number>;
+  published: number;
+  unpublished: number;
+  deleted: number;
+  failing: number;
+  latestVersion: number;
+  lastEventAt: string | null;
+};
+
+type LedgerRow = {
+  id: number;
+  entity_type: string;
+  entity_id: number;
+  source_table: string | null;
+  vendor_id: number | null;
+  label: string | null;
+  canonical_url: string | null;
+  version: number;
+  sync_status: string;
+  attempts: number;
+  last_error: string | null;
+  is_published: boolean;
+  is_deleted: boolean;
+  last_indexed_at: string | null;
+  updated_at: string;
+};
+
+type LedgerEvent = {
+  id: number;
+  entity_type: string;
+  entity_id: number;
+  action: string;
+  status: string;
+  version: number | null;
+  error: string | null;
+  created_at: string;
+};
+
 type KnowledgeRecord = {
   id: number;
   entity_type: string;
@@ -89,6 +129,9 @@ export default function AIKnowledgeDashboard() {
   const [typeFilter, setTypeFilter] = useState('');
   const [query, setQuery] = useState('');
   const [inspecting, setInspecting] = useState<Record<string, unknown> | null>(null);
+  const [ledger, setLedger] = useState<{ summary: LedgerSummary; rows: LedgerRow[]; total: number } | null>(null);
+  const [history, setHistory] = useState<{ record: LedgerRow | null; events: LedgerEvent[] } | null>(null);
+  const [recent, setRecent] = useState<LedgerEvent[]>([]);
 
   const loadStatus = useCallback(async () => {
     const response = await api.get('/admin/knowledge/status');
@@ -105,6 +148,15 @@ export default function AIKnowledgeDashboard() {
     setRecordTotal(data.total);
   }, [typeFilter, query]);
 
+  const loadLedger = useCallback(async () => {
+    const [ledgerResponse, historyResponse] = await Promise.all([
+      api.get('/admin/knowledge/ledger', { params: { limit: 50 } }),
+      api.get('/admin/knowledge/history', { params: { limit: 12 } }),
+    ]);
+    setLedger(ledgerResponse.data.data as { summary: LedgerSummary; rows: LedgerRow[]; total: number });
+    setRecent((historyResponse.data.data as { events: LedgerEvent[] }).events);
+  }, []);
+
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -113,6 +165,12 @@ export default function AIKnowledgeDashboard() {
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [loadStatus]);
+
+  useEffect(() => {
+    let alive = true;
+    loadLedger().catch((err) => { if (alive) setError(err?.response?.data?.error?.message || 'Could not load the synchronization ledger.'); });
+    return () => { alive = false; };
+  }, [loadLedger]);
 
   useEffect(() => {
     let alive = true;
@@ -126,9 +184,9 @@ export default function AIKnowledgeDashboard() {
     if (busy) return;
     setBusy(key); setError(''); setMessage('');
     try {
-      setMessage(await action());
-      await loadStatus();
-      await loadRecords();
+      const text = await action();
+      if (text) setMessage(text);
+      await Promise.all([loadStatus(), loadRecords(), loadLedger()]);
     } catch (err: any) {
       setError(err?.response?.data?.error?.message || 'The operation failed. Nothing was changed.');
     } finally {
@@ -162,8 +220,12 @@ export default function AIKnowledgeDashboard() {
   });
 
   const inspect = (record: KnowledgeRecord) => run(`inspect:${record.id}`, async () => {
-    const { data } = await api.get(`/admin/knowledge/records/${record.entity_type}/${record.entity_id}`);
-    setInspecting(data.data as Record<string, unknown>);
+    const [recordResponse, historyResponse] = await Promise.all([
+      api.get(`/admin/knowledge/records/${record.entity_type}/${record.entity_id}`),
+      api.get(`/admin/knowledge/ledger/${record.entity_type}/${record.entity_id}/history`),
+    ]);
+    setInspecting(recordResponse.data.data as Record<string, unknown>);
+    setHistory(historyResponse.data.data as { record: LedgerRow | null; events: LedgerEvent[] });
     return '';
   });
 
@@ -198,6 +260,10 @@ export default function AIKnowledgeDashboard() {
         {stat('Last reconciliation sweep', loading ? '…' : when(status?.lastSweepAt ?? null))}
         {stat('Failures resolved', loading ? '…' : status?.failures.resolved ?? 0)}
         {stat('Source types covered', loading ? '…' : rows.length)}
+        {stat('Tracked records (ledger)', loading ? '…' : ledger?.summary.totalRecords ?? 0)}
+        {stat('Published in ledger', loading ? '…' : ledger?.summary.published ?? 0)}
+        {stat('Withdrawn / deleted', loading ? '…' : (ledger?.summary.unpublished ?? 0) + (ledger?.summary.deleted ?? 0))}
+        {stat('Last recorded attempt', loading ? '…' : when(ledger?.summary.lastEventAt ?? null))}
       </div>
 
       <section className="rounded-lg border bg-white p-5" aria-labelledby="knowledge-actions">
@@ -283,6 +349,29 @@ export default function AIKnowledgeDashboard() {
         </div>
       </section>
 
+      <section className="rounded-lg border bg-white p-5" aria-labelledby="knowledge-activity">
+        <h2 id="knowledge-activity" className="text-lg font-bold text-gray-900">Recent synchronization activity</h2>
+        <p className="mt-1 text-sm text-gray-500">
+          Every attempt the synchronizer made, newest first — this is the evidence that edits reach the assistant
+          without a manual step.
+        </p>
+        <table className="mt-3 w-full text-left text-sm">
+          <thead><tr className="border-b text-xs uppercase tracking-wide text-gray-500"><th className="py-2">When</th><th className="py-2">Record</th><th className="py-2">Action</th><th className="py-2">Result</th><th className="py-2">Version</th></tr></thead>
+          <tbody>
+            {recent.map((event) => (
+              <tr key={event.id} className="border-b last:border-0">
+                <td className="py-2 text-xs text-gray-500">{when(event.created_at)}</td>
+                <td className="py-2 text-gray-800">{event.entity_type} #{event.entity_id}</td>
+                <td className="py-2 text-xs text-gray-600">{event.action}</td>
+                <td className={`py-2 text-xs font-semibold ${event.status === 'FAILED' ? 'text-red-700' : event.status === 'DEACTIVATED' ? 'text-amber-700' : 'text-green-700'}`}>{event.status}</td>
+                <td className="py-2 text-xs text-gray-600">{event.version == null ? '—' : `v${event.version}`}</td>
+              </tr>
+            ))}
+            {recent.length === 0 && <tr><td colSpan={5} className="py-3 text-center text-sm text-gray-500">No synchronization attempt has been recorded yet.</td></tr>}
+          </tbody>
+        </table>
+      </section>
+
       {inspecting && (
         <section className="rounded-lg border bg-white p-5" aria-labelledby="knowledge-inspect">
           <div className="flex items-start justify-between gap-3">
@@ -301,6 +390,34 @@ export default function AIKnowledgeDashboard() {
             <h3 className="text-sm font-semibold text-gray-700">Synchronized content</h3>
             <p className="mt-1 whitespace-pre-wrap rounded-lg bg-gray-50 p-3 text-sm text-gray-800">{String(inspecting.content ?? '')}</p>
           </div>
+          {history?.record && (
+            <div className="mt-4 rounded-lg border border-gray-200 p-3">
+              <h3 className="text-sm font-semibold text-gray-700">Change tracking</h3>
+              <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-3">
+                <div><dt className="text-gray-500">Source table</dt><dd className="font-medium text-gray-900">{history.record.source_table ?? '—'}</dd></div>
+                <div><dt className="text-gray-500">Version</dt><dd className="font-medium text-gray-900">v{history.record.version}</dd></div>
+                <div><dt className="text-gray-500">Sync status</dt><dd className="font-medium text-gray-900">{history.record.sync_status}</dd></div>
+                <div><dt className="text-gray-500">Published</dt><dd className="font-medium text-gray-900">{history.record.is_published ? 'Yes' : 'No'}</dd></div>
+                <div><dt className="text-gray-500">Deleted</dt><dd className="font-medium text-gray-900">{history.record.is_deleted ? 'Yes' : 'No'}</dd></div>
+                <div><dt className="text-gray-500">Vendor</dt><dd className="font-medium text-gray-900">{history.record.vendor_id ?? '—'}</dd></div>
+              </dl>
+              {history.record.last_error && <p className="mt-2 rounded bg-red-50 p-2 text-xs text-red-800">Last error: {history.record.last_error}</p>}
+              <table className="mt-3 w-full text-left text-xs">
+                <thead><tr className="border-b uppercase tracking-wide text-gray-500"><th className="py-1">When</th><th className="py-1">Action</th><th className="py-1">Result</th><th className="py-1">Version</th></tr></thead>
+                <tbody>
+                  {history.events.map((event) => (
+                    <tr key={event.id} className="border-b last:border-0">
+                      <td className="py-1 text-gray-600">{when(event.created_at)}</td>
+                      <td className="py-1">{event.action}</td>
+                      <td className={`py-1 font-semibold ${event.status === 'FAILED' ? 'text-red-700' : event.status === 'DEACTIVATED' ? 'text-amber-700' : 'text-green-700'}`}>{event.status}</td>
+                      <td className="py-1">{event.version == null ? '—' : `v${event.version}`}</td>
+                    </tr>
+                  ))}
+                  {history.events.length === 0 && <tr><td colSpan={4} className="py-2 text-center text-gray-500">No synchronization has been recorded for this record yet.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          )}
           <div className="mt-4">
             <h3 className="text-sm font-semibold text-gray-700">Metadata used for grounded answers</h3>
             <pre className="mt-1 max-h-72 overflow-auto rounded-lg bg-gray-900 p-3 text-xs text-gray-100">{JSON.stringify(inspecting.embedding ?? {}, null, 2)}</pre>

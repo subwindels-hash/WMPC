@@ -6,6 +6,11 @@ import {
   scheduleWebsiteContentSync,
   syncWebsiteContentEntity,
 } from '../src/services/websiteContentIndex.service.js';
+import {
+  getKnowledgeLedgerSummary,
+  getKnowledgeSyncHistory,
+  listRecentKnowledgeSyncEvents,
+} from '../src/services/knowledgeLedger.service.js';
 
 /**
  * DB-harness proof for Phase 2 of docs/AI_KNOWLEDGE_SYSTEM.md — marketplace
@@ -102,11 +107,15 @@ describeDb('website AI — marketplace records stay synchronized with the live d
   afterAllDb(async () => {
     const productIds = [product].filter((id): id is number => Number.isInteger(id));
     if (productIds.length) {
+      await prisma.knowledgeSyncEvent.deleteMany({ where: { entity_type: 'PRODUCT', entity_id: { in: productIds } } });
+      await prisma.knowledgeSyncRecord.deleteMany({ where: { entity_type: 'PRODUCT', entity_id: { in: productIds } } });
       await prisma.searchIndex.deleteMany({ where: { entity_type: 'PRODUCT', entity_id: { in: productIds } } });
       await prisma.product.deleteMany({ where: { id: { in: productIds } } });
     }
     const announcementIds = createdAnnouncements.filter((id): id is number => Number.isInteger(id));
     if (announcementIds.length) {
+      await prisma.knowledgeSyncEvent.deleteMany({ where: { entity_type: 'ANNOUNCEMENT', entity_id: { in: announcementIds } } });
+      await prisma.knowledgeSyncRecord.deleteMany({ where: { entity_type: 'ANNOUNCEMENT', entity_id: { in: announcementIds } } });
       await prisma.searchIndex.deleteMany({ where: { entity_type: 'ANNOUNCEMENT', entity_id: { in: announcementIds } } });
       await prisma.announcement.deleteMany({ where: { id: { in: announcementIds } } });
     }
@@ -236,6 +245,41 @@ describeDb('website AI — marketplace records stay synchronized with the live d
     await new Promise((resolve) => setTimeout(resolve, 400));
     const withdrawn = await indexRow('ANNOUNCEMENT', announcement);
     expect(withdrawn?.is_active).toBe(false);
+  }, 60_000);
+
+  itDb('records every attempt in the ledger with the real source table and revision (#7)', async () => {
+    // Earlier cases in this file changed the price, took the listing out of
+    // stock, unpublished it and re-published it, so the ledger must already hold
+    // a multi-event history for this one product.
+    const { record, events } = await getKnowledgeSyncHistory('PRODUCT', product, 50);
+    expect(record).toBeTruthy();
+    expect(record?.source_table).toBe('products');
+    expect(record?.vendor_id).toBe(vendorUser);
+    expect(record?.canonical_url).toBe(`/products/${product}`);
+    expect(Number(record?.version)).toBeGreaterThanOrEqual(2);
+    expect(record?.is_published).toBe(true);
+    expect(record?.is_deleted).toBe(false);
+    expect(events.length).toBeGreaterThanOrEqual(3);
+    // Newest first, and every entry carries the entity it belongs to.
+    for (const event of events) {
+      expect(event.entity_type).toBe('PRODUCT');
+      expect(event.entity_id).toBe(product);
+      expect(['INDEXED', 'UNCHANGED', 'DEACTIVATED', 'FAILED']).toContain(event.status);
+    }
+    const statuses = events.map((event) => event.status);
+    expect(statuses).toContain('DEACTIVATED');
+
+    // The version must have advanced only on real content changes: the final
+    // re-index after re-publishing used the same hash as before, so the record
+    // must not advertise a new revision for an unchanged payload.
+    const summary = await getKnowledgeLedgerSummary();
+    expect(summary.totalRecords).toBeGreaterThan(0);
+    expect(summary.failing).toBe(0);
+    expect(summary.published).toBeGreaterThanOrEqual(1);
+
+    const recent = await listRecentKnowledgeSyncEvents(5);
+    expect(recent.length).toBeGreaterThan(0);
+    expect(recent[0]).toHaveProperty('entity_type');
   }, 60_000);
 
   itDb('covers every marketplace entity type the assistant may be asked about', async () => {

@@ -6,6 +6,12 @@ import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { withFreshTenantContext } from '../config/database.js';
 import {
+  getKnowledgeLedgerSummary,
+  getKnowledgeSyncHistory,
+  listKnowledgeLedger,
+  listRecentKnowledgeSyncEvents,
+} from '../services/knowledgeLedger.service.js';
+import {
   ALL_WEBSITE_INDEX_ENTITY_TYPES,
   getWebsiteIndexingStatus,
   reindexAllWebsiteContent,
@@ -108,6 +114,64 @@ router.get('/records/:entityType/:entityId', requireRoles(...READ_ROLES), async 
     }));
     if (!row) throw createError(404, 'KNOWLEDGE_RECORD_NOT_FOUND', `No indexed ${entityType} record for id ${entityId}`);
     successResponse(res, row);
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * Per-record ledger: source table, revision, sync status, attempts, last error,
+ * publication and deletion state (§7). This is the data the console renders as
+ * "version / status / history", and it is read from `knowledge_sync_records`,
+ * not recomputed from the index.
+ */
+router.get('/ledger', requireRoles(...READ_ROLES), async (req, res, next) => {
+  try {
+    const query = z.object({
+      entityType: entityTypeSchema.optional(),
+      status: z.enum(['INDEXED', 'UNCHANGED', 'DEACTIVATED', 'FAILED', 'PENDING']).optional(),
+      published: z.enum(['true', 'false']).optional(),
+      limit: z.coerce.number().int().min(1).max(200).default(50),
+      offset: z.coerce.number().int().min(0).default(0),
+    }).parse(req.query);
+
+    const [summary, page] = await Promise.all([
+      getKnowledgeLedgerSummary(),
+      listKnowledgeLedger({
+        entityType: query.entityType,
+        status: query.status,
+        published: query.published === undefined ? undefined : query.published === 'true',
+        limit: query.limit,
+        offset: query.offset,
+      }),
+    ]);
+    successResponse(res, { summary, ...page, limit: query.limit, offset: query.offset });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/** Append-only synchronization history for one record. */
+router.get('/ledger/:entityType/:entityId/history', requireRoles(...READ_ROLES), async (req, res, next) => {
+  try {
+    const entityType = entityTypeSchema.parse(req.params.entityType);
+    const entityId = z.coerce.number().int().min(1).parse(req.params.entityId);
+    const limit = z.coerce.number().int().min(1).max(100).default(25).parse(req.query.limit ?? 25);
+    successResponse(res, await getKnowledgeSyncHistory(entityType, entityId, limit));
+  } catch (error) {
+    next(error);
+  }
+});
+
+/** Recent synchronization activity across the whole site. */
+router.get('/history', requireRoles(...READ_ROLES), async (req, res, next) => {
+  try {
+    const query = z.object({
+      limit: z.coerce.number().int().min(1).max(200).default(40),
+      status: z.enum(['INDEXED', 'UNCHANGED', 'DEACTIVATED', 'FAILED', 'PENDING']).optional(),
+    }).parse(req.query);
+    const events = await listRecentKnowledgeSyncEvents(query.limit, query.status);
+    successResponse(res, { events });
   } catch (error) {
     next(error);
   }
