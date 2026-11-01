@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Prisma } from '@prisma/client';
 import { backfillKnowledgeLedgerFromIndex, raiseKnowledgeSyncAlerts, recordKnowledgeSync } from './knowledgeLedger.service.js';
-import { backfillKnowledgeVectors, embedText, embeddingBackendInfo } from './knowledgeEmbedding.service.js';
+import { backfillKnowledgeVectors, embedText, embeddingBackendInfo, vectorCapability } from './knowledgeEmbedding.service.js';
 import { onPostCommit, withFreshTenantContext, type RequestContext } from '../config/database.js';
 import publicSources from '../data/assistantPublicSources.json';
 
@@ -2332,6 +2332,8 @@ export async function getWebsiteIndexingStatus(): Promise<{
     semantic: boolean;
     storedByBackend: Record<string, number>;
     mismatched: number;
+    engine: string;
+    engineNote: string;
   };
   failures: {
     pendingRetry: number;
@@ -2356,6 +2358,7 @@ export async function getWebsiteIndexingStatus(): Promise<{
     return { active, inactive };
   });
 
+  const engine = await vectorCapability();
   const vectors = await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
     const grouped = await db.searchIndex.groupBy({ by: ['vector_provider'], _count: { _all: true } });
     const storedByBackend: Record<string, number> = {};
@@ -2384,7 +2387,14 @@ export async function getWebsiteIndexingStatus(): Promise<{
       const mismatched = Object.entries(storedByBackend)
         .filter(([key]) => key !== info.provider && key !== 'none')
         .reduce((total, [, value]) => total + value, 0);
-      return { activeBackend: info.provider, semantic: info.semantic, storedByBackend, mismatched };
+      return {
+        activeBackend: info.provider,
+        semantic: info.semantic,
+        storedByBackend,
+        mismatched,
+        engine: engine.engine,
+        engineNote: engine.note,
+      };
     })(),
     failures: {
       pendingRetry: failures.filter((f) => f.status === 'PENDING_RETRY').length,

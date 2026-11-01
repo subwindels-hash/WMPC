@@ -243,6 +243,76 @@ export async function embedText(text: string): Promise<{ vector: number[]; provi
   return result;
 }
 
+/**
+ * Does this database have pgvector, and is an ANN index actually in play?
+ *
+ * Reported rather than assumed: the ranking this service performs is a full
+ * application-side cosine over a bounded candidate set, which is correct but not
+ * an approximate-nearest-neighbour index. An operator needs to know which one
+ * they are running (§14).
+ */
+export type VectorEngine = 'pgvector' | 'app_array';
+
+export interface VectorCapability {
+  engine: VectorEngine;
+  extensionAvailable: boolean;
+  extensionInstalled: boolean;
+  version: string | null;
+  /** True when a pgvector column + index exist, i.e. ANN could be used. */
+  indexed: boolean;
+  note: string;
+}
+
+let capabilityCache: { at: number; value: VectorCapability } | null = null;
+
+export async function vectorCapability(options: { force?: boolean } = {}): Promise<VectorCapability> {
+  const now = Date.now();
+  if (!options.force && capabilityCache && now - capabilityCache.at < 60_000) return capabilityCache.value;
+
+  const fallback: VectorCapability = {
+    engine: 'app_array',
+    extensionAvailable: false,
+    extensionInstalled: false,
+    version: null,
+    indexed: false,
+    note: 'Application-side cosine over a bounded candidate set (no ANN index).',
+  };
+
+  const value = await withFreshTenantContext(pageBuilderPlatformContext(), async (db) => {
+    const available = await db.$queryRawUnsafe<Array<{ name: string; default_version: string }>>(
+      "select name, default_version from pg_available_extensions where name = 'vector'",
+    );
+    const installed = await db.$queryRawUnsafe<Array<{ extversion: string }>>(
+      "select extversion from pg_extension where extname = 'vector'",
+    );
+    const indexed = installed.length
+      ? (await db.$queryRawUnsafe<Array<{ count: bigint | number }>>(
+        "select count(*)::int as count from pg_indexes where tablename = 'search_indexes' and indexdef ilike '%hnsw%'",
+      ))[0].count
+      : 0;
+    const hasIndex = Number(indexed) > 0;
+    return {
+      engine: (installed.length && hasIndex ? 'pgvector' : 'app_array') as VectorEngine,
+      extensionAvailable: available.length > 0,
+      extensionInstalled: installed.length > 0,
+      version: installed[0]?.extversion ?? null,
+      indexed: hasIndex,
+      note: installed.length && hasIndex
+        ? 'pgvector present with an HNSW index.'
+        : installed.length
+          ? 'pgvector installed but no HNSW index — ranking is still application-side.'
+          : 'Application-side cosine over a bounded candidate set (no ANN index).',
+    };
+  }).catch(() => fallback);
+
+  capabilityCache = { at: now, value };
+  return value;
+}
+
+export function resetVectorCapabilityCacheForTest(): void {
+  capabilityCache = null;
+}
+
 export function cosineSimilarity(a: number[], b: number[]): number {
   if (!a.length || !b.length || a.length !== b.length) return 0;
   let dot = 0;

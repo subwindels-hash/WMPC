@@ -84,6 +84,7 @@ type SemanticHit = {
 };
 
 type SemanticBackend = { provider: string; model: string; dimension: number; semantic: boolean };
+type VectorEngine = { engine: string; engineNote: string };
 
 type KnowledgeRecord = {
   id: number;
@@ -146,6 +147,7 @@ export default function AIKnowledgeDashboard() {
   const [recent, setRecent] = useState<LedgerEvent[]>([]);
   const [semanticQuery, setSemanticQuery] = useState('');
   const [semantic, setSemantic] = useState<{ backend: SemanticBackend; hits: SemanticHit[] } | null>(null);
+  const [vectorEngine, setVectorEngine] = useState<VectorEngine | null>(null);
 
   const loadStatus = useCallback(async () => {
     const response = await api.get('/admin/knowledge/status');
@@ -232,6 +234,11 @@ export default function AIKnowledgeDashboard() {
     const { data } = await api.post('/admin/knowledge/sync/entity', { entityType: record.entity_type, entityId: record.entity_id });
     return `Re-synchronized “${record.title ?? record.entity_type}” — result: ${(data.data as { status: string }).status}.`;
   });
+
+  useEffect(() => {
+    const vectors = (status as { vectors?: VectorEngine } | null)?.vectors;
+    if (vectors?.engine) setVectorEngine(vectors);
+  }, [status]);
 
   const searchSemantically = () => run('semantic', async () => {
     if (semanticQuery.trim().length < 2) return 'Type at least two characters to search.';
@@ -384,6 +391,12 @@ export default function AIKnowledgeDashboard() {
           <p className={`mt-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${semantic.backend.semantic ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-900'}`}>
             {semantic.backend.semantic ? 'Semantic provider' : 'Local lexical vectors (not semantic)'} · {semantic.backend.model}
             {semantic.backend.dimension ? ` · ${semantic.backend.dimension}d` : ''}
+          </p>
+        )}
+        {vectorEngine && (
+          <p className="mt-2 text-xs text-gray-500" data-vector-engine={vectorEngine.engine}>
+            Index engine: <span className="font-semibold">{vectorEngine.engine === 'pgvector' ? 'pgvector (ANN index)' : 'application-side cosine (no ANN index)'}</span>
+            {' — '}{vectorEngine.engineNote}
           </p>
         )}
         <div className="mt-3 flex flex-wrap gap-2">

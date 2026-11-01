@@ -628,3 +628,58 @@ catalogue's product text carries little of that vocabulary. The honest position:
 the plumbing is verified end to end; retrieval quality is a property of whichever
 model you point `KNOWLEDGE_EMBEDDING_URL` at, and must be judged on real traffic.
 Enabling it is configuration, not code.
+
+---
+
+## 14. pgvector: measured, not assumed
+
+§11 always said this deployment has no pgvector. Item ② was "add pgvector if your
+production database has the extension", so the first step was to check rather than
+repeat the claim:
+
+```
+PostgreSQL 17.10
+select name from pg_available_extensions where name in ('vector','pg_trgm')  →  0 rows
+pg_config → not installed; no server headers
+```
+
+This embedded PostgreSQL build ships **no contrib extensions at all**, so pgvector
+cannot be installed here — and without headers it cannot even be compiled from
+source. There is no honest way to make this database run ANN search, so the work
+became measurement plus honest reporting rather than an unverifiable code path.
+
+**Measurement (1,590 indexed rows, 256-d vectors, 259 KB total payload):**
+
+| Approach | Query cost | Result |
+|---|---|---|
+| Application-side cosine (current) | 146 / 173 / 222 ms (min/median/max, 5 runs) | `Returns & refunds` 0.831 |
+| Cosine computed in SQL over `float8[]` | 140 / 147 / 166 ms | identical scores (0.831, 0.580, 0.496) |
+
+The SQL variant is not meaningfully faster (the cost is the per-row `unnest`, not
+the transfer), so it was **discarded**: a second ranking implementation would add
+untested complexity for no gain. That is worth stating plainly, because "move the
+maths into the database" sounds like an improvement and measurably is not one at
+this size.
+
+**What was shipped instead:**
+
+- `vectorCapability()` inspects `pg_available_extensions`, `pg_extension` and
+  `pg_indexes` (HNSW), and reports `engine: 'pgvector' | 'app_array'` plus a note.
+  It **cannot** report `pgvector` unless the extension is installed *and* an HNSW
+  index exists, so the console cannot advertise an index that isn't there.
+- `/admin/knowledge/status` → `vectors.engine` + `vectors.engineNote`, and the
+  console renders "application-side cosine (no ANN index)" as text under the
+  semantic search panel.
+- `scripts/knowledge-vector-report.ts` prints backend, stored-vector mix, payload
+  size, engine, provider health and measured query cost — one command to answer
+  "what is actually running here?".
+- `tests/knowledgeVectorCapability.test.ts` (3 DB tests) asserts the reported
+  engine matches reality, that ranking still returns `Returns & refunds` at
+  > 0.8 after the provider rewrite, and that scores are sorted and bounded.
+
+**When a pgvector database is available**, the change is small and local: add the
+column in the opt-in migration, `CREATE INDEX ... USING hnsw`, and point
+`vectorCapability()`-gated ranking at `ORDER BY embedding_vec <=> $1 LIMIT n`
+instead of the application loop. Nothing else in the pipeline changes — the
+backend/label rules from §13 stay exactly as they are. Until then the system
+reports the truth: correct exact ranking, no ANN index.
