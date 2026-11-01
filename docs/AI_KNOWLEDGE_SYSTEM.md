@@ -317,3 +317,101 @@ not simulated**. `search_indexes.embedding` currently holds the grounded metadat
 facts come from the live database. Adding real vectors requires either a
 pgvector-enabled Postgres or an external embedding service, and that decision is
 the remaining Phase 4 item.
+
+---
+
+## 8. Phase 4b — the remaining gaps closed
+
+### 8.1 Vendor stores: profile, policies and immediate sync (§3, §6, #7)
+
+The audit in §5.4 was wrong about one thing, and the new tests caught it:
+`vendor_store_settings.vendor_id` is a **`users.id`**, not a
+`vendor_profiles.id` (the FK is `vendor @relation(... references: [id])` on
+`User`). Two consequences, both fixed:
+
+- the store payload read settings with the profile id and therefore never saw
+  any store policy;
+- the update hook passed a user id where an index entity id was expected, which
+  would have synchronized the wrong record.
+
+`syncVendorStoreByUserId()` now resolves the profile id first. The store record
+also carries the vendor's **public** policy text (delivery terms, support
+channels, legal pages, charges) — never payout or password settings, which is
+asserted in the test.
+
+Hooks: profile image changes (`user.service`) and store settings
+(`vendorStore.service`). Latency to the index is now immediate instead of up to
+6 hours.
+
+### 8.2 Reviews and ratings (§2)
+
+- `PRODUCT` records now carry `ratingCount` and `averageRating` from PUBLISHED
+  reviews, and both are part of the content hash — so a review landing, edit or
+  moderation decision produces a new revision.
+- New fact shape: *"what do reviews say about X"*, *"how is X rated"*, *"any good
+  reviews for X"*, *"what do customers think about X"*. The answer counts only
+  PUBLISHED reviews, quotes up to two published excerpts, and never exposes the
+  reviewer: no names, ids or emails (asserted).
+- Demo-catalogue reviews are labelled as sample content rather than passed off as
+  customer feedback — this installation's catalogue ships with one placeholder
+  review per listing.
+- No reviews is answered as a verified absence ("no published reviews yet"), not
+  with a made-up rating.
+- Hooks: review create, review edit, and moderation status change.
+
+Measured: `MacBook Air M2 is rated 5 out of 5 from 1 published review. All of
+those reviews are sample content on this installation…`
+
+### 8.3 Delivery, payment and subscription facts (§2)
+
+New `platformPolicyKnowledge.service.ts` answers from live configuration:
+
+| Question | Source |
+|---|---|
+| delivery charges / cash on delivery / pickup | `delivery_policies` (PLATFORM row) |
+| subscription plans | active `subscription_plans` |
+| accepted payment methods | provider credentials actually present + COD flag |
+
+This installation has **no** `delivery_policies` row and no payment provider
+credentials, so those questions return the mandated fallback instead of a
+plausible number. Subscriptions answer from the five real plans.
+
+### 8.4 Fuzzy name resolution — the honest replacement for vector search (§5)
+
+`CREATE EXTENSION pg_trgm` is now a migration (`20261101191500_knowledge_pg_trgm`,
+wrapped in an exception block so managed providers that forbid the extension
+still deploy). Product resolution falls back to trigram similarity when the exact
+token lookup finds nothing, accepting only a clear winner (≥ 0.55, and ≥ 0.08
+ahead of the runner-up, plus a shared distinctive word).
+
+This is **lexical fuzzy matching, not embeddings**. It fixes the real complaint —
+"Macbook Air" (typo) previously ended in "I couldn't find a matching product" and
+now resolves to the live listing — without pretending to a semantic layer the
+database cannot support.
+
+### 8.5 Alerts for exhausted retries (§9)
+
+`raiseKnowledgeSyncAlerts()` runs on every retry pass: one structured
+`[knowledge-sync-alert]` line per stuck record, de-duplicated until it recovers,
+plus an optional `KNOWLEDGE_ALERT_WEBHOOK_URL` POST (Slack/PagerDuty compatible).
+No webhook configured means no network call is attempted — nothing is simulated.
+
+### 8.6 Test evidence for this phase
+
+| Suite | Result |
+|---|---|
+| `aiKnowledgeMarketplaceSync.test.ts` (DB) | **12 / 12** (adds #7 store profile+policy, #9 page edit/unpublish) |
+| `aiKnowledgeFactsDb.test.ts` (DB) | **8 / 8** (adds review answers, hidden-review removal, no-PII) |
+| `aiKnowledgeVisibility.test.ts` | 7 / 7 |
+| assistant/knowledge/website sweep (37 files) | 586 passed, 23 skipped |
+| Rebuild after changes | `indexed 131, unchanged 1457, deactivated 7`; 84 products, 1588 ledger records, 0 stale test rows |
+
+### 8.7 Two things deliberately not done
+
+- **BullMQ knowledge worker.** Synchronization runs in-process under a Postgres
+  advisory lease, which is cluster-safe and already reconciled every 2 minutes
+  with a 6-hour full pass. Moving it onto the existing Redis queues is a scaling
+  change, and doing it without an end-to-end queue test would risk double
+  synchronization. It is a scale decision, not a correctness gap.
+- **Neural embeddings.** Impossible without pgvector on this database; see §7.4
+  and §8.4 for what is actually implemented instead.

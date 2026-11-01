@@ -1,5 +1,6 @@
 import { categorySearchKey, categoryNameFromAnswer, contentReference, retrieveKnowledge, retrieveMarketplaceCategories, retrieveMarketplaceCategoryDetail, summarizeSource, retrieveNavigation, type MarketplaceCategoryDetail } from './assistantKnowledge.service.js';
 import { answerVerifiedFact } from './marketplaceFactKnowledge.service.js';
+import { answerPlatformPolicy } from './platformPolicyKnowledge.service.js';
 import { buildSiteAnswer, siteLookupShape, sitePageInText, SITE_PAGES, type SiteMatch } from './siteKnowledge.service.js';
 import { buildServiceAnswer, buildServiceComparisonAnswer, classifyServiceComparison } from './serviceCatalogueKnowledge.service.js';
 import {
@@ -605,7 +606,10 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   // to exactly one published record, so discovery, support and account
   // conversations continue through the pipeline below unchanged.
   if (!blocked.blocked) {
-    const verifiedFact = await answerVerifiedFact(trimmed).catch(() => undefined);
+    // Platform policy questions (delivery charges, payment options, plans) are
+    // answered from live configuration, not from prose.
+    const policyFact = await answerPlatformPolicy(trimmed).catch(() => undefined);
+    const verifiedFact = policyFact ?? await answerVerifiedFact(trimmed).catch(() => undefined);
     if (verifiedFact) {
       return {
         sessionId: null,

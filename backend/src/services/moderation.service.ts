@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { scheduleWebsiteContentSync } from './websiteContentIndex.service.js';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { resolveAdminReadContext } from './admin.service.js';
@@ -45,7 +46,11 @@ export async function moderateReview(reviewId: number, action: 'PUBLISHED' | 'HI
   return withTenantContext(getServiceContext('moderation.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  return prisma.review.update({ where: { id: reviewId }, data: { status: action } });
+  const updated = await prisma.review.update({ where: { id: reviewId }, data: { status: action } });
+  // Hiding or rejecting a review changes the published rating; publishing one
+  // restores it. Either way the product record must be re-synchronized.
+  scheduleWebsiteContentSync({ entityType: 'PRODUCT', entityId: updated.product_id, action: 'UPSERT' });
+  return updated;
   });}
 
 export async function moderateMessage(messageId: number, action: 'CLEAN' | 'FLAGGED' | 'HIDDEN', flaggedBy?: number) {

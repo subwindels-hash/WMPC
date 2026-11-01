@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Prisma } from '@prisma/client';
-import { backfillKnowledgeLedgerFromIndex, recordKnowledgeSync } from './knowledgeLedger.service.js';
+import { backfillKnowledgeLedgerFromIndex, raiseKnowledgeSyncAlerts, recordKnowledgeSync } from './knowledgeLedger.service.js';
 import { withFreshTenantContext, type RequestContext } from '../config/database.js';
 import publicSources from '../data/assistantPublicSources.json';
 
@@ -1338,12 +1338,33 @@ async function buildEntityPayloadFromLiveDb(
       const vp = await db.vendorProfile?.findUnique?.({ where: { id: entityId } });
       if (!vp) return null;
       const desc = stripMarkup(vp.business_description || vp.what_are_you_selling || `${vp.business_name} store on WMPC.`);
+      // Public store policies the vendor configured (delivery, support channels,
+      // legal pages, charges). Only PUBLIC-SAFE settings are read: payout and
+      // password settings are never part of what the assistant may say.
+      // NOTE: `vendor_store_settings.vendor_id` references `users.id` (the FK is
+      // to User), NOT `vendor_profiles.id`. Reading it with the profile id
+      // silently returned nothing, so no store policy ever reached the index.
+      const settingRow = await db.vendorStoreSetting?.findUnique?.({ where: { vendor_id: vp.user_id } }).catch(() => null);
+      const settings = (settingRow?.settings ?? {}) as Record<string, unknown>;
+      const publicSettingText = (key: string, fields: string[]): string[] => {
+        const value = settings[key];
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
+        return fields
+          .map((field) => (value as Record<string, unknown>)[field])
+          .filter((raw): raw is string => typeof raw === 'string' && raw.trim().length > 0)
+          .map((raw) => stripMarkup(raw));
+      };
+      const deliveryNotes = publicSettingText('DELIVERY', ['description', 'policy', 'areas', 'timeframe', 'fee']);
+      const supportNotes = publicSettingText('SUPPORT_CHANNELS', ['email', 'phone', 'whatsapp', 'hours']);
+      const legalNotes = publicSettingText('LEGAL_PAGES', ['returns', 'refunds', 'terms', 'privacy']);
+      const chargeNotes = publicSettingText('CHARGES', ['description', 'note']);
+      const policyText = [...deliveryNotes, ...supportNotes, ...legalNotes, ...chargeNotes].join(' ');
       return {
         entityType: 'VENDOR_STORE',
         entityId: vp.id,
         tenantId: vp.tenant_id ?? null,
         title: vp.business_name,
-        content: [vp.business_name, vp.what_are_you_selling, desc].filter(Boolean).join(' '),
+        content: [vp.business_name, vp.what_are_you_selling, desc, policyText].filter(Boolean).join(' '),
         isActive: Boolean(vp.business_name?.trim()),
         metadata: {
           canonicalUrl: `/stores/${vp.user_id}`,
@@ -1355,7 +1376,14 @@ async function buildEntityPayloadFromLiveDb(
           navigationPath: `Supplier Stores → ${vp.business_name}`,
           visibility: 'PUBLIC',
           allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
-          contentHash: hashContent([vp.business_name, vp.what_are_you_selling, desc, String(vp.is_verified)]),
+          verified: Boolean(vp.is_verified),
+          deliveryPolicy: deliveryNotes.join(' '),
+          supportChannels: supportNotes.join(' '),
+          legalPolicies: legalNotes.join(' '),
+          contentHash: hashContent([
+            vp.business_name, vp.what_are_you_selling, desc, String(vp.is_verified),
+            deliveryNotes.join(' '), supportNotes.join(' '), legalNotes.join(' '), chargeNotes.join(' '),
+          ]),
         },
       };
     }
@@ -1374,6 +1402,18 @@ async function buildEntityPayloadFromLiveDb(
         },
       });
       if (!product) return null;
+      // Published rating summary. Reviews are a real part of what a shopper asks
+      // about ("what do buyers say?"), and a review landing or a moderation
+      // decision changes the answer — so it belongs in the record and its hash.
+      const ratingRows = await (db as unknown as {
+        review?: { aggregate?: (args: unknown) => Promise<{ _avg: { rating: number | null }; _count: { _all: number } }> };
+      }).review?.aggregate?.({
+        where: { product_id: product.id, status: 'PUBLISHED' },
+        _avg: { rating: true },
+        _count: { _all: true },
+      }).catch(() => null);
+      const ratingCount = Number(ratingRows?._count?._all ?? 0);
+      const averageRating = ratingRows?._avg?.rating == null ? null : Math.round(Number(ratingRows._avg.rating) * 10) / 10;
       const purchasable = ['ACTIVE', 'PUBLISHED', 'OUT_OF_STOCK'].includes(String(product.status));
       const vendorName = product.vendor?.vendor_profile?.business_name ?? null;
       const inStock = Number(product.stock ?? 0) > 0 && String(product.status) !== 'OUT_OF_STOCK';
@@ -1388,7 +1428,7 @@ async function buildEntityPayloadFromLiveDb(
         entityId: product.id,
         tenantId: product.tenant_id ?? null,
         title: product.name,
-        content: [product.name, product.slug, desc, product.category?.name ?? '', vendorName ?? '', String(price)].filter(Boolean).join(' '),
+        content: [product.name, product.slug, desc, product.category?.name ?? '', vendorName ?? '', String(price), ratingCount ? `rated ${averageRating} of 5 from ${ratingCount} reviews` : ''].filter(Boolean).join(' '),
         isActive: purchasable,
         metadata: {
           canonicalUrl: url,
@@ -1399,6 +1439,8 @@ async function buildEntityPayloadFromLiveDb(
           parentCategory: product.category?.parent?.name ?? null,
           vendor: vendorName,
           vendorId: product.vendor_id ?? null,
+          ratingCount,
+          averageRating,
           price,
           currency: product.currency,
           stock: Number(product.stock ?? 0),
@@ -1415,7 +1457,7 @@ async function buildEntityPayloadFromLiveDb(
           contentHash: hashContent([
             product.name, product.slug, desc, String(price), product.currency,
             String(product.stock ?? 0), String(product.status), vendorName,
-            product.category?.name ?? '',
+            product.category?.name ?? '', String(ratingCount), String(averageRating ?? ''),
           ]),
         },
       };
@@ -1714,6 +1756,23 @@ export function notifyWebsiteContentChanged(event: WebsiteContentChangeEvent): P
 }
 
 /**
+ * Synchronize a vendor store when the caller only knows the vendor's USER id —
+ * which is what `vendor_store_settings` and the storefront URL use. The index is
+ * keyed by `vendor_profiles.id`, so the profile id is resolved first.
+ */
+export async function syncVendorStoreByUserId(userId: number): Promise<void> {
+  try {
+    const profileId = await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
+      const profile = await db.vendorProfile?.findUnique?.({ where: { user_id: userId }, select: { id: true } });
+      return profile?.id ?? null;
+    });
+    if (profileId) await notifyWebsiteContentChanged({ entityType: 'VENDOR_STORE', entityId: profileId, action: 'UPSERT' });
+  } catch {
+    // best-effort: the reconciliation sweep is the backstop
+  }
+}
+
+/**
  * Fire-and-forget synchronization for call sites that run inside a transaction
  * and cannot await indexing (events, announcements, promotions).
  *
@@ -1745,6 +1804,9 @@ export async function retryFailedWebsiteIndexOps(options: { force?: boolean; now
       entry.status === 'PENDING_RETRY' &&
       (options.force || new Date(entry.nextRetryAt).getTime() <= now.getTime()),
   );
+  // Alert on anything that has exhausted its attempts, before retrying: the
+  // operator should hear about a stuck record even if this pass fixes it.
+  await raiseKnowledgeSyncAlerts([...failureRegistry.values()]).catch(() => undefined);
   let succeeded = 0;
   let stillFailing = 0;
   for (const entry of pending) {

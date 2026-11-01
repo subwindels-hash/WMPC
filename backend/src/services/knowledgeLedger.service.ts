@@ -390,3 +390,63 @@ export async function backfillKnowledgeLedgerFromIndex(batchSize = 500): Promise
     return { created: 0, examined: 0 };
   }
 }
+
+/**
+ * Alert when a record has exhausted its retries (requirement §9).
+ *
+ * Two real channels, both optional and neither fabricated:
+ *   • a structured error log line operators can route from the log pipeline;
+ *   • an HTTP POST to `KNOWLEDGE_ALERT_WEBHOOK_URL` when that env var is set
+ *     (Slack/Discord/PagerDuty compatible payload).
+ *
+ * Alerts are de-duplicated per record so a permanently broken record does not
+ * flood the channel on every sweep, and the de-dupe entry is cleared when the
+ * record synchronizes again.
+ */
+const alertedFailureKeys = new Set<string>();
+
+export async function raiseKnowledgeSyncAlerts(
+  failures: Array<{ key: string; entityType: string; entityId: number; attempts: number; lastError: string; status: string }>,
+): Promise<{ alerted: number; suppressed: number; webhook: 'sent' | 'not_configured' | 'failed' }> {
+  const exhausted = failures.filter((entry) => entry.status === 'EXHAUSTED');
+  // A record that recovered may alert again if it breaks later.
+  for (const key of [...alertedFailureKeys]) {
+    if (!exhausted.some((entry) => entry.key === key)) alertedFailureKeys.delete(key);
+  }
+
+  const fresh = exhausted.filter((entry) => !alertedFailureKeys.has(entry.key));
+  const suppressed = exhausted.length - fresh.length;
+  if (fresh.length === 0) {
+    return { alerted: 0, suppressed, webhook: process.env.KNOWLEDGE_ALERT_WEBHOOK_URL ? 'not_configured' : 'not_configured' };
+  }
+
+  for (const entry of fresh) {
+    alertedFailureKeys.add(entry.key);
+    // Structured, greppable, one line per record.
+    console.error(
+      `[knowledge-sync-alert] indexing exhausted for ${entry.entityType}#${entry.entityId} after ${entry.attempts} attempt(s): ${entry.lastError}`,
+    );
+  }
+
+  const url = process.env.KNOWLEDGE_ALERT_WEBHOOK_URL?.trim();
+  if (!url) return { alerted: fresh.length, suppressed, webhook: 'not_configured' };
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: `WMPC AI knowledge: ${fresh.length} record(s) failed to synchronize and exhausted retries.`,
+        failures: fresh.map((entry) => ({
+          record: `${entry.entityType}#${entry.entityId}`,
+          attempts: entry.attempts,
+          error: entry.lastError,
+        })),
+        console: '/dashboard/super-admin/ai-knowledge',
+      }),
+    });
+    return { alerted: fresh.length, suppressed, webhook: response.ok ? 'sent' : 'failed' };
+  } catch {
+    return { alerted: fresh.length, suppressed, webhook: 'failed' };
+  }
+}

@@ -44,8 +44,10 @@ let vendorUser: number;
 let category: number;
 let product: number;
 let announcement: number;
+let vendorStoreSettingId: number | null = null;
 const createdAnnouncements: number[] = [];
 const disposableCategoryIds: number[] = [];
+const createdPageIds: number[] = [];
 
 const PRODUCT_NAME = `${tag} Solar Lantern`;
 
@@ -133,6 +135,17 @@ describeDb('website AI — marketplace records stay synchronized with the live d
     if (categoryIds.length) {
       await prisma.searchIndex.deleteMany({ where: { entity_type: 'PRODUCT_CATEGORY', entity_id: { in: categoryIds } } });
       await prisma.productCategory.deleteMany({ where: { id: { in: categoryIds } } });
+    }
+    const pageIds = createdPageIds.filter((id): id is number => Number.isInteger(id));
+    if (pageIds.length) {
+      await prisma.knowledgeSyncEvent.deleteMany({ where: { entity_type: 'WEBSITE_PAGE', entity_id: { in: pageIds } } });
+      await prisma.knowledgeSyncRecord.deleteMany({ where: { entity_type: 'WEBSITE_PAGE', entity_id: { in: pageIds } } });
+      await prisma.searchIndex.deleteMany({ where: { entity_type: 'WEBSITE_PAGE', entity_id: { in: pageIds } } });
+      await prisma.page.deleteMany({ where: { id: { in: pageIds } } });
+    }
+    const vendorStoreRows = [vendorStoreSettingId].filter((id): id is number => Number.isInteger(id));
+    if (vendorStoreRows.length) {
+      await prisma.vendorStoreSetting.deleteMany({ where: { id: { in: vendorStoreRows } } });
     }
     const userIds = [vendorUser].filter((id): id is number => Number.isInteger(id));
     if (userIds.length) {
@@ -346,6 +359,56 @@ describeDb('website AI — marketplace records stay synchronized with the live d
     expect(String(failureEvent?.error)).toContain('simulated index write failure');
     // The record is healthy again afterwards.
     expect(events.some((event) => event.status === 'INDEXED' || event.status === 'UNCHANGED')).toBe(true);
+  }, 60_000);
+
+  itDb('reflects a vendor store profile/settings change, not just the name (#7)', async () => {
+    const profile = await prisma.vendorProfile.findFirstOrThrow({ where: { user_id: vendorUser } });
+
+    const first = await syncWebsiteContentEntity({ entityType: 'VENDOR_STORE', entityId: profile.id, action: 'UPSERT' });
+    expect(['INDEXED', 'UNCHANGED']).toContain(first.status);
+    const before = await indexRow('VENDOR_STORE', profile.id);
+    expect((before?.embedding as { vendorId?: unknown }).verified).toBe(true);
+
+    // A store-policy change (delivery terms) must appear in the synchronized
+    // record — that is what "explain this store's policies" is built on.
+    // `vendor_store_settings.vendor_id` is a USER id, not the profile id.
+    const setting = await prisma.vendorStoreSetting.upsert({
+      where: { vendor_id: profile.user_id },
+      update: { settings: { DELIVERY: { description: 'Same-day dispatch within Abuja.' } } as never },
+      create: { vendor_id: profile.user_id, tenant_id: tenant, settings: { DELIVERY: { description: 'Same-day dispatch within Abuja.' } } as never },
+    });
+    vendorStoreSettingId = setting.id;
+
+    const second = await syncWebsiteContentEntity({ entityType: 'VENDOR_STORE', entityId: profile.id, action: 'UPSERT' });
+    expect(second.status).toBe('INDEXED');
+    const after = await indexRow('VENDOR_STORE', profile.id);
+    expect(String((after?.embedding as { deliveryPolicy?: string }).deliveryPolicy)).toContain('Same-day dispatch within Abuja');
+    expect(after?.content).toContain('Same-day dispatch within Abuja');
+    // Payout / password settings must never be readable through the store record.
+    expect(JSON.stringify(after?.embedding)).not.toMatch(/PAYOUT|PASSWORD/i);
+  }, 60_000);
+
+  itDb('reflects a page edit in the indexed record (#9)', async () => {
+    const page = await prisma.page.create({
+      data: { tenant_id: tenant, slug: `${tag}-about-us`, title: `${tag} About us`, status: 'PUBLISHED' } as never,
+    });
+    createdPageIds.push(page.id);
+
+    const first = await syncWebsiteContentEntity({ entityType: 'WEBSITE_PAGE', entityId: page.id, action: 'UPSERT' });
+    expect(['INDEXED', 'UNCHANGED']).toContain(first.status);
+    expect((await indexRow('WEBSITE_PAGE', page.id))?.title).toBe(`${tag} About us`);
+
+    await prisma.page.update({ where: { id: page.id }, data: { title: `${tag} About WMPC` } });
+    const second = await syncWebsiteContentEntity({ entityType: 'WEBSITE_PAGE', entityId: page.id, action: 'UPSERT' });
+    expect(second.status).toBe('INDEXED');
+    const updated = await indexRow('WEBSITE_PAGE', page.id);
+    expect(updated?.title).toBe(`${tag} About WMPC`);
+
+    // Unpublishing withdraws it from retrieval immediately.
+    await prisma.page.update({ where: { id: page.id }, data: { status: 'DRAFT' } });
+    const withdrawn = await syncWebsiteContentEntity({ entityType: 'WEBSITE_PAGE', entityId: page.id, action: 'UPSERT' });
+    expect(withdrawn.status).toBe('DEACTIVATED');
+    expect((await indexRow('WEBSITE_PAGE', page.id))?.is_active).toBe(false);
   }, 60_000);
 
   itDb('covers every marketplace entity type the assistant may be asked about', async () => {

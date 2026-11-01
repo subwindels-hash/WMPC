@@ -122,6 +122,76 @@ function categoryPathOf(row: {
  * otherwise the answer is "ambiguous" and the caller declines instead of
  * picking a listing at random.
  */
+type ProductRow = {
+  id: number;
+  name: string;
+  price: unknown;
+  currency: string;
+  stock: unknown;
+  status: unknown;
+  product_type: unknown;
+  vendor_id: number | null;
+  vendor: { vendor_profile: { business_name: string | null; is_verified: boolean } | null } | null;
+  category: { id: number; name: string; parent: { name: string; parent: { name: string } | null } | null } | null;
+};
+
+/**
+ * Trigram ("hybrid" lexical) candidate resolution.
+ *
+ * Returns a fully-populated product row only when exactly one public listing is
+ * clearly the best match. Anything ambiguous returns undefined and the caller
+ * declines — the assistant must never pick a product it only half recognised.
+ */
+async function resolveByTrigramSimilarity(lookup: string, message: string): Promise<ProductRow | undefined> {
+  const needle = lookup.trim();
+  if (needle.length < 4) return undefined;
+  try {
+    return await withFreshTenantContext(pageBuilderPlatformContext(), async (db) => {
+      const rows = await db.$queryRawUnsafe<Array<{ id: number; sim: number }>>(
+        `SELECT p.id, similarity(p.name, $1)::float8 AS sim
+           FROM products p
+          WHERE p.status IN ('ACTIVE', 'PUBLISHED', 'OUT_OF_STOCK')
+            AND p.name % $1
+          ORDER BY sim DESC
+          LIMIT 2`,
+        needle,
+      ).catch(() => []);
+      if (!rows.length) return undefined;
+      const [best, second] = rows;
+      // Clear winner only: high confidence, and a visible gap to the runner-up.
+      if (!(best.sim >= 0.55)) return undefined;
+      if (second && best.sim - second.sim < 0.08) return undefined;
+      const chosen = await db.product?.findUnique?.({
+        where: { id: best.id },
+        select: {
+          id: true,
+          name: true,
+          price: true,
+          currency: true,
+          stock: true,
+          status: true,
+          product_type: true,
+          vendor_id: true,
+          vendor: { select: { vendor_profile: { select: { business_name: true, is_verified: true } } } },
+          category: {
+            select: { id: true, name: true, parent: { select: { name: true, parent: { select: { name: true } } } } },
+          },
+        },
+      });
+      if (!chosen) return undefined;
+      // Guard: the matched name must share a distinctive word with the question,
+      // so a stray high similarity score cannot hijack an unrelated question.
+      if (!meaningfulTokens(needle).some((token) => token.length >= 4 && chosen.name.toLowerCase().includes(token))) {
+        return undefined;
+      }
+      if (!nameFullyMentioned(chosen.name, message) && best.sim < 0.7) return undefined;
+      return chosen as unknown as ProductRow;
+    });
+  } catch {
+    return undefined;
+  }
+}
+
 export async function resolvePublishedProduct(message: string): Promise<VerifiedProductFacts | undefined> {
   const tokens = factTokens(message);
   if (!tokens.length) return undefined;
@@ -158,7 +228,17 @@ export async function resolvePublishedProduct(message: string): Promise<Verified
     });
   });
 
-  if (!rows.length) return undefined;
+  // Fuzzy fallback (pg_trgm). Shoppers misspell product names ("Macbook Air",
+  // "Iphone 15 pro") and the token-AND lookup above then finds nothing, which
+  // used to end in "I couldn't find a matching product". Trigram similarity is a
+  // real, indexed comparison against the live name column — it is NOT a vector
+  // embedding, and it is only trusted when one listing is clearly ahead of every
+  // other candidate, so an ambiguous query still declines.
+  if (!rows.length) {
+    const fuzzy = await resolveByTrigramSimilarity(tokens.join(' '), message);
+    if (!fuzzy) return undefined;
+    rows.push(fuzzy);
+  }
 
   const mentioned = rows.filter((row) => nameFullyMentioned(row.name, message));
   const chosen = mentioned.length
@@ -211,7 +291,7 @@ function productCard(facts: VerifiedProductFacts): Record<string, unknown> {
   };
 }
 
-export type ProductFactKind = 'price' | 'availability' | 'vendor' | 'category';
+export type ProductFactKind = 'price' | 'availability' | 'vendor' | 'category' | 'reviews';
 
 /** Build the answer for one factual question about one resolved listing. */
 export function productFactAnswer(facts: VerifiedProductFacts, kind: ProductFactKind): VerifiedFactResult {
@@ -280,8 +360,93 @@ export function productFactAnswer(facts: VerifiedProductFacts, kind: ProductFact
   };
 }
 
+/**
+ * Strip the review-question framing so the product name can be resolved.
+ *
+ * `resolvePublishedProduct` requires EVERY keyword of the question to appear in
+ * the product name. That is the right strictness for the other fact shapes, but
+ * "what do reviews say about the MacBook Air M2" would then require a listing
+ * whose name contains the word "reviews" — which no listing does, so the
+ * question resolved to nothing and fell through to a generic answer.
+ */
+function reviewLookupText(message: string): string {
+  return message
+    .replace(/\bwhat (?:do|does) (?:buyers?|customers?|people|shoppers) (?:say|think) about\b/gi, ' ')
+    .replace(/\b(?:customer )?(?:reviews?|reviewed|ratings?|rated|feedback|stars?)\b/gi, ' ')
+    .replace(/\bhow (?:is|are)\b/gi, ' ')
+    .replace(/\b(?:is|are)\b +$/gi, ' ')
+    .replace(/\bany good\b/gi, ' ')
+    // Leftover framing after the review nouns are removed ("what do say about
+    // the MacBook Air M2"). Only affects this lookup path, never the stored name.
+    .replace(/\b(?:what|wh?at|do|does|did|say|says|said|think|thinks|about|any|good|tell|me|please)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Answer "what do reviews say about X?" from the live `reviews` table.
+ *
+ * Only PUBLISHED reviews are counted. Customer identity is never part of the
+ * answer — no names, no user ids, no order ids — because review text is public
+ * but the reviewer is not (requirement §11). Demo-catalogue reviews are
+ * labelled as sample content instead of being presented as real feedback: the
+ * catalogue ships with placeholder reviews, and telling a shopper they were
+ * written by customers would be a fabrication.
+ */
+export async function reviewFactsAnswer(facts: VerifiedProductFacts): Promise<VerifiedFactResult> {
+  const base = { intent: 'product_reviews', source: 'marketplace_fact' as const, products: [productCard(facts)] };
+
+  const rows = await withFreshTenantContext(pageBuilderPlatformContext(), async (db) => {
+    const reviews = (db as unknown as {
+      review?: { findMany: (args: unknown) => Promise<Array<{ rating: number; title: string | null; body: string | null; is_demo: boolean }>> };
+    }).review;
+    if (!reviews?.findMany) return [];
+    return reviews.findMany({
+      where: { product_id: facts.id, status: 'PUBLISHED' },
+      orderBy: [{ helpful_count: 'desc' }, { created_at: 'desc' }],
+      take: 50,
+      select: { rating: true, title: true, body: true, is_demo: true },
+    });
+  }).catch(() => [] as Array<{ rating: number; title: string | null; body: string | null; is_demo: boolean }>);
+
+  if (!rows.length) {
+    return {
+      ...base,
+      answer: `${facts.name} has no published reviews yet, so there is no rating to report. Listing: ${facts.url}`,
+    };
+  }
+
+  const real = rows.filter((row) => !row.is_demo);
+  const average = rows.reduce((total, row) => total + Number(row.rating || 0), 0) / rows.length;
+  const rounded = Math.round(average * 10) / 10;
+  const lines = [
+    `${facts.name} is rated ${rounded} out of 5 from ${rows.length} published review${rows.length === 1 ? '' : 's'}.`,
+  ];
+
+  if (!real.length) {
+    lines.push('All of those reviews are sample content on this installation, not verified customer feedback, so treat the rating as illustrative only.');
+  } else {
+    const excerpt = real
+      .map((row) => (row.body ?? row.title ?? '').replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .slice(0, 2);
+    if (excerpt.length) {
+      lines.push(`Recent published feedback: ${excerpt.map((text) => `“${text.length > 160 ? `${text.slice(0, 157)}…` : text}”`).join(' · ')}`);
+    }
+    if (real.length < rows.length) {
+      lines.push(`${rows.length - real.length} of the reviews shown are sample content.`);
+    }
+  }
+
+  lines.push(`Listing: ${facts.url}`);
+  return { ...base, answer: lines.join(' ') };
+}
+
 /** Which fact, if any, the message is asking about. */
 export function productFactKind(message: string): ProductFactKind | undefined {
+  // Reviews/ratings first: "is the X any good?" style questions must not be
+  // mistaken for availability, and the review answer reads its own live rows.
+  if (/\breview(?:s|ed)?\b|\brating(?:s)?\b|\brated\b|\bwhat do (?:buyers|customers|people|shoppers) (?:say|think)\b|\bcustomer feedback\b|\bstar rating\b|\bany good\b/i.test(message)) return 'reviews';
   if (/\bwhich (?:sub)?categor(?:y|ies)\b|\bwhat (?:sub)?categor(?:y|ies)\b|\bwhich department\b|\bcategor(?:y|ies) (?:is|does)\b|\blisted under\b|\bwhat categor(?:y|ies)\b/i.test(message)) return 'category';
   if (/\bwhich (?:vendor|store|seller)\b|\bwho sells\b|\bwho is selling\b|\bsold by\b|\bvendor for\b|\bwhich vendor\b/i.test(message)) return 'vendor';
   if (/\bin stock\b|\bout of stock\b|\bavailab(?:le|ility)\b|\bcan i buy\b|\bis it available\b/i.test(message)) return 'availability';
@@ -498,12 +663,13 @@ export async function answerVerifiedFact(message: string): Promise<VerifiedFactR
 
   const kind = productFactKind(text);
   if (!kind) return undefined;
-  const facts = await resolvePublishedProduct(text);
+  const facts = await resolvePublishedProduct(kind === 'reviews' ? reviewLookupText(text) : text);
   // No resolution => decline. Infrastructure questions that merely contain a
   // fact word ("Is NIN verification available?", "What features are
   // available?") are website/catalogue questions, not listings, and the
   // discovery pipeline answers them correctly. Intercepting them here turned
   // four published website answers into "no listing matches".
   if (!facts) return undefined;
+  if (kind === 'reviews') return reviewFactsAnswer(facts);
   return productFactAnswer(facts, kind);
 }

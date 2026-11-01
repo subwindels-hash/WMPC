@@ -28,6 +28,8 @@ let vendorUser: number;
 let category: number;
 let subcategory: number;
 let product: number;
+let reviewerUser: number;
+const reviewIds: number[] = [];
 
 const PRODUCT_NAME = `${tag} Hoverboard Pro`;
 
@@ -86,6 +88,9 @@ describeDb('website AI — verified marketplace facts come from the live databas
   // `deleteMany({})` and empties the whole table. Every delete below is either
   // skipped or filtered through `in: [...]` of known ids.
   afterAllDb(async () => {
+    const reviewIdsKnown = reviewIds.filter((id): id is number => Number.isInteger(id));
+    if (reviewIdsKnown.length) await prisma.review.deleteMany({ where: { id: { in: reviewIdsKnown } } });
+    if (Number.isInteger(reviewerUser)) await prisma.user.deleteMany({ where: { id: { in: [reviewerUser] } } });
     const productIds = [product].filter((id): id is number => Number.isInteger(id));
     if (productIds.length) await prisma.product.deleteMany({ where: { id: { in: productIds } } });
     const categoryIds = [subcategory, category].filter((id): id is number => Number.isInteger(id));
@@ -135,6 +140,54 @@ describeDb('website AI — verified marketplace facts come from the live databas
     const categoryAnswer = await answerVerifiedFact(`Which subcategory is the ${PRODUCT_NAME} in?`);
     expect(categoryAnswer?.answer).toContain(`${tag} Electronics`);
     expect(categoryAnswer?.answer).toContain(`${tag} Personal Transport`);
+  }, 30_000);
+
+  itDb('answers review questions from published reviews, and never invents a rating', async () => {
+    await prisma.product.update({ where: { id: product }, data: { stock: 5, status: 'ACTIVE' } });
+
+    // No reviews yet: a verified absence, not an invented rating.
+    const empty = await answerVerifiedFact(`What do reviews say about the ${PRODUCT_NAME}?`);
+    expect(empty?.answer).toContain('no published reviews yet');
+    expect(empty?.answer).not.toMatch(/rated \d/);
+
+    const reviewerRole = await prisma.role.findUniqueOrThrow({ where: { name: 'CUSTOMER' } });
+    const reviewer = await prisma.user.create({
+      data: {
+        tenant_id: tenant,
+        email: `${tag}-reviewer@example.test`,
+        password_hash: 'not-a-login-hash',
+        first_name: 'Bola',
+        last_name: 'Reviewer',
+        role_id: reviewerRole.id,
+        account_status: 'ACTIVE',
+      } as never,
+    });
+    reviewerUser = reviewer.id;
+
+    const review = await prisma.review.create({
+      data: {
+        tenant_id: tenant,
+        product_id: product,
+        user_id: reviewer.id,
+        rating: 4,
+        title: 'Solid build',
+        body: 'Battery lasts a full working day and the stand is sturdy.',
+        status: 'PUBLISHED',
+      } as never,
+    });
+    reviewIds.push(review.id);
+
+    const answered = await answerVerifiedFact(`What do reviews say about the ${PRODUCT_NAME}?`);
+    expect(answered?.answer).toContain('4 out of 5');
+    expect(answered?.answer).toContain('Battery lasts a full working day');
+    // Reviewer identity is never exposed.
+    expect(answered?.answer).not.toContain('Bola');
+    expect(answered?.answer).not.toContain(`${tag}-reviewer@example.test`);
+
+    // A hidden review must drop out of the count immediately.
+    await prisma.review.update({ where: { id: review.id }, data: { status: 'HIDDEN' } });
+    const afterHide = await answerVerifiedFact(`What do reviews say about the ${PRODUCT_NAME}?`);
+    expect(afterHide?.answer).toContain('no published reviews yet');
   }, 30_000);
 
   itDb('stops recommending a listing the moment it is unpublished (#10)', async () => {
