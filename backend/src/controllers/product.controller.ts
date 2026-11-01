@@ -6,6 +6,7 @@ import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { recordAdminAudit } from '../services/adminAudit.service.js';
 import { variantOptionsSchema } from '../utils/variantOptions.js';
+import { PUBLIC_CACHE_POLICIES, handleConditionalGet, setPublicCache, weakEtagFor } from '../middleware/httpCache.middleware.js';
 
 // A product photo/video is either a full http(s) link or a file the upload endpoint stored (/uploads/...).
 const mediaUrl = z.string().max(2048).refine(
@@ -107,8 +108,19 @@ export async function getProduct(req: Request, res: Response, next: NextFunction
         }
       : null;
     const product = await productService.getProduct(Number(req.params.id), false, customerLocation);
-    res.setHeader('Cache-Control', 'private, no-store');
     const [withReactions] = await enrichProductReactions([product], req.user?.userId ?? null);
+    // Anonymous product detail can be browser/CDN-cached (30s fresh, 90s
+    // stale-while-revalidate) plus ETag conditional 304. Authenticated
+    // views stay no-store so per-user enrichments (isLiked) never leak
+    // across accounts.
+    if (!req.user) {
+      const body = { success: true, data: withReactions };
+      const etag = weakEtagFor(body);
+      if (handleConditionalGet(req, res, etag)) return;
+      setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.productDetail, etag });
+    } else {
+      res.setHeader('Cache-Control', 'private, no-store');
+    }
     successResponse(res, withReactions);
   } catch (error) {
     next(error);
@@ -122,8 +134,16 @@ export async function listProducts(req: Request, res: Response, next: NextFuncti
       ...query,
       tags: query.tags?.split(',').filter(Boolean),
     } as never);
-    res.setHeader('Cache-Control', 'private, no-store');
-    successResponse(res, await enrichProductReactions(result.items, req.user?.userId ?? null), 200, result.meta);
+    const enriched = await enrichProductReactions(result.items, req.user?.userId ?? null);
+    if (!req.user) {
+      const body = { success: true, data: enriched, meta: result.meta };
+      const etag = weakEtagFor(body);
+      if (handleConditionalGet(req, res, etag)) return;
+      setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.productList, etag });
+    } else {
+      res.setHeader('Cache-Control', 'private, no-store');
+    }
+    successResponse(res, enriched, 200, result.meta);
   } catch (error) {
     next(error);
   }
@@ -136,6 +156,14 @@ export async function listCategories(req: Request, res: Response, next: NextFunc
       ? req.query.department
       : undefined;
     const categories = await productService.listCategories(departmentParam);
+    // Category tree changes rarely — 5 min fresh + ETag 304 saves
+    // re-downloading the same tree on every navigation.
+    {
+      const body = { success: true, data: categories };
+      const etag = weakEtagFor(body);
+      if (handleConditionalGet(req, res, etag)) return;
+      setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.categories, etag });
+    }
     successResponse(res, categories);
   } catch (error) {
     next(error);

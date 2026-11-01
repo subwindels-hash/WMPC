@@ -76,7 +76,7 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
         <h2 id={headingId} className="text-sm font-extrabold text-slate-900">
           Food vendors · Quick food order
         </h2>
-        <Link href="/food" aria-label="View all food vendors" className="shrink-0 text-[10px] font-bold text-primary-700">
+        <Link href="/food-vendors" aria-label="View all food vendors" className="shrink-0 text-[10px] font-bold text-primary-700">
           See All
         </Link>
       </div>
@@ -88,7 +88,7 @@ export default function FoodQuickOrder({ limit = 4 }: { limit?: number }) {
           <p>{error}</p><button type="button" onClick={retry} className="mt-1 underline">Retry food vendors</button>
         </div>
       ) : !vendors.length ? (
-        <p className="rounded-lg bg-slate-50 px-3 py-3 text-xs text-slate-600">No published food menus are available right now. <Link href="/food" className="font-semibold text-primary-700 underline">Browse food vendors</Link></p>
+        <p className="rounded-lg bg-slate-50 px-3 py-3 text-xs text-slate-600">No published food menus are available right now. <Link href="/food-vendors" className="font-semibold text-primary-700 underline">Browse food vendors</Link></p>
       ) : (
         <div className={RAIL}>
           {vendors.map((vendor) => {

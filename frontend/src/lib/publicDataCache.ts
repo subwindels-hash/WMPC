@@ -69,16 +69,54 @@ function buildKey(url: string, config?: AxiosConfig): string {
  */
 // T defaults to any to match AxiosInstance.get's own generic default, so
 // existing call sites that read res.data.data keep their established types.
+/**
+ * ── Extremely fast: stale-while-revalidate semantics ───────────────────
+ * When a cached entry is fresh (age < ttlMs) it is returned instantly.
+ * When it is stale but not ancient (age < ttlMs * 3) the stale value is
+ * returned *immediately* for render, while a background refresh updates
+ * the cache for the next caller. This makes repeat navigations instant
+ * even when the TTL has just expired — the home feed or category tree
+ * paints from stale cache in ~0ms while the network refresh stays off
+ * the critical path.
+ */
 export async function cachedGet<T = any>(
   url: string,
   config?: AxiosConfig,
   ttlMs: number = PUBLIC_CACHE_TTL_MS.short,
 ): Promise<AxiosResponse<T>> {
   const key = buildKey(url, config);
+  const now = Date.now();
 
   const cached = valueCache.get(key);
-  if (cached && Date.now() - cached.savedAt < cached.ttlMs) {
-    return cached.response as AxiosResponse<T>;
+  if (cached) {
+    const age = now - cached.savedAt;
+    // Fresh — serve instantly.
+    if (age < cached.ttlMs) {
+      return cached.response as AxiosResponse<T>;
+    }
+    // Stale-while-revalidate window: serve stale immediately, refresh behind.
+    const staleWindow = cached.ttlMs * 3;
+    if (age < staleWindow) {
+      // Fire background revalidation (single-flight guarded) without blocking caller.
+      if (!inflight.has(key)) {
+        const bg = api
+          .get<T>(url, config)
+          .then((response) => {
+            if (response.status >= 200 && response.status < 300) {
+              valueCache.set(key, { savedAt: Date.now(), ttlMs, response });
+            }
+            return response;
+          })
+          .catch(() => {
+            // Background errors are silent — stale value remains usable.
+            return cached.response as AxiosResponse<T>;
+          })
+          .finally(() => inflight.delete(key));
+        inflight.set(key, bg);
+      }
+      return cached.response as AxiosResponse<T>;
+    }
+    // Beyond stale window — fall through to network.
   }
 
   const existing = inflight.get(key);

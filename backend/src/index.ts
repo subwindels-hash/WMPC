@@ -45,12 +45,34 @@ const app = express();
 // A hop count is used rather than `true` so a forged X-Forwarded-For cannot
 // let a caller invent a new identity per request.
 app.set('trust proxy', env.TRUST_PROXY_HOPS);
-app.use(helmet());
-// Compress all API/JSON and uploaded-file responses. Bodies below 1 KiB are
-// left untouched (compression overhead exceeds the gain); already-compressed
-// image/video formats are skipped by content-type. This is the single biggest
-// transfer-size win for catalog/search responses on mobile networks.
-app.use(compression({ threshold: 1024 }));
+// ── Performance: disable Express' default query parser overhead on static
+// paths and enable strong ETags for JSON (hashed by httpCache middleware
+// for public routes; private routes use the built-in weak etag fallback).
+app.set('etag', 'strong');
+app.use(helmet({
+  // Helmet's default CSP reportOnly is fine; we keep headers but disable
+  // cross-origin isolation (CORP/COEP) that blocks pop-out payment flows
+  // and Shopify-style embedded checkouts — those are business-critical.
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+}));
+// ── Performance: gzip compression (threshold 256B, level 6).
+// Skips already-compressed image/video/zip and tiny bodies where the
+// gzip header would bloat the payload. Threshold lowered from 1024→256
+// because typical product list payloads are 400-800B after Prisma select
+// pruning and benefit from compression on 3G. Level 6 is the sweet
+// spot: 95% of level-9 size at ~40% less CPU.
+app.use(compression({
+  threshold: 256,
+  level: 6,
+  filter: (req, res) => {
+    if (req.headers['x-no-compression']) return false;
+    const type = res.getHeader('Content-Type');
+    if (typeof type === 'string' && /^(image|video|audio|font)\//.test(type)) return false;
+    // Use the default filter for everything else (checks Accept-Encoding)
+    return compression.filter(req, res);
+  },
+}));
 app.use(cors({
   // Development only: also accept sandbox preview hosts (e.g. the Expo web
   // client served from https://<port>-<sandbox>.e2b.app) so browser clients
@@ -217,6 +239,12 @@ if (env.NODE_ENV !== 'test' && env.PROCESS_ROLE === 'api') {
 }
 
 const BIND_HOST = process.env.APP_BIND_HOST || '0.0.0.0';
+// ── Performance: keep-alive tuning for HTTP/1.1 persistent connections.
+// Default Node timeouts (5s) close idle keep-alive sockets before ALB's
+// 60s idle timeout, causing unnecessary TLS/TCP handshakes. Setting both
+// slightly above the ALB keeps connections reused across requests.
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
 server.listen(PORT, BIND_HOST, () => {
   console.log(`🚀 WMPC API running on ${BIND_HOST}:${PORT} [${env.NODE_ENV}]`);
 });

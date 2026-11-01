@@ -10,6 +10,7 @@ import { recordAdminAudit } from '../services/adminAudit.service.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../config/database.js';
 import { withPublicPromotionalCarousel } from '../services/promotionalCarousel.schema.js';
 import { DEPARTMENTS } from '../services/department.service.js';
+import { PUBLIC_CACHE_POLICIES, handleConditionalGet, setPublicCache, weakEtagFor } from '../middleware/httpCache.middleware.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -24,13 +25,21 @@ function queryDepartment(req: Request): string | undefined {
 // Session 4 — Storefront controller (Steps 27/29-30)
 // ============================================================
 
-export async function getActiveHomepage(_req: Request, res: Response, next: NextFunction) {
+export async function getActiveHomepage(req: Request, res: Response, next: NextFunction) {
   try {
     const homepage = await storefrontService.getActiveHomepage();
-    // The admin config may hold unpublished/scheduled carousel cards. The
-    // public homepage read exposes only currently eligible cards and their
-    // public media fields; never raw draft campaign state.
-    successResponse(res, homepage ? withPublicPromotionalCarousel(homepage) : homepage);
+    const publicHomepage = homepage ? withPublicPromotionalCarousel(homepage) : homepage;
+    // Public homepage config: 60s cached + ETag 304 avoids re-transfer of
+    // identical JSON on every client navigation. Revalidation in background.
+    if (!req.user) {
+      const body = { success: true, data: publicHomepage };
+      const etag = weakEtagFor(body);
+      if (handleConditionalGet(req, res, etag)) return;
+      setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.storefrontFeed, etag });
+    } else {
+      res.setHeader('Cache-Control', 'private, no-store');
+    }
+    successResponse(res, publicHomepage);
   } catch (error) {
     next(error);
   }
@@ -67,8 +76,20 @@ export async function getStorefrontFeed(req: Request, res: Response, next: NextF
       } catch { /* best-effort */ }
     }
     const { items, shuffled } = await storefrontService.getStorefrontFeed({ limit, categoryId, template, department: queryDepartment(req), customerLocation });
-    res.setHeader('Cache-Control', 'private, no-store');
-    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null), 200, { shuffled, geoFiltered: Boolean(customerLocation) });
+    const enriched = await enrichProductReactions(items, req.user?.userId ?? null);
+    // Geo-filtered and per-user enriched feeds must stay private, but static
+    // anonymous feeds (no location, no auth) can be edge-cached. Conditional
+    // policy keeps personalization correct while still accelerating the common
+    // home feed seen by anonymous visitors.
+    if (!req.user && !customerLocation) {
+      const body = { success: true, data: enriched, meta: { shuffled, geoFiltered: false } };
+      const etag = weakEtagFor(body);
+      if (handleConditionalGet(req, res, etag)) return;
+      setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.storefrontFeed, etag });
+    } else {
+      res.setHeader('Cache-Control', 'private, no-store');
+    }
+    successResponse(res, enriched, 200, { shuffled, geoFiltered: Boolean(customerLocation) });
   } catch (error) {
     next(error);
   }
@@ -90,8 +111,16 @@ export async function getTopSellingProducts(req: Request, res: Response, next: N
       throw createError(400, 'INVALID_INPUT', 'offset must be a non-negative number');
     }
     const { items, total } = await storefrontService.getTopSellingProducts({ limit, offset, department: queryDepartment(req) });
-    res.setHeader('Cache-Control', 'private, no-store');
-    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null), 200, { total });
+    const enriched = await enrichProductReactions(items, req.user?.userId ?? null);
+    if (!req.user) {
+      const body = { success: true, data: enriched, meta: { total } };
+      const etag = weakEtagFor(body);
+      if (handleConditionalGet(req, res, etag)) return;
+      setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.productList, etag });
+    } else {
+      res.setHeader('Cache-Control', 'private, no-store');
+    }
+    successResponse(res, enriched, 200, { total });
   } catch (error) {
     next(error);
   }
@@ -105,8 +134,16 @@ export async function getRecommendations(req: Request, res: Response, next: Next
     }
     const limit = req.query.limit ? Number(req.query.limit) : 6;
     const items = await storefrontService.getRecommendations(productId, limit, { department: queryDepartment(req) });
-    res.setHeader('Cache-Control', 'private, no-store');
-    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null));
+    const enriched = await enrichProductReactions(items, req.user?.userId ?? null);
+    if (!req.user) {
+      const body = { success: true, data: enriched };
+      const etag = weakEtagFor(body);
+      if (handleConditionalGet(req, res, etag)) return;
+      setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.productList, etag });
+    } else {
+      res.setHeader('Cache-Control', 'private, no-store');
+    }
+    successResponse(res, enriched);
   } catch (error) {
     next(error);
   }
@@ -183,8 +220,16 @@ export async function getFrequentlyBought(req: Request, res: Response, next: Nex
     const productId = Number(req.params.id);
     if (!Number.isFinite(productId) || productId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
     const items = await storefrontService.getFrequentlyBoughtTogether(productId, req.query.limit ? Number(req.query.limit) : 4, { department: queryDepartment(req) });
-    res.setHeader('Cache-Control', 'private, no-store');
-    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null));
+    const enriched = await enrichProductReactions(items, req.user?.userId ?? null);
+    if (!req.user) {
+      const body = { success: true, data: enriched };
+      const etag = weakEtagFor(body);
+      if (handleConditionalGet(req, res, etag)) return;
+      setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.productList, etag });
+    } else {
+      res.setHeader('Cache-Control', 'private, no-store');
+    }
+    successResponse(res, enriched);
   } catch (error) {
     next(error);
   }
@@ -195,8 +240,16 @@ export async function getAlsoViewed(req: Request, res: Response, next: NextFunct
     const productId = Number(req.params.id);
     if (!Number.isFinite(productId) || productId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
     const items = await storefrontService.getCustomersAlsoViewed(productId, req.query.limit ? Number(req.query.limit) : 6, { department: queryDepartment(req) });
-    res.setHeader('Cache-Control', 'private, no-store');
-    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null));
+    const enriched = await enrichProductReactions(items, req.user?.userId ?? null);
+    if (!req.user) {
+      const body = { success: true, data: enriched };
+      const etag = weakEtagFor(body);
+      if (handleConditionalGet(req, res, etag)) return;
+      setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.productList, etag });
+    } else {
+      res.setHeader('Cache-Control', 'private, no-store');
+    }
+    successResponse(res, enriched);
   } catch (error) {
     next(error);
   }

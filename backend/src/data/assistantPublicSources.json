@@ -1898,6 +1898,7 @@
       "parentHref": "/",
       "childHrefs": [],
       "navigationLocations": [
+        "Global Footer → Shop by Category → Food vendors",
         "All Pages Directory → Shop → Food vendors"
       ],
       "visibility": "PUBLIC",
@@ -1927,9 +1928,7 @@
       "badge": null,
       "parentHref": "/",
       "childHrefs": [],
-      "navigationLocations": [
-        "Global Footer → Shop by Category → Food vendors (legacy link)"
-      ],
+      "navigationLocations": [],
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",
@@ -7225,7 +7224,7 @@
       "title": "Admin — Flights",
       "pageTitle": "Admin — Flights",
       "description": "Admin — Flights workspace and resources on Windels Marketplace Community.",
-      "content": "Admin — Flights workspace and resources on Windels Marketplace Community. Suppliers, inventory coverage, ticketing, refunds, reconciliation and revenue. Revenue is computed from ledger entries in NGN. A supplier's coverage is only shown as verified after a live probe and a book/issue round trip. · payment · ` : 'no PNR'} · supplier Passengers & tickets No ticket issued. No cancellation, refund or reschedule requests. · charged · PNR · requested Wallet payments are refunded immediately when approved. Airline coverage UNVERIFIED means the supplier advertises it but no live booking has been proven. Credentials (write-only) Every supplier call (price, book, ticket, cancel, refund) writes a transaction row. Reconciliation compares these rows against supplier invoices; a mismatch should be escalated before the settlement period closes. Failures and payment issues No failures recorded. The most specific rule wins (supplier → airline → route → cabin → category), then the lowest priority number. Commission is recorded for reporting; only markup changes what the customer pays.",
+      "content": "Admin — Flights workspace and resources on Windels Marketplace Community. Suppliers, inventory coverage, ticketing, refunds, reconciliation and revenue. Revenue is computed from ledger entries in NGN. A supplier's coverage is only shown as verified after a live probe and a book/issue round trip. · payment · ` : 'no PNR'} · supplier Passengers & tickets No ticket issued. No cancellation, refund or reschedule requests. · charged · PNR · requested Wallet payments are refunded immediately when approved. · priority · ` : 'no verified booking capability'} Airline coverage UNVERIFIED means the supplier advertises it but no live booking has been proven. Credentials (write-only) Checked stuck gateway payments · settled · still pending · failed {paymentReport.results.some((row) => row.detail) && ( <> — first error: )} Every supplier call (price, book, ticket, cancel, refund) writes a transaction row. Reconciliation compares these rows against supplier invoices; a mismatch should be escalated before the settlement period closes. Failures and payment issues No failures recorded. The most specific rule wins (supplier → airline → route → cabin → category), then the lowest priority number. Commission is recorded for reporting; only markup changes what the customer pays.",
       "pageType": "admin",
       "group": "Workspace",
       "badge": null,
@@ -10094,9 +10093,6 @@
       },
       {
         "links": []
-      },
-      {
-        "links": []
       }
     ],
     "footerColumns": [
@@ -10234,8 +10230,8 @@
             "authOnly": false
           },
           {
-            "label": "Food vendors (legacy link)",
-            "href": "/food",
+            "label": "Food vendors",
+            "href": "/food-vendors",
             "authOnly": false
           },
           {
@@ -11422,16 +11418,16 @@
       "authOnly": false
     },
     {
-      "title": "Food vendors (legacy link)",
-      "url": "/food",
-      "destinationPath": "/food",
-      "destinationTitle": "Food vendors (legacy link)",
+      "title": "Food vendors",
+      "url": "/food-vendors",
+      "destinationPath": "/food-vendors",
+      "destinationTitle": "Food vendors",
       "sourcePage": "Global Footer (Shop by Category)",
       "sourcePages": [
         "Global Footer (Shop by Category)"
       ],
       "linkType": "footer",
-      "navigationPath": "Global Footer → Shop by Category → Food vendors (legacy link)",
+      "navigationPath": "Global Footer → Shop by Category → Food vendors",
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",
@@ -12137,12 +12133,12 @@
       "url": "/food-vendors",
       "destinationPath": "/food-vendors",
       "destinationTitle": "Food vendors",
-      "sourcePage": "All Pages Directory → Shop → Food vendors",
+      "sourcePage": "Global Footer → Shop by Category → Food vendors",
       "sourcePages": [
-        "All Pages Directory → Shop → Food vendors"
+        "Global Footer → Shop by Category → Food vendors"
       ],
       "linkType": "directory",
-      "navigationPath": "All Pages Directory → Shop → Food vendors",
+      "navigationPath": "Global Footer → Shop by Category → Food vendors",
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",
@@ -12160,12 +12156,12 @@
       "url": "/food",
       "destinationPath": "/food",
       "destinationTitle": "Food vendors (legacy link)",
-      "sourcePage": "Global Footer → Shop by Category → Food vendors (legacy link)",
+      "sourcePage": "Site Directory (Shop)",
       "sourcePages": [
-        "Global Footer → Shop by Category → Food vendors (legacy link)"
+        "Site Directory (Shop)"
       ],
       "linkType": "directory",
-      "navigationPath": "Global Footer → Shop by Category → Food vendors (legacy link)",
+      "navigationPath": null,
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",

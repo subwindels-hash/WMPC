@@ -18,7 +18,7 @@ const ALLOWED_SHOWCASE_PATHS = new Set([
   '/store',
   '/b2b',
   '/animal-livestock',
-  '/food',
+  '/food-vendors',
   '/services',
   '/gift-cards',
 ]);

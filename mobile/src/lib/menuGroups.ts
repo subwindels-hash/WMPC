@@ -60,7 +60,7 @@ export const MENU_GROUPS: MenuGroup[] = [
       { key: "Shop all products", path: "/products" },
       { key: "Deals", path: "/deals" },
       { key: "Live shopping", path: "/live" },
-      { key: "Food vendors", path: "/food" },
+      { key: "Food vendors", path: "/food-vendors" },
       { key: "Events & tickets", path: "/events" },
       { key: "Live auctions", path: "/auctions" },
       { key: "Buy a Gift Card", path: "/gift-cards" },

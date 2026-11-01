@@ -293,6 +293,29 @@
     "menu": true
   },
   {
+    "href": "/flights",
+    "label": "Search flights",
+    "group": "Services & Experiences",
+    "description": "Compare live domestic and international supplier fares, cabin classes and flexible dates before you book.",
+    "menu": true
+  },
+  {
+    "href": "/flights/book",
+    "label": "Flight checkout",
+    "group": "Services & Experiences",
+    "description": "Enter passenger and contact details, pay securely and receive your e-ticket.",
+    "menu": false,
+    "authOnly": true
+  },
+  {
+    "href": "/flights/bookings",
+    "label": "My flight bookings",
+    "group": "Services & Experiences",
+    "description": "Download e-tickets, review itineraries and request cancellations, refunds or reschedules.",
+    "menu": false,
+    "authOnly": true
+  },
+  {
     "href": "/services/voice",
     "label": "Voice calling",
     "group": "Services & Experiences",
