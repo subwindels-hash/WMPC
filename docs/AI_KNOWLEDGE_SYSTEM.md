@@ -1016,3 +1016,118 @@ green while the count did not.
 - new coverage this phase: `searchAlias.test.ts` +3 (engine expansion),
   `nameResolutionDb.test.ts` +1 (store by name, real store URL, honest
   ambiguity against the live index).
+
+## 19. Understanding the whole website, not just the catalogue
+
+Every earlier phase indexed the marketplace — products, vendors, categories,
+services. A customer who typed the official name of a *page* could still be told
+nothing, because the layer beneath the assistant resolved products and stores,
+not destinations. This phase closes that: all 290 indexed pages on the site are
+reachable by the words people actually use, and the assistant answers with the
+page's official name and its real URL.
+
+### 19.1 One vocabulary, keyed to the real record
+
+`PAGE_INTENT_CONCEPTS` (`searchAlias.service.ts`) lists fifteen page intents, each
+a URL pattern plus the ways customers ask for it:
+
+| intent | example phrases |
+| --- | --- |
+| `sell-on-wmpc` | "start selling", "sell here", "open a store", "become a vendor" |
+| `wishlist` | "save products", "saved items", "favourites", "want list" |
+| `orders` | "my orders", "previous purchases", "order history" |
+| `cart` | "basket", "shopping bag", "what I'm buying" |
+| `checkout` | "pay", "complete purchase", "place order" |
+| `terms` | "terms and conditions", "t&c", "tnc", "the rules" |
+| `privacy` | "data protection", "my personal information" |
+| `contact-support`, `faq`, `about`, `account`, `track-order`, and the three dashboards | … |
+
+`pageIntentAliases()` turns those into ordinary aliases, so the phrases live on
+the page's own `STATIC_PAGE` index row — the same row that holds its title and
+canonical URL. Nothing is stored twice and nothing new has to be searched:
+`resolveName()` already looks at aliases. Consequences that matter:
+
+- **Renames keep their vocabulary.** The phrases are attached by URL pattern, so
+  retitling "/cart" to "Shopping bag" does not lose "basket".
+- **New pages inherit it.** A page that is added at a matching URL picks the
+  vocabulary up on its next index, with no code change.
+- **Deletion removes it.** An unpublished page is deactivated, and a deactivated
+  row cannot match — no orphan aliases can be left behind.
+- **Every phrase is also stored as its words**, because the resolver tokenises:
+  storing only "data protection" would never match a query of "protection".
+
+An early version of this function also took free words from the page description
+to catch purpose-worded queries. It was removed: every page that merely mentioned
+"track" or "privacy" became a candidate for that word, the pages genuinely named
+that way were pushed past the retrieval limit, and the top answer became an
+unrelated page. Curated phrases cannot collide like that.
+
+### 19.2 Four rules that decide *which* page
+
+Vocabulary creates candidates; ranking has to pick. Four rules were needed, each
+found by a real failure:
+
+1. **Whole-query intent beats an incidental word.** "I need to pay" matched
+   "Buy now, pay later" — the word "pay" is that page's first word. When the
+   entire message is a known intent phrase (modulo customer framing: "i want
+   to…", "how do i…", "please…"), the intent's own page is preferred
+   (`pageIntentPreference()`).
+2. **One destination per URL.** The index also stores the links inside a page,
+   so "/contact" had four rows ("Contact us", "Contact support", "Talk to sales",
+   "Request a quote"). Listed as four options that is a fake choice; they are
+   collapsed, best-scoring title first.
+3. **Among equivalent pages, the reachable one wins.** "open a store" matches
+   both the public "Sell on WMPC" page and the vendor registration form. If
+   exactly one candidate is publicly reachable, that one is the answer; if the
+   tie survives, the customer is asked.
+4. **A corrected spelling that lands in a page's own name wins.** "Pirvacy"
+   belongs to "Privacy policy", not to a help article that happens to mention
+   privacy — hence the `correctionInName` bonus.
+
+### 19.3 Misspellings, measured rather than assumed
+
+`editDistance` (Levenshtein) charges 2 for a transposition, which is the typo
+people actually make — "trms", "pirvacy", "aobut", "vnedor", "cnotact" all sat at
+distance 2 and were therefore invisible. `damerauDistance` (optimal string
+alignment) charges 1, and the typo tier uses it.
+
+Spelling correction then needs a vocabulary of real words. It is drawn from the
+alias pool of up to 4000 active rows (`aliasVocabulary()`, 60 s cache) rather
+than from the *tokens* of aliases: tokenising drops stopwords, so "aobut" had no
+candidate. The noisiest bug here was subtle — the "already known" set was seeded
+from the query's own expansion, which always contains the query token, so the
+correction pass never ran at all. It now subtracts the query tokens first.
+
+The floor is four letters, and at four letters only a dropped letter counts
+("trms" → "terms"); allowing a swap between two four-letter words turned ordinary
+short queries into confident corrections to unrelated pages. Eight letters and up
+allow two edits.
+
+### 19.4 Verification
+
+`backend/scripts/tmp-page-acceptance.ts` (run against the live index, then
+deleted with the other throwaway probes) walked every indexed page and asked four
+ways — official name, first word, a misspelling, and a natural sentence:
+
+- indexed pages **290**, routes on disk **323**, indexed URLs with no real route
+  **0**;
+- role-restricted pages **105**, reachable by an anonymous resolution **0**;
+- per-kind success over 713 probes: name **179/185**, first word **104**,
+  misspelling **118** — up from **23** before the spelling work —, natural
+  sentence **178**.
+
+The residual failures are single-word ambiguities ("Support", "Food", "Events"),
+where the honest answer is the options list the spec asks for — not a guess — and
+bare generic words ("My", "All") that are not resolvable at all.
+
+`tests/pageIntent.test.ts` pins the vocabulary, the framing tolerance, the
+symbol abbreviations and the distance metric offline. `tests/pageIntentDb.test.ts`
+pins the same claims against PostgreSQL behind the usual gate
+(`WMPC_RUN_DB_TESTS=1`): a matrix that reaches a page seven different ways, the
+no-invented-URL invariant, the no-leak invariant, and that each page's stored
+aliases really are derived from its own URL.
+
+### 19.5 Test state
+
+- backend: **4595 passed / 747 skipped / 0 failed**, of which **15** are new
+  (`pageIntent.test.ts` 11, `pageIntentDb.test.ts` 4).

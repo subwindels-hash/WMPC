@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { Prisma } from '@prisma/client';
 import { backfillKnowledgeLedgerFromIndex, raiseKnowledgeSyncAlerts, recordKnowledgeSync } from './knowledgeLedger.service.js';
 import { backfillKnowledgeVectors, embedText, embeddingBackendInfo, vectorCapability } from './knowledgeEmbedding.service.js';
-import { buildSearchAliases } from './searchAlias.service.js';
+import { buildSearchAliases, pageIntentAliases } from './searchAlias.service.js';
 import { onPostCommit, withFreshTenantContext, type RequestContext } from '../config/database.js';
 import publicSources from '../data/assistantPublicSources.json';
 
@@ -830,6 +830,30 @@ async function acquireEntityIndexLock(
   await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('wmpc_sidx'), hashtext(${lockKey}))`;
 }
 
+/**
+ * §19 — a page answers to what customers want to DO on it, not only to its name.
+ * Intent phrases are stored as aliases on the page's own row, so the shared
+ * resolver, the storefront search box and the assistant all understand
+ * "I want to save products" without a second search system. Recomputed on every
+ * index write, so a rename, move or republish regenerates them automatically.
+ */
+const PAGE_LIKE_ENTITY_TYPES = new Set(['STATIC_PAGE', 'WEBSITE_PAGE', 'WEBSITE_LINK', 'STATIC_HELP_ARTICLE', 'FAQ_ITEM']);
+
+function expectedAliases(payload: { entityType: string; title: string; metadata?: Record<string, unknown> }): string[] {
+  return mergeIntentAliases(payload);
+}
+
+function mergeIntentAliases(payload: { entityType: string; title: string; metadata?: Record<string, unknown> }): string[] {
+  const fromName = buildSearchAliases(payload.title);
+  if (!PAGE_LIKE_ENTITY_TYPES.has(payload.entityType)) return fromName;
+  const metadata = (payload.metadata ?? {}) as { canonicalUrl?: unknown; excerpt?: unknown; description?: unknown };
+  const href = typeof metadata.canonicalUrl === 'string' ? metadata.canonicalUrl : '';
+  if (!href) return fromName;
+  const description = typeof metadata.excerpt === 'string' ? metadata.excerpt : typeof metadata.description === 'string' ? metadata.description : '';
+  const extras = pageIntentAliases(href, payload.title, description);
+  return [...new Set([...fromName, ...extras])];
+}
+
 async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedIndexPayload): Promise<'INDEXED' | 'UNCHANGED' | 'DEACTIVATED'> {
   if (!db.searchIndex) return payload.isActive ? 'INDEXED' : 'DEACTIVATED';
   await acquireEntityIndexLock(db, payload.entityType, payload.entityId);
@@ -861,7 +885,16 @@ async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedInd
   }
 
   const prevHash = (primary?.embedding as { contentHash?: string } | null)?.contentHash;
-  if (primary && primary.is_active && prevHash === payload.metadata.contentHash && primary.title === payload.title) {
+  // The alias vocabulary is part of the record: if the pages a customer can reach
+  // it by changed (a rename, or the intent vocabulary itself gaining phrases),
+  // the row must be rewritten rather than reported unchanged. Without this a
+  // vocabulary change never reaches rows whose content hash had not moved.
+  const prevAliases = (primary?.aliases ?? []).slice().sort().join('\u0001');
+  const nextAliases = expectedAliases(payload).slice().sort().join('\u0001');
+  if (
+    primary && primary.is_active && prevHash === payload.metadata.contentHash
+    && primary.title === payload.title && prevAliases === nextAliases
+  ) {
     return 'UNCHANGED';
   }
 
@@ -872,7 +905,7 @@ async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedInd
   // Alternative names, derived from the record's own title (§16). Recomputed on
   // every write for the same reason the vector is: a renamed record must not keep
   // answering to its old name.
-  const aliases = buildSearchAliases(payload.title);
+  const aliases = mergeIntentAliases(payload);
 
   const now = new Date();
   if (primary) {
@@ -1922,7 +1955,7 @@ export async function backfillSearchAliases(batchSize = 500, options: { force?: 
   return withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
     const rows = await db.searchIndex.findMany({
       where: options.force ? {} : { aliases: { isEmpty: true } },
-      select: { id: true, title: true },
+      select: { id: true, title: true, entity_type: true, embedding: true },
       take: 5000,
       orderBy: { id: 'asc' },
     });
@@ -1930,7 +1963,11 @@ export async function backfillSearchAliases(batchSize = 500, options: { force?: 
     for (let index = 0; index < rows.length; index += batchSize) {
       const chunk = rows.slice(index, index + batchSize);
       for (const row of chunk) {
-        const aliases = buildSearchAliases(row.title ?? '');
+        const aliases = mergeIntentAliases({
+          entityType: row.entity_type,
+          title: row.title ?? '',
+          metadata: (row.embedding ?? {}) as Record<string, unknown>,
+        });
         if (!aliases.length) continue;
         await db.searchIndex.update({ where: { id: row.id }, data: { aliases } });
         updated += 1;

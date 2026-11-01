@@ -1,6 +1,6 @@
 import { categorySearchKey, categoryNameFromAnswer, contentReference, retrieveKnowledge, retrieveMarketplaceCategories, retrieveMarketplaceCategoryDetail, summarizeSource, retrieveNavigation, type MarketplaceCategoryDetail } from './assistantKnowledge.service.js';
 import { labelForType, resolveName } from './nameResolution.service.js';
-import { aliasTokens } from './searchAlias.service.js';
+import { aliasTokens, pageIntentPreference } from './searchAlias.service.js';
 import { recordZeroResultQuery } from './searchLearning.service.js';
 import { answerVerifiedFact } from './marketplaceFactKnowledge.service.js';
 import { answerPlatformPolicy } from './platformPolicyKnowledge.service.js';
@@ -732,7 +732,28 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   const namesKnownHub = /\b(products?|services?|categor(?:y|ies)|deals?|shop|shopping|browse|search|marketplace)\b/i.test(trimmed);
   const navigationTargetsHub = Boolean(navigation && HUB_ROUTES.includes(String((navigation as { route?: string }).route)));
   const unknownSubjectNavigation = !decision.site && navigationTargetsHub && siteLookupShape(trimmed) && !namesKnownHub;
-  if (statedNow.optOut) {
+
+  /**
+   * §19 — when the whole message is a known page intent ("open a store",
+   * "where are my previous purchases", "T&C"), answer from the page that serves
+   * it before any looser matcher runs. Without this, "open a store" was answered
+   * by the website-directory blurb for "Opening Stores & vendors" — a real page,
+   * but not the one the customer asked for.
+   */
+  const intentPatterns = pageIntentPreference(trimmed);
+  const intentPage = intentPatterns.length
+    ? (await resolveName(trimmed, { preferHrefPatterns: intentPatterns, limit: 2 }).catch(() => undefined))
+    : undefined;
+  const intentPageHit = intentPage?.status === 'resolved' ? intentPage.matches[0] : undefined;
+  if (intentPageHit?.canonicalUrl) {
+    const gate = intentPageHit.visibility === 'AUTHENTICATED' && !options.authenticated ? ' You’ll need to sign in to use it.' : '';
+    answer = `“${intentPageHit.title}” is the WMPC page for that.${intentPageHit.excerpt ? ` ${intentPageHit.excerpt}` : ''} It opens at ${intentPageHit.canonicalUrl}.${gate}`;
+    source = 'name.resolution';
+    groundingToolCalls.push('name.resolve');
+    actions.push({ type: 'OPEN_SEARCH', label: intentPageHit.title, permission: 'READ', requiresConfirmation: false, url: intentPageHit.canonicalUrl });
+    if (gate) actions.push({ type: 'OPEN_SEARCH', label: 'Sign in', permission: 'READ', requiresConfirmation: false, url: '/login' });
+  }
+  else if (statedNow.optOut) {
     source = 'personalization';
     answer = 'Done — I’ve stopped using remembered preferences in this conversation, and I won’t store new ones. Your saved consent for AI personalization is managed in Privacy settings; clearing it there removes it for every future conversation. Your current request can still be answered from WMPC’s public catalogue and help content.';
     actions.push({ type: 'OPEN_SEARCH', label: 'Privacy settings', permission: 'READ', requiresConfirmation: false, url: '/settings/privacy' });
@@ -823,8 +844,9 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     // behaviour searched the catalogue for the word "cart" and answered
     // "I couldn't find a matching service".
     source = 'auth_required';
-    answer = 'Sign in and I can read and change your own cart — items, quantities and totals come from your real WMPC cart, not from me. Guests can still search the catalogue and open any product to add it.';
-    actions.push({ type: 'OPEN_SEARCH', label: 'Sign in to use your cart', permission: 'READ', requiresConfirmation: false, url: '/login' });
+    answer = '“Shopping cart” is the page that holds your items, and it opens at /cart — quantities and totals come from your real WMPC cart, not from me. Sign in and I can read and change your cart for you. Guests can still search the catalogue and open any product to add it.';
+    actions.push({ type: 'OPEN_SEARCH', label: 'Shopping cart', permission: 'READ', requiresConfirmation: false, url: '/cart' });
+    actions.push({ type: 'OPEN_SEARCH', label: 'Sign in', permission: 'READ', requiresConfirmation: false, url: '/login' });
   }
   else if (['gift_card_redeem', 'gift_card_balance', 'gift_card_sell'].includes(decision.intent)) {
     source = 'gift_card.workflow';
@@ -933,9 +955,38 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   }
   else if (navigation && !unknownSubjectNavigation && decision.intent !== 'order_tracking' && !decision.intent.startsWith('gift_card_')) {
     source = 'website_navigation';
+    // §19 — "open a store" is the sell concept's own phrase, and a looser
+    // navigation guess ("Opening Stores & vendors") used to win that turn. When
+    // the whole message is an intent the index can resolve, its page wins.
+    const conceptPatterns = pageIntentPreference(trimmed);
+    let answeredFromConcept = false;
+    if (conceptPatterns.length) {
+      const conceptPage = await resolveName(trimmed, { preferHrefPatterns: conceptPatterns, limit: 2 }).catch(() => undefined);
+      const hit = conceptPage?.status === 'resolved' ? conceptPage.matches[0] : undefined;
+      if (hit?.canonicalUrl && hit.canonicalUrl !== navigation.route) {
+        const gate = hit.visibility === 'AUTHENTICATED' && !options.authenticated ? ' You’ll need to sign in to use it.' : '';
+        answer = `“${hit.title}” is the WMPC page for that.${hit.excerpt ? ` ${hit.excerpt}` : ''} It opens at ${hit.canonicalUrl}.${gate}`;
+        source = 'name.resolution';
+        groundingToolCalls.push('name.resolve');
+        actions.push({ type: 'OPEN_SEARCH', label: hit.title, permission: 'READ', requiresConfirmation: false, url: hit.canonicalUrl });
+        if (gate) actions.push({ type: 'OPEN_SEARCH', label: 'Sign in', permission: 'READ', requiresConfirmation: false, url: '/login' });
+        answeredFromConcept = true;
+      }
+    }
+    if (!answeredFromConcept) {
     const needsSignIn = navigation.auth && !options.authenticated;
-    answer = `${needsSignIn ? 'Sign in first. ' : ''}${navigation.description}`;
-    actions.push({ type: 'OPEN_SEARCH', label: navigation.name, permission: 'READ', requiresConfirmation: false, url: needsSignIn ? '/login' : navigation.route });
+    // §4 — name the page in full, say what it is for, and give the URL the site
+    // actually serves. A sign-in gate is stated, never used to hide the address:
+    // sending the shopper to /login instead of the page they asked for loses the
+    // destination they came for.
+    answer = needsSignIn
+      ? `“${navigation.name}” is the WMPC page for that. ${navigation.description} It opens at ${navigation.route} — you’ll need to sign in first.`
+      : `“${navigation.name}” is the WMPC page for that. ${navigation.description} It opens at ${navigation.route}.`;
+    actions.push({ type: 'OPEN_SEARCH', label: navigation.name, permission: 'READ', requiresConfirmation: false, url: navigation.route });
+    if (needsSignIn) {
+      actions.push({ type: 'OPEN_SEARCH', label: 'Sign in', permission: 'READ', requiresConfirmation: false, url: '/login' });
+    }
+    }
   } else if (decision.intent === 'order_tracking') {
     // Tracking is a real page as well as an account view: give the destination
     // and say how tracking actually works instead of only pointing at Orders.
@@ -1119,9 +1170,13 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
         // sell here" arrives as "here", which resolves to nothing. If the reduced
         // form finds no record, retry with the customer's own words, which is what
         // "the name they know" actually means.
-        let resolution = await resolveName(state.query).catch(() => undefined);
+        // §19 — if the whole message is a known intent ("my orders", "pay"),
+        // the page that serves it outranks a record that merely contains the
+        // word (a blog post about orders, the "Buy now, pay later" page).
+        const preferHrefPatterns = pageIntentPreference(trimmed);
+        let resolution = await resolveName(state.query, { preferHrefPatterns }).catch(() => undefined);
         if (!resolution || resolution.status === 'none') {
-          resolution = await resolveName(trimmed).catch(() => undefined);
+          resolution = await resolveName(trimmed, { preferHrefPatterns }).catch(() => undefined);
         }
         if (!resolution || resolution.status === 'none') {
           // Anonymous feed for the learning loop (§11): recorded only after BOTH
@@ -1135,7 +1190,13 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
           const categoryNote = match.entityType === 'PRODUCT_CATEGORY' ? 'catalogue category' : labelForType(match.entityType).replace(/s$/, '');
           // Never quote the parser's reduced form back at the customer ("here"),
           // and always give the record its full official name.
-          answer = `I recognise that as “${match.title}” — a ${categoryNote} on WMPC. I can open it, or search inside it for you.`;
+          // §4 — the official name in full, what the page is for, and the URL the
+          // site actually serves. Sign-in is stated rather than hidden, and the
+          // link stays pointed at the page the customer asked for.
+          const purpose = match.excerpt ? ` ${match.excerpt}` : '';
+          const gate = match.visibility === 'AUTHENTICATED' ? ' You’ll need to sign in to use it.' : '';
+          const where = match.canonicalUrl ? ` It opens at ${match.canonicalUrl}.` : '';
+          answer = `I recognise that as “${match.title}” — a ${categoryNote} on WMPC.${purpose}${where}${gate} I can open it, or search inside it for you.`;
           source = 'name.resolution';
           groundingToolCalls.push('name.resolve');
           if (match.canonicalUrl) {
