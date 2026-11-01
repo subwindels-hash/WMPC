@@ -120,6 +120,16 @@ const nextConfig = {
         source: '/api/v1/:path*',
         destination: 'http://127.0.0.1:5000/api/v1/:path*',
       },
+      // Exact source first: Next.js strips the trailing slash from
+      // `/socket.io/?EIO=4…` (308) before rewrites run, so the handshake
+      // arrives as `/socket.io`. The `:path*` form below forwards an empty
+      // path as `/socket.io` (no trailing slash), which Socket.IO does not
+      // mount, and the handshake 404s — so realtime chat/notifications never
+      // connected through the dev server. This entry re-adds the slash.
+      {
+        source: '/socket.io',
+        destination: 'http://127.0.0.1:5000/socket.io/',
+      },
       {
         source: '/socket.io/:path*',
         destination: 'http://127.0.0.1:5000/socket.io/:path*',
