@@ -683,3 +683,51 @@ column in the opt-in migration, `CREATE INDEX ... USING hnsw`, and point
 instead of the application loop. Nothing else in the pipeline changes — the
 backend/label rules from §13 stay exactly as they are. Until then the system
 reports the truth: correct exact ranking, no ANN index.
+
+---
+
+## 15. Every indexed entity type exercised with real rows
+
+Eleven entity types had never been indexed against a real row, because this
+database contains none of them. Contracts in tests are not the same as a record
+going in and coming out, so one of each was created **through the real API** —
+forum category, forum topic, FAQ item — then queried, then deleted.
+
+**Indexing (automatic, no manual sync):**
+
+| Created via | Indexed | Vector |
+|---|---|---|
+| `POST /forum/categories` | `FORUM_CATEGORY:5` active | `local_hashed` |
+| `POST /forum/topics` | `FORUM_TOPIC:5` active | `local_hashed` |
+| `POST /cms/faq` | `FAQ_ITEM:1` active | `local_hashed` |
+
+**Answerability.** `retrieveKnowledge` ranked the seeded forum topic **#1** and the
+seeded FAQ **#1** for their questions, and the public assistant answered from them:
+
+- *"What does the FAQ say about changing my delivery address after ordering?"* →
+  the FAQ answer verbatim ("within one hour of ordering and only while the order
+  has not been dispatched…").
+- *"What does the community forum say about Abuja delivery times?"* → the topic,
+  prefixed *"Community forum discussions (community posts, not official WMPC
+  policy)"* with its category breadcrumb — the attribution a community post needs.
+
+**A real limitation found by asking naturally.** *"How many days should I expect
+inside Abuja after dispatch?"* returned "I couldn't find a matching service" even
+though the forum topic is the top knowledge hit, and *"Can I still change the
+address one hour after ordering?"* returned the sign-in reply for account data.
+That is **intent classification**, not retrieval: `aiPlatformAssistant` deliberately
+never substitutes Help/blog/forum content for an empty catalogue search ("only an
+explicit knowledge/policy intent retrieves those"), and the classifier read both
+phrasings as a service search / an account action. Changing that would alter
+established assistant behaviour beyond this system's scope, so it is recorded here
+rather than hacked in: the knowledge is present, ranked and cited when the
+question is asked as a knowledge question.
+
+**Removal.** Source rows deleted, then `POST /admin/knowledge/rebuild`:
+`indexed 0, unchanged 1588, deactivated 7` — all three probe rows deactivated, and
+the rebuild also corrected a stale vendor-store row (48 → 47). Tombstones were then
+removed, restoring the baseline: 84 products, 2 tenants, 1,588 active index rows.
+
+Test totals after all three items: **24 offline tests** across the new files
+(6 provider, 7 hooks, 7 embedding, plus the queue registry) and **3 DB capability
+tests**, with the existing 667-test sweep unchanged.
