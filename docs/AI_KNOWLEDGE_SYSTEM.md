@@ -545,3 +545,39 @@ behaviour depends on which storage is used.
 **Test totals after this phase:** 610 offline tests across 41
 assistant/knowledge/website/queue files, 21 DB-harness tests, 7 visibility tests,
 7 vector tests. Catalogue intact: 84 products, 2 tenants, 1588 ledger records.
+
+---
+
+## 12. Live audit of hook coverage (2026-11-01)
+
+Phase 4c left one claim unproven: that *every* indexed record type is hooked on
+every mutation, not only on create. Rather than trust the docs, each service that
+owns customer-visible content was inspected and then exercised through the real
+API. Four holes were found and closed — none of them detectable by the existing
+test suite, because the content still looked correct, just stale:
+
+| Hole | Effect before the fix | Fix |
+|---|---|---|
+| `promotion.service` had **no** hook at all | a newly created promotion was invisible to customers for up to 2 minutes | hook on `createPromotion` (UPSERT only when `is_active`, else UNPUBLISH) |
+| `setAnnouncementStatus` had no hook | publishing a draft never indexed it — only creation was hooked | hook keyed on the resulting status |
+| `updateAnnouncement` had no hook | edited wording kept serving the old text until the sweep | hook on update |
+| `activateScheduled` had no hook | scheduled announcements went live/expired only at the next sweep | UPSERT/UNPUBLISH per transition |
+
+Verified live, end to end, with a fresh admin token:
+
+- create promotion → row present in the index within seconds, `is_active: true`, vector written (previously: absent);
+- create announcement (draft) → **no** index row (drafts are never published as knowledge);
+- draft → `ACTIVE` → indexed within seconds (previously: absent until sweep);
+- edit the live announcement → indexed content contains the new wording (previously: stale);
+- `ARCHIVED` → `is_active: false` immediately and the record no longer appears in semantic search.
+
+`tests/knowledgeSyncHooks.test.ts` (7 tests) reads the service sources and fails
+if any of these calls disappears. It accepts all three entry points —
+`scheduleWebsiteContentSync`, `notifyWebsiteContentChanged` and
+`syncVendorStoreByUserId` — because different services legitimately use different
+ones; the point is that the call exists on the mutation path.
+
+All probe records were created through the API and deleted afterwards; the
+catalogue is back to its baseline (84 products, 2 tenants, 1589 active index
+rows, 1589 ledger records). Test totals: **667 offline tests across 49 files**,
+21 DB-harness tests, 7 vector tests.

@@ -4,6 +4,7 @@ import { withTenantId, withTenantContext, withFreshTenantContext, getServiceCont
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
+import { scheduleWebsiteContentSync } from './websiteContentIndex.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -238,7 +239,7 @@ export async function createPromotion(input: { name: string; type?: string; disc
       discount_value: input.discountValue,
       scope: creator.scope,
     });
-    return dbtx.promotion.create({
+    const promo = await dbtx.promotion.create({
       data: withTenantId({
         name: input.name,
         slug,
@@ -256,6 +257,11 @@ export async function createPromotion(input: { name: string; type?: string; disc
         roi: 0,
       }),
     });
+    // Requirements #3/#7: a promotion becomes customer-visible the moment it is
+    // created, so index it now instead of waiting up to 2 minutes for a sweep.
+    // An inactive promotion is staged as UNPUBLISH, never as live content.
+    scheduleWebsiteContentSync({ entityType: 'PROMOTION', entityId: promo.id, action: promo.is_active ? 'UPSERT' : 'UNPUBLISH', tenantId: promo.tenant_id ?? null });
+    return promo;
   });
 }
 
@@ -359,6 +365,10 @@ export async function activateScheduledPromotions(now = new Date()) {
     where: { id: { in: expired.map((p) => p.id) } },
     data: { is_active: false },
   });
+  // Expiry is the mirror image of publishing: an ended promotion must leave
+  // customer retrieval at once, not at the next sweep.
+  for (const row of activated) scheduleWebsiteContentSync({ entityType: 'PROMOTION', entityId: row.id, action: 'UPSERT', tenantId: null });
+  for (const row of expired) scheduleWebsiteContentSync({ entityType: 'PROMOTION', entityId: row.id, action: 'UNPUBLISH', tenantId: null });
   return { activated: activated.length, expired: expired.length };
   });}
 
