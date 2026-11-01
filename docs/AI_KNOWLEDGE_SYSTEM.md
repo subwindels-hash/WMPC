@@ -1003,10 +1003,14 @@ green while the count did not.
 
 ### 18.5 Test state
 
-- backend: 4580 passed / 743 skipped / 4 failed. The four are homepage-chrome
-  tests (`b2bHomepage`, `commerceHomepage`, `enterpriseHomepage`,
-  `sourcingHomepage`) pinning frontend source strings that were refactored
-  before this work — unrelated to search or knowledge, and untouched here.
+- backend: **4582 passed / 743 skipped / 0 failed**.
+  The four homepage-chrome tests (`b2bHomepage`, `commerceHomepage`,
+  `enterpriseHomepage`, `sourcingHomepage`) were failing on a frozen copy of one
+  `SiteChrome` line — the chrome had since gained a `shortLabels` prop, so a
+  cosmetic addition read as a regression. They now assert the behaviour
+  structurally (footer chosen by `active`, both branches present), which still
+  fails if the conditional is dropped or the fallback swapped, and tolerates
+  prop changes.
 - frontend: 15 failures, all in vendor-catalogue / product-editor / services
   components, none in search or knowledge.
 - new coverage this phase: `searchAlias.test.ts` +3 (engine expansion),
