@@ -841,3 +841,33 @@ aliases, and after deletion no alias returns it.
 
 Nothing learned becomes public knowledge automatically. Observation suggests, a
 human accepts, the resolver applies.
+
+### 17.1 The learning loop in the console
+
+The two endpoints above are now a panel on `/dashboard/super-admin/ai-knowledge`
+("What customers search for"), so the loop works without curl:
+
+- it lists **only** rows the API returned — including an honest empty state
+  ("No unresolved searches recorded yet… nothing appears here until a real search
+  fails") rather than sample rows;
+- each row shows the term, how often it was searched, how often it found nothing,
+  and the closest real indexed record with the reason it was suggested
+  (alias / prefix / typo);
+- the alias box is prefilled with that record's official name and is editable, so a
+  wrong suggestion is corrected rather than accepted blindly;
+- **Accept** calls `POST /admin/knowledge/query-insights/synonym` and reports the
+  API's own answer. A rejection surfaces the server's message and never claims
+  success;
+- accepted aliases are listed under the table with their date.
+
+`tests/components/AIKnowledgeQueryInsights.test.tsx` (5 tests) pins exactly that:
+real rows render, the empty state is honest, nothing is posted until Accept is
+clicked, an empty alias is refused before any request is made, and a rejected
+request shows the error instead of a success message.
+
+**Demonstrated live, through the same calls the buttons make:** two "telly"
+searches failed → the panel endpoint returned `{"query":"telly","count":2,
+"zeroResultCount":2}` → Accept created the synonym → "telly" then resolved to
+*Televisions & Home Entertainment*. Probe rows and the probe synonym were deleted
+afterwards; both tables are back to empty, and the panel correspondingly shows its
+empty state.

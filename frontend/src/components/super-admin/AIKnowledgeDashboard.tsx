@@ -86,6 +86,15 @@ type SemanticHit = {
 type SemanticBackend = { provider: string; model: string; dimension: number; semantic: boolean };
 type VectorEngine = { engine: string; engineNote: string };
 
+type QueryInsight = {
+  query: string;
+  count: number;
+  zeroResultCount: number;
+  suggestion?: { title: string; entityType: string; entityId: number; reason: 'prefix' | 'typo' | 'alias' };
+};
+
+type LearnedAlias = { id: number; term: string; synonyms: string[]; locale: string; created_at: string };
+
 type KnowledgeRecord = {
   id: number;
   entity_type: string;
@@ -148,6 +157,16 @@ export default function AIKnowledgeDashboard() {
   const [semanticQuery, setSemanticQuery] = useState('');
   const [semantic, setSemantic] = useState<{ backend: SemanticBackend; hits: SemanticHit[] } | null>(null);
   const [vectorEngine, setVectorEngine] = useState<VectorEngine | null>(null);
+  const [insights, setInsights] = useState<QueryInsight[]>([]);
+  const [learned, setLearned] = useState<LearnedAlias[]>([]);
+  const [aliasDraft, setAliasDraft] = useState<Record<string, string>>({});
+
+  const loadInsights = useCallback(async () => {
+    const { data } = await api.get('/admin/knowledge/query-insights', { params: { limit: 20 } });
+    const payload = data.data as { insights: QueryInsight[]; learned: LearnedAlias[] };
+    setInsights(payload.insights);
+    setLearned(payload.learned);
+  }, []);
 
   const loadStatus = useCallback(async () => {
     const response = await api.get('/admin/knowledge/status');
@@ -184,6 +203,12 @@ export default function AIKnowledgeDashboard() {
 
   useEffect(() => {
     let alive = true;
+    loadInsights().catch((err) => { if (alive) setError(err?.response?.data?.error?.message || 'Could not load the search learning insights.'); });
+    return () => { alive = false; };
+  }, [loadInsights]);
+
+  useEffect(() => {
+    let alive = true;
     loadLedger().catch((err) => { if (alive) setError(err?.response?.data?.error?.message || 'Could not load the synchronization ledger.'); });
     return () => { alive = false; };
   }, [loadLedger]);
@@ -202,7 +227,7 @@ export default function AIKnowledgeDashboard() {
     try {
       const text = await action();
       if (text) setMessage(text);
-      await Promise.all([loadStatus(), loadRecords(), loadLedger()]);
+      await Promise.all([loadStatus(), loadRecords(), loadLedger(), loadInsights()]);
     } catch (err: any) {
       setError(err?.response?.data?.error?.message || 'The operation failed. Nothing was changed.');
     } finally {
@@ -239,6 +264,24 @@ export default function AIKnowledgeDashboard() {
     const vectors = (status as { vectors?: VectorEngine } | null)?.vectors;
     if (vectors?.engine) setVectorEngine(vectors);
   }, [status]);
+
+  // Records an operator decision from a real customer query. The synonyms are
+  // whatever the operator typed (prefilled with the suggested record), so a wrong
+  // suggestion is corrected rather than accepted blindly.
+  const acceptAlias = (insight: QueryInsight) => run(`alias:${insight.query}`, async () => {
+    const draft = (aliasDraft[insight.query] ?? insight.suggestion?.title ?? '').trim();
+    const synonyms = draft.split(',').map((value) => value.trim()).filter(Boolean);
+    if (!synonyms.length) return 'Type the name customers should be understood to mean.';
+    const { data } = await api.post('/admin/knowledge/query-insights/synonym', {
+      term: insight.query,
+      synonyms,
+      reason: insight.suggestion
+        ? `accepted from query insights (${insight.suggestion.reason} match on ${insight.suggestion.entityType})`
+        : 'accepted from query insights',
+    });
+    const result = data.data as { term: string; synonyms: string[]; created: boolean };
+    return `${result.created ? 'Added' : 'Merged'} alias: “${result.term}” → ${result.synonyms.join(', ')}. New searches use it within a minute.`;
+  });
 
   const searchSemantically = () => run('semantic', async () => {
     if (semanticQuery.trim().length < 2) return 'Type at least two characters to search.';
@@ -378,6 +421,81 @@ export default function AIKnowledgeDashboard() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="rounded-lg border bg-white p-5" aria-labelledby="knowledge-learning">
+        <h2 id="knowledge-learning" className="text-lg font-bold text-gray-900">What customers search for</h2>
+        <p className="mt-1 text-sm text-gray-500">
+          Anonymised search terms the site could not answer — no customer identity, no message content, and terms
+          containing numbers are never recorded. Where a real indexed record is close, it is suggested beside the term.
+          Accepting one teaches the assistant a new name; it applies to new searches within a minute.
+        </p>
+
+        {insights.length === 0 ? (
+          <p className="mt-3 rounded-lg bg-gray-50 px-3 py-3 text-sm text-gray-600">
+            No unresolved searches recorded yet. This fills up as customers search for things the site cannot find — it is
+            not a sample, and nothing appears here until a real search fails.
+          </p>
+        ) : (
+          <table className="mt-3 w-full text-left text-sm">
+            <thead>
+              <tr className="border-b text-xs uppercase tracking-wide text-gray-500">
+                <th className="py-2">Search term</th>
+                <th className="py-2">Searches</th>
+                <th className="py-2">No results</th>
+                <th className="py-2">Closest record</th>
+                <th className="py-2">Teach the alias</th>
+              </tr>
+            </thead>
+            <tbody>
+              {insights.map((insight) => (
+                <tr key={insight.query} className="border-b last:border-0 align-top">
+                  <td className="py-2 font-medium text-gray-800">{insight.query}</td>
+                  <td className="py-2 text-gray-600">{insight.count}</td>
+                  <td className="py-2 text-gray-600">{insight.zeroResultCount}</td>
+                  <td className="py-2 text-xs text-gray-600">
+                    {insight.suggestion
+                      ? <>{insight.suggestion.title}<span className="block text-gray-400">{insight.suggestion.reason} match · {insight.suggestion.entityType}</span></>
+                      : <span className="text-gray-400">none</span>}
+                  </td>
+                  <td className="py-2">
+                    <div className="flex gap-2">
+                      <input
+                        aria-label={`Alias for ${insight.query}`}
+                        value={aliasDraft[insight.query] ?? insight.suggestion?.title ?? ''}
+                        onChange={(event) => setAliasDraft((current) => ({ ...current, [insight.query]: event.target.value }))}
+                        placeholder="official name"
+                        className="w-40 rounded border border-gray-300 px-2 py-1 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => acceptAlias(insight)}
+                        disabled={!!busy}
+                        className="rounded bg-orange-700 px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
+                      >
+                        {busy === `alias:${insight.query}` ? 'Saving…' : 'Accept'}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        <h3 className="mt-4 text-sm font-semibold text-gray-800">Accepted aliases ({learned.length})</h3>
+        {learned.length === 0 ? (
+          <p className="mt-1 text-xs text-gray-500">None yet. Every accepted alias is written to the database with who accepted it and why.</p>
+        ) : (
+          <ul className="mt-1 space-y-1 text-xs text-gray-700">
+            {learned.map((alias) => (
+              <li key={alias.id}>
+                <span className="font-medium">“{alias.term}”</span> → {alias.synonyms.join(', ')}
+                <span className="text-gray-400"> · added {new Date(alias.created_at).toLocaleDateString()}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="rounded-lg border bg-white p-5" aria-labelledby="knowledge-semantic">
