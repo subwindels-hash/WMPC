@@ -1,4 +1,5 @@
 import { PrismaClient, EventStatus, TicketStatus } from '@prisma/client';
+import { scheduleWebsiteContentSync } from './websiteContentIndex.service.js';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, withFreshTenantContext, getServiceContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
@@ -143,6 +144,7 @@ export async function createEvent(input: CreateEventInput) {
     }),
   });
 
+  scheduleWebsiteContentSync({ entityType: 'EVENT', entityId: event.id, action: 'UPSERT', tenantId: event.tenant_id ?? null });
   return event;
   });}
 
@@ -187,6 +189,14 @@ export async function updateEvent(eventId: number, vendorId: number, data: Parti
   // Same transaction as the official end/cancellation change. A worker also
   // anti-join scans for drift, so direct SQL repairs and legacy rows converge.
   await synchronizeEventTicketCleanup(prisma, eventId);
+  // Status/date/location edits change what the website AI may say about the
+  // event, and a cancellation must withdraw it from "upcoming events".
+  scheduleWebsiteContentSync({
+    entityType: 'EVENT',
+    entityId,
+    action: updated.status === 'CANCELLED' ? 'UNPUBLISH' : 'UPSERT',
+    tenantId: updated.tenant_id ?? null,
+  });
   return updated;
   });}
 

@@ -1,6 +1,6 @@
 import { PrismaClient, ProductStatus, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { withTenantId, withTenantContext, withFreshTenantContext, onPostCommit } from '../config/database.js';
+import { withTenantId, withTenantContext, withFreshTenantContext, onPostCommit, getCurrentTenantId } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -62,6 +62,24 @@ const prisma = new PrismaClient(prismaClientOptions());
 // When a relevance backend (Meilisearch/ES) is enabled, product mutations are
 // mirrored into the index AFTER the transaction commits — never inside the
 // tx (no HTTP during a PG transaction) and never blocking the commerce flow.
+/**
+ * Knowledge-index synchronization for a marketplace record (Phase 2).
+ *
+ * Post-commit and best-effort, exactly like the search/visual index hooks above:
+ * a knowledge-sync failure must never fail or roll back a listing write. The
+ * change is still recorded by the sweep's reconciliation, so nothing is lost —
+ * it is re-indexed on the next pass. This is the hook that makes a price, stock
+ * or description edit visible to the website AI without any manual retraining.
+ */
+function scheduleKnowledgeSync(entityType: 'PRODUCT', entityId: number, action: 'UPSERT' | 'DELETE' | 'UNPUBLISH'): void {
+  scheduleSearchIndex(() => notifyWebsiteContentChanged({
+    entityType,
+    entityId,
+    action,
+    tenantId: getCurrentTenantId(),
+  }));
+}
+
 function scheduleSearchIndex(fn: () => Promise<unknown>): void {
   try {
     onPostCommit(() => {
@@ -248,6 +266,7 @@ export async function createProduct(input: CreateProductInput, opts: { skipCache
     payload: { version: created.updated_at.toISOString() },
   });
   scheduleSearchIndex(() => reindexProduct(productIndexDoc(created as never)));
+  scheduleKnowledgeSync('PRODUCT', created.id, 'UPSERT');
   // Session 36 Module 3 (§18) — keep the visual-search index warm on create
   // (post-commit, best-effort, same contract as the search-index hooks).
   scheduleVisualIndex(created.id, input.images);
@@ -312,6 +331,7 @@ export async function updateProduct(productId: number, vendorId: number, data: P
     payload: { version: updated.updated_at.toISOString() },
   });
   scheduleSearchIndex(() => reindexProduct(productIndexDoc(updated as never)));
+  scheduleKnowledgeSync('PRODUCT', updated.id, 'UPSERT');
   invalidateCatalogCaches(productId);
   // Replacing the whole images JSON (not adding a media row) must also refresh
   // the VISUAL index, or image search would keep matching the previous cover.
@@ -337,6 +357,7 @@ export async function deleteProduct(productId: number, vendorId: number) {
       payload: { version: updated.updated_at.toISOString() },
     });
     scheduleSearchIndex(() => unindexProduct(productId));
+    scheduleKnowledgeSync('PRODUCT', productId, 'DELETE');
     invalidateCatalogCaches(productId);
     return { deleted: true };
   });

@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { scheduleWebsiteContentSync } from './websiteContentIndex.service.js';
 import { withTenantId, withTenantContext, withFreshTenantContext } from '../config/database.js';
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -145,6 +146,7 @@ export async function createAnnouncement(actorId: number, input: Record<string, 
     roles: ['ADMIN', 'SUPER_ADMIN'], publicAudience: isPublicAnnouncement(row),
     payload: { version: row.updated_at.toISOString() },
   });
+  scheduleWebsiteContentSync({ entityType: 'ANNOUNCEMENT', entityId: row.id, action: status === 'ACTIVE' || isPublicAnnouncement(row) ? 'UPSERT' : 'UNPUBLISH', tenantId: row.tenant_id ?? null });
   return row;
   });}
 

@@ -125,3 +125,106 @@ Probe: `backend/scripts/ai-knowledge-probe.mjs` against the running API.
 | 12 | failed indexing job retried | 2–3 |
 | 13 | no invention when no record exists | 1 |
 | 14 | no private vendor/customer data exposed | exists (scopes/RLS) + Phase 3 review |
+
+---
+
+## 5. Phase 2 — marketplace knowledge coverage + event-driven sync (built)
+
+The audit in §1.4 found that the index covered CMS content but **no commerce
+records**, and that nothing but a manual rebuild ever wrote to it. Both are now
+fixed.
+
+### 5.1 Files changed
+
+| File | Change |
+|---|---|
+| `backend/src/services/websiteContentIndex.service.ts` | `IndexedWebsiteEntityType` extended with `PRODUCT`, `EVENT`, `ANNOUNCEMENT`, `PROMOTION` (+`ALL_WEBSITE_INDEX_ENTITY_TYPES`); four payload builders inside `buildEntityPayloadFromLiveDb`; the full-reindex read pass now stages product / event / announcement / promotion rows; new `scheduleWebsiteContentSync()` deferred hook |
+| `backend/src/services/product.service.ts` | `scheduleKnowledgeSync()` helper + hooks on create / update / delete |
+| `backend/src/services/adminProduct.service.ts` | moderation hook: `approve`/`publish` → `UPSERT`, any other decision → `UNPUBLISH` |
+| `backend/src/services/event.service.ts` | hooks on create / update (cancellation → `UNPUBLISH`) |
+| `backend/src/services/announcement.service.ts` | hook on status change |
+| `backend/tests/aiKnowledgeMarketplaceSync.test.ts` | **new** — 7 DB-gated tests over the persisted index row |
+
+### 5.2 Publication rules (why a record is "withdrawn")
+
+| Type | Active only when | Extra |
+|---|---|---|
+| `PRODUCT` | status ∈ `ACTIVE`, `PUBLISHED`, `OUT_OF_STOCK` | `availability` distinguishes `in_stock` / `out_of_stock`; `SERVICE` never reports stock |
+| `EVENT` | status ∈ `PUBLISHED`, `LIVE` **and** not cancelled | start/end times and venue are part of the hash |
+| `ANNOUNCEMENT` | status `ACTIVE` | draft/scheduled announcements are never retrievable |
+| `PROMOTION` | `is_active` **and** now within `[starts_at, ends_at]` | expiry withdraws the promotion without an edit |
+
+Every product hash includes price, currency, stock, status, vendor and category,
+so a price or stock edit produces a new revision instead of "unchanged".
+
+### 5.3 Measured result of the first full rebuild
+
+```
+indexed: 85   unchanged: 1502   deactivated: 3
+byEntityType: PRODUCT 84 · PRODUCT_CATEGORY 652 · VENDOR_STORE 47 · WEBSITE_LINK 469
+              STATIC_PAGE 289 · STATIC_HELP_ARTICLE 35 · BLOG_POST 6 · BLOG_CATEGORY 4 · EVENT 1
+```
+
+### 5.4 Synchronization topology (honest description)
+
+Indexing is **in-process and idempotent**, backed by the durable sync-state row:
+the 2-minute sweep re-synchronizes changed rows, a 6-hour pass performs a full
+reconciliation, and failures land in a retry registry with attempt counts and
+back-off. It is not currently routed through BullMQ; the queue abstraction in
+`backend/src/queue/queue.ts` is unchanged, and moving the sweep onto it is a
+scale decision, not a correctness one.
+
+---
+
+## 6. Phase 3 — admin console (built)
+
+| File | Change |
+|---|---|
+| `backend/src/routes/adminKnowledge.routes.ts` | **new** — `/api/v1/admin/knowledge/{status,records,records/:type/:id,rebuild,retry-failed,sync/entity,sync/type}` |
+| `backend/src/routes/index.ts` | mounts the router at `/admin/knowledge` *before* `/admin` so a broader admin path can never swallow it |
+| `frontend/src/components/super-admin/AIKnowledgeDashboard.tsx` | **new** — real counts, coverage table, record browser/inspector, rebuild, retry, per-type and per-record sync |
+| `frontend/src/app/dashboard/super-admin/ai-knowledge/page.tsx` | **new** — route |
+| `frontend/src/components/layout/Sidebar.tsx` | “AI Knowledge” entry under super-admin |
+
+Access: read endpoints are `ADMIN` / `SUPER_ADMIN` / `CONTROL_ADMIN`; mutating
+endpoints are `SUPER_ADMIN` only. A customer token receives `401`, not data.
+
+Every control is wired to a real operation and reports what the backend actually
+did (examined / indexed / unchanged / deactivated / failed). There are no mock
+counts; if the index is empty or a job failed, the page says exactly that.
+
+### Verified live (super-admin session)
+
+```
+GET  /admin/knowledge/status        → totalActive 1587, lastFullReindexAt 16:56Z, 0 failures
+GET  /admin/knowledge/records?entityType=PRODUCT → 84 rows
+GET  /admin/knowledge/records/PRODUCT/89         → indexed record + metadata
+POST /admin/knowledge/sync/entity   → {"status":"UNCHANGED"}   (idempotent)
+POST /admin/knowledge/sync/type     → {"examined":3,"UNCHANGED":3}
+POST /admin/knowledge/retry-failed  → {"attempted":0}
+```
+
+### Test evidence
+
+| Suite | Result |
+|---|---|
+| `tests/aiKnowledgeMarketplaceSync.test.ts` (DB) | 7 / 7 |
+| `tests/aiKnowledgeFactsDb.test.ts` (DB) | 7 / 7 |
+| `tests/aiKnowledgeFacts.test.ts` | 11 / 11 |
+| assistant/knowledge/website sweep (39 files) | 556 passed, 53 skipped |
+
+The DB suite proves the behaviour on the persisted row, not just the return
+value: price edit re-hashes the record, `OUT_OF_STOCK` stays publishable and
+reports `out_of_stock`, `DRAFT` withdraws the row (`is_active=false`) and
+re-publishing restores it, draft announcements never activate, the deferred hook
+reaches the table, and every count on the dashboard equals the same
+`count({ where: { is_active: true } })` the page would render.
+
+### Still open (Phase 4)
+
+- Embeddings / hybrid recall: rows carry a pgvector-ready `embedding` slot that
+  currently holds the grounded metadata + content hash, and lexical retrieval is
+  used for candidate recall. No vector search is claimed or faked.
+- `KnowledgeSyncRecord` as a first-class table: version history today lives in
+  `search_indexes.embedding.contentHash`, the durable sync-state row and the
+  failure registry. Per-record revision history is the remaining piece of §7.

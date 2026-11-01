@@ -1,0 +1,256 @@
+import { expect } from 'vitest';
+import { afterAllDb, beforeAllDb, describeDb, itDb, tenantPrisma, uniq } from './dbGate.js';
+import {
+  ALL_WEBSITE_INDEX_ENTITY_TYPES,
+  getWebsiteIndexingStatus,
+  scheduleWebsiteContentSync,
+  syncWebsiteContentEntity,
+} from '../src/services/websiteContentIndex.service.js';
+
+/**
+ * DB-harness proof for Phase 2 of docs/AI_KNOWLEDGE_SYSTEM.md — marketplace
+ * knowledge coverage and event-driven synchronization.
+ *
+ * Phase 1 made the assistant answer from the live row at question time. That
+ * solves price/stock accuracy but leaves two gaps this suite covers:
+ *
+ *   1. COMMERCE RECORDS WERE NEVER INDEXED. Products, events, announcements and
+ *      promotions had no synchronized knowledge record at all, so nothing could
+ *      detect an item that had silently stopped being published.
+ *   2. NOTHING TRIGGERED A SYNC. The index only moved when an admin manually
+ *      rebuilt it, so "real-time" was aspirational.
+ *
+ * The assertions below are deliberately about the *persisted index row*, not the
+ * return value alone: a status of INDEXED while the row stays inactive would be
+ * a lie to the dashboard, which is exactly what the acceptance criteria forbid.
+ *
+ * Skipped (never faked) unless the harness is enabled:
+ *   WMPC_RUN_DB_TESTS=1 DATABASE_URL=postgresql://... npx vitest run tests/aiKnowledgeMarketplaceSync.test.ts
+ *
+ * Acceptance coverage: #4 (new product indexed), #5 (price change), #6 (stock
+ * change), #10 (unpublished product withdrawn), plus publication gating for
+ * announcements and the deferred event hook used by the services.
+ */
+const prisma = tenantPrisma();
+const tag = `ai-sync-${uniq()}`;
+let tenant: number;
+let vendorUser: number;
+let category: number;
+let product: number;
+let announcement: number;
+const createdAnnouncements: number[] = [];
+
+const PRODUCT_NAME = `${tag} Solar Lantern`;
+
+async function indexRow(entityType: string, entityId: number) {
+  return prisma.searchIndex.findFirst({
+    where: { entity_type: entityType, entity_id: entityId },
+    orderBy: { id: 'asc' },
+  });
+}
+
+describeDb('website AI — marketplace records stay synchronized with the live database', () => {
+  beforeAllDb(async () => {
+    const tenantRow = await prisma.tenant.create({ data: { name: `${tag}-tenant`, slug: `${tag}-tenant` } as never });
+    tenant = (tenantRow as { id: number }).id;
+
+    const vendorRole = await prisma.role.findUniqueOrThrow({ where: { name: 'VENDOR' } });
+    vendorUser = (await prisma.user.create({
+      data: {
+        tenant_id: tenant,
+        email: `${tag}-vendor@example.test`,
+        password_hash: 'not-a-login-hash',
+        first_name: 'Ngozi',
+        last_name: 'Vendor',
+        role_id: vendorRole.id,
+        account_status: 'ACTIVE',
+      } as never,
+    })).id;
+    await prisma.vendorProfile.create({
+      data: {
+        tenant_id: tenant,
+        user_id: vendorUser,
+        business_name: `${tag} Solar Works`,
+        what_are_you_selling: 'solar equipment',
+        is_verified: true,
+      } as never,
+    });
+
+    category = (await prisma.productCategory.create({
+      data: { tenant_id: tenant, name: `${tag} Home Power`, slug: `${tag}-home-power`, parent_id: null } as never,
+    })).id;
+
+    product = (await prisma.product.create({
+      data: {
+        tenant_id: tenant,
+        vendor_id: vendorUser,
+        category_id: category,
+        name: PRODUCT_NAME,
+        slug: `${tag}-solar-lantern`,
+        description: 'Portable solar lantern indexed by the AI knowledge suite.',
+        price: 45_000,
+        currency: 'NGN',
+        stock: 12,
+        status: 'ACTIVE',
+      } as never,
+    })).id;
+  }, 60_000);
+
+  // CLEANUP SAFETY: Prisma DROPS `undefined` from a where clause, so a stray
+  // `id: someUndefinedVariable` becomes an unbounded deleteMany. Every delete
+  // here is filtered through `in: [...]` of ids collected during the run.
+  afterAllDb(async () => {
+    const productIds = [product].filter((id): id is number => Number.isInteger(id));
+    if (productIds.length) {
+      await prisma.searchIndex.deleteMany({ where: { entity_type: 'PRODUCT', entity_id: { in: productIds } } });
+      await prisma.product.deleteMany({ where: { id: { in: productIds } } });
+    }
+    const announcementIds = createdAnnouncements.filter((id): id is number => Number.isInteger(id));
+    if (announcementIds.length) {
+      await prisma.searchIndex.deleteMany({ where: { entity_type: 'ANNOUNCEMENT', entity_id: { in: announcementIds } } });
+      await prisma.announcement.deleteMany({ where: { id: { in: announcementIds } } });
+    }
+    const categoryIds = [category].filter((id): id is number => Number.isInteger(id));
+    if (categoryIds.length) {
+      await prisma.searchIndex.deleteMany({ where: { entity_type: 'PRODUCT_CATEGORY', entity_id: { in: categoryIds } } });
+      await prisma.productCategory.deleteMany({ where: { id: { in: categoryIds } } });
+    }
+    const userIds = [vendorUser].filter((id): id is number => Number.isInteger(id));
+    if (userIds.length) {
+      await prisma.vendorProfile.deleteMany({ where: { user_id: { in: userIds } } });
+      await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+    }
+    const tenantIds = [tenant].filter((id): id is number => Number.isInteger(id));
+    if (tenantIds.length) await prisma.tenant.deleteMany({ where: { id: { in: tenantIds } } });
+  }, 60_000);
+
+  itDb('indexes a marketplace product with its live price, stock, vendor and category (#4)', async () => {
+    const result = await syncWebsiteContentEntity({ entityType: 'PRODUCT', entityId: product, action: 'UPSERT' });
+    expect(result.status).toBe('INDEXED');
+
+    const row = await indexRow('PRODUCT', product);
+    expect(row).toBeTruthy();
+    expect(row?.is_active).toBe(true);
+    expect(row?.title).toBe(PRODUCT_NAME);
+    expect(row?.tenant_id).toBe(tenant);
+
+    const meta = row?.embedding as Record<string, unknown>;
+    expect(meta.price).toBe(45_000);
+    expect(meta.currency).toBe('NGN');
+    expect(meta.stock).toBe(12);
+    expect(meta.availability).toBe('in_stock');
+    expect(meta.vendor).toBe(`${tag} Solar Works`);
+    expect(meta.category).toBe(`${tag} Home Power`);
+    expect(meta.canonicalUrl).toBe(`/products/${product}`);
+    expect(row?.content).toContain(PRODUCT_NAME);
+  }, 60_000);
+
+  itDb('re-indexes and re-hashes the record when the price changes (#5)', async () => {
+    const before = await indexRow('PRODUCT', product);
+    const beforeHash = (before?.embedding as { contentHash?: string }).contentHash;
+
+    await prisma.product.update({ where: { id: product }, data: { price: 38_500 } });
+    const result = await syncWebsiteContentEntity({ entityType: 'PRODUCT', entityId: product, action: 'UPSERT' });
+    expect(result.status).toBe('INDEXED');
+
+    const after = await indexRow('PRODUCT', product);
+    const afterMeta = after?.embedding as { contentHash?: string; price?: number };
+    expect(afterMeta.price).toBe(38_500);
+    expect(afterMeta.contentHash).not.toBe(beforeHash);
+    expect(after?.content).toContain('38500');
+
+    // A no-op re-sync must NOT invent a new revision — otherwise the dashboard's
+    // "indexed" counter would climb on every sweep.
+    const repeat = await syncWebsiteContentEntity({ entityType: 'PRODUCT', entityId: product, action: 'UPSERT' });
+    expect(repeat.status).toBe('UNCHANGED');
+  }, 60_000);
+
+  itDb('reports out-of-stock listings as out of stock while still publishing them (#6)', async () => {
+    await prisma.product.update({ where: { id: product }, data: { stock: 0, status: 'OUT_OF_STOCK' } });
+    const result = await syncWebsiteContentEntity({ entityType: 'PRODUCT', entityId: product, action: 'UPSERT' });
+    expect(result.status).toBe('INDEXED');
+
+    const row = await indexRow('PRODUCT', product);
+    const meta = row?.embedding as Record<string, unknown>;
+    expect(meta.availability).toBe('out_of_stock');
+    expect(meta.stock).toBe(0);
+    expect(row?.is_active).toBe(true);
+  }, 60_000);
+
+  itDb('withdraws an unpublished listing from the active index immediately (#10)', async () => {
+    await prisma.product.update({ where: { id: product }, data: { stock: 4, status: 'DRAFT' } });
+    const result = await syncWebsiteContentEntity({ entityType: 'PRODUCT', entityId: product, action: 'UPSERT' });
+    expect(result.status).toBe('DEACTIVATED');
+
+    const row = await indexRow('PRODUCT', product);
+    expect(row?.is_active).toBe(false);
+
+    const status = await getWebsiteIndexingStatus();
+    const activeProducts = status.activeByEntityType.PRODUCT ?? 0;
+    const liveActive = await prisma.searchIndex.count({ where: { entity_type: 'PRODUCT', is_active: true } });
+    expect(activeProducts).toBe(liveActive);
+
+    // Re-publishing restores it — the gate is reversible, not a one-way delete.
+    await prisma.product.update({ where: { id: product }, data: { status: 'ACTIVE' } });
+    const restored = await syncWebsiteContentEntity({ entityType: 'PRODUCT', entityId: product, action: 'UPSERT' });
+    expect(restored.status).toBe('INDEXED');
+    expect((await indexRow('PRODUCT', product))?.is_active).toBe(true);
+  }, 60_000);
+
+  itDb('publishes announcements only while they are actually ACTIVE', async () => {
+    const draft = await prisma.announcement.create({
+      data: {
+        tenant_id: tenant,
+        title: `${tag} Maintenance notice`,
+        message: 'Scheduled maintenance on Sunday.',
+        status: 'DRAFT',
+      } as never,
+    });
+    announcement = draft.id;
+    createdAnnouncements.push(announcement);
+
+    const draftResult = await syncWebsiteContentEntity({ entityType: 'ANNOUNCEMENT', entityId: announcement, action: 'UPSERT' });
+    expect(draftResult.status).toBe('DEACTIVATED');
+
+    await prisma.announcement.update({ where: { id: announcement }, data: { status: 'ACTIVE' } });
+    const activeResult = await syncWebsiteContentEntity({ entityType: 'ANNOUNCEMENT', entityId: announcement, action: 'UPSERT' });
+    expect(activeResult.status).toBe('INDEXED');
+
+    const row = await indexRow('ANNOUNCEMENT', announcement);
+    expect(row?.is_active).toBe(true);
+    expect(row?.content).toContain('Scheduled maintenance on Sunday');
+    expect((row?.embedding as { announcementStatus?: string }).announcementStatus).toBe('ACTIVE');
+  }, 60_000);
+
+  itDb('the deferred hook used by the event/announcement services lands in the index', async () => {
+    // `scheduleWebsiteContentSync` exists because those services mutate rows
+    // inside a transaction and cannot await indexing. The deferral must still
+    // result in a real, persisted record.
+    scheduleWebsiteContentSync({ entityType: 'ANNOUNCEMENT', entityId: announcement, action: 'UPSERT' });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    const row = await indexRow('ANNOUNCEMENT', announcement);
+    expect(row?.is_active).toBe(true);
+
+    scheduleWebsiteContentSync({ entityType: 'ANNOUNCEMENT', entityId: announcement, action: 'UNPUBLISH' });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const withdrawn = await indexRow('ANNOUNCEMENT', announcement);
+    expect(withdrawn?.is_active).toBe(false);
+  }, 60_000);
+
+  itDb('covers every marketplace entity type the assistant may be asked about', async () => {
+    const required = ['PRODUCT', 'PRODUCT_CATEGORY', 'VENDOR_STORE', 'EVENT', 'ANNOUNCEMENT', 'PROMOTION'];
+    for (const type of required) {
+      expect(ALL_WEBSITE_INDEX_ENTITY_TYPES as readonly string[]).toContain(type);
+    }
+    const status = await getWebsiteIndexingStatus();
+    // Real counts from the real database — the dashboard renders this object
+    // verbatim, so it must never report a type the index has no rows for as
+    // something other than what the table actually holds.
+    for (const [type, count] of Object.entries(status.activeByEntityType)) {
+      const actual = await prisma.searchIndex.count({ where: { entity_type: type, is_active: true } });
+      expect(count).toBe(actual);
+    }
+    expect(status.totalActive).toBe(await prisma.searchIndex.count({ where: { entity_type: { in: [...ALL_WEBSITE_INDEX_ENTITY_TYPES] }, is_active: true } }));
+  }, 60_000);
+});

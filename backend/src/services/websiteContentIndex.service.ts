@@ -37,7 +37,16 @@ export type IndexedWebsiteEntityType =
   | 'FORUM_CATEGORY'
   | 'FORUM_TOPIC'
   | 'VENDOR_STORE'
-  | 'WEBSITE_LINK';
+  | 'WEBSITE_LINK'
+  // ── Marketplace knowledge (docs/AI_KNOWLEDGE_SYSTEM.md, Phase 2) ──────────
+  // The storefront's commerce records were the one part of the website the
+  // knowledge index did not cover, so price/stock/promotion changes had no
+  // synchronization trail. They are indexed here with the same publication,
+  // deactivation and content-hash guarantees as the CMS content above.
+  | 'PRODUCT'
+  | 'EVENT'
+  | 'ANNOUNCEMENT'
+  | 'PROMOTION';
 
 export const ALL_WEBSITE_INDEX_ENTITY_TYPES: readonly IndexedWebsiteEntityType[] = [
   'WEBSITE_PAGE',
@@ -56,6 +65,10 @@ export const ALL_WEBSITE_INDEX_ENTITY_TYPES: readonly IndexedWebsiteEntityType[]
   'FORUM_TOPIC',
   'VENDOR_STORE',
   'WEBSITE_LINK',
+  'PRODUCT',
+  'EVENT',
+  'ANNOUNCEMENT',
+  'PROMOTION',
 ] as const;
 
 export interface WebsiteIndexMetadata {
@@ -1289,6 +1302,157 @@ async function buildEntityPayloadFromLiveDb(
       };
     }
 
+    case 'PRODUCT': {
+      // A listing is knowledge a shopper asks about constantly ("how much is
+      // this?", "is it in stock?"), so its synchronized record carries the live
+      // price, stock, availability and vendor. Only publicly purchasable
+      // statuses are active; anything else is deactivated immediately even
+      // though the row still exists.
+      const product = await db.product?.findUnique?.({
+        where: { id: entityId },
+        include: {
+          category: { select: { id: true, name: true, parent: { select: { name: true } } } },
+          vendor: { select: { vendor_profile: { select: { business_name: true, is_verified: true } } } },
+        },
+      });
+      if (!product) return null;
+      const purchasable = ['ACTIVE', 'PUBLISHED', 'OUT_OF_STOCK'].includes(String(product.status));
+      const vendorName = product.vendor?.vendor_profile?.business_name ?? null;
+      const inStock = Number(product.stock ?? 0) > 0 && String(product.status) !== 'OUT_OF_STOCK';
+      const price = Number(product.price);
+      const desc = stripMarkup(product.description || '');
+      const url = `/products/${product.id}`;
+      const availability = String(product.product_type) === 'SERVICE'
+        ? 'service'
+        : inStock ? 'in_stock' : 'out_of_stock';
+      return {
+        entityType: 'PRODUCT',
+        entityId: product.id,
+        tenantId: product.tenant_id ?? null,
+        title: product.name,
+        content: [product.name, product.slug, desc, product.category?.name ?? '', vendorName ?? '', String(price)].filter(Boolean).join(' '),
+        isActive: purchasable,
+        metadata: {
+          canonicalUrl: url,
+          contentType: 'product',
+          slug: product.slug,
+          excerpt: makeExcerpt(desc || product.name),
+          category: product.category?.name ?? null,
+          parentCategory: product.category?.parent?.name ?? null,
+          vendor: vendorName,
+          price,
+          currency: product.currency,
+          stock: Number(product.stock ?? 0),
+          availability,
+          productStatus: String(product.status),
+          featuredImage: null,
+          publishedAt: product.created_at?.toISOString?.() ?? null,
+          navigationPath: ['Products', product.category?.parent?.name, product.category?.name].filter(Boolean).join(' → '),
+          visibility: 'PUBLIC',
+          allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+          // Price and stock are part of the hash: a price or stock edit changes
+          // the version, so the sync ledger records a new revision instead of
+          // "UNCHANGED".
+          contentHash: hashContent([
+            product.name, product.slug, desc, String(price), product.currency,
+            String(product.stock ?? 0), String(product.status), vendorName,
+            product.category?.name ?? '',
+          ]),
+        },
+      };
+    }
+
+    case 'EVENT': {
+      const event = await db.event?.findUnique?.({ where: { id: entityId } });
+      if (!event) return null;
+      const live = ['PUBLISHED', 'LIVE'].includes(String(event.status)) && !event.cancelled_at;
+      const desc = stripMarkup(event.description || '');
+      const when = event.start_time?.toISOString?.() ?? null;
+      return {
+        entityType: 'EVENT',
+        entityId: event.id,
+        tenantId: event.tenant_id ?? null,
+        title: event.title,
+        content: [event.title, desc, event.location_name ?? '', when ? when.slice(0, 10) : ''].filter(Boolean).join(' '),
+        isActive: live,
+        metadata: {
+          canonicalUrl: `/events/${event.id}`,
+          contentType: 'event',
+          slug: event.slug,
+          excerpt: makeExcerpt(desc || event.title),
+          eventStatus: String(event.status),
+          startsAt: when,
+          endsAt: event.end_time?.toISOString?.() ?? null,
+          location: event.location_name ?? null,
+          isVirtual: Boolean(event.is_virtual),
+          featuredImage: event.cover_image_url ?? null,
+          navigationPath: `Events → ${event.title}`,
+          visibility: 'PUBLIC',
+          allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+          contentHash: hashContent([event.title, desc, String(event.status), when, event.location_name]),
+        },
+      };
+    }
+
+    case 'ANNOUNCEMENT': {
+      const item = await db.announcement?.findUnique?.({ where: { id: entityId } });
+      if (!item) return null;
+      const body = stripMarkup(item.message || '');
+      return {
+        entityType: 'ANNOUNCEMENT',
+        entityId: item.id,
+        tenantId: item.tenant_id ?? null,
+        title: item.title,
+        content: [item.title, body, item.cta_text ?? ''].filter(Boolean).join(' '),
+        isActive: String(item.status) === 'ACTIVE',
+        metadata: {
+          canonicalUrl: '/',
+          contentType: 'announcement',
+          excerpt: makeExcerpt(body || item.title),
+          announcementStatus: String(item.status),
+          priority: String(item.priority),
+          publishedAt: (item as { published_at?: Date | null }).published_at?.toISOString?.() ?? null,
+          navigationPath: 'Announcements',
+          visibility: 'PUBLIC',
+          allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+          contentHash: hashContent([item.title, body, String(item.status), String(item.priority)]),
+        },
+      };
+    }
+
+    case 'PROMOTION': {
+      const promo = await db.promotion?.findUnique?.({ where: { id: entityId } });
+      if (!promo) return null;
+      const nowIso = now.getTime();
+      const started = !promo.starts_at || promo.starts_at.getTime() <= nowIso;
+      const notEnded = !promo.ends_at || promo.ends_at.getTime() >= nowIso;
+      const active = Boolean(promo.is_active) && started && notEnded;
+      const summary = `${promo.name} — ${String(promo.discount_type).toLowerCase().replace(/_/g, ' ')} ${Number(promo.discount_value)}`;
+      return {
+        entityType: 'PROMOTION',
+        entityId: promo.id,
+        tenantId: promo.tenant_id ?? null,
+        title: promo.name,
+        content: [promo.name, promo.slug, summary, promo.scope].filter(Boolean).join(' '),
+        isActive: active,
+        metadata: {
+          canonicalUrl: '/deals',
+          contentType: 'promotion',
+          slug: promo.slug,
+          excerpt: makeExcerpt(summary),
+          discountType: String(promo.discount_type),
+          discountValue: Number(promo.discount_value),
+          scope: String(promo.scope),
+          startsAt: promo.starts_at?.toISOString?.() ?? null,
+          endsAt: promo.ends_at?.toISOString?.() ?? null,
+          navigationPath: `Promotions → ${promo.name}`,
+          visibility: 'PUBLIC',
+          allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
+          contentHash: hashContent([promo.name, String(promo.discount_value), String(promo.is_active), promo.starts_at?.toISOString?.() ?? '', promo.ends_at?.toISOString?.() ?? '']),
+        },
+      };
+    }
+
     default:
       return null;
   }
@@ -1459,6 +1623,21 @@ export function notifyWebsiteContentChanged(event: WebsiteContentChangeEvent): P
   failure?: IndexingFailureRecord;
 }> {
   return syncWebsiteContentEntity(event, { safe: true });
+}
+
+/**
+ * Fire-and-forget synchronization for call sites that run inside a transaction
+ * and cannot await indexing (events, announcements, promotions).
+ *
+ * Deferred to the next macrotask so the surrounding transaction has committed
+ * before the payload is read from the live row — indexing a row mid-transaction
+ * would snapshot state that may still roll back. Failures are swallowed here
+ * and left to `retryFailedWebsiteIndexOps` / the reconciliation sweep.
+ */
+export function scheduleWebsiteContentSync(event: WebsiteContentChangeEvent): void {
+  setImmediate(() => {
+    void notifyWebsiteContentChanged(event).catch(() => undefined);
+  });
 }
 
 /**
@@ -1701,6 +1880,10 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
       forumCats,
       forumTopics,
       vendorStores,
+      products,
+      events,
+      announcements,
+      promotions,
     ] = await Promise.all([
       db.page?.findMany?.({ select: { id: true, slug: true, status: true, blocks: { select: { config: true } } } }) ?? [],
       db.landingPage?.findMany?.({ select: { id: true, slug: true, status: true, blocks: true } }) ?? [],
@@ -1715,6 +1898,14 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
       db.forumCategory?.findMany?.({ select: { id: true } }) ?? [],
       db.forumTopic?.findMany?.({ select: { id: true } }) ?? [],
       db.vendorProfile?.findMany?.({ select: { id: true } }) ?? [],
+      // Marketplace knowledge (Phase 2): the storefront's commerce records are
+      // part of "everything published on the website", so the full
+      // reconciliation must cover them too — otherwise a price or stock change
+      // made while the API was down would never be re-indexed.
+      db.product?.findMany?.({ select: { id: true } }) ?? [],
+      db.event?.findMany?.({ select: { id: true } }) ?? [],
+      db.announcement?.findMany?.({ select: { id: true } }) ?? [],
+      db.promotion?.findMany?.({ select: { id: true } }) ?? [],
     ]);
 
     for (const row of pages) {
@@ -1756,6 +1947,10 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
     for (const row of forumCats) stagePayload(await buildEntityPayloadFromLiveDb(db, 'FORUM_CATEGORY', row.id, now));
     for (const row of forumTopics) stagePayload(await buildEntityPayloadFromLiveDb(db, 'FORUM_TOPIC', row.id, now));
     for (const row of vendorStores) stagePayload(await buildEntityPayloadFromLiveDb(db, 'VENDOR_STORE', row.id, now));
+    for (const row of products) stagePayload(await buildEntityPayloadFromLiveDb(db, 'PRODUCT', row.id, now));
+    for (const row of events) stagePayload(await buildEntityPayloadFromLiveDb(db, 'EVENT', row.id, now));
+    for (const row of announcements) stagePayload(await buildEntityPayloadFromLiveDb(db, 'ANNOUNCEMENT', row.id, now));
+    for (const row of promotions) stagePayload(await buildEntityPayloadFromLiveDb(db, 'PROMOTION', row.id, now));
   });
 
   // Phase B: Write deterministically sorted bounded batches (eliminates lock-order inversions & 5s tx timeouts)
