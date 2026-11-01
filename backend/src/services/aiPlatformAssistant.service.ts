@@ -1,5 +1,6 @@
 import { categorySearchKey, categoryNameFromAnswer, contentReference, retrieveKnowledge, retrieveMarketplaceCategories, retrieveMarketplaceCategoryDetail, summarizeSource, retrieveNavigation, type MarketplaceCategoryDetail } from './assistantKnowledge.service.js';
 import { labelForType, resolveName } from './nameResolution.service.js';
+import { recordZeroResultQuery } from './searchLearning.service.js';
 import { answerVerifiedFact } from './marketplaceFactKnowledge.service.js';
 import { answerPlatformPolicy } from './platformPolicyKnowledge.service.js';
 import { buildSiteAnswer, siteLookupShape, sitePageInText, SITE_PAGES, type SiteMatch } from './siteKnowledge.service.js';
@@ -1069,6 +1070,13 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
         let resolution = await resolveName(state.query).catch(() => undefined);
         if (!resolution || resolution.status === 'none') {
           resolution = await resolveName(trimmed).catch(() => undefined);
+        }
+        if (!resolution || resolution.status === 'none') {
+          // Anonymous feed for the learning loop (§11): recorded only after BOTH
+          // attempts failed, so the parser's reduced form ("here", from "I want to
+          // sell here") can never pollute the data with a phrase no customer typed.
+          // The recorder keeps the term only — no id, no session, no digits.
+          void recordZeroResultQuery(trimmed).catch(() => undefined);
         }
         if (resolution?.status === 'resolved' && resolution.matches.length === 1) {
           const match = resolution.matches[0];

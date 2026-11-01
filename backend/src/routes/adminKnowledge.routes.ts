@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getQueryInsights, acceptLearnedAlias, listLearnedAliases } from '../services/searchLearning.service.js';
 import { z } from 'zod';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requireRoles } from '../middleware/rbac.middleware.js';
@@ -200,6 +201,41 @@ router.get('/semantic-search', requireRoles(...READ_ROLES), async (req, res, nex
       ...(query.entityType ? { entityTypes: [query.entityType] } : {}),
     });
     successResponse(res, { query: query.q, backend: embeddingBackendInfo(), hits });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * What customers type that the site could not answer (§11/§17).
+ *
+ * Aggregates only — no user id, no session id, no message text beyond the search
+ * term itself. Each zero-result query is paired with a real indexed record it may
+ * have meant, when one is close enough, so an operator can promote a correction
+ * instead of guessing what people wanted.
+ */
+router.get('/query-insights', requireRoles(...READ_ROLES), async (req, res, next) => {
+  try {
+    const query = z.object({
+      limit: z.coerce.number().int().min(1).max(40).default(20),
+      sinceDays: z.coerce.number().int().min(1).max(365).default(30),
+    }).parse(req.query);
+    successResponse(res, { insights: await getQueryInsights(query), learned: await listLearnedAliases(20) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/** Accept a learned alias. A human decision, recorded with the actor. */
+router.post('/query-insights/synonym', requireRoles(...WRITE_ROLES), async (req, res, next) => {
+  try {
+    if (!req.user) throw new Error('Authentication required');
+    const body = z.object({
+      term: z.string().trim().min(2).max(120),
+      synonyms: z.array(z.string().trim().min(2).max(120)).min(1).max(10),
+      reason: z.string().trim().max(300).optional(),
+    }).parse(req.body ?? {});
+    successResponse(res, await acceptLearnedAlias({ ...body, actorId: req.user.userId }), 201);
   } catch (error) {
     next(error);
   }

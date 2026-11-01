@@ -731,3 +731,113 @@ removed, restoring the baseline: 84 products, 2 tenants, 1,588 active index rows
 Test totals after all three items: **24 offline tests** across the new files
 (6 provider, 7 hooks, 7 embedding, plus the queue registry) and **3 DB capability
 tests**, with the existing 667-test sweep unchanged.
+
+---
+
+## 16. The name the customer knows vs the name the website uses
+
+Shoppers do not read the catalogue back to you. Before this work, measured against
+the public assistant with the phrasings from the request:
+
+| Customer said | Site answered |
+|---|---|
+| "Show me baby" | *I couldn't find a matching product* |
+| "I need a TV" | *I couldn't find a matching product* |
+| "Show me iPhone 16" | *I couldn't find a matching product* |
+| "I want to sell here" | *I couldn't find a matching product* |
+| "Show me HP" | *I couldn't find a matching product* |
+
+Six of eight phrasings failed. Two of them failed for a reason worth recording:
+`resolveByTrigramSimilarity` used `pg_trgm`, which this database does not have, and
+enveloped the failure in `.catch(() => [])` — so the typo fallback had **never**
+executed. It was dead code that looked like resilience.
+
+### 16.1 Aliases are derived, never invented
+
+`src/services/searchAlias.service.ts` builds each record's alias list from the
+record's own name: contiguous word windows ("baby clothing", "clothing shoes"),
+singular/plural forms, an abbreviation dictionary in both directions (`tv` ↔
+`television`, `hp` → `hewlett packard`, `otp` → `one time password`), synonyms
+("clothes" ↔ "clothing", "kids" ↔ "children"), and derived phrases so
+*Baby Clothing, Shoes & Accessories* answers to "children clothes" and
+"infant clothing".
+
+A test enforces the property that makes this safe: **every alias token must trace
+back to a token in the name or to an explicit dictionary mapping of one**. Aliases
+are therefore not free text, and a record cannot acquire a nickname describing
+something it is not.
+
+They are stored in `search_indexes.aliases` (GIN indexed) and recomputed on every
+index write, so a rename replaces the old aliases and a delete deactivates them
+with the row — no separate cleanup exists to forget.
+
+### 16.2 Evidence tiers, and asking instead of guessing
+
+`src/services/nameResolution.service.ts` ranks matches by evidence:
+
+| Tier | Evidence | Example |
+|---|---|---|
+| 1 | the query is the name, or an alias of it | "television" → *Televisions & Home Entertainment* |
+| 2 | every query word appears in the name/aliases | "baby shoes" |
+| 3 | a partially typed word | "clot" → *Baby Clothing…* |
+| 4 | abbreviation or accepted synonym | "tv", "telly" |
+| 5 | typo tolerance, scaled to word length | "televisons" |
+
+Two refinements were needed in practice: a word in the record's **own name**
+outranks a dictionary expansion (so "television" prefers *Televisions* over *CCTV
+Cameras*, which only reaches the word through `cctv`), and typing **extra** letters
+("clothingg") is a typo rather than a prefix match.
+
+When several records sit at the same tier, the answer is a question, not a pick:
+"Show me baby" lists real categories because nineteen of them match.
+
+### 16.3 Where it is wired
+
+- **Public assistant** (`aiPlatformAssistant.service.ts`): at the empty-result seam
+  only. The intent parser had reduced "I want to sell here" to the token "here", so
+  resolution retries with the customer's own words; the answer never quotes that
+  reduced form back at them.
+- **Product facts** (`marketplaceFactKnowledge.service.ts`): the dead trigram path
+  is replaced by the resolver, which declines on ambiguity exactly as intended.
+- **Indexing** (`websiteContentIndex.service.ts`): aliases written on every write,
+  backfilled after a rebuild.
+
+### 16.4 Verified live
+
+| Case | Result |
+|---|---|
+| first word only — "baby" | asks, with real options |
+| abbreviation — "TV" | *"I recognise that as 'Televisions & Home Entertainment'…"* |
+| partial product — "macbook" | MacBook Air M2, ₦1,650,000, Gadget World |
+| page nickname — "questions" | FAQ answer |
+| misspelling — "televisons" | *Televisions & Home Entertainment* |
+| singular/plural — "televisions" | *Televisions & Home Entertainment* |
+| natural sentence — "I want to sell here" | *"…'Sell on WMPC' — a page on WMPC"* |
+
+Covered by `tests/searchAlias.test.ts` (15 unit contracts) and
+`tests/nameResolutionDb.test.ts` (8 DB cases) — the latter includes the full
+lifecycle: a new category is findable by alias immediately, a rename replaces its
+aliases, and after deletion no alias returns it.
+
+## 17. Learning from queries, anonymously
+
+`src/services/searchLearning.service.ts` + two admin endpoints.
+
+- A query is recorded **only after both resolution attempts fail**, so the parser's
+  reduced form ("here") can never enter the data. Only the term is stored — no user
+  id, no session, and rows containing digits are refused outright so an order or
+  phone number cannot leak into analytics.
+- `GET /admin/knowledge/query-insights` aggregates by frequency, ranks by
+  zero-result count, and attaches a **real indexed record** the query may have
+  meant (alias / prefix / typo), so an operator reviews a proposal rather than a
+  blank.
+- `POST /admin/knowledge/query-insights/synonym` accepts one. It is written to
+  `search_synonyms` with the actor and reason logged, and the resolver picks it up
+  within a minute — verified by accepting "telly" → television and watching
+  "telly" resolve to *Televisions & Home Entertainment* at tier 4.
+- Measured: three "zzzq flibbert" searches appeared as
+  `{"query":"zzzq flibbert","count":3,"zeroResultCount":3}`. Probe rows were then
+  deleted; both tables are back to empty.
+
+Nothing learned becomes public knowledge automatically. Observation suggests, a
+human accepts, the resolver applies.

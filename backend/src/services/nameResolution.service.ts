@@ -1,5 +1,6 @@
 import { withFreshTenantContext } from '../config/database.js';
 import { pageBuilderPlatformContext } from './pageBuilder.service.js';
+import { learnedAliasVariants } from './searchLearning.service.js';
 import { aliasMatchTier, aliasTokens, normalizeAliasText, tokenVariants, type AliasMatchTier } from './searchAlias.service.js';
 
 /**
@@ -56,6 +57,12 @@ export async function resolveName(
 
   const expanded = new Set<string>();
   for (const token of tokens) for (const variant of tokenVariants(token)) expanded.add(variant);
+  // Aliases an operator has accepted from the learning loop (§11): a term the
+  // static dictionary does not know, promoted because real customers used it.
+  const learned = await learnedAliasVariants().catch(() => new Map<string, string[]>());
+  for (const token of tokens) {
+    for (const synonym of learned.get(token) ?? []) expanded.add(synonym);
+  }
 
   const types = options.entityTypes?.length ? options.entityTypes : DEFAULT_TYPES;
   const select = { entity_type: true, entity_id: true, title: true, aliases: true, embedding: true };
@@ -87,7 +94,7 @@ export async function resolveName(
   for (const row of rows) {
     const title = row.title ?? '';
     if (!title) continue;
-    const match = aliasMatchTier(query, row.aliases ?? [], title);
+    const match = aliasMatchTier(query, row.aliases ?? [], title, { queryVariants: learned });
     if (!match) continue;
     const meta = (row.embedding ?? {}) as { canonicalUrl?: string; visibility?: string; allowedRoles?: string[] };
     // Role-restricted records are not customer-facing knowledge (§11 security).

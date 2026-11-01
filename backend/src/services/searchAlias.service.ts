@@ -343,7 +343,12 @@ export interface AliasMatch {
  * Returns null when nothing bridges the query to the record — a record never
  * matches "because it was the closest thing".
  */
-export function aliasMatchTier(query: string, aliases: string[], name: string): AliasMatch | null {
+export function aliasMatchTier(
+  query: string,
+  aliases: string[],
+  name: string,
+  options: { queryVariants?: Map<string, string[]> } = {},
+): AliasMatch | null {
   const queryTokens = aliasTokens(query);
   if (!queryTokens.length) return null;
   const wholeQuery = normalizeAliasText(query);
@@ -382,7 +387,11 @@ export function aliasMatchTier(query: string, aliases: string[], name: string): 
   let fuzzyHits = 0;
   for (const token of queryTokens) {
     if (aliasTokenPool.has(token)) continue;
-    const variants = tokenVariants(token);
+    const variants = [
+      ...tokenVariants(token),
+      // Aliases accepted by an operator from the learning loop.
+      ...(options.queryVariants?.get(token) ?? []),
+    ];
     if (variants.some((variant) => variant !== token && aliasTokenPool.has(variant))) {
       abbreviationHit = true;
       continue;
@@ -407,7 +416,17 @@ export function aliasMatchTier(query: string, aliases: string[], name: string): 
   }
 
   if (!missing.length) {
-    if (abbreviationHit && !fuzzyHits) return { tier: 4, score: 0.9, matchedAlias: wholeQuery, missingTokens: [] };
+    if (abbreviationHit && !fuzzyHits) {
+      // An expansion that lands on a word in the record's own NAME is much stronger
+      // than one that merely shares a derived alias: "telly"/"tv" → television
+      // should pick "Televisions & Home Entertainment", not "CCTV Cameras".
+      const nameTokensForExpansion = new Set(aliasTokens(name).map((token) => singularize(token)));
+      const hitsOfficialName = queryTokens.some((token) =>
+        [...tokenVariants(token), ...(options.queryVariants?.get(token) ?? [])]
+          .map((variant) => singularize(variant))
+          .some((variant) => nameTokensForExpansion.has(variant)));
+      return { tier: 4, score: hitsOfficialName ? 0.95 : 0.85, matchedAlias: wholeQuery, missingTokens: [] };
+    }
     if (fuzzyHits) return { tier: 5, score: 0.8 - 0.05 * fuzzyHits, matchedAlias: wholeQuery, missingTokens: [] };
     return { tier: 2, score: 0.95, matchedAlias: wholeQuery, missingTokens: [] };
   }
