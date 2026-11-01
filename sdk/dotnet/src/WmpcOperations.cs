@@ -406,6 +406,98 @@ public sealed class WmpcOperations
     public Task<object?> AdminGetFinancialOverview() =>
         _client.Request("GET", "/api/v1/admin/financial-overview");
 
+    /// <summary>GET /api/v1/admin/flights/adapters · operationId: adminFlight_supplierAdapterCatalogue · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightSupplierAdapterCatalogue() =>
+        _client.Request("GET", "/api/v1/admin/flights/adapters");
+
+    /// <summary>GET /api/v1/admin/flights/bookings · operationId: adminFlight_listBookings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightListBookings() =>
+        _client.Request("GET", "/api/v1/admin/flights/bookings");
+
+    /// <summary>GET /api/v1/admin/flights/bookings/{bookingRef} · operationId: adminFlight_getBooking · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightGetBooking(string bookingRef) =>
+        _client.Request("GET", "/api/v1/admin/flights/bookings/{bookingRef}", new Dictionary<string, object?> { ["bookingRef"] = bookingRef });
+
+    /// <summary>POST /api/v1/admin/flights/bookings/{bookingRef}/retry · operationId: adminFlight_retryFulfilment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightRetryFulfilment(string bookingRef, object? body) =>
+        _client.Request("POST", "/api/v1/admin/flights/bookings/{bookingRef}/retry", new Dictionary<string, object?> { ["bookingRef"] = bookingRef }, body: body);
+
+    /// <summary>POST /api/v1/admin/flights/bookings/{bookingRef}/tickets · operationId: adminFlight_recordTickets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightRecordTickets(string bookingRef, object? body) =>
+        _client.Request("POST", "/api/v1/admin/flights/bookings/{bookingRef}/tickets", new Dictionary<string, object?> { ["bookingRef"] = bookingRef }, body: body);
+
+    /// <summary>GET /api/v1/admin/flights/dashboard · operationId: adminFlight_dashboard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightDashboard() =>
+        _client.Request("GET", "/api/v1/admin/flights/dashboard");
+
+    /// <summary>GET /api/v1/admin/flights/markup-rules · operationId: adminFlight_listMarkupRules · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightListMarkupRules() =>
+        _client.Request("GET", "/api/v1/admin/flights/markup-rules");
+
+    /// <summary>POST /api/v1/admin/flights/markup-rules · operationId: adminFlight_createMarkupRule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightCreateMarkupRule(object? body) =>
+        _client.Request("POST", "/api/v1/admin/flights/markup-rules", body: body);
+
+    /// <summary>PATCH /api/v1/admin/flights/markup-rules/{ruleId} · operationId: adminFlight_updateMarkupRule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightUpdateMarkupRule(string ruleId, object? body) =>
+        _client.Request("PATCH", "/api/v1/admin/flights/markup-rules/{ruleId}", new Dictionary<string, object?> { ["ruleId"] = ruleId }, body: body);
+
+    /// <summary>DELETE /api/v1/admin/flights/markup-rules/{ruleId} · operationId: adminFlight_deleteMarkupRule · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightDeleteMarkupRule(string ruleId) =>
+        _client.Request("DELETE", "/api/v1/admin/flights/markup-rules/{ruleId}", new Dictionary<string, object?> { ["ruleId"] = ruleId });
+
+    /// <summary>POST /api/v1/admin/flights/payments/reconcile · operationId: adminFlight_reconcilePendingPayments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightReconcilePendingPayments(object? body) =>
+        _client.Request("POST", "/api/v1/admin/flights/payments/reconcile", body: body);
+
+    /// <summary>GET /api/v1/admin/flights/reports/failures · operationId: adminFlight_failureReport · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightFailureReport() =>
+        _client.Request("GET", "/api/v1/admin/flights/reports/failures");
+
+    /// <summary>GET /api/v1/admin/flights/reports/revenue · operationId: adminFlight_revenueReport · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightRevenueReport() =>
+        _client.Request("GET", "/api/v1/admin/flights/reports/revenue");
+
+    /// <summary>GET /api/v1/admin/flights/requests · operationId: adminFlight_listRefundRequests · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightListRefundRequests() =>
+        _client.Request("GET", "/api/v1/admin/flights/requests");
+
+    /// <summary>POST /api/v1/admin/flights/requests/{requestId}/complete-refund · operationId: adminFlight_completeRefund · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightCompleteRefund(string requestId, object? body) =>
+        _client.Request("POST", "/api/v1/admin/flights/requests/{requestId}/complete-refund", new Dictionary<string, object?> { ["requestId"] = requestId }, body: body);
+
+    /// <summary>POST /api/v1/admin/flights/requests/{requestId}/decision · operationId: adminFlight_decideRefund · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightDecideRefund(string requestId, object? body) =>
+        _client.Request("POST", "/api/v1/admin/flights/requests/{requestId}/decision", new Dictionary<string, object?> { ["requestId"] = requestId }, body: body);
+
+    /// <summary>GET /api/v1/admin/flights/suppliers · operationId: adminFlight_listSuppliers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightListSuppliers() =>
+        _client.Request("GET", "/api/v1/admin/flights/suppliers");
+
+    /// <summary>PATCH /api/v1/admin/flights/suppliers/{code} · operationId: adminFlight_updateSupplier · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightUpdateSupplier(string code, object? body) =>
+        _client.Request("PATCH", "/api/v1/admin/flights/suppliers/{code}", new Dictionary<string, object?> { ["code"] = code }, body: body);
+
+    /// <summary>PUT /api/v1/admin/flights/suppliers/{code}/credentials · operationId: adminFlight_saveCredentials · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightSaveCredentials(string code, object? body) =>
+        _client.Request("PUT", "/api/v1/admin/flights/suppliers/{code}/credentials", new Dictionary<string, object?> { ["code"] = code }, body: body);
+
+    /// <summary>POST /api/v1/admin/flights/suppliers/{code}/test · operationId: adminFlight_testConnection · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightTestConnection(string code, object? body) =>
+        _client.Request("POST", "/api/v1/admin/flights/suppliers/{code}/test", new Dictionary<string, object?> { ["code"] = code }, body: body);
+
+    /// <summary>POST /api/v1/admin/flights/suppliers/{code}/verify · operationId: adminFlight_probeCoverage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightProbeCoverage(string code, object? body) =>
+        _client.Request("POST", "/api/v1/admin/flights/suppliers/{code}/verify", new Dictionary<string, object?> { ["code"] = code }, body: body);
+
+    /// <summary>GET /api/v1/admin/flights/transactions · operationId: adminFlight_listSupplierTransactions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightListSupplierTransactions() =>
+        _client.Request("GET", "/api/v1/admin/flights/transactions");
+
+    /// <summary>POST /api/v1/admin/flights/transactions/{transactionId}/reconcile · operationId: adminFlight_reconcileTransaction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminFlightReconcileTransaction(string transactionId, object? body) =>
+        _client.Request("POST", "/api/v1/admin/flights/transactions/{transactionId}/reconcile", new Dictionary<string, object?> { ["transactionId"] = transactionId }, body: body);
+
     /// <summary>GET /api/v1/admin/launch-readiness · operationId: admin_getLaunchReadiness · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminGetLaunchReadiness() =>
         _client.Request("GET", "/api/v1/admin/launch-readiness");
@@ -4069,6 +4161,62 @@ public sealed class WmpcOperations
     /// <summary>DELETE /api/v1/flash-sales/{productId} · operationId: flashSale_stopFlashSale · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> FlashSaleStopFlashSale(string productId) =>
         _client.Request("DELETE", "/api/v1/flash-sales/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/flights/airlines · operationId: flight_listAirlines · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightListAirlines() =>
+        _client.Request("GET", "/api/v1/flights/airlines");
+
+    /// <summary>GET /api/v1/flights/airlines/{airlineCode}/coverage · operationId: flight_airlineCoverage · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightAirlineCoverage(string airlineCode) =>
+        _client.Request("GET", "/api/v1/flights/airlines/{airlineCode}/coverage", new Dictionary<string, object?> { ["airlineCode"] = airlineCode });
+
+    /// <summary>GET /api/v1/flights/airports · operationId: flight_listAirports · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightListAirports() =>
+        _client.Request("GET", "/api/v1/flights/airports");
+
+    /// <summary>GET /api/v1/flights/bookings · operationId: flight_listBookings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightListBookings() =>
+        _client.Request("GET", "/api/v1/flights/bookings");
+
+    /// <summary>POST /api/v1/flights/bookings · operationId: flight_createBooking · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightCreateBooking(object? body) =>
+        _client.Request("POST", "/api/v1/flights/bookings", body: body);
+
+    /// <summary>GET /api/v1/flights/bookings/{bookingRef} · operationId: flight_getBooking · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightGetBooking(string bookingRef) =>
+        _client.Request("GET", "/api/v1/flights/bookings/{bookingRef}", new Dictionary<string, object?> { ["bookingRef"] = bookingRef });
+
+    /// <summary>POST /api/v1/flights/bookings/{bookingRef}/cancel · operationId: flight_cancelBooking · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightCancelBooking(string bookingRef, object? body) =>
+        _client.Request("POST", "/api/v1/flights/bookings/{bookingRef}/cancel", new Dictionary<string, object?> { ["bookingRef"] = bookingRef }, body: body);
+
+    /// <summary>POST /api/v1/flights/bookings/{bookingRef}/confirm-payment · operationId: flight_confirmPayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightConfirmPayment(string bookingRef, object? body) =>
+        _client.Request("POST", "/api/v1/flights/bookings/{bookingRef}/confirm-payment", new Dictionary<string, object?> { ["bookingRef"] = bookingRef }, body: body);
+
+    /// <summary>POST /api/v1/flights/bookings/{bookingRef}/pay · operationId: flight_initiatePayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightInitiatePayment(string bookingRef, object? body) =>
+        _client.Request("POST", "/api/v1/flights/bookings/{bookingRef}/pay", new Dictionary<string, object?> { ["bookingRef"] = bookingRef }, body: body);
+
+    /// <summary>POST /api/v1/flights/bookings/{bookingRef}/requests · operationId: flight_createRequest · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightCreateRequest(string bookingRef, object? body) =>
+        _client.Request("POST", "/api/v1/flights/bookings/{bookingRef}/requests", new Dictionary<string, object?> { ["bookingRef"] = bookingRef }, body: body);
+
+    /// <summary>GET /api/v1/flights/bookings/{bookingRef}/ticket.pdf · operationId: flight_downloadTicket · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightDownloadTicket(string bookingRef) =>
+        _client.Request("GET", "/api/v1/flights/bookings/{bookingRef}/ticket.pdf", new Dictionary<string, object?> { ["bookingRef"] = bookingRef });
+
+    /// <summary>GET /api/v1/flights/offers/{offerRef} · operationId: flight_getOffer · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightGetOffer(string offerRef) =>
+        _client.Request("GET", "/api/v1/flights/offers/{offerRef}", new Dictionary<string, object?> { ["offerRef"] = offerRef });
+
+    /// <summary>GET /api/v1/flights/requests · operationId: flight_listRequests · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightListRequests() =>
+        _client.Request("GET", "/api/v1/flights/requests");
+
+    /// <summary>POST /api/v1/flights/search · operationId: flight_search · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> FlightSearch(object? body) =>
+        _client.Request("POST", "/api/v1/flights/search", body: body);
 
     /// <summary>POST /api/v1/food/dishes · operationId: food_createDish · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> FoodCreateDish(object? body) =>

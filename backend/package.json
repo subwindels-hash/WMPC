@@ -44,6 +44,7 @@
     "db:local": "node scripts/start-local-db.mjs",
     "db:local:migrate": "node --env-file=.env.local scripts/pg-evidence/apply-migrations.mjs",
     "dev:local": "node --env-file=.env.local --import tsx src/index.ts",
+    "flights:verify": "tsx scripts/flights-verify.ts",
     "db:local:reference": "node --env-file=.env.local --import tsx prisma/seed.ts --reference-only",
     "db:seed:demo": "node --env-file=.env.local --import tsx scripts/seed-demo-accounts.mjs",
     "db:seed:omnichannel": "node --env-file=.env.local --import tsx scripts/seed-omnichannel-demo.ts",

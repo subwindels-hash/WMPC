@@ -78,9 +78,25 @@ export function normalizeGatewayStatus(status: string): 'SUCCESS' | 'PENDING' | 
   return 'FAILED';
 }
 
-/** Order-less successful payment transactions are wallet top-ups (Step 17 × Steps 8–9). Pure (unit-tested). */
-export function isWalletTopUp(tx: { order_id: number | null }): boolean {
-  return tx.order_id === null || tx.order_id === undefined;
+/**
+ * Order-less successful payment transactions are wallet top-ups (Step 17 × Steps 8–9)
+ * **unless** the transaction metadata declares a different purpose.
+ *
+ * Flight bookings (and any other non-order, non-wallet product introduced later)
+ * deliberately have no marketplace `order_id`; treating those as top-ups would
+ * credit the customer's wallet with the purchase amount ON TOP of delivering the
+ * product. A purpose-bearing transaction is therefore never a top-up. Pure (unit-tested).
+ */
+export function isWalletTopUp(tx: { order_id: number | null; metadata?: unknown }): boolean {
+  if (tx.order_id !== null && tx.order_id !== undefined) return false;
+  const metadata = tx.metadata;
+  if (metadata && typeof metadata === 'object' && !Array.isArray(metadata)) {
+    const purpose = (metadata as Record<string, unknown>).purpose;
+    if (typeof purpose === 'string' && purpose.trim() && purpose.trim().toUpperCase() !== 'WALLET_TOPUP') {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** Extract the linked Nigerian-service order from preserved intent metadata. */
@@ -639,7 +655,7 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
       if (!outcome.applied) {
         console.error(`[payment] invoice settlement failed for ${reference}: ${outcome.reason}`);
       }
-    } else if (tx?.user_id) {
+    } else if (tx?.user_id && isWalletTopUp(tx)) {
     // Wallet top-up completion (Step 17 × Steps 8–9): credit the wallet once;
     // verify+webhook races replay idempotently on the gateway reference.
     try {

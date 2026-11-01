@@ -208,6 +208,8 @@ import { deliveryFrameworkRoutes } from './deliveryFramework.routes.js';
 import { deliveryRoutes } from './delivery.routes.js';
 import { vendorDeliveryRoutes } from './vendorDelivery.routes.js';
 import { adminDeliveryRoutes } from './adminDelivery.routes.js';
+import { flightRoutes } from './flight.routes.js';
+import { adminFlightRoutes } from './adminFlight.routes.js';
 import { deliveryWebhookRoutes } from './deliveryWebhook.routes.js';
 import { futureReadyStandardsRoutes } from './futureReadyStandards.routes.js';
 import { globalReadinessRoutes } from './globalReadiness.routes.js';
@@ -346,6 +348,8 @@ router.use('/ng', nigerianServiceRoutes);
 router.use('/sms', smsRoutes);
 router.use('/sms-api', smsDeveloperRoutes);
 router.use('/ng/flights', flightBookingRoutes);
+// Supplier-backed flight booking platform (domestic + international).
+router.use('/flights', flightRoutes);
 router.use('/smm', smmPanelRoutes);
 router.use('/builder', visualBuilderRoutes);
 router.use('/voice', voiceCallRoutes);
@@ -542,6 +546,7 @@ router.use('/commerce-os', commerceOSRoutes);
 router.use('/delivery', deliveryRoutes);
 router.use('/vendor/delivery', vendorDeliveryRoutes);
 router.use('/admin/delivery', adminDeliveryRoutes);
+router.use('/admin/flights', adminFlightRoutes);
 // Provider callbacks are mounted outside the authenticated namespace but
 // inside /api/v1; the handler verifies the provider HMAC signature itself.
 router.use('/webhooks/delivery', deliveryWebhookRoutes);

@@ -1887,18 +1887,17 @@
       ]
     },
     {
-      "href": "/food",
+      "href": "/food-vendors",
       "title": "Food vendors",
-      "pageTitle": "Food vendors — quick food order",
-      "description": "Order hot meals, local dishes, groceries and drinks from verified food vendors near you with quick local delivery.",
-      "content": "Order hot meals, local dishes, groceries and drinks from verified food vendors near you with quick local delivery.",
+      "pageTitle": "Food Vendors — restaurants, meals, bakeries, catering & groceries on WMPC",
+      "description": "Order hot meals, local dishes, groceries and drinks from verified food vendors near you with quick local delivery. The dedicated food department: restaurants, bakeries, catering and grocery.",
+      "content": "Order hot meals, local dishes, groceries and drinks from verified food vendors near you with quick local delivery. The dedicated food department: restaurants, bakeries, catering and grocery.",
       "pageType": "marketplace",
       "group": "Shop",
       "badge": "NEW",
       "parentHref": "/",
       "childHrefs": [],
       "navigationLocations": [
-        "Global Footer → Shop by Category → Food vendors",
         "All Pages Directory → Shop → Food vendors"
       ],
       "visibility": "PUBLIC",
@@ -1915,6 +1914,38 @@
       "keywords": [
         "food",
         "vendors"
+      ]
+    },
+    {
+      "href": "/food",
+      "title": "Food vendors (legacy link)",
+      "pageTitle": "Food vendors (legacy link)",
+      "description": "Redirects to the Food Vendors department page.",
+      "content": "Redirects to the Food Vendors department page.",
+      "pageType": "marketplace",
+      "group": "Shop",
+      "badge": null,
+      "parentHref": "/",
+      "childHrefs": [],
+      "navigationLocations": [
+        "Global Footer → Shop by Category → Food vendors (legacy link)"
+      ],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "food",
+        "vendors",
+        "legacy",
+        "link"
       ]
     },
     {
@@ -2709,6 +2740,36 @@
       ]
     },
     {
+      "href": "/professional-services",
+      "title": "Professional services",
+      "pageTitle": "Professional Services — hire verified providers on WMPC",
+      "description": "The dedicated professional services department: categories, providers, pricing, availability, ratings and booking for legal, accounting, IT, design, repair and more.",
+      "content": "The dedicated professional services department: categories, providers, pricing, availability, ratings and booking for legal, accounting, IT, design, repair and more. Where do professional service listings live on WMPC? Exclusively in this Professional Services department. The general marketplace homepage, catalog and search show only general products — service listings are filtered at the API level, not hidden visually. How do I book a service? Open a listing, review the provider profile, pricing and availability, then use the enquiry or booking action on the listing. Availability is confirmed by the provider before checkout. How do providers manage their listings? Service providers manage listings, pricing, availability and bookings from their vendor dashboard under the Professional Services department. Professional Services — quick answers",
+      "pageType": "landing",
+      "group": "Services & Experiences",
+      "badge": null,
+      "parentHref": "/",
+      "childHrefs": [],
+      "navigationLocations": [
+        "All Pages Directory → Services & Experiences → Professional services"
+      ],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "professional",
+        "services"
+      ]
+    },
+    {
       "href": "/services",
       "title": "All services",
       "pageTitle": "Services — Find and post professional services on WMPC",
@@ -2845,7 +2906,7 @@
       "title": "Flights & travel",
       "pageTitle": "Flights & travel",
       "description": "Search multi-airline fares and book secure flight itineraries with WMPC protection.",
-      "content": "Search multi-airline fares and book secure flight itineraries with WMPC protection. Search multi-airline inventory, choose a fare and pay securely from your account. partner airlines. → · departs · arrives No bookings yet. Total · pay from WMPC Wallet",
+      "content": "Search multi-airline fares and book secure flight itineraries with WMPC protection. Search multi-airline inventory, choose a fare and pay securely from your account. partner airlines. Domestic & international supplier fares The full WMPC flight platform searches live airline suppliers, re-validates the fare before checkout and issues e-tickets. This page remains available for the WMPC simulator inventory. → · departs · arrives No bookings yet. Total · pay from WMPC Wallet",
       "pageType": "service",
       "group": "Services & Experiences",
       "badge": null,
@@ -2869,6 +2930,97 @@
         "flights",
         "travel",
         "services"
+      ]
+    },
+    {
+      "href": "/flights",
+      "title": "Search flights",
+      "pageTitle": "Search flights",
+      "description": "Compare live domestic and international supplier fares, cabin classes and flexible dates before you book.",
+      "content": "Compare live domestic and international supplier fares, cabin classes and flexible dates before you book. Live supplier fares, real seat availability and instant e-ticketing. Prices are re-validated with the airline before payment, and a booking is only shown as confirmed once the supplier confirms it. Cheapest fare nearby · · sold by {offer.supplier.tier !== 'LIVE' && ( )} total for all passengers{offer.chargeCurrency !== offer.supplierCurrency ? ` · supplier fare $ ` : ''} Per airline fare rules Fare conditions See airline conditions",
+      "pageType": "landing",
+      "group": "Services & Experiences",
+      "badge": null,
+      "parentHref": "/",
+      "childHrefs": [
+        "/flights/book",
+        "/flights/bookings"
+      ],
+      "navigationLocations": [
+        "All Pages Directory → Services & Experiences → Search flights"
+      ],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "search",
+        "flights"
+      ]
+    },
+    {
+      "href": "/flights/book",
+      "title": "Flight checkout",
+      "pageTitle": "Flight checkout",
+      "description": "Enter passenger and contact details, pay securely and receive your e-ticket.",
+      "content": "Enter passenger and contact details, pay securely and receive your e-ticket. Step · prices are locked when you pay passenger(s), all taxes included Passenger details Names must match the travel document exactly. Corrections after ticketing are charged by the airline. Contact details Seats are held for 30 minutes. No ticket is issued until payment is verified by the gateway or wallet. Booking · hold expires )} UTC We verify every payment with the provider before the airline is asked to issue a ticket. A failed supplier confirmation triggers an automatic refund request. {booking.status === 'CONFIRMED' ? 'Booking confirmed' : booking.status === 'TICKET_PENDING' ? 'Reservation confirmed — ticketing pending' : `Booking $ `} Reference : null} A confirmation email with your itinerary and e-ticket has been queued. Bring a valid ID to check-in. WMPC wallet: Instant · no gateway fee Stripe: International cards PayPal: International wallets",
+      "pageType": "landing",
+      "group": "Services & Experiences",
+      "badge": null,
+      "parentHref": "/flights",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "flight",
+        "checkout",
+        "flights",
+        "book"
+      ]
+    },
+    {
+      "href": "/flights/bookings",
+      "title": "My flight bookings",
+      "pageTitle": "My flight bookings",
+      "description": "Download e-tickets, review itineraries and request cancellations, refunds or reschedules.",
+      "content": "Download e-tickets, review itineraries and request cancellations, refunds or reschedules. Tickets, itineraries, refunds and reschedule requests. Loading bookings… Select a booking to see the itinerary and e-ticket. Cancellation, refund or reschedule Airline fare rules decide the refundable amount. A request is not a refund: money moves only after an administrator approves it and the supplier confirms the cancellation. # · ` : ''} ` : ''}",
+      "pageType": "landing",
+      "group": "Services & Experiences",
+      "badge": null,
+      "parentHref": "/flights",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "my",
+        "flight",
+        "bookings",
+        "flights"
       ]
     },
     {
@@ -3269,6 +3421,7 @@
         "/vendor/products",
         "/vendor/promotions",
         "/vendor/register",
+        "/vendor/retail",
         "/vendor/subscription-commerce",
         "/vendor/success"
       ],
@@ -5759,13 +5912,19 @@
       "title": "Product catalogue tools",
       "pageTitle": "Product catalogue tools",
       "description": "Create and manage every product type in your WMPC catalogue.",
-      "content": "Create and manage every product type in your WMPC catalogue. Supplier catalog management Your published listings and current stock, filtered by your account. Draft and review-state inventory requires an approved owner-list API and is not shown here. Loading your products… Affiliate: $ ` : ''} No listings match these filters. Loading more listings…",
+      "content": "Create and manage every product type in your WMPC catalogue. WMPC · Product Management Create, publish, promote and monitor every listing — one product record powers the whole marketplace. ✍️ Continue an unfinished listing",
       "pageType": "vendor",
       "group": "Platform",
       "badge": null,
       "parentHref": "/vendor",
       "childHrefs": [
-        "/vendor/products/new"
+        "/vendor/products/analytics",
+        "/vendor/products/bulk",
+        "/vendor/products/inventory",
+        "/vendor/products/media",
+        "/vendor/products/new",
+        "/vendor/products/promotions",
+        "/vendor/products/reviews"
       ],
       "navigationLocations": [],
       "visibility": "ROLE_RESTRICTED",
@@ -6992,7 +7151,9 @@
       "childHrefs": [
         "/admin/delivery",
         "/admin/external-gift-cards",
+        "/admin/flights",
         "/admin/login",
+        "/admin/retail",
         "/admin/workflows"
       ],
       "navigationLocations": [],
@@ -7060,6 +7221,30 @@
       ]
     },
     {
+      "href": "/admin/flights",
+      "title": "Admin — Flights",
+      "pageTitle": "Admin — Flights",
+      "description": "Admin — Flights workspace and resources on Windels Marketplace Community.",
+      "content": "Admin — Flights workspace and resources on Windels Marketplace Community. Suppliers, inventory coverage, ticketing, refunds, reconciliation and revenue. Revenue is computed from ledger entries in NGN. A supplier's coverage is only shown as verified after a live probe and a book/issue round trip. · payment · ` : 'no PNR'} · supplier Passengers & tickets No ticket issued. No cancellation, refund or reschedule requests. · charged · PNR · requested Wallet payments are refunded immediately when approved. Airline coverage UNVERIFIED means the supplier advertises it but no live booking has been proven. Credentials (write-only) Every supplier call (price, book, ticket, cancel, refund) writes a transaction row. Reconciliation compares these rows against supplier invoices; a mismatch should be escalated before the settlement period closes. Failures and payment issues No failures recorded. The most specific rule wins (supplier → airline → route → cabin → category), then the lowest priority number. Commission is recorded for reporting; only markup changes what the customer pays.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "admin",
+        "flights"
+      ]
+    },
+    {
       "href": "/admin/login",
       "title": "Admin — Login",
       "pageTitle": "Admin — Login",
@@ -7081,6 +7266,30 @@
       "keywords": [
         "admin",
         "login"
+      ]
+    },
+    {
+      "href": "/admin/retail",
+      "title": "Admin — Retail",
+      "pageTitle": "Admin — Retail",
+      "description": "Admin — Retail workspace and resources on Windels Marketplace Community.",
+      "content": "Admin — Retail workspace and resources on Windels Marketplace Community. Platform console · signed in as Demo rows are flagged is_demo with a batch id — purging never touches genuine marketplace records. No demo batches present.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "admin",
+        "retail"
       ]
     },
     {
@@ -7310,6 +7519,7 @@
         "/dashboard/admin/plans",
         "/dashboard/admin/platform-features",
         "/dashboard/admin/private-security",
+        "/dashboard/admin/product-moderation",
         "/dashboard/admin/refunds",
         "/dashboard/admin/reports",
         "/dashboard/admin/search-quality",
@@ -8027,6 +8237,32 @@
       ]
     },
     {
+      "href": "/dashboard/admin/product-moderation",
+      "title": "Dashboard — Admin — Product Moderation",
+      "pageTitle": "Dashboard — Admin — Product Moderation",
+      "description": "Dashboard — Admin — Product Moderation workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Admin — Product Moderation workspace and resources on Windels Marketplace Community. Super Admin · Marketplace Governance products · $ awaiting approval · $ promotion request(s). ` : ''} Every decision is audit-logged and the vendor is notified. Quality score /100 · Status · Replace demo vendor The product, media, variations and source history keep their IDs. Enter the verified vendor’s user ID and verification note. No description. Promotion requests ( pending) No pending requests. Category specifications · { await adminProductsApi.deleteAttribute(a.id); setAttrs(await vendorProductsApi.categoryAttributes(Number(attrCategory))); }}>✕ Product posting limits Currently: up to images, videos, documents per product. Allowed product types are governed in Product Type availability.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "admin",
+        "product",
+        "moderation"
+      ]
+    },
+    {
       "href": "/dashboard/admin/refunds",
       "title": "Dashboard — Admin — Refunds",
       "pageTitle": "Dashboard — Admin — Refunds",
@@ -8534,6 +8770,7 @@
       "badge": null,
       "parentHref": "/dashboard",
       "childHrefs": [
+        "/dashboard/super-admin/categories",
         "/dashboard/super-admin/configuration",
         "/dashboard/super-admin/gift-card-api",
         "/dashboard/super-admin/gift-card-store",
@@ -8552,6 +8789,30 @@
         "admin",
         "area",
         "dashboard"
+      ]
+    },
+    {
+      "href": "/dashboard/super-admin/categories",
+      "title": "Dashboard — Super Admin — Categories",
+      "pageTitle": "Dashboard — Super Admin — Categories",
+      "description": "Dashboard — Super Admin — Categories workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Super Admin — Categories workspace and resources on Windels Marketplace Community.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/super-admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "super",
+        "admin",
+        "categories"
       ]
     },
     {
@@ -9055,6 +9316,63 @@
       ]
     },
     {
+      "href": "/pos",
+      "title": "Pos",
+      "pageTitle": "Pos",
+      "description": "Pos workspace and resources on Windels Marketplace Community.",
+      "content": "Pos workspace and resources on Windels Marketplace Community. is recorded as PENDING until the provider confirms — the receipt will not show it as settled.",
+      "pageType": "landing",
+      "group": "Marketplace",
+      "badge": null,
+      "parentHref": "/",
+      "childHrefs": [
+        "/pos/hardware"
+      ],
+      "navigationLocations": [],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "pos"
+      ]
+    },
+    {
+      "href": "/pos/hardware",
+      "title": "Pos — Hardware",
+      "pageTitle": "Pos — Hardware",
+      "description": "Pos — Hardware workspace and resources on Windels Marketplace Community.",
+      "content": "Pos — Hardware workspace and resources on Windels Marketplace Community. Live scanner check Focus the box, pull the scanner trigger — characters must appear as if typed. Register and select a POS terminal first (Vendor → Retail → Terminals).",
+      "pageType": "landing",
+      "group": "Marketplace",
+      "badge": null,
+      "parentHref": "/pos",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "pos",
+        "hardware"
+      ]
+    },
+    {
       "href": "/register",
       "title": "Create account",
       "pageTitle": "Create your account",
@@ -9214,11 +9532,115 @@
       ]
     },
     {
+      "href": "/vendor/products/analytics",
+      "title": "Vendor — Products — Analytics",
+      "pageTitle": "Vendor — Products — Analytics",
+      "description": "Vendor — Products — Analytics workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Products — Analytics workspace and resources on Windels Marketplace Community. Your products only — views, carts, purchases, revenue and conversion from live marketplace data. Loading analytics… Daily views (recorded product visits) No recorded visits in this period yet. Views appear here as shoppers open your product pages. Returns and refunds are managed in Orders; wishlist and rating trends appear per-product above as shoppers interact. Compare products by sorting on conversion — high views with low conversion usually means price or photo improvements will help most.",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/products",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "products",
+        "analytics"
+      ]
+    },
+    {
+      "href": "/vendor/products/bulk",
+      "title": "Vendor — Products — Bulk",
+      "pageTitle": "Vendor — Products — Bulk",
+      "description": "Vendor — Products — Bulk workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Products — Bulk workspace and resources on Windels Marketplace Community. CSV/XLSX imports run in the background with row-by-row validation reports. Update/upsert modes never overwrite a product until you confirm the preview. Import products Columns: name, price, sale_price, stock, sku, barcode, category, tags (a|b), image_url, description, currency, product_type. Download template Export products Exports your live catalogue (re-importable format) for spreadsheets or backup. Supplier catalogue sync Pull a public CSV/JSON product feed. Duplicates (same SKU) and conflicts are shown before anything is written — manually managed products are never overwritten without your confirmation. Duplicate SKUs already in your catalogue: ($ )`).join(', ')}",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/products",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "products",
+        "bulk"
+      ]
+    },
+    {
+      "href": "/vendor/products/inventory",
+      "title": "Vendor — Products — Inventory",
+      "pageTitle": "Vendor — Products — Inventory",
+      "description": "Vendor — Products — Inventory workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Products — Inventory workspace and resources on Windels Marketplace Community. Live stock from the inventory ledger. Adjustments are transaction-safe — concurrent sales can never oversell. Allocation across warehouses stays in sync with orders and delivery. No movements recorded yet. Warehouses & locations ( ) ` : ''} · stocked product(s) No warehouses yet — create your first stock location. Allocate stock to a warehouse Stock transfers → · ×$ `).join(', ')} onClick= >Complete (moves stock) }",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/products",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "products",
+        "inventory"
+      ]
+    },
+    {
+      "href": "/vendor/products/media",
+      "title": "Vendor — Products — Media",
+      "pageTitle": "Vendor — Products — Media",
+      "description": "Vendor — Products — Media workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Products — Media workspace and resources on Windels Marketplace Community. Every image and video across your catalogue. Update alt text for SEO/accessibility, set covers, or remove media. Reordering lives in each product's editor. No media yet — add photos from any product editor.",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/products",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "products",
+        "media"
+      ]
+    },
+    {
       "href": "/vendor/products/new",
       "title": "Vendor — Products — New",
       "pageTitle": "Vendor — Products — New",
       "description": "Vendor — Products — New workspace and resources on Windels Marketplace Community.",
-      "content": "Vendor — Products — New workspace and resources on Windels Marketplace Community. WMPC loads the right creation workflow, checkout behavior, delivery rules and analytics for each type.",
+      "content": "Vendor — Products — New workspace and resources on Windels Marketplace Community. Choose what you are selling — WMPC loads the right fields, checkout behaviour and delivery rules for that type. Drafts autosave to your account, so you can finish on any device.",
       "pageType": "vendor",
       "group": "Workspace",
       "badge": null,
@@ -9237,6 +9659,58 @@
         "vendor",
         "products",
         "new"
+      ]
+    },
+    {
+      "href": "/vendor/products/promotions",
+      "title": "Vendor — Products — Promotions",
+      "pageTitle": "Vendor — Products — Promotions",
+      "description": "Vendor — Products — Promotions workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Products — Promotions workspace and resources on Windels Marketplace Community. Promotional pricing is set per product (sale price, tiers, campaign dates in the editor). Use this page to request featured placement, flash-sale inclusion or sponsored promotion. Request merchandising Approved “Featured” requests take effect immediately. Flash-sale and sponsored approvals are fulfilled in the existing flash-sale and advertising systems — you will be notified of the decision. No requests yet. Cross-sell & bundles Related products and “frequently bought together” are generated automatically from category and order data. To sell items together deliberately, create a bundle product .",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/products",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "products",
+        "promotions"
+      ]
+    },
+    {
+      "href": "/vendor/products/reviews",
+      "title": "Vendor — Products — Reviews",
+      "pageTitle": "Vendor — Products — Reviews",
+      "description": "Vendor — Products — Reviews workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Products — Reviews workspace and resources on Windels Marketplace Community. Customer reviews of your products. Replies appear publicly under the review. {r.is_verified_purchase && VERIFIED PURCHASE } by on `} No reviews yet. They appear here after customers rate delivered orders.",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/products",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "products",
+        "reviews"
       ]
     },
     {
@@ -9269,10 +9743,313 @@
         "registration",
         "register"
       ]
+    },
+    {
+      "href": "/vendor/retail",
+      "title": "Vendor — Retail",
+      "pageTitle": "Vendor — Retail",
+      "description": "Vendor — Retail workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Retail workspace and resources on Windels Marketplace Community. One catalogue · one authoritative inventory · every channel. Welcome ` : ''}. Recent POS transactions",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor",
+      "childHrefs": [
+        "/vendor/retail/cashiers",
+        "/vendor/retail/inventory",
+        "/vendor/retail/purchase-orders",
+        "/vendor/retail/reports",
+        "/vendor/retail/returns",
+        "/vendor/retail/stores",
+        "/vendor/retail/suppliers",
+        "/vendor/retail/terminals",
+        "/vendor/retail/transactions",
+        "/vendor/retail/transfers"
+      ],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "retail"
+      ]
+    },
+    {
+      "href": "/vendor/retail/cashiers",
+      "title": "Vendor — Retail — Cashiers",
+      "pageTitle": "Vendor — Retail — Cashiers",
+      "description": "Vendor — Retail — Cashiers workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Retail — Cashiers workspace and resources on Windels Marketplace Community. Cashier accounts get the platform CASHIER role — no vendor finance or admin access. Cashier accounts can sign in at /pos with their email and password. Their permissions are enforced server-side on every POS action.",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/retail",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "retail",
+        "cashiers"
+      ]
+    },
+    {
+      "href": "/vendor/retail/inventory",
+      "title": "Vendor — Retail — Inventory",
+      "pageTitle": "Vendor — Retail — Inventory",
+      "description": "Vendor — Retail — Inventory workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Retail — Inventory workspace and resources on Windels Marketplace Community. Inventory — Branch-level, authoritative Set / adjust branch stock Every adjustment writes a movement with quantity-before/after — nothing is silently overwritten. Downward adjustments cannot eat reserved online stock.",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/retail",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "retail",
+        "inventory"
+      ]
+    },
+    {
+      "href": "/vendor/retail/purchase-orders",
+      "title": "Vendor — Retail — Purchase Orders",
+      "pageTitle": "Vendor — Retail — Purchase Orders",
+      "description": "Vendor — Retail — Purchase Orders workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Retail — Purchase Orders workspace and resources on Windels Marketplace Community. Purchase Orders DRAFT → SUBMITTED → APPROVED → (PARTIALLY) RECEIVED. Receiving credits branch stock with a PURCHASE_RECEIVED movement. Enter quantities received this delivery. Partial receipts are allowed; discrepancies are flagged. inventory line(s) available across branches.",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/retail",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "retail",
+        "purchase",
+        "orders"
+      ]
+    },
+    {
+      "href": "/vendor/retail/reports",
+      "title": "Vendor — Retail — Reports",
+      "pageTitle": "Vendor — Retail — Reports",
+      "description": "Vendor — Retail — Reports workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Retail — Reports workspace and resources on Windels Marketplace Community. Unified Sales & Inventory Reports Physical POS + online marketplace in one view — computed from actual transaction tables. No data for this range yet.",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/retail",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "retail",
+        "reports"
+      ]
+    },
+    {
+      "href": "/vendor/retail/returns",
+      "title": "Vendor — Retail — Returns",
+      "pageTitle": "Vendor — Retail — Returns",
+      "description": "Vendor — Retail — Returns workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Retail — Returns workspace and resources on Windels Marketplace Community. Returns & Refunds Unified returns for POS receipts and online orders. Stock returns to inventory ONLY when inspection marks goods resalable. Look up a POS receipt Non-cash refunds stay PENDING until the payment provider independently confirms — this console never reports a refund as successful before confirmation.",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/retail",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "retail",
+        "returns"
+      ]
+    },
+    {
+      "href": "/vendor/retail/stores",
+      "title": "Vendor — Retail — Stores",
+      "pageTitle": "Vendor — Retail — Stores",
+      "description": "Vendor — Retail — Stores workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Retail — Stores workspace and resources on Windels Marketplace Community. Physical Stores & Branches",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/retail",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "retail",
+        "stores"
+      ]
+    },
+    {
+      "href": "/vendor/retail/suppliers",
+      "title": "Vendor — Retail — Suppliers",
+      "pageTitle": "Vendor — Retail — Suppliers",
+      "description": "Vendor — Retail — Suppliers workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Retail — Suppliers workspace and resources on Windels Marketplace Community. Register suppliers, raise purchase orders, receive goods into branch stock. Supplier payments are NEVER recorded as paid without confirmed evidence — the PO flow tracks goods, not cash-out.",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/retail",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "retail",
+        "suppliers"
+      ]
+    },
+    {
+      "href": "/vendor/retail/terminals",
+      "title": "Vendor — Retail — Terminals",
+      "pageTitle": "Vendor — Retail — Terminals",
+      "description": "Vendor — Retail — Terminals workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Retail — Terminals workspace and resources on Windels Marketplace Community. Register POS terminal Terminal registered — Copy the device token now — it is shown only once. It authenticates offline sync clients.",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/retail",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "retail",
+        "terminals"
+      ]
+    },
+    {
+      "href": "/vendor/retail/transactions",
+      "title": "Vendor — Retail — Transactions",
+      "pageTitle": "Vendor — Retail — Transactions",
+      "description": "Vendor — Retail — Transactions workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Retail — Transactions workspace and resources on Windels Marketplace Community. POS Transactions Every physical sale, with payments, items, cashier and terminal — the audit trail.",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/retail",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "retail",
+        "transactions"
+      ]
+    },
+    {
+      "href": "/vendor/retail/transfers",
+      "title": "Vendor — Retail — Transfers",
+      "pageTitle": "Vendor — Retail — Transfers",
+      "description": "Vendor — Retail — Transfers workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Retail — Transfers workspace and resources on Windels Marketplace Community. Stock Transfers (branch → branch) Dispatch deducts the source branch; receiving credits the destination. Both write movement ledger rows. New stock transfer No stock available at the source branch.",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/retail",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "retail",
+        "transfers"
+      ]
     }
   ],
   "menus": {
     "mainMenu": [
+      {
+        "links": []
+      },
+      {
+        "links": []
+      },
       {
         "links": []
       },
@@ -9457,7 +10234,7 @@
             "authOnly": false
           },
           {
-            "label": "Food vendors",
+            "label": "Food vendors (legacy link)",
             "href": "/food",
             "authOnly": false
           },
@@ -9610,7 +10387,7 @@
           },
           {
             "label": "Food vendors",
-            "href": "/food",
+            "href": "/food-vendors",
             "authOnly": false
           },
           {
@@ -9719,6 +10496,11 @@
         "title": "Services & Experiences",
         "links": [
           {
+            "label": "Professional services",
+            "href": "/professional-services",
+            "authOnly": false
+          },
+          {
             "label": "All services",
             "href": "/services",
             "authOnly": false
@@ -9731,6 +10513,11 @@
           {
             "label": "Flights & travel",
             "href": "/services/flights",
+            "authOnly": false
+          },
+          {
+            "label": "Search flights",
+            "href": "/flights",
             "authOnly": false
           },
           {
@@ -10635,16 +11422,16 @@
       "authOnly": false
     },
     {
-      "title": "Food vendors",
+      "title": "Food vendors (legacy link)",
       "url": "/food",
       "destinationPath": "/food",
-      "destinationTitle": "Food vendors",
+      "destinationTitle": "Food vendors (legacy link)",
       "sourcePage": "Global Footer (Shop by Category)",
       "sourcePages": [
         "Global Footer (Shop by Category)"
       ],
       "linkType": "footer",
-      "navigationPath": "Global Footer → Shop by Category → Food vendors",
+      "navigationPath": "Global Footer → Shop by Category → Food vendors (legacy link)",
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",
@@ -11303,6 +12090,7 @@
       "sourcePage": "/deals",
       "sourcePages": [
         "/deals",
+        "/professional-services",
         "/blog",
         "/help",
         "/cart"
@@ -11346,15 +12134,38 @@
     },
     {
       "title": "Food vendors",
-      "url": "/food",
-      "destinationPath": "/food",
+      "url": "/food-vendors",
+      "destinationPath": "/food-vendors",
       "destinationTitle": "Food vendors",
-      "sourcePage": "Global Footer → Shop by Category → Food vendors",
+      "sourcePage": "All Pages Directory → Shop → Food vendors",
       "sourcePages": [
-        "Global Footer → Shop by Category → Food vendors"
+        "All Pages Directory → Shop → Food vendors"
       ],
       "linkType": "directory",
-      "navigationPath": "Global Footer → Shop by Category → Food vendors",
+      "navigationPath": "All Pages Directory → Shop → Food vendors",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Food vendors (legacy link)",
+      "url": "/food",
+      "destinationPath": "/food",
+      "destinationTitle": "Food vendors (legacy link)",
+      "sourcePage": "Global Footer → Shop by Category → Food vendors (legacy link)",
+      "sourcePages": [
+        "Global Footer → Shop by Category → Food vendors (legacy link)"
+      ],
+      "linkType": "directory",
+      "navigationPath": "Global Footer → Shop by Category → Food vendors (legacy link)",
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",
@@ -12720,6 +13531,29 @@
       "authOnly": false
     },
     {
+      "title": "Professional services",
+      "url": "/professional-services",
+      "destinationPath": "/professional-services",
+      "destinationTitle": "Professional services",
+      "sourcePage": "All Pages Directory → Services & Experiences → Professional services",
+      "sourcePages": [
+        "All Pages Directory → Services & Experiences → Professional services"
+      ],
+      "linkType": "directory",
+      "navigationPath": "All Pages Directory → Services & Experiences → Professional services",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
       "title": "All services",
       "url": "/services",
       "destinationPath": "/services",
@@ -12927,6 +13761,142 @@
       ],
       "linkType": "directory",
       "navigationPath": "All Pages Directory → Services & Experiences → Flights & travel",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Open flight search",
+      "url": "/flights",
+      "destinationPath": "/flights",
+      "destinationTitle": "Search flights",
+      "sourcePage": "/services/flights",
+      "sourcePages": [
+        "/services/flights"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "All Pages Directory → Services & Experiences → Search flights",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Search flights",
+      "url": "/flights",
+      "destinationPath": "/flights",
+      "destinationTitle": "Search flights",
+      "sourcePage": "All Pages Directory → Services & Experiences → Search flights",
+      "sourcePages": [
+        "All Pages Directory → Services & Experiences → Search flights"
+      ],
+      "linkType": "directory",
+      "navigationPath": "All Pages Directory → Services & Experiences → Search flights",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Flight checkout",
+      "url": "/flights/book",
+      "destinationPath": "/flights/book",
+      "destinationTitle": "Flight checkout",
+      "sourcePage": "Site Directory (Services & Experiences)",
+      "sourcePages": [
+        "Site Directory (Services & Experiences)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "My flight bookings",
+      "url": "/flights/bookings",
+      "destinationPath": "/flights/bookings",
+      "destinationTitle": "My flight bookings",
+      "sourcePage": "Site Directory (Services & Experiences)",
+      "sourcePages": [
+        "Site Directory (Services & Experiences)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Book another flight",
+      "url": "/flights",
+      "destinationPath": "/flights",
+      "destinationTitle": "Search flights",
+      "sourcePage": "/flights/bookings",
+      "sourcePages": [
+        "/flights/bookings"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "All Pages Directory → Services & Experiences → Search flights",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Search fares",
+      "url": "/flights",
+      "destinationPath": "/flights",
+      "destinationTitle": "Search flights",
+      "sourcePage": "/flights/bookings",
+      "sourcePages": [
+        "/flights/bookings"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "All Pages Directory → Services & Experiences → Search flights",
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",
@@ -16261,10 +17231,10 @@
       "authOnly": true
     },
     {
-      "title": "Affiliate selection & rates",
-      "url": "/vendor/affiliate",
-      "destinationPath": "/vendor/affiliate",
-      "destinationTitle": "Vendor — Affiliate",
+      "title": "📥 Bulk import/export",
+      "url": "/vendor/products/bulk",
+      "destinationPath": "/vendor/products/bulk",
+      "destinationTitle": "Vendor — Products — Bulk",
       "sourcePage": "/vendor/products",
       "sourcePages": [
         "/vendor/products"
@@ -16281,7 +17251,27 @@
       "authOnly": true
     },
     {
-      "title": "+ New product",
+      "title": "+ Add New Product",
+      "url": "/vendor/products/new",
+      "destinationPath": "/vendor/products/new",
+      "destinationTitle": "Vendor — Products — New",
+      "sourcePage": "/vendor/products",
+      "sourcePages": [
+        "/vendor/products"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Add your first product →",
       "url": "/vendor/products/new",
       "destinationPath": "/vendor/products/new",
       "destinationTitle": "Vendor — Products — New",
@@ -17578,10 +18568,48 @@
       "authOnly": true
     },
     {
+      "title": "Admin — Flights",
+      "url": "/admin/flights",
+      "destinationPath": "/admin/flights",
+      "destinationTitle": "Admin — Flights",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Admin — Login",
       "url": "/admin/login",
       "destinationPath": "/admin/login",
       "destinationTitle": "Admin — Login",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Admin — Retail",
+      "url": "/admin/retail",
+      "destinationPath": "/admin/retail",
+      "destinationTitle": "Admin — Retail",
       "sourcePage": "Site Directory (Workspace)",
       "sourcePages": [
         "Site Directory (Workspace)"
@@ -18509,6 +19537,25 @@
       "authOnly": true
     },
     {
+      "title": "Dashboard — Admin — Product Moderation",
+      "url": "/dashboard/admin/product-moderation",
+      "destinationPath": "/dashboard/admin/product-moderation",
+      "destinationTitle": "Dashboard — Admin — Product Moderation",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Dashboard — Admin — Refunds",
       "url": "/dashboard/admin/refunds",
       "destinationPath": "/dashboard/admin/refunds",
@@ -19087,6 +20134,40 @@
       "authOnly": true
     },
     {
+      "title": "Open category management →",
+      "url": "/dashboard/super-admin/categories",
+      "destinationPath": "/dashboard/super-admin/categories",
+      "destinationTitle": "Dashboard — Super Admin — Categories",
+      "sourcePage": "/dashboard/super-admin",
+      "sourcePages": [
+        "/dashboard/super-admin"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Super Admin — Categories",
+      "url": "/dashboard/super-admin/categories",
+      "destinationPath": "/dashboard/super-admin/categories",
+      "destinationTitle": "Dashboard — Super Admin — Categories",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Dashboard — Super Admin — Configuration",
       "url": "/dashboard/super-admin/configuration",
       "destinationPath": "/dashboard/super-admin/configuration",
@@ -19616,6 +20697,98 @@
       "authOnly": false
     },
     {
+      "title": "Pos",
+      "url": "/pos",
+      "destinationPath": "/pos",
+      "destinationTitle": "Pos",
+      "sourcePage": "Site Directory (Marketplace)",
+      "sourcePages": [
+        "Site Directory (Marketplace)"
+      ],
+      "linkType": "directory",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Hardware",
+      "url": "/pos/hardware",
+      "destinationPath": "/pos/hardware",
+      "destinationTitle": "Pos — Hardware",
+      "sourcePage": "/pos",
+      "sourcePages": [
+        "/pos"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Pos — Hardware",
+      "url": "/pos/hardware",
+      "destinationPath": "/pos/hardware",
+      "destinationTitle": "Pos — Hardware",
+      "sourcePage": "Site Directory (Marketplace)",
+      "sourcePages": [
+        "Site Directory (Marketplace)"
+      ],
+      "linkType": "directory",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "← Back to POS",
+      "url": "/pos",
+      "destinationPath": "/pos",
+      "destinationTitle": "Pos",
+      "sourcePage": "/pos/hardware",
+      "sourcePages": [
+        "/pos/hardware"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
       "title": "Create account",
       "url": "/register",
       "destinationPath": "/register",
@@ -19784,10 +20957,150 @@
       "authOnly": true
     },
     {
+      "title": "Vendor — Products — Analytics",
+      "url": "/vendor/products/analytics",
+      "destinationPath": "/vendor/products/analytics",
+      "destinationTitle": "Vendor — Products — Analytics",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Products — Bulk",
+      "url": "/vendor/products/bulk",
+      "destinationPath": "/vendor/products/bulk",
+      "destinationTitle": "Vendor — Products — Bulk",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Products — Inventory",
+      "url": "/vendor/products/inventory",
+      "destinationPath": "/vendor/products/inventory",
+      "destinationTitle": "Vendor — Products — Inventory",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Products — Media",
+      "url": "/vendor/products/media",
+      "destinationPath": "/vendor/products/media",
+      "destinationTitle": "Vendor — Products — Media",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Vendor — Products — New",
       "url": "/vendor/products/new",
       "destinationPath": "/vendor/products/new",
       "destinationTitle": "Vendor — Products — New",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Products — Promotions",
+      "url": "/vendor/products/promotions",
+      "destinationPath": "/vendor/products/promotions",
+      "destinationTitle": "Vendor — Products — Promotions",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "create a bundle product",
+      "url": "/vendor/products/new?kind=bundle",
+      "destinationPath": "/vendor/products/new",
+      "destinationTitle": "Vendor — Products — New",
+      "sourcePage": "/vendor/products/promotions",
+      "sourcePages": [
+        "/vendor/products/promotions"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Products — Reviews",
+      "url": "/vendor/products/reviews",
+      "destinationPath": "/vendor/products/reviews",
+      "destinationTitle": "Vendor — Products — Reviews",
       "sourcePage": "Site Directory (Workspace)",
       "sourcePages": [
         "Site Directory (Workspace)"
@@ -19841,6 +21154,312 @@
         "CUSTOMER",
         "VENDOR",
         "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Retail",
+      "url": "/vendor/retail",
+      "destinationPath": "/vendor/retail",
+      "destinationTitle": "Vendor — Retail",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Open POS terminal →",
+      "url": "/pos",
+      "destinationPath": "/pos",
+      "destinationTitle": "Pos",
+      "sourcePage": "/vendor/retail",
+      "sourcePages": [
+        "/vendor/retail"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "View all →",
+      "url": "/vendor/retail/transactions",
+      "destinationPath": "/vendor/retail/transactions",
+      "destinationTitle": "Vendor — Retail — Transactions",
+      "sourcePage": "/vendor/retail",
+      "sourcePages": [
+        "/vendor/retail"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Retail — Cashiers",
+      "url": "/vendor/retail/cashiers",
+      "destinationPath": "/vendor/retail/cashiers",
+      "destinationTitle": "Vendor — Retail — Cashiers",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Retail — Inventory",
+      "url": "/vendor/retail/inventory",
+      "destinationPath": "/vendor/retail/inventory",
+      "destinationTitle": "Vendor — Retail — Inventory",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Retail — Purchase Orders",
+      "url": "/vendor/retail/purchase-orders",
+      "destinationPath": "/vendor/retail/purchase-orders",
+      "destinationTitle": "Vendor — Retail — Purchase Orders",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "+ New PO",
+      "url": "/vendor/retail/suppliers",
+      "destinationPath": "/vendor/retail/suppliers",
+      "destinationTitle": "Vendor — Retail — Suppliers",
+      "sourcePage": "/vendor/retail/purchase-orders",
+      "sourcePages": [
+        "/vendor/retail/purchase-orders"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Retail — Reports",
+      "url": "/vendor/retail/reports",
+      "destinationPath": "/vendor/retail/reports",
+      "destinationTitle": "Vendor — Retail — Reports",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Retail — Returns",
+      "url": "/vendor/retail/returns",
+      "destinationPath": "/vendor/retail/returns",
+      "destinationTitle": "Vendor — Retail — Returns",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Retail — Stores",
+      "url": "/vendor/retail/stores",
+      "destinationPath": "/vendor/retail/stores",
+      "destinationTitle": "Vendor — Retail — Stores",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Retail — Suppliers",
+      "url": "/vendor/retail/suppliers",
+      "destinationPath": "/vendor/retail/suppliers",
+      "destinationTitle": "Vendor — Retail — Suppliers",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Retail — Terminals",
+      "url": "/vendor/retail/terminals",
+      "destinationPath": "/vendor/retail/terminals",
+      "destinationTitle": "Vendor — Retail — Terminals",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "/pos",
+      "url": "/pos",
+      "destinationPath": "/pos",
+      "destinationTitle": "Pos",
+      "sourcePage": "/vendor/retail/terminals",
+      "sourcePages": [
+        "/vendor/retail/terminals"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Vendor — Retail — Transactions",
+      "url": "/vendor/retail/transactions",
+      "destinationPath": "/vendor/retail/transactions",
+      "destinationTitle": "Vendor — Retail — Transactions",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Retail — Transfers",
+      "url": "/vendor/retail/transfers",
+      "destinationPath": "/vendor/retail/transfers",
+      "destinationTitle": "Vendor — Retail — Transfers",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
         "ADMIN",
         "CONTROL_ADMIN",
         "SUPER_ADMIN"
@@ -21835,7 +23454,9 @@
     "/admin",
     "/admin/delivery",
     "/admin/external-gift-cards",
+    "/admin/flights",
     "/admin/login",
+    "/admin/retail",
     "/admin/workflows",
     "/affiliate",
     "/agent-marketplace",
@@ -21910,6 +23531,7 @@
     "/dashboard/admin/plans",
     "/dashboard/admin/platform-features",
     "/dashboard/admin/private-security",
+    "/dashboard/admin/product-moderation",
     "/dashboard/admin/refunds",
     "/dashboard/admin/reports",
     "/dashboard/admin/search-quality",
@@ -21936,6 +23558,7 @@
     "/dashboard/store-builder",
     "/dashboard/store-builder/[id]",
     "/dashboard/super-admin",
+    "/dashboard/super-admin/categories",
     "/dashboard/super-admin/configuration",
     "/dashboard/super-admin/gift-card-api",
     "/dashboard/super-admin/gift-card-store",
@@ -21981,7 +23604,11 @@
     "/financial-crime",
     "/financial-events",
     "/finops",
+    "/flights",
+    "/flights/book",
+    "/flights/bookings",
     "/food",
+    "/food-vendors",
     "/food/sample/[vendorId]",
     "/forgot-password",
     "/forms-builder",
@@ -22049,11 +23676,14 @@
     "/plans",
     "/policies",
     "/portal",
+    "/pos",
+    "/pos/hardware",
     "/privacy",
     "/procurement",
     "/products",
     "/products/[id]",
     "/products/top-selling",
+    "/professional-services",
     "/profile",
     "/r/[code]",
     "/recommendations",
@@ -22112,9 +23742,26 @@
     "/vendor/onboarding",
     "/vendor/products",
     "/vendor/products/[id]/edit",
+    "/vendor/products/analytics",
+    "/vendor/products/bulk",
+    "/vendor/products/inventory",
+    "/vendor/products/media",
     "/vendor/products/new",
+    "/vendor/products/promotions",
+    "/vendor/products/reviews",
     "/vendor/promotions",
     "/vendor/register",
+    "/vendor/retail",
+    "/vendor/retail/cashiers",
+    "/vendor/retail/inventory",
+    "/vendor/retail/purchase-orders",
+    "/vendor/retail/reports",
+    "/vendor/retail/returns",
+    "/vendor/retail/stores",
+    "/vendor/retail/suppliers",
+    "/vendor/retail/terminals",
+    "/vendor/retail/transactions",
+    "/vendor/retail/transfers",
     "/vendor/subscription-commerce",
     "/vendor/success",
     "/wallet",

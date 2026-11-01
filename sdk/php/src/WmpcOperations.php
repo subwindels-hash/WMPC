@@ -589,6 +589,144 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/admin/financial-overview');
     }
 
+    /** GET /api/v1/admin/flights/adapters · operationId: adminFlight_supplierAdapterCatalogue · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_supplierAdapterCatalogue(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/flights/adapters');
+    }
+
+    /** GET /api/v1/admin/flights/bookings · operationId: adminFlight_listBookings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_listBookings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/flights/bookings');
+    }
+
+    /** GET /api/v1/admin/flights/bookings/{bookingRef} · operationId: adminFlight_getBooking · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_getBooking(string $bookingRef): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/flights/bookings/{bookingRef}', ['bookingRef' => $bookingRef]);
+    }
+
+    /** POST /api/v1/admin/flights/bookings/{bookingRef}/retry · operationId: adminFlight_retryFulfilment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_retryFulfilment(string $bookingRef, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/flights/bookings/{bookingRef}/retry', ['bookingRef' => $bookingRef], body: $body);
+    }
+
+    /** POST /api/v1/admin/flights/bookings/{bookingRef}/tickets · operationId: adminFlight_recordTickets · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_recordTickets(string $bookingRef, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/flights/bookings/{bookingRef}/tickets', ['bookingRef' => $bookingRef], body: $body);
+    }
+
+    /** GET /api/v1/admin/flights/dashboard · operationId: adminFlight_dashboard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_dashboard(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/flights/dashboard');
+    }
+
+    /** GET /api/v1/admin/flights/markup-rules · operationId: adminFlight_listMarkupRules · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_listMarkupRules(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/flights/markup-rules');
+    }
+
+    /** POST /api/v1/admin/flights/markup-rules · operationId: adminFlight_createMarkupRule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_createMarkupRule(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/flights/markup-rules', body: $body);
+    }
+
+    /** PATCH /api/v1/admin/flights/markup-rules/{ruleId} · operationId: adminFlight_updateMarkupRule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_updateMarkupRule(string $ruleId, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/admin/flights/markup-rules/{ruleId}', ['ruleId' => $ruleId], body: $body);
+    }
+
+    /** DELETE /api/v1/admin/flights/markup-rules/{ruleId} · operationId: adminFlight_deleteMarkupRule · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_deleteMarkupRule(string $ruleId): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/admin/flights/markup-rules/{ruleId}', ['ruleId' => $ruleId]);
+    }
+
+    /** POST /api/v1/admin/flights/payments/reconcile · operationId: adminFlight_reconcilePendingPayments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_reconcilePendingPayments(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/flights/payments/reconcile', body: $body);
+    }
+
+    /** GET /api/v1/admin/flights/reports/failures · operationId: adminFlight_failureReport · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_failureReport(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/flights/reports/failures');
+    }
+
+    /** GET /api/v1/admin/flights/reports/revenue · operationId: adminFlight_revenueReport · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_revenueReport(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/flights/reports/revenue');
+    }
+
+    /** GET /api/v1/admin/flights/requests · operationId: adminFlight_listRefundRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_listRefundRequests(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/flights/requests');
+    }
+
+    /** POST /api/v1/admin/flights/requests/{requestId}/complete-refund · operationId: adminFlight_completeRefund · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_completeRefund(string $requestId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/flights/requests/{requestId}/complete-refund', ['requestId' => $requestId], body: $body);
+    }
+
+    /** POST /api/v1/admin/flights/requests/{requestId}/decision · operationId: adminFlight_decideRefund · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_decideRefund(string $requestId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/flights/requests/{requestId}/decision', ['requestId' => $requestId], body: $body);
+    }
+
+    /** GET /api/v1/admin/flights/suppliers · operationId: adminFlight_listSuppliers · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_listSuppliers(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/flights/suppliers');
+    }
+
+    /** PATCH /api/v1/admin/flights/suppliers/{code} · operationId: adminFlight_updateSupplier · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_updateSupplier(string $code, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/admin/flights/suppliers/{code}', ['code' => $code], body: $body);
+    }
+
+    /** PUT /api/v1/admin/flights/suppliers/{code}/credentials · operationId: adminFlight_saveCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_saveCredentials(string $code, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/admin/flights/suppliers/{code}/credentials', ['code' => $code], body: $body);
+    }
+
+    /** POST /api/v1/admin/flights/suppliers/{code}/test · operationId: adminFlight_testConnection · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_testConnection(string $code, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/flights/suppliers/{code}/test', ['code' => $code], body: $body);
+    }
+
+    /** POST /api/v1/admin/flights/suppliers/{code}/verify · operationId: adminFlight_probeCoverage · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_probeCoverage(string $code, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/flights/suppliers/{code}/verify', ['code' => $code], body: $body);
+    }
+
+    /** GET /api/v1/admin/flights/transactions · operationId: adminFlight_listSupplierTransactions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_listSupplierTransactions(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/flights/transactions');
+    }
+
+    /** POST /api/v1/admin/flights/transactions/{transactionId}/reconcile · operationId: adminFlight_reconcileTransaction · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function adminFlight_reconcileTransaction(string $transactionId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/flights/transactions/{transactionId}/reconcile', ['transactionId' => $transactionId], body: $body);
+    }
+
     /** GET /api/v1/admin/launch-readiness · operationId: admin_getLaunchReadiness · requires bearer JWT (tenant scoping server-side via RLS) */
     public function admin_getLaunchReadiness(): mixed
     {
@@ -6083,6 +6221,90 @@ final class WmpcOperations
     public function flashSale_stopFlashSale(string $productId): mixed
     {
         return $this->client->request('DELETE', '/api/v1/flash-sales/{productId}', ['productId' => $productId]);
+    }
+
+    /** GET /api/v1/flights/airlines · operationId: flight_listAirlines · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_listAirlines(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/flights/airlines');
+    }
+
+    /** GET /api/v1/flights/airlines/{airlineCode}/coverage · operationId: flight_airlineCoverage · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_airlineCoverage(string $airlineCode): mixed
+    {
+        return $this->client->request('GET', '/api/v1/flights/airlines/{airlineCode}/coverage', ['airlineCode' => $airlineCode]);
+    }
+
+    /** GET /api/v1/flights/airports · operationId: flight_listAirports · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_listAirports(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/flights/airports');
+    }
+
+    /** GET /api/v1/flights/bookings · operationId: flight_listBookings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_listBookings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/flights/bookings');
+    }
+
+    /** POST /api/v1/flights/bookings · operationId: flight_createBooking · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_createBooking(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/flights/bookings', body: $body);
+    }
+
+    /** GET /api/v1/flights/bookings/{bookingRef} · operationId: flight_getBooking · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_getBooking(string $bookingRef): mixed
+    {
+        return $this->client->request('GET', '/api/v1/flights/bookings/{bookingRef}', ['bookingRef' => $bookingRef]);
+    }
+
+    /** POST /api/v1/flights/bookings/{bookingRef}/cancel · operationId: flight_cancelBooking · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_cancelBooking(string $bookingRef, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/flights/bookings/{bookingRef}/cancel', ['bookingRef' => $bookingRef], body: $body);
+    }
+
+    /** POST /api/v1/flights/bookings/{bookingRef}/confirm-payment · operationId: flight_confirmPayment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_confirmPayment(string $bookingRef, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/flights/bookings/{bookingRef}/confirm-payment', ['bookingRef' => $bookingRef], body: $body);
+    }
+
+    /** POST /api/v1/flights/bookings/{bookingRef}/pay · operationId: flight_initiatePayment · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_initiatePayment(string $bookingRef, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/flights/bookings/{bookingRef}/pay', ['bookingRef' => $bookingRef], body: $body);
+    }
+
+    /** POST /api/v1/flights/bookings/{bookingRef}/requests · operationId: flight_createRequest · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_createRequest(string $bookingRef, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/flights/bookings/{bookingRef}/requests', ['bookingRef' => $bookingRef], body: $body);
+    }
+
+    /** GET /api/v1/flights/bookings/{bookingRef}/ticket.pdf · operationId: flight_downloadTicket · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_downloadTicket(string $bookingRef): mixed
+    {
+        return $this->client->request('GET', '/api/v1/flights/bookings/{bookingRef}/ticket.pdf', ['bookingRef' => $bookingRef]);
+    }
+
+    /** GET /api/v1/flights/offers/{offerRef} · operationId: flight_getOffer · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_getOffer(string $offerRef): mixed
+    {
+        return $this->client->request('GET', '/api/v1/flights/offers/{offerRef}', ['offerRef' => $offerRef]);
+    }
+
+    /** GET /api/v1/flights/requests · operationId: flight_listRequests · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_listRequests(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/flights/requests');
+    }
+
+    /** POST /api/v1/flights/search · operationId: flight_search · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function flight_search(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/flights/search', body: $body);
     }
 
     /** POST /api/v1/food/dishes · operationId: food_createDish · requires bearer JWT (tenant scoping server-side via RLS) */
