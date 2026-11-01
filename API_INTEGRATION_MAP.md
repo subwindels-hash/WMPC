@@ -123,7 +123,7 @@ Machine-to-machine gateway (spec in `backend/docs/windels.openapi.yaml`): **`cli
 
 ## 2.3 GraphQL API
 
-**862 models · 114 enums · 1,059 queries · 1,320 mutations** (`backend/scripts/generate-graphql.mjs`, drift-guarded; verified 2026-11-01).
+**864 models · 114 enums · 1,067 queries · 1,325 mutations** (`backend/scripts/generate-graphql.mjs`, drift-guarded; verified 2026-11-01).
 
 **Why:** flexible, typed reads/writes for clients that prefer GraphQL over REST; mirrors the Prisma schema exactly.
 

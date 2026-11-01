@@ -352,7 +352,7 @@ CREATE TABLE "roles" (
   "name" "RoleName" NOT NULL,
   "description" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "roles_pkey" PRIMARY KEY ("id")
 );
 
@@ -388,7 +388,7 @@ CREATE TABLE "users" (
   "username" TEXT,
   "username_changed_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "users_pkey" PRIMARY KEY ("id")
 );
 
@@ -407,7 +407,7 @@ CREATE TABLE "vendor_profiles" (
   "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "default_country_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "vendor_profiles_pkey" PRIMARY KEY ("id")
 );
 
@@ -492,7 +492,7 @@ CREATE TABLE "orders" (
   "shipping_address" JSONB,
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "paid_at" TIMESTAMP(3),
   "delivered_at" TIMESTAMP(3),
   "cancelled_at" TIMESTAMP(3),
@@ -566,7 +566,7 @@ CREATE TABLE "escrow_ledger" (
   "frozen_at" TIMESTAMP(3),
   "frozen_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "escrow_ledger_pkey" PRIMARY KEY ("id")
 );
 
@@ -598,7 +598,7 @@ CREATE TABLE "wallets" (
   "frozen_by" INTEGER,
   "frozen_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "wallets_pkey" PRIMARY KEY ("id")
 );
 
@@ -641,7 +641,7 @@ CREATE TABLE "fraud_alerts" (
   "resolution_note" TEXT,
   "resolved_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "fraud_alerts_pkey" PRIMARY KEY ("id")
 );
 
@@ -656,7 +656,7 @@ CREATE TABLE "fraud_rules" (
   "config" JSONB,
   "description" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "fraud_rules_pkey" PRIMARY KEY ("id")
 );
 
@@ -684,7 +684,7 @@ CREATE TABLE "product_categories" (
   "parent_id" INTEGER,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_categories_pkey" PRIMARY KEY ("id")
 );
 
@@ -742,7 +742,7 @@ CREATE TABLE "products" (
   "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "is_best_seller" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "product_type" "ProductType" NOT NULL DEFAULT 'PHYSICAL',
   "brand_id" INTEGER,
   "event_id" INTEGER,
@@ -763,7 +763,7 @@ CREATE TABLE "product_barcodes" (
   "is_primary" BOOLEAN NOT NULL DEFAULT false,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_barcodes_pkey" PRIMARY KEY ("id")
 );
 
@@ -775,7 +775,7 @@ CREATE TABLE "product_visual_index" (
   "hash" TEXT NOT NULL,
   "hash_bits" INTEGER NOT NULL DEFAULT 64,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_visual_index_pkey" PRIMARY KEY ("id")
 );
 
@@ -792,7 +792,7 @@ CREATE TABLE "subscription_plans" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "trial_days" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "subscription_plans_pkey" PRIMARY KEY ("id")
 );
@@ -812,7 +812,7 @@ CREATE TABLE "user_subscriptions" (
   "payment_method" "PaymentMethod",
   "payment_reference" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "user_subscriptions_pkey" PRIMARY KEY ("id")
 );
@@ -850,7 +850,7 @@ CREATE TABLE "reviews" (
   "status" "ReviewStatus" NOT NULL DEFAULT 'PUBLISHED',
   "helpful_count" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "reviews_pkey" PRIMARY KEY ("id")
 );
 
@@ -888,7 +888,7 @@ CREATE TABLE "wishlists" (
   "is_public" BOOLEAN NOT NULL DEFAULT false,
   "share_token" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "wishlists_pkey" PRIMARY KEY ("id")
 );
 
@@ -902,7 +902,7 @@ CREATE TABLE "affiliate_programs" (
   "calculation_method" TEXT NOT NULL DEFAULT 'PERCENTAGE',
   "description" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "affiliate_programs_pkey" PRIMARY KEY ("id")
 );
@@ -938,7 +938,7 @@ CREATE TABLE "affiliate_referrals" (
   "approved_at" TIMESTAMP(3),
   "paid_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "affiliate_referrals_pkey" PRIMARY KEY ("id")
 );
@@ -979,7 +979,7 @@ CREATE TABLE "events" (
   "cover_image_url" TEXT,
   "is_featured" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "events_pkey" PRIMARY KEY ("id")
 );
 
@@ -1054,7 +1054,7 @@ CREATE TABLE "event_ticket_cleanups" (
   "permanently_deleted_at" TIMESTAMP(3),
   "processed_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "event_ticket_cleanups_pkey" PRIMARY KEY ("id")
 );
 
@@ -1095,7 +1095,7 @@ CREATE TABLE "notification_preferences" (
   "email_enabled" BOOLEAN NOT NULL DEFAULT true,
   "sms_enabled" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "notification_preferences_pkey" PRIMARY KEY ("id")
 );
 
@@ -1128,7 +1128,7 @@ CREATE TABLE "payment_transactions" (
   "status" "PaymentTransactionStatus" NOT NULL DEFAULT 'INITIATED',
   "metadata" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "payment_transactions_pkey" PRIMARY KEY ("id")
 );
@@ -1141,7 +1141,7 @@ CREATE TABLE "conversations" (
   "title" TEXT,
   "stream_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "conversations_pkey" PRIMARY KEY ("id")
 );
 
@@ -1194,7 +1194,7 @@ CREATE TABLE "live_streams" (
   "recording_url" TEXT,
   "viewer_count" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "live_streams_pkey" PRIMARY KEY ("id")
 );
 
@@ -1223,7 +1223,7 @@ CREATE TABLE "applause_counters" (
   "peak_per_minute" INTEGER NOT NULL DEFAULT 0,
   "last_activity_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "applause_counters_pkey" PRIMARY KEY ("id")
 );
 
@@ -1244,7 +1244,7 @@ CREATE TABLE "content_applause" (
   "first_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "last_clap_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "content_applause_pkey" PRIMARY KEY ("id")
 );
 
@@ -1301,7 +1301,7 @@ CREATE TABLE "shipments" (
   "cancelled_at" TIMESTAMP(3),
   "idempotency_key" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "shipments_pkey" PRIMARY KEY ("id")
 );
 
@@ -1328,7 +1328,7 @@ CREATE TABLE "commission_rules" (
   "priority" INTEGER NOT NULL DEFAULT 10,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "commission_rules_pkey" PRIMARY KEY ("id")
 );
@@ -1345,7 +1345,7 @@ CREATE TABLE "commission_records" (
   "status" "CommissionStatus" NOT NULL DEFAULT 'PENDING',
   "paid_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "commission_records_pkey" PRIMARY KEY ("id")
 );
@@ -1363,7 +1363,7 @@ CREATE TABLE "homepages" (
   "created_by" INTEGER,
   "activated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "homepages_pkey" PRIMARY KEY ("id")
 );
 
@@ -1374,7 +1374,7 @@ CREATE TABLE "vendor_store_settings" (
   "vendor_id" INTEGER NOT NULL,
   "settings" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "vendor_store_settings_pkey" PRIMARY KEY ("id")
 );
 
@@ -1388,7 +1388,7 @@ CREATE TABLE "food_menus" (
   "description" TEXT,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "food_menus_pkey" PRIMARY KEY ("id")
 );
 
@@ -1417,7 +1417,7 @@ CREATE TABLE "dishes" (
   "storage_temp_min_c" DECIMAL(4, 1),
   "storage_temp_max_c" DECIMAL(4, 1),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "dishes_pkey" PRIMARY KEY ("id")
 );
 
@@ -1435,7 +1435,7 @@ CREATE TABLE "kitchen_orders" (
   "delivered_at" TIMESTAMP(3),
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "kitchen_orders_pkey" PRIMARY KEY ("id")
 );
 
@@ -1471,7 +1471,7 @@ CREATE TABLE "forum_categories" (
   "description" TEXT,
   "sort_order" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "forum_categories_pkey" PRIMARY KEY ("id")
 );
 
@@ -1489,7 +1489,7 @@ CREATE TABLE "forum_topics" (
   "is_pinned" BOOLEAN NOT NULL DEFAULT false,
   "is_locked" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "forum_topics_pkey" PRIMARY KEY ("id")
 );
 
@@ -1501,7 +1501,7 @@ CREATE TABLE "forum_posts" (
   "author_id" INTEGER NOT NULL,
   "body" TEXT NOT NULL,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "forum_posts_pkey" PRIMARY KEY ("id")
 );
 
@@ -1516,7 +1516,7 @@ CREATE TABLE "feature_flags" (
   "ab_variants" JSONB,
   "updated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "feature_flags_pkey" PRIMARY KEY ("id")
 );
 
@@ -1528,7 +1528,7 @@ CREATE TABLE "platform_settings" (
   "category" TEXT NOT NULL DEFAULT 'general',
   "updated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "platform_settings_pkey" PRIMARY KEY ("id")
 );
 
@@ -1546,7 +1546,7 @@ CREATE TABLE "platform_features" (
   "default_status" "PlatformFeatureStatus" NOT NULL DEFAULT 'ENABLED',
   "sort_order" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "platform_features_pkey" PRIMARY KEY ("id")
 );
 
@@ -1607,7 +1607,7 @@ CREATE TABLE "coupons" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "coupons_pkey" PRIMARY KEY ("id")
 );
 
@@ -1636,7 +1636,7 @@ CREATE TABLE "flash_sales" (
   "claimed_count" INTEGER NOT NULL DEFAULT 0,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "flash_sales_pkey" PRIMARY KEY ("id")
 );
 
@@ -1660,7 +1660,7 @@ CREATE TABLE "email_templates" (
   "description" TEXT,
   "updated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "email_templates_pkey" PRIMARY KEY ("id")
 );
 
@@ -1676,7 +1676,7 @@ CREATE TABLE "featured_placements" (
   "paid_amount" DECIMAL(12, 2) NOT NULL DEFAULT 0,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "featured_placements_pkey" PRIMARY KEY ("id")
 );
 
@@ -1702,7 +1702,7 @@ CREATE TABLE "banner_ads" (
   "display_order" INTEGER NOT NULL DEFAULT 0,
   "archived_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "banner_ads_pkey" PRIMARY KEY ("id")
 );
 
@@ -1715,7 +1715,7 @@ CREATE TABLE "loyalty_accounts" (
   "lifetime_points" INTEGER NOT NULL DEFAULT 0,
   "tier" TEXT NOT NULL DEFAULT 'BRONZE',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "loyalty_accounts_pkey" PRIMARY KEY ("id")
 );
 
@@ -1744,7 +1744,7 @@ CREATE TABLE "legal_documents" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "updated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "legal_documents_pkey" PRIMARY KEY ("id")
 );
 
@@ -1770,7 +1770,7 @@ CREATE TABLE "data_requests" (
   "result_url" TEXT,
   "handled_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "data_requests_pkey" PRIMARY KEY ("id")
 );
 
@@ -1803,7 +1803,7 @@ CREATE TABLE "blog_posts" (
   "seo_description" TEXT,
   "views" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "blog_posts_pkey" PRIMARY KEY ("id")
 );
 
@@ -1819,7 +1819,7 @@ CREATE TABLE "disputes" (
   "resolution" TEXT,
   "resolved_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "disputes_pkey" PRIMARY KEY ("id")
 );
 
@@ -1831,7 +1831,7 @@ CREATE TABLE "vendor_slas" (
   "on_time_target_pct" DECIMAL(5, 2) NOT NULL DEFAULT 95,
   "fulfillment_target_pct" DECIMAL(5, 2) NOT NULL DEFAULT 98,
   "max_response_hours" INTEGER NOT NULL DEFAULT 24,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "vendor_slas_pkey" PRIMARY KEY ("id")
 );
 
@@ -1852,7 +1852,7 @@ CREATE TABLE "campaigns" (
   "promotion_id" INTEGER,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "campaigns_pkey" PRIMARY KEY ("id")
 );
 
@@ -1892,7 +1892,7 @@ CREATE TABLE "announcements" (
   "updated_by" INTEGER,
   "published_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "announcements_pkey" PRIMARY KEY ("id")
 );
 
@@ -1970,7 +1970,7 @@ CREATE TABLE "announcement_frequency_states" (
   "count" INTEGER NOT NULL DEFAULT 0,
   "window_start" TIMESTAMP(3) NOT NULL,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "announcement_frequency_states_pkey" PRIMARY KEY ("id")
 );
 
@@ -2022,7 +2022,7 @@ CREATE TABLE "product_bundles" (
   "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_bundles_pkey" PRIMARY KEY ("id")
 );
 
@@ -2050,7 +2050,7 @@ CREATE TABLE "cart_sessions" (
   "converted_at" TIMESTAMP(3),
   "converted_order_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "cart_sessions_pkey" PRIMARY KEY ("id")
 );
 
@@ -2064,7 +2064,7 @@ CREATE TABLE "refunds" (
   "status" "RefundStatus" NOT NULL DEFAULT 'PENDING',
   "processed_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "refunds_pkey" PRIMARY KEY ("id")
 );
 
@@ -2078,7 +2078,7 @@ CREATE TABLE "pages" (
   "template" TEXT DEFAULT 'DEFAULT',
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "pages_pkey" PRIMARY KEY ("id")
 );
 
@@ -2114,7 +2114,7 @@ CREATE TABLE "builder_documents" (
   "published_by" INTEGER,
   "published_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "builder_documents_pkey" PRIMARY KEY ("id")
 );
 
@@ -2149,7 +2149,7 @@ CREATE TABLE "builder_components" (
   "usage_count" INTEGER NOT NULL DEFAULT 0,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "builder_components_pkey" PRIMARY KEY ("id")
 );
 
@@ -2168,7 +2168,7 @@ CREATE TABLE "builder_media_assets" (
   "folder" TEXT NOT NULL DEFAULT 'uncategorised',
   "uploaded_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "builder_media_assets_pkey" PRIMARY KEY ("id")
 );
 
@@ -2185,7 +2185,7 @@ CREATE TABLE "builder_experiments" (
   "ended_at" TIMESTAMP(3),
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "builder_experiments_pkey" PRIMARY KEY ("id")
 );
 
@@ -2200,7 +2200,7 @@ CREATE TABLE "builder_experiment_variants" (
   "impressions" INTEGER NOT NULL DEFAULT 0,
   "conversions" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "builder_experiment_variants_pkey" PRIMARY KEY ("id")
 );
 
@@ -2215,7 +2215,7 @@ CREATE TABLE "builder_themes" (
   "breakpoints" JSONB NOT NULL DEFAULT '{}',
   "custom_css" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "builder_themes_pkey" PRIMARY KEY ("id")
 );
 
@@ -2231,7 +2231,7 @@ CREATE TABLE "nigerian_service_catalog" (
   "price_markup" DECIMAL(5, 2) NOT NULL DEFAULT 0,
   "config" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "nigerian_service_catalog_pkey" PRIMARY KEY ("id")
 );
 
@@ -2279,7 +2279,7 @@ CREATE TABLE "nigerian_service_orders" (
   "last_reconciled_at" TIMESTAMP(3),
   "reconciliation_error" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "nigerian_service_orders_pkey" PRIMARY KEY ("id")
 );
 
@@ -2313,7 +2313,7 @@ CREATE TABLE "smm_providers" (
   "last_error" TEXT,
   "description" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "smm_providers_pkey" PRIMARY KEY ("id")
 );
 
@@ -2344,7 +2344,7 @@ CREATE TABLE "smm_services" (
   "sort_order" INTEGER NOT NULL DEFAULT 0,
   "last_synced_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "smm_services_pkey" PRIMARY KEY ("id")
 );
 
@@ -2384,7 +2384,7 @@ CREATE TABLE "smm_orders" (
   "refunded_amount" DECIMAL(14, 2),
   "metadata" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "smm_orders_pkey" PRIMARY KEY ("id")
 );
 
@@ -2406,7 +2406,7 @@ CREATE TABLE "smm_subscriptions" (
   "expires_at" TIMESTAMP(3),
   "last_error" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "smm_subscriptions_pkey" PRIMARY KEY ("id")
 );
 
@@ -2420,7 +2420,7 @@ CREATE TABLE "smm_user_prices" (
   "note" TEXT,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "smm_user_prices_pkey" PRIMARY KEY ("id")
 );
 
@@ -2461,7 +2461,7 @@ CREATE TABLE "digital_products" (
   "max_downloads" INTEGER,
   "download_count" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "digital_products_pkey" PRIMARY KEY ("id")
 );
 
@@ -2501,7 +2501,7 @@ CREATE TABLE "creator_onboarding" (
   "completed_steps" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   "status" "OnboardingStatus" NOT NULL DEFAULT 'IN_PROGRESS',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "creator_onboarding_pkey" PRIMARY KEY ("id")
 );
 
@@ -2514,7 +2514,7 @@ CREATE TABLE "digital_course_progress" (
   "progress_pct" INTEGER NOT NULL DEFAULT 0,
   "completed" BOOLEAN NOT NULL DEFAULT false,
   "last_position" TEXT,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "digital_course_progress_pkey" PRIMARY KEY ("id")
 );
 
@@ -2534,7 +2534,7 @@ CREATE TABLE "countries" (
   "enabled_for_shipping" BOOLEAN NOT NULL DEFAULT true,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "countries_pkey" PRIMARY KEY ("id")
 );
 
@@ -2614,7 +2614,7 @@ CREATE TABLE "vendor_default_locations" (
   "display_rule_type" "LocationRuleType" NOT NULL DEFAULT 'INCLUDE',
   "shipping_rule_type" "LocationRuleType" NOT NULL DEFAULT 'INCLUDE',
   "apply_to_all_products" BOOLEAN NOT NULL DEFAULT false,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "vendor_default_locations_pkey" PRIMARY KEY ("id")
 );
 
@@ -2665,7 +2665,7 @@ CREATE TABLE "conversation_reports" (
   "resolved_by" INTEGER,
   "resolution_note" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "conversation_reports_pkey" PRIMARY KEY ("id")
 );
@@ -2694,7 +2694,7 @@ CREATE TABLE "investigation_cases" (
   "evidence" JSONB,
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "investigation_cases_pkey" PRIMARY KEY ("id")
 );
@@ -2728,7 +2728,7 @@ CREATE TABLE "soc_incident_cases" (
   "resolution" TEXT,
   "event_ids" INTEGER[] NOT NULL DEFAULT ARRAY[]::INTEGER[],
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "soc_incident_cases_pkey" PRIMARY KEY ("id")
 );
 
@@ -2741,7 +2741,7 @@ CREATE TABLE "risk_scores" (
   "domain" "SecurityDomain" NOT NULL,
   "score" INTEGER NOT NULL DEFAULT 0,
   "factors" JSONB,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "risk_scores_pkey" PRIMARY KEY ("id")
 );
 
@@ -2869,7 +2869,7 @@ CREATE TABLE "behavior_profiles" (
   "profile_type" TEXT NOT NULL,
   "baseline" JSONB,
   "anomaly_count" INTEGER NOT NULL DEFAULT 0,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "behavior_profiles_pkey" PRIMARY KEY ("id")
 );
 
@@ -2921,7 +2921,7 @@ CREATE TABLE "product_variations" (
   "image_url" TEXT,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_variations_pkey" PRIMARY KEY ("id")
 );
 
@@ -2971,7 +2971,7 @@ CREATE TABLE "professional_service_profiles" (
   "completed_jobs" INTEGER NOT NULL DEFAULT 0,
   "status" "ProfessionalServiceStatus" NOT NULL DEFAULT 'ACTIVE',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "professional_service_profiles_pkey" PRIMARY KEY ("id")
 );
 
@@ -3101,7 +3101,7 @@ CREATE TABLE "animal_products" (
   "admin_notes" TEXT,
   "metadata" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "animal_products_pkey" PRIMARY KEY ("id")
 );
 
@@ -3119,7 +3119,7 @@ CREATE TABLE "animal_seller_eligibility" (
   "review_note" TEXT,
   "reviewed_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "animal_seller_eligibility_pkey" PRIMARY KEY ("id")
 );
 
@@ -3151,7 +3151,7 @@ CREATE TABLE "animal_policies" (
   "fulfillment_methods" TEXT[] NOT NULL DEFAULT ARRAY['VENDOR_PICKUP', 'CUSTOMER_PICKUP']::TEXT[],
   "updated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "animal_policies_pkey" PRIMARY KEY ("id")
 );
 
@@ -3185,7 +3185,7 @@ CREATE TABLE "animal_fulfillments" (
   "confirmed_at" TIMESTAMP(3),
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "animal_fulfillments_pkey" PRIMARY KEY ("id")
 );
 
@@ -3272,7 +3272,7 @@ CREATE TABLE "product_inventory" (
   "bin_location" TEXT,
   "fifo_enabled" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_inventory_pkey" PRIMARY KEY ("id")
 );
 
@@ -3415,7 +3415,7 @@ CREATE TABLE "product_360_capture_sessions" (
   "captures" JSONB NOT NULL DEFAULT '[]',
   "generated_assets" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_360_capture_sessions_pkey" PRIMARY KEY ("id")
 );
 
@@ -3470,7 +3470,7 @@ CREATE TABLE "product_seo" (
   "ai_keywords" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   "seo_score" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_seo_pkey" PRIMARY KEY ("id")
 );
 
@@ -3598,7 +3598,7 @@ CREATE TABLE "product_analytics" (
   "purchases" INTEGER NOT NULL DEFAULT 0,
   "revenue" DECIMAL(12,2) NOT NULL DEFAULT 0,
   "conversion_rate" DECIMAL(5,2) NOT NULL DEFAULT 0,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_analytics_pkey" PRIMARY KEY ("id")
 );
 
@@ -3609,7 +3609,7 @@ CREATE TABLE "product_search_index" (
   "product_id" INTEGER NOT NULL,
   "searchable_text" TEXT NOT NULL,
   "keywords" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_search_index_pkey" PRIMARY KEY ("id")
 );
 
@@ -3636,7 +3636,7 @@ CREATE TABLE "product_drafts" (
   "step" INTEGER NOT NULL DEFAULT 0,
   "payload" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_drafts_pkey" PRIMARY KEY ("id")
 );
 
@@ -3655,7 +3655,7 @@ CREATE TABLE "category_attribute_definitions" (
   "sort_order" INTEGER NOT NULL DEFAULT 0,
   "help_text" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "category_attribute_definitions_pkey" PRIMARY KEY ("id")
 );
 
@@ -3682,7 +3682,7 @@ CREATE TABLE "product_import_jobs" (
   "started_at" TIMESTAMP(3),
   "finished_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_import_jobs_pkey" PRIMARY KEY ("id")
 );
 
@@ -3713,7 +3713,7 @@ CREATE TABLE "product_promotion_requests" (
   "starts_at" TIMESTAMP(3),
   "ends_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_promotion_requests_pkey" PRIMARY KEY ("id")
 );
 
@@ -3808,7 +3808,7 @@ CREATE TABLE "appointments" (
   "notes" TEXT,
   "reminder_sent" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "appointments_pkey" PRIMARY KEY ("id")
 );
 
@@ -3867,7 +3867,7 @@ CREATE TABLE "community_posts" (
   "is_locked" BOOLEAN NOT NULL DEFAULT false,
   "likes" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "community_posts_pkey" PRIMARY KEY ("id")
 );
 
@@ -3884,7 +3884,7 @@ CREATE TABLE "installment_plans" (
   "interval_days" INTEGER NOT NULL DEFAULT 30,
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "installment_plans_pkey" PRIMARY KEY ("id")
 );
 
@@ -3898,7 +3898,7 @@ CREATE TABLE "installment_configs" (
   "interval_days" INTEGER NOT NULL DEFAULT 30,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "installment_configs_pkey" PRIMARY KEY ("id")
 );
 
@@ -3928,7 +3928,7 @@ CREATE TABLE "warehouses" (
   "region" TEXT,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "warehouses_pkey" PRIMARY KEY ("id")
 );
 
@@ -3943,7 +3943,7 @@ CREATE TABLE "warehouse_items" (
   "bin_location" TEXT,
   "batch_code" TEXT,
   "serial_numbers" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "warehouse_items_pkey" PRIMARY KEY ("id")
 );
 
@@ -3957,7 +3957,7 @@ CREATE TABLE "pick_lists" (
   "items" JSONB NOT NULL DEFAULT '[]',
   "assigned_to" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "pick_lists_pkey" PRIMARY KEY ("id")
 );
 
@@ -3974,7 +3974,7 @@ CREATE TABLE "b2b_accounts" (
   "status" TEXT NOT NULL DEFAULT 'PENDING',
   "owner_id" INTEGER NOT NULL,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "b2b_accounts_pkey" PRIMARY KEY ("id")
 );
 
@@ -3990,7 +3990,7 @@ CREATE TABLE "purchase_orders" (
   "total" DECIMAL(12, 2) NOT NULL DEFAULT 0,
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "purchase_orders_pkey" PRIMARY KEY ("id")
 );
 
@@ -4005,7 +4005,7 @@ CREATE TABLE "workflows" (
   "version" INTEGER NOT NULL DEFAULT 1,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "workflows_pkey" PRIMARY KEY ("id")
 );
 
@@ -4039,7 +4039,7 @@ CREATE TABLE "api_keys" (
   "rotated_at" TIMESTAMP(3),
   "last_used_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "api_keys_pkey" PRIMARY KEY ("id")
 );
 
@@ -4110,7 +4110,7 @@ CREATE TABLE "promotions" (
   "roi" DECIMAL(5,2),
   "abuse_score" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "promotions_pkey" PRIMARY KEY ("id")
 );
 
@@ -4173,7 +4173,7 @@ CREATE TABLE "warehouse_transfers" (
   "items" JSONB NOT NULL DEFAULT '[]',
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "warehouse_transfers_pkey" PRIMARY KEY ("id")
 );
 
@@ -4233,7 +4233,7 @@ CREATE TABLE "return_requests" (
   "evidence" JSONB,
   "audit_history" JSONB NOT NULL DEFAULT '[]',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "return_requests_pkey" PRIMARY KEY ("id")
 );
 
@@ -4312,7 +4312,7 @@ CREATE TABLE "b2b_quotes" (
   "valid_until" TIMESTAMP(3),
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "b2b_quotes_pkey" PRIMARY KEY ("id")
 );
 
@@ -4341,7 +4341,7 @@ CREATE TABLE "vendor_health_scores" (
   "overall_score" INTEGER NOT NULL DEFAULT 0,
   "factors" JSONB NOT NULL DEFAULT '{}',
   "level" TEXT NOT NULL DEFAULT 'HEALTHY',
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "vendor_health_scores_pkey" PRIMARY KEY ("id")
 );
 
@@ -4353,7 +4353,7 @@ CREATE TABLE "vendor_learning_progress" (
   "program_id" INTEGER NOT NULL,
   "progress_pct" INTEGER NOT NULL DEFAULT 0,
   "completed" BOOLEAN NOT NULL DEFAULT false,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "vendor_learning_progress_pkey" PRIMARY KEY ("id")
 );
 
@@ -4366,7 +4366,7 @@ CREATE TABLE "ai_copilot_sessions" (
   "context_type" TEXT NOT NULL DEFAULT 'shopping_assistant',
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "ai_copilot_sessions_pkey" PRIMARY KEY ("id")
 );
 
@@ -4589,7 +4589,7 @@ CREATE TABLE "landing_pages" (
   "ab_test_id" INTEGER,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "landing_pages_pkey" PRIMARY KEY ("id")
 );
 
@@ -4693,7 +4693,7 @@ CREATE TABLE "fx_rates" (
   "source" TEXT NOT NULL DEFAULT 'manual',
   "provider" TEXT,
   "retrieved_at" TIMESTAMP(3),
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "fx_rates_pkey" PRIMARY KEY ("id")
 );
 
@@ -4783,7 +4783,7 @@ CREATE TABLE "erp_integrations" (
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "last_sync_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "erp_integrations_pkey" PRIMARY KEY ("id")
 );
 
@@ -4843,7 +4843,7 @@ CREATE TABLE "customer_segments" (
   "member_count" INTEGER NOT NULL DEFAULT 0,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "customer_segments_pkey" PRIMARY KEY ("id")
 );
 
@@ -4868,7 +4868,7 @@ CREATE TABLE "customer_360_profiles" (
   "campaign_history" JSONB NOT NULL DEFAULT '[]',
   "preferred_channels" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   "ai_customer_score" INTEGER NOT NULL DEFAULT 0,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "customer_360_profiles_pkey" PRIMARY KEY ("id")
 );
 
@@ -4896,7 +4896,7 @@ CREATE TABLE "support_tickets" (
   "assigned_to" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "resolved_at" TIMESTAMP(3),
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "support_tickets_pkey" PRIMARY KEY ("id")
 );
@@ -4911,7 +4911,7 @@ CREATE TABLE "customer_churn_predictions" (
   "factors" JSONB NOT NULL DEFAULT '{}',
   "predicted_churn_date" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "customer_churn_predictions_pkey" PRIMARY KEY ("id")
 );
 
@@ -4927,7 +4927,7 @@ CREATE TABLE "sso_configs" (
   "redirect_url" TEXT NOT NULL,
   "is_enabled" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "sso_configs_pkey" PRIMARY KEY ("id")
 );
 
@@ -5403,7 +5403,7 @@ CREATE TABLE "ai_models" (
   "guardrails" JSONB,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "ai_models_pkey" PRIMARY KEY ("id")
 );
 
@@ -5418,7 +5418,7 @@ CREATE TABLE "ai_prompts" (
   "version" INTEGER NOT NULL DEFAULT 1,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "ai_prompts_pkey" PRIMARY KEY ("id")
 );
 
@@ -5572,7 +5572,7 @@ CREATE TABLE "managed_documents" (
   "access_level" TEXT NOT NULL DEFAULT 'internal',
   "uploaded_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "managed_documents_pkey" PRIMARY KEY ("id")
 );
 
@@ -5736,7 +5736,7 @@ CREATE TABLE "notification_preferences_enhanced" (
   "quiet_hours" JSONB,
   "priority_threshold" TEXT NOT NULL DEFAULT 'LOW',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "notification_preferences_enhanced_pkey" PRIMARY KEY ("id")
 );
 
@@ -5770,7 +5770,7 @@ CREATE TABLE "communication_timelines" (
   "entity_type" TEXT NOT NULL,
   "entity_id" INTEGER NOT NULL,
   "timeline" JSONB NOT NULL DEFAULT '[]',
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "communication_timelines_pkey" PRIMARY KEY ("id")
 );
 
@@ -5782,7 +5782,7 @@ CREATE TABLE "feature_rollouts" (
   "config" JSONB NOT NULL DEFAULT '{}',
   "status" TEXT NOT NULL DEFAULT 'DRAFT',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "feature_rollouts_pkey" PRIMARY KEY ("id")
 );
 
@@ -5880,7 +5880,7 @@ CREATE TABLE "app_store_apps" (
   "is_verified" BOOLEAN NOT NULL DEFAULT false,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "app_store_apps_pkey" PRIMARY KEY ("id")
 );
 
@@ -6012,7 +6012,7 @@ CREATE TABLE "themes" (
   "is_active" BOOLEAN NOT NULL DEFAULT false,
   "is_default" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "themes_pkey" PRIMARY KEY ("id")
 );
 
@@ -6104,7 +6104,7 @@ CREATE TABLE "tenants" (
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "settings" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "tenants_pkey" PRIMARY KEY ("id")
 );
 
@@ -6159,7 +6159,7 @@ CREATE TABLE "business_rules" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "version" INTEGER NOT NULL DEFAULT 1,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "business_rules_pkey" PRIMARY KEY ("id")
 );
 
@@ -6340,7 +6340,7 @@ CREATE TABLE "tax_rules" (
   "max_amount" DECIMAL(12, 2),
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "tax_rules_pkey" PRIMARY KEY ("id")
 );
 
@@ -6438,7 +6438,7 @@ CREATE TABLE "compliance_checks" (
   "risk_level" TEXT NOT NULL DEFAULT 'LOW',
   "reviewed_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "compliance_checks_pkey" PRIMARY KEY ("id")
 );
 
@@ -6480,7 +6480,7 @@ CREATE TABLE "financial_crime_cases" (
   "priority" TEXT NOT NULL DEFAULT 'MEDIUM',
   "assigned_to" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "financial_crime_cases_pkey" PRIMARY KEY ("id")
 );
 
@@ -6492,7 +6492,7 @@ CREATE TABLE "risk_scorings" (
   "score" INTEGER NOT NULL,
   "factors" JSONB NOT NULL DEFAULT '{}',
   "level" TEXT NOT NULL DEFAULT 'LOW',
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "risk_scorings_pkey" PRIMARY KEY ("id")
 );
 
@@ -6531,7 +6531,7 @@ CREATE TABLE "suppliers" (
   "rating" DECIMAL(3, 2) NOT NULL DEFAULT 0,
   "is_verified" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "suppliers_pkey" PRIMARY KEY ("id")
 );
 
@@ -6873,7 +6873,7 @@ CREATE TABLE "procurement_requests" (
   "deadline" TIMESTAMP(3),
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "procurement_requests_pkey" PRIMARY KEY ("id")
 );
 
@@ -7020,7 +7020,7 @@ CREATE TABLE "certification_programs" (
   "passing_score" INTEGER NOT NULL DEFAULT 70,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "certification_programs_pkey" PRIMARY KEY ("id")
 );
 
@@ -7061,7 +7061,7 @@ CREATE TABLE "learning_progresses" (
   "completed_lessons" INTEGER NOT NULL DEFAULT 0,
   "is_completed" BOOLEAN NOT NULL DEFAULT false,
   "last_position" TEXT,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "learning_progresses_pkey" PRIMARY KEY ("id")
 );
 
@@ -7235,7 +7235,7 @@ CREATE TABLE "reputation_scores" (
   "level" TEXT NOT NULL DEFAULT 'NEWBIE',
   "badges" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "reputation_scores_pkey" PRIMARY KEY ("id")
 );
 
@@ -7734,7 +7734,7 @@ CREATE TABLE "calendar_events" (
   "status" TEXT NOT NULL DEFAULT 'CONFIRMED',
   "metadata" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "calendar_events_pkey" PRIMARY KEY ("id")
 );
 
@@ -7748,7 +7748,7 @@ CREATE TABLE "dynamic_forms" (
   "fields" JSONB NOT NULL DEFAULT '[]',
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "dynamic_forms_pkey" PRIMARY KEY ("id")
 );
 
@@ -7775,7 +7775,7 @@ CREATE TABLE "secret_entries" (
   "last_rotated" TIMESTAMP(3),
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "secret_entries_pkey" PRIMARY KEY ("id")
 );
 
@@ -7791,7 +7791,7 @@ CREATE TABLE "architecture_decisions" (
   "tags" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "architecture_decisions_pkey" PRIMARY KEY ("id")
 );
 
@@ -7811,7 +7811,7 @@ CREATE TABLE "search_indexes" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "last_indexed_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "search_indexes_pkey" PRIMARY KEY ("id")
 );
 
@@ -7978,7 +7978,7 @@ CREATE TABLE "form_templates" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "form_templates_pkey" PRIMARY KEY ("id")
 );
 
@@ -8125,7 +8125,7 @@ CREATE TABLE "trust_scores" (
   "entity_id" INTEGER NOT NULL,
   "score" INTEGER NOT NULL DEFAULT 50,
   "level" TEXT NOT NULL DEFAULT 'NEUTRAL',
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "trust_scores_pkey" PRIMARY KEY ("id")
 );
@@ -8181,7 +8181,7 @@ CREATE TABLE "experiments" (
   "hypothesis" TEXT,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "experiments_pkey" PRIMARY KEY ("id")
 );
 
@@ -8237,7 +8237,7 @@ CREATE TABLE "metadata_schemas" (
   "version" INTEGER NOT NULL DEFAULT 1,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "metadata_schemas_pkey" PRIMARY KEY ("id")
 );
 
@@ -8267,7 +8267,7 @@ CREATE TABLE "governance_policies" (
   "approved_by" INTEGER,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "governance_policies_pkey" PRIMARY KEY ("id")
 );
 
@@ -8292,7 +8292,7 @@ CREATE TABLE "compliance_checklists" (
   "regulation" TEXT NOT NULL,
   "items" JSONB NOT NULL DEFAULT '[]',
   "status" TEXT NOT NULL DEFAULT 'NOT_STARTED',
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "compliance_checklists_pkey" PRIMARY KEY ("id")
 );
@@ -8310,7 +8310,7 @@ CREATE TABLE "risk_register" (
   "owner" INTEGER,
   "status" TEXT NOT NULL DEFAULT 'OPEN',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "risk_register_pkey" PRIMARY KEY ("id")
 );
 
@@ -8339,7 +8339,7 @@ CREATE TABLE "ai_agents" (
   "tasks_completed" INTEGER NOT NULL DEFAULT 0,
   "is_public" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "ai_agents_pkey" PRIMARY KEY ("id")
 );
@@ -8383,7 +8383,7 @@ CREATE TABLE "digital_identities" (
   "credentials" JSONB NOT NULL DEFAULT '[]',
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "digital_identities_pkey" PRIMARY KEY ("id")
 );
 
@@ -8401,7 +8401,7 @@ CREATE TABLE "contracts" (
   "end_date" TIMESTAMP(3),
   "metadata" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "contracts_pkey" PRIMARY KEY ("id")
 );
 
@@ -8414,7 +8414,7 @@ CREATE TABLE "command_center_dashboards" (
   "widgets" JSONB NOT NULL DEFAULT '[]',
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "command_center_dashboards_pkey" PRIMARY KEY ("id")
 );
 
@@ -8601,7 +8601,7 @@ CREATE TABLE "assets" (
   "assigned_to" INTEGER,
   "metadata" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "assets_pkey" PRIMARY KEY ("id")
 );
 
@@ -8743,7 +8743,7 @@ CREATE TABLE "mdm_records" (
   "quality_score" INTEGER NOT NULL DEFAULT 50,
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "mdm_records_pkey" PRIMARY KEY ("id")
 );
 
@@ -8781,7 +8781,7 @@ CREATE TABLE "mdm_quality_scores" (
   "record_id" INTEGER NOT NULL,
   "score" INTEGER NOT NULL,
   "dimensions" JSONB NOT NULL DEFAULT '{}',
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "mdm_quality_scores_pkey" PRIMARY KEY ("id")
 );
@@ -8867,7 +8867,7 @@ CREATE TABLE "content_assets" (
   "license" TEXT,
   "status" TEXT NOT NULL DEFAULT 'PROCESSING',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "content_assets_pkey" PRIMARY KEY ("id")
 );
@@ -8921,7 +8921,7 @@ CREATE TABLE "workspaces" (
   "owner_id" INTEGER NOT NULL,
   "is_archived" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "workspaces_pkey" PRIMARY KEY ("id")
 );
 
@@ -8971,7 +8971,7 @@ CREATE TABLE "whiteboards" (
   "board_data" JSONB NOT NULL DEFAULT '{}',
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "whiteboards_pkey" PRIMARY KEY ("id")
 );
 
@@ -8997,7 +8997,7 @@ CREATE TABLE "edge_devices" (
   "status" TEXT NOT NULL DEFAULT 'ONLINE',
   "sync_mode" TEXT NOT NULL DEFAULT 'HYBRID',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "edge_devices_pkey" PRIMARY KEY ("id")
 );
 
@@ -9012,7 +9012,7 @@ CREATE TABLE "edge_caches" (
   "version" INTEGER NOT NULL DEFAULT 1,
   "expires_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "edge_caches_pkey" PRIMARY KEY ("id")
 );
 
@@ -9087,7 +9087,7 @@ CREATE TABLE "engineering_standards" (
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "version" INTEGER NOT NULL DEFAULT 1,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "engineering_standards_pkey" PRIMARY KEY ("id")
 );
 
@@ -9106,7 +9106,7 @@ CREATE TABLE "low_code_apps" (
   "owner_id" INTEGER,
   "status" TEXT NOT NULL DEFAULT 'DRAFT',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "low_code_apps_pkey" PRIMARY KEY ("id")
 );
 
@@ -9131,7 +9131,7 @@ CREATE TABLE "low_code_pages" (
   "blocks" JSONB NOT NULL DEFAULT '[]',
   "is_home" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "low_code_pages_pkey" PRIMARY KEY ("id")
 );
 
@@ -9161,7 +9161,7 @@ CREATE TABLE "integration_connectors" (
   "installs" INTEGER NOT NULL DEFAULT 0,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "integration_connectors_pkey" PRIMARY KEY ("id")
 );
 
@@ -9187,7 +9187,7 @@ CREATE TABLE "digital_twin_networks" (
   "health_score" INTEGER NOT NULL DEFAULT 90,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "digital_twin_networks_pkey" PRIMARY KEY ("id")
 );
@@ -9215,7 +9215,7 @@ CREATE TABLE "simulation_scenarios" (
   "status" TEXT NOT NULL DEFAULT 'DRAFT',
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "simulation_scenarios_pkey" PRIMARY KEY ("id")
 );
 
@@ -9243,7 +9243,7 @@ CREATE TABLE "innovation_projects" (
   "owner_id" INTEGER,
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "innovation_projects_pkey" PRIMARY KEY ("id")
 );
 
@@ -9271,7 +9271,7 @@ CREATE TABLE "partner_accounts" (
   "status" TEXT NOT NULL DEFAULT 'PENDING',
   "revenue_share" DECIMAL(5,2) NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "partner_accounts_pkey" PRIMARY KEY ("id")
 );
 
@@ -9306,7 +9306,7 @@ CREATE TABLE "agent_listings" (
   "status" TEXT NOT NULL DEFAULT 'PENDING_REVIEW',
   "publisher_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "agent_listings_pkey" PRIMARY KEY ("id")
 );
 
@@ -9334,7 +9334,7 @@ CREATE TABLE "organizations" (
   "is_multi_brand" BOOLEAN NOT NULL DEFAULT false,
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "organizations_pkey" PRIMARY KEY ("id")
 );
 
@@ -9417,7 +9417,7 @@ CREATE TABLE "data_products" (
   "quality" DECIMAL(5,2) NOT NULL DEFAULT 80,
   "status" TEXT NOT NULL DEFAULT 'PUBLISHED',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "data_products_pkey" PRIMARY KEY ("id")
 );
@@ -9516,7 +9516,7 @@ CREATE TABLE "decision_tables" (
   "version" INTEGER NOT NULL DEFAULT 1,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "decision_tables_pkey" PRIMARY KEY ("id")
 );
 
@@ -9554,7 +9554,7 @@ CREATE TABLE "documentation_pages" (
   "title" TEXT NOT NULL,
   "slug" TEXT NOT NULL,
   "content" TEXT NOT NULL,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "documentation_pages_pkey" PRIMARY KEY ("id")
 );
@@ -9591,7 +9591,7 @@ CREATE TABLE "maturity_dimensions" (
   "dimension" TEXT NOT NULL,
   "level" INTEGER NOT NULL DEFAULT 1,
   "criteria" JSONB NOT NULL DEFAULT '[]',
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "maturity_dimensions_pkey" PRIMARY KEY ("id")
 );
@@ -9724,7 +9724,7 @@ CREATE TABLE "gift_card_products" (
   "support_url" TEXT,
   "terms" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_products_pkey" PRIMARY KEY ("id")
 );
 
@@ -9754,7 +9754,7 @@ CREATE TABLE "gift_card_denominations" (
   "superseded_by_id" INTEGER,
   "superseded_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_denominations_pkey" PRIMARY KEY ("id")
 );
 
@@ -9772,7 +9772,7 @@ CREATE TABLE "gift_card_regions" (
   "restriction_note" TEXT,
   "sort_order" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_regions_pkey" PRIMARY KEY ("id")
 );
 
@@ -9789,7 +9789,7 @@ CREATE TABLE "gift_card_fx_policies" (
   "allow_purchase" BOOLEAN NOT NULL DEFAULT false,
   "updated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_fx_policies_pkey" PRIMARY KEY ("id")
 );
 
@@ -9834,7 +9834,7 @@ CREATE TABLE "gift_card_purchases" (
   "card_id" INTEGER,
   "idempotency_key" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_purchases_pkey" PRIMARY KEY ("id")
 );
 
@@ -10018,7 +10018,7 @@ CREATE TABLE "delivery_repositories" (
   "url" TEXT,
   "status" TEXT NOT NULL DEFAULT 'DRAFT',
   "artifact_count" INTEGER NOT NULL DEFAULT 0,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "delivery_repositories_pkey" PRIMARY KEY ("id")
 );
@@ -10046,7 +10046,7 @@ CREATE TABLE "devsecops_pipelines" (
   "last_run_at" TIMESTAMP(3),
   "findings" JSONB NOT NULL DEFAULT '[]',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "devsecops_pipelines_pkey" PRIMARY KEY ("id")
 );
 
@@ -10077,7 +10077,7 @@ CREATE TABLE "future_ready_standards" (
   "owner" TEXT,
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "future_ready_standards_pkey" PRIMARY KEY ("id")
 );
 
@@ -10123,7 +10123,7 @@ CREATE TABLE "gift_card_merchant_onboardings" (
   "approved_by" INTEGER,
   "approved_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "gift_card_merchant_onboardings_pkey" PRIMARY KEY ("id")
 );
@@ -10148,7 +10148,7 @@ CREATE TABLE "external_payment_sessions" (
   "cancelled_at" TIMESTAMP(3),
   "cancel_reason" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "external_payment_sessions_pkey" PRIMARY KEY ("id")
 );
 
@@ -10218,7 +10218,7 @@ CREATE TABLE "settlement_schedule_configs" (
   "min_amount" DECIMAL(12,2) NOT NULL DEFAULT 0,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "settlement_schedule_configs_pkey" PRIMARY KEY ("id")
 );
 
@@ -10268,7 +10268,7 @@ CREATE TABLE "ai_agent_profiles" (
   "model_config" JSONB NOT NULL DEFAULT '{}',
   "is_ai_labeled" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "ai_agent_profiles_pkey" PRIMARY KEY ("id")
 );
@@ -10288,7 +10288,7 @@ CREATE TABLE "customer_care_conversations" (
   "context_summary" TEXT,
   "messages" JSONB NOT NULL DEFAULT '[]',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "customer_care_conversations_pkey" PRIMARY KEY ("id")
 );
@@ -10357,7 +10357,7 @@ CREATE TABLE "product_type_capabilities" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "availability_scope" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "product_type_capabilities_pkey" PRIMARY KEY ("id")
 );
 
@@ -10372,7 +10372,7 @@ CREATE TABLE "vendor_commerce_configs" (
   "affiliate_commission_pct" DECIMAL(5,2) NOT NULL DEFAULT 5,
   "affiliate_fixed_commission" DECIMAL(12,2),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "vendor_commerce_configs_pkey" PRIMARY KEY ("id")
 );
 
@@ -10413,7 +10413,7 @@ CREATE TABLE "customer_revenue_profiles" (
   "recovery_status" TEXT NOT NULL DEFAULT 'CURRENT',
   "lifetime_value" DECIMAL(12,2) NOT NULL DEFAULT 0,
   "revenue_at_risk" DECIMAL(12,2) NOT NULL DEFAULT 0,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "customer_revenue_profiles_pkey" PRIMARY KEY ("id")
 );
@@ -10441,7 +10441,7 @@ CREATE TABLE "revenue_recovery_cases" (
   "recovery_amount" DECIMAL(12,2) NOT NULL DEFAULT 0,
   "recovered_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "revenue_recovery_cases_pkey" PRIMARY KEY ("id")
 );
 
@@ -10464,7 +10464,7 @@ CREATE TABLE "payment_promises" (
   "fulfilled_at" TIMESTAMP(3),
   "broken_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "payment_promises_pkey" PRIMARY KEY ("id")
 );
 
@@ -10551,7 +10551,7 @@ CREATE TABLE "revenue_guardian_configs" (
   "payment_plan_rules" JSONB NOT NULL DEFAULT '{}',
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "revenue_guardian_configs_pkey" PRIMARY KEY ("id")
 );
 
@@ -10604,7 +10604,7 @@ CREATE TABLE "payment_intents" (
   "routing_reasons" JSONB NOT NULL DEFAULT '[]',
   "metadata" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "payment_intents_pkey" PRIMARY KEY ("id")
 );
 
@@ -10620,7 +10620,7 @@ CREATE TABLE "payment_attempts" (
   "status" TEXT NOT NULL DEFAULT 'CREATED',
   "error" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "payment_attempts_pkey" PRIMARY KEY ("id")
 );
 
@@ -10638,7 +10638,7 @@ CREATE TABLE "provider_accounts" (
   "settlement_supported" BOOLEAN NOT NULL DEFAULT true,
   "config" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "provider_accounts_pkey" PRIMARY KEY ("id")
 );
 
@@ -10770,7 +10770,7 @@ CREATE TABLE "vendor_settlement_accounts" (
   "provider_connection" TEXT,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "vendor_settlement_accounts_pkey" PRIMARY KEY ("id")
 );
 
@@ -10792,7 +10792,7 @@ CREATE TABLE "vendor_settlement_rules" (
   "manual_review_required" BOOLEAN NOT NULL DEFAULT false,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "vendor_settlement_rules_pkey" PRIMARY KEY ("id")
 );
 
@@ -10823,7 +10823,7 @@ CREATE TABLE "vendor_settlements" (
   "hold_reason" TEXT,
   "paid_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "settlement_key" TEXT,
   "payout_category" TEXT,
   "trigger_type" TEXT,
@@ -10908,7 +10908,7 @@ CREATE TABLE "marketplace_funding_accounts" (
   "provider_balance_source" TEXT,
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "marketplace_funding_accounts_pkey" PRIMARY KEY ("id")
 );
 
@@ -11052,7 +11052,7 @@ CREATE TABLE "marketplace_rfqs" (
   "status" "RfqStatus" NOT NULL DEFAULT 'OPEN',
   "matched_vendors" INTEGER[] NOT NULL DEFAULT ARRAY[]::INTEGER[],
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "marketplace_rfqs_pkey" PRIMARY KEY ("id")
 );
 
@@ -11069,7 +11069,7 @@ CREATE TABLE "marketplace_rfq_quotes" (
   "notes" TEXT,
   "status" "RfqQuoteStatus" NOT NULL DEFAULT 'PENDING',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "marketplace_rfq_quotes_pkey" PRIMARY KEY ("id")
 );
 
@@ -11219,7 +11219,7 @@ CREATE TABLE "gift_card_payment_intents" (
   "authorized_at" TIMESTAMP(3),
   "captured_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_payment_intents_pkey" PRIMARY KEY ("id")
 );
 
@@ -11315,7 +11315,7 @@ CREATE TABLE "gift_card_webhook_events" (
   "next_retry_at" TIMESTAMP(3),
   "delivered_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_webhook_events_pkey" PRIMARY KEY ("id")
 );
 
@@ -11335,7 +11335,7 @@ CREATE TABLE "gift_card_merchant_settlements" (
   "settlement_date" TIMESTAMP(3),
   "reconciliation_reference" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_merchant_settlements_pkey" PRIMARY KEY ("id")
 );
 
@@ -11358,7 +11358,7 @@ CREATE TABLE "gift_card_wallet_redemptions" (
   "reversed_at" TIMESTAMP(3),
   "reversal_reason" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_wallet_redemptions_pkey" PRIMARY KEY ("id")
 );
 
@@ -11371,7 +11371,7 @@ CREATE TABLE "flight_airlines" (
   "country_code" TEXT NOT NULL,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "flight_airlines_pkey" PRIMARY KEY ("id")
 );
 
@@ -11388,7 +11388,7 @@ CREATE TABLE "flight_routes" (
   "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "flight_routes_pkey" PRIMARY KEY ("id")
 );
 
@@ -11412,7 +11412,7 @@ CREATE TABLE "flight_bookings" (
   "ticket_number" TEXT,
   "status" TEXT NOT NULL DEFAULT 'PENDING_PAYMENT',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "flight_bookings_pkey" PRIMARY KEY ("id")
 );
 
@@ -11443,7 +11443,7 @@ CREATE TABLE "flight_suppliers" (
   "last_error" TEXT,
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "flight_suppliers_pkey" PRIMARY KEY ("id")
 );
 
@@ -11453,13 +11453,56 @@ CREATE TABLE "flight_supplier_secrets" (
   "tenant_id" INTEGER,
   "supplier_id" INTEGER NOT NULL,
   "encrypted_bundle" TEXT NOT NULL,
+  "sandbox_encrypted_bundle" TEXT,
+  "live_encrypted_bundle" TEXT,
+  "sandbox_rotated_at" TIMESTAMP(3),
+  "live_rotated_at" TIMESTAMP(3),
   "key_version" TEXT NOT NULL DEFAULT 'v1',
   "field_names" JSONB NOT NULL DEFAULT '[]',
   "rotated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "rotated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "flight_supplier_secrets_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: TripGicServiceConfig
+CREATE TABLE "tripgic_service_configs" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "service_key" TEXT NOT NULL,
+  "is_enabled" BOOLEAN NOT NULL DEFAULT false,
+  "updated_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "tripgic_service_configs_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: TripGicApiLog
+CREATE TABLE "tripgic_api_logs" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "service_key" TEXT NOT NULL,
+  "environment" TEXT NOT NULL,
+  "operation" TEXT NOT NULL,
+  "endpoint" TEXT NOT NULL,
+  "method" TEXT NOT NULL DEFAULT 'POST',
+  "status" TEXT NOT NULL DEFAULT 'PENDING',
+  "http_status" INTEGER,
+  "latency_ms" INTEGER,
+  "request_hash" TEXT,
+  "response_hash" TEXT,
+  "request_summary" JSONB NOT NULL DEFAULT '{}',
+  "response_summary" JSONB NOT NULL DEFAULT '{}',
+  "error_code" TEXT,
+  "retryable" BOOLEAN NOT NULL DEFAULT false,
+  "retry_count" INTEGER NOT NULL DEFAULT 0,
+  "retry_of" INTEGER,
+  "actor_id" INTEGER,
+  "booking_ref" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "completed_at" TIMESTAMP(3),
+  CONSTRAINT "tripgic_api_logs_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: FlightSupplierAirline
@@ -11475,7 +11518,7 @@ CREATE TABLE "flight_supplier_airlines" (
   "evidence" JSONB NOT NULL DEFAULT '{}',
   "verified_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "flight_supplier_airlines_pkey" PRIMARY KEY ("id")
 );
 
@@ -11491,7 +11534,7 @@ CREATE TABLE "flight_airline_profiles" (
   "is_domestic_ng" BOOLEAN NOT NULL DEFAULT false,
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "flight_airline_profiles_pkey" PRIMARY KEY ("id")
 );
 
@@ -11509,7 +11552,7 @@ CREATE TABLE "flight_airports" (
   "longitude" DECIMAL(10, 7),
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "flight_airports_pkey" PRIMARY KEY ("id")
 );
 
@@ -11530,7 +11573,7 @@ CREATE TABLE "flight_markup_rules" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "flight_markup_rules_pkey" PRIMARY KEY ("id")
 );
 
@@ -11653,7 +11696,7 @@ CREATE TABLE "flight_booking_orders" (
   "offer_snapshot" JSONB NOT NULL DEFAULT '{}',
   "supplier_reference" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "expires_at" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "flight_booking_orders_pkey" PRIMARY KEY ("id")
 );
@@ -11709,7 +11752,7 @@ CREATE TABLE "flight_payments" (
   "failure_reason" TEXT,
   "metadata" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "flight_payments_pkey" PRIMARY KEY ("id")
 );
 
@@ -11757,7 +11800,7 @@ CREATE TABLE "flight_refund_requests" (
   "metadata" JSONB NOT NULL DEFAULT '{}',
   "requested_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "processed_at" TIMESTAMP(3),
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "flight_refund_requests_pkey" PRIMARY KEY ("id")
 );
 
@@ -11810,7 +11853,7 @@ CREATE TABLE "gift_card_program_issuances" (
   "approved_at" TIMESTAMP(3),
   "rejection_reason" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_program_issuances_pkey" PRIMARY KEY ("id")
 );
 
@@ -11842,7 +11885,7 @@ CREATE TABLE "external_gift_card_providers" (
   "status" TEXT NOT NULL DEFAULT 'UNCONFIGURED',
   "last_health_check_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "external_gift_card_providers_pkey" PRIMARY KEY ("id")
 );
 
@@ -11858,7 +11901,7 @@ CREATE TABLE "external_gift_card_brands" (
   "is_enabled" BOOLEAN NOT NULL DEFAULT true,
   "metadata" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "external_gift_card_brands_pkey" PRIMARY KEY ("id")
 );
 
@@ -11888,7 +11931,7 @@ CREATE TABLE "external_gift_card_products" (
   "is_enabled" BOOLEAN NOT NULL DEFAULT true,
   "metadata" JSONB NOT NULL DEFAULT '{}',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "external_gift_card_products_pkey" PRIMARY KEY ("id")
 );
 
@@ -11903,7 +11946,7 @@ CREATE TABLE "external_gift_card_denominations" (
   "customer_price" DECIMAL(14,2) NOT NULL,
   "is_enabled" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "external_gift_card_denominations_pkey" PRIMARY KEY ("id")
 );
 
@@ -11922,7 +11965,7 @@ CREATE TABLE "external_gift_card_pricing_rules" (
   "priority" INTEGER NOT NULL DEFAULT 100,
   "is_enabled" BOOLEAN NOT NULL DEFAULT true,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "external_gift_card_pricing_rules_pkey" PRIMARY KEY ("id")
 );
 
@@ -11951,7 +11994,7 @@ CREATE TABLE "external_gift_card_marketplace_orders" (
   "failure_reason" TEXT,
   "refund_status" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "paid_at" TIMESTAMP(3),
   "fulfilled_at" TIMESTAMP(3),
   "delivered_at" TIMESTAMP(3),
@@ -11986,7 +12029,7 @@ CREATE TABLE "external_gift_card_deliveries" (
   "status" TEXT NOT NULL DEFAULT 'PENDING',
   "delivered_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "external_gift_card_deliveries_pkey" PRIMARY KEY ("id")
 );
 
@@ -12027,7 +12070,7 @@ CREATE TABLE "commerce_assistant_sessions" (
   "title" TEXT NOT NULL DEFAULT 'New conversation',
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "commerce_assistant_sessions_pkey" PRIMARY KEY ("id")
 );
 
@@ -12103,7 +12146,7 @@ CREATE TABLE "auctions" (
   "cancel_reason" TEXT,
   "final_price" DECIMAL(12, 2),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "auctions_pkey" PRIMARY KEY ("id")
 );
 
@@ -12139,7 +12182,7 @@ CREATE TABLE "auction_winners" (
   "order_id" INTEGER,
   "fallback_offered" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "auction_winners_pkey" PRIMARY KEY ("id")
 );
 
@@ -12188,7 +12231,7 @@ CREATE TABLE "gift_card_trade_providers" (
   "last_sync_at" TIMESTAMP(3),
   "last_error" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_trade_providers_pkey" PRIMARY KEY ("id")
 );
 
@@ -12229,7 +12272,7 @@ CREATE TABLE "gift_card_trade_products" (
   "availability_status" TEXT NOT NULL DEFAULT 'DISABLED',
   "is_enabled" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_trade_products_pkey" PRIMARY KEY ("id")
 );
 
@@ -12272,7 +12315,7 @@ CREATE TABLE "gift_card_trade_quotes" (
   "accepted_at" TIMESTAMP(3),
   "snapshot" JSONB NOT NULL,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_trade_quotes_pkey" PRIMARY KEY ("id")
 );
 
@@ -12330,7 +12373,7 @@ CREATE TABLE "gift_card_trade_redemptions" (
   "last_polled_at" TIMESTAMP(3),
   "retry_count" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_trade_redemptions_pkey" PRIMARY KEY ("id")
 );
 
@@ -12391,7 +12434,7 @@ CREATE TABLE "gift_card_trade_reconciliations" (
   "resolved_by" INTEGER,
   "resolved_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "gift_card_trade_reconciliations_pkey" PRIMARY KEY ("id")
 );
 
@@ -12419,7 +12462,7 @@ CREATE TABLE "customer_bank_accounts" (
   "payout_verified_by" INTEGER,
   "last_destination_change_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "customer_bank_accounts_pkey" PRIMARY KEY ("id")
 );
 
@@ -12463,7 +12506,7 @@ CREATE TABLE "wallet_withdrawals" (
   "reversed_at" TIMESTAMP(3),
   "last_synced_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "wallet_withdrawals_pkey" PRIMARY KEY ("id")
 );
 
@@ -12519,7 +12562,7 @@ CREATE TABLE "auth_provider_configs" (
   "enabled_at" TIMESTAMP(3),
   "updated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "auth_provider_configs_pkey" PRIMARY KEY ("id")
 );
 
@@ -12538,7 +12581,7 @@ CREATE TABLE "oauth_identities" (
   "name_captured_at" TIMESTAMP(3),
   "last_login_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "oauth_identities_pkey" PRIMARY KEY ("id")
 );
 
@@ -12610,7 +12653,7 @@ CREATE TABLE "user_security_pins" (
   "last_verified_at" TIMESTAMP(3),
   "last_viewed_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "user_security_pins_pkey" PRIMARY KEY ("id")
 );
 
@@ -12662,7 +12705,7 @@ CREATE TABLE "support_verification_challenges" (
   "expires_at" TIMESTAMP(3) NOT NULL,
   "verified_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "support_verification_challenges_pkey" PRIMARY KEY ("id")
 );
 
@@ -12689,7 +12732,7 @@ CREATE TABLE "support_access_sessions" (
   "end_reason" TEXT,
   "action_count" INTEGER NOT NULL DEFAULT 0,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "support_access_sessions_pkey" PRIMARY KEY ("id")
 );
 
@@ -12727,7 +12770,7 @@ CREATE TABLE "payout_destination_changes" (
   "case_ref" TEXT NOT NULL,
   "notified_channel" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "payout_destination_changes_pkey" PRIMARY KEY ("id")
 );
 
@@ -12757,7 +12800,7 @@ CREATE TABLE "payment_holds" (
   "release_reason" TEXT,
   "review_history" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "payment_holds_pkey" PRIMARY KEY ("id")
 );
 
@@ -12784,7 +12827,7 @@ CREATE TABLE "security_service_policies" (
   "verification_limitations" TEXT,
   "updated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "security_service_policies_pkey" PRIMARY KEY ("id")
 );
 
@@ -12821,7 +12864,7 @@ CREATE TABLE "security_provider_verifications" (
   "suspended_at" TIMESTAMP(3),
   "suspension_reason" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "security_provider_verifications_pkey" PRIMARY KEY ("id")
 );
 
@@ -12844,7 +12887,7 @@ CREATE TABLE "security_provider_documents" (
   "review_note" TEXT,
   "reviewed_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "security_provider_documents_pkey" PRIMARY KEY ("id")
 );
 
@@ -12866,7 +12909,7 @@ CREATE TABLE "security_listing_details" (
   "qualifications" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "security_listing_details_pkey" PRIMARY KEY ("id")
 );
 
@@ -12901,7 +12944,7 @@ CREATE TABLE "security_hire_requests" (
   "cancelled_at" TIMESTAMP(3),
   "cancellation_reason" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "security_hire_requests_pkey" PRIMARY KEY ("id")
 );
 
@@ -12923,7 +12966,7 @@ CREATE TABLE "security_hire_quotes" (
   "status" TEXT NOT NULL DEFAULT 'PENDING',
   "responded_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "security_hire_quotes_pkey" PRIMARY KEY ("id")
 );
 
@@ -12955,7 +12998,7 @@ CREATE TABLE "security_assignments" (
   "cancelled_by" INTEGER,
   "cancellation_reason" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "security_assignments_pkey" PRIMARY KEY ("id")
 );
 
@@ -12974,7 +13017,7 @@ CREATE TABLE "security_provider_reports" (
   "resolved_by" INTEGER,
   "resolved_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "security_provider_reports_pkey" PRIMARY KEY ("id")
 );
 
@@ -13012,7 +13055,7 @@ CREATE TABLE "healthcare_region_policies" (
   "activated_at" TIMESTAMP(3),
   "suspension_reason" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "healthcare_region_policies_pkey" PRIMARY KEY ("id")
 );
 
@@ -13051,7 +13094,7 @@ CREATE TABLE "healthcare_provider_profiles" (
   "application_data" JSONB,
   "reviewer_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "healthcare_provider_profiles_pkey" PRIMARY KEY ("id")
 );
 
@@ -13078,7 +13121,7 @@ CREATE TABLE "healthcare_provider_credentials" (
   "verified_at" TIMESTAMP(3),
   "rejection_reason" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "healthcare_provider_credentials_pkey" PRIMARY KEY ("id")
 );
 
@@ -13098,7 +13141,7 @@ CREATE TABLE "healthcare_provider_staff" (
   "credential_id" INTEGER,
   "added_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "healthcare_provider_staff_pkey" PRIMARY KEY ("id")
 );
 
@@ -13161,7 +13204,7 @@ CREATE TABLE "healthcare_medicines" (
   "approved_at" TIMESTAMP(3),
   "rejection_reason" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "healthcare_medicines_pkey" PRIMARY KEY ("id")
 );
 
@@ -13182,7 +13225,7 @@ CREATE TABLE "healthcare_medicine_batches" (
   "recalled_at" TIMESTAMP(3),
   "recall_reason" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "healthcare_medicine_batches_pkey" PRIMARY KEY ("id")
 );
 
@@ -13210,7 +13253,7 @@ CREATE TABLE "healthcare_prescriptions" (
   "dispensed_at" TIMESTAMP(3),
   "deleted_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "healthcare_prescriptions_pkey" PRIMARY KEY ("id")
 );
 
@@ -13231,7 +13274,7 @@ CREATE TABLE "healthcare_prescription_items" (
   "pharmacist_note" TEXT,
   "order_item_id" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "healthcare_prescription_items_pkey" PRIMARY KEY ("id")
 );
 
@@ -13267,7 +13310,7 @@ CREATE TABLE "healthcare_consents" (
   "evidence_hash" TEXT NOT NULL,
   "ip_address" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "healthcare_consents_pkey" PRIMARY KEY ("id")
 );
 
@@ -13318,7 +13361,7 @@ CREATE TABLE "healthcare_service_offerings" (
   "approved_by" INTEGER,
   "approved_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "healthcare_service_offerings_pkey" PRIMARY KEY ("id")
 );
 
@@ -13343,7 +13386,7 @@ CREATE TABLE "healthcare_pharmacy_orders" (
   "refund_status" TEXT NOT NULL DEFAULT 'NONE',
   "support_case_ref" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "healthcare_pharmacy_orders_pkey" PRIMARY KEY ("id")
 );
 
@@ -13385,7 +13428,7 @@ CREATE TABLE "healthcare_incidents" (
   "resolved_by" INTEGER,
   "resolved_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "healthcare_incidents_pkey" PRIMARY KEY ("id")
 );
 
@@ -13424,7 +13467,7 @@ CREATE TABLE "invoices" (
   "pdf_generated_at" TIMESTAMP(3),
   "metadata" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "invoices_pkey" PRIMARY KEY ("id")
 );
 
@@ -13454,7 +13497,7 @@ CREATE TABLE "sms_provider_configs" (
   "agreement_reference" TEXT,
   "timeout_ms" INTEGER NOT NULL DEFAULT 15000,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "sms_provider_configs_pkey" PRIMARY KEY ("id")
 );
 
@@ -13485,7 +13528,7 @@ CREATE TABLE "sms_accounts" (
   "reviewed_by" INTEGER,
   "reviewed_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "sms_accounts_pkey" PRIMARY KEY ("id")
 );
 
@@ -13499,7 +13542,7 @@ CREATE TABLE "sms_sender_ids" (
   "review_note" TEXT,
   "reviewed_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "sms_sender_ids_pkey" PRIMARY KEY ("id")
 );
 
@@ -13514,7 +13557,7 @@ CREATE TABLE "sms_contacts" (
   "consent_at" TIMESTAMP(3),
   "opted_out_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "sms_contacts_pkey" PRIMARY KEY ("id")
 );
 
@@ -13559,7 +13602,7 @@ CREATE TABLE "sms_messages" (
   "claimed_at" TIMESTAMP(3),
   "last_polled_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "sms_messages_pkey" PRIMARY KEY ("id")
 );
 
@@ -13592,7 +13635,7 @@ CREATE TABLE "delivery_providers" (
   "created_by" INTEGER,
   "updated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "delivery_providers_pkey" PRIMARY KEY ("id")
 );
 
@@ -13611,7 +13654,7 @@ CREATE TABLE "delivery_zones" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "delivery_zones_pkey" PRIMARY KEY ("id")
 );
 
@@ -13652,7 +13695,7 @@ CREATE TABLE "delivery_pricing_rules" (
   "notes" TEXT,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "delivery_pricing_rules_pkey" PRIMARY KEY ("id")
 );
 
@@ -13679,7 +13722,7 @@ CREATE TABLE "delivery_policies" (
   "max_quote_age_minutes" INTEGER NOT NULL DEFAULT 60,
   "updated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "delivery_policies_pkey" PRIMARY KEY ("id")
 );
 
@@ -13705,7 +13748,7 @@ CREATE TABLE "delivery_addresses" (
   "is_verified" BOOLEAN NOT NULL DEFAULT false,
   "archived_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "delivery_addresses_pkey" PRIMARY KEY ("id")
 );
 
@@ -13747,7 +13790,7 @@ CREATE TABLE "delivery_quotes" (
   "consumed_at" TIMESTAMP(3),
   "failure_reason" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "delivery_quotes_pkey" PRIMARY KEY ("id")
 );
 
@@ -13779,7 +13822,7 @@ CREATE TABLE "fulfilment_groups" (
   "escalated_at" TIMESTAMP(3),
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "fulfilment_groups_pkey" PRIMARY KEY ("id")
 );
 
@@ -13853,7 +13896,7 @@ CREATE TABLE "delivery_exceptions" (
   "resolved_at" TIMESTAMP(3),
   "resolution_note" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "delivery_exceptions_pkey" PRIMARY KEY ("id")
 );
 
@@ -13874,7 +13917,7 @@ CREATE TABLE "proof_of_delivery" (
   "verified_at" TIMESTAMP(3),
   "evidence" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "proof_of_delivery_pkey" PRIMARY KEY ("id")
 );
 
@@ -13905,7 +13948,7 @@ CREATE TABLE "pickup_locations" (
   "is_active" BOOLEAN NOT NULL DEFAULT true,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "pickup_locations_pkey" PRIMARY KEY ("id")
 );
 
@@ -13936,7 +13979,7 @@ CREATE TABLE "return_shipments" (
   "inspection_result" TEXT,
   "audit_history" JSONB NOT NULL DEFAULT '[]',
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "return_shipments_pkey" PRIMARY KEY ("id")
 );
 
@@ -13959,7 +14002,7 @@ CREATE TABLE "delivery_provider_billing" (
   "reconciled_by" INTEGER,
   "reconciled_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "delivery_provider_billing_pkey" PRIMARY KEY ("id")
 );
 
@@ -14009,7 +14052,7 @@ CREATE TABLE "warehouse_fulfilment_enrolments" (
   "activated_at" TIMESTAMP(3),
   "activated_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "warehouse_fulfilment_enrolments_pkey" PRIMARY KEY ("id")
 );
 
@@ -14040,7 +14083,7 @@ CREATE TABLE "retail_stores" (
   "demo_batch_id" TEXT,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "retail_stores_pkey" PRIMARY KEY ("id")
 );
 
@@ -14069,7 +14112,7 @@ CREATE TABLE "retail_branches" (
   "demo_batch_id" TEXT,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "retail_branches_pkey" PRIMARY KEY ("id")
 );
 
@@ -14093,7 +14136,7 @@ CREATE TABLE "pos_terminals" (
   "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "demo_batch_id" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "pos_terminals_pkey" PRIMARY KEY ("id")
 );
 
@@ -14112,7 +14155,7 @@ CREATE TABLE "cashier_profiles" (
   "status" TEXT NOT NULL DEFAULT 'ACTIVE',
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "cashier_profiles_pkey" PRIMARY KEY ("id")
 );
 
@@ -14133,7 +14176,7 @@ CREATE TABLE "pos_shifts" (
   "closed_by" INTEGER,
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "pos_shifts_pkey" PRIMARY KEY ("id")
 );
 
@@ -14166,7 +14209,7 @@ CREATE TABLE "location_inventory" (
   "cost_price" DECIMAL(12, 2),
   "low_stock_threshold" INTEGER NOT NULL DEFAULT 5,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "location_inventory_pkey" PRIMARY KEY ("id")
 );
 
@@ -14205,7 +14248,7 @@ CREATE TABLE "stock_reservations" (
   "expires_at" TIMESTAMP(3),
   "released_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "stock_reservations_pkey" PRIMARY KEY ("id")
 );
 
@@ -14235,7 +14278,7 @@ CREATE TABLE "pos_transactions" (
   "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "demo_batch_id" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "pos_transactions_pkey" PRIMARY KEY ("id")
 );
 
@@ -14291,7 +14334,7 @@ CREATE TABLE "retail_suppliers" (
   "demo_batch_id" TEXT,
   "created_by" INTEGER,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "retail_suppliers_pkey" PRIMARY KEY ("id")
 );
 
@@ -14318,7 +14361,7 @@ CREATE TABLE "retail_purchase_orders" (
   "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "demo_batch_id" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "retail_purchase_orders_pkey" PRIMARY KEY ("id")
 );
 
@@ -14357,7 +14400,7 @@ CREATE TABLE "stock_transfers" (
   "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "demo_batch_id" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "stock_transfers_pkey" PRIMARY KEY ("id")
 );
 
@@ -14398,7 +14441,7 @@ CREATE TABLE "retail_returns" (
   "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "demo_batch_id" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "retail_returns_pkey" PRIMARY KEY ("id")
 );
 
@@ -14438,7 +14481,7 @@ CREATE TABLE "retail_refunds" (
   "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "demo_batch_id" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "retail_refunds_pkey" PRIMARY KEY ("id")
 );
 
@@ -14456,7 +14499,7 @@ CREATE TABLE "hardware_integrations" (
   "last_test_at" TIMESTAMP(3),
   "last_test_result" JSONB,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "hardware_integrations_pkey" PRIMARY KEY ("id")
 );
 
@@ -14479,7 +14522,7 @@ CREATE TABLE "knowledge_sync_records" (
   "is_deleted" BOOLEAN NOT NULL DEFAULT false,
   "last_indexed_at" TIMESTAMP(3),
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  "updated_at" TIMESTAMP(3) NOT NULL,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "knowledge_sync_records_pkey" PRIMARY KEY ("id")
 );
 
@@ -18280,6 +18323,18 @@ CREATE INDEX "flight_suppliers_is_enabled_status_idx" ON "flight_suppliers" ("is
 CREATE UNIQUE INDEX "flight_supplier_secrets_supplier_id_key" ON "flight_supplier_secrets" ("supplier_id");
 
 CREATE INDEX "flight_supplier_secrets_tenant_id_idx" ON "flight_supplier_secrets" ("tenant_id");
+
+CREATE UNIQUE INDEX "tripgic_service_configs_service_key_key" ON "tripgic_service_configs" ("service_key");
+
+CREATE INDEX "tripgic_service_configs_tenant_id_idx" ON "tripgic_service_configs" ("tenant_id");
+
+CREATE INDEX "tripgic_api_logs_tenant_id_idx" ON "tripgic_api_logs" ("tenant_id");
+
+CREATE INDEX "tripgic_api_logs_service_key_created_at_idx" ON "tripgic_api_logs" ("service_key", "created_at");
+
+CREATE INDEX "tripgic_api_logs_status_created_at_idx" ON "tripgic_api_logs" ("status", "created_at");
+
+CREATE INDEX "tripgic_api_logs_retry_of_idx" ON "tripgic_api_logs" ("retry_of");
 
 CREATE UNIQUE INDEX "flight_supplier_airlines_supplier_id_airline_code_key" ON "flight_supplier_airlines" ("supplier_id", "airline_code");
 

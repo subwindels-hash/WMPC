@@ -17,7 +17,7 @@ function tablesIn(sql: string, regex: RegExp): string[] {
 describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
-  it('census matches reality: 835 tenant-bound tables, 139 already FORCE, 696 candidates', () => {
+  it('census matches reality: 837 tenant-bound tables, 141 already FORCE, 696 candidates', () => {
     // 731 static `ALTER TABLE "x" ENABLE ROW LEVEL SECURITY` statements +
     // 60 tables across PL/pgSQL `FOREACH ... IN ARRAY ARRAY[...]` additive
     // verticals (vendor payout, marketplace funding, security identity,
@@ -45,9 +45,15 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     // Re-derived from the migrations with `node scripts/force-rls-cutover.mjs`;
     // candidates stay at 696, so the checked-in cutover/rollback scripts need no
     // regeneration.
-    expect(enabled.size).toBe(835);
-    expect(forced.size).toBe(139);
-    expect(candidates.length).toBe(696); // 835 enabled - 139 already FORCE
+    // Re-pinned 2026-11-01 (rebased onto main after the flight-booking platform
+    // and the TripGic control plane landed): the regenerated baseline carries
+    // both branches' tables, so 837 enabled and 141 already FORCE.
+    // 818/122/696 -> 837/141/696. The ENABLE-only candidate set is unchanged at
+    // 696 because the new tables arrive from migrations that already install
+    // ENABLE+FORCE in the same FOREACH, so they move both counts together.
+    expect(enabled.size).toBe(837);
+    expect(forced.size).toBe(141);
+    expect(candidates.length).toBe(696); // 837 enabled - 141 already FORCE
   });
 
   it('covers every ENABLE-only candidate exactly once in the cutover script', () => {

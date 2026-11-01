@@ -71,6 +71,10 @@ const NAMED_AUDIT_FILES = [
   // which the batch generator does not scan, so it gets a named file like every
   // other FOREACH module.
   'tenant-rls-knowledge-backfill-audit.sql',
+  // TripGic travel service control plane (20261101130000_tripgic_service_control).
+  // Its two tables ship ENABLE + FORCE RLS from the same migration and had no
+  // audit file, leaving the coverage invariant two tables short.
+  'tenant-rls-tripgic-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

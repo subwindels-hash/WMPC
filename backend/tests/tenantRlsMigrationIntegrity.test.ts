@@ -184,6 +184,9 @@ describe('tenant RLS migration integrity', () => {
     // assertion above stayed empty), plus the two AI knowledge tables this
     // change put under tenant isolation — knowledge_sync_events and
     // knowledge_sync_records (20261101210000_knowledge_tenant_rls).
-    expect(tenantBoundTables.size).toBe(835);
+    // Re-pinned 2026-11-01 after rebasing onto the flight-booking platform and
+    // the TripGic control plane: their tables are in the regenerated baseline
+    // too, so the census is 837 that must all be covered.
+    expect(tenantBoundTables.size).toBe(837);
   });
 });

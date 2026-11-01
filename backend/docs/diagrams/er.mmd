@@ -9781,12 +9781,49 @@ erDiagram
         Int tenant_id
         Int supplier_id
         String encrypted_bundle
+        String sandbox_encrypted_bundle
+        String live_encrypted_bundle
+        DateTime sandbox_rotated_at
+        DateTime live_rotated_at
         String key_version
         Json field_names
         DateTime rotated_at
         Int rotated_by
         DateTime created_at
         DateTime updated_at
+    }
+    TRIPGICSERVICECONFIG {
+        Int id
+        Int tenant_id
+        String service_key
+        Boolean is_enabled
+        Int updated_by
+        DateTime created_at
+        DateTime updated_at
+    }
+    TRIPGICAPILOG {
+        Int id
+        Int tenant_id
+        String service_key
+        String environment
+        String operation
+        String endpoint
+        String method
+        String status
+        Int http_status
+        Int latency_ms
+        String request_hash
+        String response_hash
+        Json request_summary
+        Json response_summary
+        String error_code
+        Boolean retryable
+        Int retry_count
+        Int retry_of
+        Int actor_id
+        String booking_ref
+        DateTime created_at
+        DateTime completed_at
     }
     FLIGHTSUPPLIERAIRLINE {
         Int id

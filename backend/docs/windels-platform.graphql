@@ -6762,6 +6762,10 @@ type FlightSupplierSecret {
   tenant_id: Int
   supplier_id: Int!
   encrypted_bundle: String!
+  sandbox_encrypted_bundle: String
+  live_encrypted_bundle: String
+  sandbox_rotated_at: DateTime
+  live_rotated_at: DateTime
   key_version: String!
   field_names: JSON!
   rotated_at: DateTime!
@@ -15037,6 +15041,45 @@ type TranslationMemory {
   hits: Int!
   created_at: DateTime!
 }
+"""Prisma model `TripGicApiLog` — see prisma/schema.prisma for constraints.
+Maps to table `tripgic_api_logs`.
+"""
+type TripGicApiLog {
+  id: Int!
+  tenant_id: Int
+  service_key: String!
+  environment: String!
+  operation: String!
+  endpoint: String!
+  method: String!
+  status: String!
+  http_status: Int
+  latency_ms: Int
+  request_hash: String
+  response_hash: String
+  request_summary: JSON!
+  response_summary: JSON!
+  error_code: String
+  retryable: Boolean!
+  retry_count: Int!
+  retry_of: Int
+  actor_id: Int
+  booking_ref: String
+  created_at: DateTime!
+  completed_at: DateTime
+}
+"""Prisma model `TripGicServiceConfig` — see prisma/schema.prisma for constraints.
+Maps to table `tripgic_service_configs`.
+"""
+type TripGicServiceConfig {
+  id: Int!
+  tenant_id: Int
+  service_key: String!
+  is_enabled: Boolean!
+  updated_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
+}
 """Prisma model `TrustAdjustment` — see prisma/schema.prisma for constraints.
 Maps to table `trust_adjustments`.
 """
@@ -18056,6 +18099,12 @@ type Query {
   superAdminConfiguration_providerOverview: JSON
   """GET /api/v1/super-admin/payout-policy · operationId `superAdminConfiguration_getPolicy` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   superAdminConfiguration_getPolicy: JSON
+  """GET /api/v1/super-admin/tripgic · operationId `superAdminConfiguration_overview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_overview: JSON
+  """GET /api/v1/super-admin/tripgic/logs · operationId `superAdminConfiguration_logs` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_logs: JSON
+  """GET /api/v1/super-admin/tripgic/monitoring · operationId `superAdminConfiguration_monitoring` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_monitoring: JSON
   """GET /api/v1/tax/rules · operationId `taxIntelligence_listRules` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   taxIntelligence_listRules: JSON
   """GET /api/v1/telegram/admin/analytics · operationId `telegram_analytics_2` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18074,6 +18123,8 @@ type Query {
   themeStudio_brandingFooter: JSON
   """GET /api/v1/themes/packages · operationId `themeStudio_listPackages` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   themeStudio_listPackages: JSON
+  """GET /api/v1/tripgic/services · operationId `tripgic_get_services` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  tripgic_get_services: JSON
   """GET /api/v1/trust-reputation/scores · operationId `trustReputation_listScores` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   trustReputation_listScores: JSON
   """GET /api/v1/unified-products/{id} · operationId `unifiedProduct_getProduct` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20611,6 +20662,16 @@ type Mutation {
   superAdminConfiguration_updatePolicy(input: JSON!): JSON
   """POST /api/v1/super-admin/payout-policy/sweep · operationId `superAdminConfiguration_runSweep` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   superAdminConfiguration_runSweep(input: JSON!): JSON
+  """PUT /api/v1/super-admin/tripgic/credentials/{environment} · operationId `superAdminConfiguration_saveCredentials` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_saveCredentials(environment: String!, input: JSON!): JSON
+  """PATCH /api/v1/super-admin/tripgic/environment · operationId `superAdminConfiguration_selectEnvironment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_selectEnvironment(input: JSON!): JSON
+  """POST /api/v1/super-admin/tripgic/logs/{logId}/retry · operationId `superAdminConfiguration_retry` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_retry(logId: String!, input: JSON!): JSON
+  """PATCH /api/v1/super-admin/tripgic/services/{service} · operationId `superAdminConfiguration_changeService` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_changeService(service: String!, input: JSON!): JSON
+  """POST /api/v1/super-admin/tripgic/services/{service}/test · operationId `superAdminConfiguration_testConnection` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  superAdminConfiguration_testConnection(service: String!, input: JSON!): JSON
   """POST /api/v1/supply-chain/forecasts · operationId `supplyChain_forecast` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   supplyChain_forecast(input: JSON!): JSON
   """POST /api/v1/supply-chain/optimization · operationId `supplyChain_optimization` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

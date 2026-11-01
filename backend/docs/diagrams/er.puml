@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (862 models).
+' Machine-derived from prisma/schema.prisma (864 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -8926,12 +8926,49 @@ entity "flight_supplier_secrets" as FlightSupplierSecret {
   * tenant_id : Int
   * supplier_id : Int
   * encrypted_bundle : String
+  * sandbox_encrypted_bundle : String
+  * live_encrypted_bundle : String
+  * sandbox_rotated_at : DateTime
+  * live_rotated_at : DateTime
   * key_version : String
   * field_names : Json
   * rotated_at : DateTime
   * rotated_by : Int
   * created_at : DateTime
   * updated_at : DateTime
+}
+entity "tripgic_service_configs" as TripGicServiceConfig {
+  * id : Int
+  * tenant_id : Int
+  * service_key : String
+  * is_enabled : Boolean
+  * updated_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "tripgic_api_logs" as TripGicApiLog {
+  * id : Int
+  * tenant_id : Int
+  * service_key : String
+  * environment : String
+  * operation : String
+  * endpoint : String
+  * method : String
+  * status : String
+  * http_status : Int
+  * latency_ms : Int
+  * request_hash : String
+  * response_hash : String
+  * request_summary : Json
+  * response_summary : Json
+  * error_code : String
+  * retryable : Boolean
+  * retry_count : Int
+  * retry_of : Int
+  * actor_id : Int
+  * booking_ref : String
+  * created_at : DateTime
+  * completed_at : DateTime
 }
 entity "flight_supplier_airlines" as FlightSupplierAirline {
   * id : Int
