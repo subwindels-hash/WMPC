@@ -581,3 +581,50 @@ All probe records were created through the API and deleted afterwards; the
 catalogue is back to its baseline (84 products, 2 tenants, 1589 active index
 rows, 1589 ledger records). Test totals: **667 offline tests across 49 files**,
 21 DB-harness tests, 7 vector tests.
+
+---
+
+## 13. Embedding provider: made safe before it was switched on
+
+§11 shipped a provider branch that had **never executed** — with no API key it was
+dead code. Running it against a stub that speaks the real wire format exposed
+defects that a key alone would not have fixed:
+
+| Defect | Consequence in production |
+|---|---|
+| One HTTP request **per record** | a 1,600-record backfill meant 1,600 sequential calls; a rebuild took minutes and cost money |
+| Provider dimension **assumed/unknown** | the first backfill compared against an unknown width and could skip re-embedding |
+| `void provider;` under a comment promising *"never mix vectors produced by different backends"* | the comment was decorative: search compared stored vectors with the query vector from whichever backend answered, so a provider outage mixed 256-d local and 1536-d provider spaces — confident nonsense |
+| Search re-embedded rows **inline** when the width mismatched | one request per candidate row per query |
+| Backfill didn't compare the **backend label** | switching provider → local left old vectors in place forever |
+| Failures were swallowed with no counter | an outage looked like "no results" |
+
+What it does now:
+
+- **Batched**: 64 texts per request (measured: 150 texts → 3 requests; 1,590 records → 8 batches).
+- **Dimension is learnt** from the first successful response, never guessed, and a
+  mid-flight change (e.g. the model behind the URL changed) is rejected rather than
+  written into the index.
+- **No cross-backend comparison**: search selects candidates by the label of the
+  backend that embedded *the query*. A provider outage embeds the query locally and
+  matches local vectors; it never scores against provider vectors.
+- **Backfill invalidates on backend or width change** (verified live: switching to
+  the stub re-embedded all 1,590 rows; switching back re-embedded all 1,590 again).
+- **Outages are counted**: `embeddingProviderHealth()` reports calls, failures, last
+  error; `/admin/knowledge/status` now returns
+  `vectors: { activeBackend, semantic, storedByBackend, mismatched }` so a partial
+  re-embed is visible instead of mysterious.
+
+**What is proven, and what is not.** `scripts/stub-embedding-server.mjs` (an
+OpenAI-compatible endpoint, 384-d, concept-mapped) let the whole path run for real:
+provider label, batching, dimension learning, unit-norm output, outage fallback,
+dimension-change rejection (`tests/knowledgeEmbeddingProvider.test.ts`, 6 tests),
+and the console reporting `semantic: true` with `dimension: 384`.
+
+It did **not** prove answer quality. Ranking against the stub was poor — "something
+to study with that won't break the bank" returned *Cutlery* at 0.516 — because the
+stub is concept hashing over a fixed word map, not a language model, and the demo
+catalogue's product text carries little of that vocabulary. The honest position:
+the plumbing is verified end to end; retrieval quality is a property of whichever
+model you point `KNOWLEDGE_EMBEDDING_URL` at, and must be judged on real traffic.
+Enabling it is configuration, not code.

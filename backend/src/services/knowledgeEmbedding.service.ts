@@ -50,11 +50,36 @@ export interface EmbeddingBackendInfo {
 
 let providerDimension: number | null = null;
 
+/** Provider health, so an outage is visible instead of silently degrading. */
+const providerHealth = { calls: 0, failures: 0, lastFailureAt: null as string | null, lastError: null as string | null };
+
+export interface EmbeddingProviderHealth {
+  calls: number;
+  failures: number;
+  lastFailureAt: string | null;
+  lastError: string | null;
+}
+
+export function embeddingProviderHealth(): EmbeddingProviderHealth {
+  return { ...providerHealth };
+}
+
+/** Test hook: forget cached provider state between cases. */
+export function resetEmbeddingProviderStateForTest(): void {
+  providerDimension = null;
+  providerHealth.calls = 0;
+  providerHealth.failures = 0;
+  providerHealth.lastFailureAt = null;
+  providerHealth.lastError = null;
+}
+
 export function embeddingBackendInfo(): EmbeddingBackendInfo {
   const configured = Boolean(process.env.KNOWLEDGE_EMBEDDING_URL?.trim());
   return {
     provider: configured ? 'provider' : 'local_hashed',
     model: configured ? (process.env.KNOWLEDGE_EMBEDDING_MODEL || 'text-embedding-3-small') : 'hashed-tf-256',
+    // For a provider the dimension is whatever the model returns; it is learnt
+    // from the first successful response and is 0 until then (never a guess).
     dimension: configured ? (providerDimension ?? 0) : EMBEDDING_DIMENSION,
     // Only a real embedding model can claim semantic recall.
     semantic: configured,
@@ -117,9 +142,25 @@ export function localEmbedding(text: string): number[] {
   return vector.map((value) => value / norm);
 }
 
-async function providerEmbedding(text: string): Promise<number[] | null> {
+/** How many texts one provider request carries. Real providers accept arrays. */
+const PROVIDER_BATCH_SIZE = 64;
+const PROVIDER_TIMEOUT_MS = 20_000;
+
+function noteProviderFailure(error: unknown): void {
+  providerHealth.failures += 1;
+  providerHealth.lastFailureAt = new Date().toISOString();
+  providerHealth.lastError = error instanceof Error ? error.message.slice(0, 200) : String(error).slice(0, 200);
+}
+
+/**
+ * Embed a batch in ONE request. Returns null when the provider is unreachable or
+ * returns something unusable — the caller then falls back to the local vectoriser
+ * and labels those rows as local, so the two vector spaces never mix.
+ */
+async function providerEmbeddings(texts: string[]): Promise<number[][] | null> {
   const url = process.env.KNOWLEDGE_EMBEDDING_URL?.trim();
-  if (!url) return null;
+  if (!url || !texts.length) return null;
+  providerHealth.calls += 1;
   try {
     const response = await fetch(url, {
       method: 'POST',
@@ -129,30 +170,77 @@ async function providerEmbedding(text: string): Promise<number[] | null> {
       },
       body: JSON.stringify({
         model: process.env.KNOWLEDGE_EMBEDDING_MODEL || 'text-embedding-3-small',
-        input: text.slice(0, 8000),
+        input: texts.map((text) => text.slice(0, 8000)),
       }),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
-    if (!response.ok) return null;
-    const payload = (await response.json()) as { data?: Array<{ embedding?: number[] }> };
-    const vector = payload.data?.[0]?.embedding;
-    if (!Array.isArray(vector) || vector.length === 0) return null;
-    providerDimension = vector.length;
-    const norm = Math.sqrt(vector.reduce((total, value) => total + value * value, 0));
-    return norm === 0 ? vector : vector.map((value) => value / norm);
-  } catch {
+    if (!response.ok) {
+      noteProviderFailure(new Error(`HTTP ${response.status}`));
+      return null;
+    }
+    const payload = (await response.json()) as { data?: Array<{ embedding?: number[]; index?: number }> };
+    const rows = payload.data ?? [];
+    if (rows.length !== texts.length) {
+      noteProviderFailure(new Error(`expected ${texts.length} embeddings, received ${rows.length}`));
+      return null;
+    }
+    // Providers are allowed to answer out of order; honour `index` when present.
+    const ordered = rows.every((row) => typeof row.index === 'number')
+      ? [...rows].sort((a, b) => (a.index as number) - (b.index as number))
+      : rows;
+
+    const vectors: number[][] = [];
+    for (const row of ordered) {
+      const vector = row.embedding;
+      if (!Array.isArray(vector) || vector.length === 0) {
+        noteProviderFailure(new Error('provider returned an empty embedding'));
+        return null;
+      }
+      if (providerDimension !== null && vector.length !== providerDimension) {
+        // A model change mid-flight would silently corrupt the index.
+        noteProviderFailure(new Error(`dimension changed from ${providerDimension} to ${vector.length}`));
+        return null;
+      }
+      providerDimension = vector.length;
+      const norm = Math.sqrt(vector.reduce((total, value) => total + value * value, 0));
+      vectors.push(norm === 0 ? vector : vector.map((value) => value / norm));
+    }
+    return vectors;
+  } catch (error) {
     // A provider outage must degrade to the local vectoriser, never fail a sync.
+    noteProviderFailure(error);
     return null;
   }
 }
 
-/** Embed a text with the configured backend (provider first, local fallback). */
+/**
+ * Embed many texts with the configured backend.
+ *
+ * Each result carries the backend that actually produced it. That label is the
+ * whole safety story: a row embedded by the local vectoriser is never compared
+ * against a provider vector, because cosine similarity between two different
+ * vector spaces is meaningless — it produces confident nonsense.
+ */
+export async function embedTexts(texts: string[]): Promise<Array<{ vector: number[]; provider: EmbeddingProvider }>> {
+  const results: Array<{ vector: number[]; provider: EmbeddingProvider }> = [];
+  const configured = Boolean(process.env.KNOWLEDGE_EMBEDDING_URL?.trim());
+
+  for (let start = 0; start < texts.length; start += PROVIDER_BATCH_SIZE) {
+    const chunk = texts.slice(start, start + PROVIDER_BATCH_SIZE);
+    const prepared = chunk.map((text) => String(text ?? '').trim());
+    const remote = configured && prepared.some(Boolean) ? await providerEmbeddings(prepared) : null;
+    prepared.forEach((text, index) => {
+      if (remote) results.push({ vector: remote[index], provider: 'provider' });
+      else results.push({ vector: localEmbedding(text), provider: 'local_hashed' });
+    });
+  }
+  return results;
+}
+
+/** Embed a single text with the configured backend (provider first, local fallback). */
 export async function embedText(text: string): Promise<{ vector: number[]; provider: EmbeddingProvider }> {
-  const trimmed = String(text ?? '').trim();
-  if (!trimmed) return { vector: localEmbedding(''), provider: 'local_hashed' };
-  const remote = await providerEmbedding(trimmed);
-  if (remote) return { vector: remote, provider: 'provider' };
-  return { vector: localEmbedding(trimmed), provider: 'local_hashed' };
+  const [result] = await embedTexts([text]);
+  return result;
 }
 
 export function cosineSimilarity(a: number[], b: number[]): number {
@@ -194,13 +282,18 @@ export async function semanticKnowledgeSearch(
   const minScore = options.minScore ?? 0.12;
   const candidateCap = Math.min(Math.max(options.candidateCap ?? 2500, 50), 5000);
 
-  const { vector: queryVector, provider } = await embedText(query);
+  // The backend that embedded the QUESTION is the only backend whose stored
+  // vectors are comparable with it. During a provider outage the query is
+  // embedded locally, and we then match local vectors rather than pretending a
+  // provider vector means the same thing.
+  const { vector: queryVector, provider: queryProvider } = await embedText(query);
   if (!queryVector.some((value) => value !== 0)) return [];
 
   const rows = await withFreshTenantContext(pageBuilderPlatformContext(), async (db) => {
     return db.searchIndex.findMany({
       where: {
         is_active: true,
+        vector_provider: queryProvider,
         entity_type: options.entityTypes?.length
           ? { in: options.entityTypes }
           : { notIn: ['SYNC_STATE'] },
@@ -220,10 +313,11 @@ export async function semanticKnowledgeSearch(
     if (meta.visibility === 'ROLE_RESTRICTED' && !(meta.allowedRoles ?? []).includes('CUSTOMER')) continue;
 
     const stored = Array.isArray(row.vector) ? (row.vector as number[]) : null;
-    const recordVector = stored && stored.length === queryVector.length
-      ? stored
-      : (await embedText(`${row.title ?? ''} ${row.content}`)).vector;
-    const score = cosineSimilarity(queryVector, recordVector);
+    // No on-the-fly re-embedding here: with a real provider that would be one
+    // HTTP request per row. A row whose vector is missing or of another width is
+    // stale and simply does not participate until the next backfill.
+    if (!stored || stored.length !== queryVector.length) continue;
+    const score = cosineSimilarity(queryVector, stored);
     if (score < minScore) continue;
     hits.push({
       id: row.id,
@@ -237,41 +331,55 @@ export async function semanticKnowledgeSearch(
   }
 
   hits.sort((a, b) => b.score - a.score);
-  // Never mix vectors produced by different backends: a provider vector is not
-  // comparable with a locally hashed one.
-  void provider;
   return hits.slice(0, limit);
 }
 
 /**
- * Compute and store vectors for indexed rows that do not have one (or whose
- * existing vector was produced by a different backend/dimension).
+ * Compute and store vectors for indexed rows whose vector is missing, was
+ * produced by a DIFFERENT backend, or has the wrong width.
+ *
+ * The backend comparison matters: switching from provider embeddings to the
+ * local vectoriser (or to a different model) must invalidate stored vectors,
+ * otherwise the index would keep a mix of incomparable vectors forever.
  */
-export async function backfillKnowledgeVectors(batchSize = 200): Promise<{ embedded: number; examined: number; backend: EmbeddingProvider }> {
-  const { provider, dimension } = { provider: embeddingBackendInfo().provider, dimension: embeddingBackendInfo().dimension };
+export async function backfillKnowledgeVectors(batchSize = 200): Promise<{ embedded: number; examined: number; backend: EmbeddingProvider; batches: number }> {
+  const initial = embeddingBackendInfo();
 
   return withFreshTenantContext(pageBuilderPlatformContext(), async (db) => {
     const rows = await db.searchIndex.findMany({
       where: { entity_type: { notIn: ['SYNC_STATE'] as never } },
       select: { id: true, title: true, content: true, vector: true, vector_provider: true },
       take: 5000,
+      orderBy: { id: 'asc' },
     });
 
     let embedded = 0;
+    let batches = 0;
     for (let index = 0; index < rows.length; index += batchSize) {
       const chunk = rows.slice(index, index + batchSize);
-      for (const row of chunk) {
+      const current = embeddingBackendInfo();
+      // Until the provider has answered once its width is unknown; a row cannot
+      // be declared up to date against an unknown dimension.
+      const currentDimension = current.provider === 'provider' ? providerDimension : EMBEDDING_DIMENSION;
+
+      const stale = chunk.filter((row) => {
         const existing = Array.isArray(row.vector) ? (row.vector as number[]) : null;
-        // A row is up to date only when it has a vector of the CURRENT dimension
-        // AND is labelled with the backend that produced it. Without the label,
-        // the console cannot tell a provider vector from a local one.
-        const upToDate = Boolean(existing) && existing!.length === (dimension || existing!.length) && Boolean(row.vector_provider);
-        if (upToDate) continue;
-        const { vector, provider } = await embedText(`${row.title ?? ''} ${row.content}`);
-        await db.searchIndex.update({ where: { id: row.id }, data: { vector, vector_provider: provider } });
+        if (!existing || !existing.length) return true;
+        if (row.vector_provider !== current.provider) return true;
+        if (currentDimension === null) return true;
+        return existing.length !== currentDimension;
+      });
+      if (!stale.length) continue;
+
+      batches += 1;
+      const results = await embedTexts(stale.map((row) => `${row.title ?? ''} ${row.content}`));
+      for (let index2 = 0; index2 < stale.length; index2 += 1) {
+        const row = stale[index2];
+        const result = results[index2];
+        await db.searchIndex.update({ where: { id: row.id }, data: { vector: result.vector, vector_provider: result.provider } });
         embedded += 1;
       }
     }
-    return { embedded, examined: rows.length, backend: provider };
-  }).catch(() => ({ embedded: 0, examined: 0, backend: provider }));
+    return { embedded, examined: rows.length, backend: embeddingBackendInfo().provider, batches };
+  }).catch(() => ({ embedded: 0, examined: 0, backend: initial.provider, batches: 0 }));
 }
