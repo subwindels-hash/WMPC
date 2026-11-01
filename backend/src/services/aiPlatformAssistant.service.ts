@@ -1,4 +1,5 @@
 import { categorySearchKey, categoryNameFromAnswer, contentReference, retrieveKnowledge, retrieveMarketplaceCategories, retrieveMarketplaceCategoryDetail, summarizeSource, retrieveNavigation, type MarketplaceCategoryDetail } from './assistantKnowledge.service.js';
+import { answerVerifiedFact } from './marketplaceFactKnowledge.service.js';
 import { buildSiteAnswer, siteLookupShape, sitePageInText, SITE_PAGES, type SiteMatch } from './siteKnowledge.service.js';
 import { buildServiceAnswer, buildServiceComparisonAnswer, classifyServiceComparison } from './serviceCatalogueKnowledge.service.js';
 import {
@@ -590,6 +591,49 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   }
   if (!trimmed) throw createError(400, 'EMPTY_MESSAGE', 'Ask the assistant a question');
   const blocked = classifyAssistantRequest(trimmed);
+  // ── Verified facts (docs/AI_KNOWLEDGE_SYSTEM.md, Phase 1) ──────────────
+  // A direct factual question about ONE named record ("what is the price of
+  // X", "which vendor sells X", "which subcategory is X in", "what is new",
+  // "any events coming up", "difference between two categories") is answered
+  // from the live catalogue row that the question resolved to. Running the
+  // discovery pipeline for these turned a precise question into a fuzzy list
+  // (price/stock questions returned three unrelated products, and "which
+  // vendor sells X" answered "I couldn't find a matching vendor" for a
+  // product whose vendor is on the row).
+  //
+  // The layer declines (returns undefined) when the message does not resolve
+  // to exactly one published record, so discovery, support and account
+  // conversations continue through the pipeline below unchanged.
+  if (!blocked.blocked) {
+    const verifiedFact = await answerVerifiedFact(trimmed).catch(() => undefined);
+    if (verifiedFact) {
+      return {
+        sessionId: null,
+        messageId: null,
+        answer: verifiedFact.answer,
+        intent: verifiedFact.intent,
+        intentGroup: 'website_knowledge',
+        permission: 'READ',
+        groups: {
+          products: verifiedFact.products ?? [],
+          services: [],
+          providers: [],
+          bookings: [],
+          content: [],
+        },
+        actions: [],
+        requiresConfirmation: false,
+        pendingApproval: false,
+        fallbackSearch: { query: '', url: '/search' },
+        grounding: {
+          source: verifiedFact.source,
+          counts: { products: (verifiedFact.products ?? []).length },
+          toolCalls: ['marketplace.facts'],
+        },
+        runtime: { available: false, provider: 'NONE', model: 'marketplace-facts' },
+      };
+    }
+  }
   const websitePlan = routeWebsiteSearch(rawTrimmed, turns);
   const decision = understand(
     websitePlan.augmentsCatalogueTurn && websitePlan.catalogueQuery ? websitePlan.catalogueQuery : trimmed,
