@@ -210,6 +210,9 @@ export async function createPost(authorId: number, topicId: number, body: string
     where: { id: topicId },
     data: { reply_count: { increment: 1 } },
   });
+  // The discussion's knowledge record carries recent reply text, so a new reply
+  // changes it. Deferred to the next macrotask so this transaction has committed.
+  scheduleWebsiteContentSync({ entityType: 'FORUM_TOPIC', entityId: topicId, action: 'UPSERT' });
   return post;
   });}
 

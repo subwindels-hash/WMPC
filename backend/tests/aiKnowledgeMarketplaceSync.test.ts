@@ -48,6 +48,8 @@ let vendorStoreSettingId: number | null = null;
 const createdAnnouncements: number[] = [];
 const disposableCategoryIds: number[] = [];
 const createdPageIds: number[] = [];
+let forumTopicId: number | null = null;
+let forumCategoryId: number | null = null;
 
 const PRODUCT_NAME = `${tag} Solar Lantern`;
 
@@ -136,6 +138,16 @@ describeDb('website AI — marketplace records stay synchronized with the live d
       await prisma.searchIndex.deleteMany({ where: { entity_type: 'PRODUCT_CATEGORY', entity_id: { in: categoryIds } } });
       await prisma.productCategory.deleteMany({ where: { id: { in: categoryIds } } });
     }
+    const topicIds = [forumTopicId].filter((id): id is number => Number.isInteger(id));
+    if (topicIds.length) {
+      await prisma.knowledgeSyncEvent.deleteMany({ where: { entity_type: 'FORUM_TOPIC', entity_id: { in: topicIds } } });
+      await prisma.knowledgeSyncRecord.deleteMany({ where: { entity_type: 'FORUM_TOPIC', entity_id: { in: topicIds } } });
+      await prisma.searchIndex.deleteMany({ where: { entity_type: 'FORUM_TOPIC', entity_id: { in: topicIds } } });
+      await prisma.forumPost.deleteMany({ where: { topic_id: { in: topicIds } } });
+      await prisma.forumTopic.deleteMany({ where: { id: { in: topicIds } } });
+    }
+    const forumCats = [forumCategoryId].filter((id): id is number => Number.isInteger(id));
+    if (forumCats.length) await prisma.forumCategory.deleteMany({ where: { id: { in: forumCats } } });
     const pageIds = createdPageIds.filter((id): id is number => Number.isInteger(id));
     if (pageIds.length) {
       await prisma.knowledgeSyncEvent.deleteMany({ where: { entity_type: 'WEBSITE_PAGE', entity_id: { in: pageIds } } });
@@ -409,6 +421,56 @@ describeDb('website AI — marketplace records stay synchronized with the live d
     const withdrawn = await syncWebsiteContentEntity({ entityType: 'WEBSITE_PAGE', entityId: page.id, action: 'UPSERT' });
     expect(withdrawn.status).toBe('DEACTIVATED');
     expect((await indexRow('WEBSITE_PAGE', page.id))?.is_active).toBe(false);
+  }, 60_000);
+
+  itDb('indexes community discussion replies without exposing the repliers (§2, §11)', async () => {
+    const forumCategory = await prisma.forumCategory.create({
+      data: { tenant_id: tenant, name: `${tag} Community`, slug: `${tag}-community`, description: 'Test category' } as never,
+    });
+    forumCategoryId = forumCategory.id;
+    const topic = await prisma.forumTopic.create({
+      data: {
+        tenant_id: tenant,
+        category_id: forumCategory.id,
+        author_id: vendorUser,
+        title: `${tag} How do refunds work?`,
+        slug: `${tag}-how-do-refunds-work`,
+        body: 'Asking the community how returns are handled.',
+      } as never,
+    });
+    forumTopicId = topic.id;
+    const replier = await prisma.user.create({
+      data: {
+        tenant_id: tenant,
+        email: `${tag}-replier@example.test`,
+        password_hash: 'not-a-login-hash',
+        first_name: 'Chidi',
+        last_name: 'Replier',
+        role_id: (await prisma.role.findUniqueOrThrow({ where: { name: 'CUSTOMER' } })).id,
+        account_status: 'ACTIVE',
+      } as never,
+    });
+    try {
+      await prisma.forumPost.create({
+        data: { tenant_id: tenant, topic_id: topic.id, author_id: replier.id, body: 'Open the order and choose Return within 7 days.' } as never,
+      });
+
+      const result = await syncWebsiteContentEntity({ entityType: 'FORUM_TOPIC', entityId: topic.id, action: 'UPSERT' });
+      expect(['INDEXED', 'UNCHANGED']).toContain(result.status);
+
+      const row = await indexRow('FORUM_TOPIC', topic.id);
+      const meta = (row?.embedding ?? {}) as Record<string, unknown>;
+      expect(meta.replyCount).toBe(1);
+      expect(row?.content).toContain('Return within 7 days');
+
+      // The reply is knowledge; the person who wrote it is private data.
+      const serialized = JSON.stringify({ content: row?.content, meta });
+      expect(serialized).not.toContain('Chidi');
+      expect(serialized).not.toContain('Replier');
+      expect(serialized).not.toContain(`${tag}-replier@example.test`);
+    } finally {
+      await prisma.user.deleteMany({ where: { id: { in: [replier.id] } } });
+    }
   }, 60_000);
 
   itDb('covers every marketplace entity type the assistant may be asked about', async () => {

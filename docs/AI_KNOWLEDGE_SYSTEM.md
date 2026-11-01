@@ -396,17 +396,25 @@ database cannot support.
 plus an optional `KNOWLEDGE_ALERT_WEBHOOK_URL` POST (Slack/PagerDuty compatible).
 No webhook configured means no network call is attempted — nothing is simulated.
 
-### 8.6 Test evidence for this phase
+### 8.6 Community replies (§2)
+
+`FORUM_TOPIC` records now include reply content: `replyCount`, `lastReplyAt` and
+up to three recent reply excerpts are part of the searchable text and the content
+hash, so a new reply produces a new revision. Reply **text** is indexed; replier
+names, ids and emails are not — a public thread is knowledge, its participants are
+private data (§11). Hook: `forum.service.createPost`.
+
+### 8.7 Test evidence for this phase
 
 | Suite | Result |
 |---|---|
 | `aiKnowledgeMarketplaceSync.test.ts` (DB) | **12 / 12** (adds #7 store profile+policy, #9 page edit/unpublish) |
 | `aiKnowledgeFactsDb.test.ts` (DB) | **8 / 8** (adds review answers, hidden-review removal, no-PII) |
 | `aiKnowledgeVisibility.test.ts` | 7 / 7 |
-| assistant/knowledge/website sweep (37 files) | 586 passed, 23 skipped |
+| assistant/knowledge/website/forum sweep (38 files) | 591 passed, 24 skipped |
 | Rebuild after changes | `indexed 131, unchanged 1457, deactivated 7`; 84 products, 1588 ledger records, 0 stale test rows |
 
-### 8.7 Two things deliberately not done
+### 8.8 Two things deliberately not done
 
 - **BullMQ knowledge worker.** Synchronization runs in-process under a Postgres
   advisory lease, which is cluster-safe and already reconciled every 2 minutes

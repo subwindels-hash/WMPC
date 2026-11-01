@@ -1311,12 +1311,25 @@ async function buildEntityPayloadFromLiveDb(
       if (!topic) return null;
       const cleanBody = stripMarkup(topic.body ?? '');
       const author = [topic.author?.first_name, topic.author?.last_name].filter(Boolean).join(' ') || null;
+      // Replies are part of the discussion a shopper may ask about ("what did
+      // people say about X?"). The reply TEXT is indexed; the repliers' names
+      // and ids are not, because a public thread is knowledge while its
+      // participants are private data (§11).
+      const replies = await (db as unknown as {
+        forumPost?: { count: (args: unknown) => Promise<number>; findMany: (args: unknown) => Promise<Array<{ body: string; created_at: Date }>> };
+      }).forumPost;
+      const replyCount = replies?.count ? await replies.count({ where: { topic_id: topic.id } }).catch(() => 0) : 0;
+      const recentReplies = replies?.findMany
+        ? await replies.findMany({ where: { topic_id: topic.id }, orderBy: [{ created_at: 'desc' }], take: 3, select: { body: true, created_at: true } }).catch(() => [])
+        : [];
+      const replyText = recentReplies.map((reply) => stripMarkup(reply.body)).filter(Boolean).join(' ');
+      const lastReplyAt = recentReplies[0]?.created_at?.toISOString?.() ?? null;
       return {
         entityType: 'FORUM_TOPIC',
         entityId: topic.id,
         tenantId: topic.tenant_id ?? null,
         title: topic.title,
-        content: [topic.title, topic.category?.name ?? '', cleanBody].filter(Boolean).join(' '),
+        content: [topic.title, topic.category?.name ?? '', cleanBody, replyText].filter(Boolean).join(' '),
         isActive: true,
         metadata: {
           canonicalUrl: `/forum/${topic.id}`,
@@ -1325,11 +1338,13 @@ async function buildEntityPayloadFromLiveDb(
           excerpt: makeExcerpt(cleanBody),
           category: topic.category?.name ?? 'Community Forum',
           author,
+          replyCount,
+          lastReplyAt,
           publishedAt: topic.created_at?.toISOString?.() ?? null,
           navigationPath: `Community Forum → ${topic.category?.name ?? 'Discussions'} → ${topic.title}`,
           visibility: 'PUBLIC',
           allowedRoles: ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'],
-          contentHash: hashContent([topic.title, topic.slug, cleanBody, topic.category?.slug]),
+          contentHash: hashContent([topic.title, topic.slug, cleanBody, topic.category?.slug, String(replyCount), replyText]),
         },
       };
     }
