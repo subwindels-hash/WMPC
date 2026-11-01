@@ -355,7 +355,14 @@ export function startSweepSchedulers(): void {
       )
       .catch((err: Error) => console.error('[sweep] website-content sync unavailable:', err.message));
   };
-  setTimeout(triggerWebsiteContentSweep, 5_000).unref();
-  setInterval(triggerWebsiteContentSweep, 2 * 60 * 1000).unref();
-  console.log('[SweepSchedulers] website-content sync (2m cadence, 6h full reconciliation) added');
+  if (process.env.KNOWLEDGE_SYNC_QUEUE === 'true') {
+    // The repeatable BullMQ job owns the cadence in queue mode (jobs/knowledgeSync.job.ts).
+    // Both paths call the same lease-guarded sweep, but scheduling twice would
+    // just make the second caller return `skipped` on every tick.
+    console.log('[SweepSchedulers] website-content sync delegated to the wmpc-knowledge-sync queue');
+  } else {
+    setTimeout(triggerWebsiteContentSweep, 5_000).unref();
+    setInterval(triggerWebsiteContentSweep, 2 * 60 * 1000).unref();
+    console.log('[SweepSchedulers] website-content sync (2m cadence, 6h full reconciliation) added');
+  }
 }

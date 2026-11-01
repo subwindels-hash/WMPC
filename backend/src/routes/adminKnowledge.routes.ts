@@ -6,6 +6,10 @@ import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { withFreshTenantContext } from '../config/database.js';
 import {
+  embeddingBackendInfo,
+  semanticKnowledgeSearch,
+} from '../services/knowledgeEmbedding.service.js';
+import {
   getKnowledgeLedgerSummary,
   getKnowledgeSyncHistory,
   listKnowledgeLedger,
@@ -172,6 +176,30 @@ router.get('/history', requireRoles(...READ_ROLES), async (req, res, next) => {
     }).parse(req.query);
     const events = await listRecentKnowledgeSyncEvents(query.limit, query.status);
     successResponse(res, { events });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * Semantic (vector) search over the knowledge index.
+ *
+ * Returns the ranked records AND which embedding backend produced the vectors,
+ * so an operator can see whether they are looking at a real embedding model or
+ * the local lexical vectoriser (this deployment has no pgvector).
+ */
+router.get('/semantic-search', requireRoles(...READ_ROLES), async (req, res, next) => {
+  try {
+    const query = z.object({
+      q: z.string().trim().min(2).max(300),
+      limit: z.coerce.number().int().min(1).max(20).default(5),
+      entityType: entityTypeSchema.optional(),
+    }).parse(req.query);
+    const hits = await semanticKnowledgeSearch(query.q, {
+      limit: query.limit,
+      ...(query.entityType ? { entityTypes: [query.entityType] } : {}),
+    });
+    successResponse(res, { query: query.q, backend: embeddingBackendInfo(), hits });
   } catch (error) {
     next(error);
   }

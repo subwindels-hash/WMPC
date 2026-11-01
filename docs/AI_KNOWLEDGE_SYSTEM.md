@@ -472,3 +472,74 @@ catalogue re-checked (84 products, 2 tenants, ledger back to 1588).
 tests, and 707 passing tests across the 43-file assistant/knowledge/website/forum
 sweep. Catalogue intact: 84 products, 2 tenants, 1588 ledger records, 0 stale
 test rows.
+
+---
+
+## 11. Phase 4c — BullMQ worker and the vector layer (the last two gaps)
+
+### 11.1 Synchronization on the queue (§5, §9)
+
+New queue `wmpc-knowledge-sync` + worker in `backend/src/jobs/knowledgeSync.job.ts`
+handling three job types:
+
+| Job | Runs |
+|---|---|
+| `sweep` (repeatable, 2 min) | `runWebsiteContentSyncSweep()` — the same lease-guarded sweep the in-process scheduler uses |
+| `reindex` | full authoritative rebuild |
+| `retry-failed` | retries failed indexing operations |
+
+Enabled with `KNOWLEDGE_SYNC_QUEUE=true`; the in-process scheduler then stops
+scheduling (it logs that the queue owns the cadence) so there is exactly one
+timer. Double execution is still safe: the Postgres advisory lease makes the
+second caller return `skipped`.
+
+Registered in the shared queue registry, so `/admin/queue-status` and the
+dead-letter tooling cover it. **A regression test caught two real omissions while
+doing this** — the new key was missing from the registry list and `getQueue()`
+had no case for it, which would have thrown on the queue-status endpoint.
+
+Verified by a real round trip: `knowledgeSync` shows
+`{"completed":1}` after an enqueued `retry-failed` job was processed by the
+worker (`[knowledge-sync] retry (job knowledge-retry-…): attempted=0 …`).
+
+### 11.2 Vector retrieval (§5)
+
+`knowledgeEmbedding.service.ts` adds a genuine vector layer:
+
+- fixed-dimension, L2-normalised embeddings stored per index row
+  (`search_indexes.vector` + `vector_provider`, migration `20261101193000_knowledge_vectors`);
+- cosine ranking over an access-filtered candidate set (only active rows; role
+  restricted pages never enter the candidate pool);
+- two backends, chosen by configuration:
+  - **provider** (`KNOWLEDGE_EMBEDDING_URL`, OpenAI-compatible) — true semantic recall;
+  - **local hashed TF** (FNV-1a feature hashing, 256d) — deterministic, restart-safe,
+    but **lexical**, not neural;
+- `GET /admin/knowledge/semantic-search?q=…` returns ranked hits **and** which
+  backend produced them, and the console shows a badge reading either
+  “Semantic provider” or “Local lexical vectors (not semantic)”;
+- vectors are recomputed on every content change and backfilled after a rebuild.
+
+**The honesty gate:** the public assistant uses the vector layer as a fallback
+only when `embeddingBackendInfo().semantic === true`, i.e. when a real embedding
+provider is configured. With the local vectoriser it keeps saying “I couldn't
+find that” rather than returning a lexically-similar but wrong page — verified in
+`tests/knowledgeEmbedding.test.ts` (7 tests) which pins the backend reports
+`semantic: false` locally, that vectors are deterministic and normalised, that
+overlapping text outranks unrelated text, and that a provider outage degrades to
+the local backend instead of failing a sync.
+
+Measured with the local backend: “returns and refunds” →
+`Returns & refunds (/returns)` at 0.831, then the static page at 0.58.
+
+### 11.3 Remaining constraint, stated plainly
+
+There is still **no pgvector** on this database, so vectors live in
+`DOUBLE PRECISION[]` and ranking happens in the application over a bounded
+candidate set (≤2500 rows, most recently indexed first). That is correct and fast
+at this index size; a pgvector deployment should move candidate selection into
+SQL (`ORDER BY vector <=> $1 LIMIT n`) and add an HNSW index. No application
+behaviour depends on which storage is used.
+
+**Test totals after this phase:** 610 offline tests across 41
+assistant/knowledge/website/queue files, 21 DB-harness tests, 7 visibility tests,
+7 vector tests. Catalogue intact: 84 products, 2 tenants, 1588 ledger records.

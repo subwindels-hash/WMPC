@@ -73,6 +73,18 @@ type LedgerEvent = {
   created_at: string;
 };
 
+type SemanticHit = {
+  id: number;
+  entityType: string;
+  entityId: number;
+  title: string | null;
+  canonicalUrl: string | null;
+  excerpt: string;
+  score: number;
+};
+
+type SemanticBackend = { provider: string; model: string; dimension: number; semantic: boolean };
+
 type KnowledgeRecord = {
   id: number;
   entity_type: string;
@@ -132,6 +144,8 @@ export default function AIKnowledgeDashboard() {
   const [ledger, setLedger] = useState<{ summary: LedgerSummary; rows: LedgerRow[]; total: number } | null>(null);
   const [history, setHistory] = useState<{ record: LedgerRow | null; events: LedgerEvent[] } | null>(null);
   const [recent, setRecent] = useState<LedgerEvent[]>([]);
+  const [semanticQuery, setSemanticQuery] = useState('');
+  const [semantic, setSemantic] = useState<{ backend: SemanticBackend; hits: SemanticHit[] } | null>(null);
 
   const loadStatus = useCallback(async () => {
     const response = await api.get('/admin/knowledge/status');
@@ -217,6 +231,16 @@ export default function AIKnowledgeDashboard() {
   const syncRecord = (record: KnowledgeRecord) => run(`record:${record.entity_type}:${record.entity_id}`, async () => {
     const { data } = await api.post('/admin/knowledge/sync/entity', { entityType: record.entity_type, entityId: record.entity_id });
     return `Re-synchronized “${record.title ?? record.entity_type}” — result: ${(data.data as { status: string }).status}.`;
+  });
+
+  const searchSemantically = () => run('semantic', async () => {
+    if (semanticQuery.trim().length < 2) return 'Type at least two characters to search.';
+    const { data } = await api.get('/admin/knowledge/semantic-search', { params: { q: semanticQuery.trim(), limit: 6 } });
+    const payload = data.data as { backend: SemanticBackend; hits: SemanticHit[] };
+    setSemantic(payload);
+    return payload.hits.length
+      ? `Vector search returned ${payload.hits.length} record(s) using ${payload.backend.model}.`
+      : 'Vector search found no record above the similarity threshold.';
   });
 
   const inspect = (record: KnowledgeRecord) => run(`inspect:${record.id}`, async () => {
@@ -347,6 +371,48 @@ export default function AIKnowledgeDashboard() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="rounded-lg border bg-white p-5" aria-labelledby="knowledge-semantic">
+        <h2 id="knowledge-semantic" className="text-lg font-bold text-gray-900">Semantic search (vector layer)</h2>
+        <p className="mt-1 text-sm text-gray-500">
+          Ranks indexed records by cosine similarity against your question. The badge below shows which embedding
+          backend produced the stored vectors — an external embedding provider gives genuine semantic recall; the
+          local vectoriser is lexical and is never used to answer public questions.
+        </p>
+        {semantic && (
+          <p className={`mt-2 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${semantic.backend.semantic ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-900'}`}>
+            {semantic.backend.semantic ? 'Semantic provider' : 'Local lexical vectors (not semantic)'} · {semantic.backend.model}
+            {semantic.backend.dimension ? ` · ${semantic.backend.dimension}d` : ''}
+          </p>
+        )}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input
+            aria-label="Semantic search query"
+            value={semanticQuery}
+            onChange={(event) => setSemanticQuery(event.target.value)}
+            onKeyDown={(event) => { if (event.key === 'Enter') searchSemantically(); }}
+            placeholder="e.g. cheap laptop for students"
+            className="w-full max-w-md rounded-lg border border-gray-300 px-3 py-2 text-sm"
+          />
+          <button type="button" onClick={searchSemantically} disabled={!!busy} className="rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            {busy === 'semantic' ? 'Searching…' : 'Search vectors'}
+          </button>
+        </div>
+        {semantic && semantic.hits.length > 0 && (
+          <table className="mt-3 w-full text-left text-sm">
+            <thead><tr className="border-b text-xs uppercase tracking-wide text-gray-500"><th className="py-2">Record</th><th className="py-2">Similarity</th><th className="py-2">Link</th></tr></thead>
+            <tbody>
+              {semantic.hits.map((hit) => (
+                <tr key={`${hit.entityType}:${hit.entityId}`} className="border-b last:border-0">
+                  <td className="py-2 text-gray-800">{hit.title ?? `${hit.entityType} #${hit.entityId}`}<span className="block text-xs text-gray-400">{hit.entityType}</span></td>
+                  <td className="py-2 font-semibold text-gray-900">{hit.score.toFixed(3)}</td>
+                  <td className="py-2 text-xs text-gray-500">{hit.canonicalUrl ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
 
       <section className="rounded-lg border bg-white p-5" aria-labelledby="knowledge-activity">

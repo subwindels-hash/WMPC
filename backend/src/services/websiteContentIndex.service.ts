@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Prisma } from '@prisma/client';
 import { backfillKnowledgeLedgerFromIndex, raiseKnowledgeSyncAlerts, recordKnowledgeSync } from './knowledgeLedger.service.js';
+import { backfillKnowledgeVectors, embedText } from './knowledgeEmbedding.service.js';
 import { onPostCommit, withFreshTenantContext, type RequestContext } from '../config/database.js';
 import publicSources from '../data/assistantPublicSources.json';
 
@@ -863,6 +864,11 @@ async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedInd
     return 'UNCHANGED';
   }
 
+  // Semantic vector for this revision. Computed before the write so the row is
+  // never queryable with a stale vector; a provider outage falls back to the
+  // local vectoriser inside embedText().
+  const embedding = await embedText(`${payload.title} ${payload.content}`);
+
   const now = new Date();
   if (primary) {
     await db.searchIndex.update({
@@ -872,6 +878,8 @@ async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedInd
         title: payload.title.slice(0, 500),
         content: payload.content,
         embedding: payload.metadata as unknown as Prisma.InputJsonValue,
+        vector: embedding.vector,
+        vector_provider: embedding.provider,
         is_active: true,
         last_indexed_at: now,
       },
@@ -885,6 +893,8 @@ async function upsertIndexRow(db: Prisma.TransactionClient, payload: PreparedInd
         title: payload.title.slice(0, 500),
         content: payload.content,
         embedding: payload.metadata as unknown as Prisma.InputJsonValue,
+        vector: embedding.vector,
+        vector_provider: embedding.provider,
         locale: 'en',
         is_active: true,
         last_indexed_at: now,
@@ -2189,6 +2199,9 @@ export async function reindexAllWebsiteContent(options: { now?: Date } = {}): Pr
   // otherwise the console would report zero tracked records right after an
   // operator rebuild, which reads like total data loss.
   await backfillKnowledgeLedgerFromIndex();
+  // Rows that were already present keep their previous vector; embed anything
+  // missing so semantic retrieval covers the whole index after a rebuild.
+  await backfillKnowledgeVectors();
   return { indexed, unchanged, deactivated, byEntityType, reindexedAt: lastFullReindexAt };
 }
 

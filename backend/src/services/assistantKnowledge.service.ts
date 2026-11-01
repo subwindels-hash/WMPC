@@ -1,4 +1,5 @@
 import publicSources from '../data/assistantPublicSources.json';
+import { embeddingBackendInfo, semanticKnowledgeSearch } from './knowledgeEmbedding.service.js';
 import { Prisma } from '@prisma/client';
 import { withFreshTenantContext } from '../config/database.js';
 import { pageBuilderPlatformContext } from './pageBuilder.service.js';
@@ -184,12 +185,33 @@ export async function retrieveKnowledge(query: string, reference?: ContentRefere
       results.push(...posts.map(row => ({ type: 'community', id: row.id, title: row.title ?? 'Community discussion', body: row.body, url: `/products/${row.product_id}` })));
     }
     const maxItems = isCategoryBrowse ? 20 : 6;
-    return results.map(source => ({ ...source, body: plainText(source.body) })).filter(source => source.body.length > 0)
+    const ranked = results.map(source => ({ ...source, body: plainText(source.body) })).filter(source => source.body.length > 0)
       .map(source => ({ source, score: knowledgeRelevance(source, query) + (source.type === 'category' && isCategoryBrowse ? 2 : 0) }))
       .filter(row => reference ? true : row.score >= MIN_KNOWLEDGE_RELEVANCE)
       .sort((a, b) => b.score - a.score)
       .slice(0, maxItems)
       .map(row => row.source);
+
+    // Hybrid recall: when keyword retrieval finds nothing, fall back to the
+    // vector layer — but ONLY when a real embedding provider is configured.
+    // The local hashed vectoriser is lexical, so using it here would trade a
+    // truthful "I don't know" for a plausible-looking wrong page. The gate is
+    // explicit rather than silently "best effort".
+    if (ranked.length === 0 && !reference && embeddingBackendInfo().semantic) {
+      const semantic = await semanticKnowledgeSearch(query, { limit: 4, minScore: 0.3 });
+      return semantic
+        .filter(hit => hit.canonicalUrl)
+        .map(hit => ({
+          type: 'page' as const,
+          id: hit.entityId,
+          title: hit.title ?? hit.entityType,
+          body: plainText(hit.excerpt),
+          url: hit.canonicalUrl as string,
+        }))
+        .filter(source => source.body.length > 0);
+    }
+
+    return ranked;
   });
 }
 

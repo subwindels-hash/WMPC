@@ -11597,7 +11597,14 @@ model SearchIndex {
   entity_id      Int      @map("entity_id")
   content        String   @db.Text
   title          String?
-  embedding      Json?    // vector placeholder — pgvector-ready / ES abstraction
+  embedding      Json?    // grounded metadata (content hash, price, stock, roles…)
+  /// Semantic embedding for the website-AI vector layer. DOUBLE PRECISION[] is
+  /// used because this PostgreSQL has no pgvector; similarity is computed in the
+  /// application (see knowledgeEmbedding.service.ts).
+  vector         Float[]
+  /// Which backend produced `vector` ('provider' | 'local_hashed'). Vectors from
+  /// different backends are never compared.
+  vector_provider String? @map("vector_provider")
   locale         String   @default("en")
   is_active      Boolean  @default(true) @map("is_active")
   last_indexed_at DateTime? @map("last_indexed_at")
