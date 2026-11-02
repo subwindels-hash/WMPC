@@ -29,6 +29,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readCombinedPrismaSchema } from './prisma-schema-loader.mjs';
 
 const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = path.resolve(backendDir, '..');
@@ -63,7 +64,7 @@ function openApiCounts() {
   };
 }
 
-const schema = read('backend/prisma/schema.prisma');
+const schema = readCombinedPrismaSchema(backendDir);
 const openApi = openApiCounts();
 
 /**

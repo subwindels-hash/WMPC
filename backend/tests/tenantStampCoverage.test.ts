@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,7 +34,6 @@ import path from 'node:path';
  */
 
 const SRC = path.resolve('src');
-const SCHEMA = path.resolve('prisma/schema.prisma');
 
 /**
  * Tables under FORCE RLS in the shipped migrations. Derived from the
@@ -73,7 +73,7 @@ const LATENT_UNSTAMPED_BUDGET = 0;
 interface Write { file: string; line: number; table: string }
 
 function tenantBoundModels(): { acc2table: Map<string, string> } {
-  const schema = fs.readFileSync(SCHEMA, 'utf8');
+  const schema = readPrismaSchema();
   const acc2table = new Map<string, string>();
   for (const m of schema.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm)) {
     const [, name, body] = m;

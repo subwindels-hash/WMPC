@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +21,6 @@ import { describe, expect, it } from 'vitest';
  */
 const root = path.resolve(__dirname, '..');
 const gqlPath = path.join(root, 'docs', 'windels-platform.graphql');
-const schemaPath = path.join(root, 'prisma', 'schema.prisma');
 const openapiPath = path.join(root, 'docs', 'windels-platform.openapi.yaml');
 
 const MODEL_RE = /^model\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/gm;
@@ -48,7 +48,7 @@ describe('GraphQL schema (STEP 201/222, derived)', () => {
 
   it('covers the full domain model — every Prisma model and enum becomes a type', () => {
     const schema = loadSchema();
-    const prisma = fs.readFileSync(schemaPath, 'utf8');
+    const prisma = readPrismaSchema();
     const models = [...prisma.matchAll(MODEL_RE)].map((m) => m[1]);
     const enums = [...prisma.matchAll(ENUM_RE)].map((m) => m[1]);
     expect(models.length).toBeGreaterThan(600); // the platform is large; guards against truncation

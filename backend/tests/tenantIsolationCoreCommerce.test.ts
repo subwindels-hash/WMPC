@@ -1,10 +1,10 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const migrationPath = path.join(__dirname, '../prisma/migrations/20260811000001_tenant_rls_core_commerce/migration.sql');
 const baselinePath = path.join(__dirname, '../prisma/migrations/000000000000_baseline/migration.sql');
-const schemaPath = path.join(__dirname, '../prisma/schema.prisma');
 
 const CORE_TABLES = ['users', 'vendor_profiles', 'products', 'orders', 'order_items', 'wallets', 'wallet_ledger', 'escrow_ledger', 'digital_assets', 'product_media'];
 
@@ -27,7 +27,7 @@ function createTableBlock(src: string, table: string): string | undefined {
 
 describe('P0 core commerce - schema tenant_id binding', () => {
   it('adds tenant_id to each of the 10 core models', () => {
-    const schema = fs.readFileSync(schemaPath, 'utf8');
+    const schema = readPrismaSchema();
     for (const model of ['User', 'VendorProfile', 'Product', 'Order', 'OrderItem', 'Wallet', 'WalletLedger', 'EscrowLedger', 'DigitalAsset', 'ProductMedia']) {
       const block = modelBlock(schema, model);
       expect(block, `tenant_id missing in ${model}`).toBeTruthy();
@@ -36,7 +36,7 @@ describe('P0 core commerce - schema tenant_id binding', () => {
   });
 
   it('adds a tenant_id index to each core model (RLS query performance)', () => {
-    const schema = fs.readFileSync(schemaPath, 'utf8');
+    const schema = readPrismaSchema();
     for (const model of ['User', 'VendorProfile', 'Product', 'Order', 'OrderItem', 'Wallet', 'WalletLedger', 'EscrowLedger', 'DigitalAsset', 'ProductMedia']) {
       const block = modelBlock(schema, model);
       expect(block, `tenant_id index missing in ${model}`).toBeTruthy();

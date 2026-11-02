@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -227,7 +228,7 @@ describe('baseline DDL builder — unit mapping', () => {
 
 describe('baseline DDL builder — full schema generation', () => {
   const root = path.resolve(__dirname, '..');
-  const datamodel = fs.readFileSync(path.join(root, 'prisma', 'schema.prisma'), 'utf8');
+  const datamodel = readPrismaSchema();
   let built: ReturnType<typeof buildBaselineSql>;
 
   it('generates the full baseline (>=637 tables, >=63 enum types) with financial_domain_events', async () => {

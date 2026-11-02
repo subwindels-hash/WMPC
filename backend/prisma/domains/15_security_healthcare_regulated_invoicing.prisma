@@ -1,0 +1,1404 @@
+// ============================================================
+// Configurable authentication providers (2026-10-23)
+//
+// Four providers a Super Admin may configure from the existing Configuration
+// dashboard: Google OAuth, Apple OAuth, Google reCAPTCHA and Cloudflare
+// Turnstile. All four are DISABLED until an administrator explicitly enables
+// them after a passing server-side validation.
+//
+// Secrets are NOT stored here. They live in `secret_entries` (AES-256-GCM,
+// write-only through the API) under the keys listed in
+// `authProvider.constants.ts`; this table holds non-secret configuration,
+// activation state and validation metadata only.
+// ============================================================
+
+model AuthProviderConfig {
+  id                 Int       @id @default(autoincrement())
+  /// GOOGLE_OAUTH | APPLE_OAUTH | RECAPTCHA | TURNSTILE
+  provider           String    @unique @db.VarChar(32)
+  enabled            Boolean   @default(false)
+  /// Non-secret configuration (client id, redirect URL, site key, hostnames, form flags).
+  config             Json      @default("{}")
+  /// Last validation result: { ok, checks, warnings, credentialsVerified, at }.
+  last_validation    Json?
+  last_validated_at  DateTime? @map("last_validated_at")
+  last_error         String?   @map("last_error")
+  disabled_reason    String?   @map("disabled_reason")
+  enabled_by         Int?      @map("enabled_by")
+  enabled_at         DateTime? @map("enabled_at")
+  updated_by         Int?      @map("updated_by")
+  created_at         DateTime  @default(now()) @map("created_at")
+  updated_at         DateTime  @updatedAt @map("updated_at")
+
+  @@map("auth_provider_configs")
+}
+
+/// One linked third-party identity. A user may have at most one identity per
+/// provider; an identity may only ever resolve to one user.
+model OauthIdentity {
+  id                  Int       @id @default(autoincrement())
+  tenant_id           Int?      @map("tenant_id")
+  user_id             Int       @map("user_id")
+  /// GOOGLE_OAUTH | APPLE_OAUTH
+  provider            String    @db.VarChar(32)
+  provider_account_id String    @db.VarChar(255) @map("provider_account_id")
+  email               String?
+  email_verified      Boolean   @default(false) @map("email_verified")
+  /// Apple private email relay addresses are flagged, not rewritten.
+  is_private_relay    Boolean   @default(false) @map("is_private_relay")
+  first_name          String?   @map("first_name")
+  last_name           String?   @map("last_name")
+  name_captured_at    DateTime? @map("name_captured_at")
+  last_login_at       DateTime? @map("last_login_at")
+  created_at          DateTime  @default(now()) @map("created_at")
+  updated_at          DateTime  @updatedAt @map("updated_at")
+
+  user                User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([provider, provider_account_id])
+  @@unique([user_id, provider])
+  @@index([tenant_id])
+  @@map("oauth_identities")
+}
+
+/// Server-side OAuth state. The browser only ever carries the opaque state
+/// value; the database holds its hash, the PKCE verifier (encrypted) and the
+/// nonce hash. Single-use and short-lived.
+model OauthAuthorizationRequest {
+  id                     Int       @id @default(autoincrement())
+  state_hash             String    @unique @db.VarChar(64) @map("state_hash")
+  provider               String    @db.VarChar(32)
+  /// LOGIN | LINK
+  intent                 String    @default("LOGIN") @db.VarChar(16)
+  code_verifier_encrypted String   @map("code_verifier_encrypted")
+  nonce_hash             String    @db.VarChar(64) @map("nonce_hash")
+  redirect_after         String?   @map("redirect_after")
+  link_user_id           Int?      @map("link_user_id")
+  ip_address             String?   @map("ip_address")
+  user_agent             String?   @map("user_agent")
+  expires_at             DateTime  @map("expires_at")
+  consumed_at            DateTime? @map("consumed_at")
+  created_at             DateTime  @default(now()) @map("created_at")
+
+  @@index([expires_at])
+  @@map("oauth_authorization_requests")
+}
+
+/// One-time code that carries a completed OAuth login from the callback
+/// redirect to the SPA. Tokens are never placed in a URL.
+model OauthLoginCode {
+  id          Int       @id @default(autoincrement())
+  code_hash   String    @unique @db.VarChar(64) @map("code_hash")
+  user_id     Int       @map("user_id")
+  provider    String    @db.VarChar(32)
+  expires_at  DateTime  @map("expires_at")
+  consumed_at DateTime? @map("consumed_at")
+  created_at  DateTime  @default(now()) @map("created_at")
+
+  @@index([expires_at])
+  @@map("oauth_login_codes")
+}
+
+/// Single-use record of an accepted bot challenge token. A repeated token is a
+/// replay and is rejected even if the provider would still answer success.
+model BotChallengeUse {
+  id         Int      @id @default(autoincrement())
+  token_hash String   @unique @db.VarChar(64) @map("token_hash")
+  provider   String   @db.VarChar(32)
+  form       String   @db.VarChar(32)
+  hostname   String?
+  score      Float?
+  expires_at DateTime @map("expires_at")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([expires_at])
+  @@map("bot_challenge_uses")
+}
+
+// ============================================================
+// Session 40 — Security, Customer Identification, Administrator
+// Access & Payout Protection (2026-10-25)
+//
+// Every model below is additive. Identifiers live on User; everything
+// else is a security/audit table keyed by scalar ids (same posture as
+// AuditLog/SecurityEvent — no relation graph to migrate).
+//
+//   • IdentitySequence          contention-free 6-digit Customer ID allocation
+//   • UserSecurityPin           4-digit CSPRNG PIN, keyed HMAC + sealed copy
+//   • SecurityAuditEvent        append-only, hash-chained staff audit trail
+//   • SupportVerificationChallenge  one-time staff↔customer challenge
+//   • SupportAccessSession      time-boxed, restricted, audited staff access
+//   • PayoutDestinationChange   verified destination-change workflow
+//   • PaymentHold               security-review hold on money movement
+// ============================================================
+
+model IdentitySequence {
+  key        String   @id
+  next_value Int      @default(1) @map("next_value")
+  // @default(now()) as well as @updatedAt, so the DATABASE supplies the default
+  // and not only the Prisma client. Migration
+  // 20261025160000_security_identity_payout_protection creates this table with
+  // "updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP" and then runs a
+  // bare INSERT that omits the column. That is only safe while the baseline does
+  // not also create the table; once the baseline is regenerated from this schema
+  // (the db:migrate:baseline release gate requires it to match), its
+  // CREATE TABLE IF NOT EXISTS becomes a no-op and the INSERT hit a NOT NULL
+  // violation on a fresh database. Declaring the default here makes the model,
+  // the baseline and the migration agree. @updatedAt still stamps client writes.
+  updated_at DateTime @updatedAt @default(now()) @map("updated_at")
+
+  @@map("identity_sequences")
+}
+
+model UserSecurityPin {
+  id              Int       @id @default(autoincrement())
+  tenant_id       Int?      @map("tenant_id")
+  user_id         Int       @unique @map("user_id")
+  // HMAC-SHA256(keyed, user-scoped) of the 4 digits — verification only.
+  pin_hmac        String    @map("pin_hmac")
+  // AES-256-GCM sealed copy. Only the re-authenticated owner may unwrap it;
+  // no admin surface ever selects this column.
+  pin_ciphertext  String    @map("pin_ciphertext")
+  key_version     Int       @default(1) @map("key_version")
+  issued_at       DateTime  @default(now()) @map("issued_at")
+  expires_at      DateTime  @map("expires_at")
+  rotation_count  Int       @default(0) @map("rotation_count")
+  failed_attempts Int       @default(0) @map("failed_attempts")
+  locked_until    DateTime? @map("locked_until")
+  last_failed_at  DateTime? @map("last_failed_at")
+  last_verified_at DateTime? @map("last_verified_at")
+  last_viewed_at  DateTime? @map("last_viewed_at")
+  created_at      DateTime  @default(now()) @map("created_at")
+  updated_at      DateTime  @updatedAt @map("updated_at")
+
+  @@index([expires_at])
+  @@index([tenant_id])
+  @@map("user_security_pins")
+}
+
+model SecurityAuditEvent {
+  id                    Int      @id @default(autoincrement())
+  event_uid             String   @unique @map("event_uid")
+  tenant_id             Int?     @map("tenant_id")
+  occurred_at           DateTime @default(now()) @map("occurred_at")
+  actor_type            String   @map("actor_type") // USER|STAFF|SYSTEM|PROVIDER
+  actor_id              Int?     @map("actor_id")
+  actor_role            String?  @map("actor_role")
+  actor_session_id      String?  @map("actor_session_id")
+  target_type           String   @map("target_type")
+  target_id             Int?     @map("target_id")
+  target_customer_id    String?  @map("target_customer_id")
+  target_username       String?  @map("target_username")
+  action                String
+  outcome               String?  // ALLOWED|BLOCKED|FAILED|COMPLETED
+  reason                String?
+  case_ref              String?  @map("case_ref")
+  approval_status       String?  @map("approval_status")
+  request_ref           String?  @map("request_ref")
+  transaction_ref       String?  @map("transaction_ref")
+  destination_change_id Int?     @map("destination_change_id")
+  ip_address            String?  @map("ip_address")
+  user_agent            String?  @map("user_agent")
+  metadata              Json?
+  previous_hash         String?  @map("previous_hash")
+  entry_hash            String   @map("entry_hash")
+
+  @@index([target_type, target_id, occurred_at])
+  @@index([actor_id, occurred_at])
+  @@index([action, occurred_at])
+  @@index([case_ref])
+  @@index([tenant_id])
+  @@map("security_audit_events")
+}
+
+model SupportVerificationChallenge {
+  id                 Int       @id @default(autoincrement())
+  challenge_uid      String    @unique @map("challenge_uid")
+  tenant_id          Int?      @map("tenant_id")
+  user_id            Int       @map("user_id")
+  requested_by       Int       @map("requested_by")
+  case_ref           String    @map("case_ref")
+  purpose            String    @default("ACCOUNT_VERIFICATION")
+  channel            String    @default("EMAIL") // EMAIL|SMS
+  destination_masked String    @map("destination_masked")
+  code_hmac          String    @map("code_hmac")
+  status             String    @default("PENDING") // PENDING|VERIFIED|FAILED|EXPIRED|CANCELLED
+  attempts           Int       @default(0)
+  max_attempts       Int       @default(5) @map("max_attempts")
+  expires_at         DateTime  @map("expires_at")
+  verified_at        DateTime? @map("verified_at")
+  created_at         DateTime  @default(now()) @map("created_at")
+  updated_at         DateTime  @updatedAt @map("updated_at")
+
+  @@index([user_id, status])
+  @@index([requested_by, created_at])
+  @@map("support_verification_challenges")
+}
+
+model SupportAccessSession {
+  id                      Int       @id @default(autoincrement())
+  session_uid             String    @unique @map("session_uid")
+  tenant_id               Int?      @map("tenant_id")
+  admin_id                Int       @map("admin_id")
+  admin_role              String    @map("admin_role")
+  target_user_id          Int       @map("target_user_id")
+  case_ref                String    @map("case_ref")
+  reason                  String
+  scope                   Json?
+  status                  String    @default("ACTIVE") // PENDING_APPROVAL|ACTIVE|ENDED|EXPIRED|REVOKED
+  requires_second_approval Boolean  @default(false) @map("requires_second_approval")
+  approved_by             Int?      @map("approved_by")
+  approved_at             DateTime? @map("approved_at")
+  token_hash              String    @unique @map("token_hash")
+  started_at              DateTime  @default(now()) @map("started_at")
+  expires_at              DateTime  @map("expires_at")
+  ended_at                DateTime? @map("ended_at")
+  ended_by                Int?      @map("ended_by")
+  end_reason              String?   @map("end_reason")
+  action_count            Int       @default(0) @map("action_count")
+  created_at              DateTime  @default(now()) @map("created_at")
+  updated_at              DateTime  @updatedAt @map("updated_at")
+
+  @@index([admin_id, status])
+  @@index([target_user_id, status])
+  @@index([expires_at])
+  @@map("support_access_sessions")
+}
+
+model PayoutDestinationChange {
+  id                            Int       @id @default(autoincrement())
+  change_uid                    String    @unique @map("change_uid")
+  tenant_id                     Int?      @map("tenant_id")
+  user_id                       Int?      @map("user_id")
+  vendor_id                     Int?      @map("vendor_id")
+  account_id                    Int?      @map("account_id")
+  account_type                  String    @default("CUSTOMER") @map("account_type") // CUSTOMER|VENDOR
+  change_type                   String    @map("change_type") // FIRST_DESTINATION|DESTINATION_CHANGE
+  previous_account_id           Int?      @map("previous_account_id")
+  previous_bank_name            String?   @map("previous_bank_name")
+  previous_masked_account       String?   @map("previous_masked_account")
+  new_bank_code                 String    @map("new_bank_code")
+  new_bank_name                 String    @map("new_bank_name")
+  new_masked_account            String    @map("new_masked_account")
+  new_account_name              String?   @map("new_account_name")
+  status                        String    @default("VERIFICATION_REQUIRED") // VERIFICATION_REQUIRED|PENDING_SECURITY_REVIEW|APPROVED|REJECTED|ESCALATED|EXPIRED
+  provider_verification_status  String?   @map("provider_verification_status") // VERIFIED|MISMATCH|FAILED
+  identity_reauthenticated_at   DateTime? @map("identity_reauthenticated_at")
+  ownership_verified_at         DateTime? @map("ownership_verified_at")
+  ownership_evidence            Json?     @map("ownership_evidence")
+  risk_level                    String    @default("LOW") @map("risk_level") // LOW|MEDIUM|HIGH
+  risk_flags                    Json?     @map("risk_flags")
+  requires_second_approval      Boolean   @default(false) @map("requires_second_approval")
+  requested_by                  Int?      @map("requested_by")
+  reviewed_by                   Int?      @map("reviewed_by")
+  reviewed_at                   DateTime? @map("reviewed_at")
+  decision_reason               String?   @map("decision_reason")
+  second_approver_id            Int?      @map("second_approver_id")
+  second_approved_at            DateTime? @map("second_approved_at")
+  case_ref                      String    @unique @map("case_ref")
+  notified_channel              String?   @map("notified_channel")
+  created_at                    DateTime  @default(now()) @map("created_at")
+  updated_at                    DateTime  @updatedAt @map("updated_at")
+
+  @@index([user_id, status])
+  @@index([status, created_at])
+  @@index([tenant_id])
+  @@map("payout_destination_changes")
+}
+
+model PaymentHold {
+  id                    Int       @id @default(autoincrement())
+  hold_uid              String    @unique @map("hold_uid")
+  tenant_id             Int?      @map("tenant_id")
+  user_id               Int?      @map("user_id")
+  subject_type          String    @map("subject_type") // WITHDRAWAL|PAYOUT|DESTINATION|REDEMPTION
+  subject_id            Int       @map("subject_id")
+  withdrawal_uid        String?   @map("withdrawal_uid")
+  amount_minor          BigInt?   @map("amount_minor") // kobo; money is never a float
+  currency              String    @default("NGN") @db.Char(3)
+  reason_code           String    @map("reason_code") // DESTINATION_CHANGE|SUSPICIOUS_LOGIN|IDENTITY_FAILURE|FRAUD_ALERT|COMPLIANCE|DISPUTE|UNUSUAL_ACTIVITY
+  status                String    @default("PENDING_SECURITY_REVIEW") // PENDING_SECURITY_REVIEW|APPROVED|REJECTED|ESCALATED|RELEASED
+  destination_change_id Int?      @map("destination_change_id")
+  case_ref              String    @unique @map("case_ref")
+  risk_level            String    @default("MEDIUM") @map("risk_level")
+  review_reason         String?   @map("review_reason")
+  created_by            Int?      @map("created_by")
+  decided_by            Int?      @map("decided_by")
+  decided_at            DateTime? @map("decided_at")
+  second_approver_id    Int?      @map("second_approver_id")
+  second_approved_at    DateTime? @map("second_approved_at")
+  released_at           DateTime? @map("released_at")
+  release_reason        String?   @map("release_reason")
+  review_history        Json?     @map("review_history")
+  created_at            DateTime  @default(now()) @map("created_at")
+  updated_at            DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, created_at])
+  @@index([user_id, status])
+  @@index([subject_type, subject_id])
+  @@map("payment_holds")
+}
+
+// ============================================================
+// Private Security Hire — regulated Professional Services category
+// (migration 20261026000000_private_security_hire)
+//
+// A security listing remains a catalogue Product (product_type = SERVICE,
+// tagged `private-security-hire`) with the usual ServiceProduct extension;
+// these tables add ONLY what a regulated security marketplace needs on top:
+// per-country launch policy, provider licence verification with expiry
+// tracking, customer hire requests + vendor quotations, the assignment that
+// binds an accepted quote to the existing Order/escrow/payout rails, and
+// misconduct reports. No second catalogue, checkout, wallet or payout
+// engine is created. Exact service addresses live on the request row and
+// are only serialised to the customer, an administrator, or the provider
+// whose quote was accepted (see privateSecurity.service).
+// ============================================================
+
+/// Per-country launch policy. NO row (or is_enabled = false) means Private
+/// Security Hire is NOT launched in that country: requests, listings and
+/// bookings fail closed until an administrator records the licensing regime.
+model SecurityServicePolicy {
+  id                       Int      @id @default(autoincrement())
+  tenant_id                Int?     @map("tenant_id")
+  country_code             String   @unique @db.Char(2) @map("country_code")
+  is_enabled               Boolean  @default(false) @map("is_enabled")
+  regulator_name           String?  @map("regulator_name")
+  regulatory_note          String?  @map("regulatory_note")
+  enabled_service_types    String[] @default([]) @map("enabled_service_types")
+  prohibited_service_types String[] @default([]) @map("prohibited_service_types")
+  allow_individual_providers Boolean @default(false) @map("allow_individual_providers")
+  armed_services_enabled   Boolean  @default(false) @map("armed_services_enabled")
+  require_business_registration Boolean @default(true) @map("require_business_registration")
+  require_operating_licence Boolean @default(true) @map("require_operating_licence")
+  require_insurance        Boolean  @default(true) @map("require_insurance")
+  require_guard_licences   Boolean  @default(true) @map("require_guard_licences")
+  required_document_types  String[] @default([]) @map("required_document_types")
+  reverification_interval_days Int  @default(365) @map("reverification_interval_days")
+  cancellation_free_hours  Int      @default(48) @map("cancellation_free_hours")
+  max_personnel_per_request Int     @default(200) @map("max_personnel_per_request")
+  verification_limitations String?  @map("verification_limitations")
+  updated_by               Int?     @map("updated_by")
+  created_at               DateTime @default(now()) @map("created_at")
+  updated_at               DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([is_enabled])
+  @@map("security_service_policies")
+}
+
+/// One verification record per vendor user. A provider may only publish
+/// Private Security Hire listings, quote, or accept assignments for a
+/// service type + country while this row is APPROVED, covers that service
+/// type, and every tracked licence/insurance expiry is in the future.
+model SecurityProviderVerification {
+  id                        Int       @id @default(autoincrement())
+  tenant_id                 Int?      @map("tenant_id")
+  vendor_id                 Int       @unique @map("vendor_id")
+  status                    String    @default("NOT_APPLIED")
+  provider_kind             String    @default("COMPANY") @map("provider_kind")
+  legal_name                String?   @map("legal_name")
+  business_registration_number String? @map("business_registration_number")
+  country_code              String?   @db.Char(2) @map("country_code")
+  operating_licence_number String?   @map("operating_licence_number")
+  licence_issuer            String?   @map("licence_issuer")
+  licence_expires_at        DateTime? @map("licence_expires_at")
+  insurance_provider        String?   @map("insurance_provider")
+  insurance_policy_number   String?   @map("insurance_policy_number")
+  insurance_expires_at      DateTime? @map("insurance_expires_at")
+  requested_service_types   String[]  @default([]) @map("requested_service_types")
+  approved_service_types    String[]  @default([]) @map("approved_service_types")
+  coverage_countries        String[]  @default([]) @map("coverage_countries")
+  coverage_states           String[]  @default([]) @map("coverage_states")
+  coverage_cities           String[]  @default([]) @map("coverage_cities")
+  armed_authorised          Boolean   @default(false) @map("armed_authorised")
+  verification_method       String    @default("MANUAL_DOCUMENT_REVIEW") @map("verification_method")
+  verification_limitations  String?   @map("verification_limitations")
+  application_data          Json?     @map("application_data")
+  submitted_at              DateTime? @map("submitted_at")
+  reviewer_id               Int?      @map("reviewer_id")
+  review_note               String?   @map("review_note")
+  reviewed_at               DateTime? @map("reviewed_at")
+  next_reverification_at    DateTime? @map("next_reverification_at")
+  suspended_at              DateTime? @map("suspended_at")
+  suspension_reason         String?   @map("suspension_reason")
+  created_at                DateTime  @default(now()) @map("created_at")
+  updated_at                DateTime  @updatedAt @map("updated_at")
+
+  vendor                    User      @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
+  documents                 SecurityProviderDocument[]
+
+  @@index([tenant_id])
+  @@index([status])
+  @@index([country_code, status])
+  @@index([licence_expires_at])
+  @@index([insurance_expires_at])
+  @@map("security_provider_verifications")
+}
+
+/// Evidence documents behind a verification. Document numbers and file URLs
+/// are never serialised publicly — only the vendor and administrators see them.
+model SecurityProviderDocument {
+  id              Int       @id @default(autoincrement())
+  tenant_id       Int?      @map("tenant_id")
+  verification_id Int       @map("verification_id")
+  vendor_id       Int       @map("vendor_id")
+  document_type   String    @map("document_type")
+  title           String
+  document_url    String    @map("document_url")
+  document_number String?   @map("document_number")
+  issuer          String?
+  subject_name    String?   @map("subject_name")
+  issued_at       DateTime? @map("issued_at")
+  expires_at      DateTime? @map("expires_at")
+  status          String    @default("PENDING")
+  reviewer_id     Int?      @map("reviewer_id")
+  review_note     String?   @map("review_note")
+  reviewed_at     DateTime? @map("reviewed_at")
+  created_at      DateTime  @default(now()) @map("created_at")
+  updated_at      DateTime  @updatedAt @map("updated_at")
+
+  verification    SecurityProviderVerification @relation(fields: [verification_id], references: [id], onDelete: Cascade)
+  vendor          User      @relation("SecurityDocumentVendor", fields: [vendor_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([verification_id, status])
+  @@index([vendor_id, document_type])
+  @@index([expires_at])
+  @@map("security_provider_documents")
+}
+
+/// 1:1 security detail for a SERVICE product tagged `private-security-hire`.
+model SecurityListingDetail {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  product_id         Int      @unique @map("product_id")
+  vendor_id          Int      @map("vendor_id")
+  service_type       String   @map("service_type")
+  country_code       String   @db.Char(2) @map("country_code")
+  armed              Boolean  @default(false)
+  min_personnel      Int      @default(1) @map("min_personnel")
+  max_personnel      Int?     @map("max_personnel")
+  coverage_states    String[] @default([]) @map("coverage_states")
+  coverage_cities    String[] @default([]) @map("coverage_cities")
+  deposit_percent    Int      @default(0) @map("deposit_percent")
+  cancellation_policy String? @map("cancellation_policy")
+  qualifications     String[] @default([])
+  status             String   @default("ACTIVE")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  product            Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([vendor_id, status])
+  @@index([service_type, country_code, status])
+  @@map("security_listing_details")
+}
+
+/// A customer's request for security personnel (the quotation brief).
+/// `service_address` is sensitive: it is redacted for everyone except the
+/// customer, administrators, and the provider whose quote was accepted.
+model SecurityHireRequest {
+  id                    Int       @id @default(autoincrement())
+  tenant_id             Int?      @map("tenant_id")
+  customer_id           Int       @map("customer_id")
+  service_type          String    @map("service_type")
+  title                 String
+  description           String?   @db.Text
+  personnel_count       Int       @default(1) @map("personnel_count")
+  arrangement           String    @default("ONE_TIME")
+  starts_at             DateTime  @map("starts_at")
+  ends_at               DateTime  @map("ends_at")
+  timezone              String    @default("Africa/Lagos")
+  country_code          String    @db.Char(2) @map("country_code")
+  state_name            String?   @map("state_name")
+  city_name             String?   @map("city_name")
+  area_name             String?   @map("area_name")
+  service_address       String?   @map("service_address")
+  budget_amount         Decimal?  @db.Decimal(14, 2) @map("budget_amount")
+  budget_currency       String    @default("NGN") @db.Char(3) @map("budget_currency")
+  required_qualifications String[] @default([]) @map("required_qualifications")
+  armed_requested       Boolean   @default(false) @map("armed_requested")
+  target_vendor_id      Int?      @map("target_vendor_id")
+  target_product_id     Int?      @map("target_product_id")
+  status                String    @default("OPEN")
+  accepted_quote_id     Int?      @unique @map("accepted_quote_id")
+  idempotency_key       String?   @unique @map("idempotency_key")
+  expires_at            DateTime? @map("expires_at")
+  cancelled_at          DateTime? @map("cancelled_at")
+  cancellation_reason   String?   @map("cancellation_reason")
+  created_at            DateTime  @default(now()) @map("created_at")
+  updated_at            DateTime  @updatedAt @map("updated_at")
+
+  customer              User      @relation("SecurityRequestCustomer", fields: [customer_id], references: [id], onDelete: Cascade)
+  quotes                SecurityHireQuote[] @relation("SecurityQuoteRequest")
+  accepted_quote        SecurityHireQuote? @relation("SecurityRequestAcceptedQuote", fields: [accepted_quote_id], references: [id])
+  assignment            SecurityAssignment?
+
+  @@index([tenant_id])
+  @@index([customer_id, status])
+  @@index([service_type, country_code, status])
+  @@index([target_vendor_id, status])
+  @@map("security_hire_requests")
+}
+
+model SecurityHireQuote {
+  id                  Int       @id @default(autoincrement())
+  tenant_id           Int?      @map("tenant_id")
+  request_id          Int       @map("request_id")
+  vendor_id           Int       @map("vendor_id")
+  product_id          Int?      @map("product_id")
+  total_price         Decimal   @db.Decimal(14, 2) @map("total_price")
+  deposit_amount      Decimal   @default(0) @db.Decimal(14, 2) @map("deposit_amount")
+  currency            String    @default("NGN") @db.Char(3)
+  personnel_count     Int       @map("personnel_count")
+  terms               String?   @db.Text
+  cancellation_policy String?   @map("cancellation_policy")
+  notes               String?   @db.Text
+  valid_until         DateTime? @map("valid_until")
+  status              String    @default("PENDING")
+  responded_at        DateTime? @map("responded_at")
+  created_at          DateTime  @default(now()) @map("created_at")
+  updated_at          DateTime  @updatedAt @map("updated_at")
+
+  request             SecurityHireRequest @relation("SecurityQuoteRequest", fields: [request_id], references: [id], onDelete: Cascade)
+  accepted_by_request SecurityHireRequest? @relation("SecurityRequestAcceptedQuote")
+  vendor              User      @relation("SecurityQuoteVendor", fields: [vendor_id], references: [id], onDelete: Cascade)
+  assignment          SecurityAssignment?
+
+  @@unique([request_id, vendor_id])
+  @@index([tenant_id])
+  @@index([vendor_id, status])
+  @@index([request_id, status])
+  @@map("security_hire_quotes")
+}
+
+/// The booked assignment. Binds request + accepted quote + the existing
+/// Order (payment, escrow, dispute and payout all stay on the order rails).
+/// A provider completion CLAIM only moves this row to COMPLETION_CLAIMED;
+/// the order completes — and payout can release — solely through the
+/// existing customer/administrator completion confirmation.
+model SecurityAssignment {
+  id                       Int       @id @default(autoincrement())
+  tenant_id                Int?      @map("tenant_id")
+  request_id               Int       @unique @map("request_id")
+  quote_id                 Int       @unique @map("quote_id")
+  order_id                 Int       @unique @map("order_id")
+  customer_id              Int       @map("customer_id")
+  vendor_id                Int       @map("vendor_id")
+  product_id               Int       @map("product_id")
+  service_type             String    @map("service_type")
+  status                   String    @default("PENDING_PAYMENT")
+  agreed_price             Decimal   @db.Decimal(14, 2) @map("agreed_price")
+  deposit_amount           Decimal   @default(0) @db.Decimal(14, 2) @map("deposit_amount")
+  currency                 String    @default("NGN") @db.Char(3)
+  personnel_count          Int       @map("personnel_count")
+  starts_at                DateTime  @map("starts_at")
+  ends_at                  DateTime  @map("ends_at")
+  assigned_personnel       Json      @default("[]") @map("assigned_personnel")
+  terms_snapshot           Json      @default("{}") @map("terms_snapshot")
+  provider_started_at      DateTime? @map("provider_started_at")
+  completion_claimed_at    DateTime? @map("completion_claimed_at")
+  completion_claim_note    String?   @map("completion_claim_note")
+  customer_confirmed_at    DateTime? @map("customer_confirmed_at")
+  cancelled_at             DateTime? @map("cancelled_at")
+  cancelled_by             Int?      @map("cancelled_by")
+  cancellation_reason      String?   @map("cancellation_reason")
+  created_at               DateTime  @default(now()) @map("created_at")
+  updated_at               DateTime  @updatedAt @map("updated_at")
+
+  request                  SecurityHireRequest @relation(fields: [request_id], references: [id], onDelete: Cascade)
+  quote                    SecurityHireQuote @relation(fields: [quote_id], references: [id], onDelete: Cascade)
+  order                    Order     @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  customer                 User      @relation("SecurityAssignmentCustomer", fields: [customer_id], references: [id])
+  vendor                   User      @relation("SecurityAssignmentVendor", fields: [vendor_id], references: [id])
+
+  @@index([tenant_id])
+  @@index([customer_id, status])
+  @@index([vendor_id, status])
+  @@index([starts_at])
+  @@map("security_assignments")
+}
+
+/// Misconduct / safety / unlicensed-provider reports from any signed-in user.
+model SecurityProviderReport {
+  id            Int       @id @default(autoincrement())
+  tenant_id     Int?      @map("tenant_id")
+  reporter_id   Int       @map("reporter_id")
+  vendor_id     Int       @map("vendor_id")
+  assignment_id Int?      @map("assignment_id")
+  request_id    Int?      @map("request_id")
+  category      String    @default("MISCONDUCT")
+  description   String    @db.Text
+  status        String    @default("OPEN")
+  admin_note    String?   @map("admin_note")
+  resolved_by   Int?      @map("resolved_by")
+  resolved_at   DateTime? @map("resolved_at")
+  created_at    DateTime  @default(now()) @map("created_at")
+  updated_at    DateTime  @updatedAt @map("updated_at")
+
+  reporter      User      @relation("SecurityReportReporter", fields: [reporter_id], references: [id], onDelete: Cascade)
+  vendor        User      @relation("SecurityReportVendor", fields: [vendor_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([vendor_id, status])
+  @@index([status, created_at])
+  @@map("security_provider_reports")
+}
+
+// ============================================================
+// Pharmacy & Healthcare Marketplace (2026-10-25)
+//
+// A regulated vertical on top of the ONE WMPC catalogue: medicines are
+// ordinary Products with a HealthcareMedicine extension, so cart, checkout,
+// payments, escrow, settlement, reviews and search are reused unchanged.
+// What is new here is everything that makes regulated healthcare commerce
+// lawful:
+//
+//   • country-level capability policy (nothing is available until a
+//     jurisdiction is explicitly activated after legal review),
+//   • provider + credential verification with an append-only decision trail,
+//   • prescription intake, pharmacist review and a checkout gate that no
+//     direct API call can bypass,
+//   • batch/expiry tracking for dispensing,
+//   • encrypted-at-rest health documents (never stored in the public upload
+//     directory, never in a URL, notification or analytics payload),
+//   • consent, access logging and retention controls for PHI.
+//
+// Every table carries tenant_id and is bound by the tenant RLS migration.
+// ============================================================
+
+/// Country-level pharmacy/healthcare capability. A row is created only through
+/// the administrator legal-review workflow; until its status is ACTIVE the
+/// pharmacy surfaces report the service as unavailable (fail-closed).
+model HealthcareRegionPolicy {
+  id                             Int      @id @default(autoincrement())
+  tenant_id                      Int?     @map("tenant_id")
+  country_code                   String   @unique @db.Char(2)
+  status                         String   @default("NOT_CONFIGURED") // NOT_CONFIGURED|LEGAL_REVIEW|ACTIVE|SUSPENDED|PROHIBITED
+  pharmacy_enabled               Boolean  @default(false) @map("pharmacy_enabled")
+  otc_enabled                    Boolean  @default(false) @map("otc_enabled")
+  prescription_enabled           Boolean  @default(false) @map("prescription_enabled")
+  controlled_medicines_enabled   Boolean  @default(false) @map("controlled_medicines_enabled")
+  telehealth_enabled             Boolean  @default(false) @map("telehealth_enabled")
+  provider_types_allowed         String[] @default([]) @map("provider_types_allowed")
+  medicine_categories_allowed    String[] @default([]) @map("medicine_categories_allowed")
+  regulator_name                 String?  @map("regulator_name")
+  regulator_reference            String?  @map("regulator_reference")
+  pharmacy_licensing_rule        String?  @map("pharmacy_licensing_rule")
+  prescription_rule              String?  @map("prescription_rule")
+  medicine_registration_rule     String?  @map("medicine_registration_rule")
+  import_rule                    String?  @map("import_rule")
+  delivery_rule                  String?  @map("delivery_rule")
+  professional_practice_rule     String?  @map("professional_practice_rule")
+  data_protection_rule           String?  @map("data_protection_rule")
+  law_reference                  String?  @map("law_reference")
+  legal_basis_notes              String?  @map("legal_basis_notes")
+  prescription_retention_days    Int      @default(365) @map("prescription_retention_days")
+  access_log_retention_days      Int      @default(1095) @map("access_log_retention_days")
+  require_pharmacist_review      Boolean  @default(true) @map("require_pharmacist_review")
+  require_identity_verification  Boolean  @default(true) @map("require_identity_verification")
+  reviewed_by                    Int?     @map("reviewed_by")
+  reviewed_at                    DateTime? @map("reviewed_at")
+  activated_by                   Int?     @map("activated_by")
+  activated_at                   DateTime? @map("activated_at")
+  suspension_reason              String?  @map("suspension_reason")
+  created_at                     DateTime @default(now()) @map("created_at")
+  updated_at                     DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, status])
+  @@map("healthcare_region_policies")
+}
+
+/// A healthcare business on WMPC. One per vendor account. `status` gates every
+/// action: only VERIFIED providers may publish medicines, dispense or offer
+/// clinical services, and only while every mandatory credential is valid.
+model HealthcareProviderProfile {
+  id                    Int      @id @default(autoincrement())
+  tenant_id             Int?     @map("tenant_id")
+  provider_uid          String   @unique @map("provider_uid")
+  vendor_user_id        Int      @unique @map("vendor_user_id")
+  provider_types        String[] @default([]) @map("provider_types") // PHARMACY|DISTRIBUTOR|EQUIPMENT_VENDOR|CLINIC|DOCTOR|PHARMACIST|OTHER
+  primary_type          String   @map("primary_type")
+  legal_name            String   @map("legal_name")
+  trading_name          String?  @map("trading_name")
+  registration_number   String?  @map("registration_number")
+  regulator_name        String?  @map("regulator_name")
+  registration_country  String   @db.Char(2) @map("registration_country")
+  operating_countries   String[] @default([]) @map("operating_countries")
+  delivery_countries    String[] @default([]) @map("delivery_countries")
+  premises_address      Json?    @map("premises_address")
+  contact_phone         String?  @map("contact_phone")
+  contact_email         String?  @map("contact_email")
+  public_slug           String   @unique @map("public_slug")
+  public_summary        String?  @map("public_summary")
+  logo_url              String?  @map("logo_url")
+  status                String   @default("DRAFT") // DRAFT|PENDING_VERIFICATION|UNDER_REVIEW|VERIFIED|REJECTED|SUSPENDED|EXPIRED|RENEWAL_DUE
+  verification_level    String   @default("NONE") @map("verification_level") // NONE|DOCUMENT_VERIFIED|REGULATOR_VERIFIED
+  is_published          Boolean  @default(false) @map("is_published")
+  offers_delivery       Boolean  @default(false) @map("offers_delivery")
+  offers_pickup         Boolean  @default(false) @map("offers_pickup")
+  accepts_prescriptions Boolean  @default(false) @map("accepts_prescriptions")
+  verified_at           DateTime? @map("verified_at")
+  verification_expires_at DateTime? @map("verification_expires_at")
+  next_review_at        DateTime? @map("next_review_at")
+  suspended_reason      String?  @map("suspended_reason")
+  suspended_scope       String[] @default([]) @map("suspended_scope") // LISTINGS|DISPENSING|SERVICES
+  application_data      Json?    @map("application_data")
+  reviewer_id           Int?     @map("reviewer_id")
+  created_at            DateTime @default(now()) @map("created_at")
+  updated_at            DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, status])
+  @@index([status, is_published])
+  @@index([registration_country])
+  @@map("healthcare_provider_profiles")
+}
+
+/// A licence, permit, registration or appointment certificate submitted by a
+/// provider. Documents are encrypted at rest; only `document_ref` is stored,
+/// and it resolves through an authorised, audited endpoint.
+model HealthcareProviderCredential {
+  id                    Int      @id @default(autoincrement())
+  tenant_id             Int?     @map("tenant_id")
+  credential_uid        String   @unique @map("credential_uid")
+  provider_id           Int      @map("provider_id")
+  credential_type       String   @map("credential_type") // BUSINESS_REGISTRATION|PHARMACY_PERMIT|PHARMACIST_LICENCE|MEDICAL_LICENCE|FACILITY_LICENCE|PRODUCT_REGISTRATION|IMPORT_PERMIT|TAX_ID|PROFESSIONAL_INDEMNITY|OTHER
+  issuer                String?  @map("issuer")
+  credential_number     String?  @map("credential_number")
+  holder_name           String?  @map("holder_name")
+  issued_at             DateTime? @map("issued_at")
+  expires_at            DateTime? @map("expires_at")
+  document_ref          String?  @map("document_ref")
+  document_sha256       String?  @map("document_sha256")
+  document_mime         String?  @map("document_mime")
+  status                String   @default("PENDING") // PENDING|UNDER_REVIEW|VERIFIED|REJECTED|EXPIRED|REVOKED
+  verification_method   String   @default("DOCUMENT_REVIEW") @map("verification_method") // DOCUMENT_REVIEW|REGULATOR_API|REGULATOR_PORTAL|IN_PERSON
+  verification_reference String? @map("verification_reference")
+  mandatory             Boolean  @default(true)
+  verified_by           Int?     @map("verified_by")
+  verified_at           DateTime? @map("verified_at")
+  rejection_reason      String?  @map("rejection_reason")
+  created_at            DateTime @default(now()) @map("created_at")
+  updated_at            DateTime @updatedAt @map("updated_at")
+
+  @@unique([provider_id, credential_type, credential_number])
+  @@index([provider_id, status])
+  @@index([tenant_id, expires_at])
+  @@map("healthcare_provider_credentials")
+}
+
+/// Named professionals attached to a provider. Prescription review and
+/// dispensing require an ACTIVE staff member with the matching permission and
+/// a valid professional licence — holding the VENDOR role is not enough.
+model HealthcareProviderStaff {
+  id                      Int      @id @default(autoincrement())
+  tenant_id               Int?     @map("tenant_id")
+  provider_id             Int      @map("provider_id")
+  user_id                 Int      @map("user_id")
+  staff_role              String   @map("staff_role") // PHARMACIST|PHARMACY_TECHNICIAN|MEDICAL_DIRECTOR|DOCTOR|NURSE|SUPPORT|ADMIN
+  full_name               String   @map("full_name")
+  licence_number          String?  @map("licence_number")
+  licence_expires_at      DateTime? @map("licence_expires_at")
+  can_review_prescriptions Boolean @default(false) @map("can_review_prescriptions")
+  can_dispense            Boolean  @default(false) @map("can_dispense")
+  is_active               Boolean  @default(true) @map("is_active")
+  credential_id           Int?     @map("credential_id")
+  added_by                Int?     @map("added_by")
+  created_at              DateTime @default(now()) @map("created_at")
+  updated_at              DateTime @updatedAt @map("updated_at")
+
+  @@unique([provider_id, user_id])
+  @@index([tenant_id, user_id])
+  @@index([provider_id, is_active])
+  @@map("healthcare_provider_staff")
+}
+
+/// Append-only, hash-chained record of every verification decision. Admin
+/// consoles read it; nothing edits or deletes it.
+model HealthcareReviewDecision {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  decision_uid    String   @unique @map("decision_uid")
+  resource_type   String   @map("resource_type") // PROVIDER|CREDENTIAL|MEDICINE|SERVICE|INCIDENT|REGION
+  resource_id     Int      @map("resource_id")
+  provider_id     Int?     @map("provider_id")
+  action          String   // SUBMITTED|INFO_REQUESTED|APPROVED|REJECTED|SUSPENDED|REINSTATED|RENEWED|EXPIRED|LISTINGS_SUSPENDED|ACTIVATED
+  previous_status String?  @map("previous_status")
+  new_status      String?  @map("new_status")
+  reason          String?
+  evidence        Json?
+  actor_user_id   Int?     @map("actor_user_id")
+  actor_role      String?  @map("actor_role")
+  ip_address      String?  @map("ip_address")
+  request_id      String?  @map("request_id")
+  prev_hash       String?  @map("prev_hash")
+  entry_hash      String   @map("entry_hash")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([resource_type, resource_id, created_at])
+  @@index([provider_id, created_at])
+  @@index([tenant_id, created_at])
+  @@map("healthcare_review_decisions")
+}
+
+/// Product-level medicine metadata. The Product row remains authoritative for
+/// price, stock, media, status and vendor; this row carries the regulated
+/// attributes and the listing approval state.
+model HealthcareMedicine {
+  id                         Int      @id @default(autoincrement())
+  tenant_id                  Int?     @map("tenant_id")
+  product_id                 Int      @unique @map("product_id")
+  provider_id                Int      @map("provider_id")
+  medicine_type              String   @map("medicine_type") // PRESCRIPTION|PHARMACY_ONLY|OTC|CONTROLLED|VITAMIN|MEDICAL_DEVICE|FIRST_AID|MEDICAL_SUPPLY
+  generic_name               String?  @map("generic_name")
+  brand_name                 String?  @map("brand_name")
+  manufacturer               String?  @map("manufacturer")
+  strength                   String?
+  dosage_form                String?  @map("dosage_form")
+  package_size               String?  @map("package_size")
+  ingredients                Json?
+  active_ingredients         String[] @default([]) @map("active_ingredients")
+  approved_indications       String?  @map("approved_indications")
+  warnings                   String?
+  storage_conditions         String?  @map("storage_conditions")
+  product_registration_number String? @map("product_registration_number")
+  registration_country       String?  @db.Char(2) @map("registration_country")
+  registration_expires_at    DateTime? @map("registration_expires_at")
+  is_controlled              Boolean  @default(false) @map("is_controlled")
+  controlled_schedule        String?  @map("controlled_schedule")
+  prescription_required      Boolean  @default(false) @map("prescription_required")
+  pharmacist_review_required Boolean  @default(true) @map("pharmacist_review_required")
+  import_restricted          Boolean  @default(false) @map("import_restricted")
+  cold_chain_required        Boolean  @default(false) @map("cold_chain_required")
+  max_quantity_per_order     Int?     @map("max_quantity_per_order")
+  leaflet_url                String?  @map("leaflet_url")
+  approved_information       Json?    @map("approved_information")
+  regulatory_status          String   @default("UNREGISTERED") @map("regulatory_status") // UNREGISTERED|PENDING|REGISTERED|RECALLED|SUSPENDED
+  listing_status             String   @default("DRAFT") @map("listing_status") // DRAFT|PENDING_REVIEW|APPROVED|PUBLISHED|SUSPENDED|RECALLED|EXPIRED
+  approved_by                Int?     @map("approved_by")
+  approved_at                DateTime? @map("approved_at")
+  rejection_reason           String?  @map("rejection_reason")
+  created_at                 DateTime @default(now()) @map("created_at")
+  updated_at                 DateTime @updatedAt @map("updated_at")
+
+  @@index([provider_id, listing_status])
+  @@index([tenant_id, medicine_type])
+  @@index([medicine_type, listing_status])
+  @@map("healthcare_medicines")
+}
+
+/// Batch and expiry tracking. A dispense must record the batch it consumed;
+/// expired or quarantined batches are never dispensable and the checkout gate
+/// refuses a product whose only stock is expired.
+model HealthcareMedicineBatch {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  medicine_id         Int      @map("medicine_id")
+  product_id          Int      @map("product_id")
+  batch_number        String   @map("batch_number")
+  expiry_date         DateTime @map("expiry_date")
+  quantity_received   Int      @default(0) @map("quantity_received")
+  quantity_available  Int      @default(0) @map("quantity_available")
+  supplier            String?
+  storage_location    String?  @map("storage_location")
+  status              String   @default("ACTIVE") // ACTIVE|DEPLETED|EXPIRED|QUARANTINED|RECALLED|DESTROYED
+  received_at         DateTime @default(now()) @map("received_at")
+  recalled_at         DateTime? @map("recalled_at")
+  recall_reason       String?  @map("recall_reason")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  @@unique([product_id, batch_number])
+  @@index([medicine_id, status])
+  @@index([expiry_date])
+  @@index([tenant_id, status])
+  @@map("healthcare_medicine_batches")
+}
+
+/// A patient's prescription. Clinical content is stored ONLY as an AES-256-GCM
+/// envelope in `encrypted_payload`; the public identifier is an opaque
+/// reference, so no diagnosis, medicine name or patient detail can appear in a
+/// URL, log line or notification.
+model HealthcarePrescription {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  prescription_ref    String   @unique @map("prescription_ref")
+  patient_user_id     Int      @map("patient_user_id")
+  status              String   @default("DRAFT") // DRAFT|SUBMITTED|UNDER_REVIEW|INFO_REQUESTED|APPROVED|PARTIALLY_APPROVED|REJECTED|EXPIRED|CANCELLED|DISPENSED
+  channel             String   @default("UPLOAD") // UPLOAD|CLINIC|TELEHEALTH|TRANSFER
+  assigned_provider_id Int?    @map("assigned_provider_id")
+  encrypted_payload   String   @map("encrypted_payload")
+  encryption_version  Int      @default(1) @map("encryption_version")
+  payload_sha256      String   @map("payload_sha256")
+  item_count          Int      @default(0) @map("item_count")
+  document_ref        String?  @map("document_ref")
+  document_sha256     String?  @map("document_sha256")
+  document_mime       String?  @map("document_mime")
+  consent_id          Int?     @map("consent_id")
+  valid_until         DateTime? @map("valid_until")
+  submitted_at        DateTime? @map("submitted_at")
+  reviewed_at         DateTime? @map("reviewed_at")
+  rejection_reason    String?  @map("rejection_reason")
+  dispensed_at        DateTime? @map("dispensed_at")
+  deleted_at          DateTime? @map("deleted_at")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  @@index([patient_user_id, status])
+  @@index([assigned_provider_id, status])
+  @@index([tenant_id, status])
+  @@map("healthcare_prescriptions")
+}
+
+/// One prescribed line. `directions_encrypted` holds SIG instructions; the
+/// non-clinical columns drive matching and the checkout gate.
+model HealthcarePrescriptionItem {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  prescription_id     Int      @map("prescription_id")
+  medicine_id         Int?     @map("medicine_id")
+  prescribed_name     String   @map("prescribed_name")
+  prescribed_strength String?  @map("prescribed_strength")
+  dosage_form         String?  @map("dosage_form")
+  quantity            Int      @default(1)
+  approved_quantity   Int?     @map("approved_quantity")
+  directions_encrypted String? @map("directions_encrypted")
+  status              String   @default("PENDING") // PENDING|APPROVED|REJECTED|SUBSTITUTED|DISPENSED
+  substitution_allowed Boolean @default(false) @map("substitution_allowed")
+  pharmacist_note     String?  @map("pharmacist_note")
+  order_item_id       Int?     @map("order_item_id")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  @@index([prescription_id, status])
+  @@index([medicine_id])
+  @@index([tenant_id, status])
+  @@map("healthcare_prescription_items")
+}
+
+/// A licensed pharmacist's clinical decision on a prescription.
+model HealthcarePrescriptionReview {
+  id               Int      @id @default(autoincrement())
+  tenant_id        Int?     @map("tenant_id")
+  review_uid       String   @unique @map("review_uid")
+  prescription_id  Int      @map("prescription_id")
+  provider_id      Int      @map("provider_id")
+  reviewer_user_id Int      @map("reviewer_user_id")
+  reviewer_licence String?  @map("reviewer_licence")
+  decision         String   // APPROVED|PARTIALLY_APPROVED|REJECTED|INFO_REQUESTED
+  checklist        Json?
+  notes_encrypted  String?  @map("notes_encrypted")
+  signature_hash   String   @map("signature_hash")
+  reviewed_at      DateTime @default(now()) @map("reviewed_at")
+  created_at       DateTime @default(now()) @map("created_at")
+
+  @@index([prescription_id, reviewed_at])
+  @@index([tenant_id, reviewer_user_id])
+  @@map("healthcare_prescription_reviews")
+}
+
+/// Explicit, versioned patient consent for each healthcare processing purpose.
+model HealthcareConsent {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  consent_uid    String   @unique @map("consent_uid")
+  user_id        Int      @map("user_id")
+  purpose        String   // PRESCRIPTION_PROCESSING|PHI_SHARING_WITH_PROVIDER|HEALTHCARE_MARKETING|RESEARCH
+  granted        Boolean
+  policy_version String   @map("policy_version")
+  granted_at     DateTime? @map("granted_at")
+  withdrawn_at   DateTime? @map("withdrawn_at")
+  evidence_hash  String   @map("evidence_hash")
+  ip_address     String?  @map("ip_address")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@unique([user_id, purpose, policy_version])
+  @@index([tenant_id, user_id])
+  @@map("healthcare_consents")
+}
+
+/// Every read of a prescription, health document or credential is recorded,
+/// hash-chained and retained per the region policy.
+model HealthcareAccessLog {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  event_uid       String   @unique @map("event_uid")
+  occurred_at     DateTime @default(now()) @map("occurred_at")
+  actor_user_id   Int?     @map("actor_user_id")
+  actor_type      String   @map("actor_type") // PATIENT|PHARMACIST|DOCTOR|ADMIN|SYSTEM
+  actor_role      String?  @map("actor_role")
+  patient_user_id Int?     @map("patient_user_id")
+  resource_type   String   @map("resource_type") // PRESCRIPTION|PRESCRIPTION_ITEM|DOCUMENT|ORDER|CREDENTIAL|PROVIDER
+  resource_id     Int      @map("resource_id")
+  action          String   // VIEW|DOWNLOAD|SUBMIT|REVIEW|APPROVE|REJECT|DISPENSE|SHARE|EXPORT|DELETE
+  purpose         String
+  lawful_basis    String   @map("lawful_basis")
+  ip_address      String?  @map("ip_address")
+  user_agent      String?  @map("user_agent")
+  request_id      String?  @map("request_id")
+  prev_hash       String?  @map("prev_hash")
+  entry_hash      String   @map("entry_hash")
+  metadata        Json?
+
+  @@index([patient_user_id, occurred_at])
+  @@index([resource_type, resource_id, occurred_at])
+  @@index([actor_user_id, occurred_at])
+  @@index([tenant_id, occurred_at])
+  @@map("healthcare_access_logs")
+}
+
+/// A clinical service a verified provider offers (consultation, screening,
+/// vaccination, pharmacist consultation). Bookings are fulfilled by the
+/// existing appointment engine; the SERVICE product carries price and stock.
+model HealthcareServiceOffering {
+  id                       Int      @id @default(autoincrement())
+  tenant_id                Int?     @map("tenant_id")
+  service_uid              String   @unique @map("service_uid")
+  provider_id              Int      @map("provider_id")
+  product_id               Int?     @unique @map("product_id")
+  service_type             String   @map("service_type") // CONSULTATION|SCREENING|VACCINATION|HOME_CARE|TELEHEALTH|DIAGNOSTIC|PHARMACIST_CONSULTATION|OTHER
+  title                    String
+  description              String?
+  delivery_mode            String   @default("IN_PERSON") @map("delivery_mode") // IN_PERSON|VIRTUAL|BOTH
+  country_code             String   @db.Char(2) @map("country_code")
+  state                    String?
+  city                     String?
+  price                    Decimal? @db.Decimal(12, 2)
+  currency                 String   @default("NGN") @db.Char(3)
+  duration_minutes         Int?     @map("duration_minutes")
+  professional_user_id     Int?     @map("professional_user_id")
+  professional_credential_id Int?   @map("professional_credential_id")
+  status                   String   @default("DRAFT") // DRAFT|PENDING_REVIEW|ACTIVE|PAUSED|SUSPENDED|REJECTED
+  approved_by              Int?     @map("approved_by")
+  approved_at              DateTime? @map("approved_at")
+  created_at               DateTime @default(now()) @map("created_at")
+  updated_at               DateTime @updatedAt @map("updated_at")
+
+  @@index([provider_id, status])
+  @@index([tenant_id, country_code, status])
+  @@map("healthcare_service_offerings")
+}
+
+/// Pharmacy fulfilment record for an order. The order, payment, escrow and
+/// settlement remain authoritative; this row proves the prescription gate and
+/// the pharmacist's dispensing decision.
+model HealthcarePharmacyOrder {
+  id                     Int      @id @default(autoincrement())
+  tenant_id              Int?     @map("tenant_id")
+  order_uid              String   @unique @map("order_uid")
+  order_id               Int      @unique @map("order_id")
+  provider_id            Int      @map("provider_id")
+  prescription_id        Int?     @map("prescription_id")
+  prescription_verified_at DateTime? @map("prescription_verified_at")
+  pharmacist_review_status String @default("PENDING") @map("pharmacist_review_status") // NOT_REQUIRED|PENDING|APPROVED|REJECTED|HELD
+  reviewed_by_user_id    Int?     @map("reviewed_by_user_id")
+  reviewed_at            DateTime? @map("reviewed_at")
+  review_note            String?  @map("review_note")
+  dispense_status        String   @default("PENDING") @map("dispense_status") // PENDING|PREPARING|READY|DISPENSED|SHIPPED|DELIVERED|COLLECTED|CANCELLED
+  dispensed_by_user_id   Int?     @map("dispensed_by_user_id")
+  dispensed_at           DateTime? @map("dispensed_at")
+  delivery_method        String   @default("DELIVERY") @map("delivery_method") // DELIVERY|PICKUP|COLD_CHAIN_COURIER
+  cancellation_reason    String?  @map("cancellation_reason")
+  refund_status          String   @default("NONE") @map("refund_status") // NONE|REQUESTED|APPROVED|PROCESSED|DECLINED
+  support_case_ref       String?  @map("support_case_ref")
+  created_at             DateTime @default(now()) @map("created_at")
+  updated_at             DateTime @updatedAt @map("updated_at")
+
+  @@index([provider_id, pharmacist_review_status])
+  @@index([tenant_id, dispense_status])
+  @@map("healthcare_pharmacy_orders")
+}
+
+/// Which physical batch supplied each dispensed line.
+model HealthcareDispenseRecord {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  pharmacy_order_id Int      @map("pharmacy_order_id")
+  medicine_id       Int      @map("medicine_id")
+  batch_id          Int?     @map("batch_id")
+  batch_number      String   @map("batch_number")
+  expiry_date       DateTime @map("expiry_date")
+  quantity          Int
+  dispensed_by_user_id Int?  @map("dispensed_by_user_id")
+  dispensed_at      DateTime @default(now()) @map("dispensed_at")
+  notes             String?
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@index([pharmacy_order_id])
+  @@index([tenant_id, dispensed_at])
+  @@map("healthcare_dispense_records")
+}
+
+/// Complaints, suspected counterfeits, adverse events and licence concerns.
+/// Clinical detail lives in the encrypted body; `summary` is the only field
+/// shown in admin queues.
+model HealthcareIncident {
+  id                   Int      @id @default(autoincrement())
+  tenant_id            Int?     @map("tenant_id")
+  incident_uid         String   @unique @map("incident_uid")
+  reporter_user_id     Int?     @map("reporter_user_id")
+  reporter_role        String   @default("CUSTOMER") @map("reporter_role")
+  provider_id          Int?     @map("provider_id")
+  product_id           Int?     @map("product_id")
+  order_id             Int?     @map("order_id")
+  prescription_id      Int?     @map("prescription_id")
+  type                 String   // COUNTERFEIT_SUSPECTED|UNSAFE_PRODUCT|ADVERSE_EVENT|LICENCE_CONCERN|PRESCRIPTION_MISUSE|DELIVERY_INTEGRITY|OTHER
+  severity             String   @default("MEDIUM") // LOW|MEDIUM|HIGH|CRITICAL
+  summary              String
+  description_encrypted String? @map("description_encrypted")
+  status               String   @default("OPEN") // OPEN|TRIAGE|INVESTIGATING|ACTION_TAKEN|RESOLVED|DISMISSED
+  assigned_to          Int?     @map("assigned_to")
+  action_taken         String?  @map("action_taken")
+  resolved_by          Int?     @map("resolved_by")
+  resolved_at          DateTime? @map("resolved_at")
+  created_at           DateTime @default(now()) @map("created_at")
+  updated_at           DateTime @updatedAt @map("updated_at")
+
+  @@index([status, severity, created_at])
+  @@index([provider_id, created_at])
+  @@index([tenant_id, status])
+  @@map("healthcare_incidents")
+}
+
+// ============================================================
+// Vendor Invoicing (all approved vendors)
+//
+// A vendor-issued invoice is a receivable: the vendor creates it, sends it to
+// a customer (by email or a secure link), and the customer pays it through the
+// SAME payment gateways/PaymentTransaction rail used by orders. Payments are
+// verified by the shared payment verifier before the invoice balance/status is
+// updated. Paying an invoice credits the vendor's receivable/ledger but NEVER
+// auto-releases vendor funds — payouts follow the existing settlement rules.
+// ============================================================
+
+enum InvoiceLifecycleStatus {
+  DRAFT
+  SENT
+  VIEWED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+  REFUNDED
+}
+
+model Invoice {
+  id                   Int                     @id @default(autoincrement())
+  tenant_id            Int?                    @map("tenant_id")
+  vendor_id            Int                     @map("vendor_id") // vendor profile user_id
+  customer_id          Int?                    @map("customer_id") // customer user_id (null for secure-link guests)
+  customer_name        String                  @map("customer_name")
+  customer_email       String                  @map("customer_email")
+  customer_phone       String?                 @map("customer_phone")
+  customer_address     String?                 @map("customer_address")
+  invoice_number       String                  @map("invoice_number")
+  issue_date           DateTime                @map("issue_date")
+  due_date             DateTime?               @map("due_date")
+  currency             String                  @default("NGN") @db.Char(3)
+  subtotal             Decimal                 @db.Decimal(12,2)
+  discount_amount      Decimal                 @db.Decimal(12,2) @default(0) @map("discount_amount")
+  tax_amount           Decimal                 @db.Decimal(12,2) @default(0) @map("tax_amount")
+  fee_amount           Decimal                 @db.Decimal(12,2) @default(0) @map("fee_amount")
+  total_amount         Decimal                 @db.Decimal(12,2) @map("total_amount")
+  amount_paid          Decimal                 @db.Decimal(12,2) @default(0) @map("amount_paid")
+  balance_amount       Decimal                 @db.Decimal(12,2) @map("balance_amount")
+  status               InvoiceLifecycleStatus @default(DRAFT)
+  payment_terms        String?                 @map("payment_terms")
+  notes                String?
+  vendor_business_name String                  @map("vendor_business_name")
+  vendor_contact       String?                 @map("vendor_contact")
+  vendor_address       String?                 @map("vendor_address")
+  access_token         String?                 @unique @map("access_token") // secure link token (hashed at rest)
+  sent_at              DateTime?               @map("sent_at")
+  viewed_at            DateTime?               @map("viewed_at")
+  paid_at              DateTime?               @map("paid_at")
+  overdue_notified_at  DateTime?               @map("overdue_notified_at")
+  pdf_generated_at     DateTime?               @map("pdf_generated_at")
+  metadata             Json?
+  created_at           DateTime                @default(now()) @map("created_at")
+  updated_at           DateTime                @updatedAt @map("updated_at")
+
+  vendor   User              @relation("InvoiceVendor", fields: [vendor_id], references: [id])
+  customer User?              @relation("InvoiceCustomer", fields: [customer_id], references: [id])
+  items    InvoiceItem[]
+  payments PaymentTransaction[] @relation("InvoicePayments")
+
+  @@unique([vendor_id, invoice_number])
+  @@index([tenant_id])
+  @@index([vendor_id, status])
+  @@index([customer_id, status])
+  @@index([status])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  invoice_id     Int      @map("invoice_id")
+  description    String   @map("description")
+  quantity       Decimal  @db.Decimal(12,2)
+  unit_price     Decimal  @db.Decimal(12,2)
+  discount_amount Decimal @db.Decimal(12,2) @default(0) @map("discount_amount")
+  tax_rate       Decimal  @db.Decimal(5,2) @default(0) @map("tax_rate")
+  amount         Decimal  @db.Decimal(12,2)
+  sort_order     Int      @default(0) @map("sort_order")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  invoice Invoice @relation(fields: [invoice_id], references: [id], onDelete: Cascade)
+
+  @@index([invoice_id])
+  @@index([tenant_id])
+  @@map("invoice_items")
+}
+
+// Bulk SMS reseller foundation. Money remains in the existing WMPC wallet;
+// these tables record pricing snapshots, reservations and provider outcomes.
+// No rows or rates are seeded: enabling a provider requires commercial review.
+model SmsProviderConfig {
+  id                  Int      @id @default(autoincrement())
+  code                String   @unique
+  api_url             String   @map("api_url")
+  secret_key_ref      String?  @map("secret_key_ref")
+  is_enabled          Boolean  @default(false) @map("is_enabled")
+  agreement_reference String?  @map("agreement_reference")
+  timeout_ms          Int      @default(15000) @map("timeout_ms")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+  prices              SmsPriceRule[]
+  campaigns           SmsCampaign[]
+
+  @@map("sms_provider_configs")
+}
+
+model SmsPriceRule {
+  id                    Int      @id @default(autoincrement())
+  provider_id           Int      @map("provider_id")
+  message_type          String   @map("message_type")
+  user_id               Int?     @map("user_id")
+  min_monthly_segments  Int      @default(0) @map("min_monthly_segments")
+  retail_kobo           Int      @map("retail_kobo")
+  wholesale_kobo        Int      @map("wholesale_kobo") // verified quote/estimate, not an actual delivery cost
+  cost_reference        String   @map("cost_reference") // contract/quote evidence supplied by the administrator
+  below_cost_reason     String?  @map("below_cost_reason")
+  is_active             Boolean  @default(true) @map("is_active")
+  created_by            Int      @map("created_by")
+  created_at            DateTime @default(now()) @map("created_at")
+  provider              SmsProviderConfig @relation(fields: [provider_id], references: [id], onDelete: Restrict)
+
+  @@index([provider_id, message_type, is_active])
+  @@index([user_id])
+  @@map("sms_price_rules")
+}
+
+// Explicit operator review: the legacy user.email_verified flag is not proof of
+// email ownership for password sign-ups. Review requires external evidence.
+model SmsAccount {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  user_id     Int      @unique @map("user_id")
+  status      String   @default("PENDING")
+  review_note String?  @map("review_note")
+  reviewed_by Int?     @map("reviewed_by")
+  reviewed_at DateTime? @map("reviewed_at")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([status, created_at])
+  @@map("sms_accounts")
+}
+
+model SmsSenderId {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  user_id         Int      @map("user_id")
+  name            String
+  status          String   @default("PENDING")
+  review_note     String?  @map("review_note")
+  reviewed_by     Int?     @map("reviewed_by")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+  campaigns       SmsCampaign[]
+
+  @@unique([user_id, name])
+  @@index([tenant_id])
+  @@index([status])
+  @@map("sms_sender_ids")
+}
+
+model SmsContact {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  user_id         Int      @map("user_id")
+  phone           String
+  display_name    String?  @map("display_name")
+  consent_source  String?  @map("consent_source")
+  consent_at      DateTime? @map("consent_at")
+  opted_out_at    DateTime? @map("opted_out_at")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  @@unique([user_id, phone])
+  @@index([tenant_id])
+  @@map("sms_contacts")
+}
+
+model SmsCampaign {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  user_id           Int      @map("user_id")
+  sender_id         Int      @map("sender_id")
+  provider_id       Int      @map("provider_id")
+  idempotency_key   String   @map("idempotency_key")
+  request_hash      String   @map("request_hash")
+  encrypted_body    String   @db.Text @map("encrypted_body")
+  message_type      String   @map("message_type")
+  encoding          String
+  segments          Int
+  recipient_count   Int      @map("recipient_count")
+  billable_segments Int      @map("billable_segments")
+  retail_kobo       Int      @map("retail_kobo")
+  wholesale_kobo    Int      @map("wholesale_kobo")
+  total_kobo        Int      @map("total_kobo")
+  price_rule_id     Int      @map("price_rule_id")
+  scheduled_at      DateTime @map("scheduled_at")
+  created_at        DateTime @default(now()) @map("created_at")
+  sender            SmsSenderId @relation(fields: [sender_id], references: [id], onDelete: Restrict)
+  provider          SmsProviderConfig @relation(fields: [provider_id], references: [id], onDelete: Restrict)
+  messages          SmsMessage[]
+
+  @@unique([user_id, idempotency_key])
+  @@index([user_id, created_at])
+  @@index([tenant_id])
+  @@map("sms_campaigns")
+}
+
+model SmsMessage {
+  id                    Int      @id @default(autoincrement())
+  tenant_id             Int?     @map("tenant_id")
+  user_id               Int      @map("user_id")
+  campaign_id           Int      @map("campaign_id")
+  recipient             String
+  status                String   @default("QUEUED")
+  retail_kobo           Int      @map("retail_kobo")
+  provider_reference    String   @unique @map("provider_reference")
+  provider_request_id   String?  @map("provider_request_id")
+  provider_status       String?  @map("provider_status")
+  actual_cost_kobo      Int?     @map("actual_cost_kobo")
+  refunded_at           DateTime? @map("refunded_at")
+  claimed_at            DateTime? @map("claimed_at")
+  last_polled_at        DateTime? @map("last_polled_at")
+  created_at            DateTime @default(now()) @map("created_at")
+  updated_at            DateTime @updatedAt @map("updated_at")
+  campaign              SmsCampaign @relation(fields: [campaign_id], references: [id], onDelete: Restrict)
+
+  @@unique([campaign_id, recipient])
+  @@index([status, created_at])
+  @@index([user_id, created_at])
+  @@index([provider_request_id])
+  @@index([tenant_id])
+  @@map("sms_messages")
+}

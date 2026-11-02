@@ -102,7 +102,7 @@ fraud · consentPrivacy · workflow · notification · search · product · orde
 | `backend/src/queue/aiWorkforce.worker.ts` | opt-in BullMQ worker for queued execution |
 | `backend/scripts/ai-workforce-staging-check.mjs` | runnable staging verification harness |
 | `frontend/src/app/dashboard/admin/ai-workforce/page.tsx` | admin console: tasks, approvals, handoff, audit, metrics, agent pause/retire and per-tool enablement |
-| `AI_WORKFORCE_AUDIT.md`, `AI_WORKFORCE_CHANGES.md` | audit + this record |
+| `AI_WORKFORCE_AUDIT.md`, `docs/archive/AI_WORKFORCE_CHANGES.md` | audit + this record |
 
 ### Modified (core)
 | File | Change |
@@ -153,7 +153,7 @@ Test evidence files used for the measured pins: `/tmp/vitest-full3.log`, `/tmp/f
 ## 6. Limitations and open items
 
 1. **No staging environment was available.** Phase 5 (staging with synthetic data) and Phase 6 hosted certification were **not executed**. Nothing in this change claims staging or production certification, and `certifiedCapabilities` remains empty. The release gate above is the repository's local gate — it is not a hosted sign-off.
-2. **No live database or Redis in this sandbox.** 48 DB-gated suites were skipped, so the orchestration lifecycle was verified by pure-logic tests plus migration assertions. The queue path is wiring-tested, not executed. A staging run with `WMPC_RUN_DB_TESTS=1` and `AI_WORKFORCE_ASYNC=true` is the next evidence step — see `AI_WORKFORCE_STAGING_REPORT.md`.
+2. **No live database or Redis in this sandbox.** 48 DB-gated suites were skipped, so the orchestration lifecycle was verified by pure-logic tests plus migration assertions. The queue path is wiring-tested, not executed. A staging run with `WMPC_RUN_DB_TESTS=1` and `AI_WORKFORCE_ASYNC=true` is the next evidence step — see `docs/archive/AI_WORKFORCE_STAGING_REPORT.md`.
 3. **`/ai-agents` and `/ai-agent` public pages** remain `PlatformCapabilityPage` descriptions — they do not call the workforce API, and they make no claim to. The unreferenced `AiAgentOsConsole` component was **deleted**: it shipped a hardcoded department fallback, hardcoded health metrics and a fabricated 16-dimension embedding demo, i.e. exactly the simulated results the brief forbids. It was mounted nowhere, so nothing regressed; the real operator surface remains `/dashboard/admin/ai-workforce`. Git history retains the old file if the demo is ever wanted as a non-production sandbox.
 4. **Timeout semantics.** A timed-out tool step marks the task `FAILED/TIMEOUT`; because the underlying query may still complete, the error text tells the operator to verify before retrying a write. All non-approved steps are reads.
 5. **Approval is admin-only** (`ADMIN`/`SUPER_ADMIN`, role re-read from the database). Vendor-scoped approval routing would be a policy decision for the product owner, not something to invent here.
@@ -172,7 +172,7 @@ Test evidence files used for the measured pins: `/tmp/vitest-full3.log`, `/tmp/f
 | §7 agent enablement / disablement | `PATCH /agents/:agentType` writes the registry status; a paused or retired agent is refused at submission (`AGENT_UNAVAILABLE`) |
 | §7 permission controls for agent tools | `PUT /agents/:agentType/tools` persists `disabled_tools` on the agent `config`; the task is planned and gated against the **effective** toolset at submit *and* at execution |
 | §7 usage / latency / failure / cost metrics | `summarizeMetrics` over the retained window: task counts, failure rate, total cost units (1 per completed tool call), average duration |
-| §12 staging report | `AI_WORKFORCE_STAGING_REPORT.md` + an executable harness that asserts the acceptance scenarios against a live staging URL |
+| §12 staging report | `docs/archive/AI_WORKFORCE_STAGING_REPORT.md` + an executable harness that asserts the acceptance scenarios against a live staging URL |
 | §5 no new major module while gates are blocked | no new schema; conversation/agent tables unchanged |
 
 ## 6c. Governance repairs — adjacent AI surfaces

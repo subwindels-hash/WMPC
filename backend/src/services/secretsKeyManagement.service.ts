@@ -15,17 +15,32 @@ const prisma = new PrismaClient(prismaClientOptions());
 // ============================================================
 
 export function encryptSecret(plaintext: string, masterKey: string): string {
+  if (!masterKey || !masterKey.trim()) {
+    throw createError(500, 'SECRETS_KEY_MISSING', 'Master key must not be empty when encrypting secrets');
+  }
   const iv = crypto.randomBytes(16);
-  const cipher = crypto.createCipheriv('aes-256-gcm', crypto.createHash('sha256').update(masterKey).digest(), iv);
+  const cipher = crypto.createCipheriv('aes-256-gcm', crypto.createHash('sha256').update(masterKey).digest(), iv, { authTagLength: 16 });
   const enc = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   return [iv.toString('hex'), enc.toString('hex'), tag.toString('hex')].join(':');
 }
 
 export function decryptSecret(encrypted: string, masterKey: string): string {
-  const [ivHex, dataHex, tagHex] = encrypted.split(':');
-  const decipher = crypto.createDecipheriv('aes-256-gcm', crypto.createHash('sha256').update(masterKey).digest(), Buffer.from(ivHex, 'hex'));
-  decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+  if (!masterKey || !masterKey.trim()) {
+    throw createError(500, 'SECRETS_KEY_MISSING', 'Master key must not be empty when decrypting secrets');
+  }
+  const parts = String(encrypted ?? '').split(':');
+  if (parts.length !== 3) {
+    throw createError(500, 'SECRET_CIPHERTEXT_INVALID', 'Malformed encrypted secret payload');
+  }
+  const [ivHex, dataHex, tagHex] = parts;
+  const iv = Buffer.from(ivHex, 'hex');
+  const tag = Buffer.from(tagHex, 'hex');
+  if (iv.length !== 16 || tag.length !== 16 || ivHex.length !== 32 || tagHex.length !== 32) {
+    throw createError(500, 'SECRET_CIPHERTEXT_INVALID', 'Invalid IV or authentication tag length');
+  }
+  const decipher = crypto.createDecipheriv('aes-256-gcm', crypto.createHash('sha256').update(masterKey).digest(), iv, { authTagLength: 16 });
+  decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(Buffer.from(dataHex, 'hex')), decipher.final()]).toString('utf8');
 }
 

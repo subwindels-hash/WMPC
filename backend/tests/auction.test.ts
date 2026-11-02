@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -679,7 +680,7 @@ describe('public auction view (spec §3)', () => {
     // The winning bid stays ACTIVE; "this auction was won" lives on
     // auction_winners + auctions.status. Widening the enum would mean an
     // ALTER TYPE migration for a purely cosmetic field.
-    const schemaSrc = fs.readFileSync(path.resolve(__dirname, '../prisma/schema.prisma'), 'utf8');
+    const schemaSrc = readPrismaSchema();
     const enumBlock = schemaSrc.match(/enum AuctionBidStatus \{([\s\S]*?)\n\}/);
     expect(enumBlock).toBeTruthy();
     const values = enumBlock![1]
@@ -1009,7 +1010,7 @@ describe('fraud signals (spec §13)', () => {
 // ------------------------------------------------------------------
 describe('one-sale-per-auction guarantees (spec §16.12)', () => {
   const backendRoot = path.resolve(__dirname, '..');
-  const schema = fs.readFileSync(path.join(backendRoot, 'prisma/schema.prisma'), 'utf8');
+  const schema = readPrismaSchema();
 
   it('auction_winners keeps one row per attempt (auction_id is NOT unique)', () => {
     // Scenario E needs the expired attempt to survive: overwriting it would
@@ -1110,7 +1111,7 @@ describe('winner payment fallback policy (spec §5 scenario E)', () => {
 
   it('gives each attempt its own row instead of overwriting the previous winner', () => {
     const src = fs.readFileSync(path.resolve(__dirname, '../src/services/auction.service.ts'), 'utf8');
-    const schemaSrc = fs.readFileSync(path.resolve(__dirname, '../prisma/schema.prisma'), 'utf8');
+    const schemaSrc = readPrismaSchema();
     const model = schemaSrc.match(/model AuctionWinner \{([\s\S]*?)\n\}/);
     expect(model![1]).not.toMatch(/auction_id\s+Int\s+@unique/);
     // The fallback path creates a NEW attempt...
@@ -1742,7 +1743,7 @@ describe('auction tenant isolation (RLS)', () => {
 // Money type safety
 // ------------------------------------------------------------------
 describe('decimal-safe monetary storage (spec §14)', () => {
-  const schema = fs.readFileSync(path.resolve(__dirname, '../prisma/schema.prisma'), 'utf8');
+  const schema = readPrismaSchema();
 
   it('stores every auction money field as NUMERIC(12,2)', () => {
     for (const field of ['start_price', 'min_increment', 'reserve_price', 'buy_now_price', 'current_price', 'final_price']) {

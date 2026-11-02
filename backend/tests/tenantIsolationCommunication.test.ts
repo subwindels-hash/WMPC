@@ -1,10 +1,10 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const migrationPath = path.join(__dirname, '../prisma/migrations/20260811000002_tenant_rls_communication/migration.sql');
 const baselinePath = path.join(__dirname, '../prisma/migrations/000000000000_baseline/migration.sql');
-const schemaPath = path.join(__dirname, '../prisma/schema.prisma');
 
 const TABLES = ['conversations', 'conversation_participants', 'chat_messages', 'chat_attachments', 'notifications', 'notification_inboxes'];
 
@@ -28,7 +28,7 @@ const MODELS = ['Conversation', 'ConversationParticipant', 'ChatMessage', 'ChatA
 
 describe('P0 communication - schema tenant_id binding', () => {
   it('adds tenant_id to each of the 6 communication models', () => {
-    const schema = fs.readFileSync(schemaPath, 'utf8');
+    const schema = readPrismaSchema();
     for (const m of MODELS) {
       const block = modelBlock(schema, m);
       expect(block, `tenant_id missing in ${m}`).toBeTruthy();
@@ -37,7 +37,7 @@ describe('P0 communication - schema tenant_id binding', () => {
   });
 
   it('adds a tenant_id index to each communication model', () => {
-    const schema = fs.readFileSync(schemaPath, 'utf8');
+    const schema = readPrismaSchema();
     for (const m of MODELS) {
       const block = modelBlock(schema, m);
       expect(block, `index missing in ${m}`).toBeTruthy();

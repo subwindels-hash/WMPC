@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -7,7 +8,7 @@ const read = (relative: string) => fs.readFileSync(path.join(root, relative), 'u
 
 describe('WMPC enterprise marketplace homepage variant (HOMEPAGE 2)', () => {
   it('registers ENTERPRISE as an admin-switchable template in the multi-homepage system', () => {
-    const schema = read('backend/prisma/schema.prisma');
+    const schema = readPrismaSchema();
     const migration = read('backend/prisma/migrations/20260812000000_enterprise_homepage_variant/migration.sql');
     const registration = read('backend/prisma/migrations/20260812000100_seed_enterprise_homepage_variant/migration.sql');
     const types = read('frontend/src/types/store.types.ts');

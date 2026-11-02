@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -210,7 +211,7 @@ describe('promotional carousel — schema, migration and routing contract', () =
   const backendRoot = path.resolve(__dirname, '..');
 
   it('extends the existing banner authority instead of adding a parallel table', () => {
-    const schema = fs.readFileSync(path.join(backendRoot, 'prisma/schema.prisma'), 'utf8');
+    const schema = readPrismaSchema();
     const bannerBlock = /^model BannerAd \{(.*?)^\}/ms.exec(schema)?.[1] ?? '';
     expect(bannerBlock).toContain('HOMEPAGE_CAROUSEL');
     for (const column of ['eyebrow', 'body', 'offer_text', 'image_alt', 'background_color', 'ink', 'display_order', 'archived_at']) {

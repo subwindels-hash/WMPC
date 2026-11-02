@@ -233,7 +233,7 @@ self-retires when the campaign window closes instead of needing a deploy.
 **Consequences.**
 - Adding a variant touches 10 defined places (enum → migration → seed → types →
   renderer → components → admin labels → artwork → contract test → doc). The
-  pattern is written down in `CHRISTMAS_HOMEPAGE.md` so it stays mechanical.
+  pattern is written down in `docs/modules/CHRISTMAS_HOMEPAGE.md` so it stays mechanical.
 - `Record<HomepageTemplate, string>` maps in the admin/store pages force every
   new member to be handled — a deliberate compile-time completeness check.
 - Cost: six parallel component trees. Accepted, because the alternative

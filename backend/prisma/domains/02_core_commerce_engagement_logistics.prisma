@@ -1,0 +1,1392 @@
+// ============================================================
+// Session 3: Core Platform Services (Steps 11–25)
+// Products, Subscriptions, Reviews, Wishlist, Affiliate,
+// Events/Tickets, Notifications, Analytics, Payments,
+// Chat, Live Streaming, Shipments, Commissions, Security, Search
+// ============================================================
+
+// ---- Session 3 Enums ----
+
+enum ProductType {
+  PHYSICAL
+  DIGITAL
+  EVENT_TICKET
+  SUBSCRIPTION
+  SERVICE
+  COURSE
+  BOOKING
+  BUNDLE
+  MEMBERSHIP
+  STREAM
+  INSTALLMENT
+  COMMUNITY
+  ANIMAL
+  GIFT_CARD // Session 35 — first-party WMPC gift card sold as a catalog product
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  INACTIVE
+  OUT_OF_STOCK
+  PENDING_REVIEW
+  REJECTED
+  SUSPENDED
+  SOLD
+  EXPIRED
+  PUBLISHED
+  FEATURED
+  ARCHIVED
+  // Product Management Engine (2026-10-31): APPROVED was already used by
+  // productApproval.service but missing from the enum (moderation approve
+  // could never persist); SCHEDULED backs scheduled publication.
+  APPROVED
+  SCHEDULED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+  EXPIRED
+  PAST_DUE
+}
+
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+  ANNUAL
+}
+
+enum InvoiceStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum ReviewStatus {
+  PENDING
+  PUBLISHED
+  REJECTED
+  HIDDEN
+}
+
+enum AffiliateStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum ReferralStatus {
+  PENDING
+  APPROVED
+  PAID
+  REJECTED
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum TicketStatus {
+  RESERVED
+  PAID
+  CHECKED_IN
+  REFUNDED
+  CANCELLED
+}
+
+enum EventTicketListingStatus {
+  ACTIVE
+  DELISTED
+}
+
+enum EventTicketCleanupStatus {
+  SCHEDULED
+  PROCESSING
+  DEFERRED
+  COMPLETED
+  FAILED
+}
+
+enum EventTicketCleanupPolicy {
+  EVENT_END
+  EVENT_CANCELLED
+}
+
+enum NotificationType {
+  ORDER
+  WALLET
+  ESCROW
+  SUBSCRIPTION
+  EVENT
+  CHAT
+  FRAUD
+  DELIVERY
+  PROMOTION
+  SYSTEM
+  AFFILIATE
+  ANNOUNCEMENT
+  SECURITY
+  MARKETPLACE // RFQ sourcing requests, quotes and match alerts
+  INVOICE // vendor invoices: issued, viewed, partially paid, paid, overdue
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  PUSH
+  WHATSAPP
+}
+
+enum ChatMessageType {
+  TEXT
+  IMAGE
+  FILE
+  SYSTEM
+}
+
+enum ModerationStatus {
+  CLEAN
+  FLAGGED
+  HIDDEN
+}
+
+enum ConversationType {
+  DIRECT
+  GROUP
+  SUPPORT
+}
+
+enum LiveStreamStatus {
+  SCHEDULED
+  LIVE
+  ENDED
+  CANCELLED
+}
+
+// Marketplace Applause (Live Clap-to-Engage). The content a viewer applauds.
+// Polymorphic on purpose: applause is one engagement surface over every
+// applaudable marketplace content type, so it gets one pair of tables rather
+// than a like-table per content type.
+enum ApplauseTargetType {
+  LIVE_STREAM
+  STREAM_SESSION
+  PRODUCT
+}
+
+enum ShipmentStatus {
+  PENDING
+  ASSIGNED
+  PICKED_UP
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  CANCELLED
+  // Delivery Service (2026-10-29) — normalized fulfilment statuses. Provider
+  // status codes map onto this single vocabulary; the customer timeline,
+  // vendor dashboard and settlement rules all read it.
+  AWAITING_VENDOR_ACCEPTANCE
+  PREPARING
+  READY_FOR_DISPATCH
+  AWAITING_COURIER_PICKUP
+  AT_SORTING_FACILITY
+  READY_FOR_PICKUP
+  COLLECTED
+  DELIVERY_ATTEMPT_FAILED
+  DELIVERY_EXCEPTION
+  RETURNING_TO_SENDER
+  RETURNED_TO_VENDOR
+}
+
+enum CommissionScope {
+  GLOBAL
+  CATEGORY
+  VENDOR
+}
+
+enum CommissionStatus {
+  PENDING
+  PAID
+  VOID
+}
+
+enum GatewayName {
+  PAYSTACK
+  FLUTTERWAVE
+  STRIPE
+  PAYPAL
+  BLOCKONOMICS
+}
+
+enum PaymentTransactionStatus {
+  INITIATED
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+enum AnalyticsEventType {
+  VIEW
+  CLICK
+  ADD_TO_CART
+  PURCHASE
+  SEARCH
+  WISHLIST_ADD
+  STREAM_VIEW
+}
+
+// ---- Products (core foundation for Session 3 features) ----
+
+model ProductCategory {
+
+  id         Int               @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name       String
+  slug       String            @unique
+  icon       String?
+  parent_id  Int?              @map("parent_id")
+  is_active  Boolean           @default(true) @map("is_active")
+  created_at DateTime          @default(now()) @map("created_at")
+  updated_at DateTime          @updatedAt @map("updated_at")
+
+  parent     ProductCategory?  @relation("CategoryTree", fields: [parent_id], references: [id])
+  children   ProductCategory[] @relation("CategoryTree")
+  products   Product[]
+  attribute_definitions CategoryAttributeDefinition[]
+
+  @@index([tenant_id])
+  @@map("product_categories")
+
+}
+model Product {
+  id             Int            @id @default(autoincrement())
+  tenant_id      Int?           @map("tenant_id")
+  vendor_id      Int            @map("vendor_id")
+  category_id    Int?           @map("category_id")
+  name           String
+  slug           String         @unique
+  description    String?
+  price          Decimal        @db.Decimal(12, 2)
+  currency       String         @default("NGN") @db.Char(3)
+  status         ProductStatus  @default(DRAFT)
+  stock          Int            @default(0)
+  images         Json?
+  tags           String[]       @default([])
+  average_rating Decimal        @default("0.00") @db.Decimal(3, 2) @map("average_rating")
+  rating_count   Int            @default(0) @map("rating_count")
+  sales_count    Int            @default(0) @map("sales_count")
+  affiliate_enabled Boolean     @default(false) @map("affiliate_enabled")
+  affiliate_approved Boolean    @default(false) @map("affiliate_approved")
+  affiliate_commission_rate Decimal? @db.Decimal(5, 2) @map("affiliate_commission_rate")
+  affiliate_calculation_method String? @map("affiliate_calculation_method")
+  affiliate_terms String?       @map("affiliate_terms")
+  // Session 4 — food attributes seam (Mega Prompt §11: "products (+ food_attributes)").
+  // Lightweight JSON (prep_time_minutes, serves, allergens, spicy_level, …); the full
+  // Food Vendor operational system (food_menus/menu_categories/dishes) is Session 5 and
+  // extends this field rather than replacing it.
+  food_attributes Json?         @map("food_attributes")
+  // Colour, size and weight options the buyer chooses from ({colors, sizes, weights}).
+  variant_options Json?         @map("variant_options")
+  // Product Management Engine (2026-10-31) — professional listing fields.
+  // All nullable/defaulted: every pre-existing product row stays valid.
+  subtitle            String?
+  short_description   String?       @map("short_description")
+  sku                 String?
+  manufacturer        String?
+  model_number        String?       @map("model_number")
+  condition           String        @default("NEW")
+  country_of_origin   String?       @map("country_of_origin")
+  warranty_info       String?       @map("warranty_info")
+  sale_price          Decimal?      @db.Decimal(12, 2) @map("sale_price")
+  compare_at_price    Decimal?      @db.Decimal(12, 2) @map("compare_at_price")
+  cost_price          Decimal?      @db.Decimal(12, 2) @map("cost_price")
+  wholesale_price     Decimal?      @db.Decimal(12, 2) @map("wholesale_price")
+  promotion_starts_at DateTime?     @map("promotion_starts_at")
+  promotion_ends_at   DateTime?     @map("promotion_ends_at")
+  min_order_qty       Int           @default(1) @map("min_order_qty")
+  max_order_qty       Int?          @map("max_order_qty")
+  tax_class           String        @default("STANDARD") @map("tax_class")
+  tax_inclusive       Boolean       @default(false) @map("tax_inclusive")
+  negotiable          Boolean       @default(false)
+  allow_backorder     Boolean       @default(false) @map("allow_backorder")
+  allow_preorder      Boolean       @default(false) @map("allow_preorder")
+  preorder_release_at DateTime?     @map("preorder_release_at")
+  scheduled_at        DateTime?     @map("scheduled_at")
+  published_at        DateTime?     @map("published_at")
+  is_featured         Boolean       @default(false) @map("is_featured")
+  quality_score       Int           @default(0) @map("quality_score")
+  is_demo             Boolean       @default(false) @map("is_demo")
+  is_best_seller      Boolean       @default(false) @map("is_best_seller")
+  demo_metadata       ProductDemo?
+  created_at     DateTime       @default(now()) @map("created_at")
+  updated_at     DateTime       @updatedAt @map("updated_at")
+
+  vendor         User           @relation("ProductVendor", fields: [vendor_id], references: [id])
+  category       ProductCategory? @relation(fields: [category_id], references: [id])
+  reviews        Review[]
+  wishlist_items WishlistItem[]
+  live_stream_products LiveStreamProduct[]
+  visual_index   ProductVisualIndex?
+  barcodes       ProductBarcode[]
+
+  // Session 5 relations
+  dishes        Dish[]
+  product_views ProductView[]
+  recommendation_feedback RecommendationFeedback[]
+
+  // Session 6 relation
+  flash_sale    FlashSale?
+  featured_placement FeaturedPlacement?
+
+  // Session 8 relations
+  product_likes   ProductLike[]
+  bundle_items    BundleItem[]
+
+  // Session 9 relation
+  digital_product DigitalProduct?
+
+  // Session 10 — Location Control Module
+  display_locations    ProductDisplayLocation[]
+  shipping_locations   ProductShippingLocation[]
+  shipping_zone_rates  ShippingZoneRate[]
+  region_pricing       ProductRegionPricing[]
+
+  // Session 14 — Unified Commerce Product Engine
+  product_type         ProductType   @default(PHYSICAL) @map("product_type")
+  variations           ProductVariation[]
+  attributes           ProductAttribute[]
+  service_extension    ServiceProduct?
+  course_extension     CourseProduct?
+  booking_extension    BookingProduct?
+  membership_extension MembershipProduct?
+  stream_extension     StreamProduct?
+  community_extension  CommunityProduct?
+  animal_extension     AnimalProduct?
+  security_extension   SecurityListingDetail?
+
+  // Session 14 enterprise catalog — brands/tags/collections/media/inventory/shipping/SEO/pricing
+  brand_id             Int?                 @map("brand_id")
+  brand                ProductBrand?        @relation(fields: [brand_id], references: [id])
+  tags_map             ProductTagMap[]
+  inventory            ProductInventory?
+  inventory_transactions ProductInventoryTransaction[]
+  serial_numbers       ProductSerialNumber[]
+  batches              ProductBatch[]
+  media                ProductMedia[]
+  videos               ProductVideo[]
+  documents            ProductDocument[]
+  images_360           Product360Image[]
+  models_3d            Product3DModel[]
+  ar_assets            ProductArAsset[]
+  ai_assets            ProductAiAsset[]
+  shipping_profile     ProductShippingProfile?
+  shipping_rules       ProductShippingRule[]
+  seo                  ProductSeo?
+  price_history        ProductPriceHistory[]
+  pricing_rules        ProductPricingRule[]
+  discount_rules       ProductDiscountRule[]
+  collections          ProductCollectionMap[]
+  favorites            ProductFavorite[]
+  compare_items        ProductCompare[]
+  questions            ProductQuestion[]
+  analytics            ProductAnalytics?
+  search_index         ProductSearchIndex?
+  status_history       ProductStatusHistory[]
+  order_items          OrderItem[]
+  capture_sessions     Product360CaptureSession[]
+  // Product Management Engine (2026-10-31)
+  vendor_drafts        ProductDraft[]
+  promotion_requests   ProductPromotionRequest[]
+
+  // Session 14 product-type deep extensions
+  service_intake_forms ServiceIntakeForm[]
+  service_milestones   ServiceMilestone[]
+  course_chapters      CourseChapter[]
+  course_lessons       CourseLesson[]
+  appointments         Appointment[]
+  stream_sessions      StreamSession[]
+  playback_events      PlaybackEvent[]
+  community_members    CommunityMember[]
+  community_posts      CommunityPost[]
+  installment_plans    InstallmentPlan[]
+
+  // Session 36 — Product Commerce Type Engine links (Module 1)
+  event_id             Int?                 @map("event_id")
+  ticket_type_id       Int?                 @map("ticket_type_id")
+  subscription_plan_id Int?                 @map("subscription_plan_id")
+  installment_config   InstallmentConfig?
+
+  // Session 37 — Auction Module: catalog-level sale mode. BUY_NOW is
+  // the fixed-price default; AUCTION / AUCTION_BUY_NOW require an
+  // Auction row (the authoritative runtime state).
+  sale_mode            String               @default("BUY_NOW") @map("sale_mode")
+  auction              Auction?
+
+  @@index([event_id])
+  @@index([ticket_type_id])
+  @@index([subscription_plan_id])
+
+  @@index([vendor_id])
+  @@index([category_id])
+  @@index([status])
+  @@index([average_rating])
+  @@index([created_at])
+  @@index([tenant_id])
+  // Performance (2026-10): composite indexes for the catalog browse/search
+  // filter combinations. Trigram GIN indexes on name/description live in the
+  // catalog performance migration because Prisma cannot express gin_trgm_ops.
+  @@index([status, category_id], map: "products_status_category_id_idx")
+  @@index([status, vendor_id], map: "products_status_vendor_id_idx")
+  @@index([status, product_type], map: "products_status_product_type_idx")
+  @@map("products")
+}
+
+/// Unified search (mode 4) — machine-readable product identifiers.
+/// One row per scanned code (EAN-13/EAN-8/UPC-A/UPC-E/Code 128/GTIN-14 or a
+/// WMPC QR payload). Barcode search resolves a scan to a REAL catalogue row
+/// through this table first, then through `product_variations.sku` and
+/// `product_serial_numbers.serial`; nothing is inferred from the code itself.
+model ProductBarcode {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  product_id  Int      @map("product_id")
+  /// Normalised code: digits only for GS1 symbologies, trimmed for Code 128.
+  code        String
+  /// EAN_13 | EAN_8 | UPC_A | UPC_E | GTIN_14 | CODE_128 | QR | OTHER
+  format      String   @default("OTHER")
+  /// Vendor-supplied label (e.g. "Retail box EAN"). Never shown as a match.
+  label       String?
+  is_primary  Boolean  @default(false) @map("is_primary")
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, code])
+  @@index([code])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("product_barcodes")
+
+}
+
+model ProductVisualIndex {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id Int      @unique @map("product_id")
+  hash       String   // Perceptual hash (hex) of the product cover image
+  hash_bits  Int      @default(64) @map("hash_bits")
+  created_at DateTime @default(now()) @map("created_at")
+  updated_at DateTime @updatedAt @map("updated_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([hash])
+  @@index([tenant_id])
+  @@map("product_visual_index")
+
+}
+// ---- Subscriptions (Step 11 — Prime-style recurring billing) ----
+
+model SubscriptionPlan {
+  id            Int          @id @default(autoincrement())
+  name          String
+  slug          String       @unique
+  description   String?
+  price         Decimal      @db.Decimal(12, 2)
+  currency      String       @default("NGN") @db.Char(3)
+  billing_cycle BillingCycle @map("billing_cycle")
+  features      Json?
+  is_active     Boolean      @default(true) @map("is_active")
+  trial_days    Int          @default(0) @map("trial_days")
+  created_at    DateTime     @default(now()) @map("created_at")
+  updated_at    DateTime     @updatedAt @map("updated_at")
+
+  subscriptions UserSubscription[]
+
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@map("subscription_plans")
+}
+
+model UserSubscription {
+  id                   Int                @id @default(autoincrement())
+  user_id              Int                @map("user_id")
+  plan_id              Int                @map("plan_id")
+  status               SubscriptionStatus @default(ACTIVE)
+  current_period_start DateTime           @map("current_period_start")
+  current_period_end   DateTime           @map("current_period_end")
+  auto_renew           Boolean            @default(true) @map("auto_renew")
+  cancel_at_period_end Boolean            @default(false) @map("cancel_at_period_end")
+  paused_at            DateTime?          @map("paused_at")
+  next_billing_date    DateTime?          @map("next_billing_date")
+  payment_method       PaymentMethod?     @map("payment_method")
+  payment_reference    String?            @map("payment_reference")
+  created_at           DateTime           @default(now()) @map("created_at")
+  updated_at           DateTime           @updatedAt @map("updated_at")
+
+  user                 User               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  plan                 SubscriptionPlan   @relation(fields: [plan_id], references: [id])
+  invoices             SubscriptionInvoice[]
+
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([user_id])
+  @@index([plan_id])
+  @@index([status])
+  @@index([next_billing_date])
+  @@map("user_subscriptions")
+}
+
+model SubscriptionInvoice {
+  id                   Int           @id @default(autoincrement())
+  user_subscription_id Int           @map("user_subscription_id")
+  amount               Decimal       @db.Decimal(12, 2)
+  status               InvoiceStatus @default(PENDING)
+  period_start         DateTime      @map("period_start")
+  period_end           DateTime      @map("period_end")
+  paid_at              DateTime?     @map("paid_at")
+  payment_reference    String?       @map("payment_reference")
+  metadata             Json?
+  created_at           DateTime      @default(now()) @map("created_at")
+
+  subscription         UserSubscription @relation(fields: [user_subscription_id], references: [id], onDelete: Cascade)
+
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([user_subscription_id])
+  @@index([status])
+  @@map("subscription_invoices")
+}
+
+// ---- Reviews & Ratings (Step 12 — verified-purchase validation) ----
+
+model Review {
+
+  id                   Int          @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id           Int          @map("product_id")
+  user_id              Int          @map("user_id")
+  order_id             Int?         @map("order_id")
+  rating               Int          // 1–5
+  title                String?
+  body                 String?
+  is_verified_purchase Boolean      @default(false) @map("is_verified_purchase")
+  is_demo              Boolean      @default(false) @map("is_demo")
+  vendor_reply         String?      @map("vendor_reply")
+  vendor_replied_at    DateTime?    @map("vendor_replied_at")
+  status               ReviewStatus @default(PUBLISHED)
+  helpful_count        Int          @default(0) @map("helpful_count")
+  created_at           DateTime     @default(now()) @map("created_at")
+  updated_at           DateTime     @updatedAt @map("updated_at")
+
+  product              Product      @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  user                 User         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  helpful_votes        ReviewHelpful[]
+
+  @@unique([product_id, user_id])
+  @@index([product_id, status])
+  @@index([user_id])
+  @@index([rating])
+  @@index([tenant_id])
+  @@map("reviews")
+
+}
+model ReviewHelpful {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  review_id  Int      @map("review_id")
+  user_id    Int      @map("user_id")
+  is_helpful Boolean  @default(true) @map("is_helpful")
+  created_at DateTime @default(now()) @map("created_at")
+
+  review     Review   @relation(fields: [review_id], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([review_id, user_id])
+  @@index([tenant_id])
+  @@map("review_helpful")
+
+}
+// ---- Wishlist (Step 13) ----
+
+model WishlistItem {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id    Int      @map("user_id")
+  product_id Int      @map("product_id")
+  created_at DateTime @default(now()) @map("created_at")
+
+  // Seasonal/named wishlists (Christmas homepage §47). `list_id` is null for
+  // the user's default wishlist so every existing row keeps working unchanged.
+  list_id    Int?     @map("list_id")
+  // Price at the moment the item was saved — drives price-drop tracking.
+  saved_price Decimal? @map("saved_price") @db.Decimal(14, 2)
+  notified_price Decimal? @map("notified_price") @db.Decimal(14, 2)
+
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  list       Wishlist? @relation(fields: [list_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, product_id])
+  @@index([user_id])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@index([list_id])
+  @@map("wishlist_items")
+
+}
+
+/// Named, optionally shareable wishlist (Christmas homepage §47 — "My
+/// Christmas Wishlist"). Items keep living in `wishlist_items`; a list is a
+/// grouping + share surface over them, so nothing about the existing
+/// wishlist behaviour changes when no list is used.
+model Wishlist {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  user_id     Int      @map("user_id")
+  name        String
+  /// Free-form campaign/season marker, e.g. "christmas".
+  occasion    String?
+  is_public   Boolean  @default(false) @map("is_public")
+  /// Unguessable slug used for public sharing; only set when shared.
+  share_token String?  @unique @map("share_token")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  user  User           @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  items WishlistItem[]
+
+  @@unique([user_id, name])
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([occasion])
+  @@map("wishlists")
+}
+// ---- Affiliate / Referral (Step 14) ----
+
+model AffiliateProgram {
+  id              Int         @id @default(autoincrement())
+  vendor_id       Int         @unique @map("vendor_id")
+  commission_rate Decimal     @db.Decimal(5, 2) // percent
+  min_payout      Decimal     @default("1000.00") @db.Decimal(12, 2) @map("min_payout")
+  is_active       Boolean     @default(true) @map("is_active")
+  calculation_method String   @default("PERCENTAGE") @map("calculation_method")
+  description     String?
+  created_at      DateTime    @default(now()) @map("created_at")
+  updated_at      DateTime    @updatedAt @map("updated_at")
+  tenant_id       Int?        @map("tenant_id")
+
+  vendor           User       @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
+  links            AffiliateLink[]
+
+  @@index([tenant_id])
+  @@map("affiliate_programs")
+}
+
+model AffiliateLink {
+  id           Int              @id @default(autoincrement())
+  program_id   Int              @map("program_id")
+  affiliate_id Int              @map("affiliate_id")
+  code         String           @unique
+  url_path     String?          @map("url_path")
+  product_id   Int?             @map("product_id")
+  click_count  Int              @default(0) @map("click_count")
+  created_at   DateTime         @default(now()) @map("created_at")
+  tenant_id    Int?             @map("tenant_id")
+
+  program      AffiliateProgram @relation(fields: [program_id], references: [id], onDelete: Cascade)
+  affiliate    User             @relation(fields: [affiliate_id], references: [id], onDelete: Cascade)
+  referrals    AffiliateReferral[]
+
+  @@unique([program_id, affiliate_id, product_id])
+  @@index([affiliate_id])
+  @@index([tenant_id])
+  @@map("affiliate_links")
+}
+
+model AffiliateReferral {
+  id                Int            @id @default(autoincrement())
+  link_id           Int            @map("link_id")
+  referred_user_id  Int?           @map("referred_user_id")
+  order_id          Int?           @map("order_id")
+  commission_rate   Decimal        @db.Decimal(5, 2) @map("commission_rate")
+  commission_amount Decimal        @default("0.00") @db.Decimal(12, 2) @map("commission_amount")
+  product_id        Int?           @map("product_id")
+  vendor_id         Int?           @map("vendor_id")
+  calculation_method String?       @map("calculation_method")
+  eligible_base     Decimal?       @db.Decimal(12, 2) @map("eligible_base")
+  currency          String?        @db.Char(3)
+  status            ReferralStatus @default(PENDING)
+  approved_at       DateTime?      @map("approved_at")
+  paid_at           DateTime?      @map("paid_at")
+  created_at        DateTime       @default(now()) @map("created_at")
+  updated_at        DateTime       @updatedAt @map("updated_at")
+  tenant_id         Int?           @map("tenant_id")
+
+  link              AffiliateLink  @relation(fields: [link_id], references: [id], onDelete: Cascade)
+
+  @@unique([link_id, order_id, product_id])
+  @@index([link_id])
+  @@index([order_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("affiliate_referrals")
+}
+
+model AffiliatePayout {
+  id            Int          @id @default(autoincrement())
+  affiliate_id  Int          @map("affiliate_id")
+  amount        Decimal      @db.Decimal(12, 2)
+  status        PayoutStatus @default(PENDING)
+  payout_method String?      @map("payout_method")
+  reference     String?      @unique
+  paid_at       DateTime?    @map("paid_at")
+  created_at    DateTime     @default(now()) @map("created_at")
+  tenant_id     Int?         @map("tenant_id")
+
+  affiliate     User         @relation(fields: [affiliate_id], references: [id], onDelete: Cascade)
+
+  @@index([affiliate_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("affiliate_payouts")
+}
+
+// ---- Events & Ticketing (Step 15) ----
+
+model Event {
+
+  id              Int         @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  vendor_id       Int         @map("vendor_id")
+  title           String
+  slug            String      @unique
+  description     String?
+  location_name   String?
+  venue_address   String?
+  city            String?
+  start_time      DateTime    @map("start_time")
+  end_time        DateTime    @map("end_time")
+  // IANA zone used for wall-clock retention arithmetic. Timestamps remain
+  // UTC instants; this zone determines the corresponding local calendar day.
+  time_zone       String      @default("UTC") @map("time_zone")
+  cancelled_at    DateTime?   @map("cancelled_at")
+  capacity        Int?
+  status          EventStatus @default(DRAFT)
+  is_virtual      Boolean     @default(false) @map("is_virtual")
+  streaming_url   String?     @map("streaming_url")
+  cover_image_url String?     @map("cover_image_url")
+  is_featured     Boolean     @default(false) @map("is_featured")
+  created_at      DateTime    @default(now()) @map("created_at")
+  updated_at      DateTime    @updatedAt @map("updated_at")
+
+  vendor          User        @relation("EventVendor", fields: [vendor_id], references: [id])
+  tickets         EventTicket[]
+  purchases       TicketPurchase[]
+  waitlist        EventWaitlist[]
+
+  @@index([vendor_id])
+  @@index([status])
+  @@index([status, end_time])
+  @@index([start_time])
+  @@index([tenant_id])
+  @@map("events")
+
+}
+model EventTicket {
+
+  id             Int       @id @default(autoincrement())
+  tenant_id      Int?      @map("tenant_id")
+  event_id       Int       @map("event_id")
+  name           String
+  description    String?
+  price          Decimal   @db.Decimal(12, 2)
+  currency       String    @default("NGN") @db.Char(3)
+  quantity_total Int       @map("quantity_total")
+  quantity_sold  Int       @default(0) @map("quantity_sold")
+  sales_start    DateTime? @map("sales_start")
+  sales_end      DateTime? @map("sales_end")
+  // DELISTED rows are internal tombstones when purchases must be retained.
+  // Public reads and both purchase paths only expose ACTIVE listings.
+  listing_status EventTicketListingStatus @default(ACTIVE) @map("listing_status")
+  delisted_at    DateTime? @map("delisted_at")
+  created_at     DateTime  @default(now()) @map("created_at")
+
+  event          Event     @relation(fields: [event_id], references: [id], onDelete: Cascade)
+  purchases      TicketPurchase[]
+
+  @@index([event_id])
+  @@index([listing_status])
+  @@index([tenant_id])
+  @@map("event_tickets")
+
+}
+model TicketPurchase {
+
+  id            Int          @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  event_id      Int          @map("event_id")
+  ticket_id     Int          @map("ticket_id")
+  user_id       Int          @map("user_id")
+  order_id      Int?         @map("order_id")
+  quantity      Int
+  unit_price    Decimal      @db.Decimal(12, 2) @map("unit_price")
+  total_amount  Decimal      @db.Decimal(12, 2) @map("total_amount")
+  status        TicketStatus @default(RESERVED)
+  ticket_code   String       @unique @map("ticket_code")
+  qr_code       String?      @map("qr_code") // data-URL of QR code
+  checked_in_at DateTime?    @map("checked_in_at")
+  check_in_by   Int?         @map("check_in_by")
+  // Cleanup revokes only access artefacts. The purchase, order reference,
+  // ticket code, price, status and attendance timestamps are never deleted.
+  access_revoked_at DateTime? @map("access_revoked_at")
+  access_revoked_reason String? @map("access_revoked_reason")
+  created_at    DateTime     @default(now()) @map("created_at")
+
+  event         Event        @relation(fields: [event_id], references: [id])
+  ticket        EventTicket  @relation(fields: [ticket_id], references: [id])
+  user          User         @relation(fields: [user_id], references: [id])
+
+  @@index([event_id])
+  @@index([ticket_id])
+  @@index([user_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("ticket_purchases")
+
+}
+
+// Durable scheduler state for one public ticket type. Deliberately has NO
+// foreign key to Event or EventTicket: an unsold listing can be permanently
+// deleted without cascading away its cleanup/audit trail, and this table can
+// never cascade into purchases, orders, payments, refunds or settlements.
+model EventTicketCleanup {
+  id                       Int                       @id @default(autoincrement())
+  tenant_id                Int?                      @map("tenant_id")
+  ticket_id                Int                       @unique @map("ticket_id")
+  event_id                 Int                       @map("event_id")
+  event_title              String                    @map("event_title")
+  ticket_name              String                    @map("ticket_name")
+  status                   EventTicketCleanupStatus  @default(SCHEDULED)
+  policy                   EventTicketCleanupPolicy
+  retention_anchor         DateTime                  @map("retention_anchor")
+  retention_days           Int                       @map("retention_days")
+  time_zone                String                    @map("time_zone")
+  scheduled_for            DateTime                  @map("scheduled_for")
+  attempt_count            Int                       @default(0) @map("attempt_count")
+  last_attempt_at          DateTime?                 @map("last_attempt_at")
+  next_retry_at            DateTime?                 @map("next_retry_at")
+  processing_token         String?                   @map("processing_token")
+  lease_until              DateTime?                 @map("lease_until")
+  deferral_reason          String?                   @map("deferral_reason")
+  override_reason          String?                   @map("override_reason")
+  last_error               String?                   @map("last_error")
+  listing_removed_at       DateTime?                 @map("listing_removed_at")
+  purchase_count           Int                       @default(0) @map("purchase_count")
+  access_revoked_count     Int                       @default(0) @map("access_revoked_count")
+  public_listing_count     Int                       @default(0) @map("public_listing_count")
+  outcome                  String?
+  permanently_deleted_at   DateTime?                 @map("permanently_deleted_at")
+  processed_at             DateTime?                 @map("processed_at")
+  created_at               DateTime                  @default(now()) @map("created_at")
+  updated_at               DateTime                  @updatedAt @map("updated_at")
+
+  @@index([event_id])
+  @@index([status, scheduled_for])
+  @@index([status, next_retry_at])
+  @@index([lease_until])
+  @@index([processing_token])
+  @@index([tenant_id])
+  @@map("event_ticket_cleanups")
+}
+
+model EventWaitlist {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  event_id   Int      @map("event_id")
+  user_id    Int      @map("user_id")
+  notified   Boolean  @default(false)
+  created_at DateTime @default(now()) @map("created_at")
+
+  event      Event    @relation(fields: [event_id], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([event_id, user_id])
+  @@index([tenant_id])
+  @@map("event_waitlists")
+
+}
+// ---- Notifications (Steps 15 & 18 — multi-channel center) ----
+
+model Notification {
+  id         Int                @id @default(autoincrement())
+  tenant_id  Int?               @map("tenant_id")
+  user_id    Int                @map("user_id")
+  type       NotificationType
+  channel    NotificationChannel @default(IN_APP)
+  title      String
+  body       String?
+  data       Json?
+  read_at    DateTime?          @map("read_at")
+  archived   Boolean            @default(false)
+  created_at DateTime           @default(now()) @map("created_at")
+
+  user       User               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, read_at])
+  @@index([type])
+  @@index([created_at])
+  @@index([tenant_id])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+
+  id            Int                 @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id       Int                 @map("user_id")
+  channel       NotificationChannel
+  in_app_enabled Boolean            @default(true) @map("in_app_enabled")
+  email_enabled  Boolean            @default(true) @map("email_enabled")
+  sms_enabled    Boolean            @default(false) @map("sms_enabled")
+  created_at     DateTime           @default(now()) @map("created_at")
+  updated_at     DateTime           @updatedAt @map("updated_at")
+
+  user           User               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, channel])
+  @@index([tenant_id])
+  @@map("notification_preferences")
+
+}
+// ---- Analytics Events (Step 16 — vendor analytics) ----
+
+model AnalyticsEvent {
+  id         Int                @id @default(autoincrement())
+  tenant_id  Int?               @map("tenant_id")
+  user_id    Int?               @map("user_id")
+  vendor_id  Int?               @map("vendor_id")
+  event_type AnalyticsEventType @map("event_type")
+  entity_type String?           @map("entity_type")
+  entity_id  Int?               @map("entity_id")
+  session_id String?            @map("session_id")
+  metadata   Json?
+  ip_address String?            @map("ip_address")
+  created_at DateTime           @default(now()) @map("created_at")
+
+  user       User?              @relation(fields: [user_id], references: [id])
+  vendor     User?              @relation("AnalyticsVendor", fields: [vendor_id], references: [id])
+
+  @@index([user_id])
+  @@index([vendor_id])
+  @@index([event_type])
+  @@index([entity_type, entity_id])
+  @@index([created_at])
+  @@index([tenant_id])
+  @@map("analytics_events")
+}
+
+// ---- Payment Gateway Transactions (Step 17) ----
+
+model PaymentTransaction {
+  id                Int                      @id @default(autoincrement())
+  user_id           Int                      @map("user_id")
+  order_id          Int?                     @map("order_id")
+  invoice_id        Int?                     @map("invoice_id")
+  gateway           GatewayName
+  gateway_reference String                   @map("gateway_reference")
+  amount            Decimal                  @db.Decimal(12, 2)
+  currency          String                   @default("NGN") @db.Char(3)
+  status            PaymentTransactionStatus @default(INITIATED)
+  metadata          Json?
+  created_at        DateTime                 @default(now()) @map("created_at")
+  updated_at        DateTime                 @updatedAt @map("updated_at")
+
+  user              User                     @relation(fields: [user_id], references: [id])
+  invoice           Invoice?                 @relation("InvoicePayments", fields: [invoice_id], references: [id])
+
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([user_id])
+  @@index([order_id])
+  @@index([invoice_id])
+  @@index([gateway])
+  @@index([status])
+  @@unique([gateway, gateway_reference])
+  @@map("payment_transactions")
+}
+
+// ---- Real-time Chat (Step 19) ----
+
+model Conversation {
+  id           Int                        @id @default(autoincrement())
+  tenant_id    Int?                       @map("tenant_id")
+  type         ConversationType           @default(DIRECT)
+  title        String?
+  // Session 5 (Step 43) — a GROUP conversation that IS a live stream's public
+  // chat room (one per stream; open-join via the livestream chat routes).
+  stream_id    Int?                       @unique @map("stream_id")
+  created_at   DateTime                   @default(now()) @map("created_at")
+  updated_at   DateTime                   @updatedAt @map("updated_at")
+
+  participants ConversationParticipant[]
+  messages     ChatMessage[]
+
+  @@index([tenant_id])
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id              Int          @id @default(autoincrement())
+  tenant_id       Int?         @map("tenant_id")
+  conversation_id Int          @map("conversation_id")
+  user_id         Int          @map("user_id")
+  last_read_at    DateTime?    @map("last_read_at")
+  unread_count    Int          @default(0) @map("unread_count")
+  is_muted        Boolean      @default(false) @map("is_muted")
+  joined_at       DateTime     @default(now()) @map("joined_at")
+
+  conversation    Conversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  user            User         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([conversation_id, user_id])
+  @@index([user_id])
+  @@index([tenant_id])
+  @@map("conversation_participants")
+}
+
+model ChatMessage {
+  id                Int             @id @default(autoincrement())
+  tenant_id         Int?            @map("tenant_id")
+  conversation_id   Int             @map("conversation_id")
+  sender_id         Int             @map("sender_id")
+  type              ChatMessageType @default(TEXT)
+  body              String?
+  attachment_url    String?         @map("attachment_url")
+  attachment_name   String?         @map("attachment_name")
+  attachment_size   Int?            @map("attachment_size")
+  moderation_status ModerationStatus @default(CLEAN) @map("moderation_status")
+  flagged_by        Int?            @map("flagged_by")
+  is_deleted        Boolean         @default(false) @map("is_deleted")
+  edited_at         DateTime?       @map("edited_at")
+  created_at        DateTime        @default(now()) @map("created_at")
+
+  conversation      Conversation    @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  sender            User            @relation(fields: [sender_id], references: [id])
+
+  @@index([conversation_id, created_at])
+  @@index([sender_id])
+  @@index([moderation_status])
+  @@index([tenant_id])
+  @@map("chat_messages")
+}
+
+// ---- Vendor Live Streaming (Step 20) ----
+
+model LiveStream {
+
+  id           Int              @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  vendor_id    Int              @map("vendor_id")
+  title        String
+  description  String?
+  status       LiveStreamStatus @default(SCHEDULED)
+  scheduled_at DateTime?        @map("scheduled_at")
+  started_at   DateTime?        @map("started_at")
+  ended_at     DateTime?        @map("ended_at")
+  stream_url   String?          @map("stream_url")
+  is_featured  Boolean          @default(false) @map("is_featured")
+  is_recorded  Boolean          @default(false) @map("is_recorded")
+  recording_url String?         @map("recording_url")
+  viewer_count Int              @default(0) @map("viewer_count")
+  created_at   DateTime         @default(now()) @map("created_at")
+  updated_at   DateTime         @updatedAt @map("updated_at")
+
+  vendor       User             @relation("StreamVendor", fields: [vendor_id], references: [id])
+  products     LiveStreamProduct[]
+
+  @@index([vendor_id])
+  @@index([status])
+  @@index([is_featured])
+  @@index([tenant_id])
+  @@map("live_streams")
+
+}
+model LiveStreamProduct {
+
+  id         Int        @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  stream_id  Int        @map("stream_id")
+  product_id Int        @map("product_id")
+  position   Int        @default(0)
+  created_at DateTime   @default(now()) @map("created_at")
+
+  stream     LiveStream @relation(fields: [stream_id], references: [id], onDelete: Cascade)
+  product    Product    @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([stream_id, product_id])
+  @@index([tenant_id])
+  @@map("live_stream_products")
+
+}
+
+// ---- Marketplace Applause / Live Clap-to-Engage ----
+//
+// Two tables, and the split is deliberate:
+//
+//   applause_counters  ONE row per applaudable piece of content. This is the
+//                      SERVER-AUTHORITATIVE total. Clients submit deltas
+//                      (how many taps), never totals, and the counter is only
+//                      ever moved by an atomic increment inside the same
+//                      transaction that records the user's own claps — so a
+//                      client cannot set a count, only contribute to one.
+//                      It also carries the per-content kill switch vendors
+//                      and admins use to turn engagement off.
+//
+//   content_applause   ONE row per (content, user). Carries that user's
+//                      lifetime claps, the idempotency ref of their last
+//                      ACCEPTED submission, and the sliding rate-limit window.
+//                      The unique (target_type, target_id, user_id) index is
+//                      what makes a retried request safe: the increment is a
+//                      conditional UPDATE guarded on the ref, so a replay
+//                      matches zero rows and adds nothing.
+//
+// There is no per-tap row. A viewer who applauds 200 times produces one row
+// here and N accepted batches folded into it, not 200 rows — engagement is
+// aggregated at write time, which is what keeps the counter consistent after
+// a failed request instead of losing or double-counting taps.
+
+model ApplauseCounter {
+
+  id               Int                @id @default(autoincrement())
+  tenant_id        Int?               @map("tenant_id")
+  target_type      ApplauseTargetType @map("target_type")
+  target_id        Int                @map("target_id")
+  applause_count   Int                @default(0) @map("applause_count")
+  unique_users     Int                @default(0) @map("unique_users")
+  // Vendor/admin kill switch. Turning engagement off must be possible for
+  // content that is unavailable, removed, restricted or no longer live.
+  enabled          Boolean            @default(true)
+  disabled_by      Int?               @map("disabled_by")
+  disabled_at      DateTime?          @map("disabled_at")
+  // Highest accepted claps-per-minute seen on this content. Admins read it to
+  // spot a stream whose engagement curve is a script rather than an audience.
+  peak_per_minute  Int                @default(0) @map("peak_per_minute")
+  last_activity_at DateTime?          @map("last_activity_at")
+  created_at       DateTime           @default(now()) @map("created_at")
+  updated_at       DateTime           @updatedAt @map("updated_at")
+
+  @@unique([target_type, target_id])
+  @@index([target_type, target_id])
+  @@index([tenant_id])
+  @@map("applause_counters")
+
+}
+model ContentApplause {
+
+  id              Int                @id @default(autoincrement())
+  tenant_id       Int?               @map("tenant_id")
+  target_type     ApplauseTargetType @map("target_type")
+  target_id       Int                @map("target_id")
+  user_id         Int                @map("user_id")
+  clap_count      Int                @default(0) @map("clap_count")
+  // Idempotency ref of the last ACCEPTED submission. A retry replays the same
+  // ref, matches the conditional UPDATE zero times, and changes nothing.
+  last_client_ref String?            @map("last_client_ref")
+  // Sliding-window budget. `window_count` claps were accepted since
+  // `window_start`; when the window has elapsed it restarts. Stored on the row
+  // so the budget survives a request retry and cannot be reset by reconnecting.
+  window_start    DateTime?          @map("window_start")
+  window_count    Int                @default(0) @map("window_count")
+  burst_peak      Int                @default(0) @map("burst_peak")
+  flagged         Boolean            @default(false)
+  flag_reason     String?            @map("flag_reason")
+  first_at        DateTime           @default(now()) @map("first_at")
+  last_clap_at    DateTime           @default(now()) @map("last_clap_at")
+  created_at      DateTime           @default(now()) @map("created_at")
+  updated_at      DateTime           @updatedAt @map("updated_at")
+
+  @@unique([target_type, target_id, user_id])
+  @@index([user_id])
+  @@index([target_type, target_id])
+  @@index([flagged])
+  @@index([tenant_id])
+  @@map("content_applause")
+
+}
+// ---- Logistics & Delivery (Step 21) ----
+
+model Shipment {
+
+  id                  Int            @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  // Delivery Service (2026-10-29): no longer @unique — one shipment per
+  // fulfilment group means a single order can legitimately have several
+  // shipments with independent lifecycles.
+  order_id            Int            @map("order_id")
+  fulfilment_group_id Int?           @map("fulfilment_group_id")
+  delivery_user_id    Int?           @map("delivery_user_id")
+  status              ShipmentStatus @default(PENDING)
+  tracking_number     String         @unique @map("tracking_number")
+  route               Json?          // waypoints: [{lat, lng, label, eta}]
+  pickup_address      String?        @map("pickup_address")
+  delivery_address    Json?          @map("delivery_address")
+  proof_image_url     String?        @map("proof_image_url")
+  proof_signature_url String?        @map("proof_signature_url")
+  delivered_at        DateTime?      @map("delivered_at")
+  delivered_by        Int?           @map("delivered_by")
+  notes               String?
+
+  // ---- Delivery Service fields (2026-10-29) ----
+  // Provider-independent shipment identity. `provider_id` is nullable: an
+  // internal/manual shipment has no external provider account.
+  provider_id            Int?             @map("provider_id")
+  provider_code          String?          @map("provider_code")           // snapshot of the provider code at creation
+  provider_shipment_ref  String?          @map("provider_shipment_ref")   // provider's own shipment/order id
+  provider_tracking_ref  String?          @map("provider_tracking_ref")   // provider waybill / AWB
+  tracking_url           String?          @map("tracking_url")
+  delivery_method        DeliveryMethodType?   @map("delivery_method")
+  service_level          DeliveryServiceLevel? @map("service_level")
+  parcel_size            DeliveryParcelSize?   @map("parcel_size")
+  weight_grams           Int?             @map("weight_grams")
+  length_cm              Decimal?         @db.Decimal(8, 2) @map("length_cm")
+  width_cm               Decimal?         @db.Decimal(8, 2) @map("width_cm")
+  height_cm              Decimal?         @db.Decimal(8, 2) @map("height_cm")
+  declared_value         Decimal?         @db.Decimal(12, 2) @map("declared_value")
+  cod_amount             Decimal?         @default("0.00") @db.Decimal(12, 2) @map("cod_amount")
+  quoted_cost            Decimal?         @db.Decimal(12, 2) @map("quoted_cost")   // provider/pricing-rule quote at creation
+  provider_cost          Decimal?         @db.Decimal(12, 2) @map("provider_cost") // what the provider actually billed
+  customer_charge        Decimal          @default("0.00") @db.Decimal(12, 2) @map("customer_charge") // confirmed amount charged at checkout
+  delivery_quote_id      Int?             @map("delivery_quote_id")
+  quote_source           DeliveryQuoteSource?  @map("quote_source")
+  estimated_delivery_from DateTime?       @map("estimated_delivery_from")
+  estimated_delivery_to   DateTime?       @map("estimated_delivery_to")
+  eta_is_estimate        Boolean          @default(true) @map("eta_is_estimate")
+  pickup_location_id     Int?             @map("pickup_location_id")
+  pickup_ready_at        DateTime?        @map("pickup_ready_at")
+  pickup_deadline_at     DateTime?        @map("pickup_deadline_at")
+  collected_at           DateTime?        @map("collected_at")
+  attempted_deliveries   Int              @default(0) @map("attempted_deliveries")
+  last_provider_status   String?          @map("last_provider_status")
+  last_provider_sync_at  DateTime?        @map("last_provider_sync_at")
+  confirmation_method    ProofOfDeliveryMethod? @map("confirmation_method")
+  delivery_verified_at   DateTime?        @map("delivery_verified_at")
+  delivery_verified_by   Int?             @map("delivery_verified_by")
+  cancellation_reason    String?          @map("cancellation_reason")
+  cancelled_at           DateTime?        @map("cancelled_at")
+  idempotency_key        String?          @unique @map("idempotency_key")
+
+  created_at          DateTime       @default(now()) @map("created_at")
+  updated_at          DateTime       @updatedAt @map("updated_at")
+
+  order               Order          @relation(fields: [order_id], references: [id])
+  delivery_user       User?          @relation("ShipmentDriver", fields: [delivery_user_id], references: [id])
+  status_history      ShipmentStatusHistory[]
+  fulfilment_group    FulfilmentGroup? @relation(fields: [fulfilment_group_id], references: [id])
+  provider            DeliveryProvider? @relation(fields: [provider_id], references: [id])
+  pickup_location     PickupLocation?   @relation(fields: [pickup_location_id], references: [id])
+  items               ShipmentItem[]
+  tracking_events     TrackingEvent[]
+  courier_assignments CourierAssignment[]
+  exceptions          DeliveryException[]
+  proof_of_delivery   ProofOfDelivery?
+  billing_records     DeliveryProviderBilling[]
+
+  @@index([delivery_user_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@index([order_id])
+  @@index([fulfilment_group_id])
+  @@index([provider_id])
+  @@index([pickup_location_id])
+  @@map("shipments")
+
+}
+model ShipmentStatusHistory {
+
+  id          Int            @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  shipment_id Int            @map("shipment_id")
+  status      ShipmentStatus
+  changed_by  Int            @map("changed_by")
+  note        String?
+  created_at  DateTime       @default(now()) @map("created_at")
+
+  shipment    Shipment       @relation(fields: [shipment_id], references: [id], onDelete: Cascade)
+
+  @@index([shipment_id])
+  @@index([tenant_id])
+  @@map("shipment_status_history")
+
+}
+// ---- Multi-Vendor Commission Engine (Step 22) ----
+
+model CommissionRule {
+  id          Int             @id @default(autoincrement())
+  name        String
+  scope       CommissionScope
+  category_id Int?            @map("category_id")
+  vendor_id   Int?            @map("vendor_id")
+  rate        Decimal         @db.Decimal(5, 2) // percent
+  priority    Int             @default(10)
+  is_active   Boolean         @default(true) @map("is_active")
+  created_at  DateTime        @default(now()) @map("created_at")
+  updated_at  DateTime        @updatedAt @map("updated_at")
+  tenant_id   Int?            @map("tenant_id")
+
+  @@index([scope])
+  @@index([category_id])
+  @@index([vendor_id])
+  @@index([tenant_id])
+  @@map("commission_rules")
+}
+
+model CommissionRecord {
+  id                Int              @id @default(autoincrement())
+  order_id          Int              @map("order_id")
+  vendor_id         Int              @map("vendor_id")
+  rule_id           Int?             @map("rule_id")
+  order_amount      Decimal          @db.Decimal(12, 2) @map("order_amount")
+  commission_rate   Decimal          @db.Decimal(5, 2) @map("commission_rate")
+  commission_amount Decimal          @db.Decimal(12, 2) @map("commission_amount")
+  status            CommissionStatus @default(PENDING)
+  paid_at           DateTime?        @map("paid_at")
+  created_at        DateTime         @default(now()) @map("created_at")
+  updated_at        DateTime         @updatedAt @map("updated_at")
+  tenant_id         Int?             @map("tenant_id")
+
+  order             Order            @relation(fields: [order_id], references: [id])
+  vendor            User             @relation("CommissionVendor", fields: [vendor_id], references: [id])
+
+  @@index([order_id])
+  @@index([vendor_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("commission_records")
+}

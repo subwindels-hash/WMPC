@@ -71,7 +71,7 @@ history edits.
 - **Physical**: open `/pos` on each till, pick the terminal, start a shift, sell.
 - **Online**: the same catalogue/inventory serves the marketplace; online orders
   reserve branch stock at checkout and convert to a sale on payment confirmation
-  (see `OMNICHANNEL_POS.md`).
+  (see `docs/modules/OMNICHANNEL_POS.md`).
 
 ## 8. Multi-branch fulfilment
 

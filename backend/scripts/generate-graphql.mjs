@@ -37,10 +37,10 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { loadPrismaSchemaEntries } from './prisma-schema-loader.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND = path.resolve(__dirname, '..');
-const SCHEMA_FILE = path.join(BACKEND, 'prisma', 'schema.prisma');
 const OPENAPI_FILE = path.join(BACKEND, 'docs', 'windels-platform.openapi.yaml');
 const OUT_FILE = path.join(BACKEND, 'docs', 'windels-platform.graphql');
 
@@ -403,7 +403,7 @@ function buildSdl({ dmmf, openapi }) {
 }
 
 async function main() {
-  const datamodel = readFileSync(SCHEMA_FILE, 'utf8');
+  const datamodel = loadPrismaSchemaEntries(BACKEND);
   const dmmf = await getDMMF({ datamodel });
   const openapi = parseYaml(readFileSync(OPENAPI_FILE, 'utf8'));
 

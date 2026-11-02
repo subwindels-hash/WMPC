@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,7 +51,7 @@ const PLATFORM_GLOBAL_TABLES = [
 
 describe('webhooks/integrations + final unbound tables finish module', () => {
   it('the 9 final tables are tenant-bound in the Prisma schema', () => {
-    const schema = fs.readFileSync(path.join(backendRoot, 'prisma/schema.prisma'), 'utf8');
+    const schema = readPrismaSchema();
     const modelPattern = /^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm;
     const byTable = new Map<string, string>();
     for (const m of schema.matchAll(modelPattern)) {
@@ -64,7 +65,7 @@ describe('webhooks/integrations + final unbound tables finish module', () => {
   });
 
   it('the platform-global tables are the ONLY tables without tenant_id', () => {
-    const schema = fs.readFileSync(path.join(backendRoot, 'prisma/schema.prisma'), 'utf8');
+    const schema = readPrismaSchema();
     const modelPattern = /^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm;
     const noTenant: string[] = [];
     for (const m of schema.matchAll(modelPattern)) {

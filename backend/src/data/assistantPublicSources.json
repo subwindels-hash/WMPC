@@ -8769,6 +8769,7 @@
       "badge": null,
       "parentHref": "/dashboard",
       "childHrefs": [
+        "/dashboard/super-admin/ai-knowledge",
         "/dashboard/super-admin/categories",
         "/dashboard/super-admin/configuration",
         "/dashboard/super-admin/gift-card-api",
@@ -8789,6 +8790,31 @@
         "admin",
         "area",
         "dashboard"
+      ]
+    },
+    {
+      "href": "/dashboard/super-admin/ai-knowledge",
+      "title": "Dashboard — Super Admin — AI Knowledge",
+      "pageTitle": "Dashboard — Super Admin — AI Knowledge",
+      "description": "Dashboard — Super Admin — AI Knowledge workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Super Admin — AI Knowledge workspace and resources on Windels Marketplace Community.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/super-admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "super",
+        "admin",
+        "ai",
+        "knowledge"
       ]
     },
     {
@@ -20172,6 +20198,23 @@
       "authOnly": true
     },
     {
+      "title": "Dashboard — Super Admin — AI Knowledge",
+      "url": "/dashboard/super-admin/ai-knowledge",
+      "destinationPath": "/dashboard/super-admin/ai-knowledge",
+      "destinationTitle": "Dashboard — Super Admin — AI Knowledge",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Dashboard — Super Admin — Categories",
       "url": "/dashboard/super-admin/categories",
       "destinationPath": "/dashboard/super-admin/categories",
@@ -23613,6 +23656,7 @@
     "/dashboard/store-builder",
     "/dashboard/store-builder/[id]",
     "/dashboard/super-admin",
+    "/dashboard/super-admin/ai-knowledge",
     "/dashboard/super-admin/categories",
     "/dashboard/super-admin/configuration",
     "/dashboard/super-admin/gift-card-api",

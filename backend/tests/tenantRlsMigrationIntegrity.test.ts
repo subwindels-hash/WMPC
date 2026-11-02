@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -32,7 +33,7 @@ function migrationFiles(root: string): string[] {
 
 describe('tenant RLS migration integrity', () => {
   const prismaRoot = path.resolve(__dirname, '../prisma');
-  const schema = fs.readFileSync(path.join(prismaRoot, 'schema.prisma'), 'utf8');
+  const schema = readPrismaSchema();
   const realTables = schemaTables(schema);
   const tenantBoundTables = schemaTenantBoundTables(schema);
   const allMigrations = migrationFiles(path.join(prismaRoot, 'migrations'));

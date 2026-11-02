@@ -59,22 +59,22 @@ Module._load = function (request, parent, isMain) {
   return mod;
 };
 
+import { getPrismaDir, loadPrismaSchemaEntries } from './prisma-schema-loader.mjs';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
-const schemaPath = path.join(root, 'prisma', 'schema.prisma');
+const schemaPath = getPrismaDir(root);
 
 // CommonJS require: on Prisma 6 the ESM namespace of @prisma/internals only
 // exposes `default`, so a named ESM import of getGenerators silently yields
 // undefined. Requiring gives the full 122-export surface.
 const require = createRequire(import.meta.url);
-const { getDMMF, getGenerators } = require('@prisma/internals');
+const { getGenerators } = require('@prisma/internals');
 
 const clientVersion = require('@prisma/client/package.json').version;
-const schema = fs.readFileSync(schemaPath, 'utf8');
+const schemaEntries = loadPrismaSchemaEntries(root);
 
-console.log('📐 Parsing schema via WASM parser…');
-const dmmf = await getDMMF({ datamodel: schema });
-console.log(`   → ${dmmf.datamodel.models.length} models, ${dmmf.datamodel.enums.length} enums — schema valid ✅`);
+console.log(`📐 Loading ${schemaEntries.length} Prisma schema files via single-pass WASM generator…`);
 
 const generators = await getGenerators({
   schemaPath,
@@ -99,6 +99,10 @@ const generators = await getGenerators({
 });
 
 for (const generator of generators) {
+  const dm = generator.options?.dmmf?.datamodel;
+  if (dm) {
+    console.log(`   → ${dm.models.length} models, ${dm.enums.length} enums — schema valid ✅`);
+  }
   console.log(`⚙️  Running generator: ${generator.manifest?.prettyName ?? generator.options.generator.provider}`);
   await generator.generate();
   await generator.stop();

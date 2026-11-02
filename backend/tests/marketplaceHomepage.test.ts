@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -79,7 +80,7 @@ describe('WMPC premium marketplace homepage variant', () => {
   });
 
   it('registers MARKETPLACE as an admin-switchable, configurable template with hero campaign editing', () => {
-    const schema = read('backend/prisma/schema.prisma');
+    const schema = readPrismaSchema();
     const migration = read('backend/prisma/migrations/20260811041500_marketplace_homepage_variant/migration.sql');
     const registration = read('backend/prisma/migrations/20260811041600_seed_marketplace_homepage_variant/migration.sql');
     const routes = read('backend/src/routes/storefront.routes.ts');

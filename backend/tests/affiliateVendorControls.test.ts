@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, expect, it } from 'vitest';
 import { calculateAffiliateCommission, eligibleAffiliateProductBase, resolveAffiliateCommissionRule, validateAffiliateRate } from '../src/services/affiliate.service.js';
 
@@ -41,7 +42,7 @@ describe('vendor affiliate controls integration seams', () => {
 
   it('uses an idempotent unique key per order and eligible product line', async () => {
     const fs = await import('node:fs');
-    const schema = fs.readFileSync(new URL('../prisma/schema.prisma', import.meta.url), 'utf8');
+    const schema = readPrismaSchema();
     expect(schema).toContain('@@unique([link_id, order_id, product_id])');
     expect(schema).toContain('affiliate_commission_rate');
     expect(schema).toContain('affiliate_code');

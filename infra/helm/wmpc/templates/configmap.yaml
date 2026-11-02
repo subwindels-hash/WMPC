@@ -6,6 +6,8 @@ metadata:
     {{- include "wmpc.labels" . | nindent 4 }}
 data:
   NODE_ENV: {{ .Values.backend.env.NODE_ENV | quote }}
+  DEPLOYMENT_ENVIRONMENT: {{ .Values.backend.env.DEPLOYMENT_ENVIRONMENT | default "staging" | quote }}
+  TRUST_PROXY_HOPS: {{ .Values.backend.env.TRUST_PROXY_HOPS | default "1" | quote }}
   APP_PORT: {{ .Values.backend.env.APP_PORT | quote }}
   FRONTEND_URL: {{ .Values.backend.env.FRONTEND_URL | quote }}
   AWS_REGION: {{ .Values.backend.env.AWS_REGION | quote }}

@@ -3,8 +3,8 @@
 ## Status
 
 Integrated redesign in progress — **not staging-approved or production-ready**.
-See [implementation and verification report](docs/design/b2b-redesign-report.md)
-and [pre-development audit](docs/design/b2b-redesign-audit.md).
+See [implementation and verification report](../design/b2b-redesign-report.md)
+and [pre-development audit](../design/b2b-redesign-audit.md).
 
 This is an original WMPC implementation inspired by dense wholesale marketplace
 architecture. It does not copy third-party source, logos or protected assets.

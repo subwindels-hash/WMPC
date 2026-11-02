@@ -9,7 +9,7 @@
   "paths": [
     {
       "reference": ".github/workflows/release-gate.yml",
-      "justification": "Historical record in CLAUDE (1).md describing a workflow that was found missing during an audit. The narrative is about its absence; the active pipeline lives in .github/workflows/ci.yml.",
+      "justification": "Historical record in docs/archive/SPECIFICATION_V49_HISTORY.md describing a workflow that was found missing during an audit. The narrative is about its absence; the active pipeline lives in .github/workflows/ci.yml.",
       "owner": "platform-engineering"
     },
     {

@@ -1,0 +1,61 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+// @ts-expect-error — .mjs governance script verified directly at runtime
+import { verifyFeatureFreeze, measureSurface } from '../../scripts/verify-feature-freeze.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '../..');
+
+describe('Session 1 — Feature Freeze & Scope Governance', () => {
+  it('enforces exact frozen baseline counts with zero unapproved additions or removals', () => {
+    const result = verifyFeatureFreeze(repoRoot);
+    expect(result.policy).toBe('FEATURE_FREEZE_ACTIVE');
+    expect(result.failures).toEqual([]);
+    expect(result.ok).toBe(true);
+    expect(result.actual).toEqual(
+      expect.objectContaining({
+        prismaModels: 864,
+        prismaEnums: 114,
+        openApiPaths: 1929,
+        openApiOperations: 2392,
+      }),
+    );
+  });
+
+  it('maintains a central production-readiness backlog where every task defines all 6 mandatory governance fields', () => {
+    const backlogPath = path.join(repoRoot, 'docs', 'ops', 'production-stabilization-backlog.md');
+    expect(fs.existsSync(backlogPath)).toBe(true);
+    const content = fs.readFileSync(backlogPath, 'utf8');
+    const sections = content.split(/^### BL-\d+\s+—\s+/m).slice(1);
+    expect(sections.length).toBeGreaterThanOrEqual(15);
+
+    const requiredFields = [
+      '- **Module & File Locations:**',
+      '- **Current Implementation Status:**',
+      '- **Dependencies:**',
+      '- **Acceptance Criteria:**',
+      '- **Automated Tests:**',
+      '- **Verification Evidence:**',
+    ];
+
+    for (const section of sections) {
+      const title = section.split('\n')[0];
+      for (const field of requiredFields) {
+        expect(section, `Backlog item "${title}" missing ${field}`).toContain(field);
+      }
+      const statusMatch = section.match(/- \*\*Current Implementation Status:\*\* `(NOT_STARTED|IN_PROGRESS|BLOCKED|VERIFIED|APPROVED)`/);
+      expect(statusMatch, `Backlog item "${title}" must use canonical status enum`).not.toBeNull();
+    }
+  });
+
+  it('measures non-zero surface across models, enums, services, routes, OpenAPI, and frontend pages', () => {
+    const surface = measureSurface(repoRoot);
+    expect(surface.prismaModels).toBe(864);
+    expect(surface.prismaEnums).toBe(114);
+    expect(surface.backendServices).toBeGreaterThanOrEqual(497);
+    expect(surface.backendRoutes).toBeGreaterThanOrEqual(236);
+    expect(surface.frontendPages).toBeGreaterThanOrEqual(324);
+  });
+});

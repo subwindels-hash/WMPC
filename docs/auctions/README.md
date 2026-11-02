@@ -1,7 +1,7 @@
 # Auction module — developer deliverables
 
 Ten documents for engineers taking over, extending or operating the WMPC auction
-module (Session 37). The executive summary lives in `AUCTIONS.md`; these are the
+module (Session 37). The executive summary lives in `docs/modules/AUCTIONS.md`; these are the
 working references.
 
 | # | Deliverable | Read it when |

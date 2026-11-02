@@ -12,7 +12,8 @@ function object(value: unknown): Record<string, unknown> { return value && typeo
 function str(value: unknown): string | undefined { return typeof value === 'string' && value.trim() ? value.trim() : undefined; }
 function offeringId(input: { productCode?: string }) { const id = input.productCode?.trim(); if (!id || !OFFERING.test(id)) throw createError(400, 'ONEGLOBAL_OFFERING_REQUIRED', 'A valid 1GLOBAL product offering ID is required'); return id; }
 function assertConfig(config: TruphoneFullConfig) { if (!config.enabled || !config.configured || !config.clientId || !config.clientSecret) throw createError(503, 'ONEGLOBAL_NOT_CONFIGURED', '1GLOBAL Connect is disabled or credentials are incomplete'); }
-function correlationId(value: string): string { const hex = crypto.createHash('sha256').update(value).digest('hex').slice(0, 32); return `${hex.slice(0,8)}-${hex.slice(8,12)}-4${hex.slice(13,16)}-a${hex.slice(17,20)}-${hex.slice(20,32)}`; }
+export function oneGlobalCorrelationId(value: string): string { const hex = crypto.createHash('sha256').update(value).digest('hex').slice(0, 32); return `${hex.slice(0,8)}-${hex.slice(8,12)}-4${hex.slice(13,16)}-a${hex.slice(17,20)}-${hex.slice(20,32)}`; }
+const correlationId = oneGlobalCorrelationId;
 async function parse(response: Response): Promise<OneGlobalResponse> { const text = await response.text(); try { return text ? JSON.parse(text) as OneGlobalResponse : {}; } catch { return { detail: `Unreadable 1GLOBAL response (${response.status})` }; } }
 class OneGlobalHttpError extends Error { constructor(message: string, readonly statusCode: number, readonly payload: OneGlobalResponse) { super(message); } }
 class OneGlobalClient {
@@ -30,9 +31,10 @@ class OneGlobalClient {
   }
   async request(path: string, method: 'GET' | 'POST', body?: Record<string, unknown>, correlation?: string) {
     const cfg = await this.config(); const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), cfg.timeoutMs);
+    const base = (cfg.apiBase || ONEGLOBAL_API_BASE).replace(/\/+$/, '');
     try {
       const token = await this.token();
-      const response = await this.fetchFn(`${ONEGLOBAL_API_BASE}${path}`, { method, headers: { accept: 'application/hal+json, application/json', authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}), ...(correlation ? { 'Correlation-Id': correlation } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: controller.signal });
+      const response = await this.fetchFn(`${base}${path}`, { method, headers: { accept: 'application/hal+json, application/json', authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}), ...(correlation ? { 'Correlation-Id': correlation } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: controller.signal });
       const payload = await parse(response); if (!response.ok) throw new OneGlobalHttpError(payload.detail ?? payload.title ?? `1GLOBAL HTTP ${response.status}`, response.status, payload); return payload;
     } finally { clearTimeout(timer); }
   }

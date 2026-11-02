@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -41,7 +42,7 @@ describe('omnichannel POS wiring (source contracts)', () => {
   it('CASHIER is a first-class platform role in RBAC', () => {
     const rbac = read('src/middleware/rbac.middleware.ts');
     expect(rbac).toContain("'CASHIER'");
-    const schema = read('prisma/schema.prisma');
+    const schema = readPrismaSchema();
     expect(schema).toMatch(/enum RoleName \{[^}]*CASHIER/s);
   });
 

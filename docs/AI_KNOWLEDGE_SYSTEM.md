@@ -49,7 +49,7 @@ knowledge stack, and the directive is to **upgrade it, not duplicate it**.
   (`invalidateCatalogCaches`)
 - Tenant isolation: `withFreshTenantContext(...)` + 833 RLS tables
 - Admin UI convention: `frontend/src/app/dashboard/super-admin/*`
-  (e.g. `categories/` → `components/super-admin/CategoryManager.tsx`)
+  (e.g. `frontend/src/app/dashboard/super-admin/categories` → `frontend/src/components/super-admin/CategoryManager.tsx`)
 
 ### 1.4 Measured gaps (evidence, not opinion)
 
@@ -1105,7 +1105,7 @@ allow two edits.
 
 ### 19.4 Verification
 
-`backend/scripts/tmp-page-acceptance.ts` (run against the live index, then
+An ad-hoc page-acceptance probe (run against the live index via `backend/scripts/ai-knowledge-probe.mjs`, then
 deleted with the other throwaway probes) walked every indexed page and asked four
 ways — official name, first word, a misspelling, and a natural sentence:
 

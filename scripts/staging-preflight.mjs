@@ -32,8 +32,25 @@ check('SOURCE_SHA_FORMAT', /^[0-9a-f]{40}$/i.test(sourceSha), 'must be a full 40
 check('DEPLOY_MODE_VALUE', ['deploy', 'rollback'].includes(mode), 'must be deploy or rollback');
 check('AWS_REGION_FORMAT', /^[a-z]{2}(?:-gov)?-[a-z]+-\d$/.test(region), 'must be an AWS region identifier');
 check('STATE_BUCKET_FORMAT', /^(?=.{3,63}$)(?!\d+\.\d+\.\d+\.\d+$)[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(stateBucket), 'must be a valid S3 bucket name');
+check(
+  'STATE_BUCKET_STAGING_ISOLATION',
+  stateBucket.length > 0 && !/(?:^|[-._])(?:prod|production|live)(?:$|[-._])/i.test(stateBucket),
+  'staging Terraform state bucket must never reference production/live state buckets',
+);
 check('LOCK_TABLE_FORMAT', /^[A-Za-z0-9_.-]{3,255}$/.test(lockTable), 'must be a valid DynamoDB table name');
+check(
+  'LOCK_TABLE_STAGING_ISOLATION',
+  lockTable.length > 0 && !/(?:^|[-._])(?:prod|production|live)(?:$|[-._])/i.test(lockTable),
+  'staging DynamoDB lock table must never reference production/live lock tables',
+);
 check('STAGING_DOMAIN_FORMAT', /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domain), 'must be a DNS hostname');
+check(
+  'STAGING_DOMAIN_ISOLATION',
+  domain.length > 0 &&
+    !['windels.com', 'www.windels.com', 'app.windels.com', 'api.windels.com', 'windelslife.com', 'www.windelslife.com'].includes(domain.toLowerCase()) &&
+    /(?:^|[.-])(?:staging|stg|sandbox|preview|test|dev)(?:[.-]|$)/i.test(domain),
+  'staging domain must carry an explicit non-production hostname label (staging/stg/sandbox/preview/test/dev) and must never target production hosts',
+);
 
 const roleMatch = roleArn.match(/^arn:(aws(?:-[a-z]+)?):iam::(\d{12}):role\/(.+)$/);
 check('AWS_ROLE_ARN_FORMAT', Boolean(roleMatch), 'must be an IAM role ARN');
@@ -72,6 +89,17 @@ if (providerArns && !Array.isArray(providerArns) && typeof providerArns === 'obj
     });
     check('PROVIDER_SECRET_SCOPE', scopeValid, 'SSM parameters must use the deployment partition, region and account');
   }
+
+  const stagingPathSafe = entries.every(([, arn]) => {
+    if (typeof arn !== 'string') return false;
+    const paramPath = arn.split(':parameter/')[1] ?? '';
+    return !/(?:^|\/|[-_])(?:prod|production|live)(?:$|\/|[-_])/i.test(paramPath);
+  });
+  check(
+    'PROVIDER_SECRET_STAGING_ISOLATION',
+    stagingPathSafe,
+    'staging SSM parameter paths must never point to production or live secret namespaces (/prod/, /production/, /live/, /wmpc-production/)',
+  );
 }
 
 const failed = checks.filter((item) => item.status === 'FAIL');

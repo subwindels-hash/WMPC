@@ -1,20 +1,23 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import localFont from 'next/font/local';
 import Providers from './Providers';
 import WebVitalsReporter from '@/components/observability/WebVitalsReporter';
 import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, PRIMARY_LOCALE, SITE_NAME, SITE_URL } from '@/lib/seo';
 import './globals.css';
 
-// ── Performance: self-hosted Inter via next/font
-// Display swap prevents FOIT, preload + subset latin cuts font payload
-// by ~60% vs full unicode. Variable font is served as a single WOFF2
-// with automatic fallback via next/font's size-adjust.
-const inter = Inter({
-  subsets: ['latin'],
+// ── Performance & Offline Determinism: self-hosted Inter WOFF2 via next/font/local
+// Eliminates build-time/dev-time network dependency on external Google Font CDNs
+// (air-gapped CI + VPC Docker builds), prevents FOIT with display: swap, and
+// serves 35 KB content-hashed WOFF2 directly from /_next/static/media.
+const inter = localFont({
+  src: [
+    { path: './fonts/inter-latin-400.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/inter-latin-600.woff2', weight: '600', style: 'normal' },
+  ],
   display: 'swap',
   preload: true,
   fallback: ['system-ui', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
-  adjustFontFallback: true,
+  adjustFontFallback: 'Arial',
 });
 
 export const metadata: Metadata = {
@@ -99,9 +102,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-NG" className={inter.className}>
       <head>
         <link rel="preconnect" href={process.env.NEXT_PUBLIC_API_URL?.startsWith('http') ? new URL(process.env.NEXT_PUBLIC_API_URL).origin : SITE_URL} crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
       </head>
-      <body className="font-sans antialiased bg-gray-50 text-gray-900">
+      <body className={`${inter.className} antialiased bg-gray-50 text-gray-900`}>
         <Providers>{children}</Providers>
         <WebVitalsReporter />
       </body>

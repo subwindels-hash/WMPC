@@ -30,7 +30,7 @@ import type { Request, Response, NextFunction } from 'express';
 export function weakEtagFor(payload: unknown): string {
   const json = JSON.stringify(payload);
   const hash = createHash('sha1').update(json).digest('hex').slice(0, 16);
-  return `W/\"${hash}\"`;
+  return `W/"${hash}"`;
 }
 
 /**

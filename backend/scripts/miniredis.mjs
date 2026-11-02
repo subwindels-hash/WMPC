@@ -1285,8 +1285,19 @@ async function dispatch(command, args, socket) {
     case 'PUNSUBSCRIBE':
       return handlePubSub(command, args, socket);
 
+    case 'PING':
+      if (socket.subscriptions && socket.subscriptions.size > 0) {
+        return encodeRESP([toBuf('pong'), args.length ? toBuf(args[0]) : toBuf('')]);
+      }
+      return encodeRESP(executeCommand(command, args));
+
     case 'HELLO': {
-      // RESP3 handshake is declined (we speak RESP2); ioredis falls back.
+      const requestedProto = args.length ? num(args[0]) : 2;
+      if (requestedProto > 2) {
+        // Standard Redis RESP2 rejection so ioredis / node-redis cleanly
+        // downgrade to RESP2 instead of misparsing RESP2 replies as RESP3.
+        return encodeRESP({ error: 'NOPROTO unsupported protocol version' });
+      }
       return encodeRESP([
         toBuf('server'), toBuf('redis'),
         toBuf('version'), toBuf('7.2.0'),

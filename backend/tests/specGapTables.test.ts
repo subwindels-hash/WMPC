@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -23,7 +24,7 @@ const rollback = fs.readFileSync(
   path.join(root, 'scripts', 'spec-gap-tables-rollback.sql'),
   'utf8',
 );
-const schema = fs.readFileSync(path.join(root, 'prisma', 'schema.prisma'), 'utf8');
+const schema = readPrismaSchema();
 
 const TABLES = [
   'search_queries',

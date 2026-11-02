@@ -20,6 +20,7 @@
     "ui:check": "npm --prefix frontend run ui:check",
     "capability:matrix": "node scripts/generate-capability-matrix.mjs",
     "capability:check": "node scripts/generate-capability-matrix.mjs --check",
+    "freeze:check": "node scripts/verify-feature-freeze.mjs",
     "docs:check": "node scripts/docs-reference-check.mjs",
     "gate": "node scripts/release-gate.mjs",
     "mobile:native": "npm --prefix mobile run native:generate",

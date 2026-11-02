@@ -25,6 +25,7 @@ export const flutterwaveGateway: GatewayAdapter = {
       headers: {
         Authorization: `Bearer ${env.FLUTTERWAVE_SECRET_KEY}`,
         'Content-Type': 'application/json',
+        'X-Idempotency-Key': input.reference,
       },
       body: JSON.stringify({
         tx_ref: input.reference,

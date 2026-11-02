@@ -16,13 +16,13 @@
 
 ## 0. Why this file exists, and what it does *not* claim
 
-`CLAUDE (1).md` §20 references **33 audit files** (`SESSION_1_AUDIT.md` …
+`docs/archive/SPECIFICATION_V49_HISTORY.md` §20 references **33 audit files** (`SESSION_1_AUDIT.md` …
 `SESSION_33_AUDIT.md`). None of them exist as files in this repository, which
 is what put "SESSION_<N>_AUDIT.md records — referenced, absent" on the
 unfinished list.
 
 Investigating rather than assuming: **the audit content is not missing.** It was
-written inline into `CLAUDE (1).md` §20 as per-session prose blocks and the
+written inline into `docs/archive/SPECIFICATION_V49_HISTORY.md` §20 as per-session prose blocks and the
 separate files were simply never split out. Each referenced filename has real
 corresponding content at a known line range, indexed in §1.
 
@@ -41,10 +41,10 @@ observed — this one — plus a resolution note for the 33 dangling references.
 
 ## 1. Index of the 33 referenced audit records
 
-All content lives in `CLAUDE (1).md` §20 ("Parts IX–XXII — Enterprise Platform
+All content lives in `docs/archive/SPECIFICATION_V49_HISTORY.md` §20 ("Parts IX–XXII — Enterprise Platform
 Expansion"). Line numbers are against that file at commit `4733430`.
 
-| Referenced filename | Session | Scope | Location in `CLAUDE (1).md` | Lines |
+| Referenced filename | Session | Scope | Location in `docs/archive/SPECIFICATION_V49_HISTORY.md` | Lines |
 |---|---|---|---|---|
 | `SESSION_1_AUDIT.md` | 1 | Steps 1.0–1.7 | L1182–L1197 | 16 |
 | `SESSION_2_AUDIT.md` | 2 | Steps 6–10: escrow + payment protection + order settlement, wallet + ledger + reconciliation… | L1199–L1212 | 14 |
@@ -84,7 +84,7 @@ Expansion"). Line numbers are against that file at commit `4733430`.
 Verify the index with:
 
 ```bash
-grep -n '^Session [0-9]* (' 'CLAUDE (1).md'
+grep -n '^Session [0-9]* (' 'docs/archive/SPECIFICATION_V49_HISTORY.md'
 ```
 
 Every filename referenced anywhere in the repo now resolves to real content via
@@ -122,7 +122,7 @@ depth 1/2/3 = 33/86/48 · 41 `FEATURE_KEYS` handles.
 
 **Correction:** three documents published the capability count as **132**. The
 real registry has **167**. Corrected in `ARCH_DECISION_LOG.md`,
-`CLAUDE (1).md` §20 item 4 (L1193), and `GAP_ANALYSIS.md`.
+`docs/archive/SPECIFICATION_V49_HISTORY.md` §20 item 4 (L1193), and `GAP_ANALYSIS.md`.
 
 Behavioural contracts pinned: `financialGuardDecision` treats
 `DISABLE|SUSPEND|MAINTENANCE|(SCHEDULE with scheduledDisableAt)` as restrictive

@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -60,7 +61,7 @@ describe('pending-order reconciliation', () => {
   });
 
   it('ships schema/migration fields and a five-minute scheduler', () => {
-    const schema = fs.readFileSync(path.resolve('prisma/schema.prisma'), 'utf8');
+    const schema = readPrismaSchema();
     const migration = fs.readFileSync(path.resolve('prisma/migrations/20260811040000_nigerian_service_reconciliation/migration.sql'), 'utf8');
     const sweeps = fs.readFileSync(path.resolve('src/jobs/sweeps.job.ts'), 'utf8');
     for (const field of ['reconciliation_attempts', 'next_reconciliation_at', 'last_reconciled_at', 'reconciliation_error']) {

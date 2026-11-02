@@ -1,10 +1,10 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const migrationPath = path.join(__dirname, '../prisma/migrations/20260811000007_tenant_rls_data_platform_mesh_content/migration.sql');
 const baselinePath = path.join(__dirname, '../prisma/migrations/000000000000_baseline/migration.sql');
-const schemaPath = path.join(__dirname, '../prisma/schema.prisma');
 
 const TABLES = [
   'data_catalogs', 'data_classifications', 'data_lineages',
@@ -44,7 +44,7 @@ const MODELS = [
 
 describe('P2 data platform / mesh / content intelligence - schema tenant_id binding', () => {
   it('adds tenant_id to each of the 18 data-platform/mesh/content models', () => {
-    const schema = fs.readFileSync(schemaPath, 'utf8');
+    const schema = readPrismaSchema();
     for (const m of MODELS) {
       const block = modelBlock(schema, m);
       expect(block, `tenant_id missing in ${m}`).toBeTruthy();
@@ -53,7 +53,7 @@ describe('P2 data platform / mesh / content intelligence - schema tenant_id bind
   });
 
   it('adds a tenant_id index to each model', () => {
-    const schema = fs.readFileSync(schemaPath, 'utf8');
+    const schema = readPrismaSchema();
     for (const m of MODELS) {
       const block = modelBlock(schema, m);
       expect(block, `index missing in ${m}`).toBeTruthy();
@@ -62,7 +62,7 @@ describe('P2 data platform / mesh / content intelligence - schema tenant_id bind
   });
 
   it('does not add a Tenant FK relation (logical-only binding)', () => {
-    const schema = fs.readFileSync(schemaPath, 'utf8');
+    const schema = readPrismaSchema();
     for (const m of MODELS) {
       const block = modelBlock(schema, m);
       expect(block, `${m} should not declare a tenant relation field named "tenant"`).not.toMatch(/\btenant\s+Tenant\b/);

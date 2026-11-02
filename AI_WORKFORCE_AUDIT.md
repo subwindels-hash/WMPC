@@ -138,5 +138,5 @@ Exactly **one** additive migration, `20261017000000_ai_workforce_orchestration`,
 86 new tests (53 orchestration + 19 wiring + 14 governance regressions), full backend
 suite **214 files / 2601 tests passing, 0 failing**, frontend **255 passing**, and the
 repository release gate at **14/14 criteria**. Staging verification is scripted but has
-not been executed — see `AI_WORKFORCE_STAGING_REPORT.md`. Exact commands and results are
-recorded in `AI_WORKFORCE_CHANGES.md` §5, §6b and §6c.
+not been executed — see `docs/archive/AI_WORKFORCE_STAGING_REPORT.md`. Exact commands and results are
+recorded in `docs/archive/AI_WORKFORCE_CHANGES.md` §5, §6b and §6c.

@@ -22,6 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readCombinedPrismaSchema } from './prisma-schema-loader.mjs';
 
 const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -42,7 +43,7 @@ const PERSONAL_FIELDS = new Set([
   'full_name',
 ]);
 
-const schema = fs.readFileSync(path.join(backendDir, 'prisma', 'schema.prisma'), 'utf8');
+const schema = readCombinedPrismaSchema(backendDir);
 
 const schemaTables = new Set();
 /** table -> every column the table actually has (Prisma field name + @map name). */

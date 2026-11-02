@@ -27,6 +27,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readCombinedPrismaSchema } from '../backend/scripts/prisma-schema-loader.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(root, 'docs', 'CAPABILITY_MATRIX.md');
@@ -49,7 +50,7 @@ function walk(rel, filter, acc = []) {
 
 // ---------- measured inventory ----------
 
-const schema = exists('backend/prisma/schema.prisma') ? read('backend/prisma/schema.prisma') : '';
+const schema = exists('backend/prisma/schema.prisma') ? readCombinedPrismaSchema(path.join(root, 'backend')) : '';
 const routeIndex = exists('backend/src/routes/index.ts') ? read('backend/src/routes/index.ts') : '';
 
 const inventory = {

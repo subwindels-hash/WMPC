@@ -6,6 +6,11 @@ variable "environment" {
   description = "Deployment environment (dev/staging/production)"
   type        = string
   default     = "staging"
+
+  validation {
+    condition     = contains(["dev", "staging", "production"], var.environment)
+    error_message = "environment must be one of: dev, staging, production."
+  }
 }
 
 variable "region" {
@@ -105,9 +110,9 @@ variable "worker_max_capacity" {
 }
 
 variable "db_engine_version" {
-  description = "PostgreSQL major/minor accepted by RDS"
+  description = "PostgreSQL major/minor accepted by RDS (aligned with PostgreSQL 17 RLS certification)"
   type        = string
-  default     = "16"
+  default     = "17"
 }
 
 variable "db_instance_class" {
@@ -179,6 +184,14 @@ variable "provider_secret_parameter_arns" {
   description = "Runtime env-name to SSM SecureString ARN map (provider credentials never enter Terraform state)"
   type        = map(string)
   default     = {}
+
+  validation {
+    condition = alltrue([
+      for arn in values(var.provider_secret_parameter_arns) :
+      can(regex("^arn:aws(-[a-z]+)?:ssm:[^:]+:[0-9]{12}:parameter/.+", arn))
+    ])
+    error_message = "Every provider_secret_parameter_arns value must be a valid AWS SSM parameter ARN."
+  }
 }
 
 variable "db_password" {

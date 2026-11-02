@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +13,7 @@ function readService(name: string): string {
 }
 
 describe('events/community/learning module tenant isolation contracts', () => {
-  const schemaSql = fs.readFileSync(path.join(backendRoot, 'prisma/schema.prisma'), 'utf8');
+  const schemaSql = readPrismaSchema();
 
   const eventCommunityTables = [
     'Event', 'EventTicket', 'TicketPurchase', 'EventWaitlist',

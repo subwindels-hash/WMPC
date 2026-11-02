@@ -1,0 +1,1247 @@
+// ============================================================
+// Session 8: Nigerian Services & Extended Features (Steps 90–100) — batch 1
+// Show Love, product bundles, abandoned cart recovery, chargeback/refund,
+// page builder, auto-delete out-of-stock. All additive. The Nigerian Service
+// Module (Steps 96–100) is batch 2.
+// ============================================================
+
+// ---- Session 8 Enums (batch 1) ----
+
+enum PageBlockType {
+  HERO
+  PRODUCT_GRID
+  CTA
+  TEXT
+  IMAGE
+  VIDEO
+  TESTIMONIAL
+  FAQ
+}
+
+enum CartSessionStatus {
+  ACTIVE
+  CONVERTED
+  ABANDONED
+}
+
+enum RefundStatus {
+  PENDING
+  APPROVED
+  // Session 8 Deep Batch 2 — in-flight claim state so two concurrent approvals
+  // cannot both move money (approve claims PENDING→PROCESSING via updateMany).
+  PROCESSING
+  REJECTED
+  COMPLETED
+}
+
+// ---- Show Love (Step 92): likes, follows, monetary gifting ----
+
+enum ProductReaction {
+  LIKE
+  UNLIKE
+}
+
+// One row per user/product. Existing likes remain LIKE; removing a reaction
+// deletes the row rather than maintaining a second set of mutable counters.
+model ProductLike {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id    Int      @map("user_id")
+  product_id Int      @map("product_id")
+  reaction   ProductReaction @default(LIKE)
+  created_at DateTime @default(now()) @map("created_at")
+
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, product_id])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("product_likes")
+
+}
+model VendorFollow {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id    Int      @map("user_id")
+  vendor_id  Int      @map("vendor_id")
+  created_at DateTime @default(now()) @map("created_at")
+
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, vendor_id])
+  @@index([vendor_id])
+  @@index([tenant_id])
+  @@map("vendor_follows")
+
+}
+model ShowLovePayment {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  from_user_id Int      @map("from_user_id")
+  to_user_id   Int      @map("to_user_id")
+  product_id   Int?     @map("product_id")
+  amount       Decimal  @db.Decimal(12, 2)
+  message      String?
+  wallet_ref   String   @unique @map("wallet_ref")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  sender       User     @relation("ShowLoveSender", fields: [from_user_id], references: [id], onDelete: Cascade)
+  recipient    User     @relation("ShowLoveRecipient", fields: [to_user_id], references: [id], onDelete: Cascade)
+
+  @@index([to_user_id])
+  @@index([tenant_id])
+  @@map("show_love_payments")
+
+}
+// ---- Product bundles / groups (Step 94) ----
+
+model ProductBundle {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  vendor_id    Int      @map("vendor_id")
+  // Session 36 Module 2 — link to the BUNDLE-typed catalog product row so
+  // the checkout entitlement dispatcher can resolve included items.
+  product_id   Int?     @unique @map("product_id")
+  name           String
+  slug           String   @unique
+  description    String?
+  bundle_price   Decimal  @db.Decimal(12, 2) @map("bundle_price")
+  currency       String   @default("NGN") @db.Char(3)
+  is_active      Boolean  @default(true) @map("is_active")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  vendor       User     @relation("BundleVendor", fields: [vendor_id], references: [id])
+  items        BundleItem[]
+
+  @@index([vendor_id])
+  @@index([tenant_id])
+  @@map("product_bundles")
+
+}
+model BundleItem {
+
+  id         Int     @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  bundle_id  Int     @map("bundle_id")
+  product_id Int     @map("product_id")
+  quantity   Int     @default(1)
+
+  bundle     ProductBundle @relation(fields: [bundle_id], references: [id], onDelete: Cascade)
+  product    Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([bundle_id, product_id])
+  @@index([bundle_id])
+  @@index([tenant_id])
+  @@map("bundle_items")
+
+}
+// ---- Abandoned cart recovery (Step 95) ----
+
+model CartSession {
+
+  id                       Int              @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id                  Int              @map("user_id")
+  items                    Json             @default("[]") // [{productId, vendorId, quantity, unitPrice}]
+  status                   CartSessionStatus @default(ACTIVE)
+  total                    Decimal          @default("0.00") @db.Decimal(12, 2)
+  reminder_1h_sent_at      DateTime?        @map("reminder_1h_sent_at")
+  reminder_24h_sent_at     DateTime?        @map("reminder_24h_sent_at")
+  reminder_72h_sent_at     DateTime?        @map("reminder_72h_sent_at")
+  converted_at             DateTime?        @map("converted_at")
+  converted_order_id       Int?             @map("converted_order_id")
+  created_at               DateTime         @default(now()) @map("created_at")
+  updated_at               DateTime         @updatedAt @map("updated_at")
+
+  user                     User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, status])
+  @@index([status, updated_at])
+  @@index([tenant_id])
+  @@map("cart_sessions")
+
+}
+// ---- Chargeback & refund (Step 90; precursor to Step 133) ----
+
+model Refund {
+
+  id           Int          @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  order_id     Int          @map("order_id")
+  amount       Decimal      @db.Decimal(12, 2)
+  reason       String
+  status       RefundStatus @default(PENDING)
+  processed_by Int?         @map("processed_by")
+  created_at   DateTime     @default(now()) @map("created_at")
+  updated_at   DateTime     @updatedAt @map("updated_at")
+
+  order        Order        @relation(fields: [order_id], references: [id])
+  handler      User?        @relation("RefundHandler", fields: [processed_by], references: [id])
+
+  @@index([order_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("refunds")
+
+}
+// ---- Page builder (Step 93; precursor to Step 142 CMS) ----
+
+model Page {
+
+  id         Int         @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  slug       String      @unique
+  title      String
+  status     String      @default("DRAFT") // DRAFT | PUBLISHED
+  template   String?     @default("DEFAULT")
+  created_by Int?        @map("created_by")
+  created_at DateTime    @default(now()) @map("created_at")
+  updated_at DateTime    @updatedAt @map("updated_at")
+
+  author     User?       @relation(fields: [created_by], references: [id])
+  blocks     PageBlock[]
+
+  @@index([status])
+  @@index([tenant_id])
+  @@map("pages")
+
+}
+model PageBlock {
+
+  id        Int           @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  page_id   Int           @map("page_id")
+  type      PageBlockType
+  config    Json          @default("{}") // block-specific config (heading, body, productIds, cta…)
+  position  Int           @default(0)
+
+  page      Page          @relation(fields: [page_id], references: [id], onDelete: Cascade)
+
+  @@index([page_id, position])
+  @@index([tenant_id])
+  @@map("page_blocks")
+
+}
+// ============================================================
+// WINDELS Visual Store & Page Builder (2026-08-19)
+//
+// Native Next.js/Node/Prisma storefront builder. Supersedes the Step 93
+// Page/PageBlock stub (kept intact for existing pages) with a document model
+// that can express what a storefront actually needs: a structured node tree
+// (never raw HTML), draft vs published trees, version history, per-store
+// ownership, reusable components and design tokens.
+//
+// One document model with a `kind` discriminator covers pages, product/
+// category/collection templates, headers, footers, popups, menus and saved
+// sections — they differ in WHERE they render, not in how they are edited.
+// ============================================================
+
+enum BuilderDocumentKind {
+  PAGE
+  HOME
+  PRODUCT_TEMPLATE
+  CATEGORY_TEMPLATE
+  COLLECTION_TEMPLATE
+  LANDING
+  HEADER
+  FOOTER
+  POPUP
+  MENU
+  SECTION
+}
+
+enum BuilderDocumentStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+}
+
+model BuilderDocument {
+
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  /// Owning storefront (VendorProfile.id). NULL = marketplace-wide document,
+  /// which only marketplace admins may edit. This is the isolation boundary.
+  vendor_id      Int?     @map("vendor_id")
+  kind           BuilderDocumentKind   @default(PAGE)
+  status         BuilderDocumentStatus @default(DRAFT)
+  slug           String
+  title          String
+  /// Editable node tree. Structured JSON — never raw HTML.
+  draft_tree     Json     @default("{}") @map("draft_tree")
+  /// Last published snapshot actually served to customers.
+  published_tree Json?    @map("published_tree")
+  /// { seoTitle, metaDescription, canonicalUrl, ogImage, noindex, structuredData }
+  seo            Json     @default("{}")
+  /// kind-specific settings: popup triggers/conditions, template targeting,
+  /// header stickiness, menu options.
+  settings       Json     @default("{}")
+  /// Server-evaluated display conditions for the whole document.
+  conditions     Json     @default("[]")
+  is_template    Boolean  @default(false) @map("is_template")
+  /// Marketplace-admin templates that merchants may clone.
+  is_shared      Boolean  @default(false) @map("is_shared")
+  draft_revision Int      @default(0) @map("draft_revision")
+  created_by     Int?     @map("created_by")
+  published_by   Int?     @map("published_by")
+  published_at   DateTime? @map("published_at")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  versions       BuilderDocumentVersion[]
+
+  @@unique([vendor_id, kind, slug])
+  @@index([tenant_id])
+  @@index([vendor_id, status])
+  @@index([kind, status])
+  @@map("builder_documents")
+
+}
+
+model BuilderDocumentVersion {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  document_id  Int      @map("document_id")
+  version      Int
+  label        String?
+  /// Immutable snapshot of the tree at this version.
+  tree         Json
+  seo          Json     @default("{}")
+  settings     Json     @default("{}")
+  /// PUBLISH | DRAFT_SAVE | RESTORE | IMPORT
+  reason       String   @default("PUBLISH")
+  restored_from Int?    @map("restored_from")
+  created_by   Int?     @map("created_by")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  document     BuilderDocument @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@unique([document_id, version])
+  @@index([tenant_id])
+  @@index([document_id, created_at])
+  @@map("builder_document_versions")
+
+}
+
+model BuilderComponent {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  vendor_id   Int?     @map("vendor_id")
+  name        String
+  slug        String
+  description String?
+  /// Reusable node subtree. Edited once, referenced by many documents.
+  tree        Json
+  category    String   @default("section")
+  is_shared   Boolean  @default(false) @map("is_shared")
+  usage_count Int      @default(0) @map("usage_count")
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@unique([vendor_id, slug])
+  @@index([tenant_id])
+  @@index([is_shared])
+  @@map("builder_components")
+
+}
+
+/**
+ * Builder media library (spec §38). Assets are uploaded through the existing
+ * multer pipeline and served from /uploads; this table is the searchable
+ * index (folder, alt text, dimensions) and the per-store ownership boundary.
+ */
+model BuilderMediaAsset {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  vendor_id    Int?     @map("vendor_id")
+  url          String
+  filename     String
+  mime_type    String   @map("mime_type")
+  size_bytes   Int      @map("size_bytes")
+  width        Int?
+  height       Int?
+  alt          String?
+  folder       String   @default("uncategorised")
+  uploaded_by  Int?     @map("uploaded_by")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([vendor_id, folder])
+  @@map("builder_media_assets")
+
+}
+
+enum BuilderExperimentStatus {
+  DRAFT
+  RUNNING
+  PAUSED
+  COMPLETED
+}
+
+/**
+ * Document A/B test (spec §26 personalization / §27 publishing). A visitor is
+ * assigned a variant deterministically from their visitor id, so the same
+ * person always sees the same design and the split is measurable.
+ */
+model BuilderExperiment {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  vendor_id    Int?     @map("vendor_id")
+  document_id  Int      @map("document_id")
+  name         String
+  /** Goal event recorded through /builder/experiments/:id/convert. */
+  goal         String   @default("conversion")
+  status       BuilderExperimentStatus @default(DRAFT)
+  started_at   DateTime? @map("started_at")
+  ended_at     DateTime? @map("ended_at")
+  created_by   Int?     @map("created_by")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  variants     BuilderExperimentVariant[]
+
+  @@index([tenant_id])
+  @@index([document_id, status])
+  @@map("builder_experiments")
+
+}
+
+model BuilderExperimentVariant {
+
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  experiment_id  Int      @map("experiment_id")
+  key            String   // A, B, C…
+  /** Document rendered for this variant (the control points at the original). */
+  document_id    Int      @map("document_id")
+  weight         Int      @default(50)
+  impressions    Int      @default(0)
+  conversions    Int      @default(0)
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  experiment     BuilderExperiment @relation(fields: [experiment_id], references: [id], onDelete: Cascade)
+
+  @@unique([experiment_id, key])
+  @@index([tenant_id])
+  @@map("builder_experiment_variants")
+
+}
+
+model BuilderTheme {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  vendor_id    Int?     @unique @map("vendor_id")
+  name         String   @default("Default")
+  /// { primary, secondary, accent, background, surface, text, muted, success, warning, error }
+  colors       Json     @default("{}")
+  /// { heading, subheading, body, caption, button } → { family, size, weight, lineHeight, letterSpacing }
+  typography   Json     @default("{}")
+  /// { tablet: 1024, mobile: 640 }
+  breakpoints  Json     @default("{}")
+  /// Sanitized, scoped global CSS (advanced users only).
+  custom_css   String?  @db.Text @map("custom_css")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@map("builder_themes")
+
+}
+
+// ============================================================
+// Session 8 batch 2 — Nigerian Service Module (Steps 96–100)
+// Airtime/Data, bills (electricity/water/gas), cable TV, internet, education,
+// flights, VTU, NIN/BVN, CAC, bulk SMS, eSIM — behind a swappable provider
+// abstraction. Processing flow: select → pay (wallet) → provider request
+// (sandbox-stubbed in dev) → async status → confirmation + logs.
+// ============================================================
+
+enum NigerianServiceType {
+  AIRTIME
+  DATA
+  ELECTRICITY
+  WATER
+  GAS
+  CABLE_TV
+  INTERNET
+  EDUCATION
+  FLIGHT
+  VTU
+  NIN_BVN
+  CAC
+  TRADEMARK
+  BULK_SMS
+  SMM
+  BANK_WITHDRAWAL
+  VIRTUAL_NUMBER
+  VOIP
+  SMS
+  OTP
+  WHATSAPP
+  EMAIL
+  ESIM
+  USAGE_MONITORING
+  INTERNATIONAL_AIRTIME // 170+ countries via the Reloadly-style adapter
+}
+
+enum ServiceOrderStatus {
+  PENDING
+  INITIATED
+  PROCESSING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum ServiceProvider {
+  SANDBOX // always-available dev/default provider (no external calls)
+  VTPASS  // Nigerian bills/airtime aggregator
+  TWILIO  // SMS/voice/numbers
+  VONAGE  // SMS/voice
+  AIRALO  // eSIM/data
+  TRUPHONE // eSIM
+  RELOADLY // international airtime top-up (170+ countries)
+}
+
+// ---- Service catalog (super-admin controlled: enable/disable + pricing) ----
+
+model NigerianServiceCatalog {
+
+  id          Int                 @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  service_type NigerianServiceType @map("service_type")
+  provider    ServiceProvider     @default(SANDBOX)
+  label       String
+  category    String              @default("general") // telecom | utilities | education | gov | travel
+  is_enabled  Boolean             @default(true) @map("is_enabled")
+  price_markup Decimal            @default("0.00") @db.Decimal(5, 2) @map("price_markup") // % added to face value
+  config      Json                @default("{}") // networks, meter types, plan codes, …
+  created_at  DateTime            @default(now()) @map("created_at")
+  updated_at  DateTime            @updatedAt @map("updated_at")
+
+  @@unique([service_type, provider])
+  @@index([service_type, is_enabled])
+  @@index([tenant_id])
+  @@map("nigerian_service_catalog")
+
+}
+// ---- Service orders (a purchase through a provider) ----
+
+model NigerianServiceOrder {
+
+  id            Int               @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id       Int               @map("user_id")
+  service_type  NigerianServiceType @map("service_type")
+  provider      ServiceProvider
+  catalog_id       Int?              @map("catalog_id")
+  destination      String            // masked phone / meter / smartcard / beneficiary identifier
+  product_code     String?           @map("product_code") // network code, plan code, biller code
+  face_value       Decimal           @default("0.00") @db.Decimal(12, 2) @map("face_value") // billing-currency face value before markup
+  amount           Decimal           @db.Decimal(12, 2) // authoritative customer charge (face value + configured markup)
+  currency         String            @default("NGN") @db.Char(3)
+  provider_amount  Decimal?          @db.Decimal(12, 4) @map("provider_amount") // original provider catalog amount
+  provider_currency String?           @db.Char(3) @map("provider_currency")
+  exchange_rate    Decimal?          @db.Decimal(18, 8) @map("exchange_rate") // provider currency -> billing currency
+  payment_method   String            @default("WALLET") @map("payment_method")
+  payment_status   String            @default("NOT_REQUIRED") @map("payment_status") // NOT_REQUIRED|PENDING|REQUIRES_ACTION|SUCCEEDED|FAILED
+  payment_intent_id Int?              @map("payment_intent_id")
+  payment_transaction_id Int?         @map("payment_transaction_id")
+  payment_reference String?           @map("payment_reference")
+  payment_authorization_url String?   @map("payment_authorization_url")
+  idempotency_key  String?            @map("idempotency_key")
+  checkout_payload String?             @db.Text @map("checkout_payload") // encrypted raw provider fulfilment input for async gateway completion
+  units            String?           // e.g. "1GB", "100 units"
+  external_ref     String?           @map("external_ref") // provider transaction ref
+  provider_response Json?             @map("provider_response") // redacted provider response for reconciliation
+  fulfillment_data String?            @db.Text @map("fulfillment_data") // AES-256-GCM encrypted token/PIN/card/number payload
+  resource_status  String?            @map("resource_status") // ACTIVE|SUSPENDED|RELEASED for provider-managed lifecycle resources
+  resource_expires_at DateTime?        @map("resource_expires_at") // virtual number renewal expiry
+  resource_suspended_at DateTime?      @map("resource_suspended_at")
+  resource_assigned_to Json?           @map("resource_assigned_to") // { userId?, forwardTo?, note? } — number assignment
+  renewal_count    Int                 @default(0) @map("renewal_count")
+  status           ServiceOrderStatus @default(PENDING)
+  error            String?
+  metadata         Json?
+  fulfilled_at     DateTime?          @map("fulfilled_at")
+  refunded_at      DateTime?          @map("refunded_at")
+  released_at      DateTime?          @map("released_at")
+  reconciliation_attempts Int          @default(0) @map("reconciliation_attempts")
+  next_reconciliation_at DateTime?     @map("next_reconciliation_at")
+  last_reconciled_at DateTime?         @map("last_reconciled_at")
+  reconciliation_error String?         @map("reconciliation_error")
+  created_at       DateTime           @default(now()) @map("created_at")
+  updated_at       DateTime           @updatedAt @map("updated_at")
+
+  user          User              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  logs          NigerianServiceLog[]
+
+  @@unique([user_id, idempotency_key])
+  @@index([user_id, status])
+  @@index([service_type, status])
+  @@index([external_ref])
+  @@index([payment_intent_id])
+  @@index([payment_transaction_id])
+  @@index([payment_status])
+  @@index([status, next_reconciliation_at])
+  @@index([provider, resource_status])
+  @@index([tenant_id])
+  @@map("nigerian_service_orders")
+
+}
+model NigerianServiceLog {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  order_id   Int      @map("order_id")
+  level      String   @default("info") // info | warn | error
+  message    String
+  created_at DateTime @default(now()) @map("created_at")
+
+  order      NigerianServiceOrder @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id, created_at])
+  @@index([tenant_id])
+  @@map("nigerian_service_logs")
+
+}
+
+// ============================================================
+// SMM Panel engine (2026-08-19) — the reseller/aggregator model the legacy
+// SmartPanel PHP script implemented, rebuilt natively on the WMPC stack
+// (Prisma + Express + Next.js) instead of PHP/CodeIgniter/MySQL.
+//
+//   customer -> wallet -> smm_services (internal catalog, own rate)
+//            -> smm_orders -> external provider API (standard SMM contract)
+//            -> provider order id -> status sweep -> COMPLETED/PARTIAL/…
+//
+// The SMM catalog is deliberately SEPARATE from nigerian_service_catalog:
+// SMM services are quantity-priced (rate per 1000) against a link, mapped
+// 1:1 onto an external provider's service id — a shape the flat
+// service_type/product_code catalog cannot express.
+// ============================================================
+
+enum SmmOrderStatus {
+  PENDING       // accepted, wallet not yet charged
+  CHARGED       // wallet debited, not yet sent to the provider
+  PROCESSING    // provider accepted, awaiting delivery
+  IN_PROGRESS   // provider reports active delivery
+  PARTIAL       // provider delivered part of the quantity
+  COMPLETED
+  CANCELED
+  REFUNDED
+  FAILED
+}
+
+enum SmmServiceKind {
+  DEFAULT
+  CUSTOM_COMMENTS
+  PACKAGE
+  DRIP_FEED
+  SUBSCRIPTIONS
+  MENTIONS
+  POLL
+}
+
+model SmmProvider {
+
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  code               String   // stable slug used in references/secret keys
+  name               String
+  api_url            String   @map("api_url")
+  secret_key_ref     String?  @map("secret_key_ref") // SecretEntry.key holding the encrypted API key
+  is_active          Boolean  @default(true) @map("is_active")
+  is_sandbox         Boolean  @default(true) @map("is_sandbox") // deterministic local provider, no egress
+  balance            Decimal  @default("0.00") @db.Decimal(14, 2)
+  balance_currency   String   @default("USD") @map("balance_currency") @db.Char(3)
+  default_markup_pct Decimal  @default("0.00") @db.Decimal(6, 2) @map("default_markup_pct")
+  timeout_ms         Int      @default(20000) @map("timeout_ms")
+  service_count      Int      @default(0) @map("service_count")
+  last_synced_at     DateTime? @map("last_synced_at")
+  last_error         String?  @map("last_error")
+  description        String?
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  services           SmmService[]
+  orders             SmmOrder[]
+
+  @@unique([code])
+  @@index([tenant_id])
+  @@index([is_active])
+  @@map("smm_providers")
+
+}
+
+model SmmService {
+
+  id                   Int      @id @default(autoincrement())
+  tenant_id            Int?     @map("tenant_id")
+  provider_id          Int      @map("provider_id")
+  provider_service_id  String   @map("provider_service_id") // the id the PROVIDER knows (never shown to customers)
+  name                 String
+  category             String   @default("General")
+  platform             String?  // INSTAGRAM | TIKTOK | YOUTUBE | …
+  kind                 SmmServiceKind @default(DEFAULT)
+  provider_rate        Decimal  @db.Decimal(14, 4) @map("provider_rate") // provider cost per 1000, provider currency
+  provider_currency    String   @default("USD") @map("provider_currency") @db.Char(3)
+  rate                 Decimal  @db.Decimal(14, 4) // customer price per 1000, billing currency
+  currency             String   @default("NGN") @db.Char(3)
+  markup_pct           Decimal  @default("0.00") @db.Decimal(6, 2) @map("markup_pct")
+  min_quantity         Int      @default(1) @map("min_quantity")
+  max_quantity         Int      @default(100000) @map("max_quantity")
+  dripfeed             Boolean  @default(false)
+  refill               Boolean  @default(false)
+  cancelable           Boolean  @default(false)
+  deny_duplicates      Boolean  @default(false) @map("deny_duplicates")
+  avg_time_seconds     Int?     @map("avg_time_seconds")
+  description          String?
+  is_enabled           Boolean  @default(true) @map("is_enabled")
+  sort_order           Int      @default(0) @map("sort_order")
+  last_synced_at       DateTime? @map("last_synced_at")
+  created_at           DateTime @default(now()) @map("created_at")
+  updated_at           DateTime @updatedAt @map("updated_at")
+
+  provider             SmmProvider @relation(fields: [provider_id], references: [id], onDelete: Cascade)
+  orders               SmmOrder[]
+  subscriptions        SmmSubscription[]
+  user_prices          SmmUserPrice[]
+  favorites            SmmFavoriteService[]
+
+  @@unique([provider_id, provider_service_id])
+  @@index([tenant_id])
+  @@index([is_enabled, category])
+  @@map("smm_services")
+
+}
+
+model SmmOrder {
+
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  user_id             Int      @map("user_id")
+  service_id          Int      @map("service_id")
+  provider_id         Int      @map("provider_id")
+  link                String
+  quantity            Int
+  charge              Decimal  @db.Decimal(14, 2) // authoritative customer charge
+  currency            String   @default("NGN") @db.Char(3)
+  provider_cost       Decimal? @db.Decimal(14, 4) @map("provider_cost")
+  rate_per_thousand   Decimal  @db.Decimal(14, 4) @map("rate_per_thousand") // rate snapshot at order time
+  status              SmmOrderStatus @default(PENDING)
+  provider_order_id   String?  @map("provider_order_id")
+  start_count         Int?     @map("start_count")
+  remains             Int?
+  comments            String?  @db.Text // custom-comments payload (one per line)
+  dripfeed            Boolean  @default(false)
+  dripfeed_runs       Int?     @map("dripfeed_runs")
+  dripfeed_interval   Int?     @map("dripfeed_interval") // minutes between runs
+  refill_id           String?  @map("refill_id")
+  refill_status       String?  @map("refill_status")
+  /// MANUAL | MASS | SUBSCRIPTION | API — where the order came from.
+  source              String   @default("MANUAL")
+  subscription_id     Int?     @map("subscription_id")
+  idempotency_key     String   @map("idempotency_key")
+  error               String?
+  next_sync_at        DateTime? @map("next_sync_at")
+  sync_attempts       Int      @default(0) @map("sync_attempts")
+  last_synced_at      DateTime? @map("last_synced_at")
+  charged_at          DateTime? @map("charged_at")
+  completed_at        DateTime? @map("completed_at")
+  refunded_at         DateTime? @map("refunded_at")
+  refunded_amount     Decimal? @db.Decimal(14, 2) @map("refunded_amount")
+  metadata            Json?
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  user                User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  service             SmmService  @relation(fields: [service_id], references: [id])
+  provider            SmmProvider @relation(fields: [provider_id], references: [id])
+  events              SmmOrderEvent[]
+
+  @@unique([user_id, idempotency_key])
+  @@index([tenant_id])
+  @@index([user_id, status])
+  @@index([status, next_sync_at])
+  @@map("smm_orders")
+
+}
+
+enum SmmSubscriptionStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELED
+  EXPIRED
+}
+
+/**
+ * Auto-order subscription (SmartPanel "subscriptions"): watches a profile and
+ * places one order per interval until `posts` runs are used or `expires_at`
+ * passes. Each run charges the wallet through the normal order path — a
+ * subscription is a scheduler, never a second money path.
+ */
+model SmmSubscription {
+
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  user_id            Int      @map("user_id")
+  service_id         Int      @map("service_id")
+  username           String   // profile handle or URL the posts belong to
+  link               String
+  quantity           Int      // quantity ordered per run
+  posts              Int      // total runs requested
+  runs_completed     Int      @default(0) @map("runs_completed")
+  delay_minutes      Int      @default(60) @map("delay_minutes")
+  status             SmmSubscriptionStatus @default(ACTIVE)
+  next_run_at        DateTime? @map("next_run_at")
+  last_run_at        DateTime? @map("last_run_at")
+  expires_at         DateTime? @map("expires_at")
+  last_error         String?  @map("last_error")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  user               User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  service            SmmService @relation(fields: [service_id], references: [id])
+
+  @@index([tenant_id])
+  @@index([user_id, status])
+  @@index([status, next_run_at])
+  @@map("smm_subscriptions")
+
+}
+
+/**
+ * Per-user rate override (SmartPanel `general_users_price`). When present it
+ * replaces the service rate for that customer — the reseller/VIP pricing tier.
+ */
+model SmmUserPrice {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  user_id     Int      @map("user_id")
+  service_id  Int      @map("service_id")
+  rate        Decimal  @db.Decimal(14, 4) // customer price per 1000, billing currency
+  note        String?
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  user        User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  service     SmmService @relation(fields: [service_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, service_id])
+  @@index([tenant_id])
+  @@map("smm_user_prices")
+
+}
+
+model SmmFavoriteService {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id  Int?     @map("tenant_id")
+  user_id    Int      @map("user_id")
+  service_id Int      @map("service_id")
+  created_at DateTime @default(now()) @map("created_at")
+
+  user       User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  service    SmmService @relation(fields: [service_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, service_id])
+  @@index([tenant_id])
+  @@map("smm_favorite_services")
+
+}
+
+model SmmOrderEvent {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id  Int?     @map("tenant_id")
+  order_id   Int      @map("order_id")
+  level      String   @default("info") // info | warn | error
+  status     SmmOrderStatus?
+  message    String
+  created_at DateTime @default(now()) @map("created_at")
+
+  order      SmmOrder @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id, created_at])
+  @@index([tenant_id])
+  @@map("smm_order_events")
+
+}
+// ============================================================
+// Session 9: Creator Economy (Steps 101–110)
+// Digital product module (1:1 with Product → inherits pricing/media/search/
+// orders/wallet), secure downloads + license keys, creator onboarding, and a
+// lightweight course-progress tracker (precursor to the Step 129 Hosted
+// Courses engine). Digital subscriptions reuse the Session 3 subscription
+// engine; the v4.8 affiliate program already spans creators (no rebuild).
+// ============================================================
+
+enum LicenseKeyStatus {
+  AVAILABLE
+  ASSIGNED
+  REVOKED
+}
+
+enum OnboardingStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+// ---- Digital product extension (Step 101) ----
+
+model DigitalProduct {
+
+  id                    Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id            Int      @unique @map("product_id")
+  file_url              String   @map("file_url") // stored URL (S3/R2 in prod; uploads dir in dev)
+  file_size_bytes       Int?     @map("file_size_bytes")
+  content_type          String?  @map("content_type") // ebook/pdf/video/...
+  version               String?  // e.g. "1.0"
+  license_enabled       Boolean  @default(false) @map("license_enabled")
+  license_format        String?  @map("license_format") // hint for display
+  expiry_days           Int?     @map("expiry_days") // access expiry after grant (null = never)
+  max_downloads         Int?     @map("max_downloads") // per-access cap (null = unlimited)
+  download_count        Int      @default(0) @map("download_count")
+  created_at            DateTime @default(now()) @map("created_at")
+  updated_at            DateTime @updatedAt @map("updated_at")
+
+  product               Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  access                DigitalAccess[]
+  license_keys          LicenseKey[]
+  course_progress       DigitalCourseProgress[]
+
+  @@index([tenant_id])
+  @@map("digital_products")
+
+}
+// ---- Access granted to a buyer (Step 101 download management) ----
+
+model DigitalAccess {
+
+  id                  Int             @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id             Int             @map("user_id")
+  digital_product_id  Int             @map("digital_product_id")
+  granted_by_order_id Int?            @map("granted_by_order_id")
+  downloads_used      Int             @default(0) @map("downloads_used")
+  expires_at          DateTime?       @map("expires_at")
+  license_key         String?         @map("license_key") // snapshot assigned to this user
+  revoked             Boolean         @default(false)
+  created_at          DateTime        @default(now()) @map("created_at")
+
+  user                User            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  digital_product     DigitalProduct  @relation(fields: [digital_product_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, digital_product_id])
+  @@index([user_id])
+  @@index([tenant_id])
+  @@map("digital_access")
+
+}
+// ---- License keys (Step 101 license management) ----
+
+model LicenseKey {
+
+  id                  Int              @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  digital_product_id  Int              @map("digital_product_id")
+  key                 String           @unique
+  status              LicenseKeyStatus @default(AVAILABLE)
+  assigned_to_user_id Int?             @map("assigned_to_user_id")
+  created_at          DateTime         @default(now()) @map("created_at")
+
+  digital_product     DigitalProduct   @relation(fields: [digital_product_id], references: [id], onDelete: Cascade)
+  owner               User?            @relation("LicenseKeyOwner", fields: [assigned_to_user_id], references: [id], onDelete: SetNull)
+
+  @@index([digital_product_id, status])
+  @@index([tenant_id])
+  @@map("license_keys")
+
+}
+// ---- Creator onboarding wizard (Step 102) ----
+
+model CreatorOnboarding {
+
+  id              Int              @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  vendor_id       Int              @unique @map("vendor_id")
+  current_step    String           @default("profile") // profile → store → payment → product
+  completed_steps String[]         @default([])
+  status          OnboardingStatus @default(IN_PROGRESS)
+  created_at      DateTime         @default(now()) @map("created_at")
+  updated_at      DateTime         @updatedAt @map("updated_at")
+
+  vendor          User             @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@map("creator_onboarding")
+
+}
+// ---- Course progress tracker (Step 103/110 precursor; Step 129 extends) ----
+
+model DigitalCourseProgress {
+
+  id                 Int             @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id            Int             @map("user_id")
+  digital_product_id Int             @map("digital_product_id")
+  progress_pct       Int             @default(0) // 0–100
+  completed          Boolean         @default(false)
+  last_position      String?         @map("last_position") // opaque marker (lesson key / timestamp)
+  updated_at         DateTime        @updatedAt @map("updated_at")
+
+  user               User            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  digital_product    DigitalProduct  @relation(fields: [digital_product_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, digital_product_id])
+  @@index([digital_product_id])
+  @@index([tenant_id])
+  @@map("digital_course_progress")
+
+}
+// ============================================================
+// Session 10: Vendor Location Control Module (Steps 113–120) — flagship
+// Hierarchical location DB (countries/states/cities) + product display/shipping
+// location associations + vendor defaults + shipping zone rates + region
+// pricing. A pure filtering engine implements the spec's visibility matrix;
+// Geo-IP detection, vendor dashboard controls, admin overrides, and caching
+// round out the module. Fully additive + backward-compatible (products with
+// no location data behave worldwide-by-default).
+// ============================================================
+
+enum LocationRuleType {
+  INCLUDE
+  EXCLUDE
+}
+
+enum ShippingZoneType {
+  LOCAL
+  REGIONAL
+  NATIONAL
+  INTERNATIONAL
+}
+
+// ---- Location database (hierarchical, seeded from GeoNames subset) ----
+
+model Country {
+  id                   Int      @id @default(autoincrement())
+  iso2                 String   @unique @db.Char(2)
+  iso3                 String   @unique @db.Char(3)
+  name                 String
+  phone_code           String?  @map("phone_code")
+  currency             String?  @db.Char(3)
+  region               String?
+  subregion            String?  @map("subregion")
+  lat                  Decimal? @db.Decimal(9, 6)
+  lng                  Decimal? @db.Decimal(9, 6)
+  enabled_for_display  Boolean  @default(true) @map("enabled_for_display")
+  enabled_for_shipping Boolean  @default(true) @map("enabled_for_shipping")
+  is_active            Boolean  @default(true) @map("is_active")
+  created_at           DateTime @default(now()) @map("created_at")
+  updated_at           DateTime @updatedAt @map("updated_at")
+
+  states               State[]
+  cities               City[]
+  display_locations    ProductDisplayLocation[]
+  shipping_locations   ProductShippingLocation[]
+  region_pricing       ProductRegionPricing[]
+
+  @@index([name])
+  @@map("countries")
+}
+
+model State {
+  id         Int      @id @default(autoincrement())
+  country_id Int      @map("country_id")
+  code       String   // ISO 3166-2 subdivision code (e.g. "LA" for Lagos)
+  name       String
+  lat        Decimal? @db.Decimal(9, 6)
+  lng        Decimal? @db.Decimal(9, 6)
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  country    Country  @relation(fields: [country_id], references: [id], onDelete: Cascade)
+  cities     City[]
+  display_locations    ProductDisplayLocation[]
+  shipping_locations   ProductShippingLocation[]
+  region_pricing       ProductRegionPricing[]
+
+  @@unique([country_id, code])
+  @@index([country_id])
+  @@map("states")
+}
+
+model City {
+  id         Int      @id @default(autoincrement())
+  state_id   Int      @map("state_id")
+  country_id Int      @map("country_id")
+  name       String
+  lat        Decimal? @db.Decimal(9, 6)
+  lng        Decimal? @db.Decimal(9, 6)
+  timezone   String?
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  state      State    @relation(fields: [state_id], references: [id], onDelete: Cascade)
+  country    Country  @relation(fields: [country_id], references: [id], onDelete: Cascade)
+  display_locations    ProductDisplayLocation[]
+  shipping_locations   ProductShippingLocation[]
+  region_pricing       ProductRegionPricing[]
+
+  @@index([state_id])
+  @@index([country_id])
+  @@map("cities")
+}
+
+// ---- Product display location control (where products are visible) ----
+
+model ProductDisplayLocation {
+
+  id         Int              @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id Int              @map("product_id")
+  country_id Int              @map("country_id")
+  state_id   Int?             @map("state_id")
+  city_id    Int?             @map("city_id")
+  rule_type  LocationRuleType @default(INCLUDE) @map("rule_type")
+  is_worldwide Boolean        @default(false) @map("is_worldwide")
+  created_by Int?             @map("created_by")
+  created_at DateTime         @default(now()) @map("created_at")
+
+  product    Product          @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  country    Country          @relation(fields: [country_id], references: [id])
+  state      State?           @relation(fields: [state_id], references: [id])
+  city       City?            @relation(fields: [city_id], references: [id])
+
+  @@unique([product_id, country_id, state_id, city_id, rule_type])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("product_display_locations")
+
+}
+// ---- Product shipping location control (where products ship to) ----
+
+model ProductShippingLocation {
+
+  id               Int              @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id       Int              @map("product_id")
+  country_id       Int              @map("country_id")
+  state_id         Int?             @map("state_id")
+  city_id          Int?             @map("city_id")
+  rule_type        LocationRuleType @default(INCLUDE) @map("rule_type")
+  is_worldwide     Boolean          @default(false) @map("is_worldwide")
+  shipping_rate    Decimal?         @default("0.00") @db.Decimal(12, 2) @map("shipping_rate")
+  delivery_days_min Int?            @map("delivery_days_min")
+  delivery_days_max Int?            @map("delivery_days_max")
+  created_by       Int?             @map("created_by")
+  created_at       DateTime         @default(now()) @map("created_at")
+
+  product          Product          @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  country          Country          @relation(fields: [country_id], references: [id])
+  state            State?           @relation(fields: [state_id], references: [id])
+  city             City?            @relation(fields: [city_id], references: [id])
+
+  @@unique([product_id, country_id, state_id, city_id, rule_type])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("product_shipping_locations")
+
+}
+// ---- Vendor default locations (apply to all vendor products) ----
+
+model VendorDefaultLocation {
+
+  id                    Int              @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  vendor_id             Int              @unique @map("vendor_id")
+  display_countries     Int[]            @default([]) @map("display_countries")
+  display_states        Int[]            @default([]) @map("display_states")
+  display_cities        Int[]            @default([]) @map("display_cities")
+  shipping_countries    Int[]            @default([]) @map("shipping_countries")
+  shipping_states       Int[]            @default([]) @map("shipping_states")
+  shipping_cities       Int[]            @default([]) @map("shipping_cities")
+  display_worldwide     Boolean          @default(true) @map("display_worldwide")
+  shipping_worldwide    Boolean          @default(true) @map("shipping_worldwide")
+  display_rule_type     LocationRuleType @default(INCLUDE) @map("display_rule_type")
+  shipping_rule_type    LocationRuleType @default(INCLUDE) @map("shipping_rule_type")
+  apply_to_all_products Boolean          @default(false) @map("apply_to_all_products")
+  updated_at            DateTime         @updatedAt @map("updated_at")
+
+  vendor                User             @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@map("vendor_default_locations")
+
+}
+// ---- Shipping zone rates ----
+
+model ShippingZoneRate {
+
+  id                     Int              @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id             Int              @map("product_id")
+  zone_type              ShippingZoneType @map("zone_type")
+  country_id             Int?             @map("country_id")
+  state_id               Int?             @map("state_id")
+  base_rate              Decimal          @default("0.00") @db.Decimal(12, 2) @map("base_rate")
+  per_kg_rate            Decimal          @default("0.00") @db.Decimal(12, 2) @map("per_kg_rate")
+  free_shipping_threshold Decimal?        @db.Decimal(12, 2) @map("free_shipping_threshold")
+  delivery_days_min      Int?             @map("delivery_days_min")
+  delivery_days_max      Int?             @map("delivery_days_max")
+
+  product                Product          @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id, zone_type])
+  @@index([tenant_id])
+  @@map("shipping_zone_rates")
+
+}
+// ---- Region-based pricing (most-specific-match-wins) ----
+
+model ProductRegionPricing {
+
+  id            Int       @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id    Int       @map("product_id")
+  country_id    Int       @map("country_id")
+  state_id      Int?      @map("state_id")
+  city_id       Int?      @map("city_id")
+  price         Decimal   @db.Decimal(12, 2)
+  compare_price Decimal?  @db.Decimal(12, 2) @map("compare_price")
+  currency_code String    @default("NGN") @db.Char(3) @map("currency_code")
+  valid_from    DateTime  @default(now()) @map("valid_from")
+  valid_until   DateTime? @map("valid_until")
+  is_active     Boolean   @default(true) @map("is_active")
+  created_at    DateTime  @default(now()) @map("created_at")
+
+  product       Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  country       Country   @relation(fields: [country_id], references: [id])
+  state         State?    @relation(fields: [state_id], references: [id])
+  city          City?     @relation(fields: [city_id], references: [id])
+
+  @@index([product_id, country_id])
+  @@index([tenant_id])
+  @@map("product_region_pricing")
+
+}

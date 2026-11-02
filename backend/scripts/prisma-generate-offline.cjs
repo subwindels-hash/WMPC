@@ -16,8 +16,16 @@ const { JsonRpcGenerator } = require('@prisma/internals/dist/Generator.js');
 (async () => {
   const root = path.join(__dirname, '..');
   const schemaPath = path.join(root, 'prisma/schema.prisma');
-  const datamodel = fs.readFileSync(schemaPath, 'utf8');
-  const dmmf = await internals.getDMMF({ datamodel });
+  const domainsDir = path.join(root, 'prisma/domains');
+  const entries = [[schemaPath, fs.readFileSync(schemaPath, 'utf8')]];
+  if (fs.existsSync(domainsDir)) {
+    for (const f of fs.readdirSync(domainsDir).filter((x) => x.endsWith('.prisma')).sort()) {
+      const p = path.join(domainsDir, f);
+      entries.push([p, fs.readFileSync(p, 'utf8')]);
+    }
+  }
+  const datamodel = entries.map(([, c]) => c).join('\n\n');
+  const dmmf = await internals.getDMMF({ datamodel: entries });
   const outputPath = path.join(root, 'node_modules/.prisma/client');
 
   // Mirror the generator block: `engineType = "client"` selects the WASM query

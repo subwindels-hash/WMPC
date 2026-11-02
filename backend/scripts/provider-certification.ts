@@ -236,17 +236,33 @@ await certifyAi();
 await certifyNigerianServices();
 
 const endedAt = new Date();
+const passedCount = results.filter((r) => r.status === 'passed').length;
+const failedCount = results.filter((r) => r.status === 'failed').length;
+const skippedCount = results.filter((r) => r.status === 'skipped').length;
+// Never mark an integration production-certified merely because connectivity
+// succeeds; full sandbox lifecycle + human approval in production-status.json
+// are both required.
+const certificationVerdict =
+  failedCount > 0
+    ? 'CERTIFICATION_BLOCKED_OR_FAILED'
+    : !full
+      ? 'CONNECTIVITY_ONLY_NOT_PRODUCTION_CERTIFIED'
+      : skippedCount > 0
+        ? 'INCOMPLETE_EVIDENCE_NOT_CERTIFIED'
+        : 'SANDBOX_FULL_VERIFIED';
 const summary = {
   schemaVersion: 1,
   provider,
   level: full ? 'full' : 'connectivity',
+  certificationVerdict,
+  productionCertified: false,
   sourceSha: process.env.GITHUB_SHA ?? null,
   startedAt: startedAt.toISOString(),
   endedAt: endedAt.toISOString(),
   counts: {
-    passed: results.filter((r) => r.status === 'passed').length,
-    failed: results.filter((r) => r.status === 'failed').length,
-    skipped: results.filter((r) => r.status === 'skipped').length,
+    passed: passedCount,
+    failed: failedCount,
+    skipped: skippedCount,
   },
   results,
 };
@@ -256,6 +272,7 @@ const markdown = [
   `# Provider certification: ${provider}`,
   '',
   `- Level: **${summary.level}**`,
+  `- Verdict: **${summary.certificationVerdict}**`,
   `- Source: \`${summary.sourceSha ?? 'local'}\``,
   `- Passed: **${summary.counts.passed}** · Failed: **${summary.counts.failed}** · Skipped: **${summary.counts.skipped}**`,
   '',

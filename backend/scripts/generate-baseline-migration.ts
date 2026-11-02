@@ -14,10 +14,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getDMMF } from '@prisma/internals';
 import { buildBaselineSql, baselineStatsLabel } from '../src/utils/baselineDdl.js';
+// @ts-expect-error — shared ESM schema loader
+import { loadPrismaSchemaEntries, readCombinedPrismaSchema } from './prisma-schema-loader.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
-const schemaPath = path.join(root, 'prisma', 'schema.prisma');
 const migrationsDir = path.join(root, 'prisma', 'migrations');
 const baselineDir = path.join(migrationsDir, '000000000000_baseline');
 const migrationSqlPath = path.join(baselineDir, 'migration.sql');
@@ -30,11 +31,12 @@ const LOCK = [
   '',
 ].join('\n');
 
-const datamodel = fs.readFileSync(schemaPath, 'utf8');
+const schemaEntries = loadPrismaSchemaEntries(root);
+const datamodel = readCombinedPrismaSchema(root);
 
 async function main() {
-  console.log('📐 Parsing schema via WASM parser…');
-  const dmmf = (await getDMMF({ datamodel })) as unknown as Parameters<typeof buildBaselineSql>[0]['dmmf'];
+  console.log(`📐 Parsing ${schemaEntries.length} Prisma schema files via WASM parser…`);
+  const dmmf = (await getDMMF({ datamodel: schemaEntries })) as unknown as Parameters<typeof buildBaselineSql>[0]['dmmf'];
   console.log(`   → ${dmmf.datamodel.models.length} models, ${dmmf.datamodel.enums.length} enums — schema valid ✅`);
 
   const { sql, stats } = buildBaselineSql({ datamodel, dmmf });

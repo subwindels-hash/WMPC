@@ -162,28 +162,30 @@ export async function ensureParentFixtures(): Promise<void> {
     for (const sql of statements) {
       await q(sql);
     }
-    // SERIAL-sequence guard: the fixtures above insert EXPLICIT ids (1, 2, 42,
-    // 100, 200 …) but PostgreSQL does NOT advance a SERIAL sequence for
-    // explicit-id inserts (proven: nextval still returns 1 afterwards). On any
-    // fresh database the first autoincrement insert in a suite would return a
-    // fixture id and die with a pkey P2002. Advance each affected sequence
-    // past the max existing id so autoincrement ids can never collide with
-    // fixture ids again.
-    const sequenceSync = [
-      `SELECT setval(pg_get_serial_sequence('tenants','id'), (SELECT COALESCE(MAX(id),1) FROM tenants))`,
-      `SELECT setval(pg_get_serial_sequence('roles','id'), (SELECT COALESCE(MAX(id),1) FROM roles))`,
-      `SELECT setval(pg_get_serial_sequence('users','id'), (SELECT COALESCE(MAX(id),1) FROM users))`,
-      `SELECT setval(pg_get_serial_sequence('api_gateways','id'), (SELECT COALESCE(MAX(id),1) FROM api_gateways))`,
-      `SELECT setval(pg_get_serial_sequence('certification_programs','id'), (SELECT COALESCE(MAX(id),1) FROM certification_programs))`,
-      `SELECT setval(pg_get_serial_sequence('assessments','id'), (SELECT COALESCE(MAX(id),1) FROM assessments))`,
-      `SELECT setval(pg_get_serial_sequence('app_store_apps','id'), (SELECT COALESCE(MAX(id),1) FROM app_store_apps))`,
-      `SELECT setval(pg_get_serial_sequence('ai_models','id'), (SELECT COALESCE(MAX(id),1) FROM ai_models))`,
-    ];
-    const queryRaw = (tx as unknown as { $queryRawUnsafe: (sql: string) => Promise<unknown> }).$queryRawUnsafe.bind(tx);
-    for (const sql of sequenceSync) {
-      await queryRaw(sql);
-    }
   });
+  // SERIAL-sequence guard: the fixtures above insert EXPLICIT ids (1, 2, 42,
+  // 100, 200 …) and PostgreSQL does NOT advance a SERIAL sequence for
+  // explicit-id inserts. Run administrative setval via the owner connection
+  // AFTER the RLS-scoped insert commits so wmpc_runtime never holds sequence
+  // UPDATE/setval privileges.
+  const sequenceSync = [
+    `SELECT setval(pg_get_serial_sequence('tenants','id'), (SELECT COALESCE(MAX(id),1) FROM tenants))`,
+    `SELECT setval(pg_get_serial_sequence('roles','id'), (SELECT COALESCE(MAX(id),1) FROM roles))`,
+    `SELECT setval(pg_get_serial_sequence('users','id'), (SELECT COALESCE(MAX(id),1) FROM users))`,
+    `SELECT setval(pg_get_serial_sequence('api_gateways','id'), (SELECT COALESCE(MAX(id),1) FROM api_gateways))`,
+    `SELECT setval(pg_get_serial_sequence('certification_programs','id'), (SELECT COALESCE(MAX(id),1) FROM certification_programs))`,
+    `SELECT setval(pg_get_serial_sequence('assessments','id'), (SELECT COALESCE(MAX(id),1) FROM assessments))`,
+    `SELECT setval(pg_get_serial_sequence('app_store_apps','id'), (SELECT COALESCE(MAX(id),1) FROM app_store_apps))`,
+    `SELECT setval(pg_get_serial_sequence('ai_models','id'), (SELECT COALESCE(MAX(id),1) FROM ai_models))`,
+  ];
+  const adminClient = new PrismaClient(prismaClientOptions());
+  try {
+    for (const sql of sequenceSync) {
+      await adminClient.$queryRawUnsafe(sql);
+    }
+  } finally {
+    await adminClient.$disconnect();
+  }
 }
 
 /** `beforeAll` that seeds FK parent fixtures, then runs its body inside the ambient tenant context. */

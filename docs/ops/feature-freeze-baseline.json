@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "effectiveDate": "2026-11-02",
+  "policy": "FEATURE_FREEZE_ACTIVE",
+  "description": "Freezes new business verticals and enforces zero unapproved additions or removals across Prisma models/enums, backend services, API routes, OpenAPI operations, and frontend pages until agreed production launch scope is certified.",
+  "baseline": {
+    "prismaModels": 864,
+    "prismaEnums": 114,
+    "backendServices": 497,
+    "backendRoutes": 236,
+    "openApiPaths": 1929,
+    "openApiOperations": 2392,
+    "frontendPages": 324
+  },
+  "approvedExceptions": []
+}

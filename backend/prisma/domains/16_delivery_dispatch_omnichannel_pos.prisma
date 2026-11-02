@@ -1,0 +1,1416 @@
+// ============================================================
+// Delivery Service (2026-10-29)
+// Customer checkout → vendor fulfilment → courier handover →
+// tracking → verified delivery → returns/reverse logistics.
+//
+// Doctrine:
+//  * Delivery state is SEPARATE from payment state and order state.
+//  * Every money value shown to a customer comes from a stored quote
+//    (provider quote or an admin-configured pricing rule), never from a
+//    frontend calculation and never invented.
+//  * Shipment status is a normalized vocabulary (ShipmentStatus); provider
+//    codes are mapped, never trusted as WMPC statuses.
+//  * No provider is enabled by default. There is no seeded provider,
+//    credential, zone, rate or pickup point — an unauthorized or
+//    unverified network must never appear operational.
+// ============================================================
+
+enum DeliveryProviderKind {
+  MANUAL // authorized manual workflow (no API) — tracking entered by an operator
+  IN_HOUSE // WMPC courier/fleet
+  AGGREGATOR // multi-carrier aggregation API
+  COURIER // single courier API
+  INTERNATIONAL
+}
+
+enum DeliveryMethodType {
+  HOME_DELIVERY
+  PICKUP_POINT
+  VENDOR_PICKUP
+  WAREHOUSE_FULFILMENT
+}
+
+enum DeliveryServiceLevel {
+  ECONOMY
+  STANDARD
+  EXPRESS
+  SAME_DAY
+}
+
+enum DeliveryParcelSize {
+  SMALL
+  MEDIUM
+  LARGE
+  OVERSIZE
+}
+
+enum DeliveryPricingBasis {
+  FLAT // fixed amount, destination-independent
+  ZONE // destination state/city/area resolved to a DeliveryZone
+  DISTANCE // origin→destination km bands
+  WEIGHT_SLAB // chargeable weight bands
+  DIMENSION_SLAB // parcel size bands (SMALL/MEDIUM/LARGE)
+  PROVIDER_QUOTE // live provider quotation (authorized API only)
+}
+
+enum DeliveryQuoteSource {
+  PROVIDER_QUOTE
+  PRICING_RULE
+}
+
+enum DeliveryQuoteStatus {
+  DRAFT
+  QUOTED
+  SELECTED
+  CONSUMED
+  EXPIRED
+  FAILED
+}
+
+enum FulfilmentGroupStatus {
+  PENDING_ACCEPTANCE
+  ACCEPTED
+  PREPARING
+  READY_FOR_DISPATCH
+  AWAITING_COURIER_PICKUP
+  DISPATCHED
+  DELIVERED
+  CANCELLED
+  RETURNED
+}
+
+enum DeliveryPickupStatus {
+  UNVERIFIED
+  VERIFIED
+  SUSPENDED
+}
+
+enum ProofOfDeliveryMethod {
+  COURIER_EVENT // signed provider delivery event
+  OTP // recipient OTP verified against WMPC
+  SIGNATURE
+  PHOTO
+  PICKUP_CODE // pickup-point collection code
+  STAFF_CONFIRMATION // authorized operator exception with evidence
+}
+
+enum DeliveryExceptionType {
+  CUSTOMER_UNREACHABLE
+  ADDRESS_INVALID
+  CUSTOMER_REFUSED
+  COD_UNAVAILABLE
+  DAMAGED
+  LOST
+  WEIGHT_DISCREPANCY
+  PROVIDER_OUTAGE
+  WEATHER
+  OTHER
+}
+
+enum DeliveryExceptionStatus {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  REDELIVERY_SCHEDULED
+  RETURNED_TO_VENDOR
+  CANCELLED
+}
+
+enum ReturnShipmentStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PICKUP_SCHEDULED
+  IN_TRANSIT
+  RECEIVED
+  INSPECTED
+  COMPLETED
+  CANCELLED
+}
+
+enum ProviderBillingStatus {
+  DRAFT
+  ISSUED
+  MATCHED
+  DISPUTED
+  SETTLED
+}
+
+enum DeliveryWebhookStatus {
+  RECEIVED
+  PROCESSED
+  DUPLICATE
+  /// Signature valid but the callback could not be matched to a shipment or
+  /// carried a provider status with no WMPC mapping. Stored, never dropped.
+  IGNORED
+  REJECTED
+  FAILED
+}
+
+enum DeliveryEventSource {
+  SYSTEM
+  VENDOR
+  COURIER
+  PROVIDER_WEBHOOK
+  PROVIDER_POLL
+  ADMIN
+  CUSTOMER
+  PICKUP_STAFF
+}
+
+// ---- Provider registry (credentials are encrypted at rest) ----
+
+model DeliveryProvider {
+  id                       Int                  @id @default(autoincrement())
+  tenant_id                Int?                 @map("tenant_id")
+  code                     String               @unique // MANUAL | SANDBOX | <<operator-defined>>
+  name                     String
+  kind                     DeliveryProviderKind @default(MANUAL)
+  adapter                  String               @default("manual") // adapter key resolved by the registry
+  is_enabled               Boolean              @default(false) @map("is_enabled")
+  is_sandbox               Boolean              @default(false) @map("is_sandbox")
+  priority                 Int                  @default(100)
+  // Declared capabilities. Defaults are all-false: an adapter may only be
+  // offered for an operation it actually implements AND the operator has
+  // confirmed for this account.
+  supports_serviceability   Boolean              @default(false) @map("supports_serviceability")
+  supports_quotation       Boolean              @default(false) @map("supports_quotation")
+  supports_shipment_create Boolean              @default(false) @map("supports_shipment_create")
+  supports_pickup_request  Boolean              @default(false) @map("supports_pickup_request")
+  supports_label           Boolean              @default(false) @map("supports_label")
+  supports_tracking        Boolean              @default(false) @map("supports_tracking")
+  supports_cancel          Boolean              @default(false) @map("supports_cancel")
+  supports_webhook         Boolean              @default(false) @map("supports_webhook")
+  supports_cod             Boolean              @default(false) @map("supports_cod")
+  credentials_encrypted    String?              @map("credentials_encrypted") // AES-256-GCM envelope, never returned by any read API
+  credentials_updated_at   DateTime?            @map("credentials_updated_at")
+  webhook_secret_encrypted String?              @map("webhook_secret_encrypted")
+  config                   Json                 @default("{}") // non-secret adapter settings (base URL, account code, timeout)
+  commercial_reference     String?              @map("commercial_reference") // contract / onboarding ticket for the integration
+  last_verified_at         DateTime?            @map("last_verified_at")
+  created_by               Int?                 @map("created_by")
+  updated_by               Int?                 @map("updated_by")
+  created_at               DateTime             @default(now()) @map("created_at")
+  updated_at               DateTime             @updatedAt @map("updated_at")
+
+  shipments   Shipment[]
+  zones       DeliveryZone[]
+  pickup_points PickupLocation[]
+  billing     DeliveryProviderBilling[]
+  webhooks    DeliveryWebhookEvent[]
+
+  @@index([tenant_id])
+  @@index([is_enabled])
+  @@map("delivery_providers")
+}
+
+// ---- Coverage, zones and pricing rules ----
+
+model DeliveryZone {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  provider_id  Int?     @map("provider_id")
+  code         String   @unique
+  name         String
+  country      String   @default("NG")
+  state        String?
+  city         String?
+  areas        String[] @default([]) // optional area/landmark narrowing
+  is_remote    Boolean  @default(false) @map("is_remote")
+  is_active    Boolean  @default(true) @map("is_active")
+  created_by   Int?     @map("created_by")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  provider     DeliveryProvider? @relation(fields: [provider_id], references: [id])
+  rules        DeliveryPricingRule[]
+
+  @@index([tenant_id])
+  @@index([country, state, city])
+  @@index([provider_id])
+  @@map("delivery_zones")
+}
+
+model DeliveryPricingRule {
+  id                 Int                  @id @default(autoincrement())
+  tenant_id          Int?                 @map("tenant_id")
+  name               String
+  provider_id        Int?                 @map("provider_id")
+  zone_id            Int?                 @map("zone_id")
+  vendor_id          Int?                 @map("vendor_id") // vendor-specific arrangement when permitted
+  method             DeliveryMethodType?  @map("method")
+  service_level      DeliveryServiceLevel? @map("service_level")
+  basis              DeliveryPricingBasis @default(ZONE)
+  parcel_size        DeliveryParcelSize?  @map("parcel_size")
+  origin_country     String?              @map("origin_country")
+  origin_state       String?              @map("origin_state")
+  destination_country String?             @map("destination_country")
+  destination_state  String?              @map("destination_state")
+  destination_city   String?              @map("destination_city")
+  min_weight_grams   Int?                 @map("min_weight_grams")
+  max_weight_grams   Int?                 @map("max_weight_grams")
+  min_distance_km    Decimal?             @db.Decimal(8, 2) @map("min_distance_km")
+  max_distance_km    Decimal?             @db.Decimal(8, 2) @map("max_distance_km")
+  base_amount        Decimal              @db.Decimal(12, 2) @map("base_amount")
+  per_kg_amount      Decimal              @default("0.00") @db.Decimal(12, 2) @map("per_kg_amount")
+  min_charge         Decimal              @default("0.00") @db.Decimal(12, 2) @map("min_charge")
+  cod_fee            Decimal              @default("0.00") @db.Decimal(12, 2) @map("cod_fee")
+  subsidy_amount     Decimal              @default("0.00") @db.Decimal(12, 2) @map("subsidy_amount")
+  subsidy_percent    Decimal              @default("0.00") @db.Decimal(5, 2) @map("subsidy_percent")
+  // Rate kind shown to the customer. `is_estimate` true ⇒ UI must label the
+  // amount as an estimate/fixed rate per its actual terms.
+  is_estimate        Boolean              @default(true) @map("is_estimate")
+  eta_min_days       Int?                 @map("eta_min_days")
+  eta_max_days       Int?                 @map("eta_max_days")
+  priority           Int                  @default(100)
+  is_active          Boolean              @default(true) @map("is_active")
+  effective_from     DateTime?            @map("effective_from")
+  effective_to       DateTime?            @map("effective_to")
+  notes              String?
+  created_by         Int?                 @map("created_by")
+  created_at         DateTime             @default(now()) @map("created_at")
+  updated_at         DateTime             @updatedAt @map("updated_at")
+
+  zone               DeliveryZone?        @relation(fields: [zone_id], references: [id])
+
+  @@index([tenant_id])
+  @@index([vendor_id])
+  @@index([provider_id])
+  @@index([is_active, priority])
+  @@map("delivery_pricing_rules")
+}
+
+// Platform-wide delivery policy. One row per policy_key (default PLATFORM).
+model DeliveryPolicy {
+  id                          Int      @id @default(autoincrement())
+  tenant_id                   Int?     @map("tenant_id")
+  policy_key                  String   @unique @default("PLATFORM") @map("policy_key")
+  vendor_accept_deadline_hours Int     @default(24) @map("vendor_accept_deadline_hours")
+  vendor_dispatch_deadline_hours Int   @default(48) @map("vendor_dispatch_deadline_hours")
+  reminder_lead_hours         Int      @default(4) @map("reminder_lead_hours")
+  escalation_hours            Int      @default(12) @map("escalation_hours")
+  auto_cancel_on_late         Boolean  @default(false) @map("auto_cancel_on_late")
+  escrow_release_after_delivery_days Int @default(7) @map("escrow_release_after_delivery_days")
+  delivery_otp_required       Boolean  @default(true) @map("delivery_otp_required")
+  cod_enabled                 Boolean  @default(false) @map("cod_enabled")
+  cod_fee_amount              Decimal  @default("0.00") @db.Decimal(12, 2) @map("cod_fee_amount")
+  pickup_points_enabled       Boolean  @default(false) @map("pickup_points_enabled")
+  pickup_collection_deadline_days Int @default(7) @map("pickup_collection_deadline_days")
+  warehouse_fulfilment_enabled Boolean @default(false) @map("warehouse_fulfilment_enabled")
+  warehouse_fees_enabled      Boolean  @default(false) @map("warehouse_fees_enabled")
+  min_delivery_charge         Decimal  @default("0.00") @db.Decimal(12, 2) @map("min_delivery_charge")
+  free_delivery_threshold     Decimal? @db.Decimal(12, 2) @map("free_delivery_threshold")
+  max_quote_age_minutes       Int      @default(60) @map("max_quote_age_minutes")
+  updated_by                  Int?     @map("updated_by")
+  created_at                  DateTime @default(now()) @map("created_at")
+  updated_at                  DateTime @updatedAt @map("updated_at")
+
+  @@map("delivery_policies")
+}
+
+// ---- Customer delivery addresses ----
+
+model DeliveryAddress {
+  id             Int       @id @default(autoincrement())
+  tenant_id      Int?      @map("tenant_id")
+  user_id        Int       @map("user_id")
+  label          String?   @default("Home")
+  recipient_name String    @map("recipient_name")
+  phone          String
+  line1          String
+  line2          String?
+  landmark       String?
+  city           String
+  state          String
+  postcode       String?
+  country        String    @default("NG")
+  latitude       Decimal?  @db.Decimal(10, 7)
+  longitude      Decimal?  @db.Decimal(10, 7)
+  delivery_notes String?   @map("delivery_notes")
+  is_default     Boolean   @default(false) @map("is_default")
+  is_verified    Boolean   @default(false) @map("is_verified")
+  archived_at    DateTime? @map("archived_at")
+  created_at     DateTime  @default(now()) @map("created_at")
+  updated_at     DateTime  @updatedAt @map("updated_at")
+
+  @@index([user_id])
+  @@index([tenant_id])
+  @@map("delivery_addresses")
+}
+
+// ---- Quotes ----
+
+model DeliveryQuote {
+  id                    Int                  @id @default(autoincrement())
+  tenant_id             Int?                 @map("tenant_id")
+  quote_ref             String               @unique @map("quote_ref")
+  idempotency_key       String?              @unique @map("idempotency_key")
+  customer_id           Int                  @map("customer_id")
+  vendor_id             Int                  @map("vendor_id")
+  order_id              Int?                 @map("order_id")
+  provider_id           Int?                 @map("provider_id")
+  provider_code         String?              @map("provider_code")
+  provider_quote_ref    String?              @map("provider_quote_ref")
+  pricing_rule_id       Int?                 @map("pricing_rule_id")
+  zone_id               Int?                 @map("zone_id")
+  source                DeliveryQuoteSource  @default(PRICING_RULE)
+  status                DeliveryQuoteStatus  @default(DRAFT)
+  method                DeliveryMethodType   @map("method")
+  service_level         DeliveryServiceLevel? @map("service_level")
+  parcel_size           DeliveryParcelSize?  @map("parcel_size")
+  currency              String               @default("NGN") @db.Char(3)
+  amount                Decimal              @db.Decimal(12, 2)
+  provider_amount       Decimal?             @db.Decimal(12, 2) @map("provider_amount")
+  subsidy_amount        Decimal              @default("0.00") @db.Decimal(12, 2) @map("subsidy_amount")
+  cod_fee               Decimal              @default("0.00") @db.Decimal(12, 2) @map("cod_fee")
+  breakdown             Json                 @default("{}") // itemized lines shown to the customer
+  is_estimate           Boolean              @default(true) @map("is_estimate")
+  eta_min_days          Int?                 @map("eta_min_days")
+  eta_max_days          Int?                 @map("eta_max_days")
+  eta_from              DateTime?            @map("eta_from")
+  eta_to                DateTime?            @map("eta_to")
+  origin                Json                 @default("{}")
+  destination           Json                 @default("{}")
+  parcels               Json                 @default("[]") // [{ weightGrams, lengthCm, widthCm, heightCm, size }]
+  request_hash          String               @map("request_hash") // guards against client-tampered re-quotes
+  expires_at            DateTime             @map("expires_at")
+  consumed_at           DateTime?            @map("consumed_at")
+  failure_reason        String?              @map("failure_reason")
+  created_at            DateTime             @default(now()) @map("created_at")
+  updated_at            DateTime             @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([customer_id, created_at])
+  @@index([vendor_id])
+  @@index([order_id])
+  @@index([status, expires_at])
+  @@map("delivery_quotes")
+}
+
+// ---- Fulfilment groups (one per vendor location / warehouse) ----
+
+model FulfilmentGroup {
+  id                Int                    @id @default(autoincrement())
+  tenant_id         Int?                   @map("tenant_id")
+  group_ref         String                 @unique @map("group_ref")
+  order_id          Int                    @map("order_id")
+  vendor_id         Int                    @map("vendor_id")
+  warehouse_id      Int?                   @map("warehouse_id")
+  method            DeliveryMethodType     @default(HOME_DELIVERY)
+  status            FulfilmentGroupStatus  @default(PENDING_ACCEPTANCE)
+  delivery_address  Json?                  @map("delivery_address")
+  item_ids          Int[]                  @default([]) @map("item_ids") // OrderItem ids in this group
+  delivery_quote_id Int?                   @map("delivery_quote_id")
+  shipping_fee      Decimal               @default("0.00") @db.Decimal(12, 2) @map("shipping_fee")
+  accept_deadline_at DateTime?            @map("accept_deadline_at")
+  dispatch_deadline_at DateTime?          @map("dispatch_deadline_at")
+  accepted_at       DateTime?              @map("accepted_at")
+  rejected_at       DateTime?              @map("rejected_at")
+  rejection_reason  String?                @map("rejection_reason")
+  prepared_at       DateTime?              @map("prepared_at")
+  ready_at          DateTime?              @map("ready_at")
+  dispatched_at     DateTime?              @map("dispatched_at")
+  delivered_at      DateTime?              @map("delivered_at")
+  cancelled_at      DateTime?              @map("cancelled_at")
+  reminder_sent_at  DateTime?              @map("reminder_sent_at")
+  escalated_at      DateTime?              @map("escalated_at")
+  notes             String?
+  created_at        DateTime               @default(now()) @map("created_at")
+  updated_at        DateTime               @updatedAt @map("updated_at")
+
+  order             Order                  @relation(fields: [order_id], references: [id])
+  shipments         Shipment[]
+
+  @@index([tenant_id])
+  @@index([order_id])
+  @@index([vendor_id, status])
+  @@map("fulfilment_groups")
+}
+
+model ShipmentItem {
+  id            Int      @id @default(autoincrement())
+  tenant_id     Int?     @map("tenant_id")
+  shipment_id   Int      @map("shipment_id")
+  order_item_id Int?     @map("order_item_id")
+  product_id    Int?     @map("product_id")
+  product_name  String?  @map("product_name")
+  quantity      Int      @default(1)
+  created_at    DateTime @default(now()) @map("created_at")
+
+  shipment      Shipment @relation(fields: [shipment_id], references: [id], onDelete: Cascade)
+
+  @@index([shipment_id])
+  @@index([tenant_id])
+  @@map("shipment_items")
+}
+
+model CourierAssignment {
+  id             Int       @id @default(autoincrement())
+  tenant_id      Int?      @map("tenant_id")
+  shipment_id    Int       @map("shipment_id")
+  provider_id    Int?      @map("provider_id")
+  courier_user_id Int?     @map("courier_user_id") // WMPC DELIVERY user, when in-house
+  courier_name   String?   @map("courier_name")
+  courier_phone  String?   @map("courier_phone")
+  vehicle_type   String?   @map("vehicle_type")
+  external_ref   String?   @map("external_ref")
+  assigned_by    Int       @map("assigned_by")
+  assigned_at    DateTime  @default(now()) @map("assigned_at")
+  revoked_at     DateTime? @map("revoked_at")
+
+  shipment       Shipment  @relation(fields: [shipment_id], references: [id], onDelete: Cascade)
+
+  @@index([shipment_id])
+  @@index([courier_user_id])
+  @@index([tenant_id])
+  @@map("courier_assignments")
+}
+
+model TrackingEvent {
+  id                   Int                 @id @default(autoincrement())
+  tenant_id            Int?                @map("tenant_id")
+  shipment_id          Int                 @map("shipment_id")
+  status               ShipmentStatus      @map("status")
+  provider_status_code String?             @map("provider_status_code")
+  provider_status_text String?             @map("provider_status_text")
+  description          String?
+  location             String?
+  latitude             Decimal?            @db.Decimal(10, 7)
+  longitude            Decimal?            @db.Decimal(10, 7)
+  source               DeliveryEventSource @default(SYSTEM)
+  dedupe_key           String              @unique @map("dedupe_key")
+  occurred_at          DateTime            @map("occurred_at")
+  received_at          DateTime            @default(now()) @map("received_at")
+  actor_id             Int?                @map("actor_id")
+  payload              Json?
+  customer_visible     Boolean             @default(true) @map("customer_visible")
+  created_at           DateTime            @default(now()) @map("created_at")
+
+  shipment             Shipment            @relation(fields: [shipment_id], references: [id], onDelete: Cascade)
+
+  @@index([shipment_id, occurred_at])
+  @@index([tenant_id])
+  @@map("tracking_events")
+}
+
+model DeliveryException {
+  id             Int                    @id @default(autoincrement())
+  tenant_id      Int?                   @map("tenant_id")
+  shipment_id    Int                    @map("shipment_id")
+  type           DeliveryExceptionType  @map("type")
+  status         DeliveryExceptionStatus @default(OPEN)
+  attempt_no     Int                    @default(1) @map("attempt_no")
+  reason         String
+  next_action    String?                @map("next_action")
+  redelivery_at  DateTime?              @map("redelivery_at")
+  evidence       Json?
+  raised_by      Int?                   @map("raised_by")
+  resolved_by    Int?                   @map("resolved_by")
+  resolved_at    DateTime?              @map("resolved_at")
+  resolution_note String?               @map("resolution_note")
+  created_at     DateTime               @default(now()) @map("created_at")
+  updated_at     DateTime               @updatedAt @map("updated_at")
+
+  shipment       Shipment               @relation(fields: [shipment_id], references: [id], onDelete: Cascade)
+
+  @@index([shipment_id])
+  @@index([status, type])
+  @@index([tenant_id])
+  @@map("delivery_exceptions")
+}
+
+model ProofOfDelivery {
+  id             Int                   @id @default(autoincrement())
+  tenant_id      Int?                  @map("tenant_id")
+  shipment_id    Int                   @unique @map("shipment_id")
+  method         ProofOfDeliveryMethod @map("method")
+  recipient_name String?               @map("recipient_name")
+  otp_hash       String?               @map("otp_hash")
+  otp_expires_at DateTime?             @map("otp_expires_at")
+  otp_verified_at DateTime?            @map("otp_verified_at")
+  signature_url  String?               @map("signature_url")
+  photo_url      String?               @map("photo_url")
+  pickup_code_hash String?             @map("pickup_code_hash")
+  verified_by    Int?                  @map("verified_by")
+  verified_at    DateTime?             @map("verified_at")
+  evidence       Json?
+  created_at     DateTime              @default(now()) @map("created_at")
+  updated_at     DateTime              @updatedAt @map("updated_at")
+
+  shipment       Shipment              @relation(fields: [shipment_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@map("proof_of_delivery")
+}
+
+model PickupLocation {
+  id                    Int                  @id @default(autoincrement())
+  tenant_id             Int?                 @map("tenant_id")
+  code                  String               @unique
+  name                  String
+  provider_id           Int?                 @map("provider_id")
+  address               String
+  city                  String
+  state                 String
+  country               String               @default("NG")
+  postcode              String?
+  phone                 String?
+  email                 String?
+  latitude              Decimal?             @db.Decimal(10, 7)
+  longitude             Decimal?             @db.Decimal(10, 7)
+  operating_hours       Json                 @default("{}") @map("operating_hours")
+  capacity_per_day      Int?                 @map("capacity_per_day")
+  collection_deadline_days Int?              @map("collection_deadline_days")
+  supported_methods     DeliveryMethodType[] @default([]) @map("supported_methods")
+  status                DeliveryPickupStatus @default(UNVERIFIED)
+  verification_note     String?              @map("verification_note")
+  verified_by           Int?                 @map("verified_by")
+  verified_at           DateTime?            @map("verified_at")
+  is_active             Boolean              @default(true) @map("is_active")
+  created_by            Int?                 @map("created_by")
+  created_at            DateTime             @default(now()) @map("created_at")
+  updated_at            DateTime             @updatedAt @map("updated_at")
+
+  provider              DeliveryProvider?    @relation(fields: [provider_id], references: [id])
+  shipments             Shipment[]
+
+  @@index([tenant_id])
+  @@index([state, city])
+  @@index([status, is_active])
+  @@map("pickup_locations")
+}
+
+model ReturnShipment {
+  id                    Int                  @id @default(autoincrement())
+  tenant_id             Int?                 @map("tenant_id")
+  return_request_id     Int?                 @map("return_request_id")
+  original_shipment_id  Int?                 @map("original_shipment_id")
+  order_id              Int                  @map("order_id")
+  customer_id           Int                  @map("customer_id")
+  vendor_id             Int                  @map("vendor_id")
+  reverse_tracking_number String?            @unique @map("reverse_tracking_number")
+  provider_id           Int?                 @map("provider_id")
+  method                DeliveryMethodType   @default(HOME_DELIVERY)
+  status                ReturnShipmentStatus @default(REQUESTED)
+  reason                String
+  drop_off_instructions String?              @map("drop_off_instructions")
+  pickup_location_id    Int?                 @map("pickup_location_id")
+  pickup_scheduled_at   DateTime?            @map("pickup_scheduled_at")
+  received_at           DateTime?            @map("received_at")
+  inspected_at          DateTime?            @map("inspected_at")
+  completed_at          DateTime?            @map("completed_at")
+  cancelled_at          DateTime?            @map("cancelled_at")
+  cost_to_customer      Decimal              @default("0.00") @db.Decimal(12, 2) @map("cost_to_customer")
+  provider_cost         Decimal?             @db.Decimal(12, 2) @map("provider_cost")
+  refund_amount         Decimal?             @db.Decimal(12, 2) @map("refund_amount")
+  inspection_result     String?              @map("inspection_result")
+  audit_history         Json                 @default("[]") @map("audit_history")
+  created_at            DateTime             @default(now()) @map("created_at")
+  updated_at            DateTime             @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([order_id])
+  @@index([customer_id])
+  @@index([status])
+  @@map("return_shipments")
+}
+
+model DeliveryProviderBilling {
+  id            Int                   @id @default(autoincrement())
+  tenant_id     Int?                  @map("tenant_id")
+  provider_id   Int                   @map("provider_id")
+  shipment_id   Int?                  @map("shipment_id")
+  invoice_ref   String                @map("invoice_ref")
+  period_start  DateTime?             @map("period_start")
+  period_end    DateTime?             @map("period_end")
+  amount        Decimal               @db.Decimal(12, 2)
+  currency      String                @default("NGN") @db.Char(3)
+  customer_charge Decimal?            @db.Decimal(12, 2) @map("customer_charge")
+  variance      Decimal?              @db.Decimal(12, 2)
+  status        ProviderBillingStatus @default(ISSUED)
+  dispute_note  String?               @map("dispute_note")
+  document_url  String?               @map("document_url")
+  reconciled_by Int?                  @map("reconciled_by")
+  reconciled_at DateTime?             @map("reconciled_at")
+  created_at    DateTime              @default(now()) @map("created_at")
+  updated_at    DateTime              @updatedAt @map("updated_at")
+
+  provider      DeliveryProvider      @relation(fields: [provider_id], references: [id])
+  shipment      Shipment?             @relation(fields: [shipment_id], references: [id])
+
+  @@index([tenant_id])
+  @@index([provider_id, status])
+  @@index([shipment_id])
+  @@map("delivery_provider_billing")
+}
+
+model DeliveryWebhookEvent {
+  id             Int                   @id @default(autoincrement())
+  tenant_id      Int?                  @map("tenant_id")
+  provider_id    Int                   @map("provider_id")
+  shipment_id    Int?                  @map("shipment_id")
+  dedupe_key     String                @unique @map("dedupe_key")
+  event_ref      String?               @map("event_ref")
+  event_type     String?               @map("event_type")
+  status         DeliveryWebhookStatus @default(RECEIVED)
+  signature_valid Boolean              @default(false) @map("signature_valid")
+  payload        Json
+  processing_error String?             @map("processing_error")
+  processed_at   DateTime?             @map("processed_at")
+  received_at    DateTime              @default(now()) @map("received_at")
+
+  provider       DeliveryProvider      @relation(fields: [provider_id], references: [id])
+
+  @@index([provider_id, received_at])
+  @@index([shipment_id])
+  @@index([status])
+  @@map("delivery_webhook_events")
+}
+
+// Append-only delivery audit trail (no update/delete path in the service layer).
+model DeliveryAuditLog {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  actor_id    Int?     @map("actor_id")
+  actor_role  String?  @map("actor_role")
+  action      String
+  entity_type String   @map("entity_type")
+  entity_id   Int?     @map("entity_id")
+  metadata    Json?
+  ip_address  String?  @map("ip_address")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([entity_type, entity_id])
+  @@index([actor_id])
+  @@index([created_at])
+  @@index([tenant_id])
+  @@map("delivery_audit_logs")
+}
+
+// Vendor enrolment into an authorized WMPC warehouse fulfilment service.
+// NO row is seeded and the platform policy flag is OFF by default: the
+// capability is modelled, not claimed.
+model WarehouseFulfilmentEnrolment {
+  id                     Int      @id @default(autoincrement())
+  tenant_id              Int?     @map("tenant_id")
+  vendor_id              Int      @unique @map("vendor_id")
+  warehouse_id           Int      @map("warehouse_id")
+  status                 String   @default("REQUESTED") // REQUESTED | ACTIVE | SUSPENDED | ENDED
+  storage_fee_per_cubic_m Decimal  @default("0.00") @db.Decimal(12, 2) @map("storage_fee_per_cubic_m")
+  fulfilment_fee_per_order Decimal @default("0.00") @db.Decimal(12, 2) @map("fulfilment_fee_per_order")
+  agreement_reference    String?  @map("agreement_reference")
+  activated_at           DateTime? @map("activated_at")
+  activated_by           Int?     @map("activated_by")
+  created_at             DateTime @default(now()) @map("created_at")
+  updated_at             DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([warehouse_id])
+  @@map("warehouse_fulfilment_enrolments")
+}
+
+// ============================================================
+// WMPC Omnichannel POS & Retail Management (2026-10-31)
+//
+// Location-level authoritative inventory that connects physical
+// supermarket branches and POS terminals to the online marketplace.
+// One product catalogue (products) — many sales channels.
+//
+// Plain Int foreign keys (no Prisma relation edges to the hot
+// Product/User models) — matching the Warehouse module posture.
+// Physical FKs exist in migration 20261031150000_omnichannel_pos_retail.
+// ============================================================
+
+model RetailStore {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  vendor_id       Int      @map("vendor_id")
+  name            String
+  code            String
+  logo_url        String?  @map("logo_url")
+  cover_image_url String?  @map("cover_image_url")
+  manager_user_id Int?     @map("manager_user_id")
+  contact_email   String?  @map("contact_email")
+  contact_phone   String?  @map("contact_phone")
+  country         String   @default("NG")
+  state           String?
+  city            String?
+  address         String?
+  latitude        Decimal? @db.Decimal(10, 7)
+  longitude       Decimal? @db.Decimal(10, 7)
+  operating_hours Json     @default("{}") @map("operating_hours")
+  status          String   @default("ACTIVE") // ACTIVE | INACTIVE | SUSPENDED
+  pos_enabled     Boolean  @default(true) @map("pos_enabled")
+  allow_pickup    Boolean  @default(true) @map("allow_pickup")
+  allow_delivery  Boolean  @default(true) @map("allow_delivery")
+  is_demo         Boolean  @default(false) @map("is_demo")
+  demo_batch_id   String?  @map("demo_batch_id")
+  created_by      Int?     @map("created_by")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  branches        RetailBranch[]
+  terminals       PosTerminal[]
+  cashiers        CashierProfile[]
+  transactions    PosTransaction[]
+
+  @@unique([vendor_id, code])
+  @@index([vendor_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("retail_stores")
+}
+
+model RetailBranch {
+  id               Int      @id @default(autoincrement())
+  tenant_id        Int?     @map("tenant_id")
+  store_id         Int      @map("store_id")
+  name             String
+  code             String
+  manager_user_id  Int?     @map("manager_user_id")
+  contact_email    String?  @map("contact_email")
+  contact_phone    String?  @map("contact_phone")
+  country          String   @default("NG")
+  state            String?
+  city             String?
+  address          String?
+  latitude         Decimal? @db.Decimal(10, 7)
+  longitude        Decimal? @db.Decimal(10, 7)
+  operating_hours  Json     @default("{}") @map("operating_hours")
+  status           String   @default("ACTIVE") // ACTIVE | INACTIVE | SUSPENDED
+  online_fulfilment Boolean @default(true) @map("online_fulfilment")
+  pickup_enabled   Boolean  @default(true) @map("pickup_enabled")
+  stockroom        Boolean  @default(false)
+  is_demo          Boolean  @default(false) @map("is_demo")
+  demo_batch_id    String?  @map("demo_batch_id")
+  created_by       Int?     @map("created_by")
+  created_at       DateTime @default(now()) @map("created_at")
+  updated_at       DateTime @updatedAt @map("updated_at")
+
+  store            RetailStore @relation(fields: [store_id], references: [id], onDelete: Cascade)
+  terminals        PosTerminal[]
+  cashiers         CashierProfile[]
+  shifts           PosShift[]
+  transactions     PosTransaction[]
+  inventory        LocationInventory[]
+  movements        LocationInventoryMovement[]
+  reservations     StockReservation[]
+  transfers_out    StockTransfer[] @relation("TransferFrom")
+  transfers_in     StockTransfer[] @relation("TransferTo")
+  purchase_orders  RetailPurchaseOrder[]
+  returns          RetailReturn[]
+
+  @@unique([store_id, code])
+  @@index([store_id])
+  @@index([status])
+  @@index([online_fulfilment])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("retail_branches")
+}
+
+model PosTerminal {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  store_id            Int      @map("store_id")
+  branch_id           Int      @map("branch_id")
+  name                String
+  code                String   @unique
+  device_token_hash   String?  @map("device_token_hash")
+  status              String   @default("ACTIVE") // ACTIVE | SUSPENDED | REVOKED
+  app_version         String?  @map("app_version")
+  last_seen_at        DateTime? @map("last_seen_at")
+  enable_offline      Boolean  @default(true) @map("enable_offline")
+  offline_credit_limit Int     @default(50) @map("offline_credit_limit")
+  registered_by       Int?     @map("registered_by")
+  revoked_at          DateTime? @map("revoked_at")
+  revoked_by          Int?     @map("revoked_by")
+  is_demo             Boolean  @default(false) @map("is_demo")
+  demo_batch_id       String?  @map("demo_batch_id")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  store               RetailStore @relation(fields: [store_id], references: [id], onDelete: Cascade)
+  branch              RetailBranch @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  cashiers            CashierProfile[] @relation("CashierTerminal")
+  shifts              PosShift[] @relation("ShiftTerminal")
+  transactions        PosTransaction[]
+  hardware            HardwareIntegration[]
+
+  @@index([store_id])
+  @@index([branch_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("pos_terminals")
+}
+
+model CashierProfile {
+  id               Int      @id @default(autoincrement())
+  tenant_id        Int?     @map("tenant_id")
+  user_id          Int      @unique @map("user_id")
+  store_id         Int      @map("store_id")
+  branch_id        Int      @map("branch_id")
+  terminal_id      Int?     @map("terminal_id")
+  name             String
+  code             String   @unique
+  pin_hash         String?  @map("pin_hash")
+  permission_level String   @default("CASHIER") // CASHIER | SUPERVISOR | MANAGER
+  status           String   @default("ACTIVE") // ACTIVE | SUSPENDED
+  created_by       Int?     @map("created_by")
+  created_at       DateTime @default(now()) @map("created_at")
+  updated_at       DateTime @updatedAt @map("updated_at")
+
+  store            RetailStore @relation(fields: [store_id], references: [id], onDelete: Cascade)
+  branch           RetailBranch @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  terminal         PosTerminal? @relation("CashierTerminal", fields: [terminal_id], references: [id], onDelete: SetNull)
+  shifts           PosShift[]
+  transactions     PosTransaction[]
+
+  @@index([store_id])
+  @@index([branch_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("cashier_profiles")
+}
+
+model PosShift {
+  id               Int      @id @default(autoincrement())
+  tenant_id        Int?     @map("tenant_id")
+  cashier_id       Int      @map("cashier_id")
+  branch_id        Int      @map("branch_id")
+  terminal_id      Int?     @map("terminal_id")
+  status           String   @default("OPEN") // OPEN | CLOSED
+  opened_at        DateTime @default(now()) @map("opened_at")
+  opening_float    Decimal  @default("0.00") @db.Decimal(12, 2) @map("opening_float")
+  expected_closing Decimal? @db.Decimal(12, 2) @map("expected_closing")
+  actual_closing   Decimal? @db.Decimal(12, 2) @map("actual_closing")
+  difference       Decimal? @db.Decimal(12, 2)
+  closed_at        DateTime? @map("closed_at")
+  closed_by        Int?     @map("closed_by")
+  notes            String?
+  created_at       DateTime @default(now()) @map("created_at")
+  updated_at       DateTime @updatedAt @map("updated_at")
+
+  cashier          CashierProfile @relation(fields: [cashier_id], references: [id], onDelete: Cascade)
+  branch           RetailBranch   @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  terminal         PosTerminal?   @relation("ShiftTerminal", fields: [terminal_id], references: [id], onDelete: SetNull)
+  transactions     PosTransaction[]
+  cash_movements   PosCashMovement[]
+
+  @@index([cashier_id])
+  @@index([branch_id, status])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("pos_shifts")
+}
+
+model PosCashMovement {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  shift_id       Int?     @map("shift_id")
+  transaction_id Int?     @map("transaction_id")
+  type           String   // OPENING_FLOAT | SALE | REFUND | WITHDRAWAL | CLOSING | VARIANCE
+  amount         Decimal  @db.Decimal(12, 2)
+  method         String   @default("CASH")
+  reason         String?
+  authorized_by  Int?     @map("authorized_by")
+  actor_user_id  Int?     @map("actor_user_id")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  shift          PosShift? @relation(fields: [shift_id], references: [id], onDelete: SetNull)
+
+  @@index([shift_id])
+  @@index([transaction_id])
+  @@index([type])
+  @@index([tenant_id])
+  @@map("pos_cash_movements")
+}
+
+model LocationInventory {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  branch_id          Int      @map("branch_id")
+  product_id         Int      @map("product_id")
+  on_hand            Int      @default(0)
+  reserved           Int      @default(0)
+  damaged            Int      @default(0)
+  incoming           Int      @default(0)
+  cost_price         Decimal? @db.Decimal(12, 2) @map("cost_price")
+  low_stock_threshold Int     @default(5) @map("low_stock_threshold")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  branch             RetailBranch @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+
+  @@unique([branch_id, product_id])
+  @@index([product_id])
+  @@index([branch_id])
+  @@index([tenant_id])
+  @@map("location_inventory")
+}
+
+model LocationInventoryMovement {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  branch_id       Int      @map("branch_id")
+  product_id      Int      @map("product_id")
+  movement_type   String
+  // INITIAL_STOCK | PURCHASE_RECEIVED | POS_SALE | ONLINE_SALE | RESERVATION |
+  // RESERVATION_RELEASE | CUSTOMER_RETURN | SUPPLIER_RETURN | DAMAGED |
+  // ADJUSTMENT | TRANSFER_OUT | TRANSFER_IN | EXPIRED | CORRECTION
+  quantity        Int
+  quantity_before Int      @map("quantity_before")
+  quantity_after  Int      @map("quantity_after")
+  field           String   @default("on_hand")
+  reference_type  String?  @map("reference_type")
+  reference_id    Int?     @map("reference_id")
+  actor_user_id   Int?     @map("actor_user_id")
+  reason          String?
+  audit_ref       String   @map("audit_ref")
+  is_demo         Boolean  @default(false) @map("is_demo")
+  demo_batch_id   String?  @map("demo_batch_id")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  branch          RetailBranch @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+
+  @@index([branch_id, product_id, created_at])
+  @@index([product_id])
+  @@index([movement_type])
+  @@index([reference_type, reference_id])
+  @@index([audit_ref])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("location_inventory_movements")
+}
+
+model StockReservation {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  branch_id         Int      @map("branch_id")
+  product_id        Int      @map("product_id")
+  order_id          Int?     @map("order_id")
+  pos_transaction_id Int?    @map("pos_transaction_id")
+  quantity          Int
+  status            String   @default("RESERVED") // RESERVED | COMMITTED | RELEASED | EXPIRED
+  expires_at        DateTime? @map("expires_at")
+  released_at       DateTime? @map("released_at")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  branch            RetailBranch @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id])
+  @@index([status])
+  @@index([branch_id, product_id, status])
+  @@index([expires_at])
+  @@index([tenant_id])
+  @@map("stock_reservations")
+}
+
+model PosTransaction {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  transaction_number String   @unique @map("transaction_number")
+  idempotency_key    String   @unique @map("idempotency_key")
+  store_id           Int      @map("store_id")
+  branch_id          Int      @map("branch_id")
+  terminal_id        Int      @map("terminal_id")
+  cashier_id         Int      @map("cashier_id")
+  shift_id           Int?     @map("shift_id")
+  customer_user_id   Int?     @map("customer_user_id")
+  order_id           Int?     @map("order_id")
+  status             String   @default("COMPLETED")
+  // COMPLETED | REFUNDED | PARTIALLY_REFUNDED | CANCELLED | OFFLINE_PENDING | NEEDS_REVIEW | SYNCED
+  offline            Boolean  @default(false)
+  synced_at          DateTime? @map("synced_at")
+  subtotal           Decimal  @default("0.00") @db.Decimal(12, 2)
+  discount_total     Decimal  @default("0.00") @db.Decimal(12, 2) @map("discount_total")
+  tax_total          Decimal  @default("0.00") @db.Decimal(12, 2) @map("tax_total")
+  total              Decimal  @default("0.00") @db.Decimal(12, 2)
+  amount_paid        Decimal  @default("0.00") @db.Decimal(12, 2) @map("amount_paid")
+  change_given       Decimal  @default("0.00") @db.Decimal(12, 2) @map("change_given")
+  receipt_payload    Json     @default("{}") @map("receipt_payload")
+  is_demo            Boolean  @default(false) @map("is_demo")
+  demo_batch_id      String?  @map("demo_batch_id")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  store              RetailStore @relation(fields: [store_id], references: [id])
+  branch             RetailBranch @relation(fields: [branch_id], references: [id])
+  terminal           PosTerminal @relation(fields: [terminal_id], references: [id])
+  cashier            CashierProfile @relation(fields: [cashier_id], references: [id])
+  shift              PosShift? @relation(fields: [shift_id], references: [id], onDelete: SetNull)
+  items              PosTransactionItem[]
+  payments           PosPayment[]
+  returns            RetailReturn[]
+  refunds            RetailRefund[]
+
+  @@index([branch_id, created_at])
+  @@index([terminal_id])
+  @@index([cashier_id])
+  @@index([shift_id])
+  @@index([status])
+  @@index([order_id])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("pos_transactions")
+}
+
+model PosTransactionItem {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  transaction_id    Int      @map("transaction_id")
+  product_id        Int      @map("product_id")
+  product_name      String   @map("product_name")
+  sku               String?
+  barcode           String?
+  quantity          Int
+  unit_price        Decimal  @db.Decimal(12, 2) @map("unit_price")
+  discount          Decimal  @default("0.00") @db.Decimal(12, 2)
+  tax               Decimal  @default("0.00") @db.Decimal(12, 2)
+  total             Decimal  @db.Decimal(12, 2)
+  returned_quantity Int      @default(0) @map("returned_quantity")
+  created_at        DateTime @default(now()) @map("created_at")
+
+  transaction       PosTransaction @relation(fields: [transaction_id], references: [id], onDelete: Cascade)
+  return_items      RetailReturnItem[]
+
+  @@index([transaction_id])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("pos_transaction_items")
+}
+
+model PosPayment {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  transaction_id Int      @map("transaction_id")
+  method         String   // CASH | CARD | BANK_TRANSFER | WALLET | OTHER
+  amount         Decimal  @db.Decimal(12, 2)
+  reference      String?
+  status         String   @default("CONFIRMED") // CONFIRMED | PENDING | FAILED
+  confirmed_at   DateTime? @map("confirmed_at")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  transaction    PosTransaction @relation(fields: [transaction_id], references: [id], onDelete: Cascade)
+
+  @@index([transaction_id])
+  @@index([status])
+  @@index([method])
+  @@index([tenant_id])
+  @@map("pos_payments")
+}
+
+model RetailSupplier {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  vendor_id      Int      @map("vendor_id")
+  name           String
+  code           String
+  contact_name   String?  @map("contact_name")
+  contact_email  String?  @map("contact_email")
+  contact_phone  String?  @map("contact_phone")
+  address        String?
+  country        String?  @default("NG")
+  payment_terms  String   @default("NET_30") @map("payment_terms")
+  notes          String?
+  status         String   @default("ACTIVE") // ACTIVE | INACTIVE
+  is_demo        Boolean  @default(false) @map("is_demo")
+  demo_batch_id  String?  @map("demo_batch_id")
+  created_by     Int?     @map("created_by")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  purchase_orders RetailPurchaseOrder[]
+
+  @@unique([vendor_id, code])
+  @@index([vendor_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("retail_suppliers")
+}
+
+model RetailPurchaseOrder {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  po_number    String   @unique @map("po_number")
+  vendor_id    Int      @map("vendor_id")
+  supplier_id  Int      @map("supplier_id")
+  branch_id    Int      @map("branch_id")
+  status       String   @default("DRAFT")
+  // DRAFT | SUBMITTED | APPROVED | PARTIALLY_RECEIVED | RECEIVED | CANCELLED
+  subtotal     Decimal  @default("0.00") @db.Decimal(12, 2)
+  tax_total    Decimal  @default("0.00") @db.Decimal(12, 2) @map("tax_total")
+  total        Decimal  @default("0.00") @db.Decimal(12, 2)
+  currency     String   @default("NGN") @db.Char(3)
+  notes        String?
+  expected_at  DateTime? @map("expected_at")
+  submitted_at DateTime? @map("submitted_at")
+  approved_at  DateTime? @map("approved_at")
+  received_at  DateTime? @map("received_at")
+  cancelled_at DateTime? @map("cancelled_at")
+  created_by   Int?     @map("created_by")
+  is_demo      Boolean  @default(false) @map("is_demo")
+  demo_batch_id String? @map("demo_batch_id")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  supplier      RetailSupplier @relation(fields: [supplier_id], references: [id])
+  branch        RetailBranch @relation(fields: [branch_id], references: [id])
+  items         RetailPurchaseOrderItem[]
+
+  @@index([vendor_id, status])
+  @@index([supplier_id])
+  @@index([branch_id])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("retail_purchase_orders")
+}
+
+model RetailPurchaseOrderItem {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  purchase_order_id Int      @map("purchase_order_id")
+  product_id        Int      @map("product_id")
+  product_name      String   @map("product_name")
+  quantity_ordered  Int      @map("quantity_ordered")
+  quantity_received Int      @default(0) @map("quantity_received")
+  unit_cost         Decimal  @default("0.00") @db.Decimal(12, 2) @map("unit_cost")
+  tax               Decimal  @default("0.00") @db.Decimal(12, 2)
+  total             Decimal  @default("0.00") @db.Decimal(12, 2)
+  notes             String?
+  created_at        DateTime @default(now()) @map("created_at")
+
+  purchase_order    RetailPurchaseOrder @relation(fields: [purchase_order_id], references: [id], onDelete: Cascade)
+
+  @@index([purchase_order_id])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("retail_purchase_order_items")
+}
+
+model StockTransfer {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  transfer_number String   @unique @map("transfer_number")
+  vendor_id       Int      @map("vendor_id")
+  from_branch_id  Int      @map("from_branch_id")
+  to_branch_id    Int      @map("to_branch_id")
+  status          String   @default("PENDING")
+  // PENDING | APPROVED | IN_TRANSIT | RECEIVED | PARTIALLY_RECEIVED | CANCELLED
+  initiated_by    Int?     @map("initiated_by")
+  approved_by     Int?     @map("approved_by")
+  approved_at     DateTime? @map("approved_at")
+  dispatched_at   DateTime? @map("dispatched_at")
+  received_at     DateTime? @map("received_at")
+  notes           String?
+  is_demo         Boolean  @default(false) @map("is_demo")
+  demo_batch_id   String?  @map("demo_batch_id")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  from_branch     RetailBranch @relation("TransferFrom", fields: [from_branch_id], references: [id])
+  to_branch       RetailBranch @relation("TransferTo", fields: [to_branch_id], references: [id])
+  items           StockTransferItem[]
+
+  @@index([vendor_id, status])
+  @@index([from_branch_id])
+  @@index([to_branch_id])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("stock_transfers")
+}
+
+model StockTransferItem {
+  id               Int      @id @default(autoincrement())
+  tenant_id        Int?     @map("tenant_id")
+  transfer_id      Int      @map("transfer_id")
+  product_id       Int      @map("product_id")
+  product_name     String   @map("product_name")
+  quantity         Int
+  quantity_received Int     @default(0) @map("quantity_received")
+  created_at       DateTime @default(now()) @map("created_at")
+
+  transfer         StockTransfer @relation(fields: [transfer_id], references: [id], onDelete: Cascade)
+
+  @@index([transfer_id])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("stock_transfer_items")
+}
+
+model RetailReturn {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  return_number     String   @unique @map("return_number")
+  vendor_id         Int      @map("vendor_id")
+  branch_id         Int      @map("branch_id")
+  pos_transaction_id Int?    @map("pos_transaction_id")
+  order_id          Int?     @map("order_id")
+  requested_by      Int?     @map("requested_by")
+  type              String   @default("RETURN") // RETURN | EXCHANGE
+  reason            String
+  status            String   @default("REQUESTED")
+  // REQUESTED | APPROVED | REJECTED | INSPECTED | RESTOCKED | REFUNDED | EXCHANGED
+  inspection_notes  String?  @map("inspection_notes")
+  resalable         Boolean?
+  refund_total      Decimal  @default("0.00") @db.Decimal(12, 2) @map("refund_total")
+  refund_method     String?  @map("refund_method")
+  approved_by       Int?     @map("approved_by")
+  approved_at       DateTime? @map("approved_at")
+  refunded_at       DateTime? @map("refunded_at")
+  audit_history     Json     @default("[]") @map("audit_history")
+  is_demo           Boolean  @default(false) @map("is_demo")
+  demo_batch_id     String?  @map("demo_batch_id")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  branch            RetailBranch @relation(fields: [branch_id], references: [id])
+  transaction       PosTransaction? @relation(fields: [pos_transaction_id], references: [id], onDelete: SetNull)
+  items             RetailReturnItem[]
+  refunds           RetailRefund[]
+
+  @@index([pos_transaction_id])
+  @@index([order_id])
+  @@index([vendor_id, status])
+  @@index([branch_id])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("retail_returns")
+}
+
+model RetailReturnItem {
+  id                      Int      @id @default(autoincrement())
+  tenant_id               Int?     @map("tenant_id")
+  return_id               Int      @map("return_id")
+  pos_transaction_item_id Int?     @map("pos_transaction_item_id")
+  product_id              Int      @map("product_id")
+  product_name            String   @map("product_name")
+  quantity                Int
+  unit_price              Decimal  @default("0.00") @db.Decimal(12, 2) @map("unit_price")
+  total                   Decimal  @default("0.00") @db.Decimal(12, 2)
+  restocked               Boolean  @default(false)
+  created_at              DateTime @default(now()) @map("created_at")
+
+  return_request          RetailReturn @relation(fields: [return_id], references: [id], onDelete: Cascade)
+  transaction_item        PosTransactionItem? @relation(fields: [pos_transaction_item_id], references: [id], onDelete: SetNull)
+
+  @@index([return_id])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("retail_return_items")
+}
+
+model RetailRefund {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  refund_number     String   @unique @map("refund_number")
+  return_id         Int?     @map("return_id")
+  pos_transaction_id Int?    @map("pos_transaction_id")
+  order_id          Int?     @map("order_id")
+  vendor_id         Int      @map("vendor_id")
+  branch_id         Int?     @map("branch_id")
+  method            String   @default("CASH") // CASH | CARD | BANK_TRANSFER | WALLET | GIFT_CARD
+  amount            Decimal  @db.Decimal(12, 2)
+  status            String   @default("PENDING") // PENDING | CONFIRMED | FAILED
+  provider_reference String?  @map("provider_reference")
+  confirmed_at      DateTime? @map("confirmed_at")
+  processed_by      Int?     @map("processed_by")
+  notes             String?
+  is_demo           Boolean  @default(false) @map("is_demo")
+  demo_batch_id     String?  @map("demo_batch_id")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  return_request    RetailReturn? @relation(fields: [return_id], references: [id], onDelete: SetNull)
+  transaction       PosTransaction? @relation(fields: [pos_transaction_id], references: [id], onDelete: SetNull)
+
+  @@index([return_id])
+  @@index([pos_transaction_id])
+  @@index([order_id])
+  @@index([vendor_id, status])
+  @@index([tenant_id])
+  @@index([demo_batch_id])
+  @@map("retail_refunds")
+}
+
+model HardwareIntegration {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  terminal_id       Int      @map("terminal_id")
+  device_kind       String   // SCANNER | THERMAL_PRINTER | CASH_DRAWER | CUSTOMER_DISPLAY | SCALE | TERMINAL
+  connection        String   @default("BROWSER") // USB | BLUETOOTH | NETWORK | BROWSER | BRIDGE
+  brand             String?
+  model             String?
+  status            String   @default("UNKNOWN") // CONNECTED | DISCONNECTED | ERROR | UNKNOWN
+  config            Json     @default("{}")
+  last_test_at      DateTime? @map("last_test_at")
+  last_test_result  Json?    @map("last_test_result")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  terminal          PosTerminal @relation(fields: [terminal_id], references: [id], onDelete: Cascade)
+
+  @@unique([terminal_id, device_kind])
+  @@index([terminal_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("hardware_integrations")
+}
+
+// ---- Step 172: Website AI knowledge ledger (docs/AI_KNOWLEDGE_SYSTEM.md §7) ----
+//
+// `SearchIndex` answers "what can the assistant retrieve right now?". These two
+// models answer "why?" — which source table a record came from, its revision
+// count, how many synchronization attempts failed and with which error, and the
+// append-only log an operator can inspect from the AI Knowledge console.
+
+model KnowledgeSyncRecord {
+  id            Int       @id @default(autoincrement())
+  tenant_id     Int?      @map("tenant_id")
+  entity_type   String    @map("entity_type")
+  entity_id     Int       @map("entity_id")
+  source_table  String?   @map("source_table")
+  vendor_id     Int?      @map("vendor_id")
+  label         String?
+  canonical_url String?   @map("canonical_url")
+  version       Int       @default(0)
+  content_hash  String?   @map("content_hash")
+  sync_status   String    @default("PENDING") @map("sync_status")
+  attempts      Int       @default(0)
+  last_error    String?   @map("last_error")
+  is_published  Boolean   @default(true) @map("is_published")
+  is_deleted    Boolean   @default(false) @map("is_deleted")
+  last_indexed_at DateTime? @map("last_indexed_at")
+  created_at    DateTime  @default(now()) @map("created_at")
+  updated_at    DateTime  @updatedAt @map("updated_at")
+
+  @@unique([entity_type, entity_id], map: "knowledge_sync_records_entity_key")
+  @@index([sync_status], map: "knowledge_sync_records_status_idx")
+  @@index([entity_type, sync_status], map: "knowledge_sync_records_type_idx")
+  @@index([tenant_id], map: "knowledge_sync_records_tenant_idx")
+  @@index([vendor_id], map: "knowledge_sync_records_vendor_idx")
+  @@map("knowledge_sync_records")
+}
+
+model KnowledgeSyncEvent {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  entity_type  String   @map("entity_type")
+  entity_id    Int      @map("entity_id")
+  action       String
+  status       String
+  version      Int?
+  content_hash String?  @map("content_hash")
+  detail       String?
+  error        String?
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([entity_type, entity_id, created_at], map: "knowledge_sync_events_entity_idx")
+  @@index([created_at], map: "knowledge_sync_events_recent_idx")
+  @@index([status, created_at], map: "knowledge_sync_events_status_idx")
+  @@map("knowledge_sync_events")
+}

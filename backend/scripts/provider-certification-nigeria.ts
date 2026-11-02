@@ -31,8 +31,8 @@ import type { TwilioFullConfig } from '../src/services/nigeria-providers/twilio.
 import type { VonageFullConfig } from '../src/services/nigeria-providers/vonage.config.js';
 import { listAiraloPackages, getAiraloUsage, getAiraloInstructions } from '../src/services/nigeria-providers/airalo.provider.js';
 import { AIRALO_BASE_URL, type AiraloFullConfig } from '../src/services/nigeria-providers/airalo.config.js';
-import { listTruphonePackages, getTruphoneUsage } from '../src/services/nigeria-providers/truphone.provider.js';
-import type { TruphoneFullConfig } from '../src/services/nigeria-providers/truphone.config.js';
+import { listTruphonePackages, getTruphoneUsage, oneGlobalCorrelationId } from '../src/services/nigeria-providers/truphone.provider.js';
+import { ONEGLOBAL_API_BASE, type TruphoneFullConfig } from '../src/services/nigeria-providers/truphone.config.js';
 import { PROVIDER_OPERATIONS, providerOperationCapabilities, type ProviderOperation } from '../src/services/nigeria-providers/index.js';
 import type { ServiceProvider } from '@prisma/client';
 
@@ -151,7 +151,7 @@ function truphoneConfig(): TruphoneFullConfig {
     hasClientId: true,
     hasClientSecret: true,
     activationMode: 'first_usage',
-    apiBase: env('NG_CERT_TRUPHONE_API_BASE') ?? 'https://api.1global.com/v1',
+    apiBase: env('NG_CERT_TRUPHONE_API_BASE') ?? ONEGLOBAL_API_BASE,
     hasWebhookUsername: false,
     hasWebhookPassword: false,
     clientId: required('NG_CERT_TRUPHONE_CLIENT_ID'),
@@ -368,6 +368,15 @@ async function certifyTruphone(ctx: NigeriaCertificationContext, configured: boo
     const offerings = await listTruphonePackages({ limit: 5 }, { loadConfig });
     if (!offerings.length) throw new Error('provider returned no product offerings');
     return `${offerings.length} product offering(s) readable`;
+  });
+
+  await ctx.check('nigeria.truphone.idempotency-correlation-id', async () => {
+    const first = oneGlobalCorrelationId('WMPC-1GLOBAL-REQ-001');
+    const second = oneGlobalCorrelationId('WMPC-1GLOBAL-REQ-001');
+    const other = oneGlobalCorrelationId('WMPC-1GLOBAL-REQ-002');
+    if (first !== second) throw new Error('1GLOBAL Correlation-Id is not deterministic across retries');
+    if (first === other) throw new Error('distinct 1GLOBAL requests produced colliding Correlation-Ids');
+    return 'deterministic Correlation-Id verified across retries';
   });
 
   const subscriptionId = env('NG_CERT_TRUPHONE_SUBSCRIPTION_ID');

@@ -13,6 +13,7 @@ RUN npm ci
 
 # Prisma schema + migrations + offline client generator.
 COPY backend/prisma ./prisma
+COPY backend/scripts/prisma-schema-loader.mjs ./scripts/prisma-schema-loader.mjs
 COPY backend/scripts/generate-client.mjs ./scripts/generate-client.mjs
 COPY backend/scripts/run-typescript.mjs ./scripts/run-typescript.mjs
 

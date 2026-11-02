@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -705,7 +706,7 @@ describe('7 — the whole platform uses one set of currency rules', () => {
   });
 
   it('records the rate, provider and timestamp on the purchase row', () => {
-    const schema = read('../prisma/schema.prisma');
+    const schema = readPrismaSchema();
     for (const column of ['fx_rate', 'fx_market_rate', 'fx_rate_provider', 'fx_rate_source', 'fx_rate_retrieved_at', 'fx_converted_at', 'charge_minor_units', 'platform_fee_amount', 'tax_amount', 'conversion_charge_amount', 'display_currency', 'display_amount', 'quote_token']) {
       expect(schema, column).toContain(column);
     }

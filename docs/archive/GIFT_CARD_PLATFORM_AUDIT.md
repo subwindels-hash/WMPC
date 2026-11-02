@@ -4,7 +4,7 @@
 
 Re-audit prompted by the question *"is the Gift Card platform fully built?"*.
 
-My earlier answer of 🟢 **Built** in `SPEC_V31_V46_COVERAGE_AUDIT.md` was based on
+My earlier answer of 🟢 **Built** in `docs/archive/SPEC_V31_V46_COVERAGE_AUDIT.md` was based on
 table count (14) and service size (1,173 LOC). **That was evidence of existence,
 not of completeness, and it was too generous.** This document corrects it.
 
@@ -254,7 +254,7 @@ scope text, now removed:
 
 - `frontend/src/components/giftCardPlatform/GiftCardPlatformManager.tsx` —
   dropped "Apple/Google Wallet (where supported)" from the WMPC feature list.
-- `CLAUDE (1).md` Step 284 row — wallet-pass clause struck; authoritative
+- `docs/archive/SPECIFICATION_V49_HISTORY.md` Step 284 row — wallet-pass clause struck; authoritative
   scope-correction note added to the gift card section.
 - This file — the "Apple/Google Wallet passes" gap row was removed from §3
   (out of scope, not a gap of the WMPC module). The `gift_card_providers`
