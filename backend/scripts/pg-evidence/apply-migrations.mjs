@@ -128,9 +128,13 @@ console.log(`RLS state: ${rlsRows[0].rls} tables ENABLE RLS, ${forceRows[0].forc
 // against a new table fails with `permission denied`.
 const grantClient = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await grantClient.connect();
-await grantClient.query(`GRANT ALL ON SCHEMA public TO wmpc_runtime`);
-await grantClient.query(`GRANT ALL ON ALL TABLES IN SCHEMA public TO wmpc_runtime`);
-await grantClient.query(`GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO wmpc_runtime`);
+await grantClient.query(`REVOKE ALL ON SCHEMA public FROM wmpc_runtime`);
+await grantClient.query(`GRANT USAGE ON SCHEMA public TO wmpc_runtime`);
+await grantClient.query(`REVOKE ALL ON ALL TABLES IN SCHEMA public FROM wmpc_runtime`);
+await grantClient.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO wmpc_runtime`);
+await grantClient.query(`REVOKE ALL ON TABLE "_prisma_migrations" FROM wmpc_runtime`);
+await grantClient.query(`REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM wmpc_runtime`);
+await grantClient.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO wmpc_runtime`);
 await grantClient.end();
 
 await client.end();

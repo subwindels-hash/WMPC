@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -8,7 +9,7 @@ const christmas = (file: string) => read(`frontend/src/components/christmas-home
 
 describe('WMPC Merry Christmas seasonal homepage variant (HOMEPAGE 6)', () => {
   it('registers CHRISTMAS as an admin-switchable template in the multi-homepage system', () => {
-    const schema = read('backend/prisma/schema.prisma');
+    const schema = readPrismaSchema();
     const migration = read('backend/prisma/migrations/20260813000000_christmas_homepage_variant/migration.sql');
     const registration = read('backend/prisma/migrations/20260813000100_seed_christmas_homepage_variant/migration.sql');
     const types = read('frontend/src/types/store.types.ts');

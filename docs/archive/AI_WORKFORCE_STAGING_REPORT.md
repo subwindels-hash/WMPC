@@ -60,7 +60,7 @@ Exit code is `0` only when every scenario passes. Each run writes a JSON report 
 | Check | Result |
 |---|---|
 | Backend typecheck / frontend typecheck | ✅ clean |
-| Backend suite | ✅ 213 files / 2564 tests (before this phase; re-run recorded in `AI_WORKFORCE_CHANGES.md`) |
+| Backend suite | ✅ 213 files / 2564 tests (before this phase; re-run recorded in `docs/archive/AI_WORKFORCE_CHANGES.md`) |
 | New AI workforce tests | ✅ 71 (53 orchestration + 18 wiring) |
 | Release gate | ✅ 14/14 |
 | Idempotency, policy, redaction, injection, retry, hand-off logic | ✅ unit-tested |

@@ -101,7 +101,7 @@ SHOP/
 ├── frontend/         # Next.js App Router
 ├── docker-compose.yml
 ├── package.json      # root orchestrator: lint / typecheck / test / build
-├── CLAUDE (1).md     # Full specification (v4.9 Enterprise)
+├── docs/archive/SPECIFICATION_V49_HISTORY.md     # Full specification (v4.9 Enterprise)
 ├── SESSION_TRACKER.md
 ├── ARCH_DECISION_LOG.md
 ├── GAP_ANALYSIS.md
@@ -258,4 +258,4 @@ npm run build         # backend tsc + frontend next build
 
 ## Documentation
 
-Full specification: `CLAUDE (1).md` (v4.9 Enterprise Edition, 290 Steps, 25 Sessions)
+Full specification: `docs/archive/SPECIFICATION_V49_HISTORY.md` (v4.9 Enterprise Edition, 290 Steps, 25 Sessions)

@@ -1,0 +1,779 @@
+// ---- Enums ----
+
+enum RoleName {
+  SUPER_ADMIN
+  ADMIN
+  CONTROL_ADMIN
+  VENDOR
+  CUSTOMER
+  DELIVERY
+  CASHIER
+}
+
+enum VendorType {
+  GENERAL
+  FOOD
+  DIGITAL
+  SERVICE
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+  PENDING_VERIFICATION
+}
+
+enum TokenType {
+  REFRESH
+  PASSWORD_RESET
+  EMAIL_VERIFICATION
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PROCESSING
+  SHIPPED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  WALLET
+  PAYSTACK
+  FLUTTERWAVE
+  STRIPE
+  PAYPAL
+  GIFT_CARD
+  CRYPTO
+}
+
+enum EscrowStatus {
+  HELD
+  PARTIALLY_RELEASED
+  RELEASED
+  REFUNDED
+  FROZEN
+  DISPUTED
+}
+
+enum WalletTransactionType {
+  CREDIT
+  DEBIT
+}
+
+enum WalletTransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REVERSED
+}
+
+enum WalletTransactionCategory {
+  DEPOSIT
+  WITHDRAWAL
+  PURCHASE
+  SALE
+  REFUND
+  ESCROW_HOLD
+  ESCROW_RELEASE
+  COMMISSION
+  AFFILIATE_PAYOUT
+  SHOW_LOVE
+  GIFT_CARD_REDEMPTION
+  EXTERNAL_GIFT_CARD
+  MERCHANT_SETTLEMENT
+  SUBSCRIPTION_RENEWAL
+  DELIVERY_EARNING
+  ADJUSTMENT
+  // Session 6 Deep Batch 2 — platform-side charges (featured placements,
+  // boost purchases): vendor DEBIT, contra = platform service revenue.
+  PLATFORM_FEE
+}
+
+enum FraudAlertStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  INVESTIGATING
+  ESCALATED
+  RESOLVED
+}
+
+enum FraudAlertType {
+  MULTI_ACCOUNT
+  SUSPICIOUS_TRANSACTION
+  FAKE_VENDOR
+  GIFT_CARD_ABUSE
+  VELOCITY_ATTACK
+  UNUSUAL_PATTERN
+  HIGH_RISK_IP
+  CHARGEBACK_FRAUD
+  // Auction module (Session 37) — self-bidding, shill bidding and
+  // suspicious last-second bidding patterns surface here so fraud
+  // analysts get auction signals in the SAME queue they already work.
+  AUCTION_SELF_BID
+  AUCTION_SHILL_BIDDING
+  AUCTION_SUSPICIOUS_PATTERN
+}
+
+// ---- Auction Module (Session 37) ----
+// Highest-bidder-wins auction system integrated into the existing
+// marketplace. Monetary values stay Decimal(12,2) like every other
+// WMPC financial surface (orders, escrow, wallet, settlements).
+
+enum AuctionMode {
+  AUCTION          // bids only
+  AUCTION_BUY_NOW  // bids + an optional immediate-purchase price
+}
+
+enum AuctionStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  ENDING
+  ENDED_AWAITING_PAYMENT
+  PAYMENT_PENDING
+  SOLD
+  ENDED_NO_BIDS
+  ENDED_RESERVE_NOT_MET
+  WINNER_PAYMENT_EXPIRED
+  UNSOLD
+  CANCELLED
+  DISPUTED
+}
+
+enum AuctionBidStatus {
+  ACTIVE      // still eligible to win (leader, or in the running)
+  OUTBID      // superseded by a higher valid bid
+  CANCELLED   // removed by an audited admin dispute process
+}
+
+enum AuctionWinnerStatus {
+  PENDING_PAYMENT
+  PAID
+  EXPIRED
+  CANCELLED
+}
+
+// ---- Roles & Permissions ----
+
+model Role {
+  id          Int       @id @default(autoincrement())
+  name        RoleName  @unique
+  description String?
+  permissions Permission[]
+  users       User[]
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("roles")
+}
+
+model Permission {
+  id          Int    @id @default(autoincrement())
+  role_id      Int    @map("role_id")
+  resource    String  // e.g. "users", "products", "orders", "admin"
+  action      String  // e.g. "create", "read", "update", "delete", "manage"
+  role        Role    @relation(fields: [role_id], references: [id], onDelete: Cascade)
+
+  @@unique([role_id, resource, action])
+  @@map("permissions")
+}
+
+// ---- Users ----
+
+model User {
+  id                  Int              @id @default(autoincrement())
+  tenant_id           Int?             @map("tenant_id")
+  email               String           @unique
+  password_hash       String           @map("password_hash")
+  first_name          String           @map("first_name")
+  last_name           String           @map("last_name")
+  phone               String?
+  country_code        String?          @db.Char(2) @map("country_code")
+  avatar_url          String?          @map("avatar_url")
+  role_id             Int              @map("role_id")
+  account_status      AccountStatus    @default(ACTIVE) @map("account_status")
+  affiliate_status    AffiliateStatus  @default(ACTIVE) @map("affiliate_status")
+  email_verified      Boolean          @default(false) @map("email_verified")
+  is_demo             Boolean          @default(false) @map("is_demo")
+  two_factor_enabled  Boolean          @default(false) @map("two_factor_enabled")
+  two_factor_secret   String?          @map("two_factor_secret")
+  last_login_at       DateTime?        @map("last_login_at")
+  // Session 40 — platform identifiers. Exactly six digits, zero padded at the
+  // allocation boundary, unique platform-wide and never reused. `username` is
+  // stored lower-cased; a functional unique index on lower(username) is the
+  // real guard (see the migration).
+  customer_id         String?          @unique @db.Char(6) @map("customer_id")
+  username            String?          @unique
+  username_changed_at DateTime?        @map("username_changed_at")
+  created_at          DateTime         @default(now()) @map("created_at")
+  updated_at          DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  role                Role             @relation(fields: [role_id], references: [id])
+  vendor_profile      VendorProfile?
+  professional_service_profile ProfessionalServiceProfile?
+  security_verification SecurityProviderVerification?
+  security_documents  SecurityProviderDocument[] @relation("SecurityDocumentVendor")
+  security_requests   SecurityHireRequest[] @relation("SecurityRequestCustomer")
+  security_quotes     SecurityHireQuote[] @relation("SecurityQuoteVendor")
+  security_assignments_customer SecurityAssignment[] @relation("SecurityAssignmentCustomer")
+  security_assignments_vendor   SecurityAssignment[] @relation("SecurityAssignmentVendor")
+  security_reports_made    SecurityProviderReport[] @relation("SecurityReportReporter")
+  security_reports_against SecurityProviderReport[] @relation("SecurityReportVendor")
+  refresh_tokens      RefreshToken[]
+  password_resets     PasswordResetToken[]
+  login_activities    LoginActivity[]
+  orders              Order[]          @relation("OrderCustomer")
+  orders_vendor       Order[]          @relation("OrderVendor")
+  wallet              Wallet?
+  oauth_identities    OauthIdentity[]
+  fraud_alerts_target FraudAlert[]    @relation("FraudTarget")
+  fraud_alerts_flagged FraudAlert[]   @relation("FraudFlaggedBy")
+
+  // Session 3 relations
+  products                Product[]                 @relation("ProductVendor")
+  subscriptions           UserSubscription[]
+  reviews                 Review[]
+  wishlist_items          WishlistItem[]
+  wishlists               Wishlist[]
+  affiliate_programs      AffiliateProgram[]
+  affiliate_links         AffiliateLink[]
+  affiliate_payouts       AffiliatePayout[]
+  review_helpful_votes    ReviewHelpful[]
+  events_hosted           Event[]                   @relation("EventVendor")
+  ticket_purchases        TicketPurchase[]
+  event_waitlists         EventWaitlist[]
+  notifications           Notification[]
+  notification_preferences NotificationPreference[]
+  analytics_events        AnalyticsEvent[]
+  analytics_vendor_events AnalyticsEvent[]          @relation("AnalyticsVendor")
+  payment_transactions    PaymentTransaction[]
+  conversation_participations ConversationParticipant[]
+  chat_messages           ChatMessage[]
+  live_streams            LiveStream[]              @relation("StreamVendor")
+  shipments_delivered     Shipment[]                @relation("ShipmentDriver")
+  commission_records      CommissionRecord[]        @relation("CommissionVendor")
+
+  // Session 4 relations
+  vendor_store_setting   VendorStoreSetting?
+  homepages_managed      Homepage[]                @relation("HomepageManager")
+  homepages_activated    Homepage?                 @relation("HomepageActivator")
+
+  // Session 5 relations
+  food_menus            FoodMenu[]
+  kitchen_orders_owned  KitchenOrder[]            @relation("KitchenOrderVendor")
+  kitchen_orders_made   KitchenOrder[]            @relation("KitchenOrderCustomer")
+  product_views         ProductView[]
+  recommendation_feedback RecommendationFeedback[]
+  forum_topics          ForumTopic[]
+  forum_posts           ForumPost[]
+
+  // Session 6 relations
+  search_history        SearchHistory[]
+  coupon_usages         CouponUsage[]
+  loyalty_account       LoyaltyAccount?
+  banner_ads            BannerAd[]                       @relation("BannerAdOwner")
+
+  // Session 7 relations
+  legal_acceptances     LegalAcceptance[]
+  data_requests         DataRequest[]
+  disputes_opened       Dispute[]                        @relation("DisputeOpener")
+  disputes_resolved     Dispute[]                        @relation("DisputeResolver")
+
+  // Marketplace RFQ (Request for Quotation) sourcing relations
+  marketplace_rfqs       MarketplaceRfq[]
+  marketplace_rfq_quotes MarketplaceRfqQuote[]
+  blog_posts            BlogPost[]
+
+  // Session 8 relations
+  product_likes         ProductLike[]
+  vendor_follows        VendorFollow[]
+  show_love_sent        ShowLovePayment[]                @relation("ShowLoveSender")
+  show_love_received    ShowLovePayment[]                @relation("ShowLoveRecipient")
+  product_bundles       ProductBundle[]                  @relation("BundleVendor")
+  pages_authored        Page[]
+  cart_sessions         CartSession[]
+  refunds_handled       Refund[]                         @relation("RefundHandler")
+
+  // Session 8 batch 2 — Nigerian services
+  nigerian_service_orders NigerianServiceOrder[]
+  smm_orders              SmmOrder[]
+  smm_subscriptions       SmmSubscription[]
+  smm_user_prices         SmmUserPrice[]
+  smm_favorites           SmmFavoriteService[]
+
+  // Session 9 — Creator economy
+  digital_access          DigitalAccess[]
+  creator_onboarding      CreatorOnboarding?
+  course_progress         DigitalCourseProgress[]
+  license_keys            LicenseKey[]                        @relation("LicenseKeyOwner")
+
+  // Session 10 — Location Control Module
+  vendor_default_location VendorDefaultLocation?
+
+  // Session 37 — Auction Module relations
+  auctions_vendor   Auction[]        @relation("AuctionVendor")
+  auction_bids      AuctionBid[]     @relation("AuctionBidder")
+  auction_wins      AuctionWinner[]  @relation("AuctionWinner")
+  auction_watches   AuctionWatcher[] @relation("AuctionWatcher")
+
+  // Session 38 — Gift Card Trading, Redemption & Payout Module relations
+  gift_card_trade_quotes      GiftCardTradeQuote[]
+  gift_card_trade_redemptions GiftCardTradeRedemption[]
+  customer_bank_accounts      CustomerBankAccount[]
+  wallet_withdrawals          WalletWithdrawal[]
+
+  // Vendor Invoicing — back-relations (Invoice.vendor / Invoice.customer)
+  vendor_invoices     Invoice[] @relation("InvoiceVendor")
+  customer_invoices   Invoice[] @relation("InvoiceCustomer")
+
+  @@index([email])
+  @@index([role_id])
+  @@index([account_status])
+  @@index([tenant_id])
+  @@map("users")
+}
+
+// ---- Vendor Profile (extends User) ----
+
+model VendorProfile {
+  id                    Int        @id @default(autoincrement())
+  tenant_id             Int?       @map("tenant_id")
+  user_id               Int       @unique @map("user_id")
+  vendor_type           VendorType @default(GENERAL) @map("vendor_type")
+  business_name         String     @map("business_name")
+  what_are_you_selling  String     @map("what_are_you_selling") // Mandatory per spec
+  business_description  String?    @map("business_description")
+  logo_url              String?    @map("logo_url")
+  cover_image_url       String?    @map("cover_image_url")
+  is_verified           Boolean    @default(false) @map("is_verified")
+  is_demo               Boolean    @default(false) @map("is_demo")
+  default_country_id    Int?       @map("default_country_id") // For location visibility
+  created_at            DateTime   @default(now()) @map("created_at")
+  updated_at            DateTime   @updatedAt @map("updated_at")
+
+  user                  User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([tenant_id])
+  @@map("vendor_profiles")
+}
+
+// ---- Sessions / Tokens ----
+
+model RefreshToken {
+
+  id          Int        @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id     Int        @map("user_id")
+  token_hash  String     @unique @map("token_hash") // hashed refresh token
+  expires_at  DateTime   @map("expires_at")
+  is_revoked  Boolean    @default(false) @map("is_revoked")
+  device_info String?    @map("device_info")
+  ip_address  String?    @map("ip_address") // Only stored for security, not PII
+  created_at  DateTime   @default(now()) @map("created_at")
+
+  user        User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([expires_at])
+  @@index([tenant_id])
+  @@map("refresh_tokens")
+
+}
+model PasswordResetToken {
+
+  id          Int        @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id     Int        @map("user_id")
+  token_hash  String     @map("token_hash") // hashed reset token
+  expires_at  DateTime   @map("expires_at")
+  is_used     Boolean    @default(false) @map("is_used")
+  created_at  DateTime   @default(now()) @map("created_at")
+
+  user        User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([expires_at])
+  @@index([tenant_id])
+  @@map("password_reset_tokens")
+
+}
+// ---- Login Activity (audit trail) ----
+
+model LoginActivity {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id      Int      @map("user_id")
+  action       String   // "login", "logout", "password_reset_request", "password_reset_complete", "failed_login"
+  ip_address   String?  @map("ip_address")
+  device_info  String?  @map("device_info")
+  success      Boolean
+  created_at   DateTime @default(now()) @map("created_at")
+
+  user         User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([created_at])
+  @@index([tenant_id])
+  @@map("login_activity")
+
+}
+// ---- Audit Log (global, additive) ----
+
+model AuditLog {
+  tenant_id   Int?     @map("tenant_id")
+  id           Int       @id @default(autoincrement())
+  user_id      Int?      @map("user_id")
+  role         String?
+  action_type  String    @map("action_type")
+  entity_type  String    @map("entity_type")
+  entity_id    Int?      @map("entity_id")
+  metadata     Json?
+  ip_address   String?   @map("ip_address")
+  device_info  String?   @map("device_info")
+  created_at   DateTime  @default(now()) @map("created_at")
+
+  @@index([user_id])
+  @@index([entity_type, entity_id])
+  @@index([created_at])
+  @@map("audit_logs")
+  @@index([tenant_id])
+}
+
+// ============================================================
+// Session 2: Orders, Escrow, Wallet, Fraud Detection
+// ============================================================
+
+// ---- Orders ----
+
+model Order {
+  id              Int          @id @default(autoincrement())
+  tenant_id       Int?         @map("tenant_id")
+  order_number    String       @unique @map("order_number") // Human-readable: WMPC-20260803-0001
+  idempotency_key String?      @unique @map("idempotency_key") // Session 2 Deep Batch 2 — client-supplied duplicate-order guard
+  affiliate_code  String?      @map("affiliate_code")
+  customer_id     Int          @map("customer_id")
+  vendor_id       Int          @map("vendor_id")
+  status          OrderStatus  @default(PENDING)
+  subtotal        Decimal      @db.Decimal(12, 2) @map("subtotal") // Sum of item prices
+  total_amount    Decimal      @db.Decimal(12, 2) @map("total_amount") // After shipping, tax, discounts
+  shipping_fee    Decimal      @default("0.00") @db.Decimal(12, 2) @map("shipping_fee")
+  tax_amount      Decimal      @default("0.00") @db.Decimal(12, 2) @map("tax_amount")
+  discount_amount Decimal      @default("0.00") @db.Decimal(12, 2) @map("discount_amount")
+  // Session 15 Deep Batch 2 — promotion discount applied at checkout (Step 130,
+  // soft discount vs the coupon hard discount). Auditable additive column.
+  promotion_discount Decimal   @default("0.00") @db.Decimal(12, 2) @map("promotion_discount")
+  gift_card_id    Int?         @map("gift_card_id")
+  gift_card_amount Decimal      @default("0.00") @db.Decimal(12, 2) @map("gift_card_amount")
+  promotion_id    Int?         @map("promotion_id")
+  currency        String       @default("NGN") @db.Char(3)
+  is_demo         Boolean      @default(false) @map("is_demo")
+  payment_method  PaymentMethod @map("payment_method")
+  payment_reference String?    @map("payment_reference") // External gateway ref
+  shipping_address Json?       @map("shipping_address")
+  notes           String?
+  created_at      DateTime     @default(now()) @map("created_at")
+  updated_at      DateTime     @updatedAt @map("updated_at")
+  paid_at         DateTime?    @map("paid_at")
+  delivered_at    DateTime?    @map("delivered_at")
+  cancelled_at    DateTime?    @map("cancelled_at")
+
+  // Session 36 Module 2 — unified checkout entitlement dispatch status
+  // (PENDING | DISPATCHED | PARTIAL). Written by checkoutEntitlement.service
+  // after payment; PARTIAL records the failing item in entitlement_error.
+  entitlement_status        String    @default("PENDING") @map("entitlement_status")
+  entitlement_dispatched_at DateTime? @map("entitlement_dispatched_at")
+  entitlement_error         String?   @map("entitlement_error")
+
+  // Relations
+  customer        User         @relation("OrderCustomer", fields: [customer_id], references: [id])
+  vendor          User         @relation("OrderVendor", fields: [vendor_id], references: [id])
+  items           OrderItem[]
+  escrow          EscrowLedger?
+  animal_fulfillment AnimalFulfillment?
+  security_assignment SecurityAssignment?
+  gift_card_redemptions GiftCardRedemption[]
+  promotion_usages PromotionUsage[]
+  status_history  OrderStatusHistory[]
+  // Delivery Service (2026-10-29) — an order carries one shipment per
+  // FULFILMENT GROUP (vendor location / warehouse / split dispatch), not a
+  // single shipment: `shipments` replaced the previous `shipment Shipment?`
+  // 1:1 relation so one vendor group can be delivered while another is still
+  // in transit. Delivery state stays separate from payment/order state.
+  shipments       Shipment[]
+  fulfilment_groups FulfilmentGroup[]
+  commission_records CommissionRecord[]
+  kitchen_order   KitchenOrder?
+  dispute         Dispute?
+  refunds         Refund[]
+  // Session 37 — Auction Module: orders created from a won auction
+  // link back to the auction and winner record (reconciliation +
+  // duplicate-order prevention via unique auction_winner_id).
+  auction_id      Int?          @map("auction_id")
+  // 1:1 with the winner record. Unique so a duplicate order for one auction
+  // win is impossible at the storage layer, not just in application code.
+  auction_winner_id Int?        @unique @map("auction_winner_id")
+  auction         Auction?      @relation(fields: [auction_id], references: [id])
+  auction_winner_record AuctionWinner? @relation("AuctionWinnerOrder")
+
+  @@index([auction_id])
+  @@index([customer_id])
+  @@index([vendor_id])
+  @@index([status])
+  @@index([created_at])
+  @@index([tenant_id])
+  @@map("orders")
+}
+
+/// Immutable provenance for a demonstration listing. Promotion edits the
+/// existing Product and its relationships; it never clones the listing.
+model ProductDemo {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id     Int      @unique @map("product_id")
+  source_key     String   @unique @map("source_key")
+  source_version String   @map("source_version")
+  occurrences    Json
+  original_data  Json
+  promoted_at    DateTime? @map("promoted_at")
+  promoted_by    Int?      @map("promoted_by")
+  created_at     DateTime @default(now()) @map("created_at")
+  product        Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  @@index([tenant_id])
+  @@map("product_demo_metadata")
+}
+
+model OrderItem {
+  id            Int     @id @default(autoincrement())
+  tenant_id     Int?    @map("tenant_id")
+  order_id      Int     @map("order_id")
+  product_id    Int     @map("product_id") // FK to products (Session 3+)
+  variation_id  Int?    @map("variation_id")
+  variation     ProductVariation? @relation(fields: [variation_id], references: [id], onDelete: SetNull)
+  product_name  String  @map("product_name") // Snapshot at order time
+  quantity      Int
+  unit_price    Decimal @db.Decimal(12, 2) @map("unit_price")
+  total_price   Decimal @db.Decimal(12, 2) @map("total_price") // quantity * unit_price
+  // Session 6 Deep Batch 2 — true when this line was priced by a live flash
+  // sale AND claimed `quantity` units of the flash stock cap inside the order
+  // transaction. Cancel/return paths release the claim exactly once (flag +
+  // conditional status claim). Never set for base-priced lines.
+  flash_claimed Boolean @default(false) @map("flash_claimed")
+  // Colour / size / weight the buyer chose for this line ({color, size, weight}).
+  selected_options Json? @map("selected_options")
+  // Session 35 — idempotent WMPC gift card issuance marker: set once when a
+  // paid order line for a gift card product has its card minted.
+  issued_card_id Int?   @map("issued_card_id")
+  notes         String?
+  created_at    DateTime @default(now()) @map("created_at")
+
+  order         Order   @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  product       Product @relation(fields: [product_id], references: [id])
+
+  @@index([order_id])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  order_id    Int      @map("order_id")
+  status      OrderStatus
+  changed_by  Int      @map("changed_by") // user_id who changed it
+  note        String?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  order       Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id])
+  @@index([tenant_id])
+  @@map("order_status_history")
+
+}
+// ---- Escrow ----
+
+model EscrowLedger {
+  id              Int          @id @default(autoincrement())
+  tenant_id       Int?         @map("tenant_id")
+  order_id        Int          @unique @map("order_id")
+  amount_held     Decimal      @db.Decimal(12, 2) @map("amount_held")
+  amount_released Decimal      @default("0.00") @db.Decimal(12, 2) @map("amount_released")
+  amount_refunded Decimal      @default("0.00") @db.Decimal(12, 2) @map("amount_refunded")
+  status          EscrowStatus @default(HELD)
+  hold_reason     String?      @map("hold_reason")
+  release_reason  String?      @map("release_reason")
+  auto_release_at DateTime?    @map("auto_release_at") // Scheduled auto-release after delivery confirmation
+  released_at     DateTime?    @map("released_at")
+  frozen_at       DateTime?    @map("frozen_at")
+  frozen_by       Int?         @map("frozen_by") // admin who froze
+  created_at      DateTime     @default(now()) @map("created_at")
+  updated_at      DateTime     @updatedAt @map("updated_at")
+
+  order           Order        @relation(fields: [order_id], references: [id])
+  events          EscrowEvent[]
+
+  @@index([order_id])
+  @@index([status])
+  @@index([auto_release_at])
+  @@index([tenant_id])
+  @@map("escrow_ledger")
+}
+
+model EscrowEvent {
+
+  id            Int          @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  escrow_id     Int          @map("escrow_id")
+  event_type    String       // "hold", "partial_release", "release", "refund", "freeze", "unfreeze", "dispute"
+  amount        Decimal?     @db.Decimal(12, 2)
+  performed_by  Int          @map("performed_by")
+  note          String?
+  metadata      Json?
+  created_at    DateTime     @default(now()) @map("created_at")
+
+  escrow        EscrowLedger @relation(fields: [escrow_id], references: [id], onDelete: Cascade)
+
+  @@index([escrow_id])
+  @@index([created_at])
+  @@index([tenant_id])
+  @@map("escrow_events")
+
+}
+// ---- Wallet ----
+
+model Wallet {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  user_id         Int      @unique @map("user_id")
+  balance         Decimal  @default("0.00") @db.Decimal(12, 2) @map("balance")
+  pending_balance Decimal  @default("0.00") @db.Decimal(12, 2) @map("pending_balance") // In escrow
+  frozen_balance  Decimal  @default("0.00") @db.Decimal(12, 2) @map("frozen_balance") // Admin freeze
+  currency        String   @default("NGN") @db.Char(3)
+  is_frozen       Boolean  @default(false) @map("is_frozen")
+  frozen_reason   String?  @map("frozen_reason")
+  frozen_by       Int?     @map("frozen_by")
+  frozen_at       DateTime? @map("frozen_at")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  user            User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  transactions    WalletLedger[]
+  withdrawals     WalletWithdrawal[]
+
+  @@index([user_id])
+  @@index([tenant_id])
+  @@map("wallets")
+}
+
+model WalletLedger {
+  id              Int                      @id @default(autoincrement())
+  tenant_id       Int?                     @map("tenant_id")
+  wallet_id       Int                      @map("wallet_id")
+  type            WalletTransactionType    // CREDIT or DEBIT
+  category        WalletTransactionCategory
+  amount          Decimal                  @db.Decimal(12, 2) @map("amount")
+  balance_before  Decimal                  @db.Decimal(12, 2) @map("balance_before")
+  balance_after   Decimal                  @db.Decimal(12, 2) @map("balance_after")
+  status          WalletTransactionStatus  @default(COMPLETED)
+  reference       String?                  @unique @map("reference") // External reference / correlation ID
+  description     String?
+  metadata        Json?                    // order_id, escrow_id, payment_gateway, etc.
+  related_user_id Int?                     @map("related_user_id") // Counterparty
+  related_entity  String?                  @map("related_entity") // "order", "escrow", "withdrawal"
+  related_entity_id Int?                   @map("related_entity_id")
+  reversed_by     Int?                     @map("reversed_by") // ID of reversing transaction
+  created_at      DateTime                 @default(now()) @map("created_at")
+
+  wallet          Wallet                   @relation(fields: [wallet_id], references: [id], onDelete: Cascade)
+
+  @@index([wallet_id])
+  @@index([type])
+  @@index([category])
+  @@index([status])
+  @@index([created_at])
+  @@index([reference])
+  @@index([tenant_id])
+  @@map("wallet_ledger")
+}
+
+// ---- Fraud Detection ----
+
+model FraudAlert {
+
+  id              Int              @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  alert_type      FraudAlertType   @map("alert_type")
+  severity        Int              @default(50) // 0-100 risk score
+  status          FraudAlertStatus @default(PENDING_REVIEW)
+  target_user_id  Int              @map("target_user_id") // The flagged user
+  flagged_by      Int?             @map("flagged_by") // Admin or system (null = auto-detected)
+  title           String
+  description     String
+  evidence        Json?            // IPs, devices, transaction patterns, etc.
+  risk_factors    Json?            // What contributed to the risk score
+  resolved_by     Int?             @map("resolved_by")
+  resolution_note String?          @map("resolution_note")
+  resolved_at     DateTime?        @map("resolved_at")
+  created_at      DateTime         @default(now()) @map("created_at")
+  updated_at      DateTime         @updatedAt @map("updated_at")
+
+  target_user     User             @relation("FraudTarget", fields: [target_user_id], references: [id])
+  flagged_by_user User?            @relation("FraudFlaggedBy", fields: [flagged_by], references: [id])
+
+  @@index([target_user_id])
+  @@index([status])
+  @@index([alert_type])
+  @@index([severity])
+  @@index([created_at])
+  @@index([tenant_id])
+  @@map("fraud_alerts")
+
+}
+model FraudRule {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name        String   @unique
+  rule_type   FraudAlertType @map("rule_type")
+  is_active   Boolean  @default(true) @map("is_active")
+  threshold   Int      @default(70) // Risk score threshold to trigger alert
+  config      Json?    // Rule-specific configuration
+  description String?
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@map("fraud_rules")
+
+}
+model DeviceFingerprint {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id     Int      @map("user_id")
+  fingerprint String   @map("fingerprint") // Browser/device hash
+  ip_address  String?  @map("ip_address")
+  user_agent  String?  @map("user_agent")
+  country     String?  @db.Char(2)
+  first_seen  DateTime @default(now()) @map("first_seen")
+  last_seen   DateTime @default(now()) @map("last_seen")
+
+  @@index([user_id])
+  @@index([fingerprint])
+  @@index([ip_address])
+  @@index([tenant_id])
+  @@map("device_fingerprints")
+
+}

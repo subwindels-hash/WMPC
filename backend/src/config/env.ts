@@ -9,6 +9,9 @@ export function isPrivateAiRuntimeUrl(value: string): boolean {
 
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  // Distinguishes hosted staging from hosted production even when both run
+  // with NODE_ENV=production inside containers.
+  DEPLOYMENT_ENVIRONMENT: z.enum(['development', 'staging', 'production', 'test']).optional(),
   PROCESS_ROLE: z.enum(['api', 'worker', 'all']).default('all'),
   APP_PORT: z.coerce.number().default(5000),
   // Number of reverse proxies in front of the API, used verbatim as Express's
@@ -250,6 +253,63 @@ export const envSchema = z.object({
   }
   if (value.NODE_ENV === 'production' && !value.REDIS_URL) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['REDIS_URL'], message: 'REDIS_URL is required in production' });
+  }
+  // Session 3 — Staging financial isolation guard: hosted staging runs with
+  // NODE_ENV=production, so DEPLOYMENT_ENVIRONMENT=staging must fail closed
+  // if any live payment credential, live gift-card trading flag, or bare
+  // production storefront host is accidentally supplied.
+  if (value.DEPLOYMENT_ENVIRONMENT === 'staging') {
+    if (value.PAYSTACK_SECRET_KEY && /^sk_live_/i.test(value.PAYSTACK_SECRET_KEY.trim())) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['PAYSTACK_SECRET_KEY'],
+        message: 'PAYSTACK_SECRET_KEY refuses live keys (sk_live_*) when DEPLOYMENT_ENVIRONMENT=staging; use Paystack test credentials only',
+      });
+    }
+    if (value.STRIPE_SECRET_KEY && /^(?:sk|rk)_live_/i.test(value.STRIPE_SECRET_KEY.trim())) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['STRIPE_SECRET_KEY'],
+        message: 'STRIPE_SECRET_KEY refuses live keys (sk_live_*/rk_live_*) when DEPLOYMENT_ENVIRONMENT=staging; use Stripe test credentials only',
+      });
+    }
+    if (
+      value.FLUTTERWAVE_SECRET_KEY &&
+      /^FLWSECK-/i.test(value.FLUTTERWAVE_SECRET_KEY.trim()) &&
+      !/^FLWSECK_TEST-/i.test(value.FLUTTERWAVE_SECRET_KEY.trim())
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['FLUTTERWAVE_SECRET_KEY'],
+        message: 'FLUTTERWAVE_SECRET_KEY refuses live keys (FLWSECK-*) when DEPLOYMENT_ENVIRONMENT=staging; use FLWSECK_TEST-* sandbox keys only',
+      });
+    }
+    if (value.PAYPAL_MODE === 'live' && (value.PAYPAL_CLIENT_ID || value.PAYPAL_CLIENT_SECRET)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['PAYPAL_MODE'],
+        message: 'PAYPAL_MODE=live is forbidden when DEPLOYMENT_ENVIRONMENT=staging; use PAYPAL_MODE=sandbox',
+      });
+    }
+    if (value.WMPC_GIFT_CARD_TRADING_ENABLED === 'true') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['WMPC_GIFT_CARD_TRADING_ENABLED'],
+        message: 'WMPC_GIFT_CARD_TRADING_ENABLED=true is forbidden when DEPLOYMENT_ENVIRONMENT=staging',
+      });
+    }
+    try {
+      const host = new URL(value.FRONTEND_URL).hostname.toLowerCase();
+      if (['windels.com', 'www.windels.com', 'app.windels.com', 'windelslife.com', 'www.windelslife.com'].includes(host)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['FRONTEND_URL'],
+          message: `FRONTEND_URL (${host}) points to a production domain while DEPLOYMENT_ENVIRONMENT=staging; use an isolated staging hostname`,
+        });
+      }
+    } catch {
+      // Malformed URLs are already reported by z.string().url() above.
+    }
   }
 });
 

@@ -40,7 +40,7 @@ function base64url(buf: Buffer): string {
 
 export function encryptGiftCardSecret(plaintext: string, key: Buffer = giftCardSecretKey()): string {
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
   const ciphertext = Buffer.concat([cipher.update(String(plaintext), 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   return [ENVELOPE_VERSION, base64url(iv), base64url(tag), base64url(ciphertext)].join('.');
@@ -56,7 +56,10 @@ export function decryptGiftCardSecret(envelope: string, key: Buffer = giftCardSe
     const iv = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64');
     const tag = Buffer.from(parts[2].replace(/-/g, '+').replace(/_/g, '/'), 'base64');
     const ciphertext = Buffer.from(parts[3].replace(/-/g, '+').replace(/_/g, '/'), 'base64');
-    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    if (iv.length !== 12 || tag.length !== 16) {
+      throw new Error('Invalid GCM IV or authentication tag length');
+    }
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
     decipher.setAuthTag(tag);
     return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
   } catch {

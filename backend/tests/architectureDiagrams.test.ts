@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,7 +39,7 @@ describe('platform architecture diagrams (derived)', () => {
   });
 
   it('er.puml covers every model in the schema', () => {
-    const schema = fs.readFileSync(path.join(root, 'prisma', 'schema.prisma'), 'utf8');
+    const schema = readPrismaSchema();
     const models = [...schema.matchAll(/^model\s+(\w+)\s*\{/gm)].map((m) => m[1]);
     const er = fs.readFileSync(path.join(dir, 'er.puml'), 'utf8');
     expect(models.length).toBeGreaterThan(600);

@@ -13,8 +13,8 @@ resource "aws_db_subnet_group" "main" {
 }
 
 resource "aws_db_parameter_group" "main" {
-  name   = "${local.name_prefix}-pg16"
-  family = "postgres16"
+  name   = "${local.name_prefix}-pg${split(".", var.db_engine_version)[0]}"
+  family = "postgres${split(".", var.db_engine_version)[0]}"
 
   parameter {
     name  = "log_statement"

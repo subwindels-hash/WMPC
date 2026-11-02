@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
@@ -75,7 +76,7 @@ beforeAllDb(async () => {
     dbColumns.get(row.table_name)!.add(row.column_name);
   }
 
-  const schema = readFileSync(path.resolve(__dirname, '../prisma/schema.prisma'), 'utf8');
+  const schema = readPrismaSchema();
   for (const model of parseModels(schema)) {
     schemaTables.add(model.table);
     const have = dbColumns.get(model.table);

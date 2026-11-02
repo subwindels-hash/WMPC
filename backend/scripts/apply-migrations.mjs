@@ -84,12 +84,20 @@ async function main() {
     }
   }
 
-  // Requests execute under SET LOCAL ROLE wmpc_runtime. Re-apply grants after
-  // every deployment because additive migrations may have created new tables
-  // and sequences after an earlier default/grant statement.
-  await client.query('GRANT ALL ON SCHEMA public TO wmpc_runtime');
-  await client.query('GRANT ALL ON ALL TABLES IN SCHEMA public TO wmpc_runtime');
-  await client.query('GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO wmpc_runtime');
+  // Requests execute under SET LOCAL ROLE wmpc_runtime. Enforce strict
+  // least-privilege DML after every deployment: never GRANT ALL (which would
+  // grant CREATE on schema public, RLS-bypassing TRUNCATE on tables, and
+  // setval UPDATE on sequences), and keep _prisma_migrations inaccessible to
+  // runtime requests.
+  await client.query('REVOKE ALL ON SCHEMA public FROM wmpc_runtime');
+  await client.query('GRANT USAGE ON SCHEMA public TO wmpc_runtime');
+  await client.query('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM wmpc_runtime');
+  await client.query('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO wmpc_runtime');
+  await client.query('REVOKE ALL ON TABLE "_prisma_migrations" FROM wmpc_runtime');
+  await client.query('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO wmpc_runtime');
+  await client.query('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM wmpc_runtime');
+  await client.query('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO wmpc_runtime');
+  await client.query('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO wmpc_runtime');
 
   console.log(`\n✅ Applied ${appliedCount} new migration(s). Total: ${dirs.length}; runtime grants refreshed`);
   await client.end();

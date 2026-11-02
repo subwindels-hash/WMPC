@@ -21,6 +21,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readCombinedPrismaSchema } from '../backend/scripts/prisma-schema-loader.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -90,7 +91,15 @@ async function schemaStats() {
   const code = `
     const { getDMMF } = require('@prisma/internals');
     const fs = require('node:fs');
-    getDMMF({ datamodel: fs.readFileSync('prisma/schema.prisma', 'utf8') })
+    const path = require('node:path');
+    const entries = [['prisma/schema.prisma', fs.readFileSync('prisma/schema.prisma', 'utf8')]];
+    if (fs.existsSync('prisma/domains')) {
+      for (const f of fs.readdirSync('prisma/domains').filter((x) => x.endsWith('.prisma')).sort()) {
+        const p = path.join('prisma/domains', f);
+        entries.push([p, fs.readFileSync(p, 'utf8')]);
+      }
+    }
+    getDMMF({ datamodel: entries })
       .then(({ datamodel }) => process.stdout.write(JSON.stringify({
         models: datamodel.models.length,
         enums: datamodel.enums.length,
@@ -244,7 +253,7 @@ const CHECKS = [
     criterion: 'Disaster-recovery plan and controls present (hosted drill separate)',
     async run() {
       if (!fileContains('PRODUCTION_READINESS.md', /Disaster Recovery|PITR/i)) return fail('DR section missing in PRODUCTION_READINESS.md');
-      if (!fileContains('backend/prisma/schema.prisma', /BusinessContinuityPlan/)) return fail('BusinessContinuityPlan model missing (Step 170 controls)');
+      if (!/BusinessContinuityPlan/.test(readCombinedPrismaSchema(path.join(root, 'backend')))) return fail('BusinessContinuityPlan model missing (Step 170 controls)');
       pass('DR plan + BC/DR control models present; a completed hosted recovery drill is not inferred');
     },
   },

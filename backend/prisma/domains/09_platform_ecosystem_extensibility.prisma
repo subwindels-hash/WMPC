@@ -1,0 +1,645 @@
+// ============================================================
+// Session 17: Enterprise Platform Ecosystem & Extensibility (Steps 154–160)
+// Batch 1: App Store + Theme Studio + Marketplace Federation + SaaS/Tenant + Business Rules + Knowledge Graph + Digital Twin + Global Branding Footer (v4.8). All additive.
+// ============================================================
+
+// ---- Step 154: Marketplace App Store & Extension Platform ----
+
+model AppStoreApp {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name          String
+  slug          String   @unique
+  app_type      String   @default("marketplace") @map("app_type") // marketplace|payment|shipping|erp|crm/marketing/ai/analytics/security/tax
+  developer     String
+  version       String   @default("1.0.0")
+  description   String?
+  config        Json     @default("{}")
+  permissions   String[] @default([]) // ["products:read", "orders:write"]
+  rating        Decimal  @default("0.00") @db.Decimal(3, 2)
+  install_count Int      @default(0) @map("install_count")
+  is_verified   Boolean  @default(false) @map("is_verified")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  versions      AppStoreVersion[]
+  app_permissions AppPermission[]
+  installations AppInstallation[]
+  reviews       AppReview[]
+
+  @@index([app_type, is_active])
+  @@index([tenant_id])
+  @@map("app_store_apps")
+
+}
+model AppStoreVersion {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  app_id     Int      @map("app_id")
+  version    String
+  changelog  String?
+  file_url   String?  @map("file_url")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  app        AppStoreApp @relation(fields: [app_id], references: [id], onDelete: Cascade)
+
+  @@unique([app_id, version])
+  @@index([app_id])
+  @@index([tenant_id])
+  @@map("app_store_versions")
+
+}
+model AppPermission {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  app_id      Int      @map("app_id")
+  permission  String   // e.g. products:read
+  description String?
+
+  app         AppStoreApp @relation(fields: [app_id], references: [id], onDelete: Cascade)
+
+  @@unique([app_id, permission])
+  @@index([tenant_id])
+  @@map("app_permissions")
+
+}
+model AppInstallation {
+  id           Int      @id @default(autoincrement())
+  app_id       Int      @map("app_id")
+  tenant_id    Int?     @map("tenant_id")
+  user_id      Int?     @map("user_id")
+  installed_by Int?     @map("installed_by")
+  status       String   @default("INSTALLED") // INSTALLED | ACTIVE | SUSPENDED | UNINSTALLED
+  config       Json     @default("{}")
+  installed_at DateTime @default(now()) @map("installed_at")
+
+  app          AppStoreApp @relation(fields: [app_id], references: [id], onDelete: Cascade)
+
+  @@index([app_id, status])
+  @@index([tenant_id])
+  @@map("app_installations")
+}
+
+model AppReview {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  app_id     Int      @map("app_id")
+  user_id    Int      @map("user_id")
+  rating     Int      // 1-5
+  review     String?
+  created_at DateTime @default(now()) @map("created_at")
+
+  app        AppStoreApp @relation(fields: [app_id], references: [id], onDelete: Cascade)
+
+  @@index([app_id, rating])
+  @@index([tenant_id])
+  @@map("app_reviews")
+
+}
+model DeveloperAccount {
+
+  id                 Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id            Int      @unique @map("user_id")
+  organization_name  String?  @map("organization_name")
+  verified           Boolean  @default(false)
+  // Production access request marker — the super-admin approval queue.
+  production_access_requested_at DateTime? @map("production_access_requested_at")
+  // Gift Card Public API governance (super-admin managed). Sandbox and
+  // production access are switched independently; production issuance is
+  // OFF until explicitly enabled and is funded from the developer's wallet.
+  api_access_enabled          Boolean  @default(true) @map("api_access_enabled")
+  sandbox_access_enabled      Boolean  @default(true) @map("sandbox_access_enabled")
+  production_issuance_enabled Boolean  @default(false) @map("production_issuance_enabled")
+  max_issue_amount            Decimal? @db.Decimal(12,2) @map("max_issue_amount")
+  daily_issue_limit           Decimal? @db.Decimal(12,2) @map("daily_issue_limit")
+  allowed_currencies          String[] @default(["NGN"]) @map("allowed_currencies")
+  api_keys_count     Int      @default(0) @map("api_keys_count")
+  apps_count         Int      @default(0) @map("apps_count")
+  revenue_share      Decimal  @default("0.70") @db.Decimal(3,2) @map("revenue_share") // 70% to dev
+  created_at         DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id])
+  @@map("developer_accounts")
+
+}
+model DeveloperOrganization {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name       String   @unique
+  owner_id   Int      @map("owner_id")
+  members    Json     @default("[]") // [{ userId, role }]
+  verified   Boolean  @default(false)
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id])
+  @@map("developer_organizations")
+
+}
+model PlatformExtension {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name       String
+  slug       String   @unique
+  type       String   // app | extension | plugin | theme | workflow
+  version    String   @default("1.0.0")
+  config     Json     @default("{}")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([type, is_active])
+  @@index([tenant_id])
+  @@map("platform_extensions")
+
+}
+model PlatformPlugin {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name       String
+  slug       String   @unique
+  type       String   // payment | shipping | erp | crm | marketing | ai | analytics | security | tax | theme
+  config     Json     @default("{}")
+  version    String   @default("1.0.0")
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  permissions PluginPermission[]
+
+  @@index([type, is_active])
+  @@index([tenant_id])
+  @@map("platform_plugins")
+
+}
+model PluginPermission {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  plugin_id   Int      @map("plugin_id")
+  permission  String
+  description String?
+
+  plugin      PlatformPlugin @relation(fields: [plugin_id], references: [id], onDelete: Cascade)
+
+  @@unique([plugin_id, permission])
+  @@index([tenant_id])
+  @@map("plugin_permissions")
+
+}
+// ---- Step 155: Theme Studio & Experience Builder + Global Branding Footer (v4.8) ----
+
+model Theme {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name        String   @unique
+  config      Json     @default("{}") @map("config") // { primaryColor, font, layout, darkMode }
+  is_active   Boolean  @default(false) @map("is_active")
+  is_default  Boolean  @default(false) @map("is_default")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  packages    ThemePackage[]
+
+  @@index([tenant_id])
+  @@map("themes")
+
+}
+model ThemePackage {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  theme_id    Int?     @map("theme_id")
+  name        String
+  slug        String   @unique
+  description String?
+  config      Json     @default("{}") // { primaryColor, font, layout, darkMode, variables }
+  is_active   Boolean  @default(true) @map("is_active")
+  is_default  Boolean  @default(false) @map("is_default")
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  theme       Theme?   @relation(fields: [theme_id], references: [id], onDelete: SetNull)
+  assets      ThemeAsset[]
+  templates   ThemeTemplate[]
+
+  @@index([is_active, is_default])
+  @@index([tenant_id])
+  @@map("theme_packages")
+
+}
+model ThemeAsset {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  package_id Int      @map("package_id")
+  type       String   // css | js | image | font
+  url        String
+  created_at DateTime @default(now()) @map("created_at")
+
+  package    ThemePackage @relation(fields: [package_id], references: [id], onDelete: Cascade)
+
+  @@index([package_id, type])
+  @@index([tenant_id])
+  @@map("theme_assets")
+
+}
+model ThemeTemplate {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  package_id    Int      @map("package_id")
+  template_type String   @map("template_type") // homepage | landing | storefront | checkout | product | category | dashboard | email | invoice | receipt | certificate
+  name          String
+  blocks        Json     @default("[]") // [{ type, config, position }]
+  config        Json     @default("{}")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  package       ThemePackage @relation(fields: [package_id], references: [id], onDelete: Cascade)
+
+  @@index([package_id, template_type])
+  @@index([tenant_id])
+  @@map("theme_templates")
+
+}
+// ---- Step 156: Marketplace Federation & Global Operations ----
+
+model Marketplace {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name        String   @unique
+  slug        String   @unique
+  type        String   @default("global") @map("type") // global | regional | country | brand | industry | franchise | government
+  description String?
+  settings    Json     @default("{}") // { shared_services, isolation_config }
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  regions     MarketplaceRegion[]
+  marketplace_settings MarketplaceSetting[]
+
+  @@index([type, is_active])
+  @@index([tenant_id])
+  @@map("marketplaces")
+
+}
+model MarketplaceRegion {
+
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  marketplace_id Int      @map("marketplace_id")
+  region_code    String   @map("region_code")
+  country_code   String?  @map("country_code") @db.Char(2)
+  is_active      Boolean  @default(true) @map("is_active")
+  config         Json     @default("{}")
+
+  marketplace    Marketplace @relation(fields: [marketplace_id], references: [id], onDelete: Cascade)
+
+  @@index([marketplace_id, is_active])
+  @@index([tenant_id])
+  @@map("marketplace_regions")
+
+}
+model MarketplaceSetting {
+
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  marketplace_id Int      @map("marketplace_id")
+  key            String
+  value          Json
+  category       String   @default("general")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  marketplace    Marketplace @relation(fields: [marketplace_id], references: [id], onDelete: Cascade)
+
+  @@unique([marketplace_id, key])
+  @@index([tenant_id])
+  @@map("marketplace_settings")
+
+}
+// ---- Step 157: SaaS & Tenant Management ----
+
+model Tenant {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique
+  domain      String?  @unique
+  plan        String   @default("STARTER") // FREE|STARTER|PROFESSIONAL|ENTERPRISE|GOVERNMENT
+  status      String   @default("ACTIVE") // ACTIVE|SUSPENDED|CANCELLED
+  settings    Json     @default("{}") // tenant-specific config (branding, features, limits)
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  subscriptions TenantSubscription[]
+  usages        TenantUsage[]
+  billings      TenantBilling[]
+
+  @@index([status])
+  @@map("tenants")
+}
+
+model TenantSubscription {
+  id                   Int      @id @default(autoincrement())
+  tenant_id            Int      @map("tenant_id")
+  plan                 String   @default("STARTER") // FREE|STARTER|PROFESSIONAL|ENTERPRISE|GOVERNMENT|CUSTOM
+  status               String   @default("ACTIVE") // ACTIVE|SUSPENDED|CANCELLED
+  billing_cycle        String   @default("MONTHLY") @map("billing_cycle") // MONTHLY | ANNUAL
+  current_period_start DateTime @default(now()) @map("current_period_start")
+  current_period_end   DateTime? @map("current_period_end")
+  auto_renew           Boolean  @default(true) @map("auto_renew")
+  created_at           DateTime @default(now()) @map("created_at")
+
+  tenant               Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id, status])
+  @@map("tenant_subscriptions")
+}
+
+model TenantUsage {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int      @map("tenant_id")
+  metric      String   // api_calls | storage_gb | ai_tokens | users | seats
+  quantity    Int
+  period      String   // 2026-08 | 2026-Q3 | 2026
+  recorded_at DateTime @default(now()) @map("recorded_at")
+
+  tenant      Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id, metric, period])
+  @@map("tenant_usages")
+}
+
+model TenantBilling {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int      @map("tenant_id")
+  invoice_number String   @unique @map("invoice_number")
+  amount         Decimal  @db.Decimal(12,2)
+  currency       String   @default("NGN") @db.Char(3)
+  status         String   @default("PENDING") // PENDING | PAID | FAILED
+  billing_period String?  @map("billing_period") // 2026-08
+  created_at     DateTime @default(now()) @map("created_at")
+  paid_at        DateTime? @map("paid_at")
+
+  tenant         Tenant   @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id, status])
+  @@map("tenant_billings")
+}
+
+// ---- Step 158: Business Rule Engine ----
+
+model BusinessRule {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name        String   @unique
+  domain      String   @default("general") // pricing|promotions|orders|shipping|fraud|compliance|inventory
+  condition   Json     @default("{}") @map("condition") // { field, operator, value }
+  action      Json     @default("{}") @map("action") // { type, params }
+  priority    Int      @default(10)
+  is_active   Boolean  @default(true) @map("is_active")
+  version     Int      @default(1)
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  versions    BusinessRuleVersion[]
+  executions  BusinessRuleExecution[]
+
+  @@index([domain, is_active])
+  @@index([priority])
+  @@index([tenant_id])
+  @@map("business_rules")
+
+}
+model BusinessRuleVersion {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  rule_id     Int      @map("rule_id")
+  version     Int
+  condition   Json     @default("{}")
+  action      Json     @default("{}")
+  changelog   String?
+  created_by  Int?     @map("created_by")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  rule        BusinessRule @relation(fields: [rule_id], references: [id], onDelete: Cascade)
+
+  @@unique([rule_id, version])
+  @@index([tenant_id])
+  @@map("business_rule_versions")
+
+}
+model BusinessRuleExecution {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  rule_id     Int      @map("rule_id")
+  entity_type String?  @map("entity_type")
+  entity_id   Int?     @map("entity_id")
+  input       Json?    // input data
+  output      Json?    // output result
+  matched     Boolean  @default(false)
+  executed_at DateTime @default(now()) @map("executed_at")
+  status      String   @default("SUCCESS") // SUCCESS | FAILED
+  duration_ms Int?     @map("duration_ms")
+
+  rule        BusinessRule @relation(fields: [rule_id], references: [id], onDelete: Cascade)
+
+  @@index([rule_id, executed_at])
+  @@index([tenant_id])
+  @@map("business_rule_executions")
+
+}
+model BusinessRuleTemplate {
+
+  id                 Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name               String   @unique
+  domain             String
+  condition_template Json     @map("condition_template")
+  action_template    Json     @map("action_template")
+  description        String?
+  is_public          Boolean  @default(false) @map("is_public")
+  created_at         DateTime @default(now()) @map("created_at")
+
+  @@index([domain, is_public])
+  @@index([tenant_id])
+  @@map("business_rule_templates")
+
+}
+// ---- Step 159: Knowledge Graph & Semantic Intelligence ----
+
+model KnowledgeGraphNode {
+  id          Int      @id @default(autoincrement())
+  node_type   String   @map("node_type") // product | vendor | customer | order | category | brand | location | warehouse | campaign | payment | security_event | ai_model | document
+  entity_type String?  @map("entity_type")
+  entity_id   Int?     @map("entity_id")
+  properties  Json     @default("{}") // { name, description, etc. }
+  embeddings_id Int?   @map("embeddings_id")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  edges_from  KnowledgeGraphEdge[] @relation("EdgeFrom")
+  edges_to    KnowledgeGraphEdge[] @relation("EdgeTo")
+
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([node_type, entity_type, entity_id])
+  @@map("knowledge_graph_nodes")
+}
+
+model KnowledgeGraphEdge {
+  id          Int      @id @default(autoincrement())
+  from_node_id Int     @map("from_node_id")
+  to_node_id   Int     @map("to_node_id")
+  edge_type   String   @map("edge_type") // belongs_to | purchased | viewed | related | similar | supplied_by
+  properties  Json     @default("{}")
+  weight      Decimal  @default("1.00") @db.Decimal(3,2) // 0-1
+  created_at  DateTime @default(now()) @map("created_at")
+
+  from_node   KnowledgeGraphNode @relation("EdgeFrom", fields: [from_node_id], references: [id], onDelete: Cascade)
+  to_node     KnowledgeGraphNode @relation("EdgeTo", fields: [to_node_id], references: [id], onDelete: Cascade)
+
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([from_node_id, edge_type])
+  @@index([to_node_id, edge_type])
+  @@map("knowledge_graph_edges")
+}
+
+model SemanticEmbedding {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  entity_type String   @map("entity_type")
+  entity_id   Int      @map("entity_id")
+  embedding   Json     // vector as JSON array
+  model_id    Int?     @map("model_id")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([entity_type, entity_id])
+  @@index([entity_type])
+  @@index([tenant_id])
+  @@map("semantic_embeddings")
+
+}
+model SemanticSearchIndex {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  query      String
+  results    Json     @default("[]") // [{ entity_type, entity_id, score }]
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([query])
+  @@index([tenant_id])
+  @@map("semantic_search_index")
+
+}
+model KnowledgeGraphInsight {
+  id           Int      @id @default(autoincrement())
+  insight_type String   @map("insight_type") // fraud_pattern | relationship_analysis | recommendation_reasoning
+  description  String   @db.Text
+  nodes        Int[]    @default([]) // involved node ids
+  confidence   Decimal  @default("0.00") @db.Decimal(5,2)
+  created_at   DateTime @default(now()) @map("created_at")
+
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([insight_type, confidence])
+  @@map("knowledge_graph_insights")
+}
+
+// ---- Step 160: Digital Twin & Operations Center ----
+
+model DigitalTwinAsset {
+  id           Int      @id @default(autoincrement())
+  asset_type   String   @map("asset_type") // marketplace | warehouse | logistics | infrastructure | financial | customer_journey | vendor_ops | security_ops | ai_ops | network
+  name         String
+  properties   Json     @default("{}") // { location, capacity, etc. }
+  status       String   @default("HEALTHY") // HEALTHY | DEGRADED | DOWN
+  last_sync_at DateTime? @map("last_sync_at")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  events       DigitalTwinEvent[]
+  metrics      DigitalTwinMetric[]
+  simulations  DigitalTwinSimulation[]
+
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([asset_type, status])
+  @@map("digital_twin_assets")
+}
+
+model DigitalTwinEvent {
+  id         Int      @id @default(autoincrement())
+  asset_id   Int      @map("asset_id")
+  event_type String   @map("event_type") // status_change | capacity_alert | failure_prediction | maintenance
+  data       Json     @default("{}")
+  created_at DateTime @default(now()) @map("created_at")
+
+  asset      DigitalTwinAsset @relation(fields: [asset_id], references: [id], onDelete: Cascade)
+
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([asset_id, event_type])
+  @@map("digital_twin_events")
+}
+
+model DigitalTwinMetric {
+  id          Int      @id @default(autoincrement())
+  asset_id    Int      @map("asset_id")
+  metric_name String   @map("metric_name") // cpu | memory | latency | throughput | capacity | utilization
+  value       Decimal  @db.Decimal(12,2)
+  timestamp   DateTime @default(now())
+
+  asset       DigitalTwinAsset @relation(fields: [asset_id], references: [id], onDelete: Cascade)
+
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([asset_id, metric_name, timestamp])
+  @@map("digital_twin_metrics")
+}
+
+model DigitalTwinSimulation {
+  id              Int      @id @default(autoincrement())
+  asset_id        Int      @map("asset_id")
+  simulation_type String   @map("simulation_type") // capacity | failure | maintenance
+  input           Json     @default("{}")
+  result          Json?    // { predicted, confidence, recommendations }
+  created_at      DateTime @default(now()) @map("created_at")
+
+  asset           DigitalTwinAsset @relation(fields: [asset_id], references: [id], onDelete: Cascade)
+
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([asset_id, simulation_type])
+  @@map("digital_twin_simulations")
+}
+
+// ---- Step 155 v4.8 — Global Branding Footer (config via PlatformSetting, not new table, but we store template for completeness) ----
+model BrandingFooterTemplate {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  left_text  String   @default("Proudly Powered by WIL.®") @map("left_text")
+  right_text String   @default("© {YEAR} WINDELS GROUP") @map("right_text")
+  year       Int      @default(2026) // dynamic: new Date().getFullYear() in frontend, never hardcoded in component? But we store year for audit, frontend computes dynamic
+  layout     String   @default("horizontal") // horizontal | stacked | responsive
+  themes     String[] @default(["light", "dark", "system"]) // light/dark/system + any existing theme variant
+  is_active  Boolean  @default(true) @map("is_active")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id])
+  @@map("branding_footer_templates")
+
+}

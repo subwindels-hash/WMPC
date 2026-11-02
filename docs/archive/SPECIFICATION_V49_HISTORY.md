@@ -1101,7 +1101,7 @@ Formalizes Part XVII's standards into concrete, maintained repositories. One ste
 
 ### 20.12a — WMPC Gift Card System: Complete Specification (Step 8 expansion, session 35)
 
-This section is the **authoritative, complete definition of STEP 8** and supersedes any narrower gift-card wording elsewhere in this document. The full system described here is implemented and machine-verified (see `GIFT_CARD_PLATFORM_AUDIT.md` §6–§9 and the session-35 commits).
+This section is the **authoritative, complete definition of STEP 8** and supersedes any narrower gift-card wording elsewhere in this document. The full system described here is implemented and machine-verified (see `docs/archive/GIFT_CARD_PLATFORM_AUDIT.md` §6–§9 and the session-35 commits).
 
 **Architecture — one central service, three routes:**
 

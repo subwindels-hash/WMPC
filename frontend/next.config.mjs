@@ -28,6 +28,9 @@ const nextConfig = {
     // Inline critical CSS (no extra round trip) and de-duplicate
     // stylesheet loads across navigations.
     optimizeCss: true,
+    // Next.js 15 memory optimization: drops intermediate webpack AST/source
+    // caches between build phases across the 324-page App Router graph.
+    webpackMemoryOptimizations: true,
   },
   // STEP 206/226 IaC — standalone output for a minimal production image
   // (traces only the runtime-required node_modules; used by

@@ -1,0 +1,1595 @@
+// ============================================================
+// Session 21 — Parts XVII–XXII (Steps 201–290 excluding gaps)
+// Engineering Blueprint (201–240), Platform Innovation & Digital
+// Ecosystem (241–250), Platform Governance & Global Readiness
+// (261–270), Gift Card Platform (281–290) + v4.8 Step 290 external
+// gift card payment integration. All additive; existing modules
+// (digitalTwin/appStore/businessRule/localization/learning/
+// observability/featureManagement/dataPlatform) extended not replaced.
+// Gaps: Part XVI (191–200) + Part XXI (271–280) — NOT built, flagged.
+// ============================================================
+
+// ---- Steps 201–240: Engineering Blueprint & Delivery Standards ----
+
+model EngineeringStandard {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  step        Int
+  category    String   // api_spec|event_catalog|db_architecture|microservice|reference_arch|iac|cicd|testing|security|ai_engineering|design_system|docs_portal|runbooks|compliance_mapping|performance|release_governance|dx|quality_gates|support_ops|continuous_improvement
+  title       String
+  description String?  @db.Text
+  doc_url     String?
+  status      String   @default("ACTIVE") // ACTIVE|DRAFT|DEPRECATED
+  version     Int      @default(1)
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([category, status])
+  @@index([tenant_id])
+  @@map("engineering_standards")
+
+}
+// ---- Step 241: Low-Code / No-Code Development Platform ----
+
+model LowCodeApp {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name        String
+  slug        String   @unique
+  description String?
+  app_type    String   @default("WEB") // WEB|MOBILE|DASHBOARD|PORTAL
+  objects     Json     @default("[]") // [{ name, fields }]
+  pages       Json     @default("[]") // [{ route, blocks }]
+  endpoints   Json     @default("[]") // [{ method, path, logic }]
+  theme       Json     @default("{}")
+  owner_id    Int?
+  status      String   @default("DRAFT") // DRAFT|DEPLOYED|ARCHIVED
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([owner_id, status])
+  @@index([tenant_id])
+  @@map("low_code_apps")
+
+}
+model LowCodeObject {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  app_id      Int      @map("app_id")
+  name        String
+  fields      Json     @default("[]") // [{ name, type, required }]
+  is_custom   Boolean  @default(true) @map("is_custom")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([app_id])
+  @@index([tenant_id])
+  @@map("low_code_objects")
+
+}
+model LowCodePage {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  app_id      Int      @map("app_id")
+  route       String
+  blocks      Json     @default("[]") // [{ type, config }]
+  is_home     Boolean  @default(false) @map("is_home")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([app_id])
+  @@index([tenant_id])
+  @@map("low_code_pages")
+
+}
+model LowCodeEndpoint {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  app_id      Int      @map("app_id")
+  method      String   // GET|POST|PUT|PATCH|DELETE
+  path        String
+  logic       Json     @default("{}") // { query, transform, response }
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([app_id])
+  @@index([tenant_id])
+  @@map("low_code_endpoints")
+
+}
+// ---- Step 242: Enterprise Integration Marketplace ----
+
+model IntegrationConnector {
+
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name           String   @unique
+  provider       String   // erp|crm|accounting|payment|banking|logistics|shipping|marketing|email|sms|ai|identity|cloud_storage|analytics|government
+  version        String   @default("1.0.0")
+  config_schema  Json     @default("{}") @map("config_schema")
+  is_certified   Boolean  @default(false) @map("is_certified")
+  rating         Decimal  @db.Decimal(3,2) @default(0)
+  installs       Int      @default(0)
+  is_active      Boolean  @default(true) @map("is_active")
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@index([provider, is_active])
+  @@index([tenant_id])
+  @@map("integration_connectors")
+
+}
+model ConnectorInstallation {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  connector_id  Int      @map("connector_id")
+  config        Json     @default("{}") // OAuth tokens, endpoints
+  status        String   @default("INSTALLING") // INSTALLING|CONNECTED|ERROR|DISCONNECTED
+  last_checked_at DateTime? @map("last_checked_at")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([connector_id, status])
+  @@index([tenant_id])
+  @@map("connector_installations")
+
+}
+// ---- Step 243: Digital Twin Platform (extends Step 160 DigitalTwin*) ----
+
+model DigitalTwinNetwork {
+  id            Int      @id @default(autoincrement())
+  name          String
+  network_type  String   // marketplace|warehouse|logistics|infrastructure|financial|customer_journey|vendor_ops|security_ops|ai_ops|network
+  nodes         Json     @default("[]") // [{ twinId, type, status }]
+  edges         Json     @default("[]") // [{ from, to, weight }]
+  health_score  Int      @default(90)
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([network_type, is_active])
+  @@map("digital_twin_networks")
+}
+
+model TwinReplay {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  network_id  Int?     @map("network_id")
+  replay_type String   // HISTORICAL|SCENARIO|INCIDENT
+  from_time   DateTime @map("from_time")
+  to_time     DateTime @map("to_time")
+  events      Json     @default("[]")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([network_id, replay_type])
+  @@index([tenant_id])
+  @@map("twin_replays")
+
+}
+// ---- Step 244: Business Simulation Platform ----
+
+model SimulationScenario {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name        String
+  domain      String   // pricing|promotions|tax|inventory|supply_chain|logistics|fraud_rules|security_policy|ai_decisions|marketplace_rules|financial_forecast
+  parameters  Json     @default("{}")
+  status      String   @default("DRAFT") // DRAFT|RUNNING|COMPLETED|ROLLED_BACK
+  created_by  Int?
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([domain, status])
+  @@index([tenant_id])
+  @@map("simulation_scenarios")
+
+}
+model SimulationRun {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  scenario_id Int      @map("scenario_id")
+  run_number  Int
+  outcome     Json     @default("{}")
+  status      String   @default("PENDING") // PENDING|RUNNING|DONE|FAILED
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([scenario_id, status])
+  @@index([tenant_id])
+  @@map("simulation_runs")
+
+}
+// ---- Step 245: Innovation Laboratory ----
+
+model InnovationProject {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name        String
+  description String?
+  stage       String   @default("IDEA") // IDEA|PROTOTYPE|BETA|GA|SHELVED
+  ai_models   Json     @default("[]")
+  feature_flags Json   @default("[]") @map("feature_flags")
+  owner_id    Int?
+  status      String   @default("ACTIVE") // ACTIVE|PAUSED|ARCHIVED
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([stage, status])
+  @@index([tenant_id])
+  @@map("innovation_projects")
+
+}
+model BetaProgram {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  project_id   Int      @map("project_id")
+  name         String
+  max_participants Int  @default(100) @map("max_participants")
+  participants Int      @default(0)
+  feedback     Json     @default("[]")
+  status       String   @default("OPEN") // OPEN|CLOSED|COMPLETED
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([project_id, status])
+  @@index([tenant_id])
+  @@map("beta_programs")
+
+}
+// ---- Step 246: Ecosystem & Partner Platform ----
+
+model PartnerAccount {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name          String
+  partner_type  String   // technology|payment|logistics|government|financial_institution|ai_provider|marketplace_seller|enterprise_customer|developer|system_integrator
+  contact_email String?
+  status        String   @default("PENDING") // PENDING|CERTIFIED|ACTIVE|SUSPENDED
+  revenue_share Decimal  @db.Decimal(5,2) @default(0)
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([partner_type, status])
+  @@index([tenant_id])
+  @@map("partner_accounts")
+
+}
+model PartnerCertification {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  partner_id    Int      @map("partner_id")
+  certification String   // TECHNOLOGY|PAYMENT|SECURITY|DATA_PRIVACY|AI_GOVERNANCE
+  level         String   @default("BRONZE") // BRONZE|SILVER|GOLD|PLATINUM
+  status        String   @default("PENDING") // PENDING|APPROVED|EXPIRED|REVOKED
+  issued_at     DateTime @default(now()) @map("issued_at")
+  expires_at    DateTime? @map("expires_at")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([partner_id, status])
+  @@index([tenant_id])
+  @@map("partner_certifications")
+
+}
+// ---- Step 247: Marketplace for Apps, Extensions & AI Agents (v4.7) ----
+
+model AgentListing {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  agent_id      Int?     @map("agent_id") // feeds from Step 181 AiAgent registry
+  name          String
+  slug          String   @unique
+  listing_type  String   // extension|plugin|theme|workflow|dashboard|report|ai_agent|prompt|automation|connector
+  description   String?
+  price         Decimal  @db.Decimal(12,2) @default(0)
+  license       String   @default("proprietary")
+  permissions   Json     @default("[]") // per-agent permissions at install
+  rating        Decimal  @db.Decimal(3,2) @default(0)
+  installs      Int      @default(0)
+  status        String   @default("PENDING_REVIEW") // PENDING_REVIEW|APPROVED|REJECTED|DEPRECATED
+  publisher_id  Int?
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([listing_type, status])
+  @@index([tenant_id])
+  @@map("agent_listings")
+
+}
+model AgentInstallation {
+
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  listing_id     Int      @map("listing_id")
+  user_id        Int?
+  granted_permissions Json @default("[]") @map("granted_permissions")
+  status         String   @default("INSTALLED") // INSTALLED|ACTIVE|SUSPENDED|UNINSTALLED
+  installed_at   DateTime @default(now()) @map("installed_at")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([listing_id, status])
+  @@index([tenant_id])
+  @@map("agent_installations")
+
+}
+// ---- Step 248: Organization Builder ----
+
+model Organization {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name          String
+  org_type      String   @default("COMPANY") // COMPANY|GROUP|GOVERNMENT|NONPROFIT|FRANCHISE
+  parent_id     Int?     @map("parent_id")
+  country       String?
+  is_multi_brand Boolean @default(false) @map("is_multi_brand")
+  status        String   @default("ACTIVE") // ACTIVE|SUSPENDED|ARCHIVED
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([org_type, status])
+  @@index([tenant_id])
+  @@map("organizations")
+
+}
+model OrganizationUnit {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  org_id        Int      @map("org_id")
+  name          String
+  unit_type     String   // department|division|cost_center|business_unit|subsidiary|region|branch
+  parent_id     Int?     @map("parent_id")
+  manager_id    Int?
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([org_id, unit_type])
+  @@index([tenant_id])
+  @@map("organization_units")
+
+}
+model OrganizationMember {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  org_id      Int      @map("org_id")
+  unit_id     Int?     @map("unit_id")
+  user_id     Int      @map("user_id")
+  role        String   @default("MEMBER") // OWNER|ADMIN|MANAGER|MEMBER|DELEGATED_ADMIN
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([org_id, user_id])
+  @@index([tenant_id])
+  @@map("organization_members")
+
+}
+// ---- Step 249: Knowledge & Learning Platform (extends Step 167) ----
+
+model Tutorial {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  title       String
+  audience    String   // developer|vendor|admin|customer
+  category    String   // onboarding|api|commerce|payments|ai|security|analytics
+  content_url String?
+  duration_min Int?    @map("duration_min")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([audience, is_active])
+  @@index([tenant_id])
+  @@map("tutorials")
+
+}
+model SkillAssessment {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  title       String
+  skill       String
+  questions   Json     @default("[]")
+  passing_score Int    @default(70) @map("passing_score")
+  attempts    Int      @default(0)
+  pass_count  Int      @default(0) @map("pass_count")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([skill, is_active])
+  @@index([tenant_id])
+  @@map("skill_assessments")
+
+}
+// ---- Step 250: Platform Marketplace Governance ----
+
+model MarketplaceReviewCase {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  listing_type  String   // extension|plugin|theme|agent|connector
+  listing_id    Int      @map("listing_id")
+  review_type   String   // security|code_signing|malware|license|moderation|policy
+  findings      Json     @default("[]")
+  status        String   @default("OPEN") // OPEN|IN_REVIEW|PASSED|FAILED|ESCALATED
+  reviewed_by   Int?
+  created_at    DateTime @default(now()) @map("created_at")
+  resolved_at   DateTime? @map("resolved_at")
+
+  @@index([listing_type, status])
+  @@index([tenant_id])
+  @@map("marketplace_review_cases")
+
+}
+// ---- Step 261: Data Governance & Data Mesh Platform (extends Step 169) ----
+
+model DataProduct {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  domain      String
+  owner_id    Int?
+  schema      Json     @default("{}")
+  quality     Decimal  @db.Decimal(5,2) @default(80)
+  status      String   @default("PUBLISHED") // DRAFT|PUBLISHED|DEPRECATED|ARCHIVED
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([domain, status])
+  @@map("data_products")
+}
+
+model DataContract {
+  id            Int      @id @default(autoincrement())
+  product_id    Int      @map("product_id")
+  consumer      String
+  schema_version String  @map("schema_version")
+  guarantees    Json     @default("{}") // { availability, freshness, sla }
+  status        String   @default("ACTIVE") // ACTIVE|VIOLATED|DEPRECATED
+  created_at    DateTime @default(now()) @map("created_at")
+
+  tenant_id   Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([product_id, status])
+  @@map("data_contracts")
+}
+
+// ---- Step 262: Observability & Reliability Platform (extends Step 148) ----
+
+model ErrorBudget {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  service     String
+  slo_target  Decimal  @db.Decimal(5,2) @map("slo_target")
+  error_budget_pct Decimal @db.Decimal(5,2) @default(100) @map("error_budget_pct")
+  period      String
+  status      String   @default("HEALTHY") // HEALTHY|DEPLETING|EXHAUSTED
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([service, period])
+  @@index([tenant_id])
+  @@map("error_budgets")
+
+}
+model RootCauseAnalysis {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  incident_id String
+  service     String
+  symptoms    Json     @default("[]")
+  root_cause  String?
+  fix         String?
+  status      String   @default("OPEN") // OPEN|IDENTIFIED|FIXED|VERIFIED
+  created_at  DateTime @default(now()) @map("created_at")
+  resolved_at DateTime? @map("resolved_at")
+
+  @@index([service, status])
+  @@index([tenant_id])
+  @@map("root_cause_analyses")
+
+}
+// ---- Step 263: Accessibility & Inclusive Design Framework (extends AccessibilityAudit from Session 16 Feature Management) ----
+
+// ---- Step 264: i18n & l10n (extends Step 153 localization) ----
+
+model TranslationMemory {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  source_locale String  @map("source_locale")
+  target_locale String  @map("target_locale")
+  source_text String   @db.Text @map("source_text")
+  translated_text String @db.Text @map("translated_text")
+  hits        Int      @default(0)
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([source_locale, target_locale])
+  @@index([tenant_id])
+  @@map("translation_memories")
+
+}
+model TranslationJob {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  entity_type String   // cms|product|email|doc|ui
+  entity_ids  Int[]    @map("entity_ids")
+  source_locale String  @map("source_locale")
+  target_locales String[] @map("target_locales")
+  method      String   @default("AI") // AI|HUMAN|MT|REVIEW
+  status      String   @default("QUEUED") // QUEUED|IN_PROGRESS|REVIEW|DONE|FAILED
+  created_by  Int?
+  created_at  DateTime @default(now()) @map("created_at")
+  completed_at DateTime? @map("completed_at")
+
+  @@index([status])
+  @@index([tenant_id])
+  @@map("translation_jobs")
+
+}
+// ---- Step 265: Sustainability & ESG Intelligence (extends EsgReport/SustainabilityMetric/CarbonFootprint from Session 16 Feature Management) ----
+
+model CarbonGoal {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  year        Int
+  target_tons Decimal  @db.Decimal(12,2) @map("target_tons")
+  baseline_tons Decimal @db.Decimal(12,2) @map("baseline_tons")
+  current_tons Decimal  @db.Decimal(12,2) @default(0) @map("current_tons")
+  status      String   @default("ON_TRACK") // ON_TRACK|BEHIND|ACHIEVED
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([year])
+  @@index([tenant_id])
+  @@map("carbon_goals")
+
+}
+// ---- Step 266: Business Rules & Decision Management (extends Step 159) ----
+
+model DecisionTable {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name        String   @unique
+  domain      String   // pricing|promotions|marketplace_policy|tax|commission|shipping|fraud|escrow|payment_routing|wallet_limits|kyc|ai_governance
+  columns     Json     @default("[]") // [{ name, type }]
+  rows        Json     @default("[]") // [{ conditions, action }]
+  version     Int      @default(1)
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([domain, is_active])
+  @@index([tenant_id])
+  @@map("decision_tables")
+
+}
+model DecisionTree {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name        String   @unique
+  domain      String
+  nodes       Json     @default("[]") // [{ id, condition, yes, no }]
+  version     Int      @default(1)
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([domain, is_active])
+  @@index([tenant_id])
+  @@map("decision_trees")
+
+}
+// ---- Step 267: Documentation Architecture (16-volume library) ----
+
+model DocumentationVolume {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  volume      Int
+  title       String
+  description String?
+  pages       Json     @default("[]")
+  status      String   @default("ACTIVE") // ACTIVE|DRAFT|ARCHIVED
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([volume])
+  @@index([tenant_id])
+  @@map("documentation_volumes")
+
+}
+model DocumentationPage {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  volume_id   Int      @map("volume_id")
+  title       String
+  slug        String   @unique
+  content     String   @db.Text
+  updated_at  DateTime @updatedAt @map("updated_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([volume_id])
+  @@index([tenant_id])
+  @@map("documentation_pages")
+
+}
+// ---- Step 268: Platform Certification Framework ----
+
+model PlatformCertification {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name          String   // architecture|security|performance|accessibility|ai_governance|compliance|dr|scalability|marketplace|payment|mobile
+  release_version String  @map("release_version")
+  status        String   @default("PENDING") // PENDING|IN_PROGRESS|CERTIFIED|FAILED
+  score         Int?
+  certified_at  DateTime? @map("certified_at")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([name, status])
+  @@index([tenant_id])
+  @@map("platform_certifications")
+
+}
+model CertificationChecklist {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  certification_id Int   @map("certification_id")
+  item          String
+  passed        Boolean  @default(false)
+  evidence_url  String?  @map("evidence_url")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([certification_id])
+  @@index([tenant_id])
+  @@map("certification_checklists")
+
+}
+// ---- Step 269: Platform Maturity Model ----
+
+model MaturityDimension {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  dimension   String   // architecture|security|ai|data_governance|observability|operations|dx|marketplace_ops|customer_experience|vendor_success|compliance|platform_reliability
+  level       Int      @default(1) // 1-5
+  criteria    Json     @default("[]")
+  updated_at  DateTime @updatedAt @map("updated_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([dimension])
+  @@index([tenant_id])
+  @@map("maturity_dimensions")
+
+}
+model MaturityAssessment {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  period      String
+  dimensions  Json     @default("{}") // { dimension: level }
+  overall     Decimal  @db.Decimal(3,1)
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([period])
+  @@index([tenant_id])
+  @@map("maturity_assessments")
+
+}
+// ---- Step 270: Platform Governance Charter ----
+
+model GovernanceBody {
+  tenant_id   Int?     @map("tenant_id")
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  body_type   String   // architecture_board|ai_governance_council|security_review_board|data_governance_council|compliance_committee|platform_engineering_council|product_steering|cab
+  mandate     String?  @db.Text
+  members     Json     @default("[]")
+  status      String   @default("ACTIVE") // ACTIVE|INACTIVE
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([body_type, status])
+  @@map("governance_bodies")
+  @@index([tenant_id])
+}
+
+model CharterMember {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  body_id     Int      @map("body_id")
+  user_id     Int      @map("user_id")
+  role        String   @default("MEMBER") // CHAIR|VICE_CHAIR|MEMBER|OBSERVER
+  since       DateTime @default(now())
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([body_id, user_id])
+  @@index([tenant_id])
+  @@map("charter_members")
+
+}
+// ---- Steps 281–290: Gift Card Platform (v4.6 + v4.8 Step 290 expansion) ----
+
+model GiftCardTemplate {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  design      Json     @default("{}") // { bgColor, imageUrl, message }
+  denominations Json   @default("[]") // [1000, 5000, 10000]
+  currency    String   @default("NGN")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+  tenant_id   Int?     @map("tenant_id")
+
+  @@index([is_active])
+  @@index([tenant_id])
+  @@map("gift_card_templates")
+}
+
+model GiftCardBatch {
+  id           Int      @id @default(autoincrement())
+  batch_number String   @unique @map("batch_number")
+  template_id  Int?     @map("template_id")
+  quantity     Int
+  denominations Json    @default("[]")
+  status       String   @default("GENERATING") // GENERATING|READY|DISTRIBUTED|RETIRED
+  created_by   Int?
+  created_at   DateTime @default(now()) @map("created_at")
+
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([status])
+  @@map("gift_card_batches")
+}
+
+model GiftCard {
+  id           Int      @id @default(autoincrement())
+  code         String   @unique
+  code_hash    String?  @map("code_hash") // sha256 — verification without exposing the stored code
+  pin_hash     String?  @map("pin_hash") // sha256 of the 4-digit activation PIN — never plaintext
+  pin_failed_attempts Int @default(0) @map("pin_failed_attempts") // velocity guard: 5 → suspend
+  card_number  String?  @unique @map("card_number") // PUBLIC serial (WMPC-GC-…) — safe to print/display in full
+  batch_id     Int?     @map("batch_id")
+  template_id  Int?     @map("template_id")
+  amount       Decimal  @db.Decimal(12,2) @map("amount") // total loaded value (face + reloads)
+  reloaded_amount Decimal @default("0.00") @db.Decimal(12,2) @map("reloaded_amount") // Σ of gift_card_reloads
+  currency     String   @default("NGN")
+  // Sandbox cards are issued by SANDBOX developer credentials and can never
+  // affect production balances, ledgers, or analytics.
+  environment  String   @default("PRODUCTION") // SANDBOX | PRODUCTION
+  status       String   @default("UNACTIVATED") // UNACTIVATED|ACTIVE|REDEEMED|EXPIRED|REVOKED|SUSPENDED
+  owner_id     Int?     @map("owner_id") // WMPC account that holds/owns the card
+  // Developer/integrator that issued the card — webhook routing target for
+  // gift_card.* events (issuer's registered endpoints), audit provenance.
+  issuer_user_id Int?   @map("issuer_user_id")
+  // Unique transaction reference for API issuance (WGC-I-…) and how the face
+  // value was funded (DEVELOPER_WALLET | SANDBOX | null for marketplace cards).
+  issuance_reference String? @unique @map("issuance_reference")
+  funding_source     String? @map("funding_source")
+  issued_at    DateTime? @map("issued_at") // official issue date (displayed on the card)
+  expiry_reminder_sent_at DateTime? @map("expiry_reminder_sent_at") // de-dupe for the expiry-reminder sweep
+  expires_at   DateTime? @map("expires_at") // backend-enforced; set per the admin-configurable expiration policy
+  recipient_email String? @map("recipient_email")
+  created_at   DateTime @default(now()) @map("created_at")
+  activated_at DateTime? @map("activated_at")
+  redeemed_at  DateTime? @map("redeemed_at")
+
+  // ---- WMPC Gift Card store (2026-10-24) — premium consumer gift cards ----
+  // Catalogue identity: which product/denomination this card was issued from,
+  // its issuing currency, permitted redemption region and design theme.
+  product_id       Int?    @map("product_id")
+  denomination_id  Int?    @map("denomination_id")
+  region_code      String? @map("region_code") // permitted redemption region (ISO-2 or GLOBAL)
+  theme_key        String? @map("theme_key") // premium design theme (see giftCardDesign.ts)
+  // Purchase provenance: the paid order that funded this card.
+  order_id         Int?    @map("order_id")
+  // Gifting metadata (never credentials).
+  recipient_name   String? @map("recipient_name")
+  recipient_message String? @map("recipient_message")
+  sender_name      String? @map("sender_name")
+  // Secret handling: the credential is hash-verified (code_hash) and an
+  // AES-256-GCM envelope of the deliverable code is stored for authorized
+  // reveal. PINs are stored ONLY as a hash + AES-GCM envelope — never raw.
+  code_encrypted   String? @map("code_encrypted")
+  pin_encrypted    String? @map("pin_encrypted")
+  // Generated premium artwork (private storage paths — never public URLs).
+  front_image_path String? @map("front_image_path")
+  back_image_path  String? @map("back_image_path")
+  artwork_version  Int     @default(1) @map("artwork_version")
+  // Non-secret signed reference encoded in the QR code; resolved server-side.
+  qr_reference     String? @unique @map("qr_reference")
+  // Delivered-at marker for the buyer delivery package.
+  delivered_at     DateTime? @map("delivered_at")
+  // Gift-recipient claim: a hashed one-time token lets the named recipient
+  // claim the card into their own WMPC account. Never stored in plaintext.
+  claim_token_hash String? @unique @map("claim_token_hash")
+  claim_expires_at DateTime? @map("claim_expires_at")
+  claimed_at       DateTime? @map("claimed_at")
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([status])
+  @@index([batch_id])
+  @@index([owner_id])
+  @@index([issuer_user_id, environment])
+  @@index([order_id])
+  @@index([product_id, denomination_id])
+  @@index([region_code])
+  @@map("gift_cards")
+}
+
+// ============================================================
+// WMPC Gift Card store (2026-10-24)
+//
+// The consumer-facing, worldwide gift card product:
+//   GiftCardProduct       — what WMPC sells (WMPC Gift Card)
+//   GiftCardDenomination  — face value + currency + region + design theme
+//   GiftCardRegion        — supported countries, default currency, purchase
+//                           and redemption switches, restriction copy
+//   GiftCardFxPolicy      — explicit cross-currency conversion policy
+//   GiftCardPurchase      — purchase intent linked 1:1 to a paid order
+//
+// Nothing here activates a card on its own: cards are minted only by the
+// payment-confirmation path (issueGiftCardsForPaidOrder) after the order is
+// PAID, and the card is only ever delivered to the authenticated buyer.
+// ============================================================
+
+model GiftCardProduct {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  code         String   @unique // WMPC-GIFT-CARD
+  name         String
+  tagline      String?
+  description  String?
+  issuer       String   @default("WINDELS Marketplace Community (WMPC)")
+  is_active    Boolean  @default(true) @map("is_active")
+  sort_order   Int      @default(0) @map("sort_order")
+  // "No expiry (per policy)" is expressed by the platform expiration policy;
+  // this flag is the product-level switch admins can use to require expiry.
+  requires_expiry Boolean @default(false) @map("requires_expiry")
+  redemption_url String? @map("redemption_url")
+  support_url  String?  @map("support_url")
+  terms        Json     @default("{}")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  denominations GiftCardDenomination[]
+
+  @@index([tenant_id])
+  @@index([is_active])
+  @@map("gift_card_products")
+}
+
+model GiftCardDenomination {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  product_id   Int      @map("product_id")
+  currency     String   @db.Char(3)
+  // The card's own value, in its issuing currency. This is NEVER a converted
+  // figure: a $5 card keeps face_value 5.00 USD for its whole life, whatever
+  // currency a buyer displays it in.
+  face_value   Decimal  @db.Decimal(12, 2) @map("face_value")
+  // GLOBAL (every supported country for the currency) or an ISO-3166 alpha-2
+  // country code for a region-specific denomination.
+  region_code  String   @default("GLOBAL") @map("region_code")
+  // Default premium theme for this denomination. Alternates are the admin-
+  // approved alternative designs a buyer/admin may choose instead.
+  theme_key    String   @map("theme_key")
+  alternate_theme_keys Json @default("[]") @map("alternate_theme_keys")
+  label        String?
+  is_active    Boolean  @default(true) @map("is_active")
+  sort_order   Int      @default(0) @map("sort_order")
+  // Marketplace product used to sell this denomination through the existing
+  // cart/order/wallet/ledger pipeline (provisioned on demand, one per
+  // currency+face value).
+  checkout_product_id Int? @unique @map("checkout_product_id")
+
+  // ---- FX-derived ladder provenance (2026-10-26) -------------------------
+  // How this face value came to exist. A ladder value in a non-base currency is
+  // `base_face_value` converted at `fx_rate` (provider + retrieval timestamp
+  // recorded), so the number on the card is always traceable to a real, dated
+  // exchange rate instead of a hardcoded multiplier in source.
+  //   FX_DERIVED  — computed from the canonical ladder at the audited rate
+  //   ADMIN_FIXED — pinned by an administrator; never re-derived automatically
+  //   LEGACY_SEED — pre-provenance row kept sellable until the next refresh
+  derivation    String   @default("LEGACY_SEED")
+  base_currency String?  @db.Char(3) @map("base_currency")
+  base_face_value Decimal? @db.Decimal(12, 2) @map("base_face_value")
+  tier_index    Int?     @map("tier_index")
+  fx_rate       Decimal? @db.Decimal(18, 8) @map("fx_rate")
+  fx_provider   String?  @map("fx_provider")
+  fx_source     String?  @map("fx_source")
+  fx_retrieved_at DateTime? @map("fx_retrieved_at")
+  fx_derived_at DateTime? @map("fx_derived_at")
+  // Set when a rate refresh superseded this row with a newly derived value.
+  // Superseded rows stop being sold; cards already issued keep their value.
+  superseded_by_id Int?  @map("superseded_by_id")
+  superseded_at    DateTime? @map("superseded_at")
+  created_at   DateTime @default(now()) @map("created_at")
+  updated_at   DateTime @updatedAt @map("updated_at")
+
+  product      GiftCardProduct @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, currency, face_value, region_code])
+  @@index([tenant_id])
+  @@index([currency, is_active])
+  @@index([region_code])
+  @@index([currency, derivation, is_active])
+  @@map("gift_card_denominations")
+}
+
+model GiftCardRegion {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  country_code       String   @unique @db.Char(2)
+  country_name       String   @map("country_name")
+  region             String   @default("Global")
+  currency           String   @db.Char(3)
+  purchase_enabled   Boolean  @default(true) @map("purchase_enabled")
+  redemption_enabled Boolean  @default(true) @map("redemption_enabled")
+  is_active          Boolean  @default(true) @map("is_active")
+  restriction_note   String?  @map("restriction_note")
+  sort_order         Int      @default(0) @map("sort_order")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([currency])
+  @@index([is_active])
+  @@map("gift_card_regions")
+}
+
+model GiftCardFxPolicy {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  from_currency      String   @db.Char(3) @map("from_currency")
+  to_currency        String   @db.Char(3) @map("to_currency")
+  // Cross-currency conversion is OFF unless an admin explicitly enables it.
+  is_enabled         Boolean  @default(false) @map("is_enabled")
+  markup_bps         Int      @default(0) @map("markup_bps") // basis points added to the market rate
+  max_rate_age_hours Int      @default(24) @map("max_rate_age_hours")
+  // Display vs charge authority. Showing a converted value never moves money,
+  // so it can be enabled on its own; CHARGING a converted amount is a separate,
+  // explicitly granted permission (off by default — cards are bought in their
+  // issuing currency).
+  allow_display      Boolean  @default(true) @map("allow_display")
+  allow_purchase     Boolean  @default(false) @map("allow_purchase")
+  updated_by         Int?     @map("updated_by")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  @@unique([from_currency, to_currency])
+  @@index([tenant_id])
+  @@map("gift_card_fx_policies")
+}
+
+model GiftCardPurchase {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  order_id        Int      @unique @map("order_id")
+  product_id      Int      @map("product_id")
+  denomination_id Int      @map("denomination_id")
+  buyer_id        Int      @map("buyer_id")
+  // The card's own value and issuing currency — immutable once issued.
+  currency        String   @db.Char(3)
+  face_value      Decimal  @db.Decimal(12, 2) @map("face_value")
+  // What the buyer was actually charged (order total, in the charge currency).
+  charge_amount   Decimal  @db.Decimal(12, 2) @map("charge_amount")
+  charge_currency String   @db.Char(3) @map("charge_currency")
+
+  // ---- Purchase-price decomposition + FX audit trail (2026-10-26) --------
+  // Face value is NOT the price. The charge is decomposed so a receipt, an
+  // order record, a refund and an audit can all show the same numbers, and the
+  // exact rate/provider/timestamp behind any converted figure is stored with
+  // the transaction that used it.
+  face_value_minor_units   BigInt? @map("face_value_minor_units")
+  charge_minor_units       BigInt? @map("charge_minor_units")
+  charge_minor_digits      Int?    @map("charge_minor_digits")
+  platform_fee_amount      Decimal  @default(0) @db.Decimal(12, 2) @map("platform_fee_amount")
+  platform_fee_bps         Int?    @map("platform_fee_bps")
+  tax_amount               Decimal  @default(0) @db.Decimal(12, 2) @map("tax_amount")
+  conversion_charge_amount Decimal  @default(0) @db.Decimal(12, 2) @map("conversion_charge_amount")
+  conversion_markup_bps    Int?    @map("conversion_markup_bps")
+  // Currency the buyer was shown the value in, and the converted figure they
+  // saw (display only — the card's `currency`/`face_value` never change).
+  display_currency         String?  @db.Char(3) @map("display_currency")
+  display_amount           Decimal? @db.Decimal(14, 2) @map("display_amount")
+  fx_rate                  Decimal? @db.Decimal(18, 8) @map("fx_rate")
+  fx_market_rate           Decimal? @db.Decimal(18, 8) @map("fx_market_rate")
+  fx_rate_provider         String?  @map("fx_rate_provider")
+  fx_rate_source           String?  @map("fx_rate_source")
+  fx_rate_retrieved_at     DateTime? @map("fx_rate_retrieved_at")
+  fx_converted_at          DateTime? @map("fx_converted_at")
+  // Quote the buyer confirmed. The purchase revalidates the server-side amount
+  // against it before payment; a mismatch fails closed (PRICE_CHANGED).
+  quote_token              String?  @unique @map("quote_token")
+  quote_expires_at         DateTime? @map("quote_expires_at")
+  quote_expected_charge    Decimal? @db.Decimal(12, 2) @map("quote_expected_charge")
+  region_code     String   @map("region_code")
+  theme_key       String   @map("theme_key")
+  recipient_name  String?  @map("recipient_name")
+  recipient_email String?  @map("recipient_email")
+  sender_name     String?  @map("sender_name")
+  message         String?
+  // PENDING_PAYMENT → ISSUED (card minted after confirmed payment) | FAILED
+  status          String   @default("PENDING_PAYMENT")
+  card_id         Int?     @map("card_id")
+  idempotency_key String?  @unique @map("idempotency_key")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([buyer_id, created_at])
+  @@index([status])
+  @@index([charge_currency, created_at])
+  @@map("gift_card_purchases")
+}
+
+// WMPC-first-party card ownership transfer: owner → recipient, recipient
+// accepts/declines. The card stays a WMPC store-value instrument throughout.
+model GiftCardTransfer {
+  id           Int      @id @default(autoincrement())
+  tenant_id    Int?     @map("tenant_id")
+  card_id      Int      @map("card_id")
+  from_user_id Int      @map("from_user_id")
+  to_user_id   Int      @map("to_user_id")
+  message      String?
+  status       String   @default("PENDING") // PENDING|ACCEPTED|DECLINED|CANCELLED
+  created_at   DateTime @default(now()) @map("created_at")
+  responded_at DateTime? @map("responded_at")
+
+  @@index([tenant_id])
+  @@index([card_id])
+  @@index([to_user_id, status])
+  @@map("gift_card_transfers")
+}
+
+// Redemption attempt log — replay/abuse monitoring and suspicious-pattern
+// detection feed. Every redeem attempt (success or failure) lands here.
+model GiftCardRedemptionAttempt {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  card_id        Int      @map("card_id")
+  user_id        Int?     @map("user_id")
+  ip_address     String?  @map("ip_address")
+  success        Boolean  @default(false)
+  failure_reason String?  @map("failure_reason")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id])
+  @@index([card_id, created_at])
+  @@map("gift_card_redemption_attempts")
+}
+
+model GiftCardLifecycleEvent {
+  id          Int      @id @default(autoincrement())
+  card_id     Int      @map("card_id")
+  event       String   // GENERATED|ACTIVATED|SHIPPED|DELIVERED|REDEEMED|EXPIRED|REVOKED|SUSPENDED
+  actor       String?
+  metadata    Json     @default("{}")
+  created_at  DateTime @default(now()) @map("created_at")
+  tenant_id   Int?     @map("tenant_id")
+
+  @@index([card_id, created_at])
+  @@index([tenant_id])
+  @@map("gift_card_lifecycle_events")
+}
+
+model GiftCardListing {
+  id          Int      @id @default(autoincrement())
+  template_id Int      @map("template_id")
+  seller_id   Int?
+  title       String
+  price       Decimal  @db.Decimal(12,2) @map("price")
+  stock       Int      @default(0)
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([template_id, is_active])
+  @@map("gift_card_listings")
+}
+
+model GiftCardDistribution {
+  id          Int      @id @default(autoincrement())
+  card_id     Int      @map("card_id")
+  channel     String   // email|sms|print|link|pos
+  recipient   String?
+  status      String   @default("QUEUED") // QUEUED|SENT|DELIVERED|FAILED
+  sent_at     DateTime? @map("sent_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([card_id, status])
+  @@map("gift_card_distributions")
+}
+
+model GiftCardRedemption {
+  id          Int      @id @default(autoincrement())
+  card_id     Int      @map("card_id")
+  order_id    Int?     @map("order_id")
+  order       Order?   @relation(fields: [order_id], references: [id], onDelete: SetNull)
+  user_id     Int?     @map("user_id")
+  amount      Decimal  @db.Decimal(12,2) @map("amount")
+  balance_after Decimal @db.Decimal(12,2) @map("balance_after")
+  status      String   @default("PENDING") // PENDING|COMPLETED|FAILED|PARTIAL
+  // Unique transaction reference returned to integrators for every successful
+  // financial operation (e.g. WGC-R-…); legacy rows may be null.
+  reference   String?  @unique
+  // Session 35 — merchant-network traceability: capture redemptions are
+  // positive and link to their merchant payment; merchant refund restores are
+  // negative amounts linked to the same payment (policy-controlled).
+  merchant_payment_id Int? @map("merchant_payment_id")
+  // Developer API: credential that performed the redemption (authorizes
+  // reversals) and, for reversal rows (negative amount), the redemption id
+  // being reversed.
+  api_key_id     Int? @map("api_key_id")
+  reversal_of_id Int? @map("reversal_of_id")
+  created_at  DateTime @default(now()) @map("created_at")
+
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([card_id, status])
+  @@index([merchant_payment_id])
+  @@index([api_key_id])
+  @@index([reversal_of_id])
+  @@map("gift_card_redemptions")
+}
+
+model CorporateGiftCardProgram {
+  id          Int      @id @default(autoincrement())
+  name        String
+  org_id      Int?     @map("org_id")
+  budget      Decimal  @db.Decimal(12,2) @map("budget")
+  spent       Decimal  @db.Decimal(12,2) @default(0) @map("spent")
+  purpose     String?  // rewards|incentives|client_gifts|employee_perks
+  status      String   @default("ACTIVE") // ACTIVE|PAUSED|CLOSED
+  requires_approval Boolean @default(false) @map("requires_approval") // multi-step issuance approval
+  kyc_status  String   @default("NOT_REQUIRED") @map("kyc_status") // NOT_REQUIRED|PENDING|APPROVED
+  aml_threshold Decimal? @db.Decimal(14,2) @map("aml_threshold") // cumulative issuance cap before KYC/AML is mandatory
+  created_at  DateTime @default(now()) @map("created_at")
+
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([org_id, status])
+  @@map("corporate_gift_card_programs")
+}
+
+model GiftCardSecurityCheck {
+  id          Int      @id @default(autoincrement())
+  card_id     Int      @map("card_id")
+  check_type  String   // fraud_scan|velocity|geofence|device_binding|activation_limit
+  result      Json     @default("{}")
+  risk_score  Int      @default(0)
+  action      String   @default("ALLOW") // ALLOW|FLAG|BLOCK
+  created_at  DateTime @default(now()) @map("created_at")
+  tenant_id   Int?     @map("tenant_id")
+
+  @@index([card_id, check_type])
+  @@index([tenant_id])
+  @@map("gift_card_security_checks")
+}
+
+model AiGiftCardRecommendation {
+  id          Int      @id @default(autoincrement())
+  user_id     Int      @map("user_id")
+  occasion    String?  // birthday|wedding|holiday|thanks|corporate
+  recommended_amount Decimal @db.Decimal(12,2) @map("recommended_amount")
+  reason      String?
+  confidence  Decimal  @db.Decimal(5,2) @default(70) @map("confidence")
+  created_at  DateTime @default(now()) @map("created_at")
+
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([user_id])
+  @@map("ai_gift_card_recommendations")
+}
+
+model GiftCardAnalytics {
+  id          Int      @id @default(autoincrement())
+  period      String
+  issued      Int      @default(0)
+  redeemed    Int      @default(0)
+  revenue     Decimal  @db.Decimal(12,2) @default(0) @map("revenue")
+  redemption_rate Decimal @db.Decimal(5,2) @default(0) @map("redemption_rate")
+  created_at  DateTime @default(now()) @map("created_at")
+
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@unique([period])
+  @@map("gift_card_analytics")
+}
+
+model GiftCardProvider {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  provider_type String   // issuance|fulfillment|payment|wallet|distribution
+  config        Json     @default("{}") // sandbox keys, endpoints
+  is_sandbox    Boolean  @default(true) @map("is_sandbox")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+  tenant_id     Int?     @map("tenant_id")
+
+  @@index([provider_type, is_active])
+  @@index([tenant_id])
+  @@map("gift_card_providers")
+}
+
+model ExternalGiftCardOrder {
+  id            Int      @id @default(autoincrement())
+  provider_id   Int      @map("provider_id")
+  merchant_order_id String? @map("merchant_order_id")
+  amount        Decimal  @db.Decimal(12,2) @map("amount")
+  currency      String   @default("NGN")
+  status        String   @default("AUTHORIZED") // AUTHORIZED|CAPTURED|SETTLED|REFUNDED|FAILED
+  settlement_ledger_id Int? @map("settlement_ledger_id") // reuses Wallet/Ledger double-entry
+  webhook_token String?  @map("webhook_token")
+  created_at    DateTime @default(now()) @map("created_at")
+  settled_at    DateTime? @map("settled_at")
+
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([provider_id, status])
+  @@map("external_gift_card_orders")
+}
+
+// ============================================================
+// Session 22 — Part XVIII: Enterprise Delivery Framework &
+// Reference Implementation (Steps 221–240, v4.2)
+// One repository/framework per step (221–240) — registry + detail
+// tables + the Step 231 DevSecOps pipeline + Step 240 evolution
+// review cadence. All additive. Releases are production-ready only
+// when the 12-criteria success gate passes (releaseReadiness).
+// ============================================================
+
+model DeliveryRepository {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  step        Int      // 221-240
+  category    String   // reference_implementation|api|database|events|architecture|infrastructure|design_system|ai|security|testing|devsecops|dx|documentation|operations|compliance_evidence|performance|release_lifecycle|knowledge|governance_portfolio|continuous_evolution
+  name        String
+  description String?  @db.Text
+  url         String?
+  status      String   @default("DRAFT") // DRAFT|POPULATED|STALE
+  artifact_count Int   @default(0) @map("artifact_count")
+  updated_at  DateTime @updatedAt @map("updated_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([step])
+  @@index([category, status])
+  @@index([tenant_id])
+  @@map("delivery_repositories")
+
+}
+model ReferenceImplementation {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  repo_id       Int      @map("repo_id")
+  artifact      String   // backend|frontend|mobile|ai_agent|api_gateway|auth|payment|marketplace|notification|security|observability
+  pattern       String   @default("clean_architecture") // clean_architecture|ddd|solid|12_factor|event_driven|api_first
+  content_url   String?
+  verified      Boolean  @default(false)
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([repo_id])
+  @@index([tenant_id])
+  @@map("reference_implementations")
+
+}
+model DevSecOpsPipeline {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name          String
+  stage         String   @default("code") // code|build|test|deploy|operate
+  gate_passed   Boolean  @default(false)
+  last_run_at   DateTime? @map("last_run_at")
+  findings      Json     @default("[]")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([stage, gate_passed])
+  @@index([tenant_id])
+  @@map("devsecops_pipelines")
+
+}
+model EvolutionReview {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  review_type String   // quarterly_architecture|annual_platform|technology_radar|security_posture|ai_model|compliance|customer_feedback|performance_trend
+  period      String
+  findings    Json     @default("[]")
+  actions     Json     @default("[]")
+  status      String   @default("PLANNED") // PLANNED|IN_PROGRESS|COMPLETED
+  conducted_at DateTime? @map("conducted_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([review_type, period])
+  @@index([tenant_id])
+  @@map("evolution_reviews")
+
+}
+// ============================================================
+// Session 23 — Part XIX Batch 2: Future-Ready Platform Standards
+// (Steps 251–260, reserved + governance-gated per spec §20.10)
+// These 10 slots are explicitly RESERVED — never built
+// speculatively. This registry documents each slot, its domain,
+// and the governance bodies whose approval unlocks building it.
+// ============================================================
+
+model FutureReadyStandard {
+
+  id                Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  step              Int      @unique // 251-260
+  name              String
+  domain            String   // quantum_crypto|post_quantum_migration|tokenization|autonomous_ai_governance|esg_reporting|carbon_analytics|smart_city|industrial_iot|emerging_regulatory|next_gen_commerce
+  description       String?
+  governance_bodies Json     @default("[]") // bodies whose approval unlocks this standard
+  status            String   @default("RESERVED") // RESERVED|APPROVED|IN_PROGRESS|REJECTED
+  owner             String?
+  notes             String?
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  @@index([domain, status])
+  @@index([tenant_id])
+  @@map("future_ready_standards")
+
+}
+// ============================================================
+// Session 24 — Part XX Batch 2: Global Readiness Center
+// (Steps 261–270 cross-cutting completion). Persists the combined
+// global-readiness score computed from the ten Part XX dimensions
+// (data mesh, reliability, accessibility, i18n, ESG, decision mgmt,
+// documentation, certification, maturity, governance) + multi-country
+// coverage. Additive.
+// ============================================================
+
+model GlobalReadinessScore {
+
+  id              Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  period          String   @unique
+  dimension_scores Json    @default("{}") @map("dimension_scores") // { data_mesh, reliability, accessibility, i18n, esg, decision_mgmt, documentation, certification, maturity, governance }
+  overall         Decimal  @db.Decimal(5,2) @map("overall")
+  status          String   @default("NOT_READY") // READY|PARTIAL|NOT_READY
+  computed_at     DateTime @default(now()) @map("computed_at")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id])
+  @@map("global_readiness_scores")
+
+}
+// ============================================================
+// Session 25 — Part XXII Batch 2 (Steps 281–290, v4.6 + v4.8):
+// Gift Card Platform deep polish + Step 290 merchant onboarding
+// (v4.8 expansion: merchant onboarding, sandbox/production
+// separation, webhooks, settlement, fraud checks). Additive.
+// ============================================================
+
+model GiftCardMerchantOnboarding {
+  id              Int      @id @default(autoincrement())
+  merchant_id     Int      @unique @map("merchant_id")
+  business_name   String
+  contact_email   String?
+  status          String   @default("PENDING_DOCS") // PENDING_DOCS|SANDBOX|PRODUCTION|REJECTED
+  kyc_status      String   @default("PENDING") @map("kyc_status") // PENDING|APPROVED|REJECTED
+  business_registration String? @map("business_registration")
+  settlement_config Json   @default("{}") @map("settlement_config") // { account, bank, currency }
+  allowed_domains Json     @default("[]") @map("allowed_domains")
+  allowed_applications Json @default("[]") @map("allowed_applications")
+  rate_limit      Int      @default(60) @map("rate_limit")
+  oauth_enabled   Boolean  @default(false) @map("oauth_enabled")
+  settlement_schedule String @default("DAILY") @map("settlement_schedule") // INSTANT|DAILY|WEEKLY|CUSTOM
+  sandbox_key     String?  @map("sandbox_key")
+  production_key  String?  @map("production_key")
+  webhook_secret  String?  @map("webhook_secret")
+  // Session 35 — WMPC Gift Card Merchant Network (external merchants accept
+  // WMPC Gift Cards). Client credentials + webhook target + limits/risk.
+  client_id       String?  @unique @map("client_id") // wmpc_mct_…
+  client_secret    String?  @map("client_secret") // shown once at issue; used for auth + HMAC request signing
+  webhook_url     String?  @map("webhook_url")
+  allowed_currencies String[] @default(["NGN"]) @map("allowed_currencies")
+  capabilities    Json     @default("{}") @map("capabilities") // { authorize: true, capture: true, refund: true, void: true }
+  per_transaction_limit Decimal? @db.Decimal(14,2) @map("per_transaction_limit")
+  daily_limit     Decimal?  @db.Decimal(14,2) @map("daily_limit")
+  risk_config     Json     @default("{}") @map("risk_config") // { require_signature: false, max_velocity: n, blocklist: [] }
+  approved_by     Int?     @map("approved_by")
+  approved_at     DateTime? @map("approved_at")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+  tenant_id       Int?     @map("tenant_id")
+
+  @@index([status])
+  @@index([tenant_id])
+  @@map("gift_card_merchant_onboardings")
+}
+
+// ============================================================
+// Session 26 — External Gift Card Payment Integration & Settlement
+// Platform (v4.8 Step 290 expansion — full merchant ecosystem).
+// Extends the existing Gift Card, Wallet/Ledger, Payment, Fraud,
+// Refund, Developer Platform, Compliance systems — no duplicates.
+// External platforms accept WMPC Gift Cards; WMPC controls
+// verification, authorization, ledger, risk, refunds, settlement.
+// All additive.
+// ============================================================
+
+model ExternalPaymentSession {
+
+  id                Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  merchant_id       Int      @map("merchant_id")
+  merchant_reference String  @map("merchant_reference")
+  idempotency_key   String   @unique @map("idempotency_key")
+  gift_card_id      Int?     @map("gift_card_id")
+  amount            Decimal  @db.Decimal(12,2) @map("amount")
+  currency          String   @default("NGN")
+  status            String   @default("CREATED") // CREATED|PENDING|AUTHORIZED|CAPTURED|FAILED|CANCELLED|REFUNDED|PARTIALLY_REFUNDED|DISPUTED|SETTLED
+  risk_score        Int      @default(0) @map("risk_score")
+  environment       String   @default("SANDBOX") // SANDBOX|PRODUCTION
+  hosted_page_token String?  @unique @map("hosted_page_token")
+  payment_method    String   @default("gift_card") @map("payment_method")
+  captured_at       DateTime? @map("captured_at")
+  settled_at        DateTime? @map("settled_at")
+  cancelled_at      DateTime? @map("cancelled_at")
+  cancel_reason     String?  @map("cancel_reason")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  @@index([merchant_id, status])
+  @@index([gift_card_id])
+  @@index([tenant_id])
+  @@map("external_payment_sessions")
+
+}
+model ExternalPaymentAuthorization {
+
+  id                Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  session_id        Int      @map("session_id")
+  auth_code         String   @unique @map("auth_code")
+  idempotency_key   String   @unique @map("idempotency_key")
+  authorized_amount Decimal  @db.Decimal(12,2) @map("authorized_amount")
+  captured_amount   Decimal  @db.Decimal(12,2) @default(0) @map("captured_amount")
+  status            String   @default("PENDING") // PENDING|AUTHORIZED|CAPTURED|REVERSED
+  authorized_at     DateTime? @map("authorized_at")
+  captured_at       DateTime? @map("captured_at")
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@index([session_id, status])
+  @@index([tenant_id])
+  @@map("external_payment_authorizations")
+
+}
+model ExternalPaymentAttempt {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  session_id  Int?     @map("session_id")
+  gift_card_id Int?    @map("gift_card_id")
+  event       String   // VERIFY|BALANCE|RISK|AUTHORIZE|CAPTURE|FAIL|REFUND|CHARGEBACK
+  result      String   // OK|DECLINED|ERROR|BLOCKED
+  detail      String?
+  ip          String?
+  device_fingerprint String? @map("device_fingerprint")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([session_id, created_at])
+  @@index([gift_card_id, created_at])
+  @@index([tenant_id])
+  @@map("external_payment_attempts")
+
+}
+model MerchantSettlement {
+
+  id                  Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  merchant_id         Int      @map("merchant_id")
+  session_id          Int      @map("session_id")
+  reference           String   @unique
+  gross_amount        Decimal  @db.Decimal(12,2) @map("gross_amount")
+  wmpc_fee            Decimal  @db.Decimal(12,2) @map("wmpc_fee")
+  platform_fee        Decimal  @db.Decimal(12,2) @default(0) @map("platform_fee")
+  refund_adjustment   Decimal  @db.Decimal(12,2) @default(0) @map("refund_adjustment")
+  chargeback_adjustment Decimal @db.Decimal(12,2) @default(0) @map("chargeback_adjustment")
+  net_amount          Decimal  @db.Decimal(12,2) @map("net_amount")
+  currency            String   @default("NGN")
+  exchange_rate       Decimal? @db.Decimal(10,4) @map("exchange_rate")
+  status              String   @default("PENDING") // PENDING|PROCESSING|SCHEDULED|SETTLED|FAILED|REVERSED|ON_HOLD
+  schedule_type       String   @default("DAILY") // INSTANT|DAILY|WEEKLY|CUSTOM
+  hold_reason         String?  @map("hold_reason")
+  settlement_date     DateTime? @map("settlement_date")
+  settled_at          DateTime? @map("settled_at")
+  created_at          DateTime @default(now()) @map("created_at")
+
+  @@index([merchant_id, status])
+  @@index([status, settlement_date])
+  @@index([tenant_id])
+  @@map("merchant_settlements")
+
+}
+model SettlementScheduleConfig {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  merchant_id   Int      @unique @map("merchant_id")
+  schedule_type String   @default("DAILY") // INSTANT|DAILY|WEEKLY|CUSTOM
+  day_of_week   Int?     @map("day_of_week")
+  time_of_day   String?  @map("time_of_day") // "14:00"
+  min_amount    Decimal  @db.Decimal(12,2) @default(0) @map("min_amount")
+  is_active     Boolean  @default(true) @map("is_active")
+  created_at    DateTime @default(now()) @map("created_at")
+  updated_at    DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@map("settlement_schedule_configs")
+
+}
+model SettlementHold {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  settlement_id Int      @map("settlement_id")
+  reason        String   // FRAUD|INVESTIGATION|REFUND_PENDING|CHARGEBACK|COMPLIANCE
+  opened_by     Int?     @map("opened_by")
+  opened_at     DateTime @default(now()) @map("opened_at")
+  released_by   Int?     @map("released_by")
+  released_at   DateTime? @map("released_at")
+  notes         String?
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([settlement_id])
+  @@index([tenant_id])
+  @@map("settlement_holds")
+
+}
+model ExternalChargeback {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  session_id  Int      @map("session_id")
+  merchant_id Int      @map("merchant_id")
+  reason      String
+  amount      Decimal  @db.Decimal(12,2) @map("amount")
+  status      String   @default("OPEN") // OPEN|UNDER_REVIEW|WON|LOST|CLOSED
+  evidence    Json     @default("[]")
+  opened_at   DateTime @default(now()) @map("opened_at")
+  resolved_at DateTime? @map("resolved_at")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([session_id, status])
+  @@index([tenant_id])
+  @@map("external_chargebacks")
+
+}

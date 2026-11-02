@@ -4,7 +4,10 @@ This is the **single current roadmap**. Any other document describing future
 work is historical. Where this file and a session log disagree, this file wins.
 
 It intentionally contains no counts: measured inventory lives in
-[CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) (generated from code) and machine-readable
+[CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md) (generated from code), active stabilization
+tasks and feature-freeze scope rules live in
+[ops/production-stabilization-backlog.md](ops/production-stabilization-backlog.md)
+(enforced via `npm run freeze:check`), and machine-readable
 release state lives in [ops/production-status.json](ops/production-status.json).
 
 ## Position

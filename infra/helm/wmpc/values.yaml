@@ -23,12 +23,13 @@ backend:
       memory: 1Gi
   env:
     NODE_ENV: production
+    DEPLOYMENT_ENVIRONMENT: staging
     # Hops between the client and the API (ingress controller). Required in
     # production: with 0, every request appears to originate from the proxy
     # and all per-IP rate limits collapse into one shared bucket.
     TRUST_PROXY_HOPS: "1"
     APP_PORT: "5000"
-    FRONTEND_URL: https://app.windels.com
+    FRONTEND_URL: https://staging.windels.com
     AWS_REGION: eu-west-1
   autoscaling:
     enabled: true

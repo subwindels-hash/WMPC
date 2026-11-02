@@ -212,6 +212,7 @@ check('deployment proxy configuration', () => {
   const targets = [
     'infra/terraform/aws/app.tf',
     'infra/helm/wmpc/values.yaml',
+    'infra/helm/wmpc/templates/configmap.yaml',
     'backend/.env.example',
     '.env.example',
   ];
@@ -246,6 +247,48 @@ check('jwt secret separation', () => {
   return env.includes('JWT_REFRESH_SECRET must differ')
     ? []
     : ['backend/src/config/env.ts does not reject a shared access/refresh secret, which would let a refresh token be replayed as an access token'];
+});
+
+// ---------------------------------------------------------------
+// 8. Staging must never connect to live financial credentials.
+// ---------------------------------------------------------------
+check('staging financial isolation', () => {
+  const violations = [];
+  const envSrc = read(path.join(backendDir, 'src', 'config', 'env.ts'));
+  if (!envSrc.includes("DEPLOYMENT_ENVIRONMENT === 'staging'") || !envSrc.includes('sk_live_')) {
+    violations.push('backend/src/config/env.ts does not refuse live financial keys when DEPLOYMENT_ENVIRONMENT=staging');
+  }
+  const preflightSrc = read(path.join(repoDir, 'scripts', 'staging-preflight.mjs'));
+  if (!preflightSrc.includes('PROVIDER_SECRET_STAGING_ISOLATION') || !preflightSrc.includes('STAGING_DOMAIN_ISOLATION')) {
+    violations.push('scripts/staging-preflight.mjs does not enforce staging SSM secret and domain isolation');
+  }
+  return violations;
+});
+
+// ---------------------------------------------------------------
+// 9. Runtime DB role (wmpc_runtime) must never be granted ALL privileges.
+//
+// GRANT ALL ON SCHEMA/TABLES/SEQUENCES grants DDL CREATE, RLS-bypassing
+// TRUNCATE, and sequence setval UPDATE. Runtime grants must be restricted to
+// USAGE + SELECT/INSERT/UPDATE/DELETE and revoke _prisma_migrations.
+// ---------------------------------------------------------------
+check('wmpc_runtime least privilege', () => {
+  const violations = [];
+  const targets = [
+    path.join(backendDir, 'scripts', 'apply-migrations.mjs'),
+    path.join(backendDir, 'scripts', 'pg-evidence', 'apply-migrations.mjs'),
+  ];
+  for (const target of targets) {
+    if (!fs.existsSync(target)) continue;
+    const src = read(target);
+    if (/GRANT\s+ALL\s+ON\s+(SCHEMA|ALL\s+TABLES|ALL\s+SEQUENCES)[^;]*TO\s+"?wmpc_runtime"?/i.test(src)) {
+      violations.push(`${rel(target)} grants ALL privileges to wmpc_runtime (must be DML-only least privilege)`);
+    }
+    if (!src.includes('_prisma_migrations')) {
+      violations.push(`${rel(target)} does not revoke _prisma_migrations access from wmpc_runtime`);
+    }
+  }
+  return violations;
 });
 
 const scanned = sourceFiles.length;

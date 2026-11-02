@@ -1,0 +1,1141 @@
+// ============================================================
+// Session 4: Marketplace Frontend — Storefront & Vendor Experience (Steps 26–35)
+// Multi-homepage template system (admin-controlled switching),
+// weighted-random storefront product shuffle, 12-category vendor store
+// settings (+ location control panel seam for Session 10).
+// All additive — no FKs from existing tables to these new tables.
+// ============================================================
+
+// ---- Session 4 Enums ----
+
+// The five marketplace homepage templates (Amazon-inspired multi-homepage
+// system; admin picks which template the storefront renders). Adding more
+// later is purely additive.
+enum HomepageTemplate {
+  CLASSIC   // hero banner + category rail + shuffled product grid
+  MINIMAL   // clean single-column grid, typographic
+  BOLD      // large promo tiles + high-contrast deals grid
+  EDITORIAL // magazine-style sections + curated collections
+  DEALS     // flash-deals-first layout
+  MARKETPLACE // premium WMPC marketplace: hero/live/subscriptions/products/vendors/announcements
+  ENTERPRISE // enterprise WMPC marketplace: mega menus, flash deals, live commerce, stores/services/creators/digital/AI
+  COMMERCE  // Amazon-inspired dense commerce homepage: search-first, deals, live, local, services, food, agriculture, AI
+  SOURCING  // 1688-inspired wholesale/sourcing homepage: category sidebar + hero + account panel, wholesale/manufacturers/global sourcing, live, deals
+  B2B      // Alibaba-inspired B2B/B2C global marketplace: utility bar, multimodal search tabs, RFQ, wholesale, manufacturers, inspiration
+  CHRISTMAS // Seasonal Merry Christmas marketplace: festive announcement bar, hero carousel + mega sale, gift guide, live shopping, scheduled campaign with auto-deactivation
+}
+
+enum StoreSettingCategory {
+  CUSTOM_DOMAIN       // custom domain connect/verify
+  GENERAL             // store name, tagline, what_are_you_selling snapshot
+  CHARGES             // commission/tax/shipping charge visibility
+  PROFILE             // business profile, logo, description, KYC snapshot
+  EMAIL_PREFERENCES   // transactional/marketing email toggles
+  CURRENCY            // store currency + multi-currency toggles
+  DELIVERY            // delivery + shipping location controls (Session 10 seam)
+  STORE_DESIGN        // theme, colors, banner, layout
+  SUPPORT_CHANNELS    // phone/email/chat/social support links
+  LEGAL_PAGES         // ToS, privacy, refund policy links/text
+  PAYOUT              // payout method + bank details
+  PASSWORD            // password management / security snapshot
+}
+
+// ---- Multi-Homepage Template System (admin-controlled switching) ----
+
+model Homepage {
+
+  id          Int               @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name        String            @unique
+  template    HomepageTemplate
+  config      Json              @default("{}") // template-specific layout config
+  is_active   Boolean           @default(false) @map("is_active") // exactly one active (enforced in service)
+  is_default  Boolean           @default(false) @map("is_default") // fallback when none active
+  is_archived Boolean           @default(false) @map("is_archived")
+  created_by  Int?              @map("created_by")
+  activated_by Int?             @unique @map("activated_by") // 1:1 — only the active homepage carries this
+  created_at  DateTime          @default(now()) @map("created_at")
+  updated_at  DateTime          @updatedAt @map("updated_at")
+
+  manager     User?             @relation("HomepageManager", fields: [created_by], references: [id])
+  activator   User?             @relation("HomepageActivator", fields: [activated_by], references: [id])
+
+  @@index([template])
+  @@index([is_active])
+  @@index([tenant_id])
+  @@map("homepages")
+
+}
+// ---- Vendor Store Settings (12 required categories per spec §14) ----
+// One JSON blob per vendor; each top-level key is a StoreSettingCategory.
+// Stored as JSON so the 12 categories can evolve additively without a
+// migration per field. The `delivery` category holds the location control
+// panel config (display/shipping zones) that the Session 10 Location Control
+// Module consumes — a seam, not a parallel geography system.
+
+model VendorStoreSetting {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  vendor_id   Int      @unique @map("vendor_id")
+  settings    Json     @default("{}") // { custom_domain, general, charges, ... }
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  vendor      User     @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
+
+  @@index([vendor_id])
+  @@index([tenant_id])
+  @@map("vendor_store_settings")
+
+}
+// ============================================================
+// Session 5: Specialized User Interfaces (Steps 36–51)
+// Food vendor operational system (food_menus/menu_categories/dishes +
+// kitchen workflow), advanced AI recommendations (product views +
+// frequently-bought-together + feedback loop), and a lightweight community
+// forum (the Session 18 enterprise collaboration platform extends — does not
+// replace — this forum). All additive; no FKs from existing tables to these.
+// ============================================================
+
+// ---- Session 5 Enums ----
+
+// Food vendor kitchen workflow (Step 36–40). Food orders flow through the
+// existing Order lifecycle; KitchenOrder carries the food-specific state the
+// kitchen staff advance.
+enum KitchenOrderStatus {
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+// ---- Food Vendor Operational System (Steps 36–40) ----
+// A dish is a food product: it references an existing Product row (so it
+// inherits pricing, images, reviews, search, escrow, wallet — no parallel
+// catalog) and adds food-specific fields (prep time, allergens, calories,
+// spicy level, food-safety temperature placeholder, availability toggles).
+
+model FoodMenu {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  vendor_id   Int      @map("vendor_id")
+  name        String
+  slug        String
+  description String?
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  vendor      User     @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
+  categories  MenuCategory[]
+
+  @@unique([vendor_id, slug])
+  @@index([vendor_id])
+  @@index([tenant_id])
+  @@map("food_menus")
+
+}
+model MenuCategory {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  menu_id     Int      @map("menu_id")
+  name        String
+  sort_order  Int      @default(0) @map("sort_order")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  menu        FoodMenu @relation(fields: [menu_id], references: [id], onDelete: Cascade)
+  dishes      Dish[]
+
+  @@index([menu_id])
+  @@index([tenant_id])
+  @@map("menu_categories")
+
+}
+model Dish {
+
+  id                 Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id         Int      @unique @map("product_id") // 1:1 with products (inherits pricing/media/search)
+  menu_category_id   Int      @map("menu_category_id")
+  prep_time_minutes  Int      @default(15) @map("prep_time_minutes")
+  calories           Int?
+  spicy_level        Int      @default(0) // 0–3
+  allergens          String[] @default([])
+  is_available       Boolean  @default(true) @map("is_available")
+  // Food-safety temperature placeholder (Step 36–40): cold-chain/hot-hold
+  // thresholds the logistics cold-chain (Session 7 Step 164) will enforce.
+  storage_temp_min_c Decimal? @db.Decimal(4, 1) @map("storage_temp_min_c")
+  storage_temp_max_c Decimal? @db.Decimal(4, 1) @map("storage_temp_max_c")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  product            Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  menu_category      MenuCategory @relation(fields: [menu_category_id], references: [id], onDelete: Cascade)
+
+  @@index([menu_category_id])
+  @@index([tenant_id])
+  @@map("dishes")
+
+}
+// Kitchen queue: one row per food order, advanced through the kitchen workflow.
+model KitchenOrder {
+
+  id            Int               @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  order_id      Int               @unique @map("order_id")
+  vendor_id     Int               @map("vendor_id")
+  customer_id   Int               @map("customer_id")
+  status        KitchenOrderStatus @default(PREPARING)
+  prep_started_at  DateTime?      @map("prep_started_at")
+  ready_at         DateTime?      @map("ready_at")
+  dispatched_at    DateTime?      @map("dispatched_at")
+  delivered_at     DateTime?      @map("delivered_at")
+  notes         String?
+  created_at    DateTime          @default(now()) @map("created_at")
+  updated_at    DateTime          @updatedAt @map("updated_at")
+
+  order         Order             @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  vendor        User              @relation("KitchenOrderVendor", fields: [vendor_id], references: [id])
+  customer      User              @relation("KitchenOrderCustomer", fields: [customer_id], references: [id])
+
+  @@index([vendor_id, status])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("kitchen_orders")
+
+}
+// ---- Advanced AI Recommendations (Steps 41–45) ----
+// ProductView powers "customers also viewed" + personalization (a user's
+// viewed categories/vendors). "Frequently bought together" is derived from
+// OrderItem co-occurrence (no extra table). RecommendationFeedback closes
+// the loop so poor suggestions are down-ranked over time.
+
+model ProductView {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id Int      @map("product_id")
+  user_id    Int?     @map("user_id")
+  session_id String?  @map("session_id")
+  created_at DateTime @default(now()) @map("created_at")
+
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  user       User?    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id])
+  @@index([user_id])
+  @@index([session_id])
+  @@index([tenant_id])
+  @@map("product_views")
+
+}
+model RecommendationFeedback {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id    Int      @map("user_id")
+  product_id Int      @map("product_id")
+  source     String   // "related" | "frequently_bought" | "also_viewed" | "personalized"
+  helpful    Boolean  // true = positive, false = not relevant
+  created_at DateTime @default(now()) @map("created_at")
+
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, product_id, source])
+  @@index([user_id])
+  @@index([product_id])
+  @@index([tenant_id])
+  @@map("recommendation_feedback")
+
+}
+// ---- Community Forum (Step 44) ----
+// Lightweight marketplace forum. The Session 18 Enterprise Community &
+// Collaboration Platform (Step 168) extends this — moderation roles, badges,
+// reputation, AI community assistant — rather than replacing it.
+
+model ForumCategory {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  sort_order  Int      @default(0) @map("sort_order")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  topics      ForumTopic[]
+
+  @@index([tenant_id])
+  @@map("forum_categories")
+
+}
+model ForumTopic {
+
+  id            Int       @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  category_id   Int       @map("category_id")
+  author_id     Int       @map("author_id")
+  title         String
+  slug          String
+  body          String
+  view_count    Int       @default(0) @map("view_count")
+  reply_count   Int       @default(0) @map("reply_count")
+  is_pinned     Boolean   @default(false) @map("is_pinned")
+  is_locked     Boolean   @default(false) @map("is_locked")
+  created_at    DateTime  @default(now()) @map("created_at")
+  updated_at    DateTime  @updatedAt @map("updated_at")
+
+  category      ForumCategory @relation(fields: [category_id], references: [id], onDelete: Cascade)
+  author        User      @relation(fields: [author_id], references: [id], onDelete: Cascade)
+  posts         ForumPost[]
+
+  @@unique([category_id, slug])
+  @@index([category_id])
+  @@index([author_id])
+  @@index([tenant_id])
+  @@map("forum_topics")
+
+}
+model ForumPost {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  topic_id   Int      @map("topic_id")
+  author_id  Int      @map("author_id")
+  body       String
+  created_at DateTime @default(now()) @map("created_at")
+  updated_at DateTime @updatedAt @map("updated_at")
+
+  topic      ForumTopic @relation(fields: [topic_id], references: [id], onDelete: Cascade)
+  author     User       @relation(fields: [author_id], references: [id], onDelete: Cascade)
+
+  @@index([topic_id, created_at])
+  @@index([author_id])
+  @@index([tenant_id])
+  @@map("forum_posts")
+
+}
+// ============================================================
+// Session 6: Administration & Vendor Tools (Steps 52–70) — core batch
+// Feature flags, platform settings, coupons, flash sales, search history,
+// email templates. All additive. (Vendor growth tools, platform monetization,
+// DR prep, caching/job-UI polish, loyalty are a follow-up Session 6 batch —
+// see GAP_ANALYSIS.md.)
+// ============================================================
+
+// ---- Session 6 Enums ----
+
+enum CouponType {
+  PERCENT // percentage off
+  FIXED   // fixed amount off
+}
+
+enum CouponScope {
+  GLOBAL
+  CATEGORY
+  VENDOR
+}
+
+// ---- Feature flags (Step 53/61) ----
+
+model FeatureFlag {
+  id                 Int      @id @default(autoincrement())
+  key                String   @unique // e.g. "location_control_v1", "geo_filtering_v1"
+  label              String
+  description        String?
+  enabled            Boolean  @default(false)
+  rollout_percentage Int      @default(0) @map("rollout_percentage") // 0–100
+  ab_variants        Json?    @map("ab_variants") // ["A","B"] for A/B tests
+  updated_by         Int?     @map("updated_by")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  rollouts           FeatureRollout[]
+  kill_switches      KillSwitch[]
+
+  @@index([enabled])
+  @@map("feature_flags")
+}
+
+// ---- Platform settings (Step 53) ----
+// Key-value store for global config (default commission %, subscription
+// pricing snapshot, maintenance mode, etc.). JSON value for flexibility.
+
+model PlatformSetting {
+  id          Int      @id @default(autoincrement())
+  key         String   @unique
+  value       Json
+  category    String   @default("general")
+  updated_by  Int?     @map("updated_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([category])
+  @@map("platform_settings")
+}
+
+// ============================================================
+// Platform Feature Control System — Super Admin Global Feature Control
+// One centralized governance layer for every WMPC capability:
+// module → feature → function → sub-function / platform integration.
+// Distinct from FeatureFlag (Session 6 experimentation: A/B + % rollouts)
+// and PlatformSetting (key-value config): this system governs whether a
+// capability is available at all, with hierarchy, dependencies, schedules,
+// environments, financial safeguards and immutable audit.
+// ============================================================
+
+enum PlatformFeatureStatus {
+  ENABLED
+  DISABLED
+  SUSPENDED     // temporarily suspended (resume anytime)
+  SCHEDULED     // a pending scheduled change exists
+  MAINTENANCE
+  BETA
+  COMING_SOON
+}
+
+enum PlatformFeatureLevel {
+  MODULE
+  FEATURE
+  FUNCTION
+  SUB_FUNCTION
+  INTEGRATION
+}
+
+// Registry catalog (environment-agnostic). Seeded from the typed code
+// catalog (platformFeatureControl.catalog.ts) — one source of truth,
+// validated for unique keys / existing parents / acyclic dependencies.
+model PlatformFeature {
+  id             Int                   @id @default(autoincrement())
+  key            String                @unique // dot path, e.g. "payments.providers.stripe"
+  name           String
+  description    String?
+  module         String // top-level module key (first segment)
+  parent_key     String?               @map("parent_key")
+  level          PlatformFeatureLevel
+  is_financial   Boolean               @default(false) @map("is_financial") // financial safeguards: mandatory reason + explicit confirmation, audited
+  dependencies   Json                  @default("[]") // explicit cross-branch deps (parent chain is always implicit)
+  default_status PlatformFeatureStatus @default(ENABLED) @map("default_status")
+  sort_order     Int                   @default(0) @map("sort_order")
+  created_at     DateTime              @default(now()) @map("created_at")
+  updated_at     DateTime              @updatedAt @map("updated_at")
+
+  states         PlatformFeatureState[]
+  audits         PlatformFeatureAudit[]
+
+  @@index([module])
+  @@index([parent_key])
+  @@map("platform_features")
+}
+
+// Per-environment live state. Disabling = stop NEW usage only; no existing
+// record is ever mutated, deleted or back-dated by a toggle.
+model PlatformFeatureState {
+  id                    Int                   @id @default(autoincrement())
+  feature_id            Int                   @map("feature_id")
+  environment           String // 'development' | 'staging' | 'production'
+  status                PlatformFeatureStatus
+  previous_status       PlatformFeatureStatus? @map("previous_status") // for one-step restore
+  reason                String?
+  notes                 String?
+  scheduled_enable_at   DateTime?              @map("scheduled_enable_at") // UTC server-side
+  scheduled_disable_at  DateTime?              @map("scheduled_disable_at")
+  changed_by            Int?                   @map("changed_by")
+  changed_by_name       String?                @map("changed_by_name")
+  changed_at            DateTime               @default(now()) @map("changed_at")
+
+  feature               PlatformFeature        @relation(fields: [feature_id], references: [id], onDelete: Cascade)
+
+  @@unique([feature_id, environment])
+  @@index([environment, status])
+  @@map("platform_feature_states")
+}
+
+// Immutable audit trail (append-only by design: no updated_at, no mutation
+// routes). Every control-plane change writes one row.
+model PlatformFeatureAudit {
+  id              Int             @id @default(autoincrement())
+  feature_id      Int             @map("feature_id")
+  environment     String
+  action          String // ENABLE | DISABLE | SUSPEND | MAINTENANCE | BETA | COMING_SOON | SCHEDULE | RESTORE | SCHEDULER_ENABLE | SCHEDULER_DISABLE | SEED
+  previous_status String?         @map("previous_status")
+  new_status      String          @map("new_status")
+  admin_id        Int?            @map("admin_id")
+  admin_name      String?         @map("admin_name")
+  reason          String?
+  notes           String?
+  ip_address      String?         @map("ip_address")
+  device_info     String?         @map("device_info")
+  ticket_ref      String?         @map("ticket_ref") // change-request / ticket reference
+  effective_at    DateTime        @default(now()) @map("effective_at")
+  created_at      DateTime        @default(now()) @map("created_at")
+
+  feature         PlatformFeature @relation(fields: [feature_id], references: [id], onDelete: Cascade)
+
+  @@index([feature_id, environment])
+  @@index([created_at])
+  @@map("platform_feature_audits")
+}
+
+// ---- Coupons (Step 52; lightweight precursor to the Session 15 Promotion Engine) ----
+
+model Coupon {
+
+  id            Int         @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  code          String      @unique
+  type          CouponType
+  value         Decimal     @db.Decimal(12, 2) // percent (0-100) or fixed amount
+  currency      String      @default("NGN") @db.Char(3)
+  min_spend     Decimal     @default("0.00") @db.Decimal(12, 2) @map("min_spend")
+  max_discount  Decimal?    @db.Decimal(12, 2) @map("max_discount") // cap for PERCENT
+  scope         CouponScope @default(GLOBAL)
+  scope_id      Int?        @map("scope_id") // category_id or vendor_id when scoped
+  usage_limit   Int?        @map("usage_limit") // total redemptions allowed (null = unlimited)
+  used_count    Int         @default(0) @map("used_count")
+  per_user_limit Int        @default(1) @map("per_user_limit")
+  valid_from    DateTime    @default(now()) @map("valid_from")
+  valid_until   DateTime?   @map("valid_until")
+  is_active     Boolean     @default(true) @map("is_active")
+  created_by    Int?        @map("created_by")
+  created_at    DateTime    @default(now()) @map("created_at")
+  updated_at    DateTime    @updatedAt @map("updated_at")
+
+  usages        CouponUsage[]
+
+  @@index([code])
+  @@index([scope, scope_id])
+  @@index([tenant_id])
+  @@map("coupons")
+
+}
+model CouponUsage {
+
+  id         Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  coupon_id  Int      @map("coupon_id")
+  user_id    Int      @map("user_id")
+  order_id   Int?     @map("order_id")
+  amount     Decimal  @db.Decimal(12, 2) // discount applied
+  created_at DateTime @default(now()) @map("created_at")
+
+  coupon     Coupon   @relation(fields: [coupon_id], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([coupon_id, user_id])
+  @@index([coupon_id])
+  @@index([tenant_id])
+  @@map("coupon_usages")
+
+}
+// ---- Flash sales (Step 52) ----
+// 1:1 with a product: a scheduled price override with a per-sale stock cap.
+
+model FlashSale {
+
+  id            Int       @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id    Int       @unique @map("product_id")
+  sale_price    Decimal   @db.Decimal(12, 2) @map("sale_price")
+  original_price Decimal  @db.Decimal(12, 2) @map("original_price")
+  starts_at     DateTime  @map("starts_at")
+  ends_at       DateTime  @map("ends_at")
+  stock_limit   Int?      @map("stock_limit") // claimed cap (null = product stock)
+  claimed_count Int       @default(0) @map("claimed_count")
+  is_active     Boolean   @default(true) @map("is_active")
+  created_at    DateTime  @default(now()) @map("created_at")
+  updated_at    DateTime  @updatedAt @map("updated_at")
+
+  product       Product   @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([ends_at])
+  @@index([tenant_id])
+  // Partial active-sale index (flash_sales_active_product_idx) and the
+  // trigram GIN indexes are defined in the catalog performance migration;
+  // Prisma's schema DSL cannot express partial or gin_trgm indexes.
+  @@map("flash_sales")
+
+}
+// ---- Search history (Step 55 — recent searches) ----
+
+model SearchHistory {
+  tenant_id   Int?     @map("tenant_id")
+  id         Int      @id @default(autoincrement())
+  user_id    Int      @map("user_id")
+  query      String
+  created_at DateTime @default(now()) @map("created_at")
+
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, query])
+  @@index([user_id, created_at])
+  @@map("search_history")
+  @@index([tenant_id])
+}
+
+// ---- Email templates (Step 58) ----
+// DB-backed templates rendered through the existing renderTemplate helper.
+
+model EmailTemplate {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name        String   @unique // e.g. "order_confirmation", "password_reset"
+  subject     String
+  body        String   // {{token}} placeholders
+  description String?
+  updated_by  Int?     @map("updated_by")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@map("email_templates")
+
+}
+// ============================================================
+// Session 6 follow-up batch — monetization, loyalty, bulk-upload support
+// (FeaturedPlacement, BannerAd, LoyaltyAccount, LoyaltyTransaction).
+// All additive.
+// ============================================================
+
+// ---- Featured product placement (Step 67 — platform monetization) ----
+// Paid featured slots; reused by the storefront feed to surface sponsored items.
+
+model FeaturedPlacement {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_id  Int      @unique @map("product_id")
+  vendor_id   Int      @map("vendor_id")
+  slot        String   @default("HOMEPAGE") // HOMEPAGE | CATEGORY_TOP | SEARCH_TOP
+  start_at    DateTime @default(now()) @map("start_at")
+  end_at      DateTime @map("end_at")
+  paid_amount Decimal  @default("0.00") @db.Decimal(12, 2) @map("paid_amount")
+  is_active   Boolean  @default(true) @map("is_active")
+  created_at  DateTime @default(now()) @map("created_at")
+  updated_at  DateTime @updatedAt @map("updated_at")
+
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([vendor_id])
+  @@index([slot, is_active])
+  @@index([tenant_id])
+  @@map("featured_placements")
+
+}
+// ---- Banner ads (Step 67 — platform monetization) ----
+//
+// The promotional shopping carousel on the web marketplace homepage is a
+// PLACEMENT of this same authority (`placement = "HOMEPAGE_CAROUSEL"`), not a
+// parallel campaign table: creation, scheduling windows, activation, audit and
+// admin RBAC all already exist here. The columns below are the card-specific
+// copy/treatment/order fields the carousel needs; every one is nullable so
+// existing STOREFRONT_TOP/CATEGORY banners are untouched.
+
+model BannerAd {
+
+  id          Int       @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  title       String
+  image_url   String    @map("image_url")
+  target_url  String    @map("target_url")
+  placement   String    @default("STOREFRONT_TOP") // STOREFRONT_TOP | CATEGORY | SIDEBAR | HOMEPAGE_CAROUSEL
+  start_at    DateTime  @default(now()) @map("start_at")
+  end_at      DateTime  @map("end_at")
+  is_active   Boolean   @default(true) @map("is_active")
+  vendor_id   Int?      @map("vendor_id") // null = platform ad
+  created_by  Int?      @map("created_by")
+  // ---- promotional carousel card fields (HOMEPAGE_CAROUSEL only) ----
+  eyebrow     String?   // short introductory line above the headline
+  body        String?   // supporting promotional sentence
+  offer_text  String?   @map("offer_text") // optional price/offer badge, e.g. "Up to 40% off"
+  image_alt   String?   @map("image_alt") // artwork description for assistive tech
+  background_color String? @map("background_color") // #rrggbb card background
+  ink         String?   // DARK | LIGHT — text/foreground treatment for contrast
+  display_order Int     @default(0) @map("display_order") // carousel order (ascending)
+  archived_at DateTime? @map("archived_at") // soft delete; archived cards never serve
+  created_at  DateTime  @default(now()) @map("created_at")
+  updated_at  DateTime  @updatedAt @map("updated_at")
+
+  owner       User?     @relation("BannerAdOwner", fields: [vendor_id], references: [id], onDelete: SetNull)
+
+  @@index([placement, is_active])
+  @@index([placement, is_active, display_order])
+  @@index([tenant_id])
+  @@map("banner_ads")
+
+}
+// ---- Customer loyalty (Step 66) ----
+// Points accrue on paid orders; redeemable against future purchases (full
+// redemption wiring is a refinement; accrual + balance + tier are here).
+
+model LoyaltyAccount {
+
+  id              Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id         Int      @unique @map("user_id")
+  points_balance  Int      @default(0) @map("points_balance")
+  lifetime_points Int      @default(0) @map("lifetime_points")
+  tier            String   @default("BRONZE") // BRONZE | SILVER | GOLD | PLATINUM
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  user            User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  transactions    LoyaltyTransaction[]
+
+  @@index([tenant_id])
+  @@map("loyalty_accounts")
+
+}
+model LoyaltyTransaction {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id       Int      @map("user_id")
+  points        Int      // +credit / -debit
+  reason        String   // PURCHASE | REDEMPTION | ADJUSTMENT | REFUND
+  order_id      Int?     @map("order_id")
+  balance_after Int      @map("balance_after")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  account       LoyaltyAccount @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  // Session 6 Deep Batch 2 — idempotency key for accrual: at most one
+  // transaction row per (user, order, reason). Postgres treats NULL order_id
+  // as distinct, so non-order rows (REDEMPTION/ADJUSTMENT) are unaffected.
+  @@unique([user_id, order_id, reason], name: "loyalty_idem_key")
+  @@index([user_id, created_at])
+  @@index([tenant_id])
+  @@map("loyalty_transactions")
+
+}
+// ============================================================
+// Session 7: Governance, Content & Scaling (Steps 71–80)
+// Legal & compliance (ToS/Privacy/Cookie acceptance, GDPR data requests),
+// blog & content system, customer disputes/trust, vendor SLA, content
+// moderation queue. All additive. (Steps 81–89 are architecture artifacts —
+// see ARCHITECTURE.md.)
+// ============================================================
+
+// ---- Session 7 Enums ----
+
+enum LegalDocumentType {
+  TERMS_OF_SERVICE
+  PRIVACY_POLICY
+  COOKIE_POLICY
+  VENDOR_AGREEMENT
+}
+
+enum DataRequestType {
+  ACCESS // GDPR right of access / data export
+  ERASE  // GDPR right to erasure
+  PORTABLE
+}
+
+enum DataRequestStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  ESCALATED
+  CLOSED
+}
+
+enum BlogPostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// ---- Legal & compliance (Step 79) ----
+
+model LegalDocument {
+
+  id            Int              @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  type          LegalDocumentType
+  version       String           // e.g. "2026-08-01"
+  title         String
+  body          String           // markdown/html body
+  effective_at  DateTime         @map("effective_at")
+  is_active     Boolean          @default(true) @map("is_active")
+  updated_by    Int?             @map("updated_by")
+  created_at    DateTime         @default(now()) @map("created_at")
+  updated_at    DateTime         @updatedAt @map("updated_at")
+
+  acceptances   LegalAcceptance[]
+
+  @@unique([type, version])
+  @@index([type, is_active])
+  @@index([tenant_id])
+  @@map("legal_documents")
+
+}
+model LegalAcceptance {
+
+  id           Int       @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id      Int       @map("user_id")
+  document_id  Int       @map("document_id")
+  accepted_at  DateTime  @default(now()) @map("accepted_at")
+  ip_address   String?   @map("ip_address")
+
+  user         User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  document     LegalDocument @relation(fields: [document_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, document_id])
+  @@index([user_id])
+  @@index([tenant_id])
+  @@map("legal_acceptances")
+
+}
+model DataRequest {
+
+  id         Int              @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id    Int              @map("user_id")
+  type       DataRequestType
+  status     DataRequestStatus @default(PENDING)
+  note       String?
+  result_url String?          @map("result_url") // signed export URL when completed
+  handled_by Int?             @map("handled_by")
+  created_at DateTime         @default(now()) @map("created_at")
+  updated_at DateTime         @updatedAt @map("updated_at")
+
+  user       User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, status])
+  @@index([tenant_id])
+  @@map("data_requests")
+
+}
+// ---- Blog & content system (Step 80; precursor to Step 142 CMS) ----
+
+model BlogCategory {
+
+  id         Int        @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name       String     @unique
+  slug       String     @unique
+  created_at DateTime   @default(now()) @map("created_at")
+
+  posts      BlogPost[]
+
+  @@index([tenant_id])
+  @@map("blog_categories")
+
+}
+model BlogPost {
+
+  id           Int           @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  author_id    Int           @map("author_id")
+  category_id  Int?          @map("category_id")
+  title        String
+  slug         String        @unique
+  excerpt      String?
+  body         String
+  tags         String[]      @default([])
+  cover_image_url String?    @map("cover_image_url")
+  status       BlogPostStatus @default(DRAFT)
+  // Public publication timestamp. A PUBLISHED post whose published_at is in
+  // the future is scheduled: it is excluded from listings, detail pages and
+  // the sitemap until that instant. NULL on a PUBLISHED row means "published
+  // at created_at" (legacy rows and immediate publishes).
+  published_at DateTime?     @map("published_at")
+  is_featured  Boolean       @default(false) @map("is_featured")
+  seo_title    String?       @map("seo_title")
+  seo_description String?    @map("seo_description")
+  views        Int           @default(0)
+  created_at   DateTime      @default(now()) @map("created_at")
+  updated_at   DateTime      @updatedAt @map("updated_at")
+
+  author       User          @relation(fields: [author_id], references: [id])
+  category     BlogCategory? @relation(fields: [category_id], references: [id], onDelete: SetNull)
+
+  @@index([status, created_at])
+  @@index([status, published_at])
+  @@index([category_id])
+  @@index([is_featured])
+  @@index([tenant_id])
+  @@map("blog_posts")
+
+}
+// ---- Customer disputes / trust & safety (Step 74; precursor to Step 133) ----
+
+model Dispute {
+
+  id            Int           @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  order_id      Int           @unique @map("order_id")
+  opened_by     Int           @map("opened_by")
+  reason        String
+  details       String?
+  status        DisputeStatus @default(OPEN)
+  resolution    String?
+  resolved_by   Int?          @map("resolved_by")
+  created_at    DateTime      @default(now()) @map("created_at")
+  updated_at    DateTime      @updatedAt @map("updated_at")
+
+  order         Order         @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  opener        User          @relation("DisputeOpener", fields: [opened_by], references: [id])
+  resolver      User?         @relation("DisputeResolver", fields: [resolved_by], references: [id])
+
+  @@index([status])
+  @@index([tenant_id])
+  @@map("disputes")
+
+}
+// ---- Vendor SLA & performance (Step 73) ----
+// Per-vendor SLA targets; a pure scorer derives a health score from fulfillment.
+
+model VendorSla {
+
+  id                   Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  vendor_id            Int      @unique @map("vendor_id")
+  on_time_target_pct   Decimal  @default("95.00") @db.Decimal(5, 2) @map("on_time_target_pct")
+  fulfillment_target_pct Decimal @default("98.00") @db.Decimal(5, 2) @map("fulfillment_target_pct")
+  max_response_hours   Int      @default(24) @map("max_response_hours")
+  updated_at           DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@map("vendor_slas")
+
+}
+// ============================================================
+// Session 7 follow-up batch — growth notification campaigns (Step 76)
+// Lightweight marketing campaigns that enqueue to the existing notification
+// queue by audience segment. Precursor to the Session 15 Promotion Engine.
+// ============================================================
+
+enum CampaignStatus {
+  DRAFT
+  QUEUED
+  SENDING
+  SENT
+  CANCELLED
+}
+
+model Campaign {
+
+  id            Int            @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name          String
+  segment       String         @default("ALL_CUSTOMERS") // ALL_CUSTOMERS | ALL_VENDORS | ALL
+  channel       NotificationChannel
+  notification_type NotificationType @default(PROMOTION) @map("notification_type")
+  subject       String
+  body          String?
+  status        CampaignStatus @default(DRAFT)
+  scheduled_at  DateTime?      @map("scheduled_at")
+  sent_at       DateTime?      @map("sent_at")
+  sent_count    Int            @default(0) @map("sent_count")
+  promotion_id  Int?           @map("promotion_id")
+  created_by    Int?           @map("created_by")
+  created_at    DateTime       @default(now()) @map("created_at")
+  updated_at    DateTime       @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([tenant_id])
+  @@map("campaigns")
+
+}
+
+// ============================================================
+// WMPC Announcement Bar & Promotional Notification System
+// Extends the existing Notification Center, Campaign/Promotion,
+// Communication Hub, Analytics, Audit and Feature Control systems.
+// No duplicate notification or campaign platform.
+// ============================================================
+
+enum AnnouncementStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  EXPIRED
+  ARCHIVED
+}
+
+enum AnnouncementType {
+  PROMOTIONAL
+  INFORMATIONAL
+  EMERGENCY_SYSTEM
+  FEATURE_UPDATE
+  EVENT
+  VENDOR_PROMOTION
+}
+
+enum AnnouncementPriority {
+  CRITICAL_SYSTEM
+  SECURITY
+  IMPORTANT_PLATFORM
+  PROMOTIONAL
+  VENDOR_PROMOTION
+  GENERAL_INFORMATION
+}
+
+model Announcement {
+  id                   Int                   @id @default(autoincrement())
+  tenant_id            Int?                  @map("tenant_id")
+  title                String
+  message              String                @db.Text
+  type                 AnnouncementType      @default(INFORMATIONAL)
+  status               AnnouncementStatus    @default(DRAFT)
+  priority             AnnouncementPriority  @default(GENERAL_INFORMATION)
+  image_url            String?               @map("image_url")
+  icon                 String?
+  cta_text             String?               @map("cta_text")
+  cta_destination      String?               @map("cta_destination")
+  internal_url         String?               @map("internal_url")
+  external_url         String?               @map("external_url")
+  coupon_code          String?               @map("coupon_code")
+  campaign_id          Int?                  @map("campaign_id")
+  vendor_id            Int?                  @map("vendor_id")
+  locations            String[]              @default(["HOMEPAGE", "MARKETPLACE", "CUSTOMER_DASHBOARD", "VENDOR_DASHBOARD"])
+  channels             String[]              @default(["IN_APP"])
+  target_audience      Json?                 @map("target_audience")
+  language             String                @default("en")
+  style                Json?
+  start_at             DateTime?             @map("start_at")
+  end_at               DateTime?             @map("end_at")
+  display_position     String                @default("TOP") @map("display_position")
+  rotation_seconds     Int?                  @map("rotation_seconds")
+  max_shown            Int                   @default(1) @map("max_shown")
+  dismissible          Boolean               @default(true)
+  is_vendor_announcement Boolean             @default(false) @map("is_vendor_announcement")
+  requires_moderation  Boolean               @default(false) @map("requires_moderation")
+  moderation_status    String                @default("APPROVED") @map("moderation_status")
+  created_by           Int?                  @map("created_by")
+  updated_by           Int?                  @map("updated_by")
+  published_at         DateTime?             @map("published_at")
+  created_at           DateTime              @default(now()) @map("created_at")
+  updated_at           DateTime              @updatedAt @map("updated_at")
+
+  notifications        AnnouncementNotification[]
+  impressions          AnnouncementImpression[]
+  clicks               AnnouncementClick[]
+  dismissals           AnnouncementDismissal[]
+  audit_logs           AnnouncementAuditLog[]
+
+  @@index([status, start_at, end_at])
+  @@index([type, priority])
+  @@index([vendor_id])
+  @@index([tenant_id])
+  @@map("announcements")
+}
+
+model AnnouncementNotification {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  announcement_id Int      @map("announcement_id")
+  user_id         Int      @map("user_id")
+  notification_id Int?     @map("notification_id")
+  channel         String   @default("in_app")
+  status          String   @default("PENDING")
+  sent_at         DateTime? @map("sent_at")
+  delivered_at    DateTime? @map("delivered_at")
+  failed_reason   String?  @map("failed_reason")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  announcement    Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  @@unique([announcement_id, user_id, channel])
+  @@index([user_id, status])
+  @@index([tenant_id])
+  @@map("announcement_notifications")
+}
+
+model AnnouncementImpression {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  announcement_id Int      @map("announcement_id")
+  user_id         Int?     @map("user_id")
+  location        String?
+  anonymous_id    String?  @map("anonymous_id")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  announcement    Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  @@index([announcement_id, created_at])
+  @@index([tenant_id])
+  @@map("announcement_impressions")
+}
+
+model AnnouncementClick {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  /// Nullable so CONFIG-DRIVEN campaign bars (e.g. the seasonal Christmas
+  /// homepage announcement, which lives in homepage config rather than the
+  /// Announcement table) can still be attributed. DB-backed announcements
+  /// keep setting this exactly as before.
+  announcement_id Int?     @map("announcement_id")
+  /// Campaign attribution key, e.g. "CHRISTMAS". Set for config-driven bars.
+  campaign        String?
+  user_id         Int?     @map("user_id")
+  destination     String?
+  created_at      DateTime @default(now()) @map("created_at")
+
+  announcement    Announcement? @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  @@index([announcement_id, created_at])
+  @@index([campaign, created_at])
+  @@index([tenant_id])
+  @@map("announcement_clicks")
+}
+
+model AnnouncementDismissal {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  announcement_id Int      @map("announcement_id")
+  user_id         Int      @map("user_id")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  announcement    Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  @@unique([announcement_id, user_id])
+  @@index([tenant_id])
+  @@map("announcement_dismissals")
+}
+
+model AnnouncementAuditLog {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  announcement_id Int      @map("announcement_id")
+  action          String
+  actor_id        Int?     @map("actor_id")
+  before_data     Json?    @map("before_data")
+  after_data      Json?    @map("after_data")
+  ip_address      String?  @map("ip_address")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  announcement    Announcement @relation(fields: [announcement_id], references: [id], onDelete: Cascade)
+  @@index([announcement_id, created_at])
+  @@index([tenant_id])
+  @@map("announcement_audit_logs")
+}
+
+model AnnouncementFrequencyState {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  user_id         Int      @map("user_id")
+  channel         String
+  period          String
+  count           Int      @default(0)
+  window_start    DateTime @map("window_start")
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  @@unique([user_id, channel, period])
+  @@index([tenant_id])
+  @@map("announcement_frequency_states")
+}

@@ -180,7 +180,9 @@ export function splitAllocation(gross: number, splits: Array<{ label: string; pc
 
 export function webhookIdempotency(existing: { status: string } | null, eventId: string): { ok: boolean; reason: string } {
   if (!existing) return { ok: true, reason: 'new event' };
-  if (existing.status === 'PROCESSED' || existing.status === 'DUPLICATE') return { ok: false, reason: `duplicate webhook event ${eventId}` };
+  if (existing.status === 'PROCESSED' || existing.status === 'DUPLICATE' || existing.status === 'VERIFIED') {
+    return { ok: false, reason: `duplicate webhook event ${eventId}` };
+  }
   return { ok: true, reason: 'retry of failed event' };
 }
 

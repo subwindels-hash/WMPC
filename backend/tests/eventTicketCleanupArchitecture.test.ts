@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -16,7 +17,7 @@ describe('event ticket cleanup destructive-safety architecture', () => {
   });
 
   it('keeps cleanup history independent from event/ticket cascades', () => {
-    const schema = read('backend/prisma/schema.prisma');
+    const schema = readPrismaSchema();
     const model = schema.match(/model EventTicketCleanup \{([\s\S]*?)\n\}/)?.[1] ?? '';
     expect(model).toContain('ticket_id');
     expect(model).not.toContain('@relation');

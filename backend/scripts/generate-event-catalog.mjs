@@ -17,13 +17,13 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { readCombinedPrismaSchema } from './prisma-schema-loader.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND = path.resolve(__dirname, '..');
 const SVC = path.join(BACKEND, 'src', 'services', 'financialEvents.service.ts');
 const QUEUE = path.join(BACKEND, 'src', 'queue', 'queue.ts');
 const CONSUMERS = path.join(BACKEND, 'src', 'services', 'financialEventConsumers.ts');
-const SCHEMA = path.join(BACKEND, 'prisma', 'schema.prisma');
 const OUT_MD = path.join(BACKEND, 'docs', 'event-catalog.md');
 const OUT_ASYNC = path.join(BACKEND, 'docs', 'asyncapi.yaml');
 
@@ -383,7 +383,7 @@ function main() {
   const svcSrc = readFileSync(SVC, 'utf8');
   const queueSrc = readFileSync(QUEUE, 'utf8');
   const consumerSrc = readFileSync(CONSUMERS, 'utf8');
-  const schemaSrc = readFileSync(SCHEMA, 'utf8');
+  const schemaSrc = readCombinedPrismaSchema(BACKEND);
 
   const types = parseEventTypes(svcSrc);
   const matrix = parseConsumerMatrix(svcSrc);

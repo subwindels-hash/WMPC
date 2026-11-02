@@ -1,10 +1,10 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const migrationPath = path.join(__dirname, '../prisma/migrations/20260811000008_tenant_rls_workflow_search_governance/migration.sql');
 const baselinePath = path.join(__dirname, '../prisma/migrations/000000000000_baseline/migration.sql');
-const schemaPath = path.join(__dirname, '../prisma/schema.prisma');
 
 const TABLES = [
   'workflows', 'workflow_runs', 'workflow_versions', 'workflow_audit_logs',
@@ -38,7 +38,7 @@ const MODELS = [
 
 describe('P2 workflow/search/governance - schema tenant_id binding', () => {
   it('adds tenant_id to each of the 17 workflow/search/governance models', () => {
-    const schema = fs.readFileSync(schemaPath, 'utf8');
+    const schema = readPrismaSchema();
     for (const m of MODELS) {
       const block = modelBlock(schema, m);
       expect(block, `tenant_id missing in ${m}`).toBeTruthy();
@@ -47,7 +47,7 @@ describe('P2 workflow/search/governance - schema tenant_id binding', () => {
   });
 
   it('adds a tenant_id index to each model', () => {
-    const schema = fs.readFileSync(schemaPath, 'utf8');
+    const schema = readPrismaSchema();
     for (const m of MODELS) {
       const block = modelBlock(schema, m);
       expect(block, `index missing in ${m}`).toBeTruthy();
@@ -56,7 +56,7 @@ describe('P2 workflow/search/governance - schema tenant_id binding', () => {
   });
 
   it('does not add a Tenant FK relation (logical-only binding)', () => {
-    const schema = fs.readFileSync(schemaPath, 'utf8');
+    const schema = readPrismaSchema();
     for (const m of MODELS) {
       const block = modelBlock(schema, m);
       expect(block, `${m} should not declare a tenant relation field named "tenant"`).not.toMatch(/\btenant\s+Tenant\b/);

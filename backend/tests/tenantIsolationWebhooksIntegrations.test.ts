@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -5,7 +6,7 @@ import path from 'node:path';
 const backendRoot = path.resolve(__dirname, '..');
 
 describe('webhooks/integrations module tenant isolation contracts', () => {
-  const schemaSql = fs.readFileSync(path.join(backendRoot, 'prisma/schema.prisma'), 'utf8');
+  const schemaSql = readPrismaSchema();
   const devContent = fs.readFileSync(path.join(backendRoot, 'src/services/developerPlatform.service.ts'), 'utf8');
   const integrationContent = fs.readFileSync(path.join(backendRoot, 'src/services/integrationMarketplace.service.ts'), 'utf8');
 

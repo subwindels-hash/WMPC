@@ -84,6 +84,7 @@ resource "aws_ecs_task_definition" "backend" {
       portMappings = [{ containerPort = 5000, protocol = "tcp" }]
       environment = [
         { name = "NODE_ENV", value = "production" },
+        { name = "DEPLOYMENT_ENVIRONMENT", value = var.environment },
         # One hop: the ALB in this file. Express trusts exactly that many
         # proxies, so per-IP rate limiting sees the real client address and a
         # forged X-Forwarded-For cannot mint a new bucket.
@@ -163,6 +164,7 @@ resource "aws_ecs_task_definition" "frontend" {
       portMappings = [{ containerPort = 3000, protocol = "tcp" }]
       environment = [
         { name = "NODE_ENV", value = "production" },
+        { name = "DEPLOYMENT_ENVIRONMENT", value = var.environment },
         # One hop: the ALB in this file. Express trusts exactly that many
         # proxies, so per-IP rate limiting sees the real client address and a
         # forged X-Forwarded-For cannot mint a new bucket.
@@ -199,6 +201,7 @@ resource "aws_ecs_task_definition" "worker" {
     portMappings = [{ containerPort = 5001, protocol = "tcp" }]
     environment = [
       { name = "NODE_ENV", value = "production" },
+      { name = "DEPLOYMENT_ENVIRONMENT", value = var.environment },
         # One hop: the ALB in this file. Express trusts exactly that many
         # proxies, so per-IP rate limiting sees the real client address and a
         # forged X-Forwarded-For cannot mint a new bucket.

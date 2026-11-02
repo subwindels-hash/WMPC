@@ -1,0 +1,1254 @@
+// ============================================================
+// Session 27 — 200 AI Customer Care Agent Workforce & Visual
+// Product Recommendation System (v4.8 Step 181 specialization).
+// Structured agent identity profiles, multi-signal routing,
+// conversational visual product discovery, human escalation,
+// supervision layer, performance analytics. Reuses AiAgent OS
+// (registry/memory/sessions/handoff), Conversation/ChatMessage
+// (human handoff bridge), Search (hybridScore/rankResults),
+// Recommendation Engine, ProductMedia — no duplicate stacks.
+// All additive.
+// ============================================================
+
+model AiAgentProfile {
+  id                 Int      @id @default(autoincrement())
+  agent_id           Int      @unique @map("agent_id")
+  display_name       String   @map("display_name")
+  avatar_seed        String   @unique @map("avatar_seed")
+  gender_presentation String? @map("gender_presentation") // feminine|masculine|neutral
+  personality        String   @map("personality")
+  communication_style String  @map("communication_style")
+  languages          String[] @default([])
+  expertise          String?
+  greeting           String?
+  model_config       Json     @default("{}") @map("model_config")
+  is_ai_labeled      Boolean  @default(true) @map("is_ai_labeled")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([agent_id, is_ai_labeled])
+  @@map("ai_agent_profiles")
+}
+
+model CustomerCareConversation {
+  id             Int      @id @default(autoincrement())
+  session_key    String   @unique @map("session_key")
+  customer_user_id Int?   @map("customer_user_id")
+  current_agent_id Int?   @map("current_agent_id")
+  department     String?
+  status         String   @default("OPEN") // OPEN|HANDED_OFF|ESCALATED|CLOSED
+  language       String   @default("en")
+  region         String?
+  priority       String   @default("NORMAL") // NORMAL|HIGH|URGENT
+  satisfaction   Int?     // 1-5
+  context_summary String? @map("context_summary")
+  messages       Json     @default("[]") // [{ from, agent_id, text, ts, intent, attachments }]
+  created_at     DateTime @default(now()) @map("created_at")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([customer_user_id, status])
+  @@index([current_agent_id, status])
+  @@map("customer_care_conversations")
+}
+
+model EscalationCase {
+  id                 Int      @id @default(autoincrement())
+  conversation_id    Int?     @map("conversation_id")
+  reason             String   // HUMAN_REQUESTED|LOW_CONFIDENCE|FINANCIAL_DISPUTE|FRAUD_SUSPECTED|LEGAL_COMPLIANCE|SENSITIVE_ACTION|HIGH_DISSATISFACTION
+  conversation_history Json  @default("[]") @map("conversation_history")
+  customer_info      Json     @default("{}") @map("customer_info")
+  references         Json     @default("{}") // order/payment/refund ids
+  ai_analysis        Json     @default("{}") @map("ai_analysis")
+  recommended_action String?  @map("recommended_action")
+  status             String   @default("OPEN") // OPEN|ASSIGNED|RESOLVED
+  assigned_to        Int?     @map("assigned_to")
+  created_at         DateTime @default(now()) @map("created_at")
+  resolved_at        DateTime? @map("resolved_at")
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([status])
+  @@map("escalation_cases")
+}
+
+model CustomerCareAnalytics {
+  id                     Int      @id @default(autoincrement())
+  agent_id               Int      @map("agent_id")
+  period                 String
+  conversations          Int      @default(0)
+  resolution_rate        Decimal  @db.Decimal(5,2) @default(0) @map("resolution_rate")
+  escalation_rate        Decimal  @db.Decimal(5,2) @default(0) @map("escalation_rate")
+  csat                   Decimal  @db.Decimal(3,2) @default(0)
+  avg_response_ms        Int?     @map("avg_response_ms")
+  recommendation_conversion Decimal @db.Decimal(5,2) @default(0) @map("recommendation_conversion")
+  click_through          Decimal  @db.Decimal(5,2) @default(0) @map("click_through")
+  purchase_conversion    Decimal  @db.Decimal(5,2) @default(0) @map("purchase_conversion")
+  refund_resolution      Decimal  @db.Decimal(5,2) @default(0) @map("refund_resolution")
+  accuracy               Decimal  @db.Decimal(5,2) @default(0)
+  created_at             DateTime @default(now()) @map("created_at")
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@unique([agent_id, period])
+  @@index([period])
+  @@map("customer_care_analytics")
+}
+
+model AgentSupervisionEvent {
+  id          Int      @id @default(autoincrement())
+  agent_id    Int?     @map("agent_id")
+  event       String   // MISROUTE|QUALITY_VIOLATION|HALLUCINATION|REPEATED_FAILURE|REASSIGNED|IMPROVEMENT
+  detail      String?
+  severity    String   @default("LOW") // LOW|MEDIUM|HIGH|CRITICAL
+  created_at  DateTime @default(now()) @map("created_at")
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([agent_id, event])
+  @@index([created_at])
+  @@map("agent_supervision_events")
+}
+
+// ============================================================
+// Session 28 — Unified Commerce Product Engine (Step 129 / v4.9)
+// Capability registry + vendor configuration on top of the
+// existing unified product architecture (12 product types share
+// the Product table + extension tables already shipped in
+// Session 14). Documents the shared foundation (14 services) and
+// specialized capabilities per type, affiliate eligibility, and
+// product-type insights. No duplicate commerce systems.
+// ============================================================
+
+model ProductTypeCapability {
+
+  id                 Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  product_type       String   @unique // PHYSICAL|DIGITAL|EVENT_TICKET|SUBSCRIPTION|SERVICE|COURSE|BOOKING|BUNDLE|MEMBERSHIP|STREAM|INSTALLMENT|COMMUNITY
+  display_name       String   @map("display_name")
+  description        String?
+  shared_capabilities Json   @default("[]") @map("shared_capabilities")
+  specialized_features Json @default("[]") @map("specialized_features")
+  ai_features        Json     @default("[]")
+  affiliate_eligible Boolean  @default(true) @map("affiliate_eligible")
+  is_active          Boolean  @default(true) @map("is_active")
+  // Session 36 — SuperAdmin availability scope:
+  // { enabledCountries?: number[] | 'ALL', disabledCountries?: number[],
+  //   enabledVendorCategories?: number[], note?: string }
+  availability_scope Json     @default("{}") @map("availability_scope")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  @@index([product_type, is_active])
+  @@index([tenant_id])
+  @@map("product_type_capabilities")
+
+}
+model VendorCommerceConfig {
+
+  id                Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  vendor_id         Int      @map("vendor_id")
+  product_type      String   @map("product_type")
+  is_enabled        Boolean  @default(true) @map("is_enabled")
+  affiliate_enabled Boolean  @default(false) @map("affiliate_enabled")
+  affiliate_commission_pct Decimal @db.Decimal(5,2) @default(5) @map("affiliate_commission_pct")
+  affiliate_fixed_commission Decimal? @db.Decimal(12,2) @map("affiliate_fixed_commission")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  @@unique([vendor_id, product_type])
+  @@index([vendor_id, is_enabled])
+  @@index([tenant_id])
+  @@map("vendor_commerce_configs")
+
+}
+model CommerceEngineInsight {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  period      String
+  product_type String  @map("product_type")
+  product_count Int    @default(0) @map("product_count")
+  orders      Int      @default(0)
+  gmv         Decimal  @db.Decimal(14,2) @default(0)
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([period, product_type])
+  @@index([period])
+  @@index([tenant_id])
+  @@map("commerce_engine_insights")
+
+}
+// ============================================================
+// Session 29 — AI Revenue Guardian Module (AR, Revenue Recovery,
+// Collections Management, Revenue Risk). Intelligent revenue-
+// recovery layer across the existing Customer/Order/Payment/Wallet/
+// Ledger/Escrow/Subscription/Affiliate/GiftCard/Notification/
+// Workflow/AiAgent (Step 181) / Customer Care (Session 27) systems.
+// AI Revenue Employees are specialized AiAgent configs (8 roles) —
+// no second AI-agent platform. All financial actions flow through
+// existing WMPC controls + human approval. Tenant-isolated.
+// All additive.
+// ============================================================
+
+model CustomerRevenueProfile {
+  id                       Int      @id @default(autoincrement())
+  customer_id              Int      @unique @map("customer_id")
+  tenant_id                Int?     @map("tenant_id")
+  total_orders             Int      @default(0) @map("total_orders")
+  total_invoices           Int      @default(0) @map("total_invoices")
+  paid_invoices            Int      @default(0) @map("paid_invoices")
+  unpaid_invoices          Int      @default(0) @map("unpaid_invoices")
+  outstanding_balance      Decimal  @db.Decimal(12,2) @default(0) @map("outstanding_balance")
+  credit_limit             Decimal  @db.Decimal(12,2) @default(0) @map("credit_limit")
+  credit_score             Int?     @map("credit_score")
+  avg_payment_delay_days   Decimal  @db.Decimal(8,2) @default(0) @map("avg_payment_delay_days")
+  payment_history          Json     @default("[]") @map("payment_history")
+  collection_history       Json     @default("[]") @map("collection_history")
+  assigned_account_manager_id Int?  @map("assigned_account_manager_id")
+  assigned_ai_employee_id  Int?     @map("assigned_ai_employee_id")
+  promises_count           Int      @default(0) @map("promises_count")
+  broken_promises_count    Int      @default(0) @map("broken_promises_count")
+  risk_score               Int      @default(0) @map("risk_score")
+  risk_level               String   @default("LOW") @map("risk_level") // LOW|MEDIUM|HIGH|CRITICAL
+  recovery_status          String   @default("CURRENT") @map("recovery_status") // CURRENT|ATTENTION|OVERDUE|HIGH_RISK|CRITICAL
+  lifetime_value           Decimal  @db.Decimal(12,2) @default(0) @map("lifetime_value")
+  revenue_at_risk          Decimal  @db.Decimal(12,2) @default(0) @map("revenue_at_risk")
+  updated_at               DateTime @updatedAt @map("updated_at")
+  created_at               DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id, risk_level])
+  @@index([tenant_id, recovery_status])
+  @@map("customer_revenue_profiles")
+}
+
+model RevenueRecoveryCase {
+  id                        Int      @id @default(autoincrement())
+  case_number               String   @unique @map("case_number")
+  tenant_id                 Int?     @map("tenant_id")
+  customer_id               Int      @map("customer_id")
+  invoice_refs              Json     @default("[]") @map("invoice_refs")
+  order_refs                Json     @default("[]") @map("order_refs")
+  outstanding_amount        Decimal  @db.Decimal(12,2) @default(0) @map("outstanding_amount")
+  days_overdue              Int      @default(0) @map("days_overdue")
+  aging_bucket              String   @default("CURRENT") @map("aging_bucket")
+  risk_score                Int      @default(0) @map("risk_score")
+  risk_level                String   @default("LOW") @map("risk_level")
+  assigned_ai_employee_id   Int?     @map("assigned_ai_employee_id")
+  assigned_account_manager_id Int?   @map("assigned_account_manager_id")
+  communication_history     Json     @default("[]") @map("communication_history")
+  recovery_actions          Json     @default("[]") @map("recovery_actions")
+  escalation_history        Json     @default("[]") @map("escalation_history")
+  status                    String   @default("OPEN") @map("status") // OPEN|AI_RECOVERY|HUMAN_REVIEW|PAYMENT_PLAN|ESCALATED|RECOVERED|PARTIALLY_RECOVERED|WRITTEN_OFF|DISPUTED|CLOSED
+  resolution                String?
+  recovery_amount           Decimal  @db.Decimal(12,2) @default(0) @map("recovery_amount")
+  recovered_at              DateTime? @map("recovered_at")
+  created_at                DateTime @default(now()) @map("created_at")
+  updated_at                DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, status])
+  @@index([customer_id, status])
+  @@map("revenue_recovery_cases")
+}
+
+model PaymentPromise {
+  id                Int      @id @default(autoincrement())
+  case_id           Int?     @map("case_id")
+  tenant_id         Int?     @map("tenant_id")
+  customer_id       Int      @map("customer_id")
+  promised_amount   Decimal  @db.Decimal(12,2) @map("promised_amount")
+  promised_date     DateTime @map("promised_date")
+  customer_notes    String?  @map("customer_notes")
+  collection_notes  String?  @map("collection_notes")
+  created_by        Int?
+  created_by_type   String   @default("AI") @map("created_by_type") // AI|HUMAN
+  ai_employee_id    Int?     @map("ai_employee_id")
+  account_manager_id Int?    @map("account_manager_id")
+  ai_confidence     Decimal  @db.Decimal(5,2) @default(70) @map("ai_confidence")
+  status            String   @default("PENDING") @map("status") // PENDING|FULFILLED|BROKEN|CANCELLED|RENEGOTIATED
+  fulfilled_at      DateTime? @map("fulfilled_at")
+  broken_at         DateTime? @map("broken_at")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, status])
+  @@index([customer_id, promised_date])
+  @@map("payment_promises")
+}
+
+model RevenueRiskFactor {
+
+  id          Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  profile_id  Int?     @map("profile_id")
+  case_id     Int?     @map("case_id")
+  factor      String   // overdue_invoices|avg_payment_delay|broken_promises|outstanding_growth|default_history|communication_behavior
+  weight      Decimal  @db.Decimal(5,2) @map("weight")
+  detail      String?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@index([case_id])
+  @@index([profile_id])
+  @@index([tenant_id])
+  @@map("revenue_risk_factors")
+
+}
+model RevenueLeakageAlert {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  alert_type  String   // UNPAID_ORDER|FAILED_PAYMENT|UNRECONCILED_INVOICE|SUBSCRIPTION_FAILURE|UNEXPECTED_REFUND|DUPLICATE_CREDIT|MISSING_SETTLEMENT|UNUSUAL_DISCOUNT|UNUSUAL_CANCELLATION|DISCREPANCY
+  customer_id Int?
+  entity_ref  String?
+  amount      Decimal  @db.Decimal(12,2) @default(0) @map("amount")
+  severity    String   @default("MEDIUM") // LOW|MEDIUM|HIGH|CRITICAL
+  status      String   @default("OPEN") // OPEN|INVESTIGATING|RESOLVED
+  description String?
+  created_at  DateTime @default(now()) @map("created_at")
+  resolved_at DateTime? @map("resolved_at")
+
+  @@index([tenant_id, status])
+  @@map("revenue_leakage_alerts")
+}
+
+model RevenueGuardianActivity {
+  id            Int      @id @default(autoincrement())
+  case_id       Int?     @map("case_id")
+  tenant_id     Int?     @map("tenant_id")
+  actor_type    String   // AI|HUMAN|SYSTEM
+  actor_id      Int?
+  action        String   // REMINDER_SENT|CONTACTED|PROMISE_CREATED|PROMISE_BROKEN|PROMISE_FULFILLED|ESCALATED|RECOMMENDATION|WORKFLOW_TRIGGERED|CASE_OPENED|CASE_CLOSED|RISK_UPDATED
+  detail        String?
+  result        String?
+  workflow_id   Int?     @map("workflow_id")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([case_id, created_at])
+  @@index([tenant_id, created_at])
+  @@map("revenue_guardian_activities")
+}
+
+model RevenueCollectionForecast {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  period              String   // 2026-08 | 2026-W32 | 2026-08-08
+  granularity         String   @default("MONTHLY") // DAILY|WEEKLY|MONTHLY
+  expected_collections Decimal @db.Decimal(14,2) @default(0) @map("expected_collections")
+  revenue_at_risk     Decimal  @db.Decimal(14,2) @default(0) @map("revenue_at_risk")
+  recovery_probability Decimal @db.Decimal(5,2) @default(0) @map("recovery_probability")
+  expected_bad_debt   Decimal  @db.Decimal(14,2) @default(0) @map("expected_bad_debt")
+  cash_flow_impact    Decimal  @db.Decimal(14,2) @default(0) @map("cash_flow_impact")
+  created_at          DateTime @default(now()) @map("created_at")
+
+  @@unique([tenant_id, period])
+  @@map("revenue_collection_forecasts")
+}
+
+model RevenueAgingSnapshot {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  period      String
+  bucket      String   // CURRENT|1_30|31_60|61_90|91_120|120_PLUS
+  amount      Decimal  @db.Decimal(14,2) @default(0) @map("amount")
+  count       Int      @default(0)
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([tenant_id, period, bucket])
+  @@index([tenant_id, period])
+  @@map("revenue_aging_snapshots")
+}
+
+model RevenueGuardianConfig {
+  id                     Int      @id @default(autoincrement())
+  tenant_id              Int?     @unique @map("tenant_id")
+  collection_policies    Json     @default("{}") @map("collection_policies")
+  risk_thresholds        Json     @default("{}") @map("risk_thresholds") // { low: 30, medium: 55, high: 75 }
+  reminder_schedule      Json     @default("{}") @map("reminder_schedule")
+  contact_frequency_limits Json   @default("{}") @map("contact_frequency_limits")
+  escalation_rules       Json     @default("{}") @map("escalation_rules")
+  payment_plan_rules     Json     @default("{}") @map("payment_plan_rules")
+  is_active              Boolean  @default(true) @map("is_active")
+  created_at             DateTime @default(now()) @map("created_at")
+  updated_at             DateTime @updatedAt @map("updated_at")
+
+  @@map("revenue_guardian_configs")
+}
+
+model RevenueRecommendation {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  customer_id         Int?
+  case_id             Int?     @map("case_id")
+  title               String
+  detail              String?
+  recommended_action  String?
+  expected_recovery_min Decimal @db.Decimal(12,2) @default(0) @map("expected_recovery_min")
+  expected_recovery_max Decimal @db.Decimal(12,2) @default(0) @map("expected_recovery_max")
+  confidence          Decimal  @db.Decimal(5,2) @default(0) @map("confidence")
+  priority            String   @default("NORMAL") // LOW|NORMAL|HIGH|URGENT
+  is_estimate         Boolean  @default(true) @map("is_estimate")
+  created_at          DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id, priority])
+  @@index([customer_id])
+  @@map("revenue_recommendations")
+}
+
+model RevenueExecutiveSummary {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  period      String
+  summary     Json     @default("{}") // { outstanding, overdue, at_risk, expected_collection, ai_recovered, top_customers }
+  report_refs Json     @default("[]") @map("report_refs")
+  created_at  DateTime @default(now()) @map("created_at")
+
+  @@unique([tenant_id, period])
+  @@map("revenue_executive_summaries")
+}
+
+// ============================================================
+// Session 30 — Multi-Provider Payment Gateways & Geo-Billing Engine
+// Central financial transaction infrastructure: normalized Payment
+// Intent + Geo-Billing & Routing + Provider Selection + Webhook
+// Gateway + Reconciliation + Admin Control Center. Extends the
+// existing gateway adapters (Step 17: Paystack/Flutterwave/Stripe/
+// PayPal/Blockonomics), PaymentTransaction, Wallet/WalletLedger,
+// Escrow, Currency/FxRate, external gift-card engine (S26), Revenue
+// Guardian (S29), settlement engine (S26) — no duplicate payment/
+// wallet/ledger/settlement/gift-card/webhook/API systems.
+// All additive + tenant-scoped.
+// ============================================================
+
+model PaymentIntent {
+  id                Int      @id @default(autoincrement())
+  intent_key        String   @unique @map("intent_key")
+  tenant_id         Int?     @map("tenant_id")
+  customer_id       Int?
+  merchant_id       Int?
+  order_id          Int?
+  product_type      String?
+  amount            Decimal  @db.Decimal(12,2) @map("amount")
+  currency          String   @default("NGN") @db.Char(3)
+  payment_method    String   @default("card") // card|bank_transfer|mobile_money|ussd|wallet|gift_card|local|international
+  customer_country  String?  @map("customer_country")
+  merchant_country  String?  @map("merchant_country")
+  risk_level        String   @default("LOW")
+  status            String   @default("CREATED") // CREATED|PENDING|REQUIRES_ACTION|AUTHORIZED|PROCESSING|SUCCEEDED|FAILED|CANCELLED|REFUNDED|PARTIALLY_REFUNDED|DISPUTED
+  selected_provider String?  @map("selected_provider")
+  routing_reasons   Json     @default("[]") @map("routing_reasons")
+  metadata          Json     @default("{}")
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, status])
+  @@index([customer_id, status])
+  @@map("payment_intents")
+}
+
+model PaymentAttempt {
+
+  id              Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  intent_id       Int      @map("intent_id")
+  attempt_number  Int      @map("attempt_number")
+  provider        String
+  provider_transaction_id String? @map("provider_transaction_id")
+  idempotency_key String   @unique @map("idempotency_key")
+  status          String   @default("CREATED") // CREATED|PROCESSING|SUCCEEDED|FAILED|PENDING
+  error           String?
+  created_at      DateTime @default(now()) @map("created_at")
+  updated_at      DateTime @updatedAt @map("updated_at")
+
+  @@unique([intent_id, attempt_number])
+  @@index([provider, status])
+  @@index([tenant_id])
+  @@map("payment_attempts")
+
+}
+model ProviderAccount {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  provider          String   // PAYSTACK|FLUTTERWAVE|STRIPE|PAYPAL|BLOCKONOMICS|BANK_TRANSFER|LOCAL|REGIONAL
+  is_active         Boolean  @default(true) @map("is_active")
+  countries         String[] @default([])
+  currencies        String[] @default([])
+  methods           String[] @default([])
+  fee_percent       Decimal  @db.Decimal(5,2) @default(2) @map("fee_percent")
+  fixed_fee         Decimal  @db.Decimal(12,2) @default(0) @map("fixed_fee")
+  settlement_supported Boolean @default(true) @map("settlement_supported")
+  config            Json     @default("{}") // sandbox/production keys handled by existing gateway adapters
+  created_at        DateTime @default(now()) @map("created_at")
+  updated_at        DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, provider, is_active])
+  @@map("provider_accounts")
+}
+
+model ProviderHealthMetric {
+
+  id              Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  provider        String
+  period          String
+  success_rate    Decimal  @db.Decimal(5,2) @default(100) @map("success_rate")
+  failure_rate    Decimal  @db.Decimal(5,2) @default(0) @map("failure_rate")
+  avg_latency_ms  Int?     @map("avg_latency_ms")
+  error_types     Json     @default("[]") @map("error_types")
+  availability    Decimal  @db.Decimal(5,2) @default(100) @map("availability")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([provider, period])
+  @@index([tenant_id])
+  @@map("provider_health_metrics")
+
+}
+model GeoBillingRule {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  country         String?
+  currency        String?
+  payment_method  String?
+  product_type    String?
+  transaction_type String? @map("transaction_type")
+  preferred_provider String? @map("preferred_provider")
+  priority        Int      @default(100)
+  is_active       Boolean  @default(true) @map("is_active")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id, country, currency])
+  @@map("geo_billing_rules")
+}
+
+model RoutingDecision {
+
+  id              Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  intent_id       Int      @map("intent_id")
+  selected_provider String  @map("selected_provider")
+  reasons         Json     @default("[]")
+  score           Decimal  @db.Decimal(5,2) @map("score")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([intent_id])
+  @@index([tenant_id])
+  @@map("routing_decisions")
+
+}
+model ReconciliationRecord {
+
+  id            Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  intent_id     Int?     @map("intent_id")
+  provider_transaction_id String? @map("provider_transaction_id")
+  wmpc_amount   Decimal  @db.Decimal(12,2) @map("wmpc_amount")
+  provider_amount Decimal @db.Decimal(12,2) @map("provider_amount")
+  match         Boolean  @default(false)
+  discrepancy   Decimal  @db.Decimal(12,2) @default(0) @map("discrepancy")
+  status        String   @default("OPEN") // OPEN|MATCHED|MISMATCHED|FAILED
+  notes         String?
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([status])
+  @@index([tenant_id])
+  @@map("reconciliation_records")
+
+}
+model ReconciliationCase {
+  id              Int      @id @default(autoincrement())
+  record_id       Int?     @map("record_id")
+  tenant_id       Int?     @map("tenant_id")
+  case_type       String   // MISSING_PAYMENT|DUPLICATE_PAYMENT|INCORRECT_AMOUNT|FAILED_RECONCILIATION|SETTLEMENT_MISMATCH|WEBHOOK_FAILURE
+  detail          String?
+  status          String   @default("OPEN") // OPEN|INVESTIGATING|RESOLVED
+  created_at      DateTime @default(now()) @map("created_at")
+  resolved_at     DateTime? @map("resolved_at")
+
+  @@index([status])
+  @@map("reconciliation_cases")
+}
+
+model PaymentDispute {
+  id            Int      @id @default(autoincrement())
+  tenant_id     Int?     @map("tenant_id")
+  intent_id     Int?     @map("intent_id")
+  provider      String?
+  reason        String?
+  amount        Decimal  @db.Decimal(12,2) @map("amount")
+  deadline      DateTime? @map("deadline")
+  status        String   @default("OPEN") // OPEN|FREEZE|EVIDENCE_COLLECTION|SUBMITTED|WON|LOST|CLOSED
+  evidence      Json     @default("[]")
+  created_at    DateTime @default(now()) @map("created_at")
+  resolved_at   DateTime? @map("resolved_at")
+
+  @@index([tenant_id, status])
+  @@map("payment_disputes")
+}
+
+model WebhookInboundEvent {
+
+  id              Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  provider        String
+  event_id        String?
+  event_type      String?
+  signature_valid Boolean  @default(false) @map("signature_valid")
+  status          String   @default("RECEIVED") // RECEIVED|VERIFIED|PROCESSED|FAILED|DUPLICATE|DLQ
+  payload         Json     @default("{}")
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([provider, status])
+  @@index([event_id])
+  @@index([tenant_id])
+  @@map("webhook_inbound_events")
+
+}
+model CurrencyRule {
+  id            Int      @id @default(autoincrement())
+  currency      String   @unique @db.Char(3)
+  minor_units   Int      @default(2) @map("minor_units")
+  decimals      Int      @default(2)
+  is_supported  Boolean  @default(true) @map("is_supported")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@map("currency_rules")
+}
+
+// ============================================================
+// Session 31 — Automatic Vendor Settlement & Bank Transfer Engine
+// Extends the Session 30 payment engine + Session 26 settlement
+// engine + VendorProfile/Wallet/Ledger/Escrow/Webhook/Revenue
+// Guardian/Notification systems. Configurable per-category
+// settlement rules (Food/Digital T+1, Physical T+7), 12-gate
+// eligibility, net-from-ledger calculation, tokenized vendor bank
+// accounts, Bank/API transfer instructions with strong idempotency
+// (never double-pay), transfer state machine, batching, daily job,
+// risk holds, Revenue Guardian + vendor notifications. No second
+// settlement/wallet/ledger/bank/webhook system. All additive.
+// ============================================================
+
+model VendorSettlementAccount {
+  id                 Int      @id @default(autoincrement())
+  vendor_id          Int      @unique @map("vendor_id")
+  tenant_id          Int?     @map("tenant_id")
+  legal_business_name String  @map("legal_business_name")
+  settlement_currency String  @default("NGN") @map("settlement_currency")
+  bank_country       String?  @map("bank_country")
+  bank_name          String?
+  bank_account_identifier String? @map("bank_account_identifier")
+  account_holder_name String? @map("account_holder_name")
+  verification_status String  @default("PENDING") @map("verification_status") // PENDING|VERIFIED|REJECTED
+  provider_connection String? @map("provider_connection")
+  is_active          Boolean  @default(true) @map("is_active")
+  created_at         DateTime @default(now()) @map("created_at")
+  updated_at         DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, verification_status])
+  @@map("vendor_settlement_accounts")
+}
+
+model VendorSettlementRule {
+  id                    Int      @id @default(autoincrement())
+  tenant_id             Int?     @map("tenant_id")
+  vendor_category       String   @map("vendor_category") // FOOD|DIGITAL|PHYSICAL|SERVICE|GENERAL
+  product_type          String?
+  settlement_delay_days Int      @default(1) @map("settlement_delay_days")
+  settlement_trigger    String   @default("ORDER_COMPLETED") @map("settlement_trigger") // PAYMENT_CONFIRMED|SHIPPED|DELIVERED|ORDER_COMPLETED
+  min_settlement_amount Decimal  @db.Decimal(12,2) @default(0) @map("min_settlement_amount")
+  max_settlement_amount Decimal? @db.Decimal(12,2) @map("max_settlement_amount")
+  settlement_frequency  String   @default("DAILY") @map("settlement_frequency") // DAILY|WEEKLY|BIWEEKLY|MONTHLY
+  holding_period_days   Int      @default(0) @map("holding_period_days")
+  risk_based_hold       Boolean  @default(false) @map("risk_based_hold")
+  dispute_hold          Boolean  @default(true) @map("dispute_hold")
+  refund_hold           Boolean  @default(true) @map("refund_hold")
+  manual_review_required Boolean @default(false) @map("manual_review_required")
+  is_active             Boolean  @default(true) @map("is_active")
+  created_at            DateTime @default(now()) @map("created_at")
+  updated_at            DateTime @updatedAt @map("updated_at")
+
+  @@unique([tenant_id, vendor_category, product_type])
+  @@index([tenant_id, is_active])
+  @@map("vendor_settlement_rules")
+}
+
+model VendorSettlement {
+  id               Int      @id @default(autoincrement())
+  settlement_ref   String   @unique @map("settlement_ref")
+  vendor_id        Int      @map("vendor_id")
+  tenant_id        Int?     @map("tenant_id")
+  order_id         Int?
+  intent_id        Int?     @map("intent_id")
+  vendor_category  String   @map("vendor_category")
+  product_type     String?
+  gross_amount     Decimal  @db.Decimal(12,2) @map("gross_amount")
+  wmpc_fee         Decimal  @db.Decimal(12,2) @default(0) @map("wmpc_fee")
+  processing_fee   Decimal  @db.Decimal(12,2) @default(0) @map("processing_fee")
+  affiliate_commission Decimal @db.Decimal(12,2) @default(0) @map("affiliate_commission")
+  tax              Decimal  @db.Decimal(12,2) @default(0) @map("tax")
+  refund_adjustment Decimal @db.Decimal(12,2) @default(0) @map("refund_adjustment")
+  other_fees       Decimal  @db.Decimal(12,2) @default(0) @map("other_fees")
+  net_amount       Decimal  @db.Decimal(12,2) @map("net_amount")
+  currency         String   @default("NGN") @db.Char(3)
+  settlement_currency String @default("NGN") @map("settlement_currency") @db.Char(3)
+  exchange_rate    Decimal? @db.Decimal(10,4) @map("exchange_rate")
+  settlement_date  DateTime? @map("settlement_date")
+  eligibility_checks Json   @default("{}") @map("eligibility_checks")
+  status           String   @default("PENDING") @map("status") // PENDING|ELIGIBLE|APPROVED|TRANSFER_CREATED|PROCESSING|COMPLETED|FAILED|REQUIRES_REVIEW|REVERSED|CANCELLED|ON_HOLD
+  hold_reason      String?  @map("hold_reason")
+  paid_at          DateTime? @map("paid_at")
+  created_at       DateTime @default(now()) @map("created_at")
+  updated_at       DateTime @updatedAt @map("updated_at")
+
+  // ---- Session 38 (2026-10-25) — Automatic vendor payout engine ----
+  // `settlement_key` is the structural duplicate guard: one settlement per
+  // order (`order:<id>`) or payment intent (`intent:<id>`). Existing rows keep
+  // NULL, so the additive unique index can never collide with history.
+  settlement_key     String?  @unique @map("settlement_key")
+  // Resolved payout policy category (PHYSICAL|DIGITAL|FOOD|SERVICE) — the four
+  // categories the automatic payout rules are defined for.
+  payout_category    String?  @map("payout_category")
+  // Verified trigger that started the payout clock (see VendorSettlementTrigger).
+  trigger_type       String?  @map("trigger_type") // PAYMENT_CONFIRMED|DELIVERED_AND_COMPLETED|SERVICE_COMPLETED
+  triggered_at       DateTime? @map("triggered_at")
+  // Machine-readable hold code (DISPUTE|REFUND|CHARGEBACK|CANCELLED|FRAUD|
+  // COMPLIANCE|BANK_UNVERIFIED|BELOW_MINIMUM|MANUAL_REVIEW|PROVIDER_UNAVAILABLE).
+  hold_code          String?  @map("hold_code")
+  payout_provider    String?  @map("payout_provider")
+  attempt_count      Int      @default(0) @map("attempt_count")
+  next_retry_at      DateTime? @map("next_retry_at")
+  last_evaluated_at  DateTime? @map("last_evaluated_at")
+  review_flag        String?  @map("review_flag") // permanent-failure / manual-review marker for operators
+
+  @@index([tenant_id, status])
+  @@index([vendor_id, status])
+  @@index([status, settlement_date])
+  @@index([status, next_retry_at])
+  @@map("vendor_settlements")
+}
+
+// ============================================================
+// Session 38 — Automatic Vendor Payout & Settlement System
+//
+// Additive to the Session 31 settlement engine: the *trigger* that starts a
+// payout clock (verified payment / verified delivery+completion / verified
+// service completion) is recorded once per settlement with the exact UTC
+// instant, the delay applied at that instant and the resulting due time, so a
+// later policy/timezone change can never move a clock that already started.
+// Every provider submission attempt and every provider webhook receipt is
+// persisted for audit + duplicate protection.
+// ============================================================
+
+model VendorSettlementTrigger {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  settlement_id  Int      @unique @map("settlement_id")
+  vendor_id      Int      @map("vendor_id")
+  order_id       Int?     @map("order_id")
+  payout_category String  @map("payout_category") // PHYSICAL|DIGITAL|FOOD|SERVICE
+  trigger_type   String   @map("trigger_type") // PAYMENT_CONFIRMED|DELIVERED_AND_COMPLETED|SERVICE_COMPLETED
+  trigger_source String   @map("trigger_source") // PAYMENT_TRANSACTION|PAYMENT_INTENT|ORDER_STATUS|KITCHEN_DELIVERY|CUSTOMER_CONFIRMATION|ADMIN_RESOLUTION|SYSTEM_SWEEP
+  triggered_at   DateTime @map("triggered_at")
+  delay_days     Int      @default(0) @map("delay_days")
+  due_at         DateTime @map("due_at")
+  evidence       Json     @default("{}") @map("evidence")
+  actor_id       Int?     @map("actor_id")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id, due_at])
+  @@index([due_at])
+  @@map("vendor_settlement_triggers")
+}
+
+// Authenticated delivery/completion confirmations that are *not* expressible
+// through the order status machine (a customer accepting an unshipped service,
+// an administrator resolving a disputed completion). Vendor self-confirmation
+// is deliberately not accepted as evidence by the payout engine.
+model VendorDeliveryConfirmation {
+  id                Int      @id @default(autoincrement())
+  tenant_id         Int?     @map("tenant_id")
+  order_id          Int      @map("order_id")
+  kind              String // DELIVERY | COMPLETION
+  confirmed_by      Int      @map("confirmed_by")
+  confirmed_by_role String   @map("confirmed_by_role") // CUSTOMER|ADMIN|SUPER_ADMIN|DELIVERY
+  note              String?
+  created_at        DateTime @default(now()) @map("created_at")
+
+  @@unique([order_id, kind])
+  @@index([tenant_id])
+  @@map("vendor_delivery_confirmations")
+}
+
+model VendorPayoutExecution {
+  id                   Int      @id @default(autoincrement())
+  tenant_id            Int?     @map("tenant_id")
+  settlement_id        Int      @map("settlement_id")
+  transfer_id          Int?     @map("transfer_id")
+  vendor_id            Int      @map("vendor_id")
+  attempt              Int      @default(1)
+  provider             String
+  idempotency_key      String   @unique @map("idempotency_key")
+  provider_transfer_id String?  @map("provider_transfer_id")
+  status               String   @default("SUBMITTING") @map("status") // SUBMITTING|ACCEPTED|CONFIRMED|FAILED|PERMANENT_FAILURE
+  request_payload      Json?    @map("request_payload")
+  response_payload     Json?    @map("response_payload")
+  error                String?
+  started_at           DateTime @default(now()) @map("started_at")
+  finished_at          DateTime? @map("finished_at")
+
+  // ---- Session 38c (2026-10-25) — ambiguous-outcome reconciliation ----
+  // A provider timeout leaves the outcome unknown. The reconciler records when
+  // it last asked the provider and what the provider said, so a retry is only
+  // ever attempted once the provider has been asked FIRST.
+  last_status_check_at DateTime? @map("last_status_check_at")
+  provider_status      String?   @map("provider_status")
+  ambiguous_since      DateTime? @map("ambiguous_since")
+
+  @@index([settlement_id, attempt])
+  @@index([provider, status])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("vendor_payout_executions")
+}
+
+// ============================================================
+// Session 38c — Centralized marketplace settlement & payout funding
+//
+// A ledger, never a bank account. `MarketplaceFundingAccount` names the
+// configured funding arrangement (provider marketplace balance, subaccount,
+// dedicated business account, or the per-order escrow the engine already uses);
+// `MarketplaceFundingEntry` is append-only and keeps the balances the business
+// must never blend:
+//
+//   CUSTOMER_ESCROW           money received from customers, not yet settled
+//   MARKETPLACE_SETTLEMENT    money available for authorised vendor payouts
+//   VENDOR_PAYOUT_LIABILITY   money owed to vendors
+//   VENDOR_WALLET             money sitting in vendor wallets
+//   WMPC_REVENUE              commissions / platform fees earned
+//   TAX_WITHHOLDING           tax withheld, owed onward
+//   REFUND_RESERVE            refund / chargeback / risk reserve
+//   PROVIDER_FEES             payment-provider costs
+//   AFFILIATE_PAYABLE         affiliate commission owed onward
+//
+// Every movement writes balanced legs under one `movement_key`; `entry_key` is
+// the idempotency key, so a replayed webhook or retried sweep cannot book the
+// same money twice.
+// ============================================================
+
+model MarketplaceFundingAccount {
+  id                       Int       @id @default(autoincrement())
+  tenant_id                Int?      @map("tenant_id")
+  account_key              String    @unique @map("account_key")
+  display_name             String    @map("display_name")
+  provider                 String    @default("SANDBOX")
+  external_reference       String?   @map("external_reference")
+  // PROVIDER_MARKETPLACE_BALANCE | PROVIDER_SUBACCOUNT | DEDICATED_BANK_ACCOUNT | ESCROW_PER_ORDER
+  funding_mode             String    @default("ESCROW_PER_ORDER") @map("funding_mode")
+  currency                 String    @default("NGN") @db.Char(3)
+  status                   String    @default("ACTIVE")
+  // Only ever written from a verified provider response; NULL means unknown.
+  provider_confirmed_balance Decimal? @db.Decimal(14, 2) @map("provider_confirmed_balance")
+  provider_confirmed_at    DateTime? @map("provider_confirmed_at")
+  provider_balance_source  String?   @map("provider_balance_source")
+  notes                    String?
+  created_at               DateTime  @default(now()) @map("created_at")
+  updated_at               DateTime  @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([status])
+  @@map("marketplace_funding_accounts")
+}
+
+model MarketplaceFundingEntry {
+  id                 Int      @id @default(autoincrement())
+  tenant_id          Int?     @map("tenant_id")
+  account_id         Int?     @map("account_id")
+  movement_key       String   @map("movement_key")
+  entry_key          String   @unique @map("entry_key")
+  bucket             String
+  direction          String   // DEBIT | CREDIT
+  amount             Decimal  @db.Decimal(14, 2)
+  currency           String   @default("NGN") @db.Char(3)
+  balance_after      Decimal  @db.Decimal(14, 2) @map("balance_after")
+  reference          String?
+  settlement_id      Int?     @map("settlement_id")
+  transfer_id        Int?     @map("transfer_id")
+  order_id           Int?     @map("order_id")
+  vendor_id          Int?     @map("vendor_id")
+  description        String?
+  provider_confirmed Boolean  @default(false) @map("provider_confirmed")
+  created_at         DateTime @default(now()) @map("created_at")
+
+  @@index([movement_key])
+  @@index([account_id, bucket])
+  @@index([settlement_id])
+  @@index([tenant_id])
+  @@index([created_at])
+  @@map("marketplace_funding_entries")
+}
+
+model PayoutProviderEvent {
+  id                   Int      @id @default(autoincrement())
+  provider             String
+  provider_event_id    String   @map("provider_event_id")
+  event_type           String   @map("event_type")
+  provider_transfer_id String?  @map("provider_transfer_id")
+  transfer_ref         String?  @map("transfer_ref")
+  settlement_id        Int?     @map("settlement_id")
+  tenant_id            Int?     @map("tenant_id")
+  signature_valid      Boolean  @default(false) @map("signature_valid")
+  status               String   @default("RECEIVED") @map("status") // RECEIVED|PROCESSED|DUPLICATE|IGNORED|FAILED
+  payload              Json     @default("{}")
+  error                String?
+  received_at          DateTime @default(now()) @map("received_at")
+  processed_at         DateTime? @map("processed_at")
+
+  @@unique([provider, provider_event_id])
+  @@index([provider, status])
+  @@index([settlement_id])
+  @@index([tenant_id])
+  @@map("payout_provider_events")
+}
+
+model BankTransferInstruction {
+
+  id               Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  settlement_id    Int      @map("settlement_id")
+  transfer_ref     String   @unique @map("transfer_ref")
+  idempotency_key  String   @unique @map("idempotency_key")
+  provider         String
+  provider_transfer_id String? @map("provider_transfer_id")
+  vendor_id        Int      @map("vendor_id")
+  amount           Decimal  @db.Decimal(12,2) @map("amount")
+  currency         String   @default("NGN") @db.Char(3)
+  bank_destination String?  @map("bank_destination")
+  status           String   @default("CREATED") @map("status") // CREATED|SUBMITTED|PROCESSING|COMPLETED|FAILED|REVERSED|CANCELLED
+  error            String?
+  created_at       DateTime @default(now()) @map("created_at")
+  submitted_at     DateTime? @map("submitted_at")
+  completed_at     DateTime? @map("completed_at")
+
+  @@index([settlement_id])
+  @@index([provider, status])
+  @@index([tenant_id])
+  @@map("bank_transfer_instructions")
+
+}
+model SettlementBatch {
+  id              Int      @id @default(autoincrement())
+  batch_ref       String   @unique @map("batch_ref")
+  tenant_id       Int?     @map("tenant_id")
+  provider        String?
+  currency        String   @default("NGN") @db.Char(3)
+  settlement_ids  Json     @default("[]") @map("settlement_ids")
+  total_amount    Decimal  @db.Decimal(14,2) @default(0) @map("total_amount")
+  status          String   @default("BUILDING") @map("status") // BUILDING|SUBMITTED|COMPLETED|FAILED
+  created_at      DateTime @default(now()) @map("created_at")
+  submitted_at    DateTime? @map("submitted_at")
+  completed_at    DateTime? @map("completed_at")
+
+  @@index([tenant_id, status])
+  @@map("settlement_batches")
+}
+
+model SettlementFundsCheck {
+  id              Int      @id @default(autoincrement())
+  tenant_id       Int?     @map("tenant_id")
+  provider        String?
+  available_balance Decimal @db.Decimal(14,2) @default(0) @map("available_balance")
+  required_amount Decimal  @db.Decimal(14,2) @default(0) @map("required_amount")
+  sufficient      Boolean  @default(false)
+  checked_at      DateTime @default(now()) @map("checked_at")
+
+  @@index([tenant_id, checked_at])
+  @@map("settlement_funds_checks")
+}
+
+model SettlementAuditEntry {
+  id             Int      @id @default(autoincrement())
+  settlement_id  Int?     @map("settlement_id")
+  transfer_id    Int?     @map("transfer_id")
+  tenant_id      Int?     @map("tenant_id")
+  actor_type     String   // SYSTEM|ADMIN|AI|REVENUE_GUARDIAN
+  actor_id       Int?
+  action         String   // RULE_CREATED|SETTLEMENT_CREATED|ELIGIBILITY_PASSED|ELIGIBILITY_FAILED|APPROVED|TRANSFER_CREATED|TRANSFER_SUBMITTED|COMPLETED|FAILED|HELD|RELEASED|REVERSED|CANCELLED|BATCH_CREATED|FUNDS_INSUFFICIENT
+  detail         String?
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([settlement_id, created_at])
+  @@index([tenant_id, created_at])
+  @@map("settlement_audit_entries")
+}
+
+// ============================================================
+// Session 32 — Production Hardening Pack
+// FinancialDomainEvent — durable, idempotent, auditable domain
+// events connecting Revenue Guardian ↔ Payment Intent Engine ↔
+// Vendor Settlement (and future financial modules). Emissions are
+// deduped by event_key; consumers are code-registered; every
+// delivery attempt is recorded in `deliveries` for audit + replay.
+// ============================================================
+
+model FinancialDomainEvent {
+  id             Int      @id @default(autoincrement())
+  event_key      String   @unique @map("event_key") // deterministic dedupe key, e.g. pi:WMPC-123:succeeded
+  event_type     String   @map("event_type") // see FINANCIAL_EVENT_TYPES in financialEvents.service.ts
+  aggregate_type String?  @map("aggregate_type") // payment_intent|vendor_settlement|bank_transfer|reconciliation|recovery_case
+  aggregate_id   String?  @map("aggregate_id")
+  tenant_id      Int?     @map("tenant_id")
+  payload        Json     @default("{}")
+  emitted_by     String   @map("emitted_by") // PAYMENT_ENGINE|SETTLEMENT_ENGINE|REVENUE_GUARDIAN|GIFT_CARD|WEBHOOK_GATEWAY|SYSTEM
+  status         String   @default("RECEIVED") // RECEIVED|DELIVERED|PARTIAL|DEAD
+  deliveries     Json     @default("[]") // [{consumer, ok, detail?, at}] — full audit trail
+  attempts       Int      @default(0)
+  last_error     String?  @map("last_error")
+  occurred_at    DateTime @default(now()) @map("occurred_at")
+  delivered_at   DateTime? @map("delivered_at")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([event_type, occurred_at])
+  @@index([status, created_at])
+  @@index([tenant_id, occurred_at])
+  @@map("financial_domain_events")
+}
+
+// ============================================================
+// Marketplace RFQ (Request for Quotation) — sourcing module
+// Buyers post sourcing requests; matched vendors submit quotes.
+// Reuses the existing Product/Search (vendor matching), Notification
+// (vendor + buyer alerts) and AuditLog systems — no parallel commerce.
+// ============================================================
+
+enum RfqStatus {
+  OPEN     // accepting quotes
+  MATCHED  // a quote was accepted
+  CLOSED   // buyer closed the request
+  EXPIRED  // past deadline with no acceptance
+}
+
+enum RfqQuoteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model MarketplaceRfq {
+  id              Int             @id @default(autoincrement())
+  tenant_id       Int?            @map("tenant_id")
+  user_id         Int             @map("user_id")
+  product_name    String          @map("product_name")
+  description     String?         @db.Text
+  quantity        String?
+  target_price    String?         @map("target_price")
+  location        String?
+  specs           String?
+  deadline        DateTime?
+  status          RfqStatus       @default(OPEN)
+  matched_vendors Int[]           @default([]) @map("matched_vendors")
+  created_at      DateTime        @default(now()) @map("created_at")
+  updated_at      DateTime        @updatedAt @map("updated_at")
+
+  user   User                    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  quotes MarketplaceRfqQuote[]
+
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([status])
+  @@map("marketplace_rfqs")
+}
+
+model MarketplaceRfqQuote {
+  id          Int             @id @default(autoincrement())
+  tenant_id   Int?            @map("tenant_id")
+  rfq_id      Int             @map("rfq_id")
+  vendor_id   Int             @map("vendor_id")
+  unit_price  Decimal?        @map("unit_price") @db.Decimal(14, 2)
+  total_price Decimal?        @map("total_price") @db.Decimal(14, 2)
+  moq         Int?
+  lead_time   String?         @map("lead_time")
+  notes       String?         @db.Text
+  status      RfqQuoteStatus  @default(PENDING)
+  created_at  DateTime        @default(now()) @map("created_at")
+  updated_at  DateTime        @updatedAt @map("updated_at")
+
+  rfq    MarketplaceRfq @relation(fields: [rfq_id], references: [id], onDelete: Cascade)
+  vendor User           @relation(fields: [vendor_id], references: [id], onDelete: Cascade)
+
+  @@unique([rfq_id, vendor_id])
+  @@index([vendor_id])
+  @@index([tenant_id])
+  @@map("marketplace_rfq_quotes")
+}
+
+// ============================================================
+// Spec-gap closure (migration 20260814000000_spec_gap_tables).
+//
+// The six tables named in the Enterprise Specification (Parts XIV & XV) that
+// had no counterpart in the schema. See SPEC_V31_V46_COVERAGE_AUDIT.md for the
+// full 136-table diff that identified them. All tenant-bound, all covered by
+// the standard `tenant_isolation` RLS policy.
+// ============================================================
+
+/// STEP 171 — raw per-query search log. `search_analytics` stores aggregates;
+/// this stores the individual query event that feeds them.
+model SearchQuery {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  query               String
+  normalized_query    String?  @map("normalized_query")
+  user_id             Int?     @map("user_id")
+  session_id          String?  @map("session_id")
+  locale              String   @default("en")
+  search_type         String   @default("FULL_TEXT") @map("search_type") // FULL_TEXT|SEMANTIC|VECTOR|HYBRID|VOICE|IMAGE|BARCODE
+  results_count       Int      @default(0) @map("results_count")
+  clicked_position    Int?     @map("clicked_position")
+  clicked_entity_type String?  @map("clicked_entity_type")
+  clicked_entity_id   Int?     @map("clicked_entity_id")
+  zero_results        Boolean  @default(false) @map("zero_results")
+  duration_ms         Int?     @map("duration_ms")
+  filters             Json     @default("{}")
+  created_at          DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id])
+  @@index([normalized_query])
+  @@index([zero_results, created_at])
+  @@index([created_at])
+  @@map("search_queries")
+}
+
+/// STEP 171 — curated search merchandising: pin, bury or boost results for a
+/// query pattern over an optional schedule window.
+model SearchMerchandisingRule {
+  id            Int       @id @default(autoincrement())
+  tenant_id     Int?      @map("tenant_id")
+  name          String
+  query_pattern String    @map("query_pattern")
+  match_type    String    @default("EXACT") @map("match_type") // EXACT|PREFIX|CONTAINS|REGEX
+  rule_type     String    @default("PIN") @map("rule_type") // PIN|BURY|BOOST
+  entity_type   String    @default("product") @map("entity_type")
+  pinned_ids    Json      @default("[]") @map("pinned_ids")
+  buried_ids    Json      @default("[]") @map("buried_ids")
+  boost_factor  Decimal?  @db.Decimal(6, 3) @map("boost_factor")
+  locale        String    @default("en")
+  priority      Int       @default(0)
+  starts_at     DateTime? @map("starts_at")
+  ends_at       DateTime? @map("ends_at")
+  is_active     Boolean   @default(true) @map("is_active")
+  created_by    Int?      @map("created_by")
+  created_at    DateTime  @default(now()) @map("created_at")
+  updated_at    DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([query_pattern])
+  @@index([is_active, priority])
+  @@map("search_merchandising_rules")
+}
+
+/// STEP 174 — binds a dynamic form to an approval workflow.
+model WorkflowForm {
+  id                     Int      @id @default(autoincrement())
+  tenant_id              Int?     @map("tenant_id")
+  form_id                Int      @map("form_id")
+  workflow_key           String   @map("workflow_key")
+  trigger_event          String   @default("ON_SUBMIT") @map("trigger_event") // ON_SUBMIT|ON_APPROVE|ON_REJECT
+  approval_steps         Json     @default("[]") @map("approval_steps") // [{ step, approverRole, slaHours }]
+  auto_approve_rule      Json?    @map("auto_approve_rule")
+  escalation_after_hours Int?     @map("escalation_after_hours")
+  is_active              Boolean  @default(true) @map("is_active")
+  created_at             DateTime @default(now()) @map("created_at")
+  updated_at             DateTime @default(now()) @updatedAt @map("updated_at")
+
+  form DynamicForm @relation(fields: [form_id], references: [id], onDelete: Cascade)
+
+  @@unique([form_id, workflow_key])
+  @@index([tenant_id])
+  @@index([is_active])
+  @@map("workflow_forms")
+}
+
+/// STEP 188 — scheduled/live meeting. `collaboration_sessions` models the
+/// realtime transport; this models the meeting as a first-class entity.
+model Meeting {
+  id              Int       @id @default(autoincrement())
+  tenant_id       Int?      @map("tenant_id")
+  workspace_id    Int?      @map("workspace_id")
+  session_id      Int?      @map("session_id")
+  title           String
+  description     String?
+  host_id         Int       @map("host_id")
+  meeting_type    String    @default("VIDEO") @map("meeting_type") // VIDEO|VOICE|SCREEN_SHARE|WEBINAR
+  status          String    @default("SCHEDULED") // SCHEDULED|LIVE|ENDED|CANCELLED
+  scheduled_start DateTime? @map("scheduled_start")
+  scheduled_end   DateTime? @map("scheduled_end")
+  started_at      DateTime? @map("started_at")
+  ended_at        DateTime? @map("ended_at")
+  timezone        String    @default("Africa/Lagos")
+  join_code       String?   @unique @map("join_code")
+  participants    Json      @default("[]") // [{ userId, role, joinedAt, leftAt }]
+  is_recorded     Boolean   @default(false) @map("is_recorded")
+  created_at      DateTime  @default(now()) @map("created_at")
+  updated_at      DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  recordings MeetingRecording[]
+
+  @@index([tenant_id])
+  @@index([host_id])
+  @@index([status, scheduled_start])
+  @@index([workspace_id])
+  @@map("meetings")
+}
+
+/// STEP 188 — recording artefact for a meeting, with transcript + AI summary.
+model MeetingRecording {
+  id                   Int       @id @default(autoincrement())
+  tenant_id            Int?      @map("tenant_id")
+  meeting_id           Int       @map("meeting_id")
+  storage_key          String    @map("storage_key")
+  playback_url         String?   @map("playback_url")
+  format               String    @default("mp4")
+  duration_seconds     Int?      @map("duration_seconds")
+  size_bytes           BigInt?   @map("size_bytes")
+  status               String    @default("PROCESSING") // PROCESSING|READY|FAILED|DELETED
+  transcript_status    String    @default("PENDING") @map("transcript_status") // PENDING|RUNNING|READY|FAILED
+  transcript_text      String?   @map("transcript_text") @db.Text
+  ai_summary           String?   @map("ai_summary") @db.Text
+  retention_expires_at DateTime? @map("retention_expires_at")
+  created_at           DateTime  @default(now()) @map("created_at")
+  updated_at           DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  meeting Meeting @relation(fields: [meeting_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id])
+  @@index([meeting_id])
+  @@index([status])
+  @@map("meeting_recordings")
+}
+
+/// STEP 188 — collaboratively edited document.
+model SharedDocument {
+  id             Int       @id @default(autoincrement())
+  tenant_id      Int?      @map("tenant_id")
+  workspace_id   Int?      @map("workspace_id")
+  title          String
+  doc_type       String    @default("TEXT") @map("doc_type") // TEXT|WHITEBOARD|SPREADSHEET
+  content        String?   @db.Text
+  content_format String    @default("MARKDOWN") @map("content_format")
+  revision       Int       @default(1)
+  owner_id       Int       @map("owner_id")
+  collaborators  Json      @default("[]") // [{ userId, permission }]
+  access_level   String    @default("WORKSPACE") @map("access_level") // PRIVATE|WORKSPACE|TENANT|LINK
+  share_token    String?   @unique @map("share_token")
+  is_locked      Boolean   @default(false) @map("is_locked")
+  locked_by      Int?      @map("locked_by")
+  last_edited_by Int?      @map("last_edited_by")
+  last_edited_at DateTime? @map("last_edited_at")
+  created_at     DateTime  @default(now()) @map("created_at")
+  updated_at     DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@index([workspace_id])
+  @@index([owner_id])
+  @@map("shared_documents")
+}

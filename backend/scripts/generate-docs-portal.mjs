@@ -74,6 +74,8 @@ const MD_DIRS = [
   // invisible in the portal — the exact failure the auctions/legal entries
   // above were added for.
   { dir: path.join(REPO, 'docs', 'delivery'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/delivery' },
+  { dir: path.join(REPO, 'docs', 'modules'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/modules' },
+  { dir: path.join(REPO, 'docs', 'archive'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'docs/archive' },
   { dir: path.join(BACKEND, 'docs'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'backend/docs' },
   { dir: path.join(BACKEND, 'docs', 'graphql'), glob: (d) => d.filter((f) => f.endsWith('.md')), base: 'backend/docs/graphql' },
 ];
@@ -113,6 +115,8 @@ function sectionFor(rel) {
   if (rel.startsWith('docs/legal')) return 'legal';
   if (rel.startsWith('sdk/')) return 'sdks';
   if (rel.startsWith('backend/docs')) return 'api';
+  if (rel.startsWith('docs/modules/')) return 'commerce';
+  if (rel.startsWith('docs/archive/')) return 'progress';
   if (rel.endsWith('HOMEPAGE.md') || rel === 'EXTERNAL_GIFT_CARD_MARKETPLACE.md' || rel === 'TELEGRAM_COMMERCE.md' || rel === 'WHATSAPP_COMMERCE.md' || rel === 'NIGERIAN_SERVICES.md' || rel === 'SMM_PANEL.md' || rel === 'STORE_BUILDER.md' || rel === 'MOBILE_APP.md' || rel === 'GIFT_CARD_PLATFORM_AUDIT.md') return 'commerce';
   if (['SESSION_TRACKER.md', 'COMPLETED_MODULES.md', 'SESSION_34_AUDIT.md', 'SESSION_35_AUDIT.md', 'TEST_REPORT.md', 'STAMPS_BATCH.md', 'SPEC_V31_V46_COVERAGE_AUDIT.md', 'PRODUCT_TYPE_ENGINE_AUDIT.md', 'FEATURE_CONTROL_SYSTEM.md'].includes(rel)) return 'progress';
   return 'platform';

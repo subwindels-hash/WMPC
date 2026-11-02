@@ -1,10 +1,10 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const migrationPath = path.join(__dirname, '../prisma/migrations/20260811000004_tenant_rls_affiliate_commission/migration.sql');
 const baselinePath = path.join(__dirname, '../prisma/migrations/000000000000_baseline/migration.sql');
-const schemaPath = path.join(__dirname, '../prisma/schema.prisma');
 
 const TABLES = [
   'affiliate_programs',
@@ -42,7 +42,7 @@ const MODELS = [
 
 describe('P1 affiliate/commission - schema tenant_id binding', () => {
   it('adds tenant_id to each of the 6 affiliate/commission models', () => {
-    const schema = fs.readFileSync(schemaPath, 'utf8');
+    const schema = readPrismaSchema();
     for (const m of MODELS) {
       const block = modelBlock(schema, m);
       expect(block, `tenant_id missing in ${m}`).toBeTruthy();
@@ -51,7 +51,7 @@ describe('P1 affiliate/commission - schema tenant_id binding', () => {
   });
 
   it('adds a tenant_id index to each affiliate/commission model', () => {
-    const schema = fs.readFileSync(schemaPath, 'utf8');
+    const schema = readPrismaSchema();
     for (const m of MODELS) {
       const block = modelBlock(schema, m);
       expect(block, `index missing in ${m}`).toBeTruthy();
@@ -60,7 +60,7 @@ describe('P1 affiliate/commission - schema tenant_id binding', () => {
   });
 
   it('does not add a Tenant FK relation (logical-only binding, consistent with prior modules)', () => {
-    const schema = fs.readFileSync(schemaPath, 'utf8');
+    const schema = readPrismaSchema();
     for (const m of MODELS) {
       const block = modelBlock(schema, m);
       // The tenant field is a bare Int? column — no `tenant Tenant? @relation(...)`

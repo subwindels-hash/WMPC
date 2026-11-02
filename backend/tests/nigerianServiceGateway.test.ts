@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,7 +36,7 @@ describe('gateway settlement source contracts', () => {
   const gatewaySource = fs.readFileSync(path.resolve('src/services/paymentGateway.service.ts'), 'utf8');
   const intentSource = fs.readFileSync(path.resolve('src/services/paymentIntentEngine.service.ts'), 'utf8');
   const executionSource = fs.readFileSync(path.resolve('src/services/paymentExecution.service.ts'), 'utf8');
-  const schema = fs.readFileSync(path.resolve('prisma/schema.prisma'), 'utf8');
+  const schema = readPrismaSchema();
   const migration = fs.readFileSync(path.resolve('prisma/migrations/20260811034500_nigerian_service_gateway_checkout/migration.sql'), 'utf8');
 
   it('persists encrypted async checkout input and payment linkage', () => {

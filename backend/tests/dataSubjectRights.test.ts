@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,7 +19,7 @@ import {
 } from '../src/services/dataSubjectRights.service.js';
 
 const repoRoot = path.resolve(__dirname, '..');
-const schema = fs.readFileSync(path.join(repoRoot, 'prisma', 'schema.prisma'), 'utf8');
+const schema = readPrismaSchema();
 
 const PERSONAL_FIELDS = new Set([
   'user_id', 'email', 'phone', 'first_name', 'last_name', 'address', 'ip_address', 'full_name',

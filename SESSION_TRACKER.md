@@ -720,7 +720,7 @@ Dockerfile. Only a 38-line docker-compose.yml":
 incl. the session-36 `aiProductDiscovery`, `whatsAppCommerceBridge`,
 `telegramCommerceBridge` and `e2eCommerceMatrix` suites) are **executed for
 real on embedded PostgreSQL 17.10** — the full suite (all 2,740 tests) passes
-under FORCE RLS (see the live-PG row above; `SESSION_35_AUDIT.md` covers the
+under FORCE RLS (see the live-PG row above; `docs/archive/SESSION_35_AUDIT.md` covers the
 pre-Module-3 baseline). Offline they remain skipped by design. The remaining
 staging task is re-running the same suite with the real Prisma CLI against
 provisioned staging PostgreSQL for sign-off; the code-level gap is closed.
@@ -777,11 +777,11 @@ The marketplace supports multiple homepage templates selected by the
 | Template | Doc | Status |
 |---|---|---|
 | MARKETPLACE | `MARKETPLACE_HOMEPAGE.md` | ✅ |
-| ENTERPRISE | `ENTERPRISE_HOMEPAGE.md` | ✅ |
-| COMMERCE | `COMMERCE_HOMEPAGE.md` | ✅ |
+| ENTERPRISE | `docs/modules/ENTERPRISE_HOMEPAGE.md` | ✅ |
+| COMMERCE | `docs/modules/COMMERCE_HOMEPAGE.md` | ✅ |
 | SOURCING | `SOURCING_HOMEPAGE.md` | ✅ |
-| B2B | `B2B_HOMEPAGE.md` | ✅ |
-| **CHRISTMAS** | `CHRISTMAS_HOMEPAGE.md` | ✅ (HOMEPAGE 6, 2026-08-13) |
+| B2B | `docs/modules/B2B_HOMEPAGE.md` | ✅ |
+| **CHRISTMAS** | `docs/modules/CHRISTMAS_HOMEPAGE.md` | ✅ (HOMEPAGE 6, 2026-08-13) |
 
 ---
 
@@ -835,7 +835,7 @@ Tracked in full in `PRODUCTION_READINESS.md` §4 and `GAP_ANALYSIS.md` §6.
 |---|---|
 | ~~FORCE RLS phases 5b + 6~~ | ✅ **EXECUTED 2026-08-14** on real PG 17.10 — 648/648 tables FORCE; 20/20 negative, 43/43 probes, 15/15 DR, rollback rehearsed. Provisioned-staging re-run (real Prisma CLI) still needed for sign-off |
 | Legacy `tenant_id` backfill execution | Needs owner sign-off on bucket classification — **classifier corrected 2026-08-14** (was dumping FK-inheritable tables into MANUAL_QUEUE; now reports `INHERITABLE(fk)` with join paths) and proven end-to-end on real PG: seeded legacy rows resolved to the correct tenant with 0 disagreements. Fresh-catalog census is clean (only the 6 platform homepage seeds) |
-| `SESSION_<N>_AUDIT.md` records | ✅ **Resolved 2026-08-14** — content was inline in `CLAUDE.md` §20 all along; `SESSION_34_AUDIT.md` §1 indexes all 33 references to verified line ranges, §2 audits this session |
+| `SESSION_<N>_AUDIT.md` records | ✅ **Resolved 2026-08-14** — content was inline in `CLAUDE.md` §20 all along; `docs/archive/SESSION_34_AUDIT.md` §1 indexes all 33 references to verified line ranges, §2 audits this session |
 | Hosted CI activation | Arena GitHub App lacks `workflows: write` — **re-verified again 2026-08-15 (session 45)**: copying `docs/ops/ci-workflow.yml` to `.github/workflows/ci.yml` and pushing was rejected with *"refusing to allow a GitHub App to create or update workflow `.github/workflows/ci.yml` without `workflows` permission"*. The rejection blocks the entire push, so the probe commit was reset and the branch re-pushed clean. Externally blocked, not deferred. Previously **re-verified 2026-08-14**; push of `.github/workflows/ci.yml` rejected (and it blocks the whole push). Workflow meanwhile extended with an `rls-evidence` job running real PG 17 + cutover + 43 probes + DR drill, all locally executed first |
 | Object storage / scanner / payment credentials | Not provisioned |
 | Deployed observability (Prometheus/Grafana) | ✅ Deployment package complete 2026-08-19; hosted screenshots/firing alert + SRE sign-off pending |

@@ -50,7 +50,7 @@ review; no silent currency conversion or financial change was made to bridge it.
   replaced with real supplier/catalog/channel entry points. `manufacturers` does
   not confer factory status; `recommended` currently shows recently viewed
   products; `liveNow` is a nonduplicating compatibility fallback. Details:
-  [B2B configuration notes](../../B2B_HOMEPAGE.md).
+  [B2B configuration notes](../modules/B2B_HOMEPAGE.md).
 - Configured campaigns are not supplemented by invented promotions. No live
   configured slide means no configured campaign. The unconfigured homepage has
   only neutral WMPC catalog navigation.

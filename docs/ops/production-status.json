@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-10-30",
+  "asOf": "2026-11-02",
   "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
   "currentDirectivePhase": 2,
   "currentPhaseName": "Build and validate real staging infrastructure",
@@ -150,9 +150,9 @@
       "result": "BLOCKED_ENVIRONMENT",
       "detail": "Two attempts (including standalone rerun) ended when the TypeScript compiler child was terminated by SIGKILL at the configured 3,328 MiB heap budget; no TypeScript diagnostic was reported."
     },
-    "schemaAndMigrations": "PASS \u2014 Prisma WASM schema validation, baseline migration check, and prior fresh PostgreSQL 17.10 application of all 94 migrations including this additive migration.",
-    "securityPrivacyDrift": "PASS \u2014 security posture (769 files/9 rules), privacy registry (127 tables), OpenAPI 1,349 paths/1,746 operations, GraphQL 736 models/89 enums/758 queries/988 mutations, 5 SDKs, docs portal, diagrams, and inventory.",
-    "apiContract": "PASS \u2014 frontend-to-OpenAPI contract and regression test for nested admin-router authorization.",
+    "schemaAndMigrations": "PASS — Prisma WASM schema validation, baseline migration check, and prior fresh PostgreSQL 17.10 application of all 94 migrations including this additive migration.",
+    "securityPrivacyDrift": "PASS — security posture (769 files/9 rules), privacy registry (127 tables), OpenAPI 1,349 paths/1,746 operations, GraphQL 736 models/89 enums/758 queries/988 mutations, 5 SDKs, docs portal, diagrams, and inventory.",
+    "apiContract": "PASS — frontend-to-OpenAPI contract and regression test for nested admin-router authorization.",
     "releaseGate": {
       "result": "NOT_MET",
       "productionCertificationInferred": false,
@@ -192,14 +192,14 @@
       "searchFirstLoadKb": 167
     },
     "typecheck": {
-      "backend": "PASS \u2014 0 errors with WMPC_TSC_HEAP_MB=6144 after adding an 8 GiB swapfile; a 2 GiB heap aborts and 3.5 GiB is OOM-killed on this 3.9 GiB sandbox. It reported 8 duplicate country_code members created by the merge, which no test could see.",
-      "frontend": "PASS \u2014 npx tsc -p tsconfig.json --noEmit, 0 errors",
-      "mobile": "PASS \u2014 npx tsc --noEmit, 0 errors"
+      "backend": "PASS — 0 errors with WMPC_TSC_HEAP_MB=6144 after adding an 8 GiB swapfile; a 2 GiB heap aborts and 3.5 GiB is OOM-killed on this 3.9 GiB sandbox. It reported 8 duplicate country_code members created by the merge, which no test could see.",
+      "frontend": "PASS — npx tsc -p tsconfig.json --noEmit, 0 errors",
+      "mobile": "PASS — npx tsc --noEmit, 0 errors"
     },
     "lint": {
-      "backend": "PASS \u2014 0 errors after fixing a no-constant-binary-expression inherited from main (vendorPayout.service.ts:980), which main CI was already failing",
-      "frontend": "PASS \u2014 0 errors, 2 pre-existing warnings in untouched files",
-      "mobile": "PASS \u2014 0 errors, 15 pre-existing warnings in untouched files"
+      "backend": "PASS — 0 errors after fixing a no-constant-binary-expression inherited from main (vendorPayout.service.ts:980), which main CI was already failing",
+      "frontend": "PASS — 0 errors, 2 pre-existing warnings in untouched files",
+      "mobile": "PASS — 0 errors, 15 pre-existing warnings in untouched files"
     },
     "repositoryGates": {
       "result": "PASS",
@@ -222,16 +222,16 @@
       ]
     },
     "environment": {
-      "database": "Embedded PostgreSQL on 127.0.0.1:55433, recreated empty then migrated: 115 applied, 0 skipped; RLS 742 ENABLE / 69 FORCE / 742 tenant_isolation policies / 768 public tables. Must be migrated but NOT seeded \u2014 db:local:reference seeds roles, and suites that insert their own role ids then violate roles_name_key.",
+      "database": "Embedded PostgreSQL on 127.0.0.1:55433, recreated empty then migrated: 115 applied, 0 skipped; RLS 742 ENABLE / 69 FORCE / 742 tenant_isolation policies / 768 public tables. Must be migrated but NOT seeded — db:local:reference seeds roles, and suites that insert their own role ids then violate roles_name_key.",
       "redis": "backend/scripts/miniredis.mjs on 0.0.0.0:6379. Required: without it 17 files fail at suite level on ECONNREFUSED and their DB-gated tests self-skip, which reads as green while measuring nothing.",
       "redisFlush": "FLUSHALL before any run against a recreated database. notify() deduplicates by jobId notify-<userId>-<eventKey> and BullMQ silently ignores an add() whose jobId is still retained (removeOnComplete count 500); recreating PostgreSQL restarts its sequences, so the next run regenerates the same ids and the notification is dropped without a trace."
     },
     "searchModes": {
-      "text": "AVAILABLE \u2014 products, professional services, vendors, courses, tickets and more through /api/search with partial matching, typo tolerance, filters, sorting and pagination",
-      "voice": "AVAILABLE \u2014 Web Speech API in the browser with an editable transcript; server-side STT answers 503 STT_UNAVAILABLE until a provider is configured, and never reports success for a transcription that did not happen",
-      "image": "AVAILABLE \u2014 upload/camera/photo picker, perceptual-hash similarity through sharp, OCR where configured, metadata stripped server-side; no paid visual-search provider is configured",
-      "barcode": "AVAILABLE \u2014 zxing-wasm decoding of EAN-13, EAN-8, UPC-A, UPC-E, Code 128 and QR with camera, image-upload and manual-entry fallbacks; QR payloads are classified and external URLs are never auto-navigated",
-      "ai": "AVAILABLE \u2014 grounded on live catalog search; reports ai.runtimeAvailable false with provider LOCAL until a provider key is configured, and cannot invent products, prices, stock or vendors"
+      "text": "AVAILABLE — products, professional services, vendors, courses, tickets and more through /api/search with partial matching, typo tolerance, filters, sorting and pagination",
+      "voice": "AVAILABLE — Web Speech API in the browser with an editable transcript; server-side STT answers 503 STT_UNAVAILABLE until a provider is configured, and never reports success for a transcription that did not happen",
+      "image": "AVAILABLE — upload/camera/photo picker, perceptual-hash similarity through sharp, OCR where configured, metadata stripped server-side; no paid visual-search provider is configured",
+      "barcode": "AVAILABLE — zxing-wasm decoding of EAN-13, EAN-8, UPC-A, UPC-E, Code 128 and QR with camera, image-upload and manual-entry fallbacks; QR payloads are classified and external URLs are never auto-navigated",
+      "ai": "AVAILABLE — grounded on live catalog search; reports ai.runtimeAvailable false with provider LOCAL until a provider key is configured, and cannot invent products, prices, stock or vendors"
     },
     "notVerified": [
       "No camera, microphone or GUI browser exists in this sandbox, so real hardware capture for voice, image and barcode modes was exercised through their service and API paths and through jsdom/Expo mocks, not through a device. The on-device pass is still outstanding.",
@@ -248,5 +248,198 @@
     "inspectedAt": "2026-10-17",
     "commit": "fb46c88",
     "scope": "Last inspected published baseline before the follow-up push; see PR 51 for current-head checks."
+  },
+  "productionStabilizationProgram": {
+    "asOf": "2026-11-02",
+    "branch": "arena/8b4c14e9-wmpc",
+    "certificationReport": "docs/ops/WMPC_PRODUCTION_CERTIFICATION_REPORT.md",
+    "centralBacklog": "docs/ops/production-stabilization-backlog.md",
+    "allowedStatuses": [
+      "NOT_STARTED",
+      "IN_PROGRESS",
+      "BLOCKED",
+      "VERIFIED",
+      "APPROVED"
+    ],
+    "realPaymentsActivated": false,
+    "featureFreezeActive": true,
+    "readinessTiers": {
+      "codeComplete": "VERIFIED",
+      "stagingVerified": "BLOCKED",
+      "productionApproved": "BLOCKED"
+    },
+    "sessions": [
+      {
+        "session": 1,
+        "name": "Feature Freeze and Scope Governance",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "session": 2,
+        "name": "Prisma Architecture Optimization (16 Domain Files)",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "session": 3,
+        "name": "AWS Staging and Financial Isolation Certification",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "BLOCKED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "session": 4,
+        "name": "External Provider Certification (Priority 1-8)",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "BLOCKED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "session": 5,
+        "name": "Security (FORCE RLS, wmpc_runtime, AES-256-GCM) and Disaster Recovery",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "BLOCKED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "session": 6,
+        "name": "Performance, Offline Fonts, Redis RESP2/3 and Repo Maintainability",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "session": 7,
+        "name": "Production Launch Approval Governance and Certification Report",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "BLOCKED",
+        "productionApproved": "BLOCKED"
+      }
+    ],
+    "backlogItems": [
+      {
+        "id": "BL-01",
+        "title": "Documentation Reference & Drift Gate Repair",
+        "status": "VERIFIED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-02",
+        "title": "Mechanical Feature Freeze & Scope Governance Enforcement",
+        "status": "VERIFIED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-03",
+        "title": "Multi-File Domain-Organized Prisma Schema Architecture",
+        "status": "VERIFIED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-04",
+        "title": "AWS Staging IaC Hardening & Financial Isolation Guards",
+        "status": "VERIFIED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-05",
+        "title": "Live AWS Staging Account Provisioning & Smoke Verification",
+        "status": "BLOCKED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "BLOCKED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-06",
+        "title": "Priority 1-8 External Provider Fail-Closed Contract, Webhook & Chaos Verification",
+        "status": "VERIFIED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-07",
+        "title": "Live External Provider Sandbox Credential Execution (Priority 1-8)",
+        "status": "BLOCKED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "BLOCKED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-08",
+        "title": "Multi-Tenant RLS, Runtime Least-Privilege Role & Financial Security Verification",
+        "status": "VERIFIED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-09",
+        "title": "Local Full-Catalog Backup/Restore, Business Invariants & Incident Response Drills",
+        "status": "VERIFIED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-10",
+        "title": "Hosted AWS RDS Snapshot & Point-in-Time Recovery (PITR) Execution",
+        "status": "BLOCKED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "BLOCKED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-11",
+        "title": "In-Memory Redis (miniredis.mjs) RESP2/RESP3 Pub/Sub Compatibility Fix",
+        "status": "VERIFIED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-12",
+        "title": "Offline-Safe Self-Hosted Font Loading in Next.js Root Layout",
+        "status": "VERIFIED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-13",
+        "title": "Build, Prisma Generation, Memory & Bundle Performance Optimization",
+        "status": "VERIFIED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-14",
+        "title": "Repository Root Documentation Clutter Consolidation",
+        "status": "VERIFIED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "VERIFIED",
+        "productionApproved": "BLOCKED"
+      },
+      {
+        "id": "BL-15",
+        "title": "Machine-Readable Production Status & Certification Report Finalization",
+        "status": "VERIFIED",
+        "codeComplete": "VERIFIED",
+        "stagingVerified": "BLOCKED",
+        "productionApproved": "BLOCKED"
+      }
+    ]
   }
 }

@@ -29,11 +29,11 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { readCombinedPrismaSchema } from './prisma-schema-loader.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND = path.resolve(__dirname, '..');
 const REPO = path.resolve(BACKEND, '..');
-const SCHEMA = path.join(BACKEND, 'prisma', 'schema.prisma');
 const OUT_DIR = path.join(BACKEND, 'docs', 'diagrams');
 const ORDER_SVC = path.join(BACKEND, 'src', 'services', 'order.service.ts');
 const GIFT_SVC = path.join(BACKEND, 'src', 'services', 'giftCardCheckout.service.ts');
@@ -333,7 +333,7 @@ Rendering: PlantUML (https://plantuml.com) or Mermaid Live for er.mmd.
 /* =====================================================================
  * Main
  * ===================================================================== */
-const src = readFileSync(SCHEMA, 'utf8');
+const src = readCombinedPrismaSchema(BACKEND);
 const { models, enumNames, modelNames } = parseSchema(src);
 for (const mod of models) mod.modelNames = modelNames;
 

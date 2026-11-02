@@ -9,7 +9,7 @@ Every figure below is measured from the repository at generation time.
 No count in this file is maintained by hand, and no status tier can be
 claimed without the evidence described in "How a tier is earned".
 
-Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-11-01.
+Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-11-02.
 
 ## How a tier is earned
 
@@ -98,17 +98,17 @@ which is the correct reading while hosted blockers remain open.
 
 | Artifact | Count | Measured from |
 |---|---|---|
-| Prisma models | 862 | `backend/prisma/schema.prisma` |
+| Prisma models | 864 | `backend/prisma/schema.prisma` |
 | Prisma enums | 114 | `backend/prisma/schema.prisma` |
-| Migrations | 135 | `backend/prisma/migrations/` |
-| Mounted API route groups | 235 | `backend/src/routes/index.ts` |
-| Route modules | 234 | `backend/src/routes/*.routes.ts` |
-| Service modules | 490 | `backend/src/services/` |
+| Migrations | 140 | `backend/prisma/migrations/` |
+| Mounted API route groups | 236 | `backend/src/routes/index.ts` |
+| Route modules | 235 | `backend/src/routes/*.routes.ts` |
+| Service modules | 497 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 450 | `backend/tests/` |
-| Frontend test files | 170 | `frontend/tests/` |
+| Backend test files | 470 | `backend/tests/` |
+| Frontend test files | 171 | `frontend/tests/` |
 | Browser E2E specs | 8 | `frontend/e2e/` |
-| Frontend pages | 323 | `frontend/src/app/**/page.tsx` |
+| Frontend pages | 324 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 9 | `.github/workflows/` |
 | Operational runbooks | 15 | `docs/ops/*-runbook.md` |
 
@@ -137,7 +137,6 @@ which is the correct reading while hosted blockers remain open.
 | `hosted-disaster-recovery` | database-operations | Restored database identifiers, timestamps, checksum results, RTO/RPO measurements, and retained drill artifacts. |
 | `accessibility-compliance` | governance | Approved audit reports, remediation dispositions, and signed release attestations. |
 | `github-actions-billing` | github-account-owner | Successful hosted CI, browser-journey and deployment workflow URLs for the current marketplace revision. Historical success and local checks do not substitute for this evidence. |
-| `tripgic-supplier-contract` | integration-operations | Official per-product schemas, authentication/base URL confirmation, webhook signature/replay contract, idempotency and duplicate-charge guarantees, credentialed sandbox transcripts for search→verify→book→pay→confirm→issue→cancel/refund→status, and Super Admin approval. See docs/tripgic/INTEGRATION_STATUS.md. |
 
 ---
 

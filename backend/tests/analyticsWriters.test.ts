@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
@@ -123,7 +124,7 @@ describe('data lineage writer (previously writer-less table)', () => {
 
 describe('analytics-writer schema support', () => {
   it('api_analytics carries the (api_id, period) unique key the upsert needs', () => {
-    expect(read('prisma/schema.prisma')).toContain('@@unique([api_id, period])');
+    expect(readPrismaSchema()).toContain('@@unique([api_id, period])');
     expect(read('prisma/migrations/20260812100100_api_analytics_unique/migration.sql')).toContain('api_analytics_api_id_period_key');
   });
 });

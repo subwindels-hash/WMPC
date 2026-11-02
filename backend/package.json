@@ -13,6 +13,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:migrate:baseline": "tsx scripts/generate-baseline-migration.ts",
     "db:migrate:baseline:check": "tsx scripts/generate-baseline-migration.ts --check",
+    "db:schema:check": "node scripts/validate-prisma-domains.mjs",
     "db:studio": "prisma studio",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -129,7 +130,7 @@
     "vitest": "^5.0.5"
   },
   "prisma": {
-    "schema": "prisma/schema.prisma"
+    "schema": "prisma"
   },
   "overrides": {
     "deepmerge-ts": "^8.0.0"

@@ -1,3 +1,4 @@
+import { readPrismaSchema } from './helpers/prismaSchema.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -16,7 +17,7 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 const service = read('src/services/wishlist.service.ts');
 const controller = read('src/controllers/wishlist.controller.ts');
 const routes = read('src/routes/wishlist.routes.ts');
-const schema = read('prisma/schema.prisma');
+const schema = readPrismaSchema();
 const migration = read('prisma/migrations/20260813010000_seasonal_wishlists/migration.sql');
 
 describe('seasonal wishlists — schema & migration', () => {
@@ -155,7 +156,7 @@ describe('campaign-attributed announcement clicks', () => {
   const ctl = read('src/controllers/announcement.controller.ts');
   const rts = read('src/routes/announcement.routes.ts');
   const mig = read('prisma/migrations/20260813020000_campaign_announcement_clicks/migration.sql');
-  const sch = read('prisma/schema.prisma');
+  const sch = readPrismaSchema();
 
   it('makes announcement_id optional and adds a campaign key', () => {
     const block = sch.slice(sch.indexOf('model AnnouncementClick {'), sch.indexOf('model AnnouncementDismissal {'));

@@ -112,6 +112,7 @@
   "/dashboard/store-builder",
   "/dashboard/store-builder/[id]",
   "/dashboard/super-admin",
+  "/dashboard/super-admin/ai-knowledge",
   "/dashboard/super-admin/categories",
   "/dashboard/super-admin/configuration",
   "/dashboard/super-admin/gift-card-api",

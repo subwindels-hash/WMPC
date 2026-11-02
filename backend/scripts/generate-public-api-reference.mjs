@@ -46,6 +46,12 @@ const sources = new Set([
   'src/middleware/developerApiAuth.middleware.ts', 'src/services/giftCardPublicApi.service.ts',
   'src/services/apiIdempotency.service.ts', 'src/services/giftCardWebhook.service.ts',
 ]);
+const prismaDomainsDir = path.join(backend, 'prisma/domains');
+if (fs.existsSync(prismaDomainsDir) && fs.statSync(prismaDomainsDir).isDirectory()) {
+  for (const domainFile of fs.readdirSync(prismaDomainsDir).filter((f) => f.endsWith('.prisma')).sort()) {
+    sources.add(`prisma/domains/${domainFile}`);
+  }
+}
 const giftCardReference = JSON.parse(read('docs/gift-card-public-api-reference.json'));
 for (const entry of PUBLIC_OPERATIONS) sources.add(`src/controllers/${entry.controller}.controller.ts`);
 // Inventory freshness is checked before trusting even a single operation ID.

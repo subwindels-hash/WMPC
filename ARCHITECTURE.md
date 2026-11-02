@@ -2,7 +2,7 @@
 
 ## 1. Identity
 
-Full name: **WINDELS MarketPlace Community (WMPC)** — Enterprise Commerce Operating System (marketplace + fintech + AI + governance). Spec v4.9 (290 Steps, 25 Sessions + v4.7–v4.9 no-duplication extensions). Stack: Next.js 14 App Router + Express 5 + Prisma 5 + PostgreSQL 15 + Redis/BullMQ + Socket.io. See `CLAUDE (1).md` for complete spec history.
+Full name: **WINDELS MarketPlace Community (WMPC)** — Enterprise Commerce Operating System (marketplace + fintech + AI + governance). Spec v4.9 (290 Steps, 25 Sessions + v4.7–v4.9 no-duplication extensions). Stack: Next.js 14 App Router + Express 5 + Prisma 5 + PostgreSQL 15 + Redis/BullMQ + Socket.io. See `docs/archive/SPECIFICATION_V49_HISTORY.md` for complete spec history.
 
 ## 2. High-Level Topology
 

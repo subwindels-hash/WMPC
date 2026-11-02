@@ -1,0 +1,443 @@
+// ============================================================
+// Session 13: Enterprise AI, Security & Communication (Steps 126–128)
+// Conversation protection (reports + evidence freeze + moderation),
+// AI-SOC (security events + incidents + risk scores consuming existing
+// FraudAlert signals), and AI SEO intelligence (no new tables — extends
+// Product + PlatformSetting). All additive — integrates with, not replaces,
+// existing Chat/Fraud/RBAC/Wallet/Escrow/Notification/SEO systems.
+// ============================================================
+
+// ---- Session 13 Enums ----
+
+enum ReportReason {
+  SCAM
+  FAKE_PRODUCT
+  FAKE_PAYMENT
+  FRAUD
+  ABUSE
+  HARASSMENT
+  COPYRIGHT
+  SPAM
+  THREAT
+  HATE_SPEECH
+  CHILD_SAFETY
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+enum ModeratorActionType {
+  WARN
+  REMOVE_PARTICIPANT
+  MUTE
+  LOCK_CONVERSATION
+  SUSPEND_ACCOUNT
+  REQUEST_KYC
+  ESCALATE
+  // Session 13 Deep Batch 2 — full Step 126 spec action surface
+  JOIN_VOICE_CALL
+  JOIN_VIDEO_CALL
+  SEND_WARNING
+  REQUEST_IDENTITY_VERIFICATION
+  FREEZE_WALLET
+  FREEZE_ESCROW
+  SILENT_MONITOR
+}
+
+enum SecurityDomain {
+  IDENTITY
+  AUTHENTICATION
+  BEHAVIOR
+  FRAUD
+  WALLET
+  ESCROW
+  PAYMENT
+  VENDOR
+  CUSTOMER
+  DEVICE
+  API
+  DATABASE
+  CLOUD
+  CONTAINER
+  KUBERNETES
+  EMAIL
+  DNS
+  CERTIFICATE
+  BOT
+  DDOS
+  MALWARE
+  RANSOMWARE
+  SUPPLY_CHAIN
+  INSIDER_THREAT
+  NETWORK
+  MOBILE
+  APPLICATION
+  COMPLIANCE
+}
+
+enum SecurityEventSeverity {
+  INFO
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum IncidentStatus {
+  OPEN
+  INVESTIGATING
+  RESOLVED
+  CLOSED
+}
+
+// ---- Step 126: Conversation protection ----
+
+model ConversationReport {
+  id              Int          @id @default(autoincrement())
+  conversation_id Int          @map("conversation_id")
+  reporter_id     Int          @map("reporter_id")
+  reason          ReportReason
+  description     String?
+  status          ReportStatus @default(PENDING)
+  evidence        Json?        @map("evidence") // frozen snapshot (message count, timestamps, participants)
+  fraud_alert_id  Int?         @map("fraud_alert_id") // links to existing FraudAlert (integrates with Step 10)
+  resolved_by     Int?         @map("resolved_by")
+  resolution_note String?      @map("resolution_note")
+  created_at      DateTime     @default(now()) @map("created_at")
+  updated_at      DateTime     @updatedAt @map("updated_at")
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([conversation_id])
+  @@index([status])
+  @@index([reporter_id])
+  @@map("conversation_reports")
+}
+
+model ModeratorAction {
+
+  id              Int                 @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  conversation_id Int                 @map("conversation_id")
+  admin_id        Int                 @map("admin_id")
+  action_type     ModeratorActionType
+  target_user_id  Int?                @map("target_user_id")
+  note            String?
+  created_at      DateTime            @default(now()) @map("created_at")
+
+  @@index([conversation_id])
+  @@index([tenant_id])
+  @@map("moderator_actions")
+
+}
+model InvestigationCase {
+  id              Int            @id @default(autoincrement())
+  case_number     String         @unique
+  report_id       Int?           @map("report_id")
+  status          IncidentStatus @default(OPEN)
+  assigned_to     Int?           @map("assigned_to")
+  priority        Int            @default(5) // 1–10
+  evidence        Json?          @map("evidence")
+  notes           String?
+  created_at      DateTime       @default(now()) @map("created_at")
+  updated_at      DateTime       @updatedAt @map("updated_at")
+
+  tenant_id    Int?     @map("tenant_id")
+  @@index([tenant_id])
+  @@index([status])
+  @@map("investigation_cases")
+}
+
+// ---- Step 127: AI-SOC ----
+
+model SecurityEvent {
+
+  id           Int                  @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  domain       SecurityDomain
+  severity     SecurityEventSeverity @default(MEDIUM)
+  entity_type  String               @map("entity_type") // user, order, wallet, session, api_key
+  entity_id    Int?                 @map("entity_id")
+  title        String
+  description  String
+  source       String               @default("system") // system, ai, admin, external_feed
+  metadata     Json?
+  fraud_alert_id Int?               @map("fraud_alert_id") // links to existing FraudAlert
+  incident_id  Int?                 @map("incident_id")
+  created_at   DateTime             @default(now()) @map("created_at")
+
+  @@index([domain, severity])
+  @@index([entity_type, entity_id])
+  @@index([created_at])
+  @@index([tenant_id])
+  @@map("security_events")
+
+}
+model IncidentCase {
+
+  id            Int            @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  title         String
+  status        IncidentStatus @default(OPEN)
+  assigned_to   Int?           @map("assigned_to")
+  severity      SecurityEventSeverity @default(HIGH)
+  resolution    String?
+  event_ids     Int[]          @default([]) @map("event_ids")
+  created_at    DateTime       @default(now()) @map("created_at")
+  updated_at    DateTime       @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([tenant_id])
+  @@map("soc_incident_cases")
+
+}
+model RiskScore {
+
+  id           Int                  @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  entity_type  String               @map("entity_type")
+  entity_id    Int                  @map("entity_id")
+  domain       SecurityDomain
+  score        Int                  @default(0) // 0–100
+  factors      Json?                @map("factors")
+  updated_at   DateTime             @updatedAt @map("updated_at")
+
+  @@unique([entity_type, entity_id, domain])
+  @@index([entity_type, entity_id])
+  @@index([score])
+  @@index([tenant_id])
+  @@map("risk_scores")
+
+}
+// ============================================================
+// Session 13 Deep Batch 2 — Step 126/127 spec-completion tables
+// (attachments, voice/video calls, call recordings, chat audit log,
+// dynamic security agents, threat feeds, attack predictions,
+// behavior/device profiles, security reports). All additive; no FK
+// from existing tables to these (fully decoupled, per v3.1
+// backward-compatibility guarantee).
+// ============================================================
+
+enum CallStatus {
+  RINGING
+  ACTIVE
+  ENDED
+  MISSED
+  REJECTED
+}
+
+enum AgentStatus {
+  SPAWNED
+  ACTIVE
+  RETIRED
+}
+
+enum ThreatFeedStatus {
+  ACTIVE
+  PAUSED
+  ERROR
+}
+
+// ---- Step 126: attachments + voice/video calls + chat audit ----
+
+model ChatAttachment {
+  id            Int      @id @default(autoincrement())
+  tenant_id     Int?     @map("tenant_id")
+  conversation_id Int    @map("conversation_id")
+  message_id    Int?     @map("message_id")
+  uploader_id   Int      @map("uploader_id")
+  kind          String   // image | video | voice_note | document | pdf
+  url           String
+  mime_type     String?  @map("mime_type")
+  size_bytes    Int?     @map("size_bytes")
+  created_at    DateTime @default(now()) @map("created_at")
+
+  @@index([conversation_id])
+  @@index([tenant_id])
+  @@map("chat_attachments")
+}
+
+model VoiceCall {
+
+  id              Int        @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  conversation_id Int        @map("conversation_id")
+  caller_id       Int        @map("caller_id")
+  callee_id       Int        @map("callee_id")
+  status          CallStatus @default(RINGING)
+  started_at      DateTime   @default(now()) @map("started_at")
+  ended_at        DateTime?  @map("ended_at")
+  recorded        Boolean    @default(false)
+  created_at      DateTime   @default(now()) @map("created_at")
+
+  @@index([conversation_id])
+  @@index([caller_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("voice_calls")
+
+}
+model VideoCall {
+
+  id              Int        @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  conversation_id Int        @map("conversation_id")
+  caller_id       Int        @map("caller_id")
+  callee_id       Int        @map("callee_id")
+  status          CallStatus @default(RINGING)
+  started_at      DateTime   @default(now()) @map("started_at")
+  ended_at        DateTime?  @map("ended_at")
+  recorded        Boolean    @default(false)
+  group_call      Boolean    @default(false) @map("group_call")
+  created_at      DateTime   @default(now()) @map("created_at")
+
+  @@index([conversation_id])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("video_calls")
+
+}
+model CallRecording {
+
+  id        Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  call_id   Int      @map("call_id")
+  call_kind String   @map("call_kind") // VOICE | VIDEO
+  url       String
+  duration_seconds Int? @map("duration_seconds")
+  created_at DateTime @default(now()) @map("created_at")
+
+  @@index([call_id])
+  @@index([tenant_id])
+  @@map("call_recordings")
+
+}
+model ChatAuditLog {
+
+  id              Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  conversation_id Int      @map("conversation_id")
+  actor_id        Int      @map("actor_id")
+  action          String
+  metadata        Json?
+  created_at      DateTime @default(now()) @map("created_at")
+
+  @@index([conversation_id])
+  @@index([actor_id])
+  @@index([tenant_id])
+  @@map("chat_audit_logs")
+
+}
+// ---- Step 127: AI-SOC dynamic agents + threat intel + predictions ----
+
+model SecurityAgent {
+
+  id            Int         @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name          String
+  domain        SecurityDomain
+  status        AgentStatus @default(SPAWNED)
+  last_action_at DateTime?  @map("last_action_at")
+  spawned_at    DateTime    @default(now()) @map("spawned_at")
+  retired_at    DateTime?   @map("retired_at")
+  metadata      Json?       // { triggeredBy, signal, spawnReason, actionsTaken }
+
+  @@index([domain, status])
+  @@index([tenant_id])
+  @@map("security_agents")
+
+}
+model ThreatFeed {
+
+  id             Int             @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  name           String          @unique
+  source_type    String          @map("source_type") // MITRE_ATTACK | CVE_NVD | CISA | ABUSEIPDB | OTX | OPENPHISH | SPAMHAUS | VIRUSTOTAL | COMMERCIAL
+  status         ThreatFeedStatus @default(ACTIVE)
+  last_update_at DateTime?       @map("last_update_at")
+  last_summary   Json?           @map("last_summary")
+  created_at     DateTime        @default(now()) @map("created_at")
+
+  @@index([status])
+  @@index([tenant_id])
+  @@map("threat_feeds")
+
+}
+model AttackPrediction {
+
+  id                  Int             @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  domain              SecurityDomain
+  target_entity_type  String          @map("target_entity_type") // user | vendor | order | wallet | api_key
+  target_entity_id    Int?            @map("target_entity_id")
+  attack_probability  Int             @map("attack_probability") // 0–100
+  risk_score          Int             @map("risk_score") // 0–100
+  confidence          Int             // 0–100
+  severity            SecurityEventSeverity @default(MEDIUM)
+  business_impact     String?
+  recommended_response String?
+  expected_timeline   String?         @map("expected_timeline")
+  status              String          @default("OPEN") // OPEN | MITIGATED | DISMISSED
+  created_at          DateTime        @default(now()) @map("created_at")
+
+  @@index([domain, status])
+  @@index([target_entity_type, target_entity_id])
+  @@index([tenant_id])
+  @@map("attack_predictions")
+
+}
+model BehaviorProfile {
+
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id        Int      @map("user_id")
+  profile_type   String   @map("profile_type") // login | purchase | message
+  baseline       Json?    // { avgPerDay, typicalHours, deviations }
+  anomaly_count  Int      @default(0) @map("anomaly_count")
+  updated_at     DateTime @updatedAt @map("updated_at")
+
+  @@unique([user_id, profile_type])
+  @@index([user_id])
+  @@index([tenant_id])
+  @@map("behavior_profiles")
+
+}
+model DeviceProfile {
+
+  id            Int       @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id       Int       @map("user_id")
+  fingerprint   String
+  risk_score    Int       @default(0) @map("risk_score") // 0–100
+  is_trusted    Boolean   @default(false) @map("is_trusted")
+  is_blocked    Boolean   @default(false) @map("is_blocked")
+  first_seen    DateTime  @default(now()) @map("first_seen")
+  last_seen     DateTime  @default(now()) @map("last_seen")
+
+  @@unique([user_id, fingerprint])
+  @@index([user_id])
+  @@index([tenant_id])
+  @@map("device_profiles")
+
+}
+model SecurityReport {
+
+  id           Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  report_type  String   @map("report_type") // daily | weekly | compliance | incident
+  period_start DateTime @map("period_start")
+  period_end   DateTime @map("period_end")
+  summary      Json?
+  generated_by Int?     @map("generated_by")
+  created_at   DateTime @default(now()) @map("created_at")
+
+  @@index([report_type, created_at])
+  @@index([tenant_id])
+  @@map("security_reports")
+
+}
