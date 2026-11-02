@@ -61,6 +61,8 @@ describe('GlobalFooter', () => {
 
     const deepBand = footer?.querySelector('.bg-\\[\\#131A22\\]');
     expect(deepBand).not.toBeNull();
+    expect(footer?.textContent).toContain('WINDELS GROUP & COMPANY®');
+    expect(footer?.textContent).not.toContain('WINDELS GROUP & COMPANY.');
     scrollTo.mockRestore();
   });
 

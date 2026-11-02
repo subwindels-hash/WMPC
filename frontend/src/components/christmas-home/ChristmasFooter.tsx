@@ -80,7 +80,7 @@ export default function ChristmasFooter({ campaign }: { campaign?: ChristmasCamp
             <Link href="/all-pages" className="hover:underline">All Pages</Link>
           </div>
           <p className="text-[#CCCCCC]">
-            © {new Date().getFullYear()} Windels Marketplace Community (WMPC). Proudly powered by WINDELS GROUP &amp; COMPANY.
+            © {new Date().getFullYear()} Windels Marketplace Community (WMPC). Proudly powered by WINDELS GROUP &amp; COMPANY
           </p>
         </div>
       </div>
