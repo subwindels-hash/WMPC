@@ -101,8 +101,8 @@ export async function seedDemoSupermarket(vendorId: number) {
 
     // Products (reuse the CENTRAL catalogue — no per-channel copies).
     const products = [];
-    for (const p of DEMO_PRODUCTS) {
-      const uniqueBarcode = `${p.barcode.slice(0, -1)}${(Number(p.barcode.slice(-1)) + products.length) % 10}`;
+    for (const [productIndex, p] of DEMO_PRODUCTS.entries()) {
+      const uniqueBarcode = `${p.barcode.slice(0, -1)}${(Number(p.barcode.slice(-1)) + productIndex) % 10}`;
       const slug = `demo-${p.sku.toLowerCase()}-${suffix.toLowerCase()}`;
       const product = await dbtx.product.create({
         data: withTenantId({

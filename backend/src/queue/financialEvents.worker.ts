@@ -1,5 +1,7 @@
 import { Worker, Job } from 'bullmq';
-import { QUEUES, getRedisConnection, FinancialEventJobPayload } from './queue.js';
+import { QUEUES } from './queueNames.js';
+import { getRedisConnection } from './queueConnection.js';
+import type { FinancialEventJobPayload } from './queueTypes.js';
 import { dispatchFinancialEvent } from '../services/financialEvents.service.js';
 import { env } from '../config/env.js';
 

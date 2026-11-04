@@ -1,6 +1,6 @@
 # WMPC Central Production-Readiness & Stabilization Backlog
 
-**Effective Date:** 2026-11-02  
+**Effective Date:** 2026-11-04
 **Governance Policy:** `FEATURE_FREEZE_ACTIVE` (enforced by `scripts/verify-feature-freeze.mjs` via `npm run freeze:check`)  
 **Machine-Readable Release Truth:** `docs/ops/production-status.json`  
 **Generated Capability Surface:** `docs/CAPABILITY_MATRIX.md`
@@ -49,12 +49,13 @@ Every task below specifies exact module/file locations, current implementation s
 
 ### BL-04 — AWS Staging IaC Hardening & Financial Isolation Guards
 
-- **Module & File Locations:** `infra/terraform/aws/variables.tf`, `infra/terraform/aws/database.tf`, `infra/terraform/aws/app.tf`, `infra/terraform/aws/secrets.tf`, `infra/terraform/aws/staging.tfvars.example`, `infra/helm/wmpc/values.yaml`, `infra/helm/wmpc/templates/configmap.yaml`, `scripts/staging-preflight.mjs`, `backend/src/config/env.ts`, `backend/scripts/validate-infra.mjs`
-- **Current Implementation Status:** `VERIFIED`
+- **Module & File Locations:** `infra/terraform/aws/variables.tf`, `infra/terraform/aws/database.tf`, `infra/terraform/aws/app.tf`, `infra/terraform/aws/secrets.tf`, `infra/terraform/aws/staging.tfvars.example`, `infra/terraform/aws/network.tf`, `infra/bootstrap/aws-staging-state.yaml`, `infra/helm/wmpc/values.yaml`, `infra/helm/wmpc/templates/configmap.yaml`, `scripts/staging-preflight.mjs`, `backend/src/config/env.ts`, `backend/scripts/validate-infra.mjs`
+- **Current Implementation Status:** `IN_PROGRESS` — source hardening is present, but provider-backed validation, plan/apply, Checkov findings review, and AWS policy verification remain open.
 - **Dependencies:** `BL-03`
 - **Acceptance Criteria:** Strict fail-closed staging isolation across Terraform, Helm, `scripts/staging-preflight.mjs`, and runtime `backend/src/config/env.ts` (`DEPLOYMENT_ENV=staging` refuses live Paystack `sk_live_`, Stripe `sk_live_`/`rk_live_`, live Flutterwave `FLWSECK-`, `PAYPAL_MODE=live`, gift-card live trading, production apex domains, and `/prod/` or `/production/` or `/live/` SSM parameter ARNs); Helm `TRUST_PROXY_HOPS` fixed to integer `"1"`; RDS PostgreSQL 17 engine alignment (`postgres17`); all Docker/Helm/Terraform/observability structural validations pass.
-- **Automated Tests:** `backend/tests/stagingIsolationGuard.test.ts`, `backend/tests/infrastructureAsCode.test.ts`, `backend/tests/stagingPreflight.test.ts`
-- **Verification Evidence:** `npm --prefix backend run infra:check`, `npm --prefix backend run observability:check`, and `13/13` tests in `backend/tests/stagingIsolationGuard.test.ts` exit `0`.
+- **Automated Tests:** `backend/tests/stagingIsolationGuard.test.ts`, `backend/tests/infrastructureAsCode.test.ts`, `backend/tests/stagingInfrastructure.test.ts`, `backend/tests/stagingPreflight.test.ts`, `backend/tests/providerCertification.test.ts`
+- **Verification Evidence (2026-11-04):** `npm run infra:check`, OpenTofu recursive formatting, and `cfn-lint` passed; `tests/stagingInfrastructure.test.ts` plus `tests/providerCertification.test.ts` passed 17/17. Checkov 3.4.3 rescanned the current files after bootstrap IAM-action corrections: Terraform parsed 135 resources (379 passed / 5 failed / 0 parser errors); CloudFormation parsed 8 resources (39 passed / 1 failed / 0 parser errors). OpenTofu v1.6.2 `init` failed on an EOF connecting to `registry.opentofu.org`; `validate` then failed because AWS and Random providers were unavailable. No plan, apply, AWS API call, or policy simulation occurred.
+- **Current Assessment (2026-11-04):** Source removes the bootstrap deploy role's account-wide `AdministratorAccess`, adds an explicit staging action allowlist, enables Multi-AZ by default and in the example tfvars, and adds CMK-backed state/runtime-secret/upload encryption. These remain un-applied source changes. The five Terraform findings are `CKV_AWS_260` (HTTP redirect ingress), `CKV_AWS_144` (uploads and audit-log cross-region replication), `CKV_AWS_378` (private HTTP backend hop), and `CKV_AWS_145` (audit-log bucket encryption); CloudFormation's `CKV_AWS_18` is the terminal state-access-log bucket. No findings were suppressed or waived. Resolve through tested technical changes or documented owner approval; do not mark BL-04 verified until provider-backed validation and security/account review succeed.
 
 ### BL-05 — Live AWS Staging Account Provisioning & Smoke Verification
 
@@ -63,7 +64,8 @@ Every task below specifies exact module/file locations, current implementation s
 - **Dependencies:** `BL-04` + external AWS staging account credentials (`STAGING_AWS_ROLE_ARN`, `STAGING_TF_STATE_BUCKET`, `STAGING_TF_LOCK_TABLE`, `STAGING_ACM_CERTIFICATE_ARN`, `STAGING_DOMAIN`)
 - **Acceptance Criteria:** `terraform init && terraform plan && terraform apply` executed in isolated AWS staging account; ECS Fargate API/worker/frontend tasks healthy; RDS Multi-AZ/backup retention >= 7 days verified; Playwright `E2E_MODE=staging` smoke suite green.
 - **Automated Tests:** `frontend/e2e/journeys.spec.ts`
-- **Verification Evidence:** Retained GitHub Actions artifact `staging-preflight-<sha>` + live staging smoke report (truthfully recorded as `BLOCKED` in sandbox due to absence of AWS credentials and restricted outbound network).
+- **Verification Evidence (2026-11-04):** Staging run `41482054198` skipped configuration/deployment before any steps; no staging artifact or smoke report exists. CI run `41482020932` failed before runner assignment because of GitHub Actions payment/spending-limit restrictions. OpenTofu v1.6.2 formatting passed; `init` failed connecting to `registry.opentofu.org` (EOF), `validate` failed due unavailable AWS/Random providers, and no plan was run. No AWS credentials, AWS calls, apply, deployed service checks, or hosted rollback evidence exist.
+- **Current Assessment (2026-11-04):** RDS source uses PostgreSQL 17, private access, encrypted storage, 14-day backup retention, and `db_multi_az=true` by default and in the staging example. This only satisfies the source-level setting; no provider-backed validation or AWS resource exists. Keep BL-05 blocked until validation and an account-reviewed plan succeed, GitHub Actions/AWS prerequisites are restored, staging is deployed and every required smoke/rollback check passes.
 
 ### BL-06 — Priority 1–8 External Provider Fail-Closed Contract, Webhook & Chaos Verification
 
@@ -72,7 +74,7 @@ Every task below specifies exact module/file locations, current implementation s
 - **Dependencies:** `BL-03`, `BL-04`
 - **Acceptance Criteria:** Priority providers (1. Flutterwave, 2. Paystack, 3. VTPass, 4. Twilio, 5. Vonage, 6. Airalo, 7. 1GLOBAL/Truphone, 8. S3 & ClamAV malware scanning) verified in automated contract + fault-injection suites for transaction/request initiation, HMAC/signature verification, idempotency keys, duplicate webhook rejection, reconciliation on ambiguous outcomes, provider downtime/timeout handling, failed-transaction state transitions, and live-credential refusal (`productionCertified: false`) during certification.
 - **Automated Tests:** `backend/tests/providerCertificationPriorityMatrix.test.ts`, `backend/tests/paymentAdapterVerification.test.ts`, `backend/tests/paymentVerification.test.ts`, `backend/tests/nigerianServiceGateway.test.ts`, `backend/tests/nigerianServiceWebhook.test.ts`
-- **Verification Evidence:** `10/10` provider suites (`113/113` tests) exit `0` and uncredentialed harness reports `productionCertified: false`.
+- **Verification Evidence:** The earlier 10-suite/113-test local record is historical. In the 2026-11-02 current worktree, the provider-adapter-specific run passed 101 tests across eight files, and the broader targeted regression passed 220 tests with five DB-gated skips. These are local/mock contract checks only; the no-credential harness remains fail-closed and does not set `productionCertified: true`.
 
 ### BL-07 — Live External Provider Sandbox Credential Execution (Priority 1–8)
 
@@ -80,26 +82,29 @@ Every task below specifies exact module/file locations, current implementation s
 - **Current Implementation Status:** `BLOCKED`
 - **Dependencies:** `BL-06` + external vendor sandbox credentials in GitHub `provider-certification` environment (`FLUTTERWAVE_SECRET_KEY`, `PAYSTACK_SECRET_KEY`, `NG_CERT_VTPASS_*`, `NG_CERT_TWILIO_*`, `NG_CERT_VONAGE_*`, `NG_CERT_AIRALO_*`, `NG_CERT_TRUPHONE_*`, `CERTIFICATION_S3_BUCKET`, `CERTIFICATION_MALWARE_SCAN_HOST`)
 - **Acceptance Criteria:** Live sandbox execution (`CERTIFICATION_LEVEL=full`) completed with redacted evidence JSON artifacts archived for each of the 8 priority integrations; zero live money moved.
-- **Automated Tests:** `.github/workflows/provider-certification.yml`
-- **Verification Evidence:** Redacted `provider-certification-<provider>-<run_id>` artifacts (truthfully recorded as `BLOCKED` until external sandbox accounts/secrets are supplied).
+- **Automated Tests:** `.github/workflows/provider-certification.yml`, `backend/tests/providerCertification.test.ts`, `backend/tests/providerCertificationNigeria.test.ts`, `backend/tests/providerCertificationEvidence.test.ts`, `backend/tests/providerCertificationPriorityMatrix.test.ts`
+- **Verification Evidence:** No redacted credentialed provider artifact exists for this assessment. The latest visible provider run `40484022059` failed before runner assignment for all seven jobs because of the GitHub billing/spending-limit restriction. A no-credential Nigeria run generated the combined report and six per-integration JSON/Markdown reports, failed closed on missing credentials, and made no provider calls; this is report-writer evidence only.
+- **Current Assessment (2026-11-04):** Provider adapter tests remain local/mocked only; the latest combined targeted tests pass 17/17 for staging-infrastructure/provider-report contracts. Paystack, Flutterwave, VTPass, Twilio, Vonage, Airalo, 1GLOBAL, Reloadly, storage, email, and AI remain sandbox-uncertified. The storage workflow uses `CERTIFICATION_AWS_ROLE_ARN`, not the staging deployment role; bootstrap has not been applied.
 
 ### BL-08 — Multi-Tenant RLS, Runtime Least-Privilege Role & Financial Security Verification
 
 - **Module & File Locations:** `backend/scripts/apply-migrations.mjs`, `backend/scripts/pg-evidence/apply-migrations.mjs`, `backend/scripts/force-rls-cutover.sql`, `backend/scripts/pg-evidence/two-tenant-negative-tests.mjs`, `backend/scripts/pg-evidence/rfq-negative-tests.mjs`, `backend/scripts/pg-evidence/verify-rls.mjs`, `backend/scripts/validate-security.mjs`, `backend/src/config/database.ts`, `backend/src/services/wallet.service.ts`, `backend/src/services/escrow.service.ts`, `backend/src/services/paymentIntentEngine.service.ts`, `backend/src/services/secretsKeyManagement.service.ts`, `backend/src/services/giftCardSecrets.ts`
-- **Current Implementation Status:** `VERIFIED`
+- **Current Implementation Status:** `BLOCKED_CURRENT_DB_REVALIDATION` — static/unit controls pass, but the current assessment could not execute the database-backed acceptance tests.
 - **Dependencies:** `BL-03`
 - **Acceptance Criteria:** Real PostgreSQL 17 verification proves all `837` tenant tables have `ENABLE` + `FORCE ROW LEVEL SECURITY`, `wmpc_runtime` has `NOBYPASSRLS` / `NOSUPERUSER` / DML-only privileges (blocking `TRUNCATE`, DDL, `_prisma_migrations`, and `setval`), cross-tenant reads/writes are denied, wallet double-entry ledger & escrow lifecycles remain balanced and fail-closed, concurrent `'VERIFIED'` and `'PROCESSED'` webhook replays are blocked (`409 DUPLICATE_WEBHOOK`), and AES-256-GCM `{ authTagLength: 16 }` envelope encryption + key rotation verify cleanly.
 - **Automated Tests:** `backend/tests/securityAndDisasterRecoverySession5.test.ts`, `backend/tests/tenantRlsMigrationIntegrity.test.ts`, `backend/tests/tenantIsolationEscrowLifecycle.test.ts`, `backend/tests/paymentWebhookRlsDb.test.ts`, `backend/tests/securityHardening.test.ts`, `backend/tests/securityIdentityDb.test.ts`
-- **Verification Evidence:** `npm --prefix backend run security:check` (`11/11` rules across `1,032` source files) and `378/378` live-PG security/RLS/DR tests exit `0`.
+- **Verification Evidence (2026-11-04):** `npm --prefix backend run security:check` passed 11 rules across 1,032 source files. The latest broad targeted Vitest run passed 114 tests and skipped 10 database-gated `flightBooking.test.ts` tests; a later focused staging/provider contract run passed 17/17. These are local tests only. Earlier `378/378` live-PG evidence remains historical and was not reproduced in this assessment.
+- **Current Assessment (2026-11-04):** The latest targeted local suite skipped ten database-gated `flightBooking.test.ts` tests. A fresh approved non-production PostgreSQL run is required before treating RLS/runtime-role and database-backed financial invariants as verified for this release.
 
 ### BL-09 — Local Full-Catalog Backup/Restore, Business Invariants & Incident Response Drills
 
 - **Module & File Locations:** `backend/scripts/pg-evidence/dr-restore-drill.mjs`, `backend/scripts/pg-evidence/dr-business-invariants.mjs`, `backend/scripts/dr-invariants.mjs`, `backend/scripts/observability-incident-drill.mjs`, `docs/ops/disaster-recovery-runbook.md`
-- **Current Implementation Status:** `VERIFIED`
+- **Current Implementation Status:** `BLOCKED_CURRENT_LOCAL_DB_RUNTIME` — script/invariant tests pass, but the database-backed restore was not rerun in this assessment.
 - **Dependencies:** `BL-08`
 - **Acceptance Criteria:** Full-catalog PostgreSQL 17 backup -> clean restore -> per-table row/checksum verification across all `864` public tables passes with zero drift; post-restore business integrity invariants (wallet/ledger balance, settlement arithmetic, paid-order backing, `837/837` `FORCE RLS` retention) pass; observability & incident response drill passes all synthetic alert scenarios.
 - **Automated Tests:** `backend/tests/securityAndDisasterRecoverySession5.test.ts`, `backend/tests/drIntegrity.test.ts`, `backend/tests/drRestoreDrillScript.test.ts`, `backend/tests/observability.test.ts`
-- **Verification Evidence:** Full `864/864`-table SHA-256 restore + `DR_INVARIANTS_RESULT=PASS` completed in `14.61s` (`0` mismatches) and `npm --prefix backend run observability:drill` exited `0`.
+- **Verification Evidence:** Earlier repository evidence records an 864/864-table SHA-256 local restore and invariants pass in 14.61s. Current script-contract tests pass, but the four DB-gated Session 5 tests were skipped because embedded PostgreSQL could not start (`libpq.so.5` and `libicuuc.so.60` missing). The older local result is historical and is not AWS-hosted DR certification.
+- **Current Assessment (2026-11-04):** Re-run the local restore when an approved PostgreSQL runtime is available; keep BL-10 independently blocked until a hosted AWS RDS PITR restore is completed.
 
 ### BL-10 — Hosted AWS RDS Snapshot & Point-in-Time Recovery (PITR) Execution
 
@@ -108,7 +113,7 @@ Every task below specifies exact module/file locations, current implementation s
 - **Dependencies:** `BL-05`, `BL-09` + hosted AWS RDS instance & `DR_AWS_ROLE_ARN`
 - **Acceptance Criteria:** Live AWS RDS snapshot restore + PITR restore executed into isolated DB instance, `backend/scripts/dr-hosted-verify.mjs` passes inside VPC, and measured hosted RTO/RPO archived to S3 (`DR_EVIDENCE_BUCKET`).
 - **Automated Tests:** `backend/tests/drIntegrity.test.ts`
-- **Verification Evidence:** Archived S3 `dr-evidence/<run_id>.json` report (truthfully recorded as `BLOCKED` pending AWS staging/DR account provisioning).
+- **Verification Evidence:** No hosted S3 `dr-evidence/<run_id>.json` report exists for this assessment. Local DR script tests passed, but no AWS snapshot/PITR operation ran; the hosted requirement remains `BLOCKED` pending BL-05 and DR account/role setup.
 
 ### BL-11 — In-Memory Redis (`miniredis.mjs`) RESP2/RESP3 Pub/Sub Compatibility Fix
 
@@ -131,11 +136,11 @@ Every task below specifies exact module/file locations, current implementation s
 ### BL-13 — Build, Prisma Generation, Memory & Bundle Performance Optimization
 
 - **Module & File Locations:** `backend/scripts/generate-client.mjs`, `backend/scripts/run-typescript.mjs`, `backend/scripts/typecheck.mjs`, `backend/tsconfig.json`, `frontend/next.config.mjs`, `frontend/package.json`
-- **Current Implementation Status:** `VERIFIED`
+- **Current Implementation Status:** `IN_PROGRESS_SEPARATE_NON_BREAKING_WORKSTREAM` — keep outside the production certification slice; no generator change is authorized here.
 - **Dependencies:** `BL-03`, `BL-12`
 - **Acceptance Criteria:** Measure baseline vs post-change wall-clock time and compiler/build output footprint; apply only optimizations backed by measurable before/after improvements without weakening strictness or introducing microservices.
 - **Automated Tests:** `backend/tests/typescriptRunner.test.ts`, `backend/tests/performanceMaintainabilitySession6.test.ts`
-- **Verification Evidence:** Prisma offline client generation reduced from mean `16,162 ms` to `13,142 ms` (`-18.7%`); backend `tsconfig.json` eliminated `2,064` unnecessary `.d.ts`/`.d.ts.map` outputs (`incremental: true`, `strict: true` preserved); frontend warm incremental typecheck verified at `5,137 ms` (`10.66x` vs `54,757 ms` cold) with `webpackMemoryOptimizations: true` active.
+- **Verification Evidence (2026-11-04):** A completed `WMPC_TSC_KEEP_CACHE=true npm run typecheck` passed with strict settings across 1,040 source files / 252 dependency-aware TypeScript projects (exit 0); no diagnostics were suppressed. A second full check after the three query helpers were moved outside `src/services/` to preserve the frozen service count stopped at project 116/252 after the shell wait limit and is not counted as another pass; the affected query/affiliate projects had completed and graph/runner tests passed. Earlier single-program and byte-balanced-shard OOMs are superseded by the completed project-reference check. Offline Prisma 6.19.3 generation validated 17 schema files (864 models/114 enums) in about 10.8 seconds; generated `index.d.ts` is 62,043,653 bytes and the generated client directory is about 73 MiB. Alternative generators and bounded-context projections have not been benchmarked; preserve the 864 models, 16 domain modules, migrations, and application contracts while running that separate POC.
 
 ### BL-14 — Repository Root Documentation Clutter Consolidation
 
@@ -153,4 +158,4 @@ Every task below specifies exact module/file locations, current implementation s
 - **Dependencies:** `BL-01` through `BL-14`
 - **Acceptance Criteria:** `docs/ops/production-status.json` updated with explicit `NOT_STARTED` / `IN_PROGRESS` / `BLOCKED` / `VERIFIED` / `APPROVED` status matrix clearly separating code-complete (`VERIFIED`), staging-verified (`BLOCKED` until AWS/sandbox secrets supplied), and production-approved (`BLOCKED`), while keeping `releaseStatus: "NOT_PRODUCTION_CERTIFIED"`; comprehensive **WMPC Production Certification Report** published in `docs/ops/WMPC_PRODUCTION_CERTIFICATION_REPORT.md`.
 - **Automated Tests:** `backend/tests/productionLaunchApprovalSession7.test.ts`, `backend/tests/productionDocumentationStatus.test.ts`, `backend/tests/featureFreezeGovernance.test.ts`
-- **Verification Evidence:** `npm run capability:check`, `npm run docs:check`, `npm run freeze:check`, `npm --prefix backend run inventory:check`, and all Session 1–7 Vitest suites exit `0`.
+- **Verification Evidence (2026-11-04):** `npm run docs:check` passed (215 Markdown files, 1,834 repository paths, 332 npm commands, 104 relative links); `npm run capability:check` passed (23 capabilities / 236 mounted route groups); `node scripts/verify-feature-freeze.mjs` passed at the frozen 864-model/497-service/236-route/324-page baseline; `node backend/scripts/verify-inventory.mjs` confirmed eight source-derived values; and the targeted documentation, status, IaC, provider-report, and typecheck-runner Vitest set passed 49/49. `production-status.json` records each current code/local/sandbox/staging/DR/production tier, execution result, owner, test evidence, dependencies and approval disposition. This is documentation completion only; `releaseStatus` remains `NOT_PRODUCTION_CERTIFIED` and hosted staging/provider/DR evidence remains blocked.

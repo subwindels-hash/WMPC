@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import type { Prisma } from '@prisma/client';
 import { createError } from '../../middleware/errorHandler.js';
 import { providerFetch } from '../gateways/providerHttp.js';
 import type { SupplierContext } from '../flights/types.js';
@@ -96,7 +97,7 @@ export async function tripgicRequest(ctx: SupplierContext, options: TripGicReque
   }) }));
   let httpStatus: number | undefined;
   let responseHash: string | undefined;
-  let responseSummary: Record<string, unknown> = {};
+  let responseSummary: Prisma.InputJsonValue = {};
   try {
     const response = await providerFetch(url, {
       method: 'POST', redirect: 'error',
@@ -128,7 +129,7 @@ async function withFreshLog<T>(fn: () => Promise<T>): Promise<T> {
   const { withFreshTenantContext } = await import('../../config/database.js');
   return withFreshTenantContext(tripgicPlatformContext(), fn);
 }
-async function finishLog(id: number, status: string, started: number, httpStatus: number | undefined, responseHash: string | undefined, summary: Record<string, unknown>, errorCode: string | null, retryable: boolean) {
+async function finishLog(id: number, status: string, started: number, httpStatus: number | undefined, responseHash: string | undefined, summary: Prisma.InputJsonValue, errorCode: string | null, retryable: boolean) {
   await withFreshLog(() => tripgicPrisma.tripGicApiLog.update({ where: { id }, data: {
     status, http_status: httpStatus ?? null, latency_ms: Date.now() - started,
     response_hash: responseHash ?? null, response_summary: summary,

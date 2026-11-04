@@ -9,7 +9,7 @@ import { createError } from '../middleware/errorHandler.js';
 import { generateQrDataUrl, buildTicketPayload } from '../utils/qr.js';
 import { ensureWallet } from './wallet.service.js';
 import { notify } from './notification.service.js';
-import { getEventQueue } from '../queue/queue.js';
+import { getEventQueue } from '../queue/queueProducers.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { appendWalletInvalidation } from './wallet.service.js';
@@ -193,7 +193,7 @@ export async function updateEvent(eventId: number, vendorId: number, data: Parti
   // event, and a cancellation must withdraw it from "upcoming events".
   scheduleWebsiteContentSync({
     entityType: 'EVENT',
-    entityId,
+    entityId: updated.id,
     action: updated.status === 'CANCELLED' ? 'UNPUBLISH' : 'UPSERT',
     tenantId: updated.tenant_id ?? null,
   });

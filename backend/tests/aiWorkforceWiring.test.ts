@@ -173,7 +173,8 @@ describe('admin controls are real operations', () => {
 describe('queued execution', () => {
   it('registers a dedicated queue instead of reusing an unrelated one', () => {
     const source = fs.readFileSync(path.join(root, 'queue/queue.ts'), 'utf8');
-    expect(source).toContain("aiWorkforce: 'wmpc-ai-workforce'");
+    const names = fs.readFileSync(path.join(root, 'queue/queueNames.ts'), 'utf8');
+    expect(names).toContain("aiWorkforce: 'wmpc-ai-workforce'");
     expect(source).toContain('getAiWorkforceQueue');
     expect(source).toContain("registerWorker('aiWorkforce'");
   });

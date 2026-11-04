@@ -10,6 +10,7 @@ import { stripeGateway } from '../src/services/gateways/stripe.gateway.js';
 import { createNativeInferenceProvider } from '../src/services/aiInference.service.js';
 import { scanBufferForMalware } from '../src/services/malwareScanner.service.js';
 import { certifyNigeria } from './provider-certification-nigeria.js';
+import { splitNigeriaCertificationResults } from './provider-certification-evidence.js';
 
 const provider = (process.env.CERTIFICATION_PROVIDER ?? 'all').toLowerCase();
 const full = process.env.CERTIFICATION_LEVEL === 'full';
@@ -283,6 +284,56 @@ const markdown = [
 ].join('\n');
 fs.writeFileSync(path.join(outputDir, `${provider}.md`), markdown);
 console.log(markdown);
+
+// Keep the existing combined `nigeria.json` / `nigeria.md` artifact for
+// compatibility, while also writing one redacted report per integration. This
+// makes VTPass, Twilio, Vonage, Airalo, 1GLOBAL and Reloadly evidence separately
+// reviewable without changing provider execution or mutation policy.
+if (selected('nigeria')) {
+  for (const evidence of splitNigeriaCertificationResults(results)) {
+    const counts = {
+      passed: evidence.results.filter((result) => result.status === 'passed').length,
+      failed: evidence.results.filter((result) => result.status === 'failed').length,
+      skipped: evidence.results.filter((result) => result.status === 'skipped').length,
+    };
+    const reportVerdict =
+      counts.failed > 0
+        ? 'CERTIFICATION_BLOCKED_OR_FAILED'
+        : !full
+          ? 'CONNECTIVITY_ONLY_NOT_PRODUCTION_CERTIFIED'
+          : counts.skipped > 0
+            ? 'INCOMPLETE_EVIDENCE_NOT_CERTIFIED'
+            : 'SANDBOX_FULL_VERIFIED';
+    const report = {
+      ...summary,
+      provider: evidence.provider,
+      parentProvider: 'nigeria',
+      individualIntegrationEvidence: true,
+      certificationVerdict: reportVerdict,
+      counts,
+      results: evidence.results,
+    };
+    const reportName = `nigeria-${evidence.provider}`;
+    const reportMarkdown = [
+      `# Provider certification: ${evidence.provider}`,
+      '',
+      '- Scope: Nigerian services integration (individual evidence slice)',
+      `- Level: **${report.level}**`,
+      `- Verdict: **${report.certificationVerdict}**`,
+      `- Production certified: **${report.productionCertified}**`,
+      `- Source: \`${report.sourceSha ?? 'local'}\``,
+      `- Passed: **${counts.passed}** · Failed: **${counts.failed}** · Skipped: **${counts.skipped}**`,
+      '',
+      '| Check | Status | Duration | Detail |',
+      '|---|---:|---:|---|',
+      ...evidence.results.map((result) => `| ${result.check} | ${result.status} | ${result.durationMs} ms | ${result.detail.replace(/\|/g, '\\|')} |`),
+      '',
+    ].join('\n');
+    fs.writeFileSync(path.join(outputDir, `${reportName}.json`), JSON.stringify(report, null, 2) + '\n');
+    fs.writeFileSync(path.join(outputDir, `${reportName}.md`), reportMarkdown);
+  }
+}
+
 if (summary.counts.failed > 0 || (full && summary.counts.skipped > 0)) process.exitCode = 1;
 }
 

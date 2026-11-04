@@ -47,7 +47,7 @@ export function compilerHeapMiB({ totalMemory, constrainedMemory = 0, override, 
   // module (7 new Prisma models, 8 new services) grew the program past the old
   // 3328 MiB budget on a 3.9 GiB host, which surfaced as an OOM abort rather
   // than a type error. `WMPC_TSC_HEAP_MB` still overrides this, and
-  // `scripts/typecheck.mjs` can shard the program on smaller machines.
+  // `scripts/typecheck.mjs` builds dependency-aware declaration projects on smaller machines.
   const resident = Math.min(4096, Math.floor(limit / 1024 ** 2 * 0.95 / 64) * 64);
   // Half of any configured swap may extend the budget (a compiler that pages is
   // slow, not broken), with a 6 GiB ceiling so an enormous swap volume cannot

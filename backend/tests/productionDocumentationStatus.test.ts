@@ -12,10 +12,21 @@ const status = JSON.parse(read('docs/ops/production-status.json')) as {
   currentDirectivePhase: number;
   currentPhaseName: string;
   lastVerifiedCommit: string;
-  hostedCi: { runId: number; url: string; result: string; browserJourneys: number };
+  hostedCi: { runId: number; url: string; workflowConclusion: string; billingAnnotation: string; runnerAssignedSubstantiveJobs: number };
   verifiedInventory: Record<string, number>;
   phases: Array<{ number: number; name: string; status: string }>;
-  releaseBlockers: Array<{ id: string; owner: string; action: string; requiredEvidence: string }>;
+  releaseBlockers: Array<{
+    id: string;
+    legacyId?: string;
+    owner: string;
+    status: string;
+    action: string;
+    requiredEvidence: string;
+    evidence: string[];
+    dependencies: string[];
+    approvalRequirements: string[];
+  }>;
+  currentAssessment: { recommendation: string; readinessTiers: Record<string, string>; actions: { featureFreezeActive: boolean; capabilitiesActivated: string[] } };
 };
 
 describe('current production documentation status', () => {
@@ -27,29 +38,116 @@ describe('current production documentation status', () => {
     expect(status.currentDirectivePhase).toBe(2);
     expect(status.currentPhaseName).toMatch(/real staging infrastructure/i);
     expect(status.phases.map((phase) => phase.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(status.phases[0].status).toBe('COMPLETE');
-    expect(status.phases[1].status).not.toBe('COMPLETE');
+    expect(status.phases[0].status).toBe('BLOCKED_GITHUB_ACTIONS_BILLING');
+    expect(status.phases[1].status).toBe('BLOCKED_AWS_ACCOUNT_AND_HOSTED_RUN');
+    expect(status.currentAssessment.recommendation).toBe('NOT READY');
+    expect(status.currentAssessment.readinessTiers.productionApproved).toBe('BLOCKED_NOT_APPROVED');
+    expect(status.currentAssessment.actions.featureFreezeActive).toBe(true);
+    expect(status.currentAssessment.actions.capabilitiesActivated).toEqual([]);
   });
 
-  it('links the latest green hosted evidence without treating it as staging certification', () => {
-    expect(status.lastVerifiedCommit).toMatch(/^[0-9a-f]{7,12}$/);
-    expect(status.hostedCi).toMatchObject({ runId: 36276839836, result: 'SUCCESS', browserJourneys: 8 });
+  it('links the latest hosted attempt without treating it as a successful CI or staging certification', () => {
+    expect(status.lastVerifiedCommit).toMatch(/^[0-9a-f]{40}$/);
+    expect(status.hostedCi).toMatchObject({
+      runId: 41482020932,
+      workflowConclusion: 'FAILURE_BEFORE_RUNNER_ASSIGNMENT',
+      runnerAssignedSubstantiveJobs: 0,
+    });
+    expect(status.hostedCi.billingAnnotation).toMatch(/payments|spending limit/i);
     expect(status.hostedCi.url).toBe(`https://github.com/subwindels-hash/WMPC/actions/runs/${status.hostedCi.runId}`);
-    const report = read('docs/ops/production-readiness-status-2026-09-27.md');
-    expect(report).toContain('Phase 2 — Build and validate real staging infrastructure');
-    expect(report).toContain('NOT PRODUCTION CERTIFIED');
+    const report = read('docs/ops/WMPC_PRODUCTION_CERTIFICATION_REPORT.md');
+    expect(report).toContain('NOT READY');
+    expect(report).toContain('NOT_PRODUCTION_CERTIFIED');
     expect(report).toContain(String(status.hostedCi.runId));
-    expect(report).toMatch(/do(?:es)? not certify hosted production infrastructure/i);
+    expect(report).toMatch(/not a passing or code-level CI result/i);
   });
 
-  it('records actionable owners and required evidence for every release blocker', () => {
-    expect(status.releaseBlockers.map((blocker) => blocker.id)).toEqual([
-      'gift-card-buyback-provider', 'delivery-provider-access', 'hosted-staging', 'provider-certification', 'hosted-disaster-recovery', 'accessibility-compliance', 'github-actions-billing',
-    ]);
+  it('records current local typecheck, infrastructure outcomes, and each certification gate without promoting local evidence', () => {
+    type Gate = {
+      id: string;
+      owner: string;
+      status: string;
+      implementationStatus: string;
+      localVerification: string;
+      sandboxVerification: string;
+      stagingVerification: string;
+      productionApproval: string;
+      dependencies: string[];
+      approvals: { required: string[]; obtained: string[]; status: string };
+      evidence: string[];
+    };
+    type EvidenceStatus = {
+      releaseStatus: string;
+      currentAssessment: {
+        localTests: {
+          typescriptFullCheck: {
+            status: string;
+            sourceFiles: number;
+            dependencyAwareProjects: number;
+            exitCode: number;
+            compiler: { strict: boolean; strictnessWeakened: boolean; diagnosticsSuppressed: boolean };
+          };
+          iacPolicyScan: {
+            terraform: { resources: number; passedChecks: number; failedChecks: number; parserErrors: number };
+            bootstrapCloudFormation: { resources: number; passedChecks: number; failedChecks: number; parserErrors: number };
+          };
+          terraformValidation: { status: string; planRun: boolean; init: { exitCode: number }; validate: { exitCode: number } };
+        };
+        certificationRequirements: Gate[];
+      };
+    };
+    const evidence = JSON.parse(read('docs/ops/production-status.json')) as EvidenceStatus;
+    const assessment = evidence.currentAssessment;
+    expect(evidence.releaseStatus).toBe('NOT_PRODUCTION_CERTIFIED');
+    expect(assessment.localTests.typescriptFullCheck).toMatchObject({
+      status: 'PASS', sourceFiles: 1040, dependencyAwareProjects: 252, exitCode: 0,
+      compiler: { strict: true, strictnessWeakened: false, diagnosticsSuppressed: false },
+    });
+    expect(assessment.localTests.iacPolicyScan.terraform).toMatchObject({
+      resources: 135, passedChecks: 379, failedChecks: 5, parserErrors: 0,
+    });
+    expect(assessment.localTests.iacPolicyScan.bootstrapCloudFormation).toMatchObject({
+      resources: 8, passedChecks: 39, failedChecks: 1, parserErrors: 0,
+    });
+    expect(assessment.localTests.terraformValidation).toMatchObject({
+      status: 'BLOCKED_PROVIDER_INITIALIZATION', planRun: false,
+      init: { exitCode: 1 }, validate: { exitCode: 1 },
+    });
+
+    const requiredIds = [
+      'strict-backend-typecheck', 'iac-security-findings', 'terraform-validation-plan', 'aws-staging',
+      'provider-paystack', 'provider-flutterwave', 'provider-vtpass', 'provider-twilio',
+      'provider-vonage', 'provider-airalo', 'provider-1global', 'hosted-rds-pitr',
+      'marketplace-customer-vendor-journey', 'wallet-escrow-consistency', 'feature-freeze',
+      'production-release-approval',
+    ];
+    expect(assessment.certificationRequirements.map((gate) => gate.id)).toEqual(requiredIds);
+    for (const gate of assessment.certificationRequirements) {
+      expect(gate.owner.length).toBeGreaterThan(2);
+      expect(gate.status.length).toBeGreaterThan(2);
+      expect(gate.dependencies).toBeInstanceOf(Array);
+      expect(gate.approvals.required).toBeInstanceOf(Array);
+      expect(gate.approvals.obtained).toBeInstanceOf(Array);
+      expect(gate.evidence.length).toBeGreaterThan(0);
+      expect(gate.productionApproval).not.toBe('APPROVED');
+    }
+    expect(assessment.certificationRequirements.filter((gate) => gate.id.startsWith('provider-')).every((gate) => gate.sandboxVerification !== 'PASS')).toBe(true);
+  });
+
+  it('records blocker IDs, current statuses, evidence, dependencies, and approvals', () => {
+    const ids = status.releaseBlockers.map((blocker) => blocker.id);
+    expect(ids).toContain('BL-05');
+    expect(ids).toContain('BL-07');
+    expect(ids).toContain('BL-10');
+    expect(ids).toContain('github-actions-billing');
     for (const blocker of status.releaseBlockers) {
       expect(blocker.owner.length).toBeGreaterThan(3);
+      expect(blocker.status.length).toBeGreaterThan(3);
       expect(blocker.action.length).toBeGreaterThan(20);
       expect(blocker.requiredEvidence.length).toBeGreaterThan(20);
+      expect(blocker.evidence.length).toBeGreaterThan(0);
+      expect(blocker.dependencies.length).toBeGreaterThan(0);
+      expect(blocker.approvalRequirements.length).toBeGreaterThan(0);
     }
   });
 

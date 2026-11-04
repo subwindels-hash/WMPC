@@ -6,6 +6,9 @@ import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { notify } from './notification.service.js';
+import { findVendorAffiliateProgram } from '../queries/affiliateSettings/vendorProgram.query.js';
+import { findVendorAffiliateProducts } from '../queries/affiliateSettings/vendorProducts.query.js';
+import { findVendorAffiliateReferralSummaries } from '../queries/affiliateSettings/vendorReferrals.query.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { appendWalletInvalidation } from './wallet.service.js';
 
@@ -559,10 +562,10 @@ export async function getVendorAffiliateSettings(vendorId: number) {
     );
     if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can manage affiliate settings');
     const [program, products, referrals, policy] = await Promise.all([
-      dbtx.affiliateProgram.findUnique({ where: { vendor_id: vendorId } }),
-      dbtx.product.findMany({ where: { vendor_id: vendorId }, select: { id: true, name: true, price: true, currency: true, status: true, images: true, affiliate_enabled: true, affiliate_approved: true, affiliate_commission_rate: true, affiliate_calculation_method: true, affiliate_terms: true, product_type: true }, orderBy: { created_at: 'desc' }, take: 500 }),
-      dbtx.affiliateReferral.findMany({ where: { vendor_id: vendorId }, select: { status: true, commission_amount: true, order_id: true } }),
-      currentAffiliatePolicy(dbtx as typeof prisma),
+      findVendorAffiliateProgram(dbtx, vendorId),
+      findVendorAffiliateProducts(dbtx, vendorId),
+      findVendorAffiliateReferralSummaries(dbtx, vendorId),
+      currentAffiliatePolicy(dbtx),
     ]);
     const totals = referrals.reduce((acc, ref) => {
       const key = ref.status.toLowerCase();
@@ -586,7 +589,7 @@ export async function saveVendorAffiliateSettings(vendorId: number, input: {
       identityTx.user.findFirst({ where: { id: vendorId, role: { name: 'VENDOR' } }, select: { id: true, tenant_id: true } }),
     );
     if (!vendor) throw createError(403, 'NOT_VENDOR', 'Only vendors can manage affiliate settings');
-    const policy = await currentAffiliatePolicy(dbtx as typeof prisma);
+    const policy = await currentAffiliatePolicy(dbtx);
     const method = input.calculationMethod ?? 'PERCENTAGE';
     if (input.commissionRate !== undefined) validateAffiliateRate(input.commissionRate, method, policy);
     const requestedProductIds = (input.products ?? []).map((p) => p.productId);
@@ -642,7 +645,7 @@ export async function listEligibleAffiliateProducts(query: { search?: string } =
   await assertFeatureEnabled('affiliates.product_eligibility');
   await assertFeatureEnabled('affiliates.commission_calculation');
   return withTenantContext(affiliatePlatformContext(), async (dbtx) => {
-    const policy = await currentAffiliatePolicy(dbtx as typeof prisma);
+    const policy = await currentAffiliatePolicy(dbtx);
     const products = await dbtx.product.findMany({
       where: {
         status: ProductStatus.ACTIVE, affiliate_enabled: true, affiliate_approved: true, product_type: { notIn: [ProductType.INSTALLMENT, ProductType.COMMUNITY] },
@@ -694,7 +697,7 @@ export async function attributeOrderReferral(orderId: number, code: string, refe
     const link = await dbtx.affiliateLink.findUnique({ where: { code }, include: { program: true, affiliate: { select: { affiliate_status: true } } } });
     if (!order || !link || link.affiliate.affiliate_status !== 'ACTIVE' || !link.program.is_active || link.program.vendor_id !== order.vendor_id || link.affiliate_id === referredUserId) return [];
     if (link.product_id && !order.items.some((item) => item.product_id === link.product_id)) return [];
-    const policy = await currentAffiliatePolicy(dbtx as typeof prisma);
+    const policy = await currentAffiliatePolicy(dbtx);
     const entries = [];
     const totalDiscount = Number(order.discount_amount) + Number(order.promotion_discount);
     for (const item of order.items) {

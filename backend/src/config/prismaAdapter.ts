@@ -24,6 +24,7 @@
 // (tests/DR tooling) still get correctly isolated pools.
 // ============================================================
 
+import type { Prisma } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
 import { env } from './env.js';
@@ -225,6 +226,6 @@ export function createPgAdapter(connectionString?: string): PrismaPg {
  *
  * Usage: `new PrismaClient(prismaClientOptions())`.
  */
-export function prismaClientOptions(connectionString?: string) {
+export function prismaClientOptions(connectionString?: string): Prisma.PrismaClientOptions {
   return { adapter: createPgAdapter(connectionString) };
 }

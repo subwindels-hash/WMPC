@@ -73,7 +73,7 @@ describe('event catalog', () => {
   });
 
   it('derives retry policy from the queue configuration rather than prose', () => {
-    const queueSrc = fs.readFileSync(path.join(root, 'src', 'queue', 'queue.ts'), 'utf8');
+    const queueSrc = fs.readFileSync(path.join(root, 'src', 'queue', 'notificationQueue.ts'), 'utf8');
     // The notification queue really is 5 attempts / 2000ms in source.
     expect(queueSrc).toMatch(/attempts:\s*5/);
     expect(catalog).toContain('wmpc-notifications');

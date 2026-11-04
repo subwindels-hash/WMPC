@@ -84,7 +84,11 @@ export interface WebsiteIndexMetadata {
     | 'subcategory'
     | 'link'
     | 'forum_discussion'
-    | 'vendor_store';
+    | 'vendor_store'
+    | 'product'
+    | 'event'
+    | 'announcement'
+    | 'promotion';
   slug?: string | null;
   excerpt?: string | null;
   category?: string | null;
@@ -101,6 +105,8 @@ export interface WebsiteIndexMetadata {
   visibility: 'PUBLIC' | 'AUTHENTICATED' | 'ROLE_RESTRICTED';
   allowedRoles: string[];
   contentHash: string;
+  /** Entity-specific public fields (for example product price or event dates). */
+  [key: string]: unknown;
 }
 
 export interface WebsiteContentChangeEvent {
@@ -1757,22 +1763,24 @@ export async function syncWebsiteContentEntity(
     if (testWriteInterceptor) {
       await testWriteInterceptor(event);
     }
-    // Captured so the knowledge ledger can record what was actually stored
-    // (label, URL, vendor, content hash) without re-reading the row.
-    let captured: PreparedIndexPayload | null = null;
-    const status = await withFreshTenantContext(websiteContentIndexPlatformContext(), async (db) => {
-      if (event.action === 'DELETE' || event.action === 'UNPUBLISH') {
-        await deactivateIndexRow(db, event.entityType, event.entityId);
-        return 'DEACTIVATED' as const;
-      }
-      const payload = await buildEntityPayloadFromLiveDb(db, event.entityType, event.entityId, now);
-      if (!payload) {
-        await deactivateIndexRow(db, event.entityType, event.entityId);
-        return 'DEACTIVATED' as const;
-      }
-      captured = payload;
-      return upsertIndexRow(db, payload);
-    });
+    // Return the payload with the outcome so the knowledge ledger records what
+    // was actually stored (label, URL, vendor, content hash) without re-reading
+    // the row or relying on mutation across the async callback boundary.
+    const { status, payload: captured } = await withFreshTenantContext(
+      websiteContentIndexPlatformContext(),
+      async (db) => {
+        if (event.action === 'DELETE' || event.action === 'UNPUBLISH') {
+          await deactivateIndexRow(db, event.entityType, event.entityId);
+          return { status: 'DEACTIVATED' as const, payload: null };
+        }
+        const payload = await buildEntityPayloadFromLiveDb(db, event.entityType, event.entityId, now);
+        if (!payload) {
+          await deactivateIndexRow(db, event.entityType, event.entityId);
+          return { status: 'DEACTIVATED' as const, payload: null };
+        }
+        return { status: await upsertIndexRow(db, payload), payload };
+      },
+    );
     if (resolveFailureIfPresent(event.entityType, event.entityId)) {
       await persistDurableSyncState();
     }

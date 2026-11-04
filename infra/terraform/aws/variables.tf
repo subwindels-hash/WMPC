@@ -122,9 +122,9 @@ variable "db_instance_class" {
 }
 
 variable "db_multi_az" {
-  description = "Multi-AZ for the primary database"
+  description = "Multi-AZ for the primary database; availability takes precedence over staging cost minimization"
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "db_backup_retention_days" {

@@ -111,7 +111,7 @@ jobs:
         if: matrix.provider == 'storage'
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.STAGING_AWS_ROLE_ARN }}
+          role-to-assume: ${{ vars.CERTIFICATION_AWS_ROLE_ARN }}
           aws-region: ${{ vars.STAGING_AWS_REGION }}
 
       - name: Install backend dependencies

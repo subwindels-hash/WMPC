@@ -1,4 +1,14 @@
-import { AccessTokenPayload } from '../utils/token.js';
+import type { AccessTokenPayload } from '../utils/token.js';
+
+export interface DeveloperPrincipal {
+  apiKeyId: number;
+  userId: number;
+  name: string;
+  scopes: string[];
+  environment: 'SANDBOX' | 'PRODUCTION';
+  rateLimitPerMin: number | null;
+  quotaPerDay: number | null;
+}
 
 /**
  * Session 40 — request augmentation for security middleware.
@@ -33,6 +43,9 @@ declare global {
     }
 
     interface Request {
+      /** Set by tenant context middleware; auth may backfill it from the verified account. */
+      tenantId?: number | null;
+      developer?: DeveloperPrincipal;
       user?: AccessTokenPayload;
       rawBody?: string;
       /** Set by `requireStepUp` — a purpose-bound re-authentication claim. */

@@ -768,7 +768,7 @@ export async function submitTask(actorInput: { userId: number }, input: SubmitTa
   // simply stays PENDING and an operator can run it from the admin surface.
   if (process.env.AI_WORKFORCE_ASYNC === 'true' && result.task.status === 'PENDING' && !result.duplicate) {
     try {
-      const { getAiWorkforceQueue } = await import('../queue/queue.js');
+      const { getAiWorkforceQueue } = await import('../queue/queueProducers.js');
       await getAiWorkforceQueue().add(`ai-task-${result.task.id}`, { taskId: result.task.id }, { jobId: `ai-task-${result.task.id}` });
     } catch (error) {
       console.warn('[ai-workforce] enqueue failed; task stays PENDING:', (error as Error).message);

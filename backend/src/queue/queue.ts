@@ -1,262 +1,33 @@
-import { Queue, Worker } from 'bullmq';
-import IORedis from 'ioredis';
-import { env } from '../config/env.js';
-import { tenantContextStorage } from '../config/database.js';
-import type { RequestContext } from '../config/database.js';
+import { Worker } from 'bullmq';
+import { closeRedisConnection, getRedisConnection } from './queueConnection.js';
+import { QUEUE_KEYS, QUEUES, type QueueKey } from './queueNames.js';
+import { closeQueueProducers, getQueue } from './queueProducers.js';
 
-// ---- BullMQ connection (Redis) ----
-// Per spec §16: Redis + Bull queue for background jobs with
-// retry + dead-letter. The connection is shared across all queues.
-// Connections are created lazily so importing this module never
-// opens sockets (important for tests and health checks).
-
-let redisConnectionInstance: IORedis | null = null;
-
-export function getRedisConnection(): IORedis {
-  if (!redisConnectionInstance) {
-    redisConnectionInstance = tenantContextStorage.run(
-      undefined as unknown as RequestContext,
-      () => {
-        const conn = new IORedis(env.REDIS_URL || 'redis://localhost:6379', {
-          maxRetriesPerRequest: null,
-          enableReadyCheck: false,
-          lazyConnect: true,
-        });
-        conn.on('error', (err) => {
-          // Redis may be absent in some dev environments; log but don't crash the API.
-          console.warn('[queue] Redis connection error:', err.message);
-        });
-        conn.connect().catch((err) => {
-          console.warn('[queue] Redis connect failed (workers will retry):', err.message);
-        });
-        return conn;
-      },
-    );
-  }
-  return redisConnectionInstance;
-}
-
-// Queue names must not contain ':'. BullMQ builds every Redis key as
-// `<prefix>:<queueName>:<suffix>`, and v6 rejects a name containing the
-// separator outright ("Queue name cannot contain :"). Two queues were named
-// `wmpc:financial-events` and `wmpc:ai-workforce`, so constructing either one
-// threw — taking down the admin queue dashboard and every async dispatch to
-// those queues. Names are now hyphenated, and `queueNames()` below (plus its
-// regression test) keeps the separator out.
-// Production queue names. The docs generator (scripts/generate-event-catalog.mjs)
-// reads this literal block, so keep the names here as plain strings.
-const QUEUE_BASE_NAMES = {
-  notifications: 'wmpc-notifications',
-  subscriptions: 'wmpc-subscriptions',
-  events: 'wmpc-events',
-  windelsEvents: 'wmpc-windels-events',
-  financialEvents: 'wmpc-financial-events',
-  aiWorkforce: 'wmpc-ai-workforce',
-  // Website AI knowledge synchronization (docs/AI_KNOWLEDGE_SYSTEM.md §9).
-  knowledgeSync: 'wmpc-knowledge-sync',
-} as const;
-
-// Environment namespace: `<ns>-` prefix when WMPC_QUEUE_NAMESPACE is set. Every
-// producer, consumer, scheduler and dashboard reads QUEUES, so one prefix isolates
-// the whole queue layer. Unset = the production names above, unchanged.
-// BullMQ forbids ':' in names, so the separator is a hyphen.
-const QUEUE_NS = env.WMPC_QUEUE_NAMESPACE ? `${env.WMPC_QUEUE_NAMESPACE}-` : '';
-
-export const QUEUE_NAMESPACE = env.WMPC_QUEUE_NAMESPACE ?? '';
-
-export type QueueKey = keyof typeof QUEUE_BASE_NAMES;
-
-export const QUEUES: Readonly<Record<QueueKey, string>> = Object.freeze(
-  Object.fromEntries(
-    (Object.keys(QUEUE_BASE_NAMES) as QueueKey[]).map((key) => [key, `${QUEUE_NS}${QUEUE_BASE_NAMES[key]}`]),
-  ) as Record<QueueKey, string>,
-);
-
-/**
- * Destructive queue operations (drain, obliterate) are only allowed inside the
- * isolated test namespace. Throws otherwise, so a cleanup helper can never
- * empty the development or production queues.
- */
-export function assertTestQueueNamespace(): void {
-  if (QUEUE_NAMESPACE !== 'test') {
-    throw new Error(`refusing destructive queue operation: WMPC_QUEUE_NAMESPACE must be "test" (is "${QUEUE_NAMESPACE || 'unset'}")`);
-  }
-}
-
-export const QUEUE_KEYS = Object.freeze(Object.keys(QUEUES) as QueueKey[]);
-
-// ---- Queue instances (lazy) ----
-
-let notificationQueueInstance: Queue | null = null;
-let subscriptionQueueInstance: Queue | null = null;
-let eventQueueInstance: Queue | null = null;
-let windelsEventQueueInstance: Queue | null = null;
-
-/** Dedicated queue for website-AI knowledge synchronization work. */
-let knowledgeSyncQueueInstance: Queue | null = null;
-
-export function getKnowledgeSyncQueue(): Queue {
-  if (!knowledgeSyncQueueInstance) {
-    knowledgeSyncQueueInstance = new Queue(QUEUES.knowledgeSync, {
-      connection: getRedisConnection(),
-      defaultJobOptions: {
-        // Indexing is idempotent, so retrying is always safe; three attempts is
-        // enough to ride out a transient database or filesystem hiccup before the
-        // job lands in the failed set for the admin console to surface.
-        attempts: 3,
-        backoff: { type: 'exponential', delay: 5000 },
-        removeOnComplete: { count: 200 },
-        removeOnFail: { count: 100 },
-      },
-    });
-  }
-  return knowledgeSyncQueueInstance;
-}
-
-export function getNotificationQueue(): Queue {
-  if (!notificationQueueInstance) {
-    notificationQueueInstance = new Queue(QUEUES.notifications, {
-      connection: getRedisConnection(),
-      defaultJobOptions: {
-        attempts: 5,
-        backoff: { type: 'exponential', delay: 2000 },
-        removeOnComplete: { count: 500 },
-        removeOnFail: { count: 200 },
-      },
-    });
-  }
-  return notificationQueueInstance;
-}
-
-export function getSubscriptionQueue(): Queue {
-  if (!subscriptionQueueInstance) {
-    subscriptionQueueInstance = new Queue(QUEUES.subscriptions, {
-      connection: getRedisConnection(),
-      defaultJobOptions: {
-        attempts: 3,
-        backoff: { type: 'exponential', delay: 5000 },
-        removeOnComplete: { count: 500 },
-        removeOnFail: { count: 500 },
-      },
-    });
-  }
-  return subscriptionQueueInstance;
-}
-
-export function getEventQueue(): Queue {
-  if (!eventQueueInstance) {
-    eventQueueInstance = new Queue(QUEUES.events, {
-      connection: getRedisConnection(),
-      defaultJobOptions: {
-        attempts: 3,
-        backoff: { type: 'exponential', delay: 5000 },
-        removeOnComplete: { count: 500 },
-        removeOnFail: { count: 500 },
-      },
-    });
-  }
-  return eventQueueInstance;
-}
-
-/**
- * Integration deliveries must not share a queue with event reminders. BullMQ
- * dispatches a job to one arbitrary worker subscribed to a queue; job-name
- * checks inside processors do not provide routing and can silently acknowledge
- * work in the wrong worker.
- */
-export function getWindelsEventQueue(): Queue {
-  if (!windelsEventQueueInstance) {
-    windelsEventQueueInstance = new Queue(QUEUES.windelsEvents, {
-      connection: getRedisConnection(),
-      defaultJobOptions: {
-        attempts: 5,
-        backoff: { type: 'exponential', delay: 5000 },
-        removeOnComplete: { count: 1000 },
-        removeOnFail: { count: 1000 },
-      },
-    });
-  }
-  return windelsEventQueueInstance;
-}
-
-let aiWorkforceQueueInstance: Queue | null = null;
-
-// 2026-10-17 — AI workforce task execution.
-// Opt-in async (AI_WORKFORCE_ASYNC=true). Inline execution stays the default so
-// a deployment without Redis keeps working; the task row is the source of truth
-// either way, and an un-enqueued task can always be run from the admin surface.
-export function getAiWorkforceQueue(): Queue {
-  if (!aiWorkforceQueueInstance) {
-    aiWorkforceQueueInstance = new Queue(QUEUES.aiWorkforce, {
-      connection: getRedisConnection(),
-      defaultJobOptions: {
-        attempts: 1, // the orchestrator owns retry accounting, not BullMQ
-        removeOnComplete: { count: 1000 },
-        removeOnFail: { count: 500 },
-      },
-    });
-  }
-  return aiWorkforceQueueInstance;
-}
-
-let financialEventQueueInstance: Queue | null = null;
-
-// Session 32 — financial event bus (async dispatch opt-in; inline dispatch stays the default)
-export function getFinancialEventQueue(): Queue {
-  if (!financialEventQueueInstance) {
-    financialEventQueueInstance = new Queue(QUEUES.financialEvents, {
-      connection: getRedisConnection(),
-      defaultJobOptions: {
-        attempts: 3,
-        backoff: { type: 'exponential', delay: 3000 },
-        removeOnComplete: { count: 1000 },
-        removeOnFail: { count: 500 },
-      },
-    });
-  }
-  return financialEventQueueInstance;
-}
-
-// ---- Typed job payloads ----
-
-export interface NotificationJobPayload {
-  userId: number;
-  type: 'ORDER' | 'WALLET' | 'ESCROW' | 'SUBSCRIPTION' | 'EVENT' | 'CHAT' | 'FRAUD' | 'DELIVERY' | 'PROMOTION' | 'SYSTEM' | 'AFFILIATE' | 'ANNOUNCEMENT' | 'SECURITY' | 'MARKETPLACE' | 'INVOICE';
-  title: string;
-  body?: string;
-  data?: Record<string, unknown>;
-  channels?: ('IN_APP' | 'EMAIL' | 'SMS' | 'PUSH' | 'WHATSAPP')[];
-}
-
-export interface AiWorkforceJobPayload {
-  taskId: number;
-}
-
-export interface SubscriptionRenewalJobPayload {
-  userSubscriptionId: number;
-}
-
-export interface EventReminderJobPayload {
-  eventId: number;
-  hoursBefore: number;
-}
-
-// Session 32 — financial event bus async-dispatch payload (opt-in via FINANCIAL_EVENTS_ASYNC=true)
-export interface FinancialEventJobPayload {
-  eventId: number;
-}
-
-export function getQueue(queueKey: QueueKey): Queue {
-  switch (queueKey) {
-    case 'notifications': return getNotificationQueue();
-    case 'subscriptions': return getSubscriptionQueue();
-    case 'events': return getEventQueue();
-    case 'windelsEvents': return getWindelsEventQueue();
-    case 'financialEvents': return getFinancialEventQueue();
-    case 'aiWorkforce': return getAiWorkforceQueue();
-    case 'knowledgeSync': return getKnowledgeSyncQueue();
-  }
-}
+export {
+  assertTestQueueNamespace,
+  QUEUE_KEYS,
+  QUEUE_NAMESPACE,
+  QUEUES,
+} from './queueNames.js';
+export type { QueueKey } from './queueNames.js';
+export { getRedisConnection } from './queueConnection.js';
+export { getNotificationQueue } from './notificationQueue.js';
+export type { NotificationJobPayload } from './notificationQueue.js';
+export {
+  getAiWorkforceQueue,
+  getEventQueue,
+  getFinancialEventQueue,
+  getKnowledgeSyncQueue,
+  getQueue,
+  getSubscriptionQueue,
+  getWindelsEventQueue,
+} from './queueProducers.js';
+export type {
+  AiWorkforceJobPayload,
+  EventReminderJobPayload,
+  FinancialEventJobPayload,
+  SubscriptionRenewalJobPayload,
+} from './queueTypes.js';
 
 export interface DeadLetterJob {
   id: string;
@@ -365,20 +136,8 @@ export async function closeQueueConnection(): Promise<void> {
   workerStartupPromise = null;
   await Promise.allSettled(workers.map((worker) => worker.close(false)));
 
-  const queues = [notificationQueueInstance, subscriptionQueueInstance, eventQueueInstance, windelsEventQueueInstance, financialEventQueueInstance, aiWorkforceQueueInstance].filter((queue): queue is Queue => Boolean(queue));
-  notificationQueueInstance = null;
-  subscriptionQueueInstance = null;
-  eventQueueInstance = null;
-  windelsEventQueueInstance = null;
-  financialEventQueueInstance = null;
-  aiWorkforceQueueInstance = null;
-  await Promise.allSettled(queues.map((queue) => queue.close()));
-
-  if (redisConnectionInstance) {
-    const connection = redisConnectionInstance;
-    redisConnectionInstance = null;
-    await connection.quit().catch(() => connection.disconnect());
-  }
+  await closeQueueProducers();
+  await closeRedisConnection();
 }
 
 export function startWorkers(): Promise<Worker[]> {

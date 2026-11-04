@@ -4,7 +4,7 @@
 // Profit uses cost_price (never selling price alone).
 // ============================================================
 
-import { PrismaClient } from '@prisma/client';
+import { OrderStatus, PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../../config/prismaAdapter.js';
 import { withTenantContext } from '../../config/database.js';
 import { locationAvailable } from './retailTypes.js';
@@ -43,7 +43,7 @@ export async function retailSalesOverview(q: RetailSalesQuery) {
     };
     const orderWhere = {
       vendor_id: q.vendorId,
-      status: { in: ['PAID', 'DELIVERED', 'COMPLETED'] },
+      status: { in: [OrderStatus.PAID, OrderStatus.DELIVERED, OrderStatus.COMPLETED] },
       ...rangeWhere(q.from, q.to),
     };
 
@@ -62,10 +62,10 @@ export async function retailSalesOverview(q: RetailSalesQuery) {
     ]);
 
     const posGross = Number(posAgg._sum.total ?? 0);
-    const onlineGross = Number(onlineAgg._sum.total_amount ?? 0);
+    const onlineGross = Number(onlineAgg._sum?.total_amount ?? 0);
     const refunds = Number(refundsAgg._sum.amount ?? 0);
-    const taxes = Number(posAgg._sum.tax_total ?? 0) + Number(onlineAgg._sum.tax_amount ?? 0);
-    const discounts = Number(posAgg._sum.discount_total ?? 0) + Number(onlineAgg._sum.discount_amount ?? 0);
+    const taxes = Number(posAgg._sum.tax_total ?? 0) + Number(onlineAgg._sum?.tax_amount ?? 0);
+    const discounts = Number(posAgg._sum.discount_total ?? 0) + Number(onlineAgg._sum?.discount_amount ?? 0);
 
     return {
       channel: q.channel ?? 'ALL',
@@ -78,8 +78,8 @@ export async function retailSalesOverview(q: RetailSalesQuery) {
       online: {
         orders: onlineAgg._count,
         gross: onlineGross,
-        tax: Number(onlineAgg._sum.tax_amount ?? 0),
-        discounts: Number(onlineAgg._sum.discount_amount ?? 0),
+        tax: Number(onlineAgg._sum?.tax_amount ?? 0),
+        discounts: Number(onlineAgg._sum?.discount_amount ?? 0),
       },
       combined: {
         gross: posGross + onlineGross,

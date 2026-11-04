@@ -6,7 +6,7 @@ The repository now contains an executable AWS staging path, not an embedded-data
 
 The stack provides:
 
-- Private RDS PostgreSQL 16 with TLS, encrypted gp3 storage, autoscaling storage and 14-day backups
+- Private RDS PostgreSQL 17 with TLS, encrypted gp3 storage, autoscaling storage and 14-day backups
 - Private, encrypted ElastiCache Redis 7 with auth and TLS
 - Private, encrypted, versioned S3 upload storage; public ACLs are blocked
 - Independent ECS Fargate API, frontend and BullMQ worker services
@@ -28,10 +28,16 @@ aws cloudformation deploy \
   --stack-name wmpc-staging-bootstrap \
   --template-file infra/bootstrap/aws-staging-state.yaml \
   --capabilities CAPABILITY_NAMED_IAM \
-  --parameter-overrides StateBucketName=<globally-unique-state-bucket>
+  --parameter-overrides \
+    StateBucketName=<globally-unique-state-bucket> \
+    StateAccessLogBucketName=<globally-unique-state-access-log-bucket> \
+    CertificationBucketName=wmpc-staging-uploads-<account-id> \
+    Route53ZoneId=<staging-hosted-zone-id-or-empty>
 ```
 
-If the account already has the GitHub Actions OIDC provider, do not create a duplicate. Import/reuse that provider and create only the role, state bucket and lock table. Replace the bootstrap role's broad staging-account policy with an organization-approved permissions boundary before applying the pattern to production.
+If the account already has the GitHub Actions OIDC provider, do not create a duplicate. Import/reuse that provider and create only the required roles, state/log buckets, key and lock table. The deployment role is trusted only for the protected `staging` GitHub environment and no longer attaches account-wide `AdministratorAccess`; its inline policy enumerates service actions and scopes state, IAM, S3, SSM, and service resources to the staging namespace where AWS supports resource scoping. Some EC2 create/describe operations necessarily use `Resource: "*"`; the AWS account/security owner must review and simulate the policy against the exact staging plan before applying it. This source policy has not been applied or permission-simulated. Never reuse this role for provider certification or production. The separate provider-certification role can only put/get/delete objects under `certification/*` in the explicitly named staging uploads bucket.
+
+The retained state bucket is versioned, public-access-blocked, TLS-protected by the deployment path, access-logged to a separate private bucket, and encrypted with a rotating customer-managed KMS key. The DynamoDB lock table has point-in-time recovery and uses that CMK. The access-log destination uses SSE-S3 because AWS log-delivery services require that encryption mode; it is private and retained separately. State can contain the generated/provided database password, JWT secrets, and constructed `DATABASE_URL` (the `sensitive` flag only redacts CLI output). The runtime SSM SecureString parameters use a separate rotating CMK; create external provider parameters with the Terraform `runtime_secrets_kms_key_arn` output as their KMS key ID. Never export state into CI artifacts or source control. These controls are source changes only until CloudFormation is reviewed/applied and the AWS account is inspected.
 
 Request an ACM certificate in the deployment region, validate it in DNS and choose a staging hostname such as `staging.example.com`.
 

@@ -398,7 +398,6 @@ async function executeGetProduct(productId: number, includeInactive: boolean, cu
       service_extension: true,
       course_extension: true,
       membership_extension: true,
-      animal_extension: true,
       digital_product: true,
       demo_metadata: true,
       dishes: { include: { menu_category: true } },

@@ -1,3 +1,4 @@
+import type { Prisma, ProductStatus, ProductType } from '@prisma/client';
 import { resolveName } from './nameResolution.service.js';
 import { withFreshTenantContext } from '../config/database.js';
 import { pageBuilderPlatformContext } from './pageBuilder.service.js';
@@ -77,7 +78,7 @@ export interface VerifiedProductFacts {
 export interface VerifiedFactResult {
   answer: string;
   intent: string;
-  source: 'marketplace_fact';
+  source: 'marketplace_fact' | 'platform_policy';
   products?: Array<Record<string, unknown>>;
 }
 
@@ -126,13 +127,13 @@ function categoryPathOf(row: {
 type ProductRow = {
   id: number;
   name: string;
-  price: unknown;
+  price: Prisma.Decimal;
   currency: string;
-  stock: unknown;
-  status: unknown;
-  product_type: unknown;
-  vendor_id: number | null;
-  vendor: { vendor_profile: { business_name: string | null; is_verified: boolean } | null } | null;
+  stock: number;
+  status: ProductStatus;
+  product_type: ProductType;
+  vendor_id: number;
+  vendor: { vendor_profile: { business_name: string; is_verified: boolean } | null };
   category: { id: number; name: string; parent: { name: string; parent: { name: string } | null } | null } | null;
 };
 

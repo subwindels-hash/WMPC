@@ -335,9 +335,15 @@ export async function retrieveMarketplaceCategoryDetail(message: string, exactSu
     matches.sort((a, b) => b.score - a.score);
     const best = matches[0];
     if (!best) return undefined;
-    const alternatives = matches.filter(candidate => candidate.score === best.score && candidate.name.toLowerCase() === best.name.toLowerCase() && candidate.row.parent_id != null)
-      .map(candidate => ({ id: candidate.row.id, name: candidate.name, parentName: categoriesById.get(candidate.row.parent_id)?.name ?? '', url: `/products?categoryId=${candidate.row.id}` }))
-      .filter(candidate => candidate.parentName);
+    const alternatives = matches.flatMap(candidate => {
+      if (candidate.score !== best.score || candidate.name.toLowerCase() !== best.name.toLowerCase()) return [];
+      const parentId = candidate.row.parent_id;
+      if (parentId == null) return [];
+      const parentName = categoriesById.get(parentId)?.name ?? '';
+      return parentName
+        ? [{ id: candidate.row.id, name: candidate.name, parentName, url: `/products?categoryId=${candidate.row.id}` }]
+        : [];
+    });
     if (alternatives.length > 1) {
       return { id: best.row.id, name: best.name, url: `/products?categoryId=${best.row.id}`, productCount: 0, alternatives, children: [], examples: [] };
     }

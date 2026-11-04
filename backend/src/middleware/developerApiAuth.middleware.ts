@@ -29,25 +29,8 @@ import crypto from 'crypto';
 import { verifyApiKey, hashApiKey } from '../services/developerPlatform.service.js';
 import { withTenantContext, getServiceContext, withTenantId, tenantContextStorage } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
-
-export interface DeveloperPrincipal {
-  apiKeyId: number;
-  userId: number;
-  name: string;
-  scopes: string[];
-  environment: 'SANDBOX' | 'PRODUCTION';
-  rateLimitPerMin: number | null;
-  quotaPerDay: number | null;
-}
-
-declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
-  namespace Express {
-    interface Request {
-      developer?: DeveloperPrincipal;
-    }
-  }
-}
+import type { DeveloperPrincipal } from '../types/express.js';
+export type { DeveloperPrincipal } from '../types/express.js';
 
 export const DEFAULT_RATE_LIMIT_PER_MIN = 60;
 

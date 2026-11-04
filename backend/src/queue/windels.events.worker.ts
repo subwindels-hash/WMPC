@@ -1,5 +1,7 @@
 import { Worker, Job } from 'bullmq';
-import { QUEUES, getRedisConnection, getWindelsEventQueue } from './queue.js';
+import { QUEUES } from './queueNames.js';
+import { getRedisConnection } from './queueConnection.js';
+import { getWindelsEventQueue } from './queueProducers.js';
 import { deliverWindelsEvent } from '../services/windels/windels.events.service.js';
 
 /**

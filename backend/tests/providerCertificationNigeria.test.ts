@@ -157,9 +157,9 @@ describe('Nigerian services certification wiring', () => {
 
   it('keeps the Nigerian blocker evidence requirement wired to a runnable target', () => {
     const status = JSON.parse(fs.readFileSync(path.join(root, 'docs/ops/production-status.json'), 'utf8')) as {
-      releaseBlockers: Array<{ id: string; requiredEvidence: string }>;
+      releaseBlockers: Array<{ id: string; legacyId?: string; requiredEvidence: string }>;
     };
-    const blocker = status.releaseBlockers.find((entry) => entry.id === 'provider-certification');
+    const blocker = status.releaseBlockers.find((entry) => entry.id === 'BL-07' || entry.legacyId === 'provider-certification');
     expect(blocker?.requiredEvidence).toMatch(/Nigerian services/i);
   });
 });

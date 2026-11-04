@@ -8,7 +8,7 @@ backend_image            = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/wmpc-st
 frontend_image           = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/wmpc-staging/frontend:sha-replace-me"
 
 db_instance_class        = "db.t4g.small"
-db_multi_az              = false
+db_multi_az              = true
 db_backup_retention_days = 14
 dr_backup_enabled        = true
 dr_backup_region         = "eu-central-1"

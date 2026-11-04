@@ -1,175 +1,165 @@
 # WMPC Production Certification Report
 
-**Report Date:** 2026-11-02  
-**Branch:** `arena/8b4c14e9-wmpc`  
-**Machine-Readable Truth Source:** `docs/ops/production-status.json`  
-**Central Stabilization Backlog:** `docs/ops/production-stabilization-backlog.md`  
-**Overall Release Verdict:** **`NOT_PRODUCTION_CERTIFIED`** (`codeComplete: VERIFIED` · `stagingVerified: BLOCKED` · `productionApproved: BLOCKED`)
+**Assessment date:** 2026-11-04
+**Branch:** `arena/b62d3414-wmpc`
+**Base commit:** `41d1e83020d7fdef9ad5af622e1224f34c9433a5`
+**Status:** **NOT READY** — `NOT_PRODUCTION_CERTIFIED`
+**Machine-readable ledger:** [`production-status.json`](production-status.json)
+**Scope reference:** [`production-stabilization-backlog.md`](production-stabilization-backlog.md)
 
----
+> This assessment includes the current worktree on top of the listed base commit. Strict backend typecheck passed locally. No provider credentials were used; no AWS deployment, provider request, financial transaction, staging smoke test, hosted restore, or production approval was performed. Local/static evidence is explicitly not treated as sandbox, AWS staging, DR, or production evidence.
 
-## Executive Summary & 3-Tier Readiness Classification
+## 1. Executive disposition
 
-WMPC has completed all 7 engineering stabilization sessions across scope governance, domain-organized Prisma schema architecture, AWS staging & financial isolation hardening, Priority 1–8 external provider fail-closed contract & fault-injection verification, PostgreSQL 17 Row-Level Security (`FORCE ROW LEVEL SECURITY`) & disaster recovery restoration drills, and measurably evidenced performance/maintainability optimizations.
+WMPC is **NOT READY** for a controlled pilot or production. The platform-wide feature freeze remains active. No capability was activated or certified in this assessment, `certifiedCapabilities` remains empty, and live payments remain disabled. The approved *target* launch scope is marketplace; vendor registration/management; catalogue; cart; checkout; Paystack/Flutterwave; wallet/escrow; verified vendor payouts; orders/delivery. That scope is not a certification or commercial approval.
 
-Per WMPC's non-negotiable truthfulness rules, readiness is strictly separated across three tiers in `docs/ops/production-status.json`:
+The three requested evidence gates remain open:
 
-| Readiness Tier | Status | Meaning & Evidence |
-| --- | --- | --- |
-| **1. Code-Complete (Engineering & Local Runtime)** | **`VERIFIED`** | All in-repo architecture, security, schema, provider adapter, DR script, and build/runtime optimizations (`BL-01`–`BL-04`, `BL-06`, `BL-08`, `BL-09`, `BL-11`–`BL-15`) are implemented and verified against real PostgreSQL 17, Redis, Express API, Next.js 15, and automated test/CI gates. |
-| **2. Staging-Verified (Hosted Cloud & Vendor Sandboxes)** | **`BLOCKED`** | Provisioning live AWS staging infrastructure (`BL-05`), executing live vendor sandbox transactions across Priority 1–8 providers (`BL-07`), and running hosted AWS RDS snapshot/PITR drills (`BL-10`) remain blocked pending external AWS account credentials and live vendor sandbox keys. |
-| **3. Production-Approved (Commercial Launch & Live Money)** | **`BLOCKED`** | Overall `releaseStatus` remains `NOT_PRODUCTION_CERTIFIED`. Zero live payment gateways are activated (`realPaymentsActivated: false`), and commercial production launch must remain gated until all external `BLOCKED` items reach `VERIFIED` and organizational sign-off (`APPROVED`) is recorded. |
+- **BL-05 — AWS staging:** the current staging workflow was skipped before any job step. OpenTofu formatting and source scans ran, but provider initialization could not reach the OpenTofu registry; validation failed because providers were unavailable. There is no validated configuration, plan/apply, deployed AWS evidence, or staging smoke report.
+- **BL-07 — external providers:** the latest visible provider workflow failed before runner assignment because GitHub Actions billing/spending limits prevented jobs from starting. There are no credentialed sandbox reports for Paystack, Flutterwave, Nigerian providers, S3/ClamAV, email, or AI.
+- **BL-10 — hosted AWS RDS PITR:** no hosted DR run or restore evidence was found. Local PostgreSQL could not start in this sandbox; historical local restore notes are not AWS DR certification.
 
----
+### Readiness by evidence tier
 
-## 1. Completed Engineering Improvements
+| Tier | Current status | What the evidence supports |
+|---|---|---|
+| Code complete | **PARTIAL** | Certification evidence partitioning and AWS IAM/network/RDS/S3/KMS hardening are in the worktree. Five Terraform Checkov findings and one CloudFormation log-sink finding remain; AWS policy simulation and provider-backed Terraform validation are blocked. |
+| Locally verified | **PARTIAL** | Strict backend typecheck passed across 1,040 source files and 252 projects; a targeted Vitest run passed 114 tests with 10 DB-gated flight-booking tests skipped. Infrastructure contract tests, structural validation, OpenTofu formatting, Checkov scans and CloudFormation lint ran locally. |
+| Provider sandbox certified | **NOT RUN** | No provider secrets or sandbox calls; the no-credential run below proves only fail-closed report generation. |
+| AWS staging verified | **NOT RUN** | No AWS CLI/credentials or hosted runner execution; staging workflow jobs were skipped. |
+| Hosted disaster recovery verified | **NOT RUN** | No RDS snapshot/PITR restore, RTO/RPO measurement, or AWS evidence artifact. |
+| Production approved | **NOT APPROVED** | No business, security, compliance, accessibility, operations, or production release approvals were supplied. |
 
-Across Sessions 1–7, the following engineering improvements were completed without introducing new business verticals, without removing existing working features, and without destructive database migrations:
+## 2. Feature freeze and launch scope
 
-1. **Session 1 — Feature Freeze & Scope Governance (`BL-01`, `BL-02` — `VERIFIED`):**
-   - Repaired documentation reference drift in `docs/AI_KNOWLEDGE_SYSTEM.md` and synchronized generated governance surfaces (`docs/CAPABILITY_MATRIX.md` and `docs/portal/index.json`).
-   - Implemented mechanical scope-freeze enforcement via `scripts/verify-feature-freeze.mjs` (`npm run freeze:check`) backed by `docs/ops/feature-freeze-baseline.json`, pinning exact surface counts (`864` Prisma models, `114` Prisma enums, `497` backend services, `236` backend route modules, `1,929` OpenAPI paths, `2,392` OpenAPI operations, `324` frontend pages) and enforcing them in `.github/workflows/ci.yml` and `backend/tests/featureFreezeGovernance.test.ts`.
-   - Established the central production-readiness backlog in `docs/ops/production-stabilization-backlog.md` (`BL-01`–`BL-15`).
+`node scripts/verify-feature-freeze.mjs` passed against the repository baseline: **864 Prisma models, 114 enums, 497 backend services, 236 routes, 1,929 OpenAPI paths, 2,392 operations, and 324 frontend pages**. The capability matrix contains **23 capabilities** and **236 route groups**. The freeze and capability gates are local checks, not hosted evidence.
 
-2. **Session 2 — Multi-File Domain-Organized Prisma Architecture (`BL-03` — `VERIFIED`):**
-   - Refactored monolithic `backend/prisma/schema.prisma` (`22,681` lines) into a `26`-line generator/datasource root plus `16` logical domain schema modules under `backend/prisma/domains/` (`backend/prisma/domains/01_identity_orders_escrow_wallet.prisma` through `backend/prisma/domains/16_delivery_dispatch_omnichannel_pos.prisma`), documented in `backend/prisma/domains/README.md`.
-   - Added `backend/scripts/prisma-schema-loader.mjs`, `backend/scripts/validate-prisma-domains.mjs` (`npm --prefix backend run db:schema:check`), and `backend/tests/helpers/prismaSchema.ts`, updating generators, drift checks, `infra/docker/backend.Dockerfile`, and `backend/tests/prismaDomainSchema.test.ts`.
+No schema, migration, feature flag, or business-vertical activation was made. The initial launch scope is recorded as a target only; commercial approval and technical certification are still required before enabling individual capabilities. Gift-card buyback and any other uncontracted or uncertified vertical remain disabled and are deferred rather than treated as launch scope. No real payment keys or live financial actions were used.
 
-3. **Session 3 — AWS Staging IaC Hardening & Financial Isolation (`BL-04` — `VERIFIED`):**
-   - Fixed a Kubernetes crash-loop defect in `infra/helm/wmpc/values.yaml` and `infra/helm/wmpc/templates/configmap.yaml` (`TRUST_PROXY_HOPS: "true"` failed `z.coerce.number().int()` validation; corrected to integer `"1"`).
-   - Standardized `DEPLOYMENT_ENVIRONMENT` across `infra/terraform/aws/app.tf` and Helm templates, aligned AWS RDS to PostgreSQL 17 (`postgres17` in `infra/terraform/aws/variables.tf` and `infra/terraform/aws/database.tf`), and enforced fail-closed staging financial isolation in `backend/src/config/env.ts` and `scripts/staging-preflight.mjs` (blocking live Paystack `sk_live_`, Stripe `sk_live_`/`rk_live_`, Flutterwave `FLWSECK-`, `PAYPAL_MODE=live`, `GIFT_CARD_TRADING_LIVE_ENABLED=true`, and `/prod/` or `/live/` SSM parameter paths), verified by `backend/tests/stagingIsolationGuard.test.ts`.
+## 3. BL-05 — AWS staging assessment
 
-4. **Session 4 — External Provider Fail-Closed Hardening (`BL-06` — `VERIFIED`):**
-   - Added outbound `X-Idempotency-Key` headers on Flutterwave charge initiation in `backend/src/services/gateways/flutterwave.gateway.ts`.
-   - Added deterministic correlation/idempotency propagation (`X-Correlation-ID` + payload `externalReference`) and custom `apiBase` support to 1GLOBAL (`backend/src/services/nigeria-providers/truphone.provider.ts`) and `backend/scripts/provider-certification-nigeria.ts`.
-   - Hardened `backend/scripts/provider-certification.ts` with explicit `certificationVerdict` (`productionCertified: false`) so connectivity or sandbox probes can never be misread as production certification, backed by `backend/tests/providerCertificationPriorityMatrix.test.ts`.
+### Hosted evidence and GitHub Actions availability
 
-5. **Session 5 — Multi-Tenant RLS, Least-Privilege Runtime Role, Cryptography & DR (`BL-08`, `BL-09` — `VERIFIED`):**
-   - Eliminated excessive `ALL TABLES` / `ALL SEQUENCES` privileges on `wmpc_runtime` in `backend/scripts/apply-migrations.mjs` and `backend/scripts/pg-evidence/apply-migrations.mjs` (revoking `TRUNCATE`, `TRIGGER`, `REFERENCES`, `_prisma_migrations` access, and `setval` sequence mutation while preserving `SELECT, INSERT, UPDATE, DELETE` + sequence `USAGE, SELECT`), enforced statically in `backend/scripts/validate-security.mjs`.
-   - Enforced explicit `{ authTagLength: 16 }` on AES-256-GCM deciphering in `backend/src/services/secretsKeyManagement.service.ts` and `backend/src/services/giftCardSecrets.ts` (preventing GCM tag-truncation forgery).
-   - Closed a concurrent webhook replay window in `backend/src/services/paymentIntentEngine.service.ts` (`webhookIdempotency()` now rejects both `'PROCESSED'` and in-flight `'VERIFIED'` deliveries with HTTP `409 DUPLICATE_WEBHOOK`), verified by `backend/tests/securityAndDisasterRecoverySession5.test.ts`.
+- CI run [`41482020932`](https://github.com/subwindels-hash/WMPC/actions/runs/41482020932), created 2026-11-02, ran on `main` at the base commit above. All substantive jobs ended with **zero steps and no assigned runner**. GitHub check annotation `125402545981` says jobs were not started because recent account payments failed or the spending limit needs to be increased. The release-gate job was skipped. This is an account/billing block, not a passing or code-level CI result.
+- Staging run [`41482054198`](https://github.com/subwindels-hash/WMPC/actions/runs/41482054198) had both “Validate staging configuration” and “Migrate and deploy staging” **skipped with zero steps** after the upstream release-artifacts workflow failed. It provides no staging evidence.
+- The latest visible provider run [`40484022059`](https://github.com/subwindels-hash/WMPC/actions/runs/40484022059), from 2026-10-27, failed before runner assignment for all seven provider jobs. Annotation `122121171421` reports the same payment/spending-limit restriction. It contains no provider checks or artifacts.
+- No hosted disaster-recovery run was found in the inspected workflow history. The only GitHub environment visible to the integration was `provider-certification`; `staging` and `disaster-recovery` were not present in that listing. Actions variables, secret values, permissions, and self-hosted runner inventory could not be inspected because the GitHub API returned 403. **Do not infer that a secret exists or is absent from that denial.**
+- The account owner must restore Actions billing/spending capacity and rerun workflows on the current branch. No hosted check has tested this worktree.
 
-6. **Session 6 — Performance, Offline Fonts, Redis Compatibility & Root Hygiene (`BL-11`–`BL-14` — `VERIFIED`):**
-   - Fixed `backend/scripts/miniredis.mjs` RESP3 handshake (`HELLO 3` now returns `-NOPROTO unsupported protocol version`) and subscriber-mode `PING` (`['pong', payload]`), eliminating `ioredis` / `@socket.io/redis-adapter` protocol desynchronization.
-   - Replaced outbound Google Fonts build/runtime dependency (`next/font/google` + `fonts.gstatic.com`) in `frontend/src/app/layout.tsx` with self-hosted WOFF2 assets (`frontend/src/app/fonts/inter-latin-400.woff2` and `frontend/src/app/fonts/inter-latin-600.woff2` via `next/font/local`) and enabled `webpackMemoryOptimizations: true` in `frontend/next.config.mjs`.
-   - Optimized `backend/scripts/generate-client.mjs` (removing duplicate WASM `getDMMF` pass for an `-18.7%` speedup) and `backend/tsconfig.json` (`declaration: false`, `declarationMap: false`, `incremental: true`, eliminating `2,064` unnecessary `.d.ts`/`.d.ts.map` outputs).
-   - Consolidated `22` non-gated historical/module `.md` files (including `271 KB` duplicate `docs/archive/SPECIFICATION_V49_HISTORY.md`) from repository root into `docs/archive/` and `docs/modules/` (`46` → `24` root `.md` files, `-47.8%`), verified by `backend/tests/performanceMaintainabilitySession6.test.ts`.
+### Source hardening completed — not an AWS deployment
 
----
+- **Deployment IAM:** removed the bootstrap `AdministratorAccess` attachment. The GitHub deploy role remains OIDC-trusted only for the protected `staging` environment and now uses an explicit inline action allowlist with staging-name scopes for state, IAM, S3, SSM, logs, ECR and ECS. Some EC2 and AWS service APIs still require `Resource: "*"` and are region/action constrained; the policy has **not** been IAM-simulated or approved. Treat it as a review candidate, not verified least privilege.
+- **Terraform state:** the bootstrap now creates a retained, versioned, public-access-blocked state bucket encrypted by a rotating customer-managed KMS key, enables access logging to a separate private bucket, and enables point-in-time recovery plus CMK encryption for the DynamoDB lock table. The terminal access-log bucket cannot log to itself and remains a Checkov finding; an approved central archive or documented approval is still required. Bootstrap changes are not applied.
+- **Runtime secrets:** database URL, Redis URL, and JWT SecureStrings now use a dedicated rotating KMS key. ECS task-execution access is explicit for ECR pulls, CloudWatch logs, environment-scoped SSM reads and the runtime-secret key; the AWS-managed broad ECS execution policy was removed. External provider parameters must use the emitted `runtime_secrets_kms_key_arn`. No secret values were added to source.
+- **RDS:** the `db_multi_az` default and staging example now enable Multi-AZ. Source also enables PostgreSQL TLS enforcement (`rds.force_ssl`), PostgreSQL/upgrade log exports, enhanced monitoring, IAM database authentication, Performance Insights, CMK storage encryption and seven-plus-day PITR retention. This raises staging cost and needs cost-owner approval; none of it is live evidence.
+- **Network segmentation:** VPC Flow Logs are encrypted and retained; the default security group is managed without allow rules; public subnets no longer auto-assign public IPs; security groups have descriptions; ALB egress is limited to app target ports; app egress is limited to PostgreSQL, Redis, HTTPS, and SMTP submission ports. DB and Redis ingress are separate source-SG rules from the ECS tier. These are source definitions, not observed AWS rules.
+- **Edge and containers:** ALB access logging, deletion protection, invalid-header dropping, TLS 1.2/1.3 policy, WAFv2 association, managed common/known-bad/anonymous-IP rules, per-IP rate limiting and redacted WAF logs were added. ECS task containers now set read-only root filesystems with explicit ephemeral writable mounts. WAF false-positive behaviour, ClamAV writes, frontend cache writes, log redaction and service startup still require staging smoke tests before use.
+- **S3/ECR/Redis:** uploads use a dedicated CMK, public-access blocks, ownership controls, TLS-only bucket policy, versioning and server-access logging; ECR repositories use CMK encryption; Redis has TLS/auth and a seven-day snapshot window. S3 replication and the terminal log-bucket encryption/retention disposition remain open.
 
-## 2. Remaining Blockers
+### Actual local validation results
 
-In strict compliance with Rules 1, 2, 6, and 7, the following external dependencies remain `BLOCKED` and prevent flipping `releaseStatus` from `NOT_PRODUCTION_CERTIFIED`:
+- **Strict TypeScript:** `WMPC_TSC_KEEP_CACHE=true npm run typecheck` passed with exit code `0` across **1,040 source files / 252 projects**. Strict compiler settings were preserved; no diagnostics were suppressed.
+- **Targeted local tests:** 114 passed, 0 failed; 10 database-gated `flightBooking.test.ts` tests were skipped. After the IaC edits, `npx vitest run --maxWorkers=1 tests/stagingInfrastructure.test.ts tests/providerCertification.test.ts` passed **17/17** tests.
+- **Structural IaC check:** `npm run infra:check` passed. This parses the repo's YAML/Helm templates and checks Terraform structure; it is not provider-schema validation.
+- **OpenTofu formatting:** OpenTofu v1.6.2 (temporary `opentofu-dist-linux-x64@1.6.2-4` npm distribution) passed `tofu fmt -check -recursive infra/terraform/aws`.
+- **CloudFormation lint:** `cfn-lint` v1.59.0 passed on `infra/bootstrap/aws-staging-state.yaml` with no lint findings.
+- **Checkov 3.4.3 offline scan (rescanned 2026-11-04 after the bootstrap IAM-action corrections):** Terraform parsed **135 resources**, with **379 passed / 5 failed / 0 skipped / 0 parser errors**. The bootstrap template parsed **8 resources**, with **39 passed / 1 failed / 0 skipped / 0 parser errors**. These are static policy results only.
+- **Remaining Terraform Checkov findings:** `CKV_AWS_260` public port 80 is retained for the existing HTTP-to-HTTPS redirect; removing it would change behaviour and needs an owner decision. `CKV_AWS_378` is the private ALB-to-backend HTTP hop; the backend does not currently terminate target-side TLS and no application change or exception was approved. `CKV_AWS_144` cross-region replication is not configured for the uploads and audit-log buckets pending DR/data-residency and cost approval. `CKV_AWS_145` remains on the audit-log bucket because ALB/S3 access-log delivery requires SSE-S3 rather than SSE-KMS. The bootstrap's single `CKV_AWS_18` finding is the terminal state-access-log bucket, which cannot log to itself; an approved central log archive is needed to clear it. No findings were suppressed.
+- **OpenTofu initialization and validation:** `tofu init -backend=false -input=false -lockfile=readonly` failed resolving both `hashicorp/aws` and `hashicorp/random` because the runner could not connect to `registry.opentofu.org` (EOF). `tofu validate` then failed with “Missing required provider.” No `terraform` binary is available. **Terraform/OpenTofu validation has not passed.** A plan was not run because validation failed; no AWS API call, plan, apply or deployment occurred.
 
-| Blocker ID | Backlog Ref | Owner | Status | Exact Unblocking Requirement |
-| --- | --- | --- | --- | --- |
-| `hosted-staging` | `BL-05` | `platform-operations` | **`BLOCKED`** | Configure isolated AWS staging account (`STAGING_AWS_ROLE_ARN`, `STAGING_TF_STATE_BUCKET`, `STAGING_TF_LOCK_TABLE`, `STAGING_ACM_CERTIFICATE_ARN`, `STAGING_DOMAIN`), run `.github/workflows/staging.yml`, and archive staging Playwright smoke artifacts. |
-| `provider-certification` | `BL-07` | `integration-operations` | **`BLOCKED`** | Supply real vendor sandbox credentials in GitHub `provider-certification` environment for Priority 1–8 integrations (Flutterwave, Paystack, VTPass, Twilio, Vonage, Airalo, 1GLOBAL, S3 + ClamAV) and archive redacted `CERTIFICATION_LEVEL=full` reports via `.github/workflows/provider-certification.yml`. |
-| `hosted-disaster-recovery` | `BL-10` | `database-operations` | **`BLOCKED`** | Execute live AWS RDS snapshot restore + Point-in-Time Recovery (`PITR`) drill via `.github/workflows/disaster-recovery.yml` and archive VPC verification report (`backend/scripts/dr-hosted-verify.mjs`) to `DR_EVIDENCE_BUCKET`. |
-| `gift-card-buyback-provider` | — | `integration-operations` | **`BLOCKED`** | Contract an authorized third-party gift-card buyback provider, complete legal/compliance sign-off, and pass sandbox lifecycle & payout reconciliation certification before enabling buyback trading. |
-| `delivery-provider-access` | — | `integration-operations` | **`BLOCKED`** | Contract at least one authorized Nigerian courier/aggregator API under WMPC credentials and pass webhook/tracking/reconciliation certification (manual handover & WMPC-configured rate cards remain active meanwhile). |
-| `accessibility-compliance` | — | `governance` | **`BLOCKED`** | Complete independent accessibility (WCAG 2.1 AA), NDPR/GDPR privacy, PCI-DSS SAQ-A, and legal sign-off attestations. |
-| `github-actions-billing` | — | `github-account-owner` | **`BLOCKED`** | Resolve GitHub Actions account billing/spending limit on `subwindels-hash/WMPC` so hosted PR workflows execute on current head commits. |
+### Disposition and approvals
 
----
+**BL-04: IN PROGRESS. BL-05: BLOCKED.** The largest source blockers were reduced, but infrastructure is not validated or ready to deploy. Required before any apply: (1) restore GitHub Actions billing and configure/review protected staging variables; (2) AWS account/security review plus IAM permission simulation of the scoped deployment role; (3) cost-owner approval for Multi-AZ RDS, NAT, Redis, KMS, WAF and log retention; (4) owner disposition for the five remaining Terraform and one CloudFormation Checkov findings, including the terminal log sink; (5) obtain provider-registry access or an approved runner/cache and successfully run `init`, `validate`, then generate and independently review a plan; (6) only after those gates pass, deploy isolated staging and collect ECS/RDS/Redis/workers/storage/monitoring/smoke/rollback evidence. No approval is inferred from the source changes.
 
-## 3. Security Verification Results
+## 4. BL-07 — external provider certification
 
-All security controls were verified fail-closed against live PostgreSQL 17 and automated suites (`378/378` tests passed across 12 security/RLS/DR test suites; `npm --prefix backend run security:check` passed `11/11` posture rules across `1,032` backend source files):
+### What was locally verified
 
-- **PostgreSQL 17 Row-Level Security (`FORCE ROW LEVEL SECURITY`):**
-  - Catalog audit verified **`837 / 837` tenant-scoped tables** have both `relrowsecurity = true` (`ENABLE RLS`) and `relforcerowsecurity = true` (`FORCE RLS`) with `tenant_isolation` policies bound to `app_current_tenant_id()`.
-  - Live two-tenant negative isolation verification (`backend/tests/securityAndDisasterRecoverySession5.test.ts` and `backend/scripts/pg-evidence/two-tenant-negative-tests.mjs`) confirmed **`0` cross-tenant rows leaked** on `SELECT`, **`0` cross-tenant rows mutated** on `UPDATE`/`DELETE`, and SQLSTATE `42501` (`new row violates row-level security policy`) on spoofed cross-tenant `INSERT` and missing-tenant-context writes.
-- **`wmpc_runtime` Least-Privilege Database Role:**
-  - Verified `rolsuper = false`, `rolbypassrls = false`, `rolcreatedb = false`, `rolcreaterole = false`.
-  - Live PostgreSQL execution as `SET ROLE wmpc_runtime` proved `DROP TABLE`, `TRUNCATE`, `_prisma_migrations` access, and `setval(...)` sequence tampering all fail closed with SQLSTATE `42501` (`permission denied`).
-- **Wallet Double-Entry Ledger & Escrow Lifecycle Integrity:**
-  - Verified integer minor-unit arithmetic, balanced debit/credit journal invariants (`backend/src/services/wallet.service.ts`, `backend/tests/securityAndDisasterRecoverySession5.test.ts`), and cross-tenant escrow isolation (`backend/tests/tenantIsolationEscrowLifecycle.test.ts`).
-- **Webhook Signature & Concurrent Replay Protection:**
-  - Verified raw-body HMAC-SHA512 (Paystack), `verif-hash` constant-time digest comparison (Flutterwave), HMAC-SHA1 (Twilio), JWT SHA-256 payload hash (Vonage), and concurrent `'VERIFIED'` / `'PROCESSED'` duplicate webhook rejection (`409 DUPLICATE_WEBHOOK`) in `backend/src/services/paymentIntentEngine.service.ts`.
-- **Envelope Secret Encryption (`AES-256-GCM`):**
-  - Verified `backend/src/services/secretsKeyManagement.service.ts` and `backend/src/services/giftCardSecrets.ts` enforce 96-bit IVs, explicit 128-bit (`16`-byte) authentication tags, key-version rotation, and deterministic authentication failure on 1-bit ciphertext/tag/AAD tampering.
+The runner still writes the combined Nigeria reports and now also writes individual JSON/Markdown slices for **VTPass, Twilio, Vonage, Airalo, 1GLOBAL, and Reloadly**. The 1GLOBAL report maps the existing legacy `truphone` check prefix to `1global`; the shared capability-registry check appears in every slice. Tests cover provider isolation, the mapping, shared evidence, and provider-local skips.
 
----
+A safe report-generation exercise was run with an empty environment, only a synthetic loopback `DATABASE_URL`, Nigeria connectivity mode, and mutations disabled. No provider credentials were supplied. The runner made no provider certification call, wrote all six individual JSON/Markdown pairs plus the existing combined report, recorded six missing-credential failures and the shared registry pass, and exited non-zero as designed. This validates fail-closed reporting only; it is **not** a credentialed provider result.
 
-## 4. Database Architecture Optimization Results
+### Per-integration disposition
 
-- **Schema Modularization (`backend/prisma/`):**
-  - Split `backend/prisma/schema.prisma` (`22,681` lines) into a `26`-line base configuration (`generator client` + `datasource db`) and `16` domain files in `backend/prisma/domains/01_identity_orders_escrow_wallet.prisma` through `backend/prisma/domains/16_delivery_dispatch_omnichannel_pos.prisma`.
-- **Zero-Loss Structural Equivalence Proof:**
-  - Models: **`864` -> `864`** (`0` added, `0` removed, `0` duplicated).
-  - Enums: **`114` -> `114`**.
-  - Baseline SQL diff (`npm --prefix backend run db:migrate:baseline:check` against `backend/prisma/migrations/000000000000_baseline/migration.sql`): **`0` bytes difference** across all `9,876` columns, `550` unique indexes, `1,868` non-unique indexes, `430` foreign keys, and `1` partial unique index.
-  - Migration history: All **`141` migration directories** under `backend/prisma/migrations/` preserved untouched; zero destructive migrations introduced.
-  - Downstream generators verified (`exit 0`): `db:schema:check`, `db:generate:offline`, `db:migrate:baseline:check`, `graphql:check` (`1,067` queries, `1,325` mutations), `diagrams:check`, `events:check`, `openapi:check` (`1,929` paths, `2,392` operations), `privacy:check`, and `inventory:check`.
+| Integration | Local test evidence | Sandbox/live outcome |
+|---|---|---|
+| Paystack | Adapter/payment verification and webhook contract tests pass locally. | **Not run.** No approved sandbox key, completed sandbox checkout, or provider report. Do not use live keys. |
+| Flutterwave | Adapter/payment verification and webhook contract tests pass locally. | **Not run.** No approved sandbox key or completed sandbox checkout/report. Do not use live keys. |
+| VTPass | 15 adapter tests pass; certification runner refuses missing sandbox configuration. | **Not run.** No authenticated sandbox call or top-up; mutation path was not invoked. |
+| Twilio | 16 adapter tests pass; configured number-provision/release operation remains a permanent skip. | **Not run.** No sandbox account call or number provisioning. |
+| Vonage | 14 adapter tests pass; configured number-provision/release operation remains a permanent skip. | **Not run.** No sandbox account call or number provisioning. |
+| Airalo | 7 adapter tests pass; eSIM order issue remains a permanent skip. | **Not run.** No sandbox call, eSIM issue, or purchase. |
+| 1GLOBAL (legacy Truphone) | 7 adapter tests pass; report mapping is covered locally. | **Not run.** No sandbox credentials or subscription usage evidence. |
+| Reloadly | 4 adapter tests pass; top-up remains a permanent skip. | **Not run.** No authenticated API call or top-up. |
+| S3 / ClamAV | Local S3/ClamAV contract tests pass, including EICAR rejection and fail-closed scanner behavior. | **Not run.** No AWS role, bucket round-trip, or hosted malware endpoint was exercised. |
+| Email / AI | Only repository contract/unit evidence is available. | **Not run.** No credentialed SMTP delivery, bounce evidence, or hosted AI endpoint result. |
 
----
+The adapter tests are mocked/local tests, not provider certification. The Nigerian dry run intentionally failed configuration checks, so it cannot be counted as a pass for any integration. No sandbox mutations, refunds, top-ups, number provisioning, eSIM issuance, real financial transactions, or production credentials were used. `full` mode and any sandbox mutation require an explicit approved fixture and protected-environment reviewer approval.
 
-## 5. AWS Staging Validation Evidence
+**BL-07 status: BLOCKED.** Dependencies: GitHub Actions billing fixed; protected provider environment with reviewer rules; approved sandbox credentials provisioned only in GitHub environment secrets; `CERTIFICATION_AWS_ROLE_ARN` and matching S3 bucket/region configured; malware and AI private endpoints reachable through an approved runner; per-provider sandbox fixtures and reports archived. Provider owners must separately confirm commercial authorization/contracts before any capability is enabled.
 
-- **IaC, Container & Helm Structural Validation (`VERIFIED`):**
-  - `npm --prefix backend run infra:check`, `npm --prefix backend run observability:check`, and `backend/tests/stagingIsolationGuard.test.ts` (`13/13` tests) passed.
-  - Verified Terraform AWS modules (`infra/terraform/aws/main.tf`, `infra/terraform/aws/database.tf`, `infra/terraform/aws/app.tf`, `infra/terraform/aws/secrets.tf`, `infra/terraform/aws/disaster-recovery.tf`): private VPC subnets for RDS PostgreSQL 17 (`storage_encrypted = true`, `deletion_protection = true`, `backup_retention_period >= 7`) and ElastiCache Redis (`at_rest_encryption_enabled = true`, `transit_encryption_enabled = true`), S3 public access blocks + KMS SSE, CloudWatch alarms, and ECS Fargate least-privilege task execution roles.
-- **Staging Financial Isolation Enforcement (`VERIFIED`):**
-  - `backend/src/config/env.ts` and `scripts/staging-preflight.mjs` deterministically abort startup/deployment if `DEPLOYMENT_ENV=staging` is paired with any live payment key (`sk_live_`, `rk_live_`, `FLWSECK-`, `PAYPAL_MODE=live`), `GIFT_CARD_TRADING_LIVE_ENABLED=true`, production apex URLs, or `/prod/` / `/production/` / `/live/` AWS SSM secret paths.
-- **Live AWS Cloud Deployment (`BLOCKED` — `BL-05`):**
-  - Live `terraform apply` and hosted staging smoke execution remain `BLOCKED` pending AWS account credentials (`STAGING_AWS_ROLE_ARN`).
+## 5. BL-10 — hosted AWS RDS snapshot/PITR
 
----
+`hostedDisasterRecovery.test.ts` (5 tests), `drIntegrity.test.ts` (19), and `drRestoreDrillScript.test.ts` (12) passed as local workflow/script contract tests. They do not restore an AWS database.
 
-## 6. External Provider Certification Results
+The embedded PostgreSQL startup attempt exited before the server initialized: bundled `libpq.so.5` and `libicuuc.so.60` runtime dependencies were unresolved. As a result, the four database-gated security/DR tests in `securityAndDisasterRecoverySession5.test.ts` and the payment webhook DB integration test were skipped in the current targeted run. No local DB-backed restore was executed in this assessment. Repository documentation records an earlier local 864-table restore result, but that historical local result was not rerun here and is not hosted AWS evidence.
 
-Each priority integration was audited and verified across initiation, signature verification, idempotency, duplicate webhook replay, reconciliation, timeout/downtime resilience, and failed-transaction state transitions (`10/10` test files, **`113/113` tests passed** including `backend/tests/providerCertificationPriorityMatrix.test.ts`):
+No RDS snapshot restore, point-in-time restore, isolated restore instance, in-VPC verifier, S3 artifact, measured RTO, or measured RPO exists for this assessment. The Terraform DR configuration and workflow are source only.
 
-| Priority | Provider | Adapter & Verification Location | Contract, Signature, Idempotency & Fault-Injection | Live Sandbox Run (`BL-07`) | Production Certified? |
-| --- | --- | --- | --- | --- | --- |
-| **1** | **Flutterwave** | `backend/src/services/gateways/flutterwave.gateway.ts`, `backend/src/services/payments/paymentVerification.ts` | **`VERIFIED`** (`X-Idempotency-Key`, constant-time `verif-hash`, amount/currency/tx_ref re-query, 5xx/timeout safe fail) | `BLOCKED` (awaiting `FLUTTERWAVE_SECRET_KEY` test key) | **No** (`false`) |
-| **2** | **Paystack** | `backend/src/services/gateways/paystack.gateway.ts`, `backend/src/services/payouts/paystackPayout.provider.ts` | **`VERIFIED`** (`reference` idempotency, raw-body `x-paystack-signature` HMAC-SHA512, kobo verification, payout reconciliation) | `BLOCKED` (awaiting `PAYSTACK_SECRET_KEY` test key) | **No** (`false`) |
-| **3** | **VTPass** | `backend/src/services/nigeria-providers/vtpass.provider.ts` | **`VERIFIED`** (deterministic `request_id`, HMAC signature check, ambiguous-timeout `PENDING` requery protection) | `BLOCKED` (awaiting `NG_CERT_VTPASS_*`) | **No** (`false`) |
-| **4** | **Twilio** | `backend/src/services/nigeria-providers/twilio.provider.ts` | **`VERIFIED`** (`X-Twilio-Signature` URL + sorted-param HMAC-SHA1, HTTP `429`/`503` retryable classification) | `BLOCKED` (awaiting `NG_CERT_TWILIO_*`) | **No** (`false`) |
-| **5** | **Vonage** | `backend/src/services/nigeria-providers/vonage.provider.ts` | **`VERIFIED`** (Bearer JWT HS256 + `payload_hash` SHA-256 verification, non-zero message status failure handling) | `BLOCKED` (awaiting `NG_CERT_VONAGE_*`) | **No** (`false`) |
-| **6** | **Airalo** | `backend/src/services/nigeria-providers/airalo.provider.ts` | **`VERIFIED`** (OAuth2 token caching, `airaloWebhookHmac`, eSIM order error & timeout handling) | `BLOCKED` (awaiting `NG_CERT_AIRALO_*`) | **No** (`false`) |
-| **7** | **1GLOBAL** | `backend/src/services/nigeria-providers/truphone.provider.ts` | **`VERIFIED`** (OAuth2 client credentials, `X-Correlation-ID` + `externalReference` idempotency, custom `apiBase`, HMAC webhook) | `BLOCKED` (awaiting `NG_CERT_TRUPHONE_*`) | **No** (`false`) |
-| **8** | **S3 & ClamAV** | `backend/src/middleware/upload.middleware.ts`, `backend/src/services/malwareScanner.service.ts` | **`VERIFIED`** (INSTREAM TCP protocol, EICAR `INFECTED` rejection, `SCANNER_UNAVAILABLE` fail-closed when `MALWARE_SCAN_FAIL_CLOSED=true`) | `BLOCKED` (awaiting `CERTIFICATION_S3_BUCKET` & ClamAV host) | **No** (`false`) |
+**BL-10 status: BLOCKED.** Dependencies: BL-05 staging and a protected DR environment/role; RDS PITR/backup configuration; isolated restore target; DB operations reviewer. Required evidence: snapshot and PITR restore URLs/identifiers/timestamps, `dr-hosted-verify` checksums/invariants, RTO/RPO measurements, and retained redacted AWS artifact. Do not substitute local backup evidence.
 
----
+## 6. Tenant, financial, webhook, withdrawal, and secrets controls
 
-## 7. Disaster Recovery Evidence
+| Control | Current local evidence | Current limit / disposition |
+|---|---|---|
+| Tenant context / FORCE RLS | `forceRlsCutoverScript.test.ts` (7) and `tenantIsolation.test.ts` (21) passed; structural security scan passed. | Real PostgreSQL RLS read/write probes and runtime-role attributes were not observed in this assessment. DB-gated tests were skipped because embedded PostgreSQL could not start. |
+| Runtime `wmpc_runtime` least privilege | Source guard and security posture checks pass; task-execution SSM access is environment-scoped and the duplicate task-role grant was removed. The bootstrap deployment role no longer attaches `AdministratorAccess`; an explicit action allowlist is in source. | No live PostgreSQL role inspection, deployed AWS IAM policy evaluation, or IAM simulation. Some deployment actions still use region-scoped `Resource: "*"`; account/security approval remains required. |
+| Ledger / wallet / escrow | Local payment, tenant/escrow contract tests pass; `tenantIsolationEscrowLifecycle.test.ts` (3) passed. | The DB-backed session-5 financial invariant test was skipped; no live double-entry reconciliation, wallet settlement, or escrow lifecycle was executed. |
+| Payment webhooks / replay | Local payment adapter/verification and signature tests passed, including provider HMAC/timestamp contracts. | One payment webhook DB integration test was skipped. No provider-originated webhook or DB-backed replay/settlement check was performed. |
+| Withdrawal / vendor payout approval | `giftCardInstantWithdrawalPolicy.test.ts` (8) and `vendorPayoutPolicy.test.ts` (29) passed. | Policy tests are not live payout evidence. No bank/provider payout or real financial transaction was executed. Keep payout approval gates enabled. |
+| Secret encryption | Offline AES-256-GCM/key/tamper tests and `security:check` passed. | No production key was read or rotated. Terraform state includes generated DB/JWT values; bucket IAM/TLS and KMS policy are not AWS-verified. |
+| Staging financial isolation | `stagingIsolationGuard.test.ts` (4) and `stagingPreflight.test.ts` (4) passed. | No real staging environment/key set was loaded. Runtime isolation is not hosted evidence. |
 
-- **Local Full-Catalog Backup, Clean Restore & SHA-256 Checksum Drill (`VERIFIED` — `BL-09`):**
-  - Executed `backend/scripts/pg-evidence/dr-restore-drill.mjs` against live PostgreSQL 17.
-  - Backed up and restored **`864 / 864` public tables** into an isolated target database in **`14,610 ms` (`14.61s` local RTO; `0` row-loss RPO)** with **`864 / 864` exact per-table row-count and SHA-256 content-checksum matches (`0` mismatches)**.
-- **Post-Restore Financial & RLS Business Invariants (`VERIFIED` — `BL-09`):**
-  - Executed `backend/scripts/pg-evidence/dr-business-invariants.mjs` on the restored database: `DR_INVARIANTS_RESULT=PASS` (`0` negative wallets, `0` unbalanced ledger entries, `0` orphaned paid orders, `837 / 837` `FORCE RLS` policies intact post-restore).
-- **Observability & Incident Response Synthetic Drill (`VERIFIED` — `BL-09`):**
-  - Executed `npm --prefix backend run observability:drill` (`backend/scripts/observability-incident-drill.mjs`): all synthetic alert scenarios (`payment_webhook_signature_spike`, `database_pool_saturation`, `escrow_reconciliation_drift`, `malware_scanner_unavailable`) routed to runbooks and passed.
-- **Hosted AWS RDS Snapshot & Point-in-Time Recovery (`BLOCKED` — `BL-10`):**
-  - Automated workflow (`.github/workflows/disaster-recovery.yml`) and VPC verifier (`backend/scripts/dr-hosted-verify.mjs`) are verified in code; live AWS RDS execution awaits `DR_AWS_ROLE_ARN`.
+Overall, deterministic source/unit checks support the intended controls, but the **database-backed isolation, ledger, escrow, and replay controls remain unverified for this release assessment** until run against an approved non-production PostgreSQL environment. No control is marked production-approved.
 
----
+## 7. Local verification summary
 
-## 8. Performance Benchmarks
+The following results were observed locally on this worktree; overlapping test runs are not added together:
 
-Every Session 6 optimization was validated with before/after measurements:
+- **Strict backend TypeScript:** `WMPC_TSC_KEEP_CACHE=true npm run typecheck` passed with exit code `0` across **1,040 non-declaration source files / 252 dependency-aware projects**. Original strict compiler settings were retained; all selected files were covered and no diagnostics were suppressed. The runner implementation and strict source fixes are in this worktree, not covered by hosted CI.
+- **Latest targeted local tests:** 114 tests passed, 0 failed; 10 database-gated `flightBooking.test.ts` tests were skipped. These are not provider certification or a full DB-backed financial/marketplace journey.
+- **IaC-specific tests after edits:** `npx vitest run --maxWorkers=1 tests/stagingInfrastructure.test.ts tests/providerCertification.test.ts` passed **17/17** tests. This is structural contract evidence only.
+- **Certification-ledger/typecheck-runner regression:** six targeted test files (production documentation/status, staging infrastructure, provider report generation, TypeScript graph and compiler runner) passed **49/49** tests after the final JSON/report updates. No AWS or external-provider calls were made.
+- **Provider-adapter-specific run:** 8 files, 101 tests passed, 0 failed, 0 skipped (Paystack/Flutterwave verification plus VTPass, Twilio, Vonage, Airalo, 1GLOBAL/Truphone and Reloadly adapter contracts). These use unit/mocked transport, not external accounts.
+- **Infrastructure structure:** `npm run infra:check` passed; CloudFormation YAML, Helm templates, Dockerfile and Terraform structural checks ran. `cfn-lint` v1.59.0 passed on the bootstrap template. OpenTofu `fmt -check` passed. Checkov 3.4.3 reported Terraform **379 pass / 5 fail** and CloudFormation **39 pass / 1 fail**, with no parser errors; the exact remaining policy findings and their required owner decisions are recorded in BL-05 above.
+- **Terraform-compatible initialization/validation:** OpenTofu v1.6.2 `init` failed because the runner could not connect to `registry.opentofu.org` to download the AWS and Random providers. `tofu validate` consequently failed with missing providers. No `terraform` executable is present. No plan was generated because validation did not succeed. No AWS apply or resource inspection occurred.
+- `npm run security:check` previously passed across **1,032 backend source files and 11 rules**; `npm run observability:check` passed (33 panels, 25 alerts, 6 services, 4 exporters). These static checks do not establish live AWS controls.
+- Offline Prisma generation and schema/baseline checks passed: 17 schema files (root plus 16 domain modules), **864 models / 114 enums**, generated client in about 10.8 seconds; baseline comparison has 864 tables, 9,876 columns, 550 unique indexes, 1,868 indexes, 430 foreign keys and 1 partial unique index. No generator, schema, migration or application contract change was made for the typecheck work.
+- Embedded PostgreSQL did not start in the earlier local attempt because `libpq.so.5` and `libicuuc.so.60` were unresolved. The latest targeted run skipped ten DB-gated `flightBooking.test.ts` tests. No local DB-backed restore, live ledger reconciliation, hosted provider call or real financial transaction was performed.
+- Documentation, capability matrix, feature-freeze, and generated artifacts have local checks, but are not hosted evidence. `git diff --check` is rerun at the end of this worktree assessment.
 
-| Subsystem / Benchmark | Before Optimization | After Optimization | Measured Delta |
-| --- | --- | --- | --- |
-| **Prisma Offline Client Generation** (`node backend/scripts/generate-client.mjs`) | `16,522 ms` / `15,801 ms` (mean `16,162 ms`, duplicate WASM `getDMMF` + `getGenerators` passes) | `12,903 ms` / `13,380 ms` (mean **`13,142 ms`**, single WASM pass) | **`-3,020 ms` (`-18.7%`)** |
-| **Backend `tsconfig.json` Emit Footprint** (`1,032` source files) | `declaration: true` + `declarationMap: true` (`2,064` extra `.d.ts` / `.d.ts.map` files; `incremental` disabled) | `declaration: false`, `declarationMap: false`, `incremental: true` | **`-2,064` unnecessary declaration artifacts (`-100%` `.d.ts` I/O)** |
-| **Frontend TypeScript Check** (`npm --prefix frontend run typecheck`) | `54,757 ms` cold full check | **`5,137 ms`** warm incremental (`5,970 ms` after `layout.tsx` update) | **`10.66x` faster incremental check** |
-| **Next.js Root Font Loading (`frontend/src/app/layout.tsx`)** | External `next/font/google` fetch to Google Font CDNs (fails offline / air-gapped Docker builds; `0` local preloads) | Self-hosted `next/font/local` (`35 KB` total across `inter-latin-400.woff2` + `inter-latin-600.woff2`; `200 OK` preload headers) | **`100%` offline-deterministic (`0` external font requests)** |
-| **Redis Dev/Test Compatibility (`backend/scripts/miniredis.mjs`)** | `HELLO 3` returned RESP2 array (causing `ioredis` RESP3 parser desync); subscribed `PING` returned `+PONG` | `HELLO 3` returns `-NOPROTO unsupported protocol version`; subscribed `PING` returns `['pong', msg]` | **`0` `ioredis` / Socket.IO pub/sub protocol errors** |
-| **Repository Root Markdown Hygiene** | `46` root `.md` files (including `271 KB` duplicate `CLAUDE (1).md`) | **`24` canonical/gated root `.md` files** (`22` relocated to `docs/archive/` & `docs/modules/`; `168` portal docs intact) | **`-22` root files (`-47.8%` root clutter)** |
+## 8. Separate Prisma performance workstream (non-breaking)
 
----
+This workstream remains separate from production certification. The generated Prisma client occupies about **73 MiB** under `node_modules`; `index.d.ts` is **62,043,653 bytes**. The locked Prisma version is 6.19.3. No schema, generator, projection, migration or application-contract change was made. Preserve all **864 models, 16 domain modules, migrations, and contracts**; any generator/projection alternative remains a separately reviewed, non-breaking POC.
 
-## 9. Launch Recommendation
+**Strict TypeScript memory investigation and resolution (2026-11-04):** the effective cgroup limit is **3,997,061,120 bytes (~3.72 GiB)** with no swap. Earlier single-program runs at 2,048/3,072 MiB and the old byte-balanced eight-shard runner OOMed without diagnostics. An AST import-graph analysis of the earlier 1,032 non-declaration source files found 4,082 local import edges; 267 source files (228 services) were shared by all eight byte-balanced shards. Their source closures were 498, 479, 459, **1,028**, 507, 479, 441, and 447 files; the shard containing `src/index.ts` reached 1,026 files and `src/routes/index.ts` reached 1,015. Each shard could reach 196–344 Prisma-client importers. The analyzed graph had 917 SCCs, three multi-file cycles, and a largest SCC of 114 files. These results explain why byte-balanced roots did not bound the actual compiler Program.
 
-### Recommendation: **HOLD COMMERCIAL PRODUCTION LAUNCH (`NOT_PRODUCTION_CERTIFIED`) — PROCEED IMMEDIATELY TO CREDENTIALED AWS STAGING & SANDBOX CERTIFICATION**
+The recovery is implemented in `backend/scripts/typecheck.mjs`: it resolves local TypeScript imports, groups SCCs without splitting cycles, creates dependency-aware declaration-only reference projects, and compiles one project at a time so compiler memory can be reclaimed. The completed graph selected **1,040 source files**, 1 global declaration file and 2 global-support sources across **252 projects**, with at most 9 assigned source files in a project. A source-coverage audit requires each selected source file to be assigned exactly once; global declarations are included; original strict compiler options remain in force. The measured high-cost entrypoints (`vendorSettlement.service.ts` and `order.service.ts`) receive the larger 2,560 MiB heap when available; `queue/queue.ts`, affiliate query projections, and payout/settlement type units are isolated rather than inflating neighboring projects. The three affiliate query helpers now live under `src/queries/affiliateSettings` rather than increasing the frozen service-module inventory; no feature or application contract changed.
 
-1. **Do NOT activate live payment keys or open public commercial traffic yet.** While the WMPC codebase, 16-domain Prisma architecture, PostgreSQL 17 `FORCE RLS` & least-privilege `wmpc_runtime` security model, AES-256-GCM secret encryption, webhook replay guards, local full-catalog DR restore invariants, and offline-deterministic Next.js/Prisma builds are **`VERIFIED` (`codeComplete: VERIFIED`)**, hosted cloud infrastructure (`BL-05`), live vendor sandbox runs (`BL-07`), and hosted AWS RDS PITR drills (`BL-10`) remain **`BLOCKED`** pending external credentials.
-2. **Immediate 4-Step Path to `APPROVED` Launch Sign-Off:**
-   - **Step 1 (Unblock GitHub Actions & AWS Staging — `BL-05`):** Resolve GitHub Actions billing (`github-actions-billing`), provision the isolated AWS staging account secrets, run `.github/workflows/staging.yml`, and archive the green staging smoke report.
-   - **Step 2 (Execute Credentialed Sandbox Certification — `BL-07`):** Load sandbox-only credentials for Flutterwave, Paystack, VTPass, Twilio, Vonage, Airalo, 1GLOBAL, and S3/ClamAV into the `provider-certification` GitHub environment and archive redacted `CERTIFICATION_LEVEL=full` artifacts via `.github/workflows/provider-certification.yml`.
-   - **Step 3 (Execute Hosted AWS RDS Snapshot & PITR Drill — `BL-10`):** Run `.github/workflows/disaster-recovery.yml` against staging RDS and archive measured hosted RTO/RPO evidence to `DR_EVIDENCE_BUCKET`.
-   - **Step 4 (Compliance Sign-Off & Controlled Cutover):** Complete external accessibility/NDPR/PCI-DSS attestations (`accessibility-compliance`), keep uncontracted modules (`gift-card-buyback-provider`, live third-party courier APIs under `delivery-provider-access`) feature-flagged off, and record formal `APPROVED` status in `docs/ops/production-status.json` prior to authorizing live payment keys.
+`WMPC_TSC_KEEP_CACHE=true npm run typecheck` completed successfully on **1,040 source files / 252 projects**, exit `0`, before the three query helpers were relocated from `src/services/` to `src/queries/` to preserve the frozen 497-service inventory. A follow-up full run after that path-only relocation was started; the shell wait limit expired at project 116/252 and the remaining run was stopped, so it is **not** counted as a second full-pass result. The changed query/affiliate projects are in the completed portion of that follow-up, and the post-relocation project-graph/typecheck-runner test suite passed. The original full pass remains the completed full-check evidence; this is not hosted CI, DB-backed verification, or production approval.
+
+A separate benchmark of alternate Prisma generators or bounded-context type projections has **not** run; keep it non-breaking and outside certification until separately approved.
+
+## 9. Required interventions and approvals
+
+1. **GitHub account owner:** resolve payment/spending-limit restriction, verify Actions runner availability, then rerun CI, release artifacts, staging, provider certification, and DR workflows against the current branch. Confirm each job receives a runner and produces steps/artifacts.
+2. **AWS account owner / security:** establish a dedicated non-production account, approve budget, review and IAM-simulate the new explicit staging deployment policy, create protected `staging` and DR environments, and approve state-bucket IAM/TLS/KMS plus terminal log-archive requirements. Apply the separate prefix-scoped provider-certification S3 role only in its protected environment.
+3. **Platform/database operations:** decide and fund RDS Multi-AZ; run actual Terraform validate/plan/apply with review; verify network rules, runtime IAM, SSM resolution, migrations, service health, staging smoke, and rollback.
+4. **Provider owners / commercial approver:** supply approved sandbox-only credentials through protected GitHub environment secrets (never chat), signed contracts/authorization for initial-launch providers, and safe sandbox fixtures. Require a reviewer before any mutation. Do not use production keys or execute live money movement.
+5. **Database operations:** restore an approved non-production PostgreSQL test environment and rerun tenant RLS, runtime-role, ledger, wallet/escrow, webhook replay, withdrawal/payout integration, and local DR checks. Then complete a distinct hosted RDS snapshot/PITR drill and record RTO/RPO.
+6. **Governance and product owner:** complete independent security, privacy/compliance/legal, accessibility, provider-commercial, and launch-scope approvals. Enable only individually approved and technically certified capabilities; leave all other verticals disabled.
+7. **Performance owner (separate workstream):** the strict backend check now passes locally via the dependency-aware project-reference runner. Separately benchmark the existing Prisma generator against candidate alternatives and bounded-context type projections without changing production contracts; no generator optimization or schema change is authorized by this certification work.
+
+## Final recommendation
+
+**NOT READY.** Keep production traffic and live payments disabled. Continue the feature freeze. BL-05, BL-07, and BL-10 remain blocked; database-backed security and financial controls need a fresh non-production run; commercial, governance, and production approvals remain outstanding. A successful local test, generated report, or historical local restore must not be represented as provider sandbox certification, AWS staging verification, hosted DR, or production approval.

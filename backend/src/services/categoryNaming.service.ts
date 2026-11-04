@@ -142,16 +142,14 @@ export function resolveCategoryNames(names: string[]): CategoryNameResolution[] 
 /** The label a customer should see, given what else exists in the catalogue. */
 export function categoryDisplayName(value: string, siblings: string[] = []): string {
   const names = [value, ...siblings.filter(name => name !== value)];
-  const index = resolveCategoryNames(names).findIndex(entry => entry.name === value);
-  const resolution = resolveCategoryNames(names)[index < 0 ? 0 : index];
+  const resolution = resolveCategoryNames(names)[0];
   return resolution?.display || humaniseCategoryName(value);
 }
 
 /** Two names describe one category when their keys match. */
 export function categoryKey(value: string, siblings: string[] = []): string {
   const names = [value, ...siblings.filter(name => name !== value)];
-  const index = resolveCategoryNames(names).findIndex(entry => entry.name === value);
-  const resolution = resolveCategoryNames(names)[index < 0 ? 0 : index];
+  const resolution = resolveCategoryNames(names)[0];
   return resolution?.key || normaliseForCompare(humaniseCategoryName(value));
 }
 

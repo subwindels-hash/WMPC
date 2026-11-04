@@ -33,7 +33,7 @@ Internet ──► Route53 ──► ALB (80→301→443, ACM)
                               └── /*                          ──► ECS frontend
                                                                       │
         VPC: 2–3 AZs, public/private subnets, NAT ────────────────────┤
-        RDS PostgreSQL 16 (TLS, encrypted gp3, backups)               │
+        RDS PostgreSQL 17 (TLS, encrypted gp3, backups)               │
         ElastiCache Redis 7 (TLS + auth) ──► independent ECS workers  │
         Private versioned S3 uploads ◄── ClamAV sidecar fail-closed scan ─┤
         One-off migration/seed ECS task runs before service update

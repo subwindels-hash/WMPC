@@ -1,9 +1,26 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: One-time WMPC staging Terraform state and GitHub Actions OIDC role
+Description: One-time WMPC staging Terraform state, audit logging, and GitHub Actions OIDC roles
 Parameters:
   StateBucketName:
     Type: String
-    Description: Globally unique private S3 bucket name
+    Description: Globally unique private S3 bucket name for Terraform state
+    AllowedPattern: '^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$'
+    ConstraintDescription: Must be a valid S3 bucket name (3-63 lowercase letters, numbers, dots, or hyphens).
+  StateAccessLogBucketName:
+    Type: String
+    Description: Globally unique private S3 bucket name for state-bucket access logs
+    AllowedPattern: '^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$'
+    ConstraintDescription: Must be a valid S3 bucket name (3-63 lowercase letters, numbers, dots, or hyphens).
+  CertificationBucketName:
+    Type: String
+    Description: Dedicated staging uploads bucket used by the provider storage check
+    AllowedPattern: '^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$'
+    ConstraintDescription: Must be a valid S3 bucket name (3-63 lowercase letters, numbers, dots, or hyphens).
+  Route53ZoneId:
+    Type: String
+    Description: Optional hosted zone the staging role may update; leave empty when DNS is managed elsewhere
+    Default: ''
+    AllowedPattern: '^$|^Z[A-Z0-9]+$'
   GitHubOrg:
     Type: String
     Default: subwindels-hash
@@ -11,6 +28,61 @@ Parameters:
     Type: String
     Default: WMPC
 Resources:
+  StateKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: WMPC staging Terraform state and lock-table encryption
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: EnableAccountIAMAdministration
+            Effect: Allow
+            Principal:
+              AWS:
+                Fn::Sub: 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'
+            Action: 'kms:*'
+            Resource: '*'
+  StateAccessLogBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: { Ref: StateAccessLogBucketName }
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      VersioningConfiguration: { Status: Enabled }
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+  StateAccessLogBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: { Ref: StateAccessLogBucket }
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowStateBucketServerAccessLogDelivery
+            Effect: Allow
+            Principal:
+              Service: logging.s3.amazonaws.com
+            Action: s3:PutObject
+            Resource:
+              Fn::Sub: '${StateAccessLogBucket.Arn}/terraform-state/*'
+            Condition:
+              StringEquals:
+                aws:SourceAccount: { Ref: AWS::AccountId }
+              ArnLike:
+                aws:SourceArn:
+                  Fn::Sub: 'arn:${AWS::Partition}:s3:::${StateBucketName}'
   StateBucket:
     Type: AWS::S3::Bucket
     DeletionPolicy: Retain
@@ -18,9 +90,19 @@ Resources:
     Properties:
       BucketName: { Ref: StateBucketName }
       VersioningConfiguration: { Status: Enabled }
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
       BucketEncryption:
         ServerSideEncryptionConfiguration:
-          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID:
+                Fn::GetAtt: [StateKey, Arn]
+            BucketKeyEnabled: true
+      LoggingConfiguration:
+        DestinationBucketName: { Ref: StateAccessLogBucket }
+        LogFilePrefix: terraform-state/
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -37,6 +119,13 @@ Resources:
         - { AttributeName: LockID, AttributeType: S }
       KeySchema:
         - { AttributeName: LockID, KeyType: HASH }
+      SSESpecification:
+        SSEEnabled: true
+        SSEType: KMS
+        KMSMasterKeyId:
+          Fn::GetAtt: [StateKey, Arn]
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
   GitHubOidcProvider:
     Type: AWS::IAM::OIDCProvider
     Properties:
@@ -57,20 +146,498 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-              ForAnyValue:StringEquals:
                 token.actions.githubusercontent.com:sub:
-                  - Fn::Sub: 'repo:${GitHubOrg}/${GitHubRepository}:environment:staging'
-                  - Fn::Sub: 'repo:${GitHubOrg}/${GitHubRepository}:environment:provider-certification'
-      # Use a dedicated staging account. This broad bootstrap permission is
-      # required because Terraform creates VPC/IAM/RDS/ECS/ECR/S3 resources;
-      # replace it with an organization-managed boundary before production.
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/AdministratorAccess
+                  Fn::Sub: 'repo:${GitHubOrg}/${GitHubRepository}:environment:staging'
+      Policies:
+        - PolicyName: wmpc-staging-scoped-deployment
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: CallerIdentity
+                Effect: Allow
+                Action: sts:GetCallerIdentity
+                Resource: '*'
+              - Sid: ReadStagingPrerequisitesAndServiceMetadata
+                Effect: Allow
+                Action:
+                  - acm:DescribeCertificate
+                  - application-autoscaling:DescribeScalableTargets
+                  - application-autoscaling:DescribeScalingActivities
+                  - application-autoscaling:DescribeScalingPolicies
+                  - autoscaling:DescribeAutoScalingGroups
+                  - autoscaling:DescribePolicies
+                  - autoscaling:DescribeTags
+                  - backup:GetBackupPlan
+                  - backup:GetBackupSelection
+                  - backup:DescribeBackupVault
+                  - backup:DescribeRecoveryPoint
+                  - backup:ListBackupPlans
+                  - backup:ListBackupVaults
+                  - cloudwatch:DescribeAlarms
+                  - cloudwatch:GetMetricData
+                  - cloudwatch:GetMetricStatistics
+                  - cloudwatch:ListMetrics
+                  - dynamodb:DescribeTable
+                  - ec2:DescribeAddresses
+                  - ec2:DescribeAvailabilityZones
+                  - ec2:DescribeFlowLogs
+                  - ec2:DescribeInternetGateways
+                  - ec2:DescribeNatGateways
+                  - ec2:DescribeNetworkInterfaces
+                  - ec2:DescribeRouteTables
+                  - ec2:DescribeSecurityGroups
+                  - ec2:DescribeSubnets
+                  - ec2:DescribeTags
+                  - ec2:DescribeVpcAttribute
+                  - ec2:DescribeVpcs
+                  - ecr:DescribeImageScanFindings
+                  - ecr:DescribeRepositories
+                  - ecr:GetLifecyclePolicy
+                  - ecr:ListImages
+                  - ecs:DescribeClusters
+                  - ecs:DescribeServices
+                  - ecs:DescribeTaskDefinition
+                  - ecs:DescribeTasks
+                  - ecs:ListClusters
+                  - ecs:ListServices
+                  - ecs:ListTaskDefinitions
+                  - elasticache:DescribeCacheClusters
+                  - elasticache:DescribeCacheSubnetGroups
+                  - elasticloadbalancing:DescribeListeners
+                  - elasticloadbalancing:DescribeLoadBalancerAttributes
+                  - elasticloadbalancing:DescribeLoadBalancers
+                  - elasticloadbalancing:DescribeRules
+                  - elasticloadbalancing:DescribeTags
+                  - elasticloadbalancing:DescribeTargetGroups
+                  - elasticloadbalancing:DescribeTargetHealth
+                  - iam:GetPolicy
+                  - iam:GetPolicyVersion
+                  - iam:GetRole
+                  - iam:GetRolePolicy
+                  - iam:ListAttachedRolePolicies
+                  - iam:ListPolicyVersions
+                  - iam:ListRolePolicies
+                  - kms:DescribeKey
+                  - kms:GetKeyPolicy
+                  - kms:GetKeyRotationStatus
+                  - kms:ListAliases
+                  - logs:DescribeLogGroups
+                  - logs:DescribeLogStreams
+                  - rds:DescribeDBInstances
+                  - rds:DescribeDBParameterGroups
+                  - rds:DescribeDBParameters
+                  - rds:DescribeDBSubnetGroups
+                  - rds:DescribeEvents
+                  - route53:GetHostedZone
+                  - route53:ListResourceRecordSets
+                  - s3:GetEncryptionConfiguration
+                  - s3:GetLifecycleConfiguration
+                  - s3:GetBucketLocation
+                  - s3:GetBucketLogging
+                  - s3:GetBucketOwnershipControls
+                  - s3:GetBucketPolicy
+                  - s3:GetBucketPublicAccessBlock
+                  - s3:GetBucketVersioning
+                  - s3:ListBucket
+                  - ssm:DescribeParameters
+                  - ssm:GetParameter
+                  - ssm:GetParameters
+                  - wafv2:GetWebACL
+                  - wafv2:GetWebACLForResource
+                  - wafv2:ListWebACLs
+                  - sts:GetCallerIdentity
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: { Ref: AWS::Region }
+              - Sid: UseTerraformStateAndLock
+                Effect: Allow
+                Action:
+                  - s3:DeleteObject
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:GetObjectVersion
+                Resource:
+                  Fn::Sub: 'arn:${AWS::Partition}:s3:::${StateBucketName}/wmpc/staging/terraform.tfstate'
+              - Sid: ListTerraformStatePrefix
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource:
+                  Fn::Sub: 'arn:${AWS::Partition}:s3:::${StateBucketName}'
+                Condition:
+                  StringLike:
+                    s3:prefix: [wmpc/staging/*]
+              - Sid: LockTerraformState
+                Effect: Allow
+                Action:
+                  - dynamodb:DeleteItem
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                Resource:
+                  Fn::Sub: 'arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/wmpc-staging-terraform-lock'
+              - Sid: UseStateEncryptionViaS3
+                Effect: Allow
+                Action:
+                  - kms:Decrypt
+                  - kms:DescribeKey
+                  - kms:Encrypt
+                  - kms:GenerateDataKey
+                Resource:
+                  Fn::GetAtt: [StateKey, Arn]
+                Condition:
+                  StringEquals:
+                    kms:ViaService:
+                      Fn::Sub: 's3.${AWS::Region}.amazonaws.com'
+              - Sid: UseLockEncryptionViaDynamoDB
+                Effect: Allow
+                Action:
+                  - kms:Decrypt
+                  - kms:DescribeKey
+                  - kms:Encrypt
+                  - kms:GenerateDataKey
+                Resource:
+                  Fn::GetAtt: [StateKey, Arn]
+                Condition:
+                  StringEquals:
+                    kms:ViaService:
+                      Fn::Sub: 'dynamodb.${AWS::Region}.amazonaws.com'
+              - Sid: ManageStagingVpcAndNetwork
+                Effect: Allow
+                Action:
+                  - ec2:AllocateAddress
+                  - ec2:AssociateRouteTable
+                  - ec2:AttachInternetGateway
+                  - ec2:AuthorizeSecurityGroupEgress
+                  - ec2:AuthorizeSecurityGroupIngress
+                  - ec2:CreateFlowLogs
+                  - ec2:CreateInternetGateway
+                  - ec2:CreateNatGateway
+                  - ec2:CreateRoute
+                  - ec2:CreateRouteTable
+                  - ec2:CreateSecurityGroup
+                  - ec2:CreateSubnet
+                  - ec2:CreateTags
+                  - ec2:CreateVpc
+                  - ec2:DeleteFlowLogs
+                  - ec2:DeleteInternetGateway
+                  - ec2:DeleteNatGateway
+                  - ec2:DeleteRoute
+                  - ec2:DeleteRouteTable
+                  - ec2:DeleteSecurityGroup
+                  - ec2:DeleteSubnet
+                  - ec2:DeleteTags
+                  - ec2:DeleteVpc
+                  - ec2:DescribeAccountAttributes
+                  - ec2:DescribeVpcClassicLink
+                  - ec2:DetachInternetGateway
+                  - ec2:DisassociateRouteTable
+                  - ec2:ModifySubnetAttribute
+                  - ec2:ModifyVpcAttribute
+                  - ec2:ReleaseAddress
+                  - ec2:RevokeSecurityGroupEgress
+                  - ec2:RevokeSecurityGroupIngress
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: { Ref: AWS::Region }
+              - Sid: ManageStagingIamRolesAndPolicies
+                Effect: Allow
+                Action:
+                  - iam:AttachRolePolicy
+                  - iam:CreatePolicy
+                  - iam:CreatePolicyVersion
+                  - iam:CreateRole
+                  - iam:DeletePolicy
+                  - iam:DeletePolicyVersion
+                  - iam:DeleteRole
+                  - iam:DeleteRolePolicy
+                  - iam:DetachRolePolicy
+                  - iam:PutRolePolicy
+                  - iam:PutRolePermissionsBoundary
+                  - iam:SetDefaultPolicyVersion
+                  - iam:TagPolicy
+                  - iam:TagRole
+                  - iam:UntagPolicy
+                  - iam:UntagRole
+                  - iam:UpdateAssumeRolePolicy
+                Resource:
+                  - Fn::Sub: 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/wmpc-staging-*'
+                  - Fn::Sub: 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/wmpc-staging-*'
+              - Sid: PassStagingServiceRoles
+                Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  Fn::Sub: 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/wmpc-staging-*'
+                Condition:
+                  StringEquals:
+                    iam:PassedToService:
+                      - ecs-tasks.amazonaws.com
+                      - rds.amazonaws.com
+                      - monitoring.rds.amazonaws.com
+                      - vpc-flow-logs.amazonaws.com
+                      - backup.amazonaws.com
+              - Sid: CreateRequiredServiceLinkedRoles
+                Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    iam:AWSServiceName:
+                      - application-autoscaling.amazonaws.com
+                      - autoscaling.amazonaws.com
+                      - backup.amazonaws.com
+                      - elasticache.amazonaws.com
+                      - ecs.amazonaws.com
+                      - elasticloadbalancing.amazonaws.com
+                      - rds.amazonaws.com
+                      - wafv2.amazonaws.com
+              - Sid: ManageStagingEcsAndEcr
+                Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:CreateRepository
+                  - ecr:DeleteLifecyclePolicy
+                  - ecr:DeleteRepository
+                  - ecr:GetAuthorizationToken
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:PutImageScanningConfiguration
+                  - ecr:PutImageTagMutability
+                  - ecr:PutLifecyclePolicy
+                  - ecr:TagResource
+                  - ecr:UntagResource
+                  - ecs:CreateCluster
+                  - ecs:CreateService
+                  - ecs:DeleteCluster
+                  - ecs:DeleteService
+                  - ecs:DeregisterTaskDefinition
+                  - ecs:PutClusterCapacityProviders
+                  - ecs:RegisterTaskDefinition
+                  - ecs:TagResource
+                  - ecs:UntagResource
+                  - ecs:UpdateCluster
+                  - ecs:UpdateService
+                Resource:
+                  - Fn::Sub: 'arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/wmpc-staging/*'
+                  - Fn::Sub: 'arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:cluster/wmpc-staging-*'
+                  - Fn::Sub: 'arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/wmpc-staging-*/*'
+                  - Fn::Sub: 'arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/wmpc-staging-*:*'
+              - Sid: ManageStagingLoadBalancersAndWaf
+                Effect: Allow
+                Action:
+                  - elasticloadbalancing:AddTags
+                  - elasticloadbalancing:CreateListener
+                  - elasticloadbalancing:CreateLoadBalancer
+                  - elasticloadbalancing:CreateRule
+                  - elasticloadbalancing:CreateTargetGroup
+                  - elasticloadbalancing:DeleteListener
+                  - elasticloadbalancing:DeleteLoadBalancer
+                  - elasticloadbalancing:DeleteRule
+                  - elasticloadbalancing:DeleteTargetGroup
+                  - elasticloadbalancing:ModifyListener
+                  - elasticloadbalancing:ModifyLoadBalancerAttributes
+                  - elasticloadbalancing:ModifyRule
+                  - elasticloadbalancing:ModifyTargetGroup
+                  - elasticloadbalancing:ModifyTargetGroupAttributes
+                  - elasticloadbalancing:RemoveTags
+                  - wafv2:AssociateWebACL
+                  - wafv2:CreateWebACL
+                  - wafv2:DeleteWebACL
+                  - wafv2:DisassociateWebACL
+                  - wafv2:TagResource
+                  - wafv2:UntagResource
+                  - wafv2:UpdateWebACL
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: { Ref: AWS::Region }
+              - Sid: ManageStagingDatabaseAndCache
+                Effect: Allow
+                Action:
+                  - elasticache:AddTagsToResource
+                  - elasticache:CreateCacheCluster
+                  - elasticache:CreateCacheSubnetGroup
+                  - elasticache:DeleteCacheCluster
+                  - elasticache:DeleteCacheSubnetGroup
+                  - elasticache:ListTagsForResource
+                  - elasticache:ModifyCacheCluster
+                  - elasticache:RemoveTagsFromResource
+                  - rds:AddTagsToResource
+                  - rds:CreateDBInstance
+                  - rds:CreateDBParameterGroup
+                  - rds:CreateDBSubnetGroup
+                  - rds:DeleteDBInstance
+                  - rds:DeleteDBParameterGroup
+                  - rds:DeleteDBSubnetGroup
+                  - rds:DescribeDBLogFiles
+                  - rds:ListTagsForResource
+                  - rds:ModifyDBInstance
+                  - rds:ModifyDBParameterGroup
+                  - rds:ModifyDBSubnetGroup
+                  - rds:RemoveTagsFromResource
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: { Ref: AWS::Region }
+              - Sid: ManageStagingStorageSecretsAndLogs
+                Effect: Allow
+                Action:
+                  - logs:AssociateKmsKey
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:DeleteLogGroup
+                  - logs:DeleteLogStream
+                  - logs:DeleteRetentionPolicy
+                  - logs:DisassociateKmsKey
+                  - logs:PutRetentionPolicy
+                  - logs:PutLogEvents
+                  - logs:TagResource
+                  - logs:UntagResource
+                  - s3:CreateBucket
+                  - s3:DeleteBucket
+                  - s3:DeleteBucketPolicy
+                  - s3:DeleteObject
+                  - s3:GetObject
+                  - s3:GetObjectVersion
+                  - s3:PutEncryptionConfiguration
+                  - s3:PutLifecycleConfiguration
+                  - s3:PutBucketLogging
+                  - s3:PutBucketNotification
+                  - s3:PutBucketOwnershipControls
+                  - s3:PutBucketPolicy
+                  - s3:PutBucketPublicAccessBlock
+                  - s3:PutBucketTagging
+                  - s3:PutBucketVersioning
+                  - s3:PutObject
+                  - ssm:AddTagsToResource
+                  - ssm:DeleteParameter
+                  - ssm:PutParameter
+                  - ssm:RemoveTagsFromResource
+                Resource:
+                  - Fn::Sub: 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/ecs/wmpc-staging-*:*'
+                  - Fn::Sub: 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/vpc/wmpc-staging-*:*'
+                  - Fn::Sub: 'arn:${AWS::Partition}:s3:::wmpc-staging-uploads-*'
+                  - Fn::Sub: 'arn:${AWS::Partition}:s3:::wmpc-staging-uploads-*/*'
+                  - Fn::Sub: 'arn:${AWS::Partition}:s3:::wmpc-staging-audit-logs-*'
+                  - Fn::Sub: 'arn:${AWS::Partition}:s3:::wmpc-staging-audit-logs-*/*'
+                  - Fn::Sub: 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/wmpc-staging/*'
+              - Sid: ManageStagingKmsKeys
+                Effect: Allow
+                Action:
+                  - kms:CancelKeyDeletion
+                  - kms:CreateAlias
+                  - kms:CreateGrant
+                  - kms:CreateKey
+                  - kms:Decrypt
+                  - kms:DeleteAlias
+                  - kms:DescribeKey
+                  - kms:DisableKeyRotation
+                  - kms:EnableKeyRotation
+                  - kms:Encrypt
+                  - kms:GenerateDataKey
+                  - kms:GetKeyPolicy
+                  - kms:GetKeyRotationStatus
+                  - kms:ListAliases
+                  - kms:PutKeyPolicy
+                  - kms:ReEncryptFrom
+                  - kms:ReEncryptTo
+                  - kms:ScheduleKeyDeletion
+                  - kms:TagResource
+                  - kms:UntagResource
+                  - kms:UpdateAlias
+                Resource:
+                  - Fn::Sub: 'arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:key/*'
+                  - Fn::Sub: 'arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:alias/wmpc-staging-*'
+              - Sid: ManageStagingAutoscalingAndMetrics
+                Effect: Allow
+                Action:
+                  - application-autoscaling:DeregisterScalableTarget
+                  - application-autoscaling:DeleteScalingPolicy
+                  - application-autoscaling:PutScalingPolicy
+                  - application-autoscaling:RegisterScalableTarget
+                  - autoscaling:DeletePolicy
+                  - autoscaling:PutScalingPolicy
+                  - cloudwatch:DeleteAlarms
+                  - cloudwatch:PutMetricAlarm
+                  - cloudwatch:PutMetricData
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: { Ref: AWS::Region }
+              - Sid: ManageStagingBackupVaultsAndPlans
+                Effect: Allow
+                Action:
+                  - backup:CreateBackupPlan
+                  - backup:CreateBackupSelection
+                  - backup:CreateBackupVault
+                  - backup:DeleteBackupPlan
+                  - backup:DeleteBackupSelection
+                  - backup:DeleteBackupVault
+                  - backup:DeleteRecoveryPoint
+                  - backup:StartBackupJob
+                  - backup:TagResource
+                  - backup:UntagResource
+                  - backup:UpdateBackupPlan
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: { Ref: AWS::Region }
+              - Sid: UpdateOnlyConfiguredStagingHostedZone
+                Effect: Allow
+                Action:
+                  - route53:ChangeResourceRecordSets
+                  - route53:ListResourceRecordSets
+                Resource:
+                  Fn::Sub: 'arn:${AWS::Partition}:route53:::hostedzone/${Route53ZoneId}'
+              - Sid: ReadAccompanyingRegionalCertificate
+                Effect: Allow
+                Action: acm:DescribeCertificate
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    aws:RequestedRegion: { Ref: AWS::Region }
+  ProviderCertificationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: wmpc-provider-certification-s3
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: { Ref: GitHubOidcProvider }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub:
+                  Fn::Sub: 'repo:${GitHubOrg}/${GitHubRepository}:environment:provider-certification'
+      Policies:
+        - PolicyName: wmpc-provider-certification-s3-prefix
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                  - s3:DeleteObject
+                Resource:
+                  Fn::Sub: 'arn:${AWS::Partition}:s3:::${CertificationBucketName}/certification/*'
 Outputs:
   StateBucketName:
     Value: { Ref: StateBucket }
   StateLockTableName:
     Value: { Ref: StateLockTable }
+  StateKeyArn:
+    Value:
+      Fn::GetAtt: [StateKey, Arn]
+  StateAccessLogBucketName:
+    Value: { Ref: StateAccessLogBucket }
   DeploymentRoleArn:
     Value:
       Fn::GetAtt: [DeploymentRole, Arn]
+  CertificationRoleArn:
+    Value:
+      Fn::GetAtt: [ProviderCertificationRole, Arn]
