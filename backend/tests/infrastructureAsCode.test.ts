@@ -40,6 +40,7 @@ describe('infrastructure as code (STEP 206/226)', () => {
       'terraform/aws/database.tf',
       'terraform/aws/cache.tf',
       'terraform/aws/secrets.tf',
+      'terraform/aws/storage.tf',
       'terraform/aws/app.tf',
       'terraform/aws/outputs.tf',
     ];
@@ -58,6 +59,18 @@ describe('infrastructure as code (STEP 206/226)', () => {
       const closes = (t.match(/\}/g) ?? []).length;
       expect(opens, `${f} brace balance`).toBe(closes);
     }
+  });
+
+  it('scopes runtime SSM reads to the current account and staging parameter path', () => {
+    const secrets = fs.readFileSync(path.join(infra, 'terraform/aws/secrets.tf'), 'utf8');
+    expect(secrets).toContain('data.aws_caller_identity.current.account_id');
+    expect(secrets).toContain('alltrue([');
+    expect(secrets).toContain('values(var.provider_secret_parameter_arns)');
+    expect(secrets).toContain('parameter/${local.name_prefix}/');
+    expect(secrets).toContain('aws_iam_role_policy_attachment" "ecs_execution_secrets"');
+    expect(secrets).not.toMatch(/arn:aws:ssm:\$\{var\.region\}:\*:parameter/);
+    const app = fs.readFileSync(path.join(infra, 'terraform/aws/app.tf'), 'utf8');
+    expect(app).not.toContain('aws_iam_role_policy_attachment" "ecs_task_secrets"');
   });
 
   it('ships the Helm chart with backend/frontend deployments, migrate hook and ingress', () => {

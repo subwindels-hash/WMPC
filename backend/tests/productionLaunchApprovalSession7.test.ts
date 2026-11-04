@@ -58,8 +58,9 @@ describe('Session 7 — Production Launch Approval Governance & Truthful 3-Tier 
     ]);
     expect(prog!.realPaymentsActivated).toBe(false);
 
-    // Code-complete is VERIFIED, while hosted staging and production launch remain truthfully BLOCKED
-    expect(prog!.readinessTiers.codeComplete).toBe('VERIFIED');
+    // Current code completion is partial: local checks pass, but the IaC policy findings and provider-backed validation remain open.
+    expect(prog!.readinessTiers.codeComplete).toBe('PARTIAL');
+    expect(prog!.readinessTiers.locallyVerified).toBe('PARTIAL');
     expect(prog!.readinessTiers.stagingVerified).toBe('BLOCKED');
     expect(prog!.readinessTiers.productionApproved).toBe('BLOCKED');
 
@@ -80,25 +81,26 @@ describe('Session 7 — Production Launch Approval Governance & Truthful 3-Tier 
       expect(ALLOWED_STATUSES.has(item.productionApproved)).toBe(true);
     }
 
-    // Externally gated slices must remain truthfully BLOCKED
+    // All current technical certification gates remain BLOCKED until their real evidence exists.
     const blockedIds = prog!.backlogItems.filter((i) => i.status === 'BLOCKED').map((i) => i.id);
-    expect(blockedIds).toEqual(['BL-05', 'BL-07', 'BL-10']);
+    expect(blockedIds).toEqual(['BL-05', 'BL-07', 'BL-08', 'BL-09', 'BL-10']);
   });
 
-  it('publishes the comprehensive WMPC Production Certification Report with all 9 required sections', () => {
+  it('publishes the comprehensive WMPC Production Certification Report with all 9 current assessment sections', () => {
     const reportPath = path.join(repoRoot, 'docs/ops/WMPC_PRODUCTION_CERTIFICATION_REPORT.md');
     expect(fs.existsSync(reportPath)).toBe(true);
     const content = fs.readFileSync(reportPath, 'utf8');
     const requiredHeadings = [
-      'Completed Engineering Improvements',
-      'Remaining Blockers',
-      'Security Verification Results',
-      'Database Architecture Optimization Results',
-      'AWS Staging Validation Evidence',
-      'External Provider Certification Results',
-      'Disaster Recovery Evidence',
-      'Performance Benchmarks',
-      'Launch Recommendation',
+      '## 1. Executive disposition',
+      '## 2. Feature freeze and launch scope',
+      '## 3. BL-05 — AWS staging assessment',
+      '## 4. BL-07 — external provider certification',
+      '## 5. BL-10 — hosted AWS RDS snapshot/PITR',
+      '## 6. Tenant, financial, webhook, withdrawal, and secrets controls',
+      '## 7. Local verification summary',
+      '## 8. Separate Prisma performance workstream (non-breaking)',
+      '## 9. Required interventions and approvals',
+      '## Final recommendation',
     ];
     for (const heading of requiredHeadings) {
       expect(content).toContain(heading);

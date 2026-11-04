@@ -57,6 +57,9 @@ export async function saveTripGicCredentials(actorId: number, environment: TripG
   const active = supplier.environment === environment;
   await withFreshTransaction(async (db) => {
     const fields = credentialUpdateFields(merged, environment, actorId);
+    const inactiveEnvironmentFields = 'sandbox_encrypted_bundle' in fields
+      ? { sandbox_encrypted_bundle: fields.sandbox_encrypted_bundle, sandbox_rotated_at: fields.sandbox_rotated_at }
+      : { live_encrypted_bundle: fields.live_encrypted_bundle, live_rotated_at: fields.live_rotated_at };
     await db.flightSupplierSecret.upsert({
       where: { supplier_id: supplier.id },
       create: withTenantId({ supplier_id: supplier.id, ...fields,
@@ -64,9 +67,7 @@ export async function saveTripGicCredentials(actorId: number, environment: TripG
         // active flight bundle. Keep the active bundle empty until selection.
         ...(!active && !supplier.secret ? { encrypted_bundle: sealFlightCredentials({}), field_names: [] } : {}),
       }),
-      update: active ? fields : {
-        ...(environment === 'sandbox' ? { sandbox_encrypted_bundle: fields.sandbox_encrypted_bundle, sandbox_rotated_at: fields.sandbox_rotated_at } : { live_encrypted_bundle: fields.live_encrypted_bundle, live_rotated_at: fields.live_rotated_at }),
-      },
+      update: active ? fields : inactiveEnvironmentFields,
     });
     if (active) {
       await db.flightSupplier.update({ where: { id: supplier.id }, data: {

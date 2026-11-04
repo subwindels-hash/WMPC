@@ -14,7 +14,7 @@ Every entry below is derived from source at generation time:
 | Event names | `FINANCIAL_EVENT_TYPES` in `src/services/financialEvents.service.ts` |
 | Producers | `FINANCIAL_EVENT_EMITTERS` + event-name domain prefix |
 | Consumers | `FINANCIAL_EVENT_CONSUMERS` routing matrix (same file) |
-| Retry / backoff / DLQ | `defaultJobOptions` in `src/queue/queue.ts` |
+| Retry / backoff / DLQ | `defaultJobOptions` in `src/queue/queueProducers.ts` and `src/queue/notificationQueue.ts` |
 | Envelope + retention | `FinancialDomainEvent` model in `prisma/schema.prisma` |
 
 ---
@@ -57,8 +57,8 @@ Dispatch is **inline by default**; the BullMQ queue below is the opt-in async pa
 
 | Queue | Redis key | Attempts | Backoff | Keep completed | Keep failed |
 |---|---|---|---|---|---|
-| `knowledgeSync` | `wmpc-knowledge-sync` | 3 | exponential, 5000ms | 200 | 100 |
 | `notifications` | `wmpc-notifications` | 5 | exponential, 2000ms | 500 | 200 |
+| `knowledgeSync` | `wmpc-knowledge-sync` | 3 | exponential, 5000ms | 200 | 100 |
 | `subscriptions` | `wmpc-subscriptions` | 3 | exponential, 5000ms | 500 | 500 |
 | `events` | `wmpc-events` | 3 | exponential, 5000ms | 500 | 500 |
 | `windelsEvents` | `wmpc-windels-events` | 5 | exponential, 5000ms | 1000 | 1000 |

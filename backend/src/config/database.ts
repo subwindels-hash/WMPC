@@ -54,7 +54,12 @@ export function getCurrentUserId(): number | null {
 let basePrisma: PrismaClient | null = null;
 
 export function getBasePrisma(): PrismaClient {
-  if (!basePrisma) basePrisma = new PrismaClient(prismaClientOptions());
+  if (!basePrisma) {
+    // Keep constructor option inference from expanding the generated client
+    // surface for all 864 models in memory-constrained strict checks. The
+    // adapter is still checked against Prisma's complete options contract.
+    basePrisma = new PrismaClient<Prisma.PrismaClientOptions>(prismaClientOptions());
+  }
   return basePrisma;
 }
 

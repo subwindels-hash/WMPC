@@ -1,104 +1,658 @@
 #!/usr/bin/env node
 /**
- * Sharded `tsc --noEmit`.
+ * Complete strict backend typecheck using dependency-aware TypeScript projects.
  *
- * Why this exists: the generated Prisma client (770+ models) plus the full
- * `src` tree needs ~3.3 GiB of V8 old-space, which is the entire budget of the
- * sandbox/CI container. Adding a module of any size tips the compiler into an
- * OOM abort — which looks like "TypeScript is broken" rather than "the machine
- * ran out of memory".
+ * The former byte-balanced root-file shards still loaded large overlapping
+ * transitive source graphs (including the generated Prisma client), so each
+ * process repeatedly rebuilt almost the same program. This runner discovers
+ * local import edges, groups only acyclic strongly-connected components, and
+ * uses TypeScript project references so downstream checks consume generated
+ * declarations instead of re-checking dependency implementations.
  *
- * The fix is not to weaken the check. Every file under `src` is still checked
- * with the SAME compiler options and the same dependency graph; the tree is
- * simply split into two passes so each pass peaks well inside the budget. TS
- * type errors are per-file, so a file that fails in a shard fails exactly as it
- * would in the single-program run, and every file belongs to exactly one shard
- * (nothing is skipped).
- *
- * `WMPC_TYPECHECK_SHARDS` may increase the shard count on even smaller hosts.
- * `WMPC_TYPECHECK_SINGLE=1` restores the old single-program behaviour.
+ * Every TypeScript source selected by backend/tsconfig.json is assigned to one
+ * project. Project builds retain the original compiler options, including
+ * strictness and skipLibCheck; only declaration-only emit and the project
+ * reference metadata required by tsc -b are added. Temporary configs and
+ * declarations are removed after the run unless WMPC_TSC_KEEP_CACHE=true is
+ * set for iterative diagnostics.
  */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import ts from 'typescript';
 
 const backendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const configPath = path.join(backendRoot, 'tsconfig.json');
 const srcRoot = path.join(backendRoot, 'src');
+const runTypescriptPath = path.join(backendRoot, 'scripts/run-typescript.mjs');
+const MiB = 1024 ** 2;
+const GiB = 1024 ** 3;
+const expandedHeapEntrypoints = new Set([
+  'services/vendorSettlement.service.ts',
+  'services/order.service.ts',
+]);
 
-function walk(dir, predicate) {
-  const out = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...walk(full, predicate));
-    else if (entry.isFile() && predicate(full)) out.push(full);
+function canonical(file) {
+  return path.resolve(file);
+}
+
+function isDeclarationFile(file) {
+  return /\.d\.(?:ts|mts|cts)$/i.test(file);
+}
+
+function isTypescriptFile(file) {
+  return /\.(?:ts|tsx|mts|cts)$/i.test(file);
+}
+
+function stringModuleSpecifier(node) {
+  if (ts.isStringLiteralLike(node)) return node.text;
+  if (ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
+  return undefined;
+}
+
+function localModuleSpecifiers(sourceFile) {
+  const specifiers = new Set();
+  const add = (node) => {
+    if (!node) return;
+    const value = stringModuleSpecifier(node);
+    if (value !== undefined) specifiers.add(value);
+  };
+
+  function visit(node) {
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) {
+      add(node.moduleSpecifier);
+    }
+
+    if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+      add(node.argument.literal);
+    }
+
+    if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+      add(node.moduleReference.expression);
+    }
+
+    if (ts.isCallExpression(node) && node.arguments.length > 0) {
+      const isDynamicImport = node.expression.kind === ts.SyntaxKind.ImportKeyword;
+      const isRequire = ts.isIdentifier(node.expression) && node.expression.text === 'require';
+      if (isDynamicImport || isRequire) add(node.arguments[0]);
+    }
+
+    ts.forEachChild(node, visit);
   }
-  return out;
+
+  visit(sourceFile);
+  return specifiers;
 }
 
 /**
- * Global declaration files (`src/types/*.d.ts`) augment Express/Node and must
- * be part of EVERY shard — otherwise a shard would check controllers against
- * an unaugmented `Request` and report thousands of phantom errors.
+ * Build the in-repository source dependency graph using the same module
+ * resolution options as the backend project. Declaration files are included
+ * in every generated project, so graph vertices are non-declaration roots.
  */
-const globalDts = walk(srcRoot, (f) => f.endsWith('.d.ts')).sort();
-const files = walk(srcRoot, (f) => f.endsWith('.ts') && !f.endsWith('.d.ts')).sort();
-if (!files.length) {
-  console.error('[typecheck] no source files found');
-  process.exit(1);
+export function collectLocalDependencyGraph(sourceFiles, compilerOptions, sourceRoot = srcRoot, resolvableFiles = sourceFiles) {
+  const normalizedFiles = sourceFiles.map(canonical).sort();
+  const fileSet = new Set(resolvableFiles.map(canonical));
+  const sourceRootPath = canonical(sourceRoot);
+  const isInsideSourceRoot = (file) => {
+    const relative = path.relative(sourceRootPath, file);
+    return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+  };
+  const graph = new Map(normalizedFiles.map((file) => [file, new Set()]));
+  const resolutionCache = ts.createModuleResolutionCache(
+    backendRoot,
+    (file) => canonical(file),
+    compilerOptions,
+  );
+
+  for (const file of normalizedFiles) {
+    const source = fs.readFileSync(file, 'utf8');
+    const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+    if (sourceFile.parseDiagnostics.length > 0) {
+      const diagnostic = sourceFile.parseDiagnostics[0];
+      const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n');
+      throw new Error(`[typecheck] Cannot build dependency graph: ${path.relative(backendRoot, file)}: ${message}`);
+    }
+
+    const dependencies = graph.get(file);
+    for (const specifier of localModuleSpecifiers(sourceFile)) {
+      const resolved = ts.resolveModuleName(
+        specifier,
+        file,
+        compilerOptions,
+        ts.sys,
+        resolutionCache,
+      ).resolvedModule?.resolvedFileName;
+      if (!resolved) continue;
+      const resolvedPath = canonical(resolved);
+      if (fileSet.has(resolvedPath) && isInsideSourceRoot(resolvedPath)) dependencies.add(resolvedPath);
+    }
+
+    // Preserve explicit triple-slash path edges. Global .d.ts files are
+    // supplied to every project, so only non-declaration roots enter graph.
+    for (const reference of sourceFile.referencedFiles) {
+      const resolved = canonical(path.resolve(path.dirname(file), reference.fileName));
+      if (fileSet.has(resolved) && isInsideSourceRoot(resolved)) dependencies.add(resolved);
+    }
+  }
+
+  // Keep the returned shape JSON/test friendly and deterministic.
+  for (const [file, dependencies] of graph) {
+    graph.set(file, new Set([...dependencies].sort()));
+  }
+  return graph;
 }
 
-function runTsc(args, label) {
+/**
+ * Resolve local JSON imports separately from the TypeScript source graph.
+ * Composite projects must list imported JSON modules in `files`, but JSON
+ * assets do not need their own declaration project or SCC vertex.
+ */
+export function collectLocalJsonDependencies(sourceFiles, compilerOptions, sourceRoot = srcRoot) {
+  const sourceRootPath = canonical(sourceRoot);
+  const isInsideSourceRoot = (file) => {
+    const relative = path.relative(sourceRootPath, file);
+    return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+  };
+  const resolutionCache = ts.createModuleResolutionCache(
+    backendRoot,
+    (file) => canonical(file),
+    compilerOptions,
+  );
+  const jsonDependencies = new Map();
+
+  for (const file of sourceFiles.map(canonical).sort()) {
+    const source = fs.readFileSync(file, 'utf8');
+    const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+    if (sourceFile.parseDiagnostics.length > 0) {
+      const diagnostic = sourceFile.parseDiagnostics[0];
+      const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, '\\n');
+      throw new Error(`[typecheck] Cannot resolve JSON dependencies: ${path.relative(backendRoot, file)}: ${message}`);
+    }
+
+    const dependencies = new Set();
+    for (const specifier of localModuleSpecifiers(sourceFile)) {
+      const resolved = ts.resolveModuleName(
+        specifier,
+        file,
+        compilerOptions,
+        ts.sys,
+        resolutionCache,
+      ).resolvedModule?.resolvedFileName;
+      if (!resolved) continue;
+      const resolvedPath = canonical(resolved);
+      if (path.extname(resolvedPath).toLowerCase() === '.json' && isInsideSourceRoot(resolvedPath)) {
+        dependencies.add(resolvedPath);
+      }
+    }
+
+    if (dependencies.size > 0) jsonDependencies.set(file, new Set([...dependencies].sort()));
+  }
+
+  return jsonDependencies;
+}
+
+/**
+ * Global declarations are added to every project to preserve ambient
+ * augmentations. Any local source imports reachable from those declarations
+ * need project references in every project; returning that small closure lets
+ * the runner expose their declarations without compiling their implementations
+ * repeatedly (for example express.d.ts -> token.ts -> env.ts).
+ */
+export function collectGlobalSupportClosure(globalDeclarations, sourceFiles, sourceGraph, compilerOptions, sourceRoot = srcRoot) {
+  if (globalDeclarations.length === 0) return [];
+  const declarationGraph = collectLocalDependencyGraph(
+    globalDeclarations,
+    compilerOptions,
+    sourceRoot,
+    sourceFiles,
+  );
+  const closure = new Set([...declarationGraph.values()].flatMap((dependencies) => [...dependencies]));
+  const pending = [...closure];
+  while (pending.length > 0) {
+    const file = pending.pop();
+    for (const dependency of sourceGraph.get(file) ?? []) {
+      if (!closure.has(dependency)) {
+        closure.add(dependency);
+        pending.push(dependency);
+      }
+    }
+  }
+  return [...closure].sort();
+}
+
+/**
+ * Ambient declarations are included in every project, so their local source
+ * dependencies must be project dependencies of every non-support source. This
+ * synthetic graph edge ensures they compile once in their owning project and
+ * are emitted before every consumer.
+ */
+export function addGlobalSupportDependencies(sourceGraph, globalSupportSourceFiles) {
+  const graph = new Map([...sourceGraph].map(([file, dependencies]) => [file, new Set(dependencies)]));
+  const supportFiles = globalSupportSourceFiles
+    .map(canonical)
+    .filter((file) => graph.has(file))
+    .sort();
+  const supportSet = new Set(supportFiles);
+  for (const [file, dependencies] of graph) {
+    if (supportSet.has(file)) continue;
+    for (const supportFile of supportFiles) dependencies.add(supportFile);
+  }
+  return graph;
+}
+
+/** Return deterministic strongly connected components for a directed graph. */
+export function stronglyConnectedComponents(graph) {
+  let nextIndex = 0;
+  const indexes = new Map();
+  const lowLinks = new Map();
+  const stack = [];
+  const onStack = new Set();
+  const components = [];
+
+  function connect(file) {
+    indexes.set(file, nextIndex);
+    lowLinks.set(file, nextIndex);
+    nextIndex += 1;
+    stack.push(file);
+    onStack.add(file);
+
+    for (const dependency of graph.get(file) ?? []) {
+      if (!indexes.has(dependency)) {
+        connect(dependency);
+        lowLinks.set(file, Math.min(lowLinks.get(file), lowLinks.get(dependency)));
+      } else if (onStack.has(dependency)) {
+        lowLinks.set(file, Math.min(lowLinks.get(file), indexes.get(dependency)));
+      }
+    }
+
+    if (lowLinks.get(file) === indexes.get(file)) {
+      const component = [];
+      let member;
+      do {
+        member = stack.pop();
+        onStack.delete(member);
+        component.push(member);
+      } while (member !== file);
+      components.push(component.sort());
+    }
+  }
+
+  for (const file of [...graph.keys()].sort()) {
+    if (!indexes.has(file)) connect(file);
+  }
+
+  return components.sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+/**
+ * Return SCC ids in an order where every importer precedes its dependencies.
+ * Project references then point only forward in this order.
+ */
+export function topologicallyOrderComponents(components, graph) {
+  const componentByFile = new Map();
+  components.forEach((component, componentId) => {
+    for (const file of component) componentByFile.set(file, componentId);
+  });
+
+  const dependencies = components.map(() => new Set());
+  const incoming = components.map(() => 0);
+  for (const [file, edges] of graph) {
+    const from = componentByFile.get(file);
+    for (const dependency of edges) {
+      const to = componentByFile.get(dependency);
+      if (to === undefined || to === from || dependencies[from].has(to)) continue;
+      dependencies[from].add(to);
+      incoming[to] += 1;
+    }
+  }
+
+  const compare = (a, b) => components[a][0].localeCompare(components[b][0]);
+  const ready = incoming
+    .map((count, componentId) => (count === 0 ? componentId : -1))
+    .filter((componentId) => componentId >= 0)
+    .sort(compare);
+  const ordered = [];
+
+  while (ready.length > 0) {
+    const current = ready.shift();
+    ordered.push(current);
+    for (const dependency of [...dependencies[current]].sort(compare)) {
+      incoming[dependency] -= 1;
+      if (incoming[dependency] === 0) {
+        ready.push(dependency);
+        ready.sort(compare);
+      }
+    }
+  }
+
+  if (ordered.length !== components.length) {
+    throw new Error('[typecheck] Internal error: SCC condensation graph is not acyclic');
+  }
+
+  return { ordered, componentByFile, dependencies };
+}
+
+/**
+ * Group contiguous SCCs in dependency order. Components are never split;
+ * high-fan-out entrypoints and measured expensive units get their own project
+ * so they cannot inflate neighboring implementations. The 8-source / 128 KiB
+ * ceiling limits memory when services instantiate large generated Prisma types.
+ */
+export function groupComponents(components, orderedComponentIds, {
+  maxSourceFiles = 8,
+  maxSourceBytes = 128 * 1024,
+  sourceRoot = srcRoot,
+  isolatedEntrypoints = [
+    'index.ts',
+    'routes/index.ts',
+    // The worker-registration aggregator has many dynamic imports and stays
+    // separate from service implementations that consume queue producers.
+    'queue/queue.ts',
+    // These Prisma query modules are isolated because the same projections
+    // inside affiliate.service.ts exceeded the measured 2 GiB TypeScript heap.
+    'queries/affiliateSettings/vendorProgram.query.ts',
+    'queries/affiliateSettings/vendorProducts.query.ts',
+    'queries/affiliateSettings/vendorReferrals.query.ts',
+    // These payout/settlement roots shared a 2 GiB project that OOMed; keep
+    // their Prisma-heavy implementations in separate compiler processes.
+    'services/payouts/payoutProvider.types.ts',
+    'services/vendorPayoutTriggers.ts',
+    'services/payoutPolicy.service.ts',
+    'services/vendorSettlement.service.ts',
+  ],
+  fileSize = (file) => fs.statSync(file).size,
+} = {}) {
+  if (!Number.isInteger(maxSourceFiles) || maxSourceFiles < 1) {
+    throw new Error('maxSourceFiles must be a positive integer');
+  }
+  if (!Number.isInteger(maxSourceBytes) || maxSourceBytes < 1) {
+    throw new Error('maxSourceBytes must be a positive integer');
+  }
+
+  const isolated = new Set(isolatedEntrypoints.map((entry) => entry.split(path.sep).join('/')));
+  const groups = [];
+  let current = [];
+  let currentFiles = 0;
+  let currentBytes = 0;
+  const flush = () => {
+    if (current.length > 0) groups.push(current);
+    current = [];
+    currentFiles = 0;
+    currentBytes = 0;
+  };
+
+  for (const componentId of orderedComponentIds) {
+    const component = components[componentId];
+    const componentBytes = component.reduce((sum, file) => sum + fileSize(file), 0);
+    const isEntrypoint = component.some((file) => isolated.has(
+      path.relative(sourceRoot, file).split(path.sep).join('/'),
+    ));
+    const exceedsGroup = current.length > 0 && (
+      currentFiles + component.length > maxSourceFiles
+      || currentBytes + componentBytes > maxSourceBytes
+    );
+
+    if (isEntrypoint || exceedsGroup || component.length > maxSourceFiles || componentBytes > maxSourceBytes) {
+      flush();
+      groups.push([componentId]);
+      continue;
+    }
+
+    current.push(componentId);
+    currentFiles += component.length;
+    currentBytes += componentBytes;
+  }
+  flush();
+  return groups;
+}
+
+export function auditSourceCoverage(sourceFiles, components) {
+  const expected = new Set(sourceFiles.map(canonical));
+  const actual = components.flatMap((component) => component).map(canonical);
+  const duplicates = actual.filter((file, index) => actual.indexOf(file) !== index);
+  const unexpected = actual.filter((file) => !expected.has(file));
+  const missing = [...expected].filter((file) => !actual.includes(file));
+  if (duplicates.length || unexpected.length || missing.length) {
+    throw new Error(
+      `[typecheck] Source coverage audit failed: ${missing.length} missing, ${duplicates.length} duplicated, ${unexpected.length} unexpected source files`,
+    );
+  }
+  return expected.size;
+}
+
+function projectConfigOptions(baseOptions, { cacheRoot, projectId, rootDir, backendRoot: projectRoot }) {
+  return {
+    ...baseOptions,
+    // Declaration-only reference projects typecheck the implementation while
+    // bounding each TypeScript Program. Semantic compiler options remain the
+    // project's original settings.
+    baseUrl: projectRoot,
+    rootDir,
+    outDir: path.join(cacheRoot, 'out', `p${projectId}`),
+    tsBuildInfoFile: path.join(cacheRoot, 'build', `p${projectId}.tsbuildinfo`),
+    composite: true,
+    incremental: true,
+    declaration: true,
+    declarationMap: false,
+    emitDeclarationOnly: true,
+    noEmit: false,
+    noEmitOnError: true,
+  };
+}
+
+export function buildProjectFiles({ projectConfig, projectRoot, cacheRoot, globalDeclarations, groups, components, graph, rootDir, jsonDependenciesByFile = new Map(), globalJsonDependencies = [] }) {
+  const componentToProject = new Map();
+  groups.forEach((group, projectId) => {
+    for (const componentId of group) componentToProject.set(componentId, projectId);
+  });
+
+  const componentsByFile = new Map();
+  components.forEach((component, componentId) => {
+    for (const file of component) componentsByFile.set(file, componentId);
+  });
+
+  const projectPaths = groups.map((_, projectId) => path.join(cacheRoot, `project-${String(projectId).padStart(3, '0')}.json`));
+  const projectDependencies = groups.map(() => new Set());
+  for (const [file, dependencies] of graph) {
+    const componentId = componentsByFile.get(file);
+    const projectId = componentToProject.get(componentId);
+    for (const dependency of dependencies) {
+      const dependencyComponent = componentsByFile.get(dependency);
+      const dependencyProject = componentToProject.get(dependencyComponent);
+      if (projectId !== dependencyProject) projectDependencies[projectId].add(dependencyProject);
+    }
+  }
+
+  for (let projectId = 0; projectId < projectDependencies.length; projectId += 1) {
+    for (const dependencyProject of projectDependencies[projectId]) {
+      if (dependencyProject <= projectId) {
+        throw new Error(`[typecheck] Project dependency order is invalid: p${projectId} -> p${dependencyProject}`);
+      }
+    }
+  }
+
+  const baseOptions = projectConfig.compilerOptions;
+  const projectSourceFiles = groups.map((group) => {
+    const assigned = group.flatMap((componentId) => components[componentId]);
+    const projectJsonDependencies = assigned.flatMap((file) => [
+      ...(jsonDependenciesByFile.get(canonical(file)) ?? []),
+    ]);
+    return [...new Set([
+      ...assigned,
+      ...globalJsonDependencies,
+      ...projectJsonDependencies,
+    ])].sort();
+  });
+  projectPaths.forEach((configFile, projectId) => {
+    const references = [...projectDependencies[projectId]]
+      .sort((a, b) => a - b)
+      .map((dependencyProject) => ({
+        path: path.relative(cacheRoot, projectPaths[dependencyProject]).split(path.sep).join('/'),
+      }));
+    const options = projectConfigOptions(baseOptions, {
+      cacheRoot,
+      projectId: String(projectId).padStart(3, '0'),
+      rootDir,
+      backendRoot: projectRoot,
+    });
+    const config = {
+      ...projectConfig,
+      compilerOptions: options,
+      include: [],
+      files: [...projectSourceFiles[projectId], ...globalDeclarations],
+      references,
+    };
+    fs.writeFileSync(configFile, `${JSON.stringify(config, null, 2)}\n`);
+  });
+
+  return { projectPaths, projectDependencies, projectSourceFiles };
+}
+
+function readProjectInputs() {
+  const read = ts.readConfigFile(configPath, ts.sys.readFile);
+  if (read.error) {
+    throw new Error(ts.flattenDiagnosticMessageText(read.error.messageText, '\n'));
+  }
+  const parsed = ts.parseJsonConfigFileContent(read.config, ts.sys, backendRoot, undefined, configPath);
+  if (parsed.errors.length > 0) {
+    throw new Error(parsed.errors.map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')).join('\n'));
+  }
+  const sourceFiles = parsed.fileNames.map(canonical).filter((file) => isTypescriptFile(file) && !isDeclarationFile(file)).sort();
+  const globalDeclarations = parsed.fileNames.map(canonical).filter(isDeclarationFile).sort();
+  if (sourceFiles.length === 0) throw new Error('[typecheck] No TypeScript source files found in tsconfig.json');
+  return { readConfig: read.config, compilerOptions: parsed.options, sourceFiles, globalDeclarations };
+}
+
+function safeHeapEnvironment({ expandedHeap = false } = {}) {
+  const env = { ...process.env };
+  if (!env.WMPC_TSC_HEAP_MB) {
+    const total = os.totalmem();
+    const constrained = process.constrainedMemory?.() ?? 0;
+    const limit = constrained > 0 ? Math.min(total, constrained) : total;
+    // Most project Programs stay at 2 GiB to leave native-memory headroom in
+    // the 4 GiB runner. The isolated vendor-settlement Program and checkout/
+    // payment SCC were measured beyond that limit; allow 2.5 GiB when the
+    // runner has that capacity.
+    if (limit > 0 && limit <= 4 * GiB) {
+      env.WMPC_TSC_HEAP_MB = expandedHeap && limit >= 3.5 * GiB ? '2560' : '2048';
+    }
+  }
+  return env;
+}
+
+function runTsc(args, label, heapOptions = {}) {
   console.log(`[typecheck] ${label}`);
   const result = spawnSync(
     process.execPath,
-    [path.join(backendRoot, 'scripts/run-typescript.mjs'), ...args],
-    { cwd: backendRoot, stdio: 'inherit' },
+    [runTypescriptPath, ...args],
+    { cwd: backendRoot, env: safeHeapEnvironment(heapOptions), stdio: 'inherit' },
   );
   if (result.error) throw result.error;
+  if (result.signal) console.error(`[typecheck] Compiler terminated by ${result.signal}`);
   return result.status ?? 1;
 }
 
-if (process.env.WMPC_TYPECHECK_SINGLE === '1') {
-  process.exitCode = runTsc(['--noEmit'], 'single program');
-} else {
-  const requested = Number(process.env.WMPC_TYPECHECK_SHARDS ?? '2');
-  const shards = Number.isFinite(requested) ? Math.min(8, Math.max(1, Math.floor(requested))) : 2;
-  const totalBytes = files.reduce((sum, f) => sum + fs.statSync(f).size, 0);
+export function planTypecheckProjects({ sourceFiles, globalDeclarations, graph, sourceRoot = srcRoot, maxSourceFiles = 8, maxSourceBytes = 128 * 1024 }) {
+  const components = stronglyConnectedComponents(graph);
+  const { ordered, dependencies } = topologicallyOrderComponents(components, graph);
+  const groups = groupComponents(components, ordered, { maxSourceFiles, maxSourceBytes, sourceRoot });
+  const coveredFiles = auditSourceCoverage(sourceFiles, components);
+  return { components, ordered, dependencies, groups, coveredFiles };
+}
 
-  // Greedy largest-first balancing keeps the two programs close in size.
-  const buckets = Array.from({ length: shards }, () => ({ files: [], bytes: 0 }));
-  for (const file of [...files].sort((a, b) => fs.statSync(b).size - fs.statSync(a).size)) {
-    const target = buckets.reduce((min, b) => (b.bytes < min.bytes ? b : min), buckets[0]);
-    target.files.push(file);
-    target.bytes += fs.statSync(file).size;
-  }
+export function runProjectTypecheck({ projectRoot = backendRoot, cacheRoot, maxSourceFiles, maxSourceBytes } = {}) {
+  const inputs = readProjectInputs();
+  const sourceGraph = collectLocalDependencyGraph(inputs.sourceFiles, inputs.compilerOptions, srcRoot);
+  const globalSupportSourceFiles = collectGlobalSupportClosure(
+    inputs.globalDeclarations,
+    inputs.sourceFiles,
+    sourceGraph,
+    inputs.compilerOptions,
+    srcRoot,
+  );
+  const graph = addGlobalSupportDependencies(sourceGraph, globalSupportSourceFiles);
+  const jsonDependenciesByFile = collectLocalJsonDependencies(inputs.sourceFiles, inputs.compilerOptions, srcRoot);
+  const globalJsonDependencies = [...new Set(
+    [...collectLocalJsonDependencies(inputs.globalDeclarations, inputs.compilerOptions, srcRoot).values()].flatMap((dependencies) => [...dependencies]),
+  )].sort();
+  const plan = planTypecheckProjects({
+    sourceFiles: inputs.sourceFiles,
+    globalDeclarations: inputs.globalDeclarations,
+    graph,
+    sourceRoot: srcRoot,
+    maxSourceFiles,
+    maxSourceBytes,
+  });
 
-  const baseConfig = JSON.parse(fs.readFileSync(path.join(backendRoot, 'tsconfig.json'), 'utf8'));
-  const tempFiles = [];
-  let failed = 0;
+  const retainCache = process.env.WMPC_TSC_KEEP_CACHE === 'true';
+  const actualCacheRoot = cacheRoot ?? path.join(
+    projectRoot,
+    '.cache',
+    retainCache ? 'typecheck-projects-retained' : `typecheck-projects-${process.pid}-${Date.now()}`,
+  );
+  fs.mkdirSync(actualCacheRoot, { recursive: true });
+
   try {
-    buckets.forEach((bucket, index) => {
-      if (!bucket.files.length) return;
-      const configPath = path.join(backendRoot, `.tsconfig.typecheck.${index + 1}.json`);
-      tempFiles.push(configPath);
-      // `files` is explicit: a shard contains exactly its share of the tree.
-      fs.writeFileSync(
-        configPath,
-        JSON.stringify({ ...baseConfig, include: [], files: [...bucket.files, ...globalDts] }, null, 2),
+    const generated = buildProjectFiles({
+      projectConfig: inputs.readConfig,
+      projectRoot,
+      cacheRoot: actualCacheRoot,
+      globalDeclarations: inputs.globalDeclarations,
+      groups: plan.groups,
+      components: plan.components,
+      graph,
+      rootDir: path.resolve(projectRoot, inputs.readConfig.compilerOptions.rootDir ?? 'src'),
+      jsonDependenciesByFile,
+      globalJsonDependencies,
+    });
+    const largestProjectSourceFiles = Math.max(
+      ...plan.groups.map((group) => group.reduce((sum, componentId) => sum + plan.components[componentId].length, 0)),
+    );
+    console.log(
+      `[typecheck] ${plan.coveredFiles} source files, ${inputs.globalDeclarations.length} global declaration file(s), `
+      + `${globalSupportSourceFiles.length} shared global-support source(s), ${plan.components.length} dependency components, `
+      + `${plan.groups.length} projects; largest project has ${largestProjectSourceFiles} assigned source files`,
+    );
+
+    // Compile projects in reverse topological order, one compiler process at a
+    // time. This lets OS memory be reclaimed between projects instead of the
+    // build-mode process retaining every Program until the whole graph ends.
+    for (let projectId = generated.projectPaths.length - 1; projectId >= 0; projectId -= 1) {
+      const projectSourceFiles = plan.groups[projectId].flatMap((componentId) => plan.components[componentId]);
+      const assignedSourceFiles = projectSourceFiles.length;
+      const expandedHeap = projectSourceFiles.some((file) =>
+        expandedHeapEntrypoints.has(path.relative(srcRoot, file).split(path.sep).join('/')),
       );
       const status = runTsc(
-        ['--noEmit', '-p', configPath],
-        `shard ${index + 1}/${shards} — ${bucket.files.length} files, ${(bucket.bytes / 1024).toFixed(0)} KiB of ${(totalBytes / 1024).toFixed(0)} KiB`,
+        ['--project', generated.projectPaths[projectId], '--pretty', 'false'],
+        `project ${generated.projectPaths.length - projectId}/${generated.projectPaths.length} — ${assignedSourceFiles} assigned source file(s)`,
+        { expandedHeap },
       );
-      if (status !== 0) failed = status;
-    });
-  } finally {
-    for (const file of tempFiles) {
-      try { fs.unlinkSync(file); } catch { /* best effort */ }
+      if (status !== 0) {
+        console.error(
+          `[typecheck] Stopped at project p${String(projectId).padStart(3, '0')}; `
+          + 'downstream projects were not run because their declarations may be incomplete.',
+        );
+        return status;
+      }
     }
+    console.log(
+      `[typecheck] OK — all ${plan.coveredFiles} source files checked across ${generated.projectPaths.length} `
+      + `projects; ${retainCache ? `diagnostic cache retained at ${path.relative(projectRoot, actualCacheRoot)}` : 'temporary declarations removed'}`,
+    );
+    return 0;
+  } finally {
+    if (!retainCache) fs.rmSync(actualCacheRoot, { recursive: true, force: true });
   }
-  if (failed) process.exitCode = failed;
-  else console.log(`[typecheck] OK — ${files.length} files checked across ${shards} shard(s) on ${os.cpus().length} cpu(s)`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    process.exitCode = runProjectTypecheck();
+  } catch (error) {
+    console.error(`[typecheck] ${error.stack ?? error.message}`);
+    process.exitCode = 1;
+  }
 }

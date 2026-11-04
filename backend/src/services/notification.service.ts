@@ -3,7 +3,7 @@ import type { RequestContext } from '../config/database.js';
 import { authIdentityContext } from './auth.service.js';
 import { PrismaClient, NotificationType, NotificationChannel } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
-import { getNotificationQueue, NotificationJobPayload } from '../queue/queue.js';
+import { getNotificationQueue, type NotificationJobPayload } from '../queue/notificationQueue.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { appendRealtimeEvent } from './realtimeEvent.service.js';

@@ -14,15 +14,97 @@ provider "aws" {
   }
 }
 
+resource "aws_kms_key" "backup_primary" {
+  count                   = var.dr_backup_enabled ? 1 : 0
+  description             = "${local.name_prefix} AWS Backup primary vault"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "EnableAccountAdministration"
+        Effect    = "Allow"
+        Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+        Action    = "kms:*"
+        Resource  = "*"
+      },
+      {
+        Sid       = "AllowAWSBackupService"
+        Effect    = "Allow"
+        Principal = { Service = "backup.amazonaws.com" }
+        Action = [
+          "kms:CreateGrant",
+          "kms:Decrypt",
+          "kms:DescribeKey",
+          "kms:Encrypt",
+          "kms:GenerateDataKey*",
+          "kms:ReEncrypt*",
+        ]
+        Resource = "*"
+      },
+    ]
+  })
+}
+
+resource "aws_kms_alias" "backup_primary" {
+  count         = var.dr_backup_enabled ? 1 : 0
+  name          = "alias/${local.name_prefix}-backup-primary"
+  target_key_id = aws_kms_key.backup_primary[0].key_id
+}
+
+resource "aws_kms_key" "backup_offsite" {
+  provider                = aws.dr
+  count                   = var.dr_backup_enabled ? 1 : 0
+  description             = "${local.name_prefix} AWS Backup offsite vault"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "EnableAccountAdministration"
+        Effect    = "Allow"
+        Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+        Action    = "kms:*"
+        Resource  = "*"
+      },
+      {
+        Sid       = "AllowAWSBackupService"
+        Effect    = "Allow"
+        Principal = { Service = "backup.amazonaws.com" }
+        Action = [
+          "kms:CreateGrant",
+          "kms:Decrypt",
+          "kms:DescribeKey",
+          "kms:Encrypt",
+          "kms:GenerateDataKey*",
+          "kms:ReEncrypt*",
+        ]
+        Resource = "*"
+      },
+    ]
+  })
+}
+
+resource "aws_kms_alias" "backup_offsite" {
+  provider      = aws.dr
+  count         = var.dr_backup_enabled ? 1 : 0
+  name          = "alias/${local.name_prefix}-backup-offsite"
+  target_key_id = aws_kms_key.backup_offsite[0].key_id
+}
+
 resource "aws_backup_vault" "primary" {
-  count = var.dr_backup_enabled ? 1 : 0
-  name  = "${local.name_prefix}-primary-backups"
+  count       = var.dr_backup_enabled ? 1 : 0
+  name        = "${local.name_prefix}-primary-backups"
+  kms_key_arn = aws_kms_key.backup_primary[0].arn
 }
 
 resource "aws_backup_vault" "offsite" {
-  provider = aws.dr
-  count    = var.dr_backup_enabled ? 1 : 0
-  name     = "${local.name_prefix}-offsite-backups"
+  provider    = aws.dr
+  count       = var.dr_backup_enabled ? 1 : 0
+  name        = "${local.name_prefix}-offsite-backups"
+  kms_key_arn = aws_kms_key.backup_offsite[0].arn
 }
 
 resource "aws_iam_role" "backup" {
@@ -31,9 +113,9 @@ resource "aws_iam_role" "backup" {
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect = "Allow"
+      Effect    = "Allow"
       Principal = { Service = "backup.amazonaws.com" }
-      Action = "sts:AssumeRole"
+      Action    = "sts:AssumeRole"
     }]
   })
 }

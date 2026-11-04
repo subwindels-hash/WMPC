@@ -40,6 +40,11 @@ output "uploads_bucket" {
   value = aws_s3_bucket.uploads.bucket
 }
 
+output "runtime_secrets_kms_key_arn" {
+  description = "KMS key for staging runtime SSM SecureString parameters"
+  value       = aws_kms_key.runtime_secrets.arn
+}
+
 output "backend_repository_url" {
   value = aws_ecr_repository.backend.repository_url
 }

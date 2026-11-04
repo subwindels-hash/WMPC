@@ -6,7 +6,7 @@ import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { ensureWallet } from './wallet.service.js';
 import { notify } from './notification.service.js';
-import { getSubscriptionQueue } from '../queue/queue.js';
+import { getSubscriptionQueue } from '../queue/queueProducers.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { recordAdminAudit } from './adminAudit.service.js';
 import { appendWalletInvalidation } from './wallet.service.js';

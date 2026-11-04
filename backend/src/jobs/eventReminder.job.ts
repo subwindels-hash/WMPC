@@ -1,5 +1,7 @@
 import { Worker, Job } from 'bullmq';
-import { QUEUES, getRedisConnection, EventReminderJobPayload } from '../queue/queue.js';
+import { QUEUES } from '../queue/queueNames.js';
+import { getRedisConnection } from '../queue/queueConnection.js';
+import type { EventReminderJobPayload } from '../queue/queueTypes.js';
 import { notify } from '../services/notification.service.js';
 import { withTenantContext, getServiceContext } from '../config/database.js';
 

@@ -3,7 +3,7 @@
 // aware), returns/refunds, receipts, hardware self-tests.
 // ============================================================
 
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, type Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
@@ -577,7 +577,7 @@ export async function createPosReturn(input: {
     if (!branch) throw createError(404, 'BRANCH_NOT_FOUND', 'Branch not found');
     const vendorId = branch.store.vendor_id;
 
-    let txn = null as Awaited<ReturnType<PrismaClient['posTransaction']['findFirst']>>;
+    let txn: Prisma.PosTransactionGetPayload<{ include: { items: true } }> | null = null;
     if (input.posTransactionId) {
       txn = await prisma.posTransaction.findFirst({
         where: { id: input.posTransactionId, branch_id: branchId },
@@ -914,7 +914,7 @@ export async function recordHardwareTest(input: {
       last_test_result: { ok: input.result.ok, detail: input.result.detail ?? null, ...(input.result.meta ?? {}) } as never,
     };
     const row = await prisma.hardwareIntegration.upsert({
-      where: { terminal_id_device_kind_key: { terminal_id: terminal.id, device_kind: input.deviceKind } },
+      where: { terminal_id_device_kind: { terminal_id: terminal.id, device_kind: input.deviceKind } },
       create: withTenantId({ ...data, terminal_id: terminal.id }),
       update: data,
     });

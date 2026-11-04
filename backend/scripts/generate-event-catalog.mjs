@@ -8,9 +8,10 @@
  *
  * DESIGN CONSTRAINT: every field is derived from code. Event types and the
  * producer->consumer routing matrix come from financialEvents.service.ts;
- * retry/backoff/DLQ policy comes from queue/queue.ts; the persisted envelope
- * comes from the FinancialDomainEvent Prisma model. Nothing is invented -- if a
- * property cannot be proven from source it is reported as such.
+ * queue names come from queue/queueNames.ts, retry/backoff/DLQ policy comes from
+ * queue/queueProducers.ts and queue/notificationQueue.ts; the persisted envelope comes from
+ * the FinancialDomainEvent Prisma model. Nothing is invented -- if a property
+ * cannot be proven from source it is reported as such.
  *
  * Usage: node scripts/generate-event-catalog.mjs [--check]
  */
@@ -22,7 +23,9 @@ import { readCombinedPrismaSchema } from './prisma-schema-loader.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND = path.resolve(__dirname, '..');
 const SVC = path.join(BACKEND, 'src', 'services', 'financialEvents.service.ts');
-const QUEUE = path.join(BACKEND, 'src', 'queue', 'queue.ts');
+const QUEUE_PRODUCERS = path.join(BACKEND, 'src', 'queue', 'queueProducers.ts');
+const QUEUE_NAMES = path.join(BACKEND, 'src', 'queue', 'queueNames.ts');
+const NOTIFICATION_QUEUE = path.join(BACKEND, 'src', 'queue', 'notificationQueue.ts');
 const CONSUMERS = path.join(BACKEND, 'src', 'services', 'financialEventConsumers.ts');
 const OUT_MD = path.join(BACKEND, 'docs', 'event-catalog.md');
 const OUT_ASYNC = path.join(BACKEND, 'docs', 'asyncapi.yaml');
@@ -61,18 +64,19 @@ function parseEmitters(src) {
 }
 
 /* ---------------- parse queue policy ---------------- */
-function parseQueues(src) {
+function parseQueues(namesSrc, ...queueSources) {
   const names = {};
-  const nameBlock = src.match(/QUEUE_BASE_NAMES\s*=\s*\{([\s\S]*?)\}\s*as const;/);
+  const nameBlock = namesSrc.match(/QUEUE_BASE_NAMES\s*=\s*\{([\s\S]*?)\}\s*as const;/);
   if (nameBlock) {
     for (const m of nameBlock[1].matchAll(/(\w+):\s*'([^']+)'/g)) names[m[1]] = m[2];
   }
 
   const queues = [];
   // Each getter: new Queue(QUEUES.x, { ... defaultJobOptions: { ... } })
+  const source = queueSources.join('\n');
   const re = /new Queue\(QUEUES\.(\w+),\s*\{[\s\S]*?defaultJobOptions:\s*\{([\s\S]*?)\n\s{6}\},/g;
   let m;
-  while ((m = re.exec(src))) {
+  while ((m = re.exec(source))) {
     const key = m[1];
     const opts = m[2];
     const attempts = opts.match(/attempts:\s*(\d+)/)?.[1] ?? null;
@@ -160,7 +164,7 @@ function renderMarkdown(ctx) {
   L.push('| Event names | `FINANCIAL_EVENT_TYPES` in `src/services/financialEvents.service.ts` |');
   L.push('| Producers | `FINANCIAL_EVENT_EMITTERS` + event-name domain prefix |');
   L.push('| Consumers | `FINANCIAL_EVENT_CONSUMERS` routing matrix (same file) |');
-  L.push('| Retry / backoff / DLQ | `defaultJobOptions` in `src/queue/queue.ts` |');
+  L.push('| Retry / backoff / DLQ | `defaultJobOptions` in `src/queue/queueProducers.ts` and `src/queue/notificationQueue.ts` |');
   L.push('| Envelope + retention | `FinancialDomainEvent` model in `prisma/schema.prisma` |');
   L.push('');
   L.push('---');
@@ -381,14 +385,16 @@ function renderAsyncApi(ctx) {
 /* ---------------- main ---------------- */
 function main() {
   const svcSrc = readFileSync(SVC, 'utf8');
-  const queueSrc = readFileSync(QUEUE, 'utf8');
+  const queueProducersSrc = readFileSync(QUEUE_PRODUCERS, 'utf8');
+  const queueNamesSrc = readFileSync(QUEUE_NAMES, 'utf8');
+  const notificationQueueSrc = readFileSync(NOTIFICATION_QUEUE, 'utf8');
   const consumerSrc = readFileSync(CONSUMERS, 'utf8');
   const schemaSrc = readCombinedPrismaSchema(BACKEND);
 
   const types = parseEventTypes(svcSrc);
   const matrix = parseConsumerMatrix(svcSrc);
   const emitters = parseEmitters(svcSrc);
-  const queues = parseQueues(queueSrc);
+  const queues = parseQueues(queueNamesSrc, notificationQueueSrc, queueProducersSrc);
   const envelope = parseEnvelope(schemaSrc);
   const registered = parseRegisteredConsumers(consumerSrc);
   const statuses = ['RECEIVED', 'DELIVERED', 'PARTIAL', 'DEAD'];

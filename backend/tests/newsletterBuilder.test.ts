@@ -60,7 +60,7 @@ describe('WMPC newsletter email builder', () => {
 
   it('delivers rendered HTML through the existing retrying notification worker', () => {
     const worker = read('backend/src/queue/notification.worker.ts');
-    const queue = read('backend/src/queue/queue.ts');
+    const queue = read('backend/src/queue/notificationQueue.ts');
     expect(worker).toContain('newsletterHtml');
     expect(worker).toContain('unsubscribe_url');
     expect(worker).toContain('html: newsletterHtml');

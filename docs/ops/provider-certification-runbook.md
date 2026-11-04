@@ -16,6 +16,7 @@ A green unit test proves deterministic adapter behavior. Only a green credential
 - Protect the environment with reviewers. `full` plus `allow_mutations=true` can issue refunds against the configured **sandbox** transactions.
 - Evidence redacts known key formats. Still review artifacts before sharing externally.
 - Use a dedicated certification mailbox and synthetic customer identity.
+- The storage job uses a distinct short-lived OIDC role scoped to `s3:PutObject`, `s3:GetObject`, and `s3:DeleteObject` under the `certification/*` prefix. Never grant the provider-certification environment the staging deploy role or static AWS keys.
 
 ## GitHub environment configuration
 
@@ -24,8 +25,9 @@ Variables:
 - `CERTIFICATION_CUSTOMER_EMAIL`
 - `CERTIFICATION_EMAIL_TO`
 - `EMAIL_FROM`
-- `STAGING_AWS_ROLE_ARN`, `STAGING_AWS_REGION`
-- `CERTIFICATION_S3_BUCKET`
+- `CERTIFICATION_AWS_ROLE_ARN` (CloudFormation `CertificationRoleArn`; separate from the staging deploy role)
+- `STAGING_AWS_REGION`
+- `CERTIFICATION_S3_BUCKET` (must match the bootstrap `CertificationBucketName`)
 - `CERTIFICATION_MALWARE_SCAN_HOST`, optionally `CERTIFICATION_MALWARE_SCAN_PORT`
 - `CERTIFICATION_AI_BASE_URL`, optionally `CERTIFICATION_AI_MODEL`
 - `STAGING_URL`
@@ -68,7 +70,7 @@ Store runtime values in SSM SecureString under `/wmpc-staging/`. Set repository 
 }
 ```
 
-Terraform receives only ARNs. ECS resolves values with its execution role, so secret values do not enter Terraform state.
+For external-provider credentials, Terraform receives only ARNs and ECS resolves values with its execution role, so those provider secret values do not enter Terraform state. This is not true of Terraform-managed database/JWT values; the staging runbook records the current source-level remote-state protections, customer-managed KMS key, and SSE-S3 terminal log-bucket disposition. None is AWS-verified until the bootstrap is reviewed and applied.
 
 ## Malware scanning
 
@@ -141,6 +143,16 @@ an evidence path now turns the certification run red.
 The deterministic behaviour of this harness — unconfigured providers failing
 rather than passing, live credentials refused, mutations never executed — is
 covered offline by `backend/tests/providerCertificationNigeria.test.ts`.
+
+The `nigeria` workflow job keeps its historical combined `nigeria.json` and
+`nigeria.md` reports and also emits separate JSON/Markdown evidence files:
+`nigeria-vtpass`, `nigeria-twilio`, `nigeria-vonage`, `nigeria-airalo`,
+`nigeria-1global`, and `nigeria-reloadly`. Each individual file has its own
+check results and pass/fail/skip counts; the shared capability-registry check
+is included in each slice. `1GLOBAL` is still implemented under the legacy
+`truphone` adapter/check prefix. These files are separate reports within the
+existing `provider-certification-nigeria-<run_id>` artifact; they do not imply
+that any provider was credentialed or certified.
 
 ## Interpreting gaps
 

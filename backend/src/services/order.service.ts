@@ -241,6 +241,7 @@ export interface OrderPricingProduct {
 
 export interface PricedOrderLine {
   productId: number;
+  variationId?: number;
   productName: string;
   quantity: number;
   unitPrice: number;

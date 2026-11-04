@@ -63,7 +63,7 @@ interface DepartmentCategoryCache {
 const CATEGORY_TREE_TTL_MS = 5 * 60_000;
 let categoryTreeCache: DepartmentCategoryCache | null = null;
 
-type CategoryReader = { productCategory: { findMany: (...args: unknown[]) => Promise<CategoryRow[]> } };
+type CategoryReader = Pick<Prisma.TransactionClient, 'productCategory'>;
 
 /** Invalidate the cached category tree (category writes call this). */
 export function invalidateDepartmentCategoryCache(): void {
@@ -177,7 +177,7 @@ export function applyDepartmentWhere<T extends Record<string, unknown>>(
   filter: Prisma.ProductWhereInput | null,
 ): T {
   if (!filter) return where;
-  const existingAnd = Array.isArray((where as { AND?: unknown }).AND) ? (where as { AND: unknown[] }).AND : [];
+  const existingAnd: unknown[] = Array.isArray(where.AND) ? where.AND : [];
   return { ...where, AND: [...existingAnd, filter] };
 }
 

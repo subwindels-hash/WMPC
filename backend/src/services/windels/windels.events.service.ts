@@ -15,7 +15,7 @@ import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../../config/prismaAdapter.js';
 import { withTenantId, withTenantContext, getServiceContext } from '../../config/database.js';
 import { createError } from '../../middleware/errorHandler.js';
-import { getWindelsEventQueue } from '../../queue/queue.js';
+import { getWindelsEventQueue } from '../../queue/queueProducers.js';
 import { WINDELS_EVENT_TYPES, WINDELS_EVENT_PROVIDER, type WindelsEventType } from './windels.constants.js';
 import { recordAdminAudit } from '../adminAudit.service.js';
 

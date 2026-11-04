@@ -1,65 +1,68 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-11-02",
+  "asOf": "2026-11-04",
   "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
   "currentDirectivePhase": 2,
-  "currentPhaseName": "Build and validate real staging infrastructure",
-  "lastVerifiedCommit": "57157f4e",
+  "currentPhaseName": "Build and validate real staging infrastructure — blocked on GitHub Actions billing, OpenTofu provider access, and AWS account setup",
+  "lastVerifiedCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
   "hostedCi": {
-    "runId": 36276839836,
-    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/36276839836",
-    "result": "SUCCESS",
-    "browserJourneys": 8,
-    "scope": "Historical successful hosted run; does not validate the current marketplace refresh."
+    "runId": 41482020932,
+    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41482020932",
+    "branch": "main",
+    "commit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
+    "createdAt": "2026-11-02T16:29:46Z",
+    "workflowConclusion": "FAILURE_BEFORE_RUNNER_ASSIGNMENT",
+    "runnerAssignedSubstantiveJobs": 0,
+    "stepsExecutedInSubstantiveJobs": 0,
+    "releaseGate": "SKIPPED",
+    "billingAnnotation": "The job was not started because recent account payments have failed or the spending limit needs to be increased.",
+    "scope": "Base-commit workflow evidence only; not a run of the current uncommitted worktree. This is a GitHub account/billing availability block, not a successful or code-diagnostic CI result."
   },
   "verifiedInventory": {
     "prismaModels": 864,
     "prismaEnums": 114,
-    "rlsTenantTables": 837,
     "openApiPaths": 1929,
     "openApiOperations": 2392,
     "graphQlQueries": 1067,
     "graphQlMutations": 1325,
-    "backendTestsPassed": 4259,
-    "frontendTestsPassed": 1502,
-    "frontendStaticPages": 308
+    "rlsTenantTables": 837
   },
   "certifiedCapabilities": [],
   "phases": [
     {
       "number": 1,
       "name": "CI/CD and automated deployment",
-      "status": "COMPLETE"
+      "status": "BLOCKED_GITHUB_ACTIONS_BILLING"
     },
     {
       "number": 2,
       "name": "Real staging infrastructure",
-      "status": "EXTERNAL_CONFIGURATION_REQUIRED"
+      "status": "BLOCKED_AWS_ACCOUNT_AND_HOSTED_RUN"
     },
     {
       "number": 3,
       "name": "Real external services",
-      "status": "CREDENTIAL_CERTIFICATION_REQUIRED"
+      "status": "BLOCKED_PROVIDER_SANDBOX_CREDENTIALS_AND_RUN"
     },
     {
       "number": 4,
       "name": "Redis, workers, and queues",
-      "status": "COMPLETE"
+      "status": "CODE_PRESENT_HOSTED_EVIDENCE_PENDING"
     },
     {
       "number": 5,
       "name": "Observability",
-      "status": "HOSTED_EVIDENCE_REQUIRED"
+      "status": "LOCAL_CHECK_PASS_HOSTED_EVIDENCE_PENDING"
     },
     {
       "number": 6,
       "name": "Disaster recovery",
-      "status": "HOSTED_EVIDENCE_REQUIRED"
+      "status": "BLOCKED_HOSTED_RDS_PITR"
     },
     {
       "number": 7,
       "name": "Security hardening",
-      "status": "EXTERNAL_REVIEW_REQUIRED"
+      "status": "PARTIAL_LOCAL_DB_AND_AWS_IAM_REVALIDATION_REQUIRED"
     },
     {
       "number": 8,
@@ -74,46 +77,250 @@
   ],
   "releaseBlockers": [
     {
-      "id": "gift-card-buyback-provider",
-      "owner": "integration-operations",
-      "action": "Select and contract an approved third-party gift-card buyback provider; verify its official current API contract, supported products, settlement semantics, and payout reconciliation requirements. Complete legal/compliance approval and credentialed sandbox certification before enabling any provider or product.",
-      "requiredEvidence": "Provider authorization and contract; official API documentation; approved sandbox report proving submission, card verification, final funds settlement, signature/replay controls, duplicate handling, reconciliation, and payout lifecycle end-to-end. Issuance-only Reloadly capabilities do not satisfy this requirement."
+      "id": "BL-04",
+      "title": "AWS staging IaC hardening and financial isolation",
+      "owner": "platform-operations + AWS security",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Source removes the bootstrap staging-role AdministratorAccess attachment and adds a staging-scoped explicit action allowlist; policy simulation and AWS review have not occurred.",
+        "Source enables Multi-AZ by default/example and CMK encryption for Terraform state, upload storage, and runtime SecureStrings; these definitions have not been applied.",
+        "npm run infra:check, OpenTofu v1.6.2 recursive fmt -check, cfn-lint v1.59.0, and the current staging/provider contract suite passed (17/17 tests).",
+        "Checkov 3.4.3 current offline scan: Terraform 135 resources, 379 passed / 5 failed / 0 skipped / 0 parser errors; CloudFormation 8 resources, 39 passed / 1 failed / 0 skipped / 0 parser errors.",
+        "Terraform Checkov findings: CKV_AWS_260 (port-80 redirect ingress), CKV_AWS_144 (uploads and audit-log replication), CKV_AWS_378 (private HTTP target hop), CKV_AWS_145 (audit-log bucket encryption). CloudFormation CKV_AWS_18 is the terminal access-log bucket. No findings were suppressed or approved as exceptions.",
+        "OpenTofu init failed connecting to registry.opentofu.org (EOF); validate was attempted and failed because AWS and Random providers were unavailable. No plan, apply, AWS API call, IAM simulation, or deployed-resource inspection occurred."
+      ],
+      "dependencies": [
+        "OpenTofu/Terraform provider registry access",
+        "dedicated staging AWS account",
+        "AWS security/IAM and data-classification review",
+        "log-archive architecture and DR/cost decision"
+      ],
+      "approvalRequirements": [
+        "AWS account owner/security approval and IAM simulation of the explicit deployment policy",
+        "Data/DR/cost approval for cross-region upload/audit-log replication and state/log retention",
+        "Documented AWS-constraint exception approval if CKV_AWS_260, CKV_AWS_145, CKV_AWS_18, or CKV_AWS_378 cannot be cleared technically",
+        "Cost owner approval for Multi-AZ and staging topology"
+      ],
+      "action": "Resolve the remaining Checkov findings with safe source changes or documented owner-approved exceptions, obtain provider-backed validation, review and simulate the least-privilege IAM policy, and only then request an account-reviewed staging plan.",
+      "requiredEvidence": "Current Checkov results with every finding cleared or individually justified and approved; successful provider-backed init/validate; IAM simulation; account-reviewed plan; explicit state/KMS/Multi-AZ decisions.",
+      "statusDetail": "Source hardening is not deployed; the current scan has six finding instances (five Terraform, one CloudFormation), and validation is blocked by provider download failure."
     },
     {
-      "id": "delivery-provider-access",
-      "owner": "integration-operations",
-      "action": "Contract at least one authorised Nigerian delivery provider (courier or aggregator) whose published API contract WMPC may integrate under its own credentials. Record the commercial reference on the provider row, load the agreed rate card as WMPC pricing rules, agree the carrier status map and webhook signature contract, and complete sandbox certification before enabling the provider. Until then the Delivery Service sells only WMPC-configured rates and the manual handover workflow; it must not claim a live carrier integration.",
-      "requiredEvidence": "Signed carrier agreement and WMPC-issued credentials; official API documentation for the contracted account; sandbox transcript covering quote, shipment creation, label, webhook verification/replay, tracking, cancellation and invoice reconciliation; one small authorised live shipment whose tracking reference resolves on the public tracking page."
-    },
-    {
-      "id": "hosted-staging",
+      "id": "BL-05",
+      "title": "Live AWS staging provisioning and smoke verification",
       "owner": "platform-operations",
-      "action": "Connect the approved AWS account, DNS zone, GitHub staging environment, and secrets; apply Terraform and deploy Helm releases.",
-      "requiredEvidence": "Successful staging workflow URL, Terraform outputs, deployment health, and staging smoke report."
+      "status": "BLOCKED",
+      "evidence": [
+        "Staging workflow run 41482054198 skipped configuration and deployment with zero steps after upstream CI/release-artifact failure; no staging artifact or smoke report exists.",
+        "CI run 41482020932 failed before substantive jobs received a runner because of the GitHub account payment/spending-limit restriction.",
+        "OpenTofu v1.6.2 recursive formatting passed; init failed on EOF to registry.opentofu.org; validate failed because AWS and Random providers were unavailable; no plan was generated.",
+        "No AWS credentials or API calls, infrastructure apply, ECS/RDS/Redis/worker/storage/monitoring checks, customer journey smoke, or rollback verification occurred.",
+        "RDS Multi-AZ and other staging hardening are source-only; no deployed AWS resources exist."
+      ],
+      "dependencies": [
+        "BL-04 provider-backed validation and approved plan",
+        "GitHub Actions billing fixed",
+        "protected staging environment and variables",
+        "dedicated AWS staging account, state bucket and lock table",
+        "ACM certificate/DNS and approved budget"
+      ],
+      "approvalRequirements": [
+        "AWS account owner/security approval",
+        "AWS cost approval for Multi-AZ/NAT/RDS/Redis/ALB",
+        "reviewed Terraform/OpenTofu plan and apply approval",
+        "staging smoke and rollback reviewer sign-off"
+      ],
+      "action": "After BL-04 validation and approval, restore hosted runner capacity, provision the isolated staging account, deploy through the protected workflow, and capture component health, journey, monitoring and rollback evidence.",
+      "requiredEvidence": "Successful provider-backed validation and account-reviewed plan/apply; healthy API/frontend/worker, RDS, Redis, storage, monitoring and migrations; approved marketplace smoke and rollback artifacts.",
+      "legacyId": "hosted-staging",
+      "statusDetail": "NOT_DEPLOYED; validation is blocked and hosted workflow did not execute."
     },
     {
-      "id": "provider-certification",
+      "id": "BL-07",
+      "title": "Credentialed external-provider sandbox certification",
       "owner": "integration-operations",
-      "action": "Provision approved sandbox credentials for payments, Nigerian services (VTPass, Twilio, Vonage, Airalo, 1GLOBAL, Reloadly), storage, malware scanning, email, and AI in the protected provider-certification environment, then execute the certification workflow.",
-      "requiredEvidence": "Credentialed certification reports for all seven targets: payments, Nigerian services, storage, malware scanning, email, and AI services. Missing configuration is reported as a failure, never a silent pass."
+      "status": "BLOCKED",
+      "evidence": [
+        "Latest visible provider workflow run 40484022059 had seven jobs, zero runner assignments and zero steps because of the GitHub billing/spending-limit restriction.",
+        "No provider sandbox credentials were supplied to the local process or inspected in GitHub; no external calls or transactions occurred.",
+        "The no-credential Nigeria harness wrote separate provider reports for VTPass, Twilio, Vonage, Airalo, 1GLOBAL and Reloadly, recorded missing-credential failures, and exited non-zero as designed; this proves fail-closed report generation only.",
+        "Paystack, Flutterwave, VTPass, Twilio, Vonage, Airalo and 1GLOBAL have local adapter/contract tests only; no credentialed sandbox report exists for any of them."
+      ],
+      "dependencies": [
+        "BL-06",
+        "GitHub Actions billing fixed",
+        "approved protected provider environment",
+        "approved sandbox-only credentials and fixtures",
+        "CERTIFICATION_AWS_ROLE_ARN and dedicated S3 bucket for storage checks",
+        "runner connectivity to approved malware/email/AI endpoints"
+      ],
+      "approvalRequirements": [
+        "provider/commercial owner authorization and contracts",
+        "environment reviewer approval",
+        "explicit approval for any sandbox mutation; no production keys or real financial transactions"
+      ],
+      "action": "Restore Actions availability, provision approved sandbox-only credentials in protected environments, execute the provider workflow, and archive per-integration reports.",
+      "requiredEvidence": "Redacted credentialed sandbox reports for each requested integration, including Nigerian services and successful/failed/invalid/replay/reconciliation cases as applicable; no production keys or real money movement.",
+      "legacyId": "provider-certification",
+      "statusDetail": "All seven requested real sandbox certifications are NOT_RUN. Local adapter tests and fail-closed report generation are not sandbox certification."
     },
     {
-      "id": "hosted-disaster-recovery",
+      "id": "BL-08",
+      "title": "Tenant RLS, runtime least privilege, and financial invariants",
+      "owner": "database-operations + security",
+      "status": "BLOCKED",
+      "evidence": [
+        "Latest broad targeted local Vitest run passed 114 tests with 10 database-gated flightBooking.test.ts tests skipped; the later IaC/provider run passed 17/17.",
+        "Local security/source, tenant, escrow and payment contract tests provide partial evidence, but embedded PostgreSQL did not start in the earlier attempt because libpq.so.5 and libicuuc.so.60 were unresolved.",
+        "No live PostgreSQL RLS/runtime-role inspection, full marketplace journey, DB-backed wallet/escrow reconciliation, replay/settlement, withdrawal, or payout execution was completed."
+      ],
+      "dependencies": [
+        "working approved non-production PostgreSQL 17 runtime or repaired embedded runtime",
+        "migrations and test fixtures"
+      ],
+      "approvalRequirements": [
+        "database/security reviewer to approve and inspect test evidence; use synthetic data and no production database"
+      ],
+      "action": "Rerun tenant, runtime-role, financial, webhook, withdrawal and payout integration checks against an approved non-production PostgreSQL database.",
+      "requiredEvidence": "Fresh approved PostgreSQL evidence for FORCE RLS, runtime-role privileges, tenant negative probes, balanced ledger/wallet/escrow, webhook replay protection, and withdrawal/payout controls.",
+      "statusDetail": "Local contract tests only; database-backed and end-to-end acceptance remains blocked pending an approved non-production database and staging environment."
+    },
+    {
+      "id": "BL-09",
+      "title": "Local full-catalog backup/restore and incident drill revalidation",
       "owner": "database-operations",
-      "action": "Execute RDS snapshot restore and point-in-time recovery drills in the hosted environment.",
-      "requiredEvidence": "Restored database identifiers, timestamps, checksum results, RTO/RPO measurements, and retained drill artifacts."
+      "status": "BLOCKED",
+      "evidence": [
+        "DR script/invariant unit tests pass, but the database-backed local restore test was not run in this assessment.",
+        "Earlier repository documentation records a local 864-table restore; that historical local result is not re-executed here and is not hosted AWS DR evidence."
+      ],
+      "dependencies": [
+        "working approved local/non-production PostgreSQL 17 runtime",
+        "BL-08 invariants"
+      ],
+      "approvalRequirements": [
+        "database-operations reviewer to verify local restore artifact and invariant report"
+      ],
+      "action": "Rerun the local full-catalog restore and business-invariant drill when a working PostgreSQL runtime is available.",
+      "requiredEvidence": "Current local full-catalog restore artifact with checksums and post-restore business invariants.",
+      "statusDetail": "Current local DB-backed restore was not executed; prior local restore notes remain historical and are not AWS-hosted DR evidence."
     },
     {
-      "id": "accessibility-compliance",
-      "owner": "governance",
-      "action": "Complete independent accessibility, privacy, compliance, and legal reviews.",
-      "requiredEvidence": "Approved audit reports, remediation dispositions, and signed release attestations."
+      "id": "BL-10",
+      "title": "Hosted AWS RDS snapshot and point-in-time recovery",
+      "owner": "database-operations",
+      "status": "BLOCKED",
+      "evidence": [
+        "No hosted DR run was found; no snapshot/PITR restore, isolated AWS DB, S3 evidence, RTO, or RPO was produced.",
+        "Hosted DR workflow/script tests are local contract checks only; BL-05 and BL-09 evidence remain prerequisites."
+      ],
+      "dependencies": [
+        "BL-05",
+        "BL-09",
+        "DR_AWS_ROLE_ARN",
+        "protected disaster-recovery environment",
+        "DR_EVIDENCE_BUCKET"
+      ],
+      "approvalRequirements": [
+        "database operations and AWS account owner approval for restore instance/cost and recovery evidence"
+      ],
+      "action": "After BL-05 and BL-09, execute snapshot and PITR restores in AWS and record measured RTO/RPO with retained evidence.",
+      "requiredEvidence": "Hosted AWS snapshot and PITR restore identifiers/timestamps, verifier and checksums, measured RTO/RPO, and retained redacted S3 evidence.",
+      "legacyId": "hosted-disaster-recovery",
+      "statusDetail": "No AWS snapshot/PITR restore, integrity verification, wallet/escrow consistency check, reconnection test, RTO/RPO measurement, or retained AWS evidence was performed."
     },
     {
       "id": "github-actions-billing",
+      "title": "Restore hosted Actions availability",
       "owner": "github-account-owner",
-      "action": "Resolve the GitHub Actions account payment or spending-limit issue, then rerun the current pull request checks and preview deployment.",
-      "requiredEvidence": "Successful hosted CI, browser-journey and deployment workflow URLs for the current marketplace revision. Historical success and local checks do not substitute for this evidence."
+      "status": "BLOCKED",
+      "evidence": [
+        "Run 41482020932 (https://github.com/subwindels-hash/WMPC/actions/runs/41482020932) explicitly reports payment/spending-limit failure; substantive jobs had no runner and no steps.",
+        "Staging run was skipped; latest provider run also failed before runner assignment."
+      ],
+      "dependencies": [
+        "GitHub account billing/spending-limit remediation"
+      ],
+      "approvalRequirements": [
+        "GitHub account owner to restore billing capacity and rerun checks; no credentials should be shared in chat"
+      ],
+      "action": "Resolve the GitHub account payment/spending-limit restriction and rerun hosted checks.",
+      "requiredEvidence": "Successful hosted CI/release artifacts and workflow URLs with runners assigned and steps executed on the current branch.",
+      "legacyId": "github-actions-billing",
+      "statusDetail": "GitHub reports a payment/spending-limit restriction; no substantive job received a runner."
+    },
+    {
+      "id": "delivery-provider-access",
+      "title": "Commercial delivery-provider access and certification",
+      "owner": "integration-operations",
+      "status": "BLOCKED",
+      "evidence": [
+        "No signed carrier agreement, approved credentials, sandbox transcript, live shipment, or public tracking reference was supplied in this assessment."
+      ],
+      "dependencies": [
+        "authorized Nigerian delivery provider contract and official account documentation",
+        "BL-07 workflow availability"
+      ],
+      "approvalRequirements": [
+        "commercial/legal approval and explicit approval of any small live shipment required by the backlog"
+      ],
+      "action": "Contract and authorize a Nigerian carrier, provision approved credentials, and complete the required sandbox and tracking evidence.",
+      "requiredEvidence": "Signed authorized carrier agreement, official account docs, sandbox quote/label/webhook/tracking/cancel/reconciliation transcript, and approved live shipment/tracking evidence if required.",
+      "statusDetail": "No signed carrier contract or sandbox/live shipment evidence was provided."
+    },
+    {
+      "id": "commercial-approval-initial-launch",
+      "title": "Commercial approval for initial-launch providers",
+      "owner": "business-owner + legal/compliance",
+      "status": "BLOCKED",
+      "evidence": [
+        "No signed Paystack/Flutterwave merchant approval, delivery agreement, or provider approval artifacts were provided or inspected."
+      ],
+      "dependencies": [
+        "provider owner records and contracts"
+      ],
+      "approvalRequirements": [
+        "documented commercial authorization before enabling each provider/capability"
+      ],
+      "action": "Obtain written commercial/legal approval for Paystack, Flutterwave, and delivery providers before enabling any capability.",
+      "requiredEvidence": "Signed provider agreements/merchant approvals and written commercial/legal authorization for each capability before activation.",
+      "statusDetail": "No signed provider/merchant approval artifacts were provided."
+    },
+    {
+      "id": "accessibility-compliance",
+      "title": "Independent accessibility, privacy, compliance, and legal review",
+      "owner": "governance",
+      "status": "BLOCKED",
+      "evidence": [
+        "No current independent audit reports, remediation dispositions, or signed attestations were included in this assessment."
+      ],
+      "dependencies": [
+        "formal independent reviews"
+      ],
+      "approvalRequirements": [
+        "governance and legal sign-off before production approval"
+      ],
+      "action": "Commission independent reviews and record remediation disposition and sign-off.",
+      "requiredEvidence": "Independent accessibility/privacy/compliance/legal audit reports, remediation dispositions, and signed approvals.",
+      "statusDetail": "Independent audit and organizational sign-off are outstanding."
+    },
+    {
+      "id": "production-approval",
+      "title": "Production launch approval",
+      "owner": "product-owner + operations + governance",
+      "status": "BLOCKED",
+      "evidence": [
+        "BL-05, BL-07, BL-10 and current database-backed control evidence remain incomplete."
+      ],
+      "dependencies": [
+        "all critical technical, provider, commercial, security, DR, accessibility, and compliance gates"
+      ],
+      "approvalRequirements": [
+        "documented controlled-pilot/production decision; capability-by-capability approval; maintain feature freeze"
+      ],
+      "action": "Convene product, operations, security, compliance and legal approvers for an explicit capability-by-capability go/no-go decision.",
+      "requiredEvidence": "Signed controlled-pilot or production decision with capability-level approvals after all critical technical and governance gates pass.",
+      "statusDetail": "Critical technical and governance gates remain open."
     }
   ],
   "localVerification": {
@@ -158,7 +365,9 @@
       "productionCertificationInferred": false,
       "reason": "No approved buyback provider, official provider docs, provider credentials, settlement approval, real-provider sandbox/reconciliation evidence, hosted staging validation, or legal approval. All provider/product capabilities remain disabled."
     },
-    "note": "Historical record of the 2026-10-20 gift-card trading verification on branch arena/873cfa57-wmpc, kept as written. Its figures describe that older working tree (94 migrations, 357 static pages) and its backendTypecheck BLOCKED_ENVIRONMENT entry records what that session could not run, not a property of the code: the typecheck runs to completion given enough memory. For the current branch see searchAndAiVerification."
+    "note": "Historical record of the 2026-10-20 gift-card trading verification on branch arena/873cfa57-wmpc, kept as written. Its figures describe that older working tree (94 migrations, 357 static pages) and its backendTypecheck BLOCKED_ENVIRONMENT entry records what that session could not run, not a property of the code: the typecheck runs to completion given enough memory. For the current branch see searchAndAiVerification. Historical branch/session record; do not use as current-branch hosted, provider, AWS staging, or DR evidence.",
+    "historicalRecord": true,
+    "currentReleaseEvidence": false
   },
   "searchAndAiVerification": {
     "asOf": "2026-10-25",
@@ -237,35 +446,51 @@
       "No camera, microphone or GUI browser exists in this sandbox, so real hardware capture for voice, image and barcode modes was exercised through their service and API paths and through jsdom/Expo mocks, not through a device. The on-device pass is still outstanding.",
       "No hosted staging environment, provider sandbox, or real payment/buyback credentials were used; provider HTTP endpoints in tests are mocked.",
       "Server-side speech-to-text, paid visual-search providers and a hosted AI runtime remain unconfigured, so those paths were verified to report unavailability truthfully rather than to produce results."
-    ]
+    ],
+    "historicalRecord": true,
+    "currentReleaseEvidence": false,
+    "note": "Historical branch/session record; do not use as current-branch hosted, provider, AWS staging, or DR evidence."
   },
   "lastRecordedHostedAttempt": {
-    "pullRequest": 51,
-    "runId": 39003367423,
-    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/39003367423",
+    "runId": 41482020932,
+    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41482020932",
+    "branch": "main",
+    "commit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
+    "createdAt": "2026-11-02T16:29:46Z",
     "result": "BLOCKED_ACCOUNT_BILLING",
-    "reason": "Jobs were not started because recent account payments failed or the spending limit needs to be increased.",
-    "inspectedAt": "2026-10-17",
-    "commit": "fb46c88",
-    "scope": "Last inspected published baseline before the follow-up push; see PR 51 for current-head checks."
+    "reason": "GitHub annotation states recent account payments failed or the spending limit needs to be increased; substantive jobs had no runner and no steps.",
+    "inspectedAt": "2026-11-02",
+    "scope": "Latest visible CI on the base commit; not a hosted run of the current uncommitted worktree.",
+    "relatedStagingRunId": 41482054198,
+    "relatedProviderRunId": 40484022059
   },
   "productionStabilizationProgram": {
-    "asOf": "2026-11-02",
-    "branch": "arena/8b4c14e9-wmpc",
+    "asOf": "2026-11-04",
+    "branch": "arena/b62d3414-wmpc",
+    "baseCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
     "certificationReport": "docs/ops/WMPC_PRODUCTION_CERTIFICATION_REPORT.md",
     "centralBacklog": "docs/ops/production-stabilization-backlog.md",
-    "allowedStatuses": [
-      "NOT_STARTED",
-      "IN_PROGRESS",
-      "BLOCKED",
-      "VERIFIED",
-      "APPROVED"
-    ],
+    "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
     "realPaymentsActivated": false,
     "featureFreezeActive": true,
+    "certifiedCapabilities": [],
+    "launchScope": [
+      "marketplace",
+      "vendor registration and management",
+      "catalogue",
+      "cart",
+      "checkout",
+      "Paystack and Flutterwave",
+      "wallet and escrow",
+      "verified vendor payouts",
+      "orders and delivery"
+    ],
     "readinessTiers": {
-      "codeComplete": "VERIFIED",
+      "codeComplete": "PARTIAL",
+      "locallyVerified": "PARTIAL",
+      "providerSandboxCertified": "BLOCKED",
       "stagingVerified": "BLOCKED",
+      "hostedDisasterRecoveryVerified": "BLOCKED",
       "productionApproved": "BLOCKED"
     },
     "sessions": [
@@ -273,172 +498,1409 @@
         "session": 1,
         "name": "Feature Freeze and Scope Governance",
         "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
+        "stagingVerified": "NOT_STARTED",
         "productionApproved": "BLOCKED"
       },
       {
         "session": 2,
-        "name": "Prisma Architecture Optimization (16 Domain Files)",
+        "name": "Prisma Architecture and Non-Breaking Performance",
         "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
+        "stagingVerified": "NOT_STARTED",
         "productionApproved": "BLOCKED"
       },
       {
         "session": 3,
-        "name": "AWS Staging and Financial Isolation Certification",
-        "codeComplete": "VERIFIED",
+        "name": "AWS Staging and Financial Isolation",
+        "codeComplete": "IN_PROGRESS",
         "stagingVerified": "BLOCKED",
         "productionApproved": "BLOCKED"
       },
       {
         "session": 4,
-        "name": "External Provider Certification (Priority 1-8)",
+        "name": "External Provider Certification",
         "codeComplete": "VERIFIED",
         "stagingVerified": "BLOCKED",
         "productionApproved": "BLOCKED"
       },
       {
         "session": 5,
-        "name": "Security (FORCE RLS, wmpc_runtime, AES-256-GCM) and Disaster Recovery",
-        "codeComplete": "VERIFIED",
+        "name": "RLS, Financial Controls, and Disaster Recovery",
+        "codeComplete": "IN_PROGRESS",
         "stagingVerified": "BLOCKED",
         "productionApproved": "BLOCKED"
       },
       {
         "session": 6,
-        "name": "Performance, Offline Fonts, Redis RESP2/3 and Repo Maintainability",
-        "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
+        "name": "Performance and Maintainability",
+        "codeComplete": "IN_PROGRESS",
+        "stagingVerified": "NOT_STARTED",
         "productionApproved": "BLOCKED"
       },
       {
         "session": 7,
-        "name": "Production Launch Approval Governance and Certification Report",
+        "name": "Certification Report and Approval Governance",
         "codeComplete": "VERIFIED",
-        "stagingVerified": "BLOCKED",
+        "stagingVerified": "NOT_STARTED",
         "productionApproved": "BLOCKED"
       }
     ],
     "backlogItems": [
       {
         "id": "BL-01",
-        "title": "Documentation Reference & Drift Gate Repair",
         "status": "VERIFIED",
         "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
-        "productionApproved": "BLOCKED"
+        "stagingVerified": "NOT_STARTED",
+        "productionApproved": "BLOCKED",
+        "owner": "documentation + platform engineering",
+        "evidence": [
+          "docs:check and reference/drift gates pass locally"
+        ],
+        "dependencies": [],
+        "approvalRequirements": [],
+        "approvalStatus": "NOT_REQUIRED_FOR_LOCAL_CODE_VERIFICATION"
       },
       {
         "id": "BL-02",
-        "title": "Mechanical Feature Freeze & Scope Governance Enforcement",
         "status": "VERIFIED",
         "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
-        "productionApproved": "BLOCKED"
+        "stagingVerified": "NOT_STARTED",
+        "productionApproved": "BLOCKED",
+        "owner": "product governance + platform engineering",
+        "evidence": [
+          "feature-freeze verification passes; capability baseline unchanged"
+        ],
+        "dependencies": [],
+        "approvalRequirements": [],
+        "approvalStatus": "NOT_REQUIRED_FOR_LOCAL_CODE_VERIFICATION"
       },
       {
         "id": "BL-03",
-        "title": "Multi-File Domain-Organized Prisma Schema Architecture",
         "status": "VERIFIED",
         "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
-        "productionApproved": "BLOCKED"
+        "stagingVerified": "NOT_STARTED",
+        "productionApproved": "BLOCKED",
+        "owner": "database/platform engineering",
+        "evidence": [
+          "offline schema/generator and baseline checks pass: 864 models, 16 domain modules"
+        ],
+        "dependencies": [
+          "BL-01",
+          "BL-02"
+        ],
+        "approvalRequirements": [],
+        "approvalStatus": "NOT_REQUIRED_FOR_LOCAL_CODE_VERIFICATION"
       },
       {
         "id": "BL-04",
-        "title": "AWS Staging IaC Hardening & Financial Isolation Guards",
-        "status": "VERIFIED",
-        "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
-        "productionApproved": "BLOCKED"
+        "status": "IN_PROGRESS",
+        "codeComplete": "IN_PROGRESS",
+        "stagingVerified": "BLOCKED",
+        "productionApproved": "BLOCKED",
+        "owner": "platform operations + AWS security",
+        "evidence": [
+          "current infra:check/fmt/cfn-lint pass; Checkov has five Terraform and one CloudFormation findings; provider init/validate blocked"
+        ],
+        "dependencies": [
+          "BL-03",
+          "provider registry access",
+          "dedicated AWS account"
+        ],
+        "approvalRequirements": [
+          "AWS account/security review and IAM simulation",
+          "DR/data-residency/cost decision",
+          "Multi-AZ cost approval"
+        ],
+        "approvalStatus": "NOT_GRANTED"
       },
       {
         "id": "BL-05",
-        "title": "Live AWS Staging Account Provisioning & Smoke Verification",
         "status": "BLOCKED",
-        "codeComplete": "VERIFIED",
+        "codeComplete": "BLOCKED",
         "stagingVerified": "BLOCKED",
-        "productionApproved": "BLOCKED"
+        "productionApproved": "BLOCKED",
+        "owner": "platform operations",
+        "evidence": [
+          "staging workflow skipped; no plan, apply, deployment, smoke or rollback evidence"
+        ],
+        "dependencies": [
+          "BL-04",
+          "GitHub Actions billing",
+          "AWS staging account",
+          "protected staging environment"
+        ],
+        "approvalRequirements": [
+          "AWS security/account approval",
+          "AWS cost approval",
+          "plan/apply and smoke reviewer approval"
+        ],
+        "approvalStatus": "NOT_GRANTED"
       },
       {
         "id": "BL-06",
-        "title": "Priority 1-8 External Provider Fail-Closed Contract, Webhook & Chaos Verification",
         "status": "VERIFIED",
         "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
-        "productionApproved": "BLOCKED"
+        "stagingVerified": "NOT_STARTED",
+        "productionApproved": "BLOCKED",
+        "owner": "integration operations",
+        "evidence": [
+          "local provider contract/adaptor tests pass; no external sandbox claim"
+        ],
+        "dependencies": [
+          "BL-03",
+          "BL-04"
+        ],
+        "approvalRequirements": [],
+        "approvalStatus": "NOT_REQUIRED_FOR_LOCAL_CODE_VERIFICATION"
       },
       {
         "id": "BL-07",
-        "title": "Live External Provider Sandbox Credential Execution (Priority 1-8)",
         "status": "BLOCKED",
-        "codeComplete": "VERIFIED",
+        "codeComplete": "BLOCKED",
         "stagingVerified": "BLOCKED",
-        "productionApproved": "BLOCKED"
+        "productionApproved": "BLOCKED",
+        "owner": "integration operations",
+        "evidence": [
+          "no-credential report generation failed closed; seven requested providers have no sandbox reports"
+        ],
+        "dependencies": [
+          "BL-06",
+          "GitHub Actions billing",
+          "protected provider environment",
+          "sandbox credentials and fixtures"
+        ],
+        "approvalRequirements": [
+          "provider/commercial authorization",
+          "environment reviewer",
+          "mutation approval"
+        ],
+        "approvalStatus": "NOT_GRANTED"
       },
       {
         "id": "BL-08",
-        "title": "Multi-Tenant RLS, Runtime Least-Privilege Role & Financial Security Verification",
-        "status": "VERIFIED",
-        "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
-        "productionApproved": "BLOCKED"
+        "status": "BLOCKED",
+        "codeComplete": "BLOCKED",
+        "stagingVerified": "BLOCKED",
+        "productionApproved": "BLOCKED",
+        "owner": "database operations + security",
+        "evidence": [
+          "114 targeted tests passed; 10 DB-gated flightBooking tests skipped; database-backed controls remain unverified"
+        ],
+        "dependencies": [
+          "BL-03",
+          "approved non-production PostgreSQL"
+        ],
+        "approvalRequirements": [
+          "database/security reviewer approval"
+        ],
+        "approvalStatus": "NOT_GRANTED"
       },
       {
         "id": "BL-09",
-        "title": "Local Full-Catalog Backup/Restore, Business Invariants & Incident Response Drills",
-        "status": "VERIFIED",
-        "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
-        "productionApproved": "BLOCKED"
+        "status": "BLOCKED",
+        "codeComplete": "BLOCKED",
+        "stagingVerified": "NOT_STARTED",
+        "productionApproved": "BLOCKED",
+        "owner": "database operations",
+        "evidence": [
+          "script/invariant tests only; no current local DB restore; prior local note is historical"
+        ],
+        "dependencies": [
+          "BL-08",
+          "working PostgreSQL runtime"
+        ],
+        "approvalRequirements": [
+          "database operations reviewer"
+        ],
+        "approvalStatus": "NOT_GRANTED"
       },
       {
         "id": "BL-10",
-        "title": "Hosted AWS RDS Snapshot & Point-in-Time Recovery (PITR) Execution",
         "status": "BLOCKED",
-        "codeComplete": "VERIFIED",
+        "codeComplete": "BLOCKED",
         "stagingVerified": "BLOCKED",
-        "productionApproved": "BLOCKED"
+        "productionApproved": "BLOCKED",
+        "owner": "database operations",
+        "evidence": [
+          "no hosted RDS snapshot/PITR restore, integrity, consistency, reconnection, RTO/RPO or AWS evidence"
+        ],
+        "dependencies": [
+          "BL-05",
+          "BL-09",
+          "protected DR environment",
+          "DR role and evidence bucket"
+        ],
+        "approvalRequirements": [
+          "database operations and AWS account/cost approval"
+        ],
+        "approvalStatus": "NOT_GRANTED"
       },
       {
         "id": "BL-11",
-        "title": "In-Memory Redis (miniredis.mjs) RESP2/RESP3 Pub/Sub Compatibility Fix",
         "status": "VERIFIED",
         "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
-        "productionApproved": "BLOCKED"
+        "stagingVerified": "NOT_STARTED",
+        "productionApproved": "BLOCKED",
+        "owner": "backend platform",
+        "evidence": [
+          "local RESP/pub-sub contract verification recorded in backlog"
+        ],
+        "dependencies": [
+          "BL-01"
+        ],
+        "approvalRequirements": [],
+        "approvalStatus": "NOT_REQUIRED_FOR_LOCAL_CODE_VERIFICATION"
       },
       {
         "id": "BL-12",
-        "title": "Offline-Safe Self-Hosted Font Loading in Next.js Root Layout",
         "status": "VERIFIED",
         "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
-        "productionApproved": "BLOCKED"
+        "stagingVerified": "NOT_STARTED",
+        "productionApproved": "BLOCKED",
+        "owner": "frontend platform",
+        "evidence": [
+          "offline self-hosted font contract and local frontend checks recorded in backlog"
+        ],
+        "dependencies": [
+          "BL-01"
+        ],
+        "approvalRequirements": [],
+        "approvalStatus": "NOT_REQUIRED_FOR_LOCAL_CODE_VERIFICATION"
       },
       {
         "id": "BL-13",
-        "title": "Build, Prisma Generation, Memory & Bundle Performance Optimization",
-        "status": "VERIFIED",
-        "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
-        "productionApproved": "BLOCKED"
+        "status": "IN_PROGRESS",
+        "codeComplete": "IN_PROGRESS",
+        "stagingVerified": "NOT_STARTED",
+        "productionApproved": "BLOCKED",
+        "owner": "platform engineering",
+        "evidence": [
+          "strict backend typecheck passed on 1,040 files/252 projects; alternate generator/projection POC remains unrun"
+        ],
+        "dependencies": [
+          "BL-03",
+          "BL-12"
+        ],
+        "approvalRequirements": [],
+        "approvalStatus": "NOT_REQUIRED_FOR_LOCAL_CODE_VERIFICATION"
       },
       {
         "id": "BL-14",
-        "title": "Repository Root Documentation Clutter Consolidation",
         "status": "VERIFIED",
         "codeComplete": "VERIFIED",
-        "stagingVerified": "VERIFIED",
-        "productionApproved": "BLOCKED"
+        "stagingVerified": "NOT_STARTED",
+        "productionApproved": "BLOCKED",
+        "owner": "engineering documentation",
+        "evidence": [
+          "repository documentation consolidation checks recorded in backlog"
+        ],
+        "dependencies": [
+          "BL-01"
+        ],
+        "approvalRequirements": [],
+        "approvalStatus": "NOT_REQUIRED_FOR_LOCAL_CODE_VERIFICATION"
       },
       {
         "id": "BL-15",
-        "title": "Machine-Readable Production Status & Certification Report Finalization",
         "status": "VERIFIED",
         "codeComplete": "VERIFIED",
-        "stagingVerified": "BLOCKED",
-        "productionApproved": "BLOCKED"
+        "stagingVerified": "NOT_STARTED",
+        "productionApproved": "BLOCKED",
+        "owner": "release management + governance",
+        "evidence": [
+          "npm run docs:check passed (215 Markdown files, 1,834 repository paths, 332 npm commands, 104 relative links).",
+          "npm run capability:check passed with 23 capabilities and 236 mounted route groups; feature-freeze check passed at baseline.",
+          "Targeted documentation/status/IaC/provider-report/typecheck-runner Vitest set passed 49/49; releaseStatus remains NOT_PRODUCTION_CERTIFIED."
+        ],
+        "dependencies": [
+          "BL-01",
+          "BL-04",
+          "BL-05",
+          "BL-07",
+          "BL-08",
+          "BL-09",
+          "BL-10"
+        ],
+        "approvalRequirements": [
+          "release owner review",
+          "all production/security/compliance approvals remain ungranted"
+        ],
+        "approvalStatus": "NOT_GRANTED"
+      }
+    ],
+    "openBlockerIds": [
+      "BL-04",
+      "BL-05",
+      "BL-07",
+      "BL-08",
+      "BL-09",
+      "BL-10",
+      "github-actions-billing",
+      "delivery-provider-access",
+      "commercial-approval-initial-launch",
+      "accessibility-compliance",
+      "production-approval"
+    ],
+    "allowedStatuses": [
+      "NOT_STARTED",
+      "IN_PROGRESS",
+      "BLOCKED",
+      "VERIFIED",
+      "APPROVED"
+    ]
+  },
+  "branchAssessment": {
+    "branch": "arena/b62d3414-wmpc",
+    "baseCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
+    "workingTreeIncludesUncommittedAssessmentChanges": true,
+    "hostedChecksCoveringCurrentWorktree": false,
+    "note": "Local results below include the 2026-11-04 worktree on arena/b62d3414-wmpc. The last hosted CI/staging/provider runs are older base-commit evidence and do not cover this worktree."
+  },
+  "approvedInitialLaunchScope": [
+    "marketplace",
+    "vendor registration and management",
+    "catalogue",
+    "cart",
+    "checkout",
+    "Paystack and Flutterwave",
+    "wallet and escrow",
+    "verified vendor payouts",
+    "orders and delivery"
+  ],
+  "launchScopeStatus": "TARGET_SCOPE_ONLY_NOT_COMMERCIAL_OR_TECHNICAL_APPROVAL",
+  "currentAssessment": {
+    "asOf": "2026-11-04",
+    "branch": "arena/b62d3414-wmpc",
+    "baseCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
+    "recommendation": "NOT READY",
+    "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
+    "readinessTiers": {
+      "codeComplete": "PARTIAL",
+      "locallyVerified": "PARTIAL",
+      "providerSandboxCertified": "BLOCKED_NOT_RUN",
+      "awsStagingVerified": "BLOCKED_NOT_RUN",
+      "hostedDisasterRecoveryVerified": "BLOCKED_NOT_RUN",
+      "productionApproved": "BLOCKED_NOT_APPROVED"
+    },
+    "actions": {
+      "providerRequestsMade": false,
+      "awsCallsMade": false,
+      "financialTransactionsMade": false,
+      "productionCredentialsUsed": false,
+      "stagingDeployed": false,
+      "hostedRestoreRun": false,
+      "capabilitiesActivated": [],
+      "featureFreezeActive": true,
+      "certifiedCapabilities": []
+    },
+    "githubActions": {
+      "currentCiRun": {
+        "id": 41482020932,
+        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41482020932",
+        "branch": "main",
+        "commit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
+        "createdAt": "2026-11-02T16:29:46Z",
+        "workflowConclusion": "failure",
+        "substantiveJobs": 7,
+        "runnerAssignedJobs": 0,
+        "stepsExecuted": 0,
+        "releaseGate": "skipped",
+        "billingAnnotation": "The job was not started because recent account payments have failed or the spending limit needs to be increased."
+      },
+      "stagingRun": {
+        "id": 41482054198,
+        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41482054198",
+        "createdAt": "2026-11-02T16:29:59Z",
+        "conclusion": "skipped",
+        "jobsSkipped": 2,
+        "stepsExecuted": 0
+      },
+      "providerCertificationRun": {
+        "id": 40484022059,
+        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/40484022059",
+        "createdAt": "2026-10-27T09:51:49Z",
+        "branch": "main",
+        "commit": "dd4791906629ecf871ae0658bfd629bcbbdb6b54",
+        "conclusion": "failure_before_runner",
+        "jobs": 7,
+        "runnerAssignedJobs": 0,
+        "stepsExecuted": 0,
+        "billingAnnotation": "The job was not started because recent account payments have failed or the spending limit needs to be increased."
+      },
+      "releaseArtifactsRun": {
+        "id": 41482043609,
+        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41482043609",
+        "conclusion": "skipped_after_ci_failure"
+      },
+      "hostedDisasterRecoveryRunsFound": 0,
+      "visibleGitHubEnvironments": [
+        "provider-certification"
+      ],
+      "stagingAndDrEnvironmentListed": false,
+      "actionsVariablesSecretsPermissionsAndRunnerInventory": "NOT_INSPECTABLE_API_403; no secret values were read and absence is not inferred"
+    },
+    "localTests": {
+      "targetedCertificationSecurityInfrastructure": {
+        "command": "npx vitest run --maxWorkers=1 (23 targeted certification/payment/withdrawal/security/staging/infrastructure/tenant/DR/documentation-status files)",
+        "filesPassed": 22,
+        "testsPassed": 220,
+        "testsFailed": 0,
+        "testsSkipped": 5,
+        "skippedDatabaseGatedTests": 5,
+        "scopeNote": "Historical targeted run; superseded for current local evidence by latest broad targeted run and the post-IaC 17-test run.",
+        "filesRun": 23,
+        "filesWithoutExecutableTests": 1,
+        "historical": true,
+        "asOf": "2026-11-02"
+      },
+      "providerAdapterContracts": {
+        "command": "npx vitest run --maxWorkers=1 tests/airaloProvider.test.ts tests/reloadlyProvider.test.ts tests/truphoneProvider.test.ts tests/twilioProvider.test.ts tests/vonageProvider.test.ts tests/vtpassProvider.test.ts tests/paymentAdapterVerification.test.ts tests/paymentVerification.test.ts",
+        "filesPassed": 8,
+        "testsPassed": 101,
+        "testsFailed": 0,
+        "testsSkipped": 0,
+        "scopeNote": "Mocked/local provider-adapter behavior; no external provider credentials or network certification."
+      },
+      "providerReportGenerationWithoutCredentials": {
+        "status": "PASS_EXPECTED_FAIL_CLOSED_EXIT",
+        "mode": "Nigeria connectivity; mutations disabled; empty environment except synthetic loopback-only test DATABASE_URL",
+        "individualJsonMarkdownReportsWritten": 6,
+        "combinedNigeriaReportWritten": true,
+        "missingCredentialFailures": 6,
+        "sharedCapabilityRegistryCheck": "passed in each individual slice",
+        "runnerExitCode": 1,
+        "externalProviderCalls": 0,
+        "interpretation": "Report-generation smoke test only, not provider certification."
+      },
+      "securityPosture": {
+        "status": "PASS",
+        "command": "npm run security:check",
+        "sourceFilesScanned": 1032,
+        "rules": 11,
+        "scopeNote": "Static source scan; not live PostgreSQL, AWS IAM, or provider verification."
+      },
+      "infrastructureStructure": {
+        "status": "PASS",
+        "command": "npm run infra:check",
+        "scopeNote": "Structural checks only; not provider-schema validation, plan or deployment."
+      },
+      "featureFreeze": {
+        "status": "PASS",
+        "command": "node scripts/verify-feature-freeze.mjs",
+        "counts": {
+          "prismaModels": 864,
+          "prismaEnums": 114,
+          "backendServices": 497,
+          "backendRoutes": 236,
+          "openApiPaths": 1929,
+          "openApiOperations": 2392,
+          "frontendPages": 324
+        }
+      },
+      "capabilityMatrix": {
+        "status": "PASS",
+        "command": "npm run capability:check",
+        "capabilities": 23,
+        "routeGroups": 236,
+        "generatedFromCurrentStatusDate": "2026-11-04"
+      },
+      "documentationCheck": {
+        "status": "PASS",
+        "asOf": "2026-11-04",
+        "markdownFiles": 215,
+        "repositoryPaths": 1834,
+        "npmCommands": 332,
+        "relativeLinks": 104,
+        "command": "npm run docs:check",
+        "allowlistedReferences": 11
+      },
+      "schemaAndBaseline": {
+        "status": "PASS",
+        "schemaFilesValidated": 17,
+        "models": 864,
+        "enums": 114,
+        "baseline": {
+          "tables": 864,
+          "columns": 9876,
+          "uniqueIndexes": 550,
+          "indexes": 1868,
+          "foreignKeys": 430,
+          "partialUniqueIndexes": 1
+        },
+        "databaseMigrationsAppliedInThisAssessment": false
+      },
+      "offlinePrismaGeneration": {
+        "status": "PASS",
+        "prismaVersion": "6.19.3",
+        "durationSecondsApprox": 10.8,
+        "generatedDeclarationBytes": 62043653,
+        "generatedClientDirectoryMiBApprox": 73,
+        "generatorOrSchemaContractChanged": false
+      },
+      "observability": {
+        "status": "PASS",
+        "panels": 33,
+        "alerts": 25,
+        "services": 6,
+        "exporters": 4
+      },
+      "typescriptFullCheck": {
+        "status": "PASS",
+        "command": "WMPC_TSC_KEEP_CACHE=true npm run typecheck",
+        "compiler": {
+          "node": "v22.22.3",
+          "typescript": "5.7.3",
+          "strict": true,
+          "strictnessWeakened": false,
+          "diagnosticsSuppressed": false
+        },
+        "sourceFiles": 1040,
+        "dependencyAwareProjects": 252,
+        "exitCode": 0,
+        "coverageAudit": "PASS: every selected source file assigned to exactly one project; global declarations included.",
+        "implementation": "Dependency-aware TypeScript project-reference check in backend/scripts/typecheck.mjs; SCC-aware grouping and declaration-only project output.",
+        "memoryInvestigation": {
+          "cgroupMemoryLimitBytes": 3997061120,
+          "cgroupMemoryLimitGiBApprox": 3.72,
+          "swapAvailable": false,
+          "previousFailures": [
+            {
+              "mode": "single_program",
+              "heapMiB": 2048,
+              "result": "V8_HEAP_OOM_NO_DIAGNOSTICS"
+            },
+            {
+              "mode": "single_program",
+              "heapMiB": 3072,
+              "result": "V8_HEAP_OOM_NO_DIAGNOSTICS"
+            },
+            {
+              "mode": "byte_balanced_8_shards",
+              "heapMiB": 2048,
+              "result": "ALL_SHARDS_V8_HEAP_OOM_NO_DIAGNOSTICS",
+              "durationSecondsApprox": 319,
+              "peakProcessTreeRssMiB": 2247
+            }
+          ],
+          "initialStaticImportGraph": {
+            "nonDeclarationSourceFiles": 1032,
+            "localImportEdges": 4082,
+            "commonFilesAcrossEightShards": 267,
+            "commonServiceFiles": 228,
+            "perShardReachableSourceFiles": [
+              498,
+              479,
+              459,
+              1028,
+              507,
+              479,
+              441,
+              447
+            ],
+            "srcIndexReachableFiles": 1026,
+            "srcRoutesIndexReachableFiles": 1015,
+            "prismaClientImportersReachablePerShard": [
+              228,
+              215,
+              207,
+              344,
+              220,
+              210,
+              196,
+              197
+            ],
+            "stronglyConnectedComponents": 917,
+            "multiFileCycles": 3,
+            "largestComponentFiles": 114
+          },
+          "expensiveCompilerUnits": [
+            "services/vendorSettlement.service.ts (expanded 2,560 MiB heap when runner capacity allows)",
+            "services/order.service.ts (expanded 2,560 MiB heap when runner capacity allows)",
+            "queries/affiliateSettings/vendorProgram.query.ts",
+            "queries/affiliateSettings/vendorProducts.query.ts",
+            "queries/affiliateSettings/vendorReferrals.query.ts",
+            "services/payouts/payoutProvider.types.ts",
+            "services/vendorPayoutTriggers.ts",
+            "services/payoutPolicy.service.ts",
+            "queue/queue.ts"
+          ],
+          "interpretation": "The former byte-balanced shards repeated large overlapping transitive programs, with one reaching almost the whole source tree. The dependency-aware project graph bounds each compiler Program while retaining all strict checks."
+        },
+        "hostedCiCoverage": false,
+        "completedFullRun": {
+          "command": "WMPC_TSC_KEEP_CACHE=true npm run typecheck",
+          "sourceFiles": 1040,
+          "dependencyAwareProjects": 252,
+          "exitCode": 0,
+          "completed": "2026-11-04 before the non-breaking query-helper path relocation"
+        },
+        "followUpAfterQueryPathRelocation": {
+          "command": "WMPC_TSC_KEEP_CACHE=true npm run typecheck",
+          "result": "NOT_COMPLETED_NOT_COUNTED_AS_PASS",
+          "projectsTotal": 252,
+          "lastObservedProject": "116/252",
+          "reason": "The Bash wait limit expired; the remaining follow-up was stopped after the changed query/affiliate projects had completed. No compiler error was observed in the completed portion.",
+          "changedProjectsInCompletedPortion": [
+            "services/affiliate.service.ts",
+            "queries/affiliateSettings/vendorProgram.query.ts",
+            "queries/affiliateSettings/vendorProducts.query.ts",
+            "queries/affiliateSettings/vendorReferrals.query.ts"
+          ],
+          "postRelocationGraphAndRunnerTests": "PASS (typecheckProjectGraph.test.ts and typescriptRunner.test.ts; included in 49/49 suite)"
+        }
+      },
+      "localPostgresAndDbGates": {
+        "status": "BLOCKED_RUNTIME_LIBRARY_DEPENDENCIES",
+        "missingSharedLibraries": [
+          "libpq.so.5",
+          "libicuuc.so.60"
+        ],
+        "latestTargetedDatabaseGatedTestsSkipped": 10,
+        "liveDbQueriesPerformed": false,
+        "localRestorePerformed": false,
+        "scopeNote": "No current database-backed restore, RLS/role inspection, ledger/escrow reconciliation or webhook replay was executed."
+      },
+      "iacPolicyScan": {
+        "status": "SOURCE_SCAN_COMPLETE_FINDINGS_REVIEW_REQUIRED",
+        "tool": "Checkov",
+        "version": "3.4.3",
+        "asOf": "2026-11-04",
+        "execution": "Current local offline source scan after bootstrap IAM-action corrections; no AWS credentials, AWS APIs, plan, or deployment used.",
+        "terraform": {
+          "directory": "infra/terraform/aws",
+          "resources": 135,
+          "passedChecks": 379,
+          "failedChecks": 5,
+          "skippedChecks": 0,
+          "parserErrors": 0,
+          "failedCheckCounts": {
+            "CKV_AWS_260": 1,
+            "CKV_AWS_144": 2,
+            "CKV_AWS_378": 1,
+            "CKV_AWS_145": 1
+          },
+          "failedFindings": [
+            {
+              "checkId": "CKV_AWS_260",
+              "resource": "aws_security_group.alb",
+              "disposition": "HTTP port 80 is retained for the existing HTTP-to-HTTPS redirect; no exception approved."
+            },
+            {
+              "checkId": "CKV_AWS_144",
+              "resource": "aws_s3_bucket.uploads",
+              "disposition": "Cross-region replication not configured pending DR, residency and cost decision."
+            },
+            {
+              "checkId": "CKV_AWS_144",
+              "resource": "aws_s3_bucket.audit_logs",
+              "disposition": "Cross-region replication not configured pending DR, residency and cost decision."
+            },
+            {
+              "checkId": "CKV_AWS_378",
+              "resource": "aws_lb_target_group.backend",
+              "disposition": "Private ALB-to-backend hop uses HTTP; no target-side TLS implementation or approved exception."
+            },
+            {
+              "checkId": "CKV_AWS_145",
+              "resource": "aws_s3_bucket.audit_logs",
+              "disposition": "ALB access-log destination uses SSE-S3; no KMS exception approval."
+            }
+          ]
+        },
+        "bootstrapCloudFormation": {
+          "template": "infra/bootstrap/aws-staging-state.yaml",
+          "resources": 8,
+          "passedChecks": 39,
+          "failedChecks": 1,
+          "skippedChecks": 0,
+          "parserErrors": 0,
+          "failedCheckCounts": {
+            "CKV_AWS_18": 1
+          },
+          "failedFindings": [
+            {
+              "checkId": "CKV_AWS_18",
+              "resource": "AWS::S3::Bucket.StateAccessLogBucket",
+              "disposition": "Terminal state access-log bucket cannot log to itself; central log archive decision is pending."
+            }
+          ]
+        },
+        "noFindingsSuppressed": true
+      },
+      "terraformValidation": {
+        "status": "BLOCKED_PROVIDER_INITIALIZATION",
+        "terraformBinaryAvailable": false,
+        "openTofuBinaryAvailable": true,
+        "openTofuVersion": "1.6.2",
+        "awsCliAvailable": false,
+        "dockerAvailable": false,
+        "helmAvailable": false,
+        "init": {
+          "command": "tofu init -backend=false -input=false -lockfile=readonly",
+          "exitCode": 1,
+          "result": "FAILED_PROVIDER_REGISTRY_EOF",
+          "detail": "Could not connect to registry.opentofu.org to download AWS and Random providers."
+        },
+        "validate": {
+          "command": "tofu validate",
+          "exitCode": 1,
+          "result": "FAILED_PROVIDERS_UNAVAILABLE"
+        },
+        "planRun": false,
+        "deploymentRun": false,
+        "awsCallsMade": false
+      },
+      "latestBroadTargetedVitest": {
+        "asOf": "2026-11-04",
+        "command": "npx vitest run --maxWorkers=1 (targeted backend certification/security/infrastructure regression subset)",
+        "testsPassed": 114,
+        "testsFailed": 0,
+        "testsSkipped": 10,
+        "skippedDatabaseGatedTests": 10,
+        "scopeNote": "Local tests only; ten database-gated flightBooking.test.ts tests skipped. This broad targeted run is separate from the later focused 17-test IaC/provider run."
+      },
+      "latestIaCAndProviderVitest": {
+        "asOf": "2026-11-04",
+        "command": "npx vitest run --maxWorkers=1 tests/stagingInfrastructure.test.ts tests/providerCertification.test.ts",
+        "files": 2,
+        "testsPassed": 17,
+        "testsFailed": 0,
+        "testsSkipped": 0,
+        "result": "PASS",
+        "scopeNote": "Source-level infrastructure and provider-report contract tests; no AWS/provider calls."
+      },
+      "openTofuFormatting": {
+        "status": "PASS",
+        "version": "1.6.2",
+        "command": "tofu fmt -check -recursive infra/terraform/aws",
+        "exitCode": 0
+      },
+      "cloudFormationLint": {
+        "status": "PASS",
+        "version": "1.59.0",
+        "command": "cfn-lint -t infra/bootstrap/aws-staging-state.yaml",
+        "exitCode": 0
+      },
+      "latestLedgerAndTypecheckRunnerVitest": {
+        "asOf": "2026-11-04",
+        "command": "npx vitest run --maxWorkers=1 tests/productionDocumentationStatus.test.ts tests/productionLaunchApprovalSession7.test.ts tests/stagingInfrastructure.test.ts tests/providerCertification.test.ts tests/typecheckProjectGraph.test.ts tests/typescriptRunner.test.ts",
+        "files": 6,
+        "testsPassed": 49,
+        "testsFailed": 0,
+        "testsSkipped": 0,
+        "result": "PASS",
+        "scopeNote": "Final local status/report, IaC/provider-contract, typecheck graph and compiler-runner tests; no external calls."
+      }
+    },
+    "infrastructureSourceReview": {
+      "reviewedButNotDeployed": true,
+      "rds": {
+        "engine": "PostgreSQL 17",
+        "publiclyAccessible": false,
+        "storageEncrypted": true,
+        "backupRetentionDays": 14,
+        "multiAzDefault": true,
+        "multiAzExample": true,
+        "multiAzAcceptanceMetBySource": true,
+        "awsVerified": false
+      },
+      "iam": {
+        "stagingDeploymentRole": "AdministratorAccess attachment removed; explicit staging action allowlist present in source; some actions require Resource *; no IAM simulation or approval.",
+        "providerCertificationRole": "Separate source-defined role scoped to certification/*; not deployed.",
+        "runtimeSsmPolicy": "Environment-scoped SecureString reads and dedicated runtime KMS key are source-defined; no AWS policy simulation performed."
+      },
+      "securityGroups": {
+        "albIngress": [
+          80,
+          443
+        ],
+        "albEgress": [
+          3000,
+          5000
+        ],
+        "appIngressFromAlb": [
+          3000,
+          5000
+        ],
+        "databaseIngressFromApp": 5432,
+        "cacheIngressFromApp": 6379,
+        "appEgress": "Restricted in source to PostgreSQL, Redis, HTTPS, and SMTP submission ports; AWS rules not observed.",
+        "liveRulesObserved": false
+      },
+      "s3AndState": {
+        "uploadsEncryption": "Customer-managed KMS key (source only)",
+        "terraformStateEncryption": "Customer-managed KMS key (source only)",
+        "stateVersionedAndPublicAccessBlocked": true,
+        "customerManagedKms": true,
+        "auditLogBucketEncryption": "SSE-S3 for ALB log-delivery compatibility (source only)",
+        "terraformManagedDbAndJwtSecretsMayBeInState": true,
+        "bucketIamTlsPolicyLiveVerified": false,
+        "sourceAppliedToAws": false
+      }
+    },
+    "providerIntegrations": [
+      {
+        "provider": "Paystack",
+        "localTests": "PASS",
+        "sandboxCertification": "NOT_RUN",
+        "commercialApprovalEvidence": "NOT_PROVIDED",
+        "mutations": "none"
+      },
+      {
+        "provider": "Flutterwave",
+        "localTests": "PASS",
+        "sandboxCertification": "NOT_RUN",
+        "commercialApprovalEvidence": "NOT_PROVIDED",
+        "mutations": "none"
+      },
+      {
+        "provider": "VTPass",
+        "localAdapterTestsPassed": 15,
+        "sandboxCertification": "NOT_RUN",
+        "credentialedCalls": 0,
+        "topUp": "NOT_RUN"
+      },
+      {
+        "provider": "Twilio",
+        "localAdapterTestsPassed": 16,
+        "sandboxCertification": "NOT_RUN",
+        "credentialedCalls": 0,
+        "numberProvisioning": "PERMANENT_SKIP"
+      },
+      {
+        "provider": "Vonage",
+        "localAdapterTestsPassed": 14,
+        "sandboxCertification": "NOT_RUN",
+        "credentialedCalls": 0,
+        "numberProvisioning": "PERMANENT_SKIP"
+      },
+      {
+        "provider": "Airalo",
+        "localAdapterTestsPassed": 7,
+        "sandboxCertification": "NOT_RUN",
+        "credentialedCalls": 0,
+        "esimIssuance": "PERMANENT_SKIP"
+      },
+      {
+        "provider": "1GLOBAL (legacy Truphone)",
+        "localAdapterTestsPassed": 7,
+        "sandboxCertification": "NOT_RUN",
+        "credentialedCalls": 0
+      },
+      {
+        "provider": "Reloadly",
+        "localAdapterTestsPassed": 4,
+        "sandboxCertification": "NOT_RUN",
+        "credentialedCalls": 0,
+        "topUp": "PERMANENT_SKIP"
+      },
+      {
+        "provider": "S3/ClamAV",
+        "localContractTests": "PASS",
+        "awsRoundTrip": "NOT_RUN",
+        "hostedMalwareEndpoint": "NOT_RUN"
+      },
+      {
+        "provider": "Email/AI",
+        "credentialedVerification": "NOT_RUN"
+      }
+    ],
+    "prismaPerformanceWorkstream": {
+      "status": "SEPARATE_NON_BREAKING_WORKSTREAM_IN_PROGRESS",
+      "generatedIndexDeclarationBytes": 62043653,
+      "generatedClientDirectoryMiBApprox": 73,
+      "backendTypecheck": {
+        "status": "PASS_LOCAL",
+        "command": "WMPC_TSC_KEEP_CACHE=true npm run typecheck",
+        "sourceFiles": 1040,
+        "dependencyAwareProjects": 252,
+        "strictnessWeakened": false,
+        "generatorChanged": false,
+        "schemaOrContractChanged": false
+      },
+      "alternativeGeneratorBenchmark": "NOT_RUN",
+      "boundedContextTypeProjectionBenchmark": "NOT_RUN",
+      "productionGeneratorChanged": false,
+      "schemaModulesModelsMigrationsAndContractsPreserved": true
+    },
+    "approvalRequirements": [
+      "GitHub account owner: restore Actions billing/spending limit and rerun hosted workflows.",
+      "AWS account/security owner: isolated staging account, least-privilege deployment boundary, protected environment setup, state/KMS decision, and budget approval.",
+      "Platform/database operations: approve Multi-AZ cost, run Terraform and staging smoke, inspect IAM/security groups, and execute hosted PITR with RTO/RPO.",
+      "Provider and commercial owners: signed authorization/contracts, sandbox-only credentials stored in GitHub protected environment secrets, and explicit reviewer approval for mutations.",
+      "Database/security reviewers: fresh non-production PostgreSQL RLS/runtime-role/ledger/wallet/escrow/webhook/withdrawal evidence.",
+      "Governance/product owner: accessibility, privacy/compliance/legal, commercial, launch-scope, and final capability-by-capability approval."
+    ],
+    "deferredCapabilities": {
+      "giftCardBuyback": {
+        "status": "DISABLED_DEFERRED_OUTSIDE_INITIAL_LAUNCH_SCOPE",
+        "requires": "contracted provider, legal approval, sandbox certification, and explicit scope change"
+      },
+      "otherUncertifiedOrUncontractedVerticals": {
+        "status": "DISABLED",
+        "requires": "commercial approval and technical certification before any activation"
+      }
+    },
+    "repositoryInventory": {
+      "prismaModels": 864,
+      "prismaEnums": 114,
+      "prismaDomainModules": 16,
+      "prismaSchemaFilesValidated": 17,
+      "backendServiceModules": 497,
+      "backendRouteModules": 236,
+      "openApiPaths": 1929,
+      "openApiOperations": 2392,
+      "frontendStaticPages": 324,
+      "capabilities": 23,
+      "routeGroups": 236,
+      "rlsTenantTablesExpectedFromRepositoryBaseline": 837,
+      "rlsTenantTablesObservedInThisAssessment": null,
+      "source": "feature-freeze guard, offline schema/baseline, capability check; RLS count derived from migration SQL, not live PostgreSQL"
+    },
+    "certificationRequirements": [
+      {
+        "id": "strict-backend-typecheck",
+        "title": "Complete strict backend TypeScript check",
+        "owner": "backend platform",
+        "status": "VERIFIED_LOCALLY",
+        "implementationStatus": "IMPLEMENTED",
+        "localVerification": "PASS: 1,040 source files / 252 projects; strict settings preserved; exit 0.",
+        "sandboxVerification": "NOT_APPLICABLE",
+        "stagingVerification": "NOT_APPLICABLE",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "backend dependencies restored; no AWS/provider credentials required"
+        ],
+        "approvals": {
+          "required": [],
+          "obtained": [],
+          "status": "NOT_REQUIRED_FOR_LOCAL_CHECK"
+        },
+        "evidence": [
+          "A completed strict full check passed on 1,040 source files / 252 projects, exit 0, before a path-only move of three query helpers to preserve the frozen service inventory.",
+          "A post-relocation whole-graph rerun was started but stopped at project 116/252 after the shell wait limit; it is explicitly not counted as a second full pass. The affected query/affiliate project portion completed and graph/runner tests passed.",
+          "No compiler diagnostics were suppressed; backend/tsconfig.json remains strict."
+        ]
+      },
+      {
+        "id": "iac-security-findings",
+        "title": "Resolve Checkov findings and review IAM/RDS/S3/network controls",
+        "owner": "platform operations + AWS security",
+        "status": "IN_PROGRESS",
+        "implementationStatus": "PARTIAL_SOURCE_HARDENING",
+        "localVerification": "CHECKOV_FINDINGS_REMAIN",
+        "sandboxVerification": "NOT_APPLICABLE",
+        "stagingVerification": "NOT_APPLICABLE",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "DR/data-residency decision",
+          "AWS security and cost review",
+          "provider-backed plan"
+        ],
+        "approvals": {
+          "required": [
+            "AWS account/security review",
+            "per-finding documented exception approval if not technically cleared",
+            "cost/data-residency approval"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "Checkov 3.4.3: Terraform 379 pass / 5 fail / 0 parser errors; CloudFormation 39 pass / 1 fail / 0 parser errors. No findings suppressed."
+        ]
+      },
+      {
+        "id": "terraform-validation-plan",
+        "title": "Initialize, validate, generate and review infrastructure plan",
+        "owner": "platform operations",
+        "status": "BLOCKED",
+        "implementationStatus": "HARDENED_SOURCE_UNVALIDATED",
+        "localVerification": "BLOCKED_PROVIDER_REGISTRY_EOF",
+        "sandboxVerification": "NOT_APPLICABLE",
+        "stagingVerification": "NOT_APPLICABLE",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "registry.opentofu.org provider access",
+          "AWS credentials/account for plan"
+        ],
+        "approvals": {
+          "required": [
+            "AWS account/security owner plan approval"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "tofu fmt passed; tofu init failed with registry EOF; tofu validate failed due missing AWS/Random providers; no plan run."
+        ]
+      },
+      {
+        "id": "aws-staging",
+        "title": "Deploy isolated AWS staging and verify rollback",
+        "owner": "platform operations",
+        "status": "BLOCKED",
+        "implementationStatus": "SOURCE_PRESENT_NOT_DEPLOYED",
+        "localVerification": "PARTIAL_LOCAL_INFRA_TESTS_PASS",
+        "sandboxVerification": "NOT_APPLICABLE",
+        "stagingVerification": "NOT_RUN",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "BL-04 validation and approved plan",
+          "GitHub Actions billing",
+          "dedicated AWS account and protected staging environment",
+          "DNS/ACM and budget"
+        ],
+        "approvals": {
+          "required": [
+            "AWS account/security approval",
+            "AWS cost approval",
+            "reviewed apply and rollback approval"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "Workflow 41482054198 skipped with zero steps; no AWS deployment or service checks."
+        ]
+      },
+      {
+        "id": "provider-paystack",
+        "title": "Paystack sandbox certification",
+        "owner": "payment integrations",
+        "status": "BLOCKED_NOT_RUN",
+        "implementationStatus": "ADAPTER_IMPLEMENTED",
+        "localVerification": "LOCAL_ADAPTER_TESTS_ONLY",
+        "sandboxVerification": "NOT_RUN",
+        "stagingVerification": "NOT_RUN",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "GitHub Actions billing",
+          "protected provider environment",
+          "provider-specific sandbox credentials and fixtures",
+          "BL-05 where hosted endpoints are required"
+        ],
+        "approvals": {
+          "required": [
+            "provider/commercial authorization",
+            "protected-environment reviewer approval",
+            "explicit mutation approval; no production credentials"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "Adapter/payment verification and webhook contract tests pass locally; no sandbox credentials, call, checkout, or report."
+        ]
+      },
+      {
+        "id": "provider-flutterwave",
+        "title": "Flutterwave sandbox certification",
+        "owner": "payment integrations",
+        "status": "BLOCKED_NOT_RUN",
+        "implementationStatus": "ADAPTER_IMPLEMENTED",
+        "localVerification": "LOCAL_ADAPTER_TESTS_ONLY",
+        "sandboxVerification": "NOT_RUN",
+        "stagingVerification": "NOT_RUN",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "GitHub Actions billing",
+          "protected provider environment",
+          "provider-specific sandbox credentials and fixtures",
+          "BL-05 where hosted endpoints are required"
+        ],
+        "approvals": {
+          "required": [
+            "provider/commercial authorization",
+            "protected-environment reviewer approval",
+            "explicit mutation approval; no production credentials"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "Adapter/payment verification and webhook contract tests pass locally; no sandbox credentials, call, checkout, or report."
+        ]
+      },
+      {
+        "id": "provider-vtpass",
+        "title": "VTPass sandbox certification",
+        "owner": "Nigeria integrations",
+        "status": "BLOCKED_NOT_RUN",
+        "implementationStatus": "ADAPTER_IMPLEMENTED",
+        "localVerification": "LOCAL_ADAPTER_TESTS_ONLY",
+        "sandboxVerification": "NOT_RUN",
+        "stagingVerification": "NOT_RUN",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "GitHub Actions billing",
+          "protected provider environment",
+          "provider-specific sandbox credentials and fixtures",
+          "BL-05 where hosted endpoints are required"
+        ],
+        "approvals": {
+          "required": [
+            "provider/commercial authorization",
+            "protected-environment reviewer approval",
+            "explicit mutation approval; no production credentials"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "15 adapter tests pass; certification runner rejects missing sandbox configuration; no authenticated call or top-up."
+        ]
+      },
+      {
+        "id": "provider-twilio",
+        "title": "Twilio sandbox certification",
+        "owner": "communications integrations",
+        "status": "BLOCKED_NOT_RUN",
+        "implementationStatus": "ADAPTER_IMPLEMENTED",
+        "localVerification": "LOCAL_ADAPTER_TESTS_ONLY",
+        "sandboxVerification": "NOT_RUN",
+        "stagingVerification": "NOT_RUN",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "GitHub Actions billing",
+          "protected provider environment",
+          "provider-specific sandbox credentials and fixtures",
+          "BL-05 where hosted endpoints are required"
+        ],
+        "approvals": {
+          "required": [
+            "provider/commercial authorization",
+            "protected-environment reviewer approval",
+            "explicit mutation approval; no production credentials"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "16 adapter tests pass; number provisioning/release remains skipped; no sandbox account call."
+        ]
+      },
+      {
+        "id": "provider-vonage",
+        "title": "Vonage sandbox certification",
+        "owner": "communications integrations",
+        "status": "BLOCKED_NOT_RUN",
+        "implementationStatus": "ADAPTER_IMPLEMENTED",
+        "localVerification": "LOCAL_ADAPTER_TESTS_ONLY",
+        "sandboxVerification": "NOT_RUN",
+        "stagingVerification": "NOT_RUN",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "GitHub Actions billing",
+          "protected provider environment",
+          "provider-specific sandbox credentials and fixtures",
+          "BL-05 where hosted endpoints are required"
+        ],
+        "approvals": {
+          "required": [
+            "provider/commercial authorization",
+            "protected-environment reviewer approval",
+            "explicit mutation approval; no production credentials"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "14 adapter tests pass; number provisioning/release remains skipped; no sandbox account call."
+        ]
+      },
+      {
+        "id": "provider-airalo",
+        "title": "Airalo sandbox certification",
+        "owner": "connectivity integrations",
+        "status": "BLOCKED_NOT_RUN",
+        "implementationStatus": "ADAPTER_IMPLEMENTED",
+        "localVerification": "LOCAL_ADAPTER_TESTS_ONLY",
+        "sandboxVerification": "NOT_RUN",
+        "stagingVerification": "NOT_RUN",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "GitHub Actions billing",
+          "protected provider environment",
+          "provider-specific sandbox credentials and fixtures",
+          "BL-05 where hosted endpoints are required"
+        ],
+        "approvals": {
+          "required": [
+            "provider/commercial authorization",
+            "protected-environment reviewer approval",
+            "explicit mutation approval; no production credentials"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "7 adapter tests pass; eSIM order issue remains skipped; no sandbox call or eSIM issue."
+        ]
+      },
+      {
+        "id": "provider-1global",
+        "title": "1GLOBAL sandbox certification",
+        "owner": "connectivity integrations",
+        "status": "BLOCKED_NOT_RUN",
+        "implementationStatus": "ADAPTER_IMPLEMENTED",
+        "localVerification": "LOCAL_ADAPTER_TESTS_ONLY",
+        "sandboxVerification": "NOT_RUN",
+        "stagingVerification": "NOT_RUN",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "GitHub Actions billing",
+          "protected provider environment",
+          "provider-specific sandbox credentials and fixtures",
+          "BL-05 where hosted endpoints are required"
+        ],
+        "approvals": {
+          "required": [
+            "provider/commercial authorization",
+            "protected-environment reviewer approval",
+            "explicit mutation approval; no production credentials"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "7 adapter tests pass; report mapping is covered locally; no sandbox credentials or usage evidence."
+        ]
+      },
+      {
+        "id": "hosted-rds-pitr",
+        "title": "Hosted RDS snapshot/PITR drill and recovery evidence",
+        "owner": "database operations",
+        "status": "BLOCKED",
+        "implementationStatus": "DR_CODE_PRESENT_NOT_EXECUTED",
+        "localVerification": "LOCAL_SCRIPT_CONTRACT_TESTS_ONLY",
+        "sandboxVerification": "NOT_APPLICABLE",
+        "stagingVerification": "NOT_RUN",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "BL-05 AWS staging",
+          "protected DR role/environment",
+          "isolated restore target and evidence bucket"
+        ],
+        "approvals": {
+          "required": [
+            "database operations reviewer",
+            "AWS account/cost owner approval"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "No hosted snapshot/PITR, integrity, wallet/escrow consistency, reconnection, RTO/RPO, or AWS evidence artifact."
+        ]
+      },
+      {
+        "id": "marketplace-customer-vendor-journey",
+        "title": "Successful and failed customer/vendor marketplace journey",
+        "owner": "marketplace platform + QA",
+        "status": "BLOCKED",
+        "implementationStatus": "APPLICATION_PATHS_PRESENT",
+        "localVerification": "PARTIAL_LOCAL_CONTRACT_TESTS",
+        "sandboxVerification": "NOT_RUN",
+        "stagingVerification": "NOT_RUN",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "approved PostgreSQL runtime",
+          "staging deployment",
+          "provider sandbox fixtures",
+          "synthetic customer/vendor test data"
+        ],
+        "approvals": {
+          "required": [
+            "QA and product owner acceptance",
+            "security/database review of financial controls"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "No complete end-to-end run covered registration/login/recovery, vendor onboarding/product creation, discovery/cart/checkout/payment, order/delivery/refund, wallet/escrow and failure/retry scenarios."
+        ]
+      },
+      {
+        "id": "wallet-escrow-consistency",
+        "title": "Wallet, escrow and payout accounting invariants",
+        "owner": "database operations + finance controls",
+        "status": "BLOCKED",
+        "implementationStatus": "CODE_AND_UNIT_TESTS_PRESENT",
+        "localVerification": "LOCAL_CONTRACT_TESTS_ONLY_DB_GATES_PENDING",
+        "sandboxVerification": "NOT_RUN",
+        "stagingVerification": "NOT_RUN",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "approved non-production PostgreSQL",
+          "marketplace journey test fixtures",
+          "provider sandbox authorization"
+        ],
+        "approvals": {
+          "required": [
+            "finance controls owner",
+            "database/security reviewer",
+            "commercial approval before payout mutation"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "No live double-entry reconciliation, DB-backed escrow lifecycle, settlement, or payout was executed; no financial transactions occurred."
+        ]
+      },
+      {
+        "id": "feature-freeze",
+        "title": "Maintain feature freeze and preserve existing inventory",
+        "owner": "product governance + engineering",
+        "status": "VERIFIED_LOCALLY",
+        "implementationStatus": "ACTIVE_AND_ENFORCED",
+        "localVerification": "PASS: node scripts/verify-feature-freeze.mjs; 864 models, 16 domain modules and existing surfaces preserved.",
+        "sandboxVerification": "NOT_APPLICABLE",
+        "stagingVerification": "NOT_APPLICABLE",
+        "productionApproval": "BLOCKED",
+        "dependencies": [
+          "management authorization for any scope change"
+        ],
+        "approvals": {
+          "required": [
+            "No scope change or capability activation approved; feature freeze remains active."
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "Feature freeze check passed; no new verticals, schema models, migrations, routes, or capability activations in this recovery."
+        ]
+      },
+      {
+        "id": "production-release-approval",
+        "title": "Independent production release and capability approval",
+        "owner": "product owner + operations + governance",
+        "status": "BLOCKED",
+        "implementationStatus": "NOT_APPROVED",
+        "localVerification": "NOT_APPLICABLE",
+        "sandboxVerification": "NOT_RUN",
+        "stagingVerification": "NOT_RUN",
+        "productionApproval": "NOT_APPROVED",
+        "dependencies": [
+          "all mandatory technical, provider, staging, DR, security, legal/compliance and accessibility gates"
+        ],
+        "approvals": {
+          "required": [
+            "independent security",
+            "privacy/compliance/legal",
+            "accessibility",
+            "provider/commercial",
+            "operations",
+            "product owner"
+          ],
+          "obtained": [],
+          "status": "NOT_GRANTED"
+        },
+        "evidence": [
+          "No approval artifacts supplied; release remains NOT_PRODUCTION_CERTIFIED and certifiedCapabilities is empty."
+        ]
       }
     ]
   }

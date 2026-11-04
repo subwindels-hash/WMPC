@@ -1,5 +1,7 @@
 import { Worker, Job } from 'bullmq';
-import { QUEUES, getRedisConnection, AiWorkforceJobPayload } from './queue.js';
+import { QUEUES } from './queueNames.js';
+import { getRedisConnection } from './queueConnection.js';
+import type { AiWorkforceJobPayload } from './queueTypes.js';
 import { env } from '../config/env.js';
 
 // ============================================================

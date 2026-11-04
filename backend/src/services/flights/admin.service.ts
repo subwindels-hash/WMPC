@@ -363,6 +363,7 @@ export async function adminRecordTickets(
         data: withTenantId({
           booking_id: booking.id,
           passenger_index: passengerIndex,
+          passenger_type: passenger?.type?.trim().toUpperCase() || 'ADULT',
           passenger_name: ticket.passengerName
             ?? `${passenger?.firstName ?? ''} ${passenger?.lastName ?? ''}`.trim()
             ?? 'Passenger',

@@ -82,7 +82,9 @@ describe('bounded-memory TypeScript runner', () => {
     const root = path.resolve(__dirname, '../..');
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'backend/package.json'), 'utf8'));
     expect(manifest.scripts.build).toBe('node scripts/run-typescript.mjs');
-    expect(manifest.scripts.typecheck).toBe('node scripts/run-typescript.mjs --noEmit');
+    expect(manifest.scripts.typecheck).toBe('node scripts/typecheck.mjs');
+    expect(manifest.scripts['typecheck:single']).toBe('node scripts/run-typescript.mjs --noEmit');
+    expect(manifest.scripts['typecheck:project']).toBe('node scripts/typecheck.mjs');
     expect(fs.readFileSync(path.join(root, 'infra/docker/backend.Dockerfile'), 'utf8')).toContain('COPY backend/scripts/run-typescript.mjs ./scripts/run-typescript.mjs');
   });
 });

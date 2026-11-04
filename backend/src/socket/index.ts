@@ -1,7 +1,7 @@
 import { Server as HttpServer } from 'http';
 import { Server, Socket } from 'socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
-import { getRedisConnection } from '../queue/queue.js';
+import { getRedisConnection } from '../queue/queueConnection.js';
 import { env } from '../config/env.js';
 import { verifyAccessToken } from '../utils/token.js';
 import { authIdentityContext } from '../services/auth.service.js';

@@ -19,6 +19,11 @@ const contextSchema = z.object({
   pathname: z.string().max(300).nullable().optional(),
 });
 
+type AssistantContextInput = z.infer<typeof contextSchema>;
+function serviceContext(context: AssistantContextInput | undefined): assistant.AssistantContext | undefined {
+  return context ? { ...context, screen: context.screen ?? undefined } : undefined;
+}
+
 const turnSchema = z.object({
   message: z.string().min(1).max(1000),
   sessionId: z.number().int().positive().nullable().optional(),
@@ -65,7 +70,7 @@ export async function turn(req: Request, res: Response, next: NextFunction) {
 export async function publicTurn(req: Request, res: Response, next: NextFunction) {
   try {
     const data = z.object({ message: z.string().min(1).max(1000), history: historySchema, context: contextSchema.optional() }).parse(req.body);
-    successResponse(res, await assistant.publicAssistantTurn(data.message, data.history, data.context));
+    successResponse(res, await assistant.publicAssistantTurn(data.message, data.history, serviceContext(data.context)));
   } catch (error) { next(error); }
 }
 
@@ -195,7 +200,7 @@ export async function multimodalTurn(req: Request, res: Response, next: NextFunc
     } else {
       message = attachment.message;
     }
-    const turn = await assistant.publicAssistantTurn(message, data.history, data.context);
+    const turn = await assistant.publicAssistantTurn(message, data.history, serviceContext(data.context));
     successResponse(res, { ...turn, transcript: message });
   } catch (error) { next(error); }
 }

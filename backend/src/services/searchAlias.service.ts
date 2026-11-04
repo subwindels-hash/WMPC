@@ -104,8 +104,6 @@ export const ALIAS_SYNONYMS: Record<string, string[]> = {
   clothes: ['clothing'],
   clothing: ['clothes'],
   baby: ['infant', 'babies', 'toddler', 'child', 'children', 'kids'],
-  children: ['kids', 'child', 'baby'],
-  child: ['kids', 'children', 'baby'],
   infant: ['baby'],
   toddler: ['baby'],
   kids: ['children', 'child'],

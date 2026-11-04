@@ -1,5 +1,7 @@
 import { Worker, Job } from 'bullmq';
-import { QUEUES, getRedisConnection, SubscriptionRenewalJobPayload } from '../queue/queue.js';
+import { QUEUES } from '../queue/queueNames.js';
+import { getRedisConnection } from '../queue/queueConnection.js';
+import type { SubscriptionRenewalJobPayload } from '../queue/queueTypes.js';
 import { renewSubscription, scheduleRenewal } from '../services/subscription.service.js';
 import { withTenantContext, getServiceContext } from '../config/database.js';
 import { redactError } from '../utils/redact.js';

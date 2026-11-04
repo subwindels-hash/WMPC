@@ -2,7 +2,8 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import type { RequestContext } from '../config/database.js';
 import { Prisma, FinancialDomainEvent } from '@prisma/client';
 import { createError } from '../middleware/errorHandler.js';
-import { getFinancialEventQueue, FinancialEventJobPayload } from '../queue/queue.js';
+import { getFinancialEventQueue } from '../queue/queueProducers.js';
+import type { FinancialEventJobPayload } from '../queue/queueTypes.js';
 import { env } from '../config/env.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 

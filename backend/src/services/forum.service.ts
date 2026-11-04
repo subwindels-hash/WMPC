@@ -4,7 +4,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import type { RequestContext } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
-import { notifyWebsiteContentChanged } from './websiteContentIndex.service.js';
+import { notifyWebsiteContentChanged, scheduleWebsiteContentSync } from './websiteContentIndex.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 

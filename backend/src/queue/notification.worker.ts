@@ -1,6 +1,8 @@
 import { Worker, Job } from 'bullmq';
 import { Prisma, NotificationChannel } from '@prisma/client';
-import { QUEUES, getRedisConnection, NotificationJobPayload } from './queue.js';
+import { QUEUES } from './queueNames.js';
+import { getRedisConnection } from './queueConnection.js';
+import type { NotificationJobPayload } from './notificationQueue.js';
 import { discardJob, classifyFailedJob, recordJobCompleted } from './jobOutcome.js';
 import { renderTemplate, sendEmail } from '../utils/email.js';
 import { env } from '../config/env.js';

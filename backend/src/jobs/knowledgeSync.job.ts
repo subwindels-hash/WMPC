@@ -1,5 +1,7 @@
 import { Queue, Worker, Job } from 'bullmq';
-import { QUEUES, getKnowledgeSyncQueue, getRedisConnection } from '../queue/queue.js';
+import { QUEUES } from '../queue/queueNames.js';
+import { getRedisConnection } from '../queue/queueConnection.js';
+import { getKnowledgeSyncQueue } from '../queue/queueProducers.js';
 
 /**
  * Website AI knowledge synchronization worker (docs/AI_KNOWLEDGE_SYSTEM.md §9).
@@ -38,13 +40,17 @@ export const KNOWLEDGE_SWEEP_INTERVAL_MS = 2 * 60 * 1000;
 
 export async function scheduleKnowledgeSyncSweep(): Promise<void> {
   const queue: Queue = getKnowledgeSyncQueue();
-  // `jobId` + `every` gives BullMQ one repeatable job per namespace, so every
-  // replica agreeing on the schedule produces exactly one timer.
-  await queue.add('sweep', { reason: 'schedule' } satisfies KnowledgeSyncJobPayload, {
-    repeat: { every: KNOWLEDGE_SWEEP_INTERVAL_MS },
-    jobId: 'knowledge-sync-sweep',
-    removeOnComplete: { count: 50 },
-  });
+  // One scheduler ID per queue namespace means replicas agreeing on the
+  // schedule upsert the same cadence rather than creating duplicate timers.
+  await queue.upsertJobScheduler(
+    'knowledge-sync-sweep',
+    { every: KNOWLEDGE_SWEEP_INTERVAL_MS },
+    {
+      name: 'sweep',
+      data: { reason: 'schedule' } satisfies KnowledgeSyncJobPayload,
+      opts: { removeOnComplete: { count: 50 } },
+    },
+  );
   console.log(`[knowledge-sync] repeatable sweep scheduled every ${KNOWLEDGE_SWEEP_INTERVAL_MS / 1000}s`);
 }
 

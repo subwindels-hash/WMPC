@@ -37,6 +37,33 @@ describe('credential-gated provider certification workflow', () => {
     expect(runner).toContain('live credentials are refused');
     expect(runner).toContain('eicar-rejected');
   });
+
+  it('uses a separate prefix-scoped AWS role for storage certification, not the staging deploy role', () => {
+    const workflow = fs.readFileSync(path.join(root, '.github/workflows/provider-certification.yml'), 'utf8');
+    const bootstrap = fs.readFileSync(path.join(root, 'infra/bootstrap/aws-staging-state.yaml'), 'utf8');
+    expect(workflow).toContain('role-to-assume: ${{ vars.CERTIFICATION_AWS_ROLE_ARN }}');
+    expect(workflow).not.toContain('role-to-assume: ${{ vars.STAGING_AWS_ROLE_ARN }}');
+    expect(bootstrap).toContain('ProviderCertificationRole:');
+    expect(bootstrap).toContain('CertificationBucketName');
+    expect(bootstrap).toContain('s3:PutObject');
+    expect(bootstrap).toContain('s3:GetObject');
+    expect(bootstrap).toContain('s3:DeleteObject');
+    expect(bootstrap).toContain('/certification/*');
+    expect(bootstrap).toContain('environment:provider-certification');
+    const deploymentRole = bootstrap.split('DeploymentRole:')[1]?.split('ProviderCertificationRole:')[0] ?? '';
+    const certificationRole = bootstrap.split('ProviderCertificationRole:')[1] ?? '';
+    expect(deploymentRole).not.toContain('environment:provider-certification');
+    expect(deploymentRole).not.toContain('AdministratorAccess');
+    expect(deploymentRole).toContain('wmpc-staging-scoped-deployment');
+    expect(deploymentRole).toContain('iam:PassRole');
+    expect(deploymentRole).toContain('role/wmpc-staging-*');
+    expect(deploymentRole).toContain('StateBucketName}/wmpc/staging/terraform.tfstate');
+    expect(certificationRole).not.toContain('AdministratorAccess');
+    expect(certificationRole).not.toContain('iam:');
+    expect(bootstrap).toContain('StateAccessLogBucketName');
+    expect(bootstrap).toContain('PointInTimeRecoveryEnabled: true');
+    expect(bootstrap).toContain('SSEType: KMS');
+  });
 });
 
 describe('payment webhook verification', () => {

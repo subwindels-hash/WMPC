@@ -28,9 +28,45 @@ resource "aws_iam_role" "ecs_execution" {
   assume_role_policy = data.aws_iam_policy_document.ecs_exec.json
 }
 
-resource "aws_iam_role_policy_attachment" "ecs_execution" {
-  role       = aws_iam_role.ecs_execution.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+data "aws_iam_policy_document" "ecs_execution_core" {
+  statement {
+    effect    = "Allow"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  statement {
+    effect = "Allow"
+    actions = [
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:BatchGetImage",
+      "ecr:GetDownloadUrlForLayer",
+    ]
+    resources = [
+      aws_ecr_repository.backend.arn,
+      aws_ecr_repository.frontend.arn,
+    ]
+  }
+
+  statement {
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+    ]
+    resources = [
+      "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/ecs/${local.name_prefix}/backend:*",
+      "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/ecs/${local.name_prefix}/frontend:*",
+      "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/ecs/${local.name_prefix}/worker:*",
+      "arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:/ecs/${local.name_prefix}/migration:*",
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "ecs_execution_core" {
+  name   = "${local.name_prefix}-ecs-execution-core"
+  role   = aws_iam_role.ecs_execution.id
+  policy = data.aws_iam_policy_document.ecs_execution_core.json
 }
 
 resource "aws_iam_role" "ecs_task" {
@@ -38,31 +74,30 @@ resource "aws_iam_role" "ecs_task" {
   assume_role_policy = data.aws_iam_policy_document.ecs_exec.json
 }
 
-resource "aws_iam_role_policy_attachment" "ecs_task_secrets" {
-  role       = aws_iam_role.ecs_task.name
-  policy_arn = aws_iam_policy.app_secrets.arn
-}
-
 # ---- log groups ----
 
 resource "aws_cloudwatch_log_group" "backend" {
   name              = "/ecs/${local.name_prefix}/backend"
-  retention_in_days = 30
+  retention_in_days = 365
+  kms_key_id        = aws_kms_key.logs.arn
 }
 
 resource "aws_cloudwatch_log_group" "frontend" {
   name              = "/ecs/${local.name_prefix}/frontend"
-  retention_in_days = 30
+  retention_in_days = 365
+  kms_key_id        = aws_kms_key.logs.arn
 }
 
 resource "aws_cloudwatch_log_group" "worker" {
   name              = "/ecs/${local.name_prefix}/worker"
-  retention_in_days = 30
+  retention_in_days = 365
+  kms_key_id        = aws_kms_key.logs.arn
 }
 
 resource "aws_cloudwatch_log_group" "migration" {
   name              = "/ecs/${local.name_prefix}/migration"
-  retention_in_days = 30
+  retention_in_days = 365
+  kms_key_id        = aws_kms_key.logs.arn
 }
 
 # ---- task definitions ----
@@ -76,12 +111,19 @@ resource "aws_ecs_task_definition" "backend" {
   execution_role_arn       = aws_iam_role.ecs_execution.arn
   task_role_arn            = aws_iam_role.ecs_task.arn
 
+  volume { name = "backend-tmp" }
+  volume { name = "clamav-data" }
+  volume { name = "clamav-run" }
+  volume { name = "clamav-logs" }
+
   container_definitions = jsonencode([
     {
-      name      = "backend"
-      image     = var.backend_image
-      essential = true
-      portMappings = [{ containerPort = 5000, protocol = "tcp" }]
+      name                   = "backend"
+      image                  = var.backend_image
+      essential              = true
+      readonlyRootFilesystem = true
+      mountPoints            = [{ sourceVolume = "backend-tmp", containerPath = "/tmp", readOnly = false }]
+      portMappings           = [{ containerPort = 5000, protocol = "tcp" }]
       environment = [
         { name = "NODE_ENV", value = "production" },
         { name = "DEPLOYMENT_ENVIRONMENT", value = var.environment },
@@ -125,9 +167,15 @@ resource "aws_ecs_task_definition" "backend" {
       dependsOn = [{ containerName = "clamav", condition = "HEALTHY" }]
     },
     {
-      name              = "clamav"
-      image             = "clamav/clamav:1.4.3"
-      essential         = true
+      name                   = "clamav"
+      image                  = "clamav/clamav:1.4.3"
+      essential              = true
+      readonlyRootFilesystem = true
+      mountPoints = [
+        { sourceVolume = "clamav-data", containerPath = "/var/lib/clamav", readOnly = false },
+        { sourceVolume = "clamav-run", containerPath = "/run/clamav", readOnly = false },
+        { sourceVolume = "clamav-logs", containerPath = "/var/log/clamav", readOnly = false },
+      ]
       memoryReservation = 1536
       healthCheck = {
         command     = ["CMD-SHELL", "clamdscan --ping=1 >/dev/null 2>&1"]
@@ -156,11 +204,19 @@ resource "aws_ecs_task_definition" "frontend" {
   memory                   = var.frontend_memory
   execution_role_arn       = aws_iam_role.ecs_execution.arn
 
+  volume { name = "frontend-tmp" }
+  volume { name = "frontend-cache" }
+
   container_definitions = jsonencode([
     {
-      name      = "frontend"
-      image     = var.frontend_image
-      essential = true
+      name                   = "frontend"
+      image                  = var.frontend_image
+      essential              = true
+      readonlyRootFilesystem = true
+      mountPoints = [
+        { sourceVolume = "frontend-tmp", containerPath = "/tmp", readOnly = false },
+        { sourceVolume = "frontend-cache", containerPath = "/app/.next/cache", readOnly = false },
+      ]
       portMappings = [{ containerPort = 3000, protocol = "tcp" }]
       environment = [
         { name = "NODE_ENV", value = "production" },
@@ -192,20 +248,24 @@ resource "aws_ecs_task_definition" "worker" {
   execution_role_arn       = aws_iam_role.ecs_execution.arn
   task_role_arn            = aws_iam_role.ecs_task.arn
 
+  volume { name = "worker-tmp" }
+
   container_definitions = jsonencode([{
-    name      = "worker"
-    image     = var.backend_image
-    essential = true
-    command   = ["node", "dist/worker.js"]
-    stopTimeout = 60
-    portMappings = [{ containerPort = 5001, protocol = "tcp" }]
+    name                   = "worker"
+    image                  = var.backend_image
+    essential              = true
+    readonlyRootFilesystem = true
+    mountPoints            = [{ sourceVolume = "worker-tmp", containerPath = "/tmp", readOnly = false }]
+    command                = ["node", "dist/worker.js"]
+    stopTimeout            = 60
+    portMappings           = [{ containerPort = 5001, protocol = "tcp" }]
     environment = [
       { name = "NODE_ENV", value = "production" },
       { name = "DEPLOYMENT_ENVIRONMENT", value = var.environment },
-        # One hop: the ALB in this file. Express trusts exactly that many
-        # proxies, so per-IP rate limiting sees the real client address and a
-        # forged X-Forwarded-For cannot mint a new bucket.
-        { name = "TRUST_PROXY_HOPS", value = "1" },
+      # One hop: the ALB in this file. Express trusts exactly that many
+      # proxies, so per-IP rate limiting sees the real client address and a
+      # forged X-Forwarded-For cannot mint a new bucket.
+      { name = "TRUST_PROXY_HOPS", value = "1" },
       { name = "PROCESS_ROLE", value = "worker" },
       { name = "WORKER_HEALTH_PORT", value = "5001" },
       { name = "FRONTEND_URL", value = "https://${var.domain_name}" },
@@ -250,17 +310,21 @@ resource "aws_ecs_task_definition" "migration" {
   execution_role_arn       = aws_iam_role.ecs_execution.arn
   task_role_arn            = aws_iam_role.ecs_task.arn
 
+  volume { name = "migration-tmp" }
+
   container_definitions = jsonencode([{
-    name      = "migration"
-    image     = var.backend_image
-    essential = true
-    command   = ["node", "scripts/apply-migrations.mjs"]
+    name                   = "migration"
+    image                  = var.backend_image
+    essential              = true
+    readonlyRootFilesystem = true
+    mountPoints            = [{ sourceVolume = "migration-tmp", containerPath = "/tmp", readOnly = false }]
+    command                = ["node", "scripts/apply-migrations.mjs"]
     environment = [
       { name = "NODE_ENV", value = "production" },
-        # One hop: the ALB in this file. Express trusts exactly that many
-        # proxies, so per-IP rate limiting sees the real client address and a
-        # forged X-Forwarded-For cannot mint a new bucket.
-        { name = "TRUST_PROXY_HOPS", value = "1" },
+      # One hop: the ALB in this file. Express trusts exactly that many
+      # proxies, so per-IP rate limiting sees the real client address and a
+      # forged X-Forwarded-For cannot mint a new bucket.
+      { name = "TRUST_PROXY_HOPS", value = "1" },
       { name = "PROCESS_ROLE", value = "worker" },
       { name = "FRONTEND_URL", value = "https://${var.domain_name}" },
       { name = "DEPLOYMENT_ENVIRONMENT", value = var.environment },
@@ -285,11 +349,170 @@ resource "aws_ecs_task_definition" "migration" {
 # ---- ALB ----
 
 resource "aws_lb" "main" {
-  name               = "${local.name_prefix}-alb"
-  internal           = false
-  load_balancer_type = "application"
-  security_groups    = [aws_security_group.alb.id]
-  subnets            = aws_subnet.public[*].id
+  name                       = "${local.name_prefix}-alb"
+  internal                   = false
+  load_balancer_type         = "application"
+  security_groups            = [aws_security_group.alb.id]
+  subnets                    = aws_subnet.public[*].id
+  drop_invalid_header_fields = true
+  enable_deletion_protection = true
+
+  access_logs {
+    bucket  = aws_s3_bucket.audit_logs.id
+    prefix  = "alb"
+    enabled = true
+  }
+}
+
+resource "aws_wafv2_web_acl" "main" {
+  name  = "${local.name_prefix}-edge"
+  scope = "REGIONAL"
+
+  default_action {
+    allow {}
+  }
+
+  rule {
+    name     = "rate-limit-per-ip"
+    priority = 0
+
+    action {
+      block {}
+    }
+    statement {
+      rate_based_statement {
+        limit              = 2000
+        aggregate_key_type = "IP"
+      }
+    }
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "${local.name_prefix}-rate-limit"
+      sampled_requests_enabled   = false
+    }
+  }
+
+  rule {
+    name     = "aws-managed-common-rule-set"
+    priority = 1
+
+    override_action {
+      none {}
+    }
+    statement {
+      managed_rule_group_statement {
+        name        = "AWSManagedRulesCommonRuleSet"
+        vendor_name = "AWS"
+      }
+    }
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "${local.name_prefix}-common-rules"
+      sampled_requests_enabled   = false
+    }
+  }
+
+  rule {
+    name     = "aws-managed-known-bad-inputs"
+    priority = 2
+
+    override_action {
+      none {}
+    }
+    statement {
+      managed_rule_group_statement {
+        name        = "AWSManagedRulesKnownBadInputsRuleSet"
+        vendor_name = "AWS"
+      }
+    }
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "${local.name_prefix}-known-bad-inputs"
+      sampled_requests_enabled   = false
+    }
+  }
+
+  rule {
+    name     = "aws-managed-anonymous-ip-list"
+    priority = 3
+
+    override_action {
+      none {}
+    }
+    statement {
+      managed_rule_group_statement {
+        name        = "AWSManagedRulesAnonymousIpList"
+        vendor_name = "AWS"
+      }
+    }
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "${local.name_prefix}-anonymous-ip"
+      sampled_requests_enabled   = false
+    }
+  }
+
+  visibility_config {
+    cloudwatch_metrics_enabled = true
+    metric_name                = "${local.name_prefix}-web-acl"
+    sampled_requests_enabled   = false
+  }
+}
+
+resource "aws_wafv2_web_acl_association" "main" {
+  resource_arn = aws_lb.main.arn
+  web_acl_arn  = aws_wafv2_web_acl.main.arn
+}
+
+resource "aws_cloudwatch_log_group" "waf" {
+  name              = "aws-waf-logs-${local.name_prefix}"
+  retention_in_days = 365
+  kms_key_id        = aws_kms_key.logs.arn
+}
+
+data "aws_iam_policy_document" "waf_logs" {
+  statement {
+    effect = "Allow"
+    principals {
+      type        = "Service"
+      identifiers = ["delivery.logs.amazonaws.com"]
+    }
+    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.waf.arn}:*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values   = ["arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:*"]
+    }
+  }
+}
+
+resource "aws_cloudwatch_log_resource_policy" "waf" {
+  policy_name     = "${local.name_prefix}-waf-delivery"
+  policy_document = data.aws_iam_policy_document.waf_logs.json
+}
+
+resource "aws_wafv2_web_acl_logging_configuration" "main" {
+  resource_arn            = aws_wafv2_web_acl.main.arn
+  log_destination_configs = [aws_cloudwatch_log_group.waf.arn]
+
+  redacted_fields {
+    single_header { name = "authorization" }
+  }
+  redacted_fields {
+    single_header { name = "cookie" }
+  }
+  redacted_fields {
+    single_header { name = "x-api-key" }
+  }
+  redacted_fields {
+    query_string {}
+  }
 }
 
 resource "aws_route53_record" "app" {
@@ -354,6 +577,7 @@ resource "aws_lb_listener" "https" {
   port              = 443
   protocol          = "HTTPS"
   certificate_arn   = var.acm_certificate_arn
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
 
   default_action {
     type             = "forward"

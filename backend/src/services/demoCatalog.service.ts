@@ -86,8 +86,8 @@ export async function importDemoCatalog(opts: { dryRun?: boolean } = {}) {
         let parent: number | null = null;
         for (const [depth, label] of entry.category.entries()) {
           const slug = depth === 0 ? label : `${entry.category[0]}--${entry.category.slice(1, depth + 1).map(slugify).join('--')}`;
-          const category = await tx.productCategory.upsert({ where: { slug }, update: {}, create: { name: label, slug, parent_id: parent, tenant_id: tenantId } });
-          categories.set(slug, category.id); parent = category.id;
+          const categoryId: number = (await tx.productCategory.upsert({ where: { slug }, update: {}, create: { name: label, slug, parent_id: parent, tenant_id: tenantId } })).id;
+          categories.set(slug, categoryId); parent = categoryId;
         }
         const vendorId = vendors.get(entry.vendor)!;
         const brandName = ['Samsung','Sony','Apple','JBL','PlayStation'].find(b => entry.name.includes(b)) ?? null;

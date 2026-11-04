@@ -261,7 +261,7 @@ export async function receivePurchaseOrder(
 
 export async function listGoodsReceipts(vendorId: number, poId?: number) {
   return withTenantContext(retailUserContext(await resolveRetailUserTenant(vendorId)), async (dbtx) => {
-    return dbtx.locationInventoryMovement.findMany({
+    const rows = await dbtx.locationInventoryMovement.findMany({
       where: {
         movement_type: 'PURCHASE_RECEIVED',
         ...(poId ? { reference_type: 'purchase_order', reference_id: poId } : {}),
