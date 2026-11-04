@@ -61,6 +61,18 @@ describe('infrastructure as code (STEP 206/226)', () => {
     }
   });
 
+  it('keeps the public ALB HTTPS-only with no port-80 ingress or HTTP listener', () => {
+    const network = fs.readFileSync(path.join(infra, 'terraform/aws/network.tf'), 'utf8');
+    const alb = network.match(/resource "aws_security_group" "alb" \{([\s\S]*?)\n\}/)?.[1];
+    expect(alb, 'ALB security group source').toBeDefined();
+    expect(alb).not.toMatch(/from_port\s*=\s*80\b/);
+    expect(alb).toMatch(/from_port\s*=\s*443\b/);
+
+    const app = fs.readFileSync(path.join(infra, 'terraform/aws/app.tf'), 'utf8');
+    expect(app).not.toMatch(/resource\s+"aws_lb_listener"\s+"http"/);
+    expect(app).toMatch(/resource\s+"aws_lb_listener"\s+"https"\s*\{[\s\S]*?port\s*=\s*443[\s\S]*?protocol\s*=\s*"HTTPS"/);
+  });
+
   it('scopes runtime SSM reads to the current account and staging parameter path', () => {
     const secrets = fs.readFileSync(path.join(infra, 'terraform/aws/secrets.tf'), 'utf8');
     expect(secrets).toContain('data.aws_caller_identity.current.account_id');
