@@ -35,10 +35,23 @@ async function fetchJson<T>(path: string): Promise<T | null> {
   }
 }
 
-export default async function BlogPage() {
+type BlogSearchParams = { q?: string | string[]; category?: string | string[]; page?: string | string[] };
+
+export default async function BlogPage({ searchParams }: { searchParams: Promise<BlogSearchParams> }) {
+  const params = await searchParams;
+  const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] ?? '' : value ?? '';
+  const initialQuery = first(params.q).trim().slice(0, 120);
+  const initialCategory = first(params.category).trim().slice(0, 120);
+  const pageParam = first(params.page);
+  const parsedPage = /^\d+$/.test(pageParam) ? Number(pageParam) : 1;
+  const initialPage = Number.isSafeInteger(parsedPage) && parsedPage >= 1 && parsedPage <= 100000 ? parsedPage : 1;
+  const apiParams = new URLSearchParams({ limit: '9', page: String(initialPage) });
+  if (initialQuery) apiParams.set('q', initialQuery);
+  if (initialCategory) apiParams.set('category', initialCategory);
+
   const [postsRes, categoriesRes] = await Promise.all([
     fetchJson<{ data: BlogPostCard[]; meta?: { pagination?: { page: number; limit: number; total: number; totalPages: number } } }>(
-      '/blog/posts?limit=9&page=1',
+      `/blog/posts?${apiParams}`,
     ),
     fetchJson<{ data: BlogCategory[] }>('/blog/categories'),
   ]);
@@ -58,7 +71,7 @@ export default async function BlogPage() {
       headline: post.title,
       url: `${SITE_URL}/blog/${post.slug}`,
       datePublished: post.publication_date || post.created_at,
-      image: post.cover_image_url ? `${SITE_URL}${post.cover_image_url.startsWith('/') ? '' : '/'}${post.cover_image_url}` : undefined,
+      image: post.cover_image_url ? (/^https?:\/\//i.test(post.cover_image_url) ? post.cover_image_url : `${SITE_URL}${post.cover_image_url.startsWith('/') ? '' : '/'}${post.cover_image_url}`) : undefined,
       author: { '@type': 'Person', name: post.author?.name || `${post.author?.first_name ?? ''} ${post.author?.last_name ?? ''}`.trim() || 'WMPC editorial' },
     })),
   };
@@ -106,6 +119,10 @@ export default async function BlogPage() {
               initialPosts={posts}
               initialMeta={postsRes?.meta ?? null}
               categories={categories}
+              initialQuery={initialQuery}
+              initialCategory={initialCategory}
+              initialPage={initialPage}
+              initialError={!postsRes}
             />
           </Suspense>
         </div>

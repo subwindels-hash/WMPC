@@ -65,8 +65,10 @@ export default function ArticleCard({ post, featured = false }: { post: BlogPost
   const sample = isSampleArticle(post);
 
   return (
+    // The stretched title-link pseudo-element is positioned against this card,
+    // not the viewport: without this containing block it covers the header.
     <article
-      className={`group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md focus-within:ring-2 focus-within:ring-primary-500 focus-within:ring-offset-2 ${featured ? 'sm:flex-row' : ''}`}
+      className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md focus-within:ring-2 focus-within:ring-primary-500 focus-within:ring-offset-2 ${featured ? 'sm:flex-row' : ''}`}
       data-testid="article-card"
     >
       <div className={`relative shrink-0 bg-slate-100 ${featured ? 'aspect-[16/10] sm:aspect-auto sm:w-1/2' : 'aspect-[16/9]'}`}>

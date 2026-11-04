@@ -13,3 +13,5 @@ data:
   AWS_REGION: {{ .Values.backend.env.AWS_REGION | quote }}
   PORT: {{ .Values.frontend.env.PORT | quote }}
   NEXT_PUBLIC_API_URL: {{ .Values.frontend.env.NEXT_PUBLIC_API_URL | quote }}
+  # Server Components run in the frontend pod, not beside the backend.
+  API_INTERNAL_URL: {{ .Values.frontend.env.API_INTERNAL_URL | default (printf "http://%s-backend:%v/api/v1" (include "wmpc.fullname" .) .Values.backend.port) | quote }}

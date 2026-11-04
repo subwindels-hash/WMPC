@@ -23,20 +23,19 @@ import SmartImage from '@/components/ui/SmartImage';
 export const revalidate = 300;
 
 async function fetchArticle(slug: string): Promise<BlogPostFull | null> {
-  try {
-    const res = await fetch(serverApiUrl(`/blog/posts/${encodeURIComponent(slug)}`), {
-      next: { revalidate: 300, tags: [`blog:${slug}`] },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (res.status === 404) return null;
-    if (!res.ok) return null;
-    const json = await res.json();
-    const post = (json?.data ?? null) as BlogPostFull | null;
-    if (!post || post.status !== 'PUBLISHED' || post.is_scheduled) return null;
-    return post;
-  } catch {
-    return null;
-  }
+  const res = await fetch(serverApiUrl(`/blog/posts/${encodeURIComponent(slug)}`), {
+    next: { revalidate: 300, tags: [`blog:${slug}`] },
+    signal: AbortSignal.timeout(8000),
+  });
+  // Only a genuine API 404 means the article is missing. An outage must not
+  // turn every published article into a misleading, indexable not-found page.
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Blog article API failed with status ${res.status}`);
+  const json = await res.json();
+  const post = (json?.data ?? null) as BlogPostFull | null;
+  if (!post) throw new Error('Blog article API returned an invalid response');
+  if (post.status !== 'PUBLISHED' || post.is_scheduled) return null;
+  return post;
 }
 
 function absoluteImage(value: string | null | undefined): string | undefined {

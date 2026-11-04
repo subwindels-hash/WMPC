@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ArticleCard, { formatPublicationDate, initials, isSampleArticle } from '@/components/blog/ArticleCard';
 import ArticleBody from '@/components/blog/ArticleBody';
@@ -56,6 +56,10 @@ describe('ArticleCard', () => {
     expect(screen.getByText(/3 min read/)).toBeInTheDocument();
     expect(screen.getByText('Buying Guides')).toBeInTheDocument();
     expect(screen.getByText('Read article')).toBeInTheDocument();
+    // The stretched title link must be positioned against this card, never
+    // against the page or viewport where it would intercept header clicks.
+    expect(screen.getByTestId('article-card')).toHaveClass('relative');
+    expect(link).toHaveClass('after:absolute', 'after:inset-0');
   });
 
   it('renders the cover image with an empty alt (decorative, title follows)', () => {
@@ -181,6 +185,34 @@ describe('BlogArchive', () => {
     mocks.get.mockResolvedValue({ data: { data: [], meta: { pagination: { page: 1, limit: 9, total: 0, totalPages: 0 } } } });
     render(<BlogArchive initialPosts={[]} initialMeta={null} categories={CATEGORIES} />);
     expect(screen.getByTestId('articles-empty-state')).toHaveTextContent(/No articles published yet/i);
+  });
+
+  it('shows a retry instead of claiming there are no posts when the initial API read fails', async () => {
+    render(<BlogArchive initialPosts={[]} categories={CATEGORIES} initialError />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Articles could not be loaded');
+    expect(screen.queryByText('No articles published yet')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('How to shop safely on WMPC')).toBeInTheDocument();
+  });
+
+  it('ignores an older request that finishes after a newer category selection', async () => {
+    let resolveOld!: (value: unknown) => void;
+    const oldResponse = new Promise((resolve) => { resolveOld = resolve; });
+    mocks.get.mockReturnValueOnce(oldResponse).mockResolvedValueOnce({ data: { data: [post({ id: 2, title: 'Latest selection' })], meta: null } });
+    render(<BlogArchive initialPosts={[post()]} categories={CATEGORIES} />);
+    fireEvent.click(screen.getByRole('button', { name: /Vendor Stories/ }));
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole('button', { name: /Buying Guides/ }));
+    expect(await screen.findByText('Latest selection')).toBeInTheDocument();
+    await act(async () => { resolveOld({ data: { data: [post({ id: 3, title: 'Old selection' })] } }); });
+    expect(screen.getByText('Latest selection')).toBeInTheDocument();
+    expect(screen.queryByText('Old selection')).not.toBeInTheDocument();
+  });
+
+  it('allows readers to return from a page beyond the end of the archive', () => {
+    render(<BlogArchive initialPosts={[]} initialMeta={{ pagination: { page: 2, limit: 9, total: 7, totalPages: 1 } }} categories={CATEGORIES} initialPage={2} />);
+    expect(screen.getByText('No articles on this page')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Previous/ })).toBeEnabled();
   });
 
   it('renders pagination when there is more than one page', async () => {

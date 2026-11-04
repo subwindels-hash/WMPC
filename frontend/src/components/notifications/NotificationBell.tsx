@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useDispatch, useSelector } from 'react-redux';
+import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { RootState } from '@/store';
 import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import { fetchNotifications, markNotificationRead } from '@/store/session3Slices';
@@ -11,15 +13,19 @@ import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 
 export default function NotificationBell() {
   const dispatch = useDispatch();
+  const isAuthenticated = useIsAuthenticated();
   const { items, unread } = useSelector((state: RootState) => state.notifications);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // Guest pages must not poll a protected endpoint: its 401 triggers the
+    // session interceptor and unexpectedly redirects visitors to sign-in.
+    if (!isAuthenticated) return;
     dispatch(fetchNotifications() as never);
     const interval = setInterval(() => dispatch(fetchNotifications() as never), 30000);
     return () => clearInterval(interval);
-  }, [dispatch]);
+  }, [dispatch, isAuthenticated]);
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
@@ -37,6 +43,18 @@ export default function NotificationBell() {
   }, []);
 
   useExclusiveMenu('notifications', open, () => setOpen(false));
+
+  useEffect(() => {
+    if (!isAuthenticated) setOpen(false);
+  }, [isAuthenticated]);
+
+  if (!isAuthenticated) {
+    return (
+      <Link href="/login?redirect=%2Fnotification-center" aria-label="Sign in for notifications" className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900">
+        <MarketplaceIcon name="bell" className="h-[18px] w-[18px] shrink-0" />
+      </Link>
+    );
+  }
 
   return (
     <div className="relative inline-flex shrink-0 items-center" ref={ref}>
