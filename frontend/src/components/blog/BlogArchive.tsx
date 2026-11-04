@@ -30,6 +30,8 @@ interface Props {
   initialQuery?: string;
   initialCategory?: string;
   initialPage?: number;
+  /** Server-side API failures are different from an empty archive. */
+  initialError?: boolean;
 }
 
 function SkeletonCard() {
@@ -46,12 +48,17 @@ function SkeletonCard() {
   );
 }
 
-function EmptyState({ query, categoryName, onReset }: { query: string; categoryName?: string; onReset: () => void }) {
+function EmptyState({ query, categoryName, page, total, onReset }: { query: string; categoryName?: string; page: number; total: number; onReset: () => void }) {
   const filtered = Boolean(query || categoryName);
   return (
     <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center" data-testid="articles-empty-state">
       <div aria-hidden="true" className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary-50 text-2xl">📰</div>
-      {filtered ? (
+      {page > 1 && total > 0 ? (
+        <>
+          <h3 className="mt-4 text-base font-extrabold text-slate-900">No articles on this page</h3>
+          <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">Use the previous page button to return to the available articles.</p>
+        </>
+      ) : filtered ? (
         <>
           <h3 className="mt-4 text-base font-extrabold text-slate-900">No articles match your search</h3>
           <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
@@ -92,6 +99,7 @@ export default function BlogArchive({
   initialQuery = '',
   initialCategory = '',
   initialPage = 1,
+  initialError = false,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -104,8 +112,11 @@ export default function BlogArchive({
   const [category, setCategory] = useState(initialCategory);
   const [page, setPage] = useState(initialPage);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(initialError ? 'Articles could not be loaded. Check your connection and try again.' : '');
   const firstRender = useRef(true);
+  const requestRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => requestRef.current?.abort(), []);
 
   // Debounce typing so each keystroke does not hit the API.
   useEffect(() => {
@@ -114,7 +125,11 @@ export default function BlogArchive({
   }, [query]);
 
   const load = useCallback(async (next: { q: string; category: string; page: number }) => {
+    // Cancel the previous request so a slower, older filter response cannot
+    // replace the results of the user's latest search or category selection.
+    requestRef.current?.abort();
     const controller = new AbortController();
+    requestRef.current = controller;
     setLoading(true);
     setError('');
     try {
@@ -127,19 +142,22 @@ export default function BlogArchive({
         },
         signal: controller.signal,
       });
+      if (controller.signal.aborted) return;
       setPosts(Array.isArray(res.data?.data) ? res.data.data : []);
       setMeta(res.data?.meta ?? null);
     } catch (err) {
-      const aborted = (err as { code?: string; name?: string })?.code === 'ERR_CANCELED' || (err as { name?: string })?.name === 'CanceledError';
+      const aborted = controller.signal.aborted || (err as { code?: string; name?: string })?.code === 'ERR_CANCELED' || (err as { name?: string })?.name === 'CanceledError';
       if (!aborted) {
         setPosts([]);
         setMeta(null);
         setError('Articles could not be loaded. Check your connection and try again.');
       }
     } finally {
-      if (!controller.signal.aborted) setLoading(false);
+      if (requestRef.current === controller) {
+        requestRef.current = null;
+        if (!controller.signal.aborted) setLoading(false);
+      }
     }
-    return () => controller.abort();
   }, []);
 
   // Fetch whenever the active filters change (skipping the SSR'd first view).
@@ -213,6 +231,7 @@ export default function BlogArchive({
             <input
               id="article-search"
               type="search"
+              maxLength={120}
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
               placeholder="Search articles…"
@@ -279,7 +298,7 @@ export default function BlogArchive({
             {Array.from({ length: 6 }).map((_, index) => <SkeletonCard key={index} />)}
           </div>
         ) : posts.length === 0 && !error ? (
-          <EmptyState query={debouncedQuery} categoryName={activeCategory?.name ?? (category || undefined)} onReset={reset} />
+          <EmptyState query={debouncedQuery} categoryName={activeCategory?.name ?? (category || undefined)} page={page} total={total} onReset={reset} />
         ) : (
           <>
             {featured && (
@@ -295,7 +314,7 @@ export default function BlogArchive({
       </div>
 
       {/* Pagination */}
-      {!loading && totalPages > 1 && (
+      {!loading && !error && (totalPages > 1 || page > 1) && (
         <nav aria-label="Article pages" className="mt-8 flex flex-wrap items-center justify-center gap-2">
           <button
             type="button"

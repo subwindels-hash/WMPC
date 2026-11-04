@@ -55,9 +55,9 @@ function MegaPanel({ categories, onNavigate }: { categories: HomeCategory[]; onN
   return (
     <div className="absolute inset-x-0 top-full z-[85] hidden border-t border-[#3a4553] bg-[#232F3E] text-[#DDDDDD] shadow-2xl lg:block">
       <div className="mx-auto flex max-w-[1600px]">
-        <nav className="w-56 shrink-0 border-r border-[#3a4553] bg-[#131A22] py-3" aria-label="Shop sections" onMouseLeave={() => setSection(0)}>
+        <nav className="w-56 shrink-0 border-r border-[#3a4553] bg-[#131A22] py-3" aria-label="Shop sections">
           {SHOP_SECTIONS.map((item, index) => (
-            <button key={item.label} onMouseEnter={() => setSection(index)} onFocus={() => setSection(index)} onClick={onNavigate} className={`flex w-full items-center justify-between px-4 py-2 text-left text-xs font-semibold transition ${index === section ? 'bg-[#37475A] text-white' : 'text-[#DDDDDD] hover:bg-[#232F3E] hover:text-white'}`}>
+            <button key={item.label} type="button" onMouseEnter={() => setSection(index)} onFocus={() => setSection(index)} onClick={() => setSection(index)} className={`flex w-full items-center justify-between px-4 py-2 text-left text-xs font-semibold transition ${index === section ? 'bg-[#37475A] text-white' : 'text-[#DDDDDD] hover:bg-[#232F3E] hover:text-white'}`}>
               {item.label}<MarketplaceIcon name="chevronRight" className="h-3.5 w-3.5 text-[#CCCCCC]" />
             </button>
           ))}
@@ -117,9 +117,6 @@ export default function EnterpriseNavigation({ categories }: { categories: HomeC
                   {item.label}<MarketplaceIcon name="chevronDown" className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
               )}
-              {item.mega && isOpen && (
-                <div onMouseEnter={cancelClose}><MegaPanel categories={categories} onNavigate={() => setOpen(null)} /></div>
-              )}
               {item.more && isOpen && (
                 <div onMouseEnter={cancelClose} className="absolute right-0 top-full z-[85] w-52 rounded-b-xl border border-t-0 border-[#3a4553] bg-[#232F3E] p-2 text-[#DDDDDD] shadow-2xl">
                   {MORE_LINKS.map(([label, href]) => <Link key={label} href={href} onClick={() => setOpen(null)} className="block rounded-lg px-3 py-2 text-xs font-medium text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white">{label}</Link>)}
@@ -133,6 +130,11 @@ export default function EnterpriseNavigation({ categories }: { categories: HomeC
           <Link href="/live" className="text-[#DDDDDD] hover:text-white">LIVE SHOPPING</Link>
         </span>
       </div>
+      {/* Anchor the wide mega panel to the navigation bar, not to the narrow
+          trigger. Otherwise inset-x-0 collapses it to the trigger's width. */}
+      {(open === 'shop' || open === 'categories') && (
+        <MegaPanel categories={categories} onNavigate={() => setOpen(null)} />
+      )}
     </nav>
   );
 }

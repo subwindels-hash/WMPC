@@ -91,6 +91,11 @@ helm upgrade --install wmpc ./infra/helm/wmpc --namespace wmpc \
 ```
 
 See `helm/wmpc/README.md` for details (migrate hook, probes, HPA, hardening).
+Server-rendered pages use `API_INTERNAL_URL` to reach the API: the chart sets
+it to the backend Service by default, and the ECS task definition uses the
+site's ALB domain. For other deployments with separate frontend and API
+containers, set it to an absolute API base ending in `/api/v1`. This is a
+server-only setting; browser requests still use the same-origin API route.
 
 ## Validation levels
 

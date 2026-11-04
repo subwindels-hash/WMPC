@@ -170,6 +170,9 @@ resource "aws_ecs_task_definition" "frontend" {
         # forged X-Forwarded-For cannot mint a new bucket.
         { name = "TRUST_PROXY_HOPS", value = "1" },
         { name = "PORT", value = "3000" },
+        # The frontend and API are separate Fargate tasks; localhost is not
+        # the API. The ALB sends /api/* on this domain to the backend.
+        { name = "API_INTERNAL_URL", value = "https://${var.domain_name}/api/v1" },
       ]
       logConfiguration = {
         logDriver = "awslogs"

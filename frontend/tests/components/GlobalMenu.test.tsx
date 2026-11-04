@@ -54,6 +54,15 @@ describe('global site navigation disclosure', () => {
     expect(screen.queryByRole('navigation', { name: 'All marketplace pages' })).not.toBeInTheDocument();
   });
 
+  it('keeps the menu open when clicking non-focusable panel content', async () => {
+    render(<GlobalMenu />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    const panel = screen.getByRole('navigation', { name: 'All marketplace pages' });
+    await user.click(within(panel).getByText('Site menu', { exact: true }));
+    expect(panel).toBeInTheDocument();
+  });
+
   it('closes on an outside pointer interaction or route change', async () => {
     const { rerender } = render(<GlobalMenu />);
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));

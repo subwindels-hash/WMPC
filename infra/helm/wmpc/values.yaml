@@ -71,6 +71,8 @@ frontend:
     TRUST_PROXY_HOPS: "1"
     PORT: "3000"
     NEXT_PUBLIC_API_URL: /api/v1
+    # Empty uses the chart's backend Service. Override for an external API.
+    API_INTERNAL_URL: ""
   autoscaling:
     enabled: true
     minReplicas: 1

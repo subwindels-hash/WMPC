@@ -92,6 +92,7 @@ function ProductPreview({ href, products, onPick }: { href: string; products: Pr
 export default function GlobalMenu() {
   const isAuthenticated = useIsAuthenticated();
   const pathname = usePathname();
+  const previousPathname = useRef(pathname);
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -132,7 +133,14 @@ export default function GlobalMenu() {
     return () => { active = false; };
   }, [open, catalog]);
 
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    // Do not close on mount: React can replay an early click while hydration
+    // finishes, before this effect runs. Only a real route change dismisses it.
+    if (previousPathname.current !== pathname) {
+      previousPathname.current = pathname;
+      setOpen(false);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -219,7 +227,13 @@ export default function GlobalMenu() {
             className="relative shrink-0"
             ref={panelRef}
             onBlur={event => {
-              if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+              // A pointer press on non-focusable panel content moves focus to
+              // the document (relatedTarget is null). Closing here removes the
+              // panel between mousedown and mouseup, making the menu feel
+              // broken and risking a click on whatever lies underneath it.
+              // Outside pointer presses are handled separately; only a real
+              // focus transfer to another control should close this disclosure.
+              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
             }}
           >
             <button

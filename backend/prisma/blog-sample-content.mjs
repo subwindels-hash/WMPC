@@ -20,6 +20,9 @@
 // does not break the blog: the CMS is the source of truth once seeded.
 // ============================================================
 
+import { additionalBlogArticles } from './blog-additional-sample-content.mjs';
+import { SAMPLE_COVERS } from './blog-cover-images.mjs';
+
 export const SAMPLE_TAG = 'sample-content';
 
 export const BLOG_CATEGORIES = [
@@ -30,6 +33,41 @@ export const BLOG_CATEGORIES = [
 ];
 
 export const BLOG_ARTICLES = [
+  {
+    slug: 'welcome-to-wmpc',
+    title: 'Welcome to WMPC: your guide to the marketplace',
+    categorySlug: 'marketplace-news',
+    excerpt: 'Discover how to explore the marketplace, shop thoughtfully and begin building your store on WMPC.',
+    tags: ['getting started', 'marketplace', SAMPLE_TAG],
+    cover: '/images/blog/journal-policy.png',
+    status: 'PUBLISHED',
+    publishedOffsetDays: 0,
+    body: `# Welcome to WMPC
+
+WINDELS Marketplace Community brings shoppers and sellers together in one place. Whether you are looking for a product or preparing to open a store, this guide is a starting point for exploring the marketplace.
+
+## Explore the marketplace
+
+Browse categories or use search to find products that interest you. Open a listing to review its description, available options, price and delivery information. Take a moment to learn about the seller and check the details before you order.
+
+Our [buyer checklist](/blog/shopping-safely-on-wmpc-buyer-checklist) offers practical questions to ask before checkout.
+
+## Place an order thoughtfully
+
+Create an account when you are ready to shop, choose the options you want and review your cart before paying. Available payment and delivery options may depend on your location and the listing. Keep your order details and follow updates in your account.
+
+For more about payment records and possible refunds, see [wallet, escrow and refunds](/blog/wallet-escrow-and-refunds-explained). Review the applicable terms for your order and contact [Help](/help) if you need assistance.
+
+## Ready to sell?
+
+A useful storefront starts with clear product information, realistic delivery expectations and accurate stock. Our [seller guide](/blog/opening-your-store-on-wmpc-seller-guide) walks through preparing your store and listings. You can also explore the [selling page](/sell) to learn more.
+
+## More to discover
+
+The WMPC Journal brings together buying guides, seller advice and marketplace explainers. Explore our introductions to [auctions](/blog/bidding-in-wmpc-auctions) and [gift cards](/blog/gift-cards-on-wmpc), or read [what the Journal publishes](/blog/what-the-wmpc-journal-publishes).
+
+Start at the [blog](/blog) whenever you need a guide, and check the marketplace itself for the latest available products and services.`,
+  },
   {
     slug: 'shopping-safely-on-wmpc-buyer-checklist',
     title: 'How to shop safely on WMPC: a buyer checklist',
@@ -479,4 +517,11 @@ Place a small test order through your own store, from cart to delivery confirmat
 
 Seasons end; a reputation for reliable delivery does not.`,
   },
-];
+  ...additionalBlogArticles(SAMPLE_TAG),
+].map((article) => ({
+  ...article,
+  // Retain the previous seed default for the guarded local-preview upgrade;
+  // custom covers and other editorial changes must never be overwritten.
+  previousCover: article.cover,
+  cover: SAMPLE_COVERS[article.slug] ?? article.cover,
+}));

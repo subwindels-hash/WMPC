@@ -23,6 +23,7 @@
   "dependencies": {
     "@reduxjs/toolkit": "^2.2.7",
     "axios": "^1.7.4",
+    "critters": "^0.0.25",
     "flag-icons": "^7.6.0",
     "hls.js": "^1.7.3",
     "next": "^15.5.23",
