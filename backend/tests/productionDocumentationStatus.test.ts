@@ -12,7 +12,18 @@ const status = JSON.parse(read('docs/ops/production-status.json')) as {
   currentDirectivePhase: number;
   currentPhaseName: string;
   lastVerifiedCommit: string;
-  hostedCi: { runId: number; url: string; workflowConclusion: string; billingAnnotation: string; runnerAssignedSubstantiveJobs: number };
+  sourceCommitUnderAssessment: string;
+  hostedCi: {
+    runId: number;
+    url: string;
+    workflowConclusion: string;
+    billingAnnotation: string;
+    runnerAssignedSubstantiveJobs: number;
+    stepsExecutedInSubstantiveJobs: number;
+    substantiveJobs: number;
+    releaseGate: string;
+    commit: string;
+  };
   verifiedInventory: Record<string, number>;
   phases: Array<{ number: number; name: string; status: string }>;
   releaseBlockers: Array<{
@@ -26,7 +37,21 @@ const status = JSON.parse(read('docs/ops/production-status.json')) as {
     dependencies: string[];
     approvalRequirements: string[];
   }>;
-  currentAssessment: { recommendation: string; readinessTiers: Record<string, string>; actions: { featureFreezeActive: boolean; capabilitiesActivated: string[] } };
+  currentAssessment: {
+    recommendation: string;
+    readinessTiers: Record<string, string>;
+    actions: { featureFreezeActive: boolean; capabilitiesActivated: string[] };
+    githubActions: {
+      visibleGitHubEnvironments: string[];
+      stagingAndDrEnvironmentListed: boolean;
+      environmentProtectionInventory: Array<{
+        name: string;
+        protectionRules: unknown[];
+        canAdminsBypass: boolean;
+        deploymentBranchPolicy: object | null;
+      }>;
+    };
+  };
 };
 
 describe('current production documentation status', () => {
@@ -48,13 +73,28 @@ describe('current production documentation status', () => {
 
   it('links the latest hosted attempt without treating it as a successful CI or staging certification', () => {
     expect(status.lastVerifiedCommit).toMatch(/^[0-9a-f]{40}$/);
+    expect(status.sourceCommitUnderAssessment).toBe('6de6645d0f839a9860afe3f2fea2113bed568f26');
     expect(status.hostedCi).toMatchObject({
-      runId: 41482020932,
+      runId: 41928611485,
       workflowConclusion: 'FAILURE_BEFORE_RUNNER_ASSIGNMENT',
       runnerAssignedSubstantiveJobs: 0,
+      stepsExecutedInSubstantiveJobs: 0,
+      substantiveJobs: 7,
+      releaseGate: 'SKIPPED',
+      commit: status.sourceCommitUnderAssessment,
     });
     expect(status.hostedCi.billingAnnotation).toMatch(/payments|spending limit/i);
     expect(status.hostedCi.url).toBe(`https://github.com/subwindels-hash/WMPC/actions/runs/${status.hostedCi.runId}`);
+    expect(status.currentAssessment.githubActions.visibleGitHubEnvironments).toEqual(['provider-certification']);
+    expect(status.currentAssessment.githubActions.stagingAndDrEnvironmentListed).toBe(false);
+    expect(status.currentAssessment.githubActions.environmentProtectionInventory).toContainEqual(
+      expect.objectContaining({
+        name: 'provider-certification',
+        protectionRules: [],
+        canAdminsBypass: true,
+        deploymentBranchPolicy: null,
+      }),
+    );
     const report = read('docs/ops/WMPC_PRODUCTION_CERTIFICATION_REPORT.md');
     expect(report).toContain('NOT READY');
     expect(report).toContain('NOT_PRODUCTION_CERTIFIED');
@@ -85,6 +125,7 @@ describe('current production documentation status', () => {
             sourceFiles: number;
             dependencyAwareProjects: number;
             exitCode: number;
+            currentMergeCommitCoverage: { commit: string; status: string; reason: string };
             compiler: { strict: boolean; strictnessWeakened: boolean; diagnosticsSuppressed: boolean };
           };
           iacPolicyScan: {
@@ -100,7 +141,15 @@ describe('current production documentation status', () => {
     const assessment = evidence.currentAssessment;
     expect(evidence.releaseStatus).toBe('NOT_PRODUCTION_CERTIFIED');
     expect(assessment.localTests.typescriptFullCheck).toMatchObject({
-      status: 'PASS', sourceFiles: 1040, dependencyAwareProjects: 252, exitCode: 0,
+      status: 'PARTIAL_CURRENT_COMMIT_REVALIDATION_REQUIRED',
+      sourceFiles: 1040,
+      dependencyAwareProjects: 252,
+      exitCode: 0,
+      currentMergeCommitCoverage: {
+        commit: status.sourceCommitUnderAssessment,
+        status: 'NOT_FULLY_VERIFIED',
+        reason: expect.stringContaining('No complete strict check ran on the current merge tree'),
+      },
       compiler: { strict: true, strictnessWeakened: false, diagnosticsSuppressed: false },
     });
     expect(assessment.localTests.iacPolicyScan.terraform).toMatchObject({

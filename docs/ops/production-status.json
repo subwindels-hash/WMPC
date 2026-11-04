@@ -3,20 +3,21 @@
   "asOf": "2026-11-04",
   "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
   "currentDirectivePhase": 2,
-  "currentPhaseName": "Build and validate real staging infrastructure — blocked on GitHub Actions billing, OpenTofu provider access, and AWS account setup",
+  "currentPhaseName": "Build and validate real staging infrastructure — blocked by GitHub Actions billing, OpenTofu provider access, and AWS account setup",
   "lastVerifiedCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
   "hostedCi": {
-    "runId": 41482020932,
-    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41482020932",
+    "runId": 41928611485,
+    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928611485",
     "branch": "main",
-    "commit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
-    "createdAt": "2026-11-02T16:29:46Z",
+    "commit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+    "createdAt": "2026-11-04T22:49:33Z",
     "workflowConclusion": "FAILURE_BEFORE_RUNNER_ASSIGNMENT",
     "runnerAssignedSubstantiveJobs": 0,
     "stepsExecutedInSubstantiveJobs": 0,
+    "substantiveJobs": 7,
     "releaseGate": "SKIPPED",
-    "billingAnnotation": "The job was not started because recent account payments have failed or the spending limit needs to be increased.",
-    "scope": "Base-commit workflow evidence only; not a run of the current uncommitted worktree. This is a GitHub account/billing availability block, not a successful or code-diagnostic CI result."
+    "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in GitHub settings.",
+    "scope": "Post-merge CI at the current merge commit. All seven substantive jobs failed before runner assignment with zero steps; the production release gate was skipped. This is a GitHub account billing/spending-limit block, not a test result or code-level failure."
   },
   "verifiedInventory": {
     "prismaModels": 864,
@@ -87,7 +88,8 @@
         "npm run infra:check, OpenTofu v1.6.2 recursive fmt -check, cfn-lint v1.59.0, and the current staging/provider contract suite passed (17/17 tests).",
         "Checkov 3.4.3 current offline scan: Terraform 135 resources, 379 passed / 5 failed / 0 skipped / 0 parser errors; CloudFormation 8 resources, 39 passed / 1 failed / 0 skipped / 0 parser errors.",
         "Terraform Checkov findings: CKV_AWS_260 (port-80 redirect ingress), CKV_AWS_144 (uploads and audit-log replication), CKV_AWS_378 (private HTTP target hop), CKV_AWS_145 (audit-log bucket encryption). CloudFormation CKV_AWS_18 is the terminal access-log bucket. No findings were suppressed or approved as exceptions.",
-        "OpenTofu init failed connecting to registry.opentofu.org (EOF); validate was attempted and failed because AWS and Random providers were unavailable. No plan, apply, AWS API call, IAM simulation, or deployed-resource inspection occurred."
+        "OpenTofu init failed connecting to registry.opentofu.org (EOF); validate was attempted and failed because AWS and Random providers were unavailable. No plan, apply, AWS API call, IAM simulation, or deployed-resource inspection occurred.",
+        "Current merge-commit Checkov rescan (6de6645d0f839a9860afe3f2fea2113bed568f26) reproduced 5 Terraform and 1 CloudFormation findings; OpenTofu fmt-check and npm run infra:check pass locally, but provider-backed validation and AWS policy review remain open."
       ],
       "dependencies": [
         "OpenTofu/Terraform provider registry access",
@@ -115,14 +117,16 @@
         "CI run 41482020932 failed before substantive jobs received a runner because of the GitHub account payment/spending-limit restriction.",
         "OpenTofu v1.6.2 recursive formatting passed; init failed on EOF to registry.opentofu.org; validate failed because AWS and Random providers were unavailable; no plan was generated.",
         "No AWS credentials or API calls, infrastructure apply, ECS/RDS/Redis/worker/storage/monitoring checks, customer journey smoke, or rollback verification occurred.",
-        "RDS Multi-AZ and other staging hardening are source-only; no deployed AWS resources exist."
+        "RDS Multi-AZ and other staging hardening are source-only; no deployed AWS resources exist.",
+        "Post-merge CI 41928611485 had seven zero-step billing failures and a skipped release gate; release-artifacts 41928627534 and staging run 41928638467 were skipped with zero steps. GitHub environment listing contains only provider-certification; no staging or DR environment was listed."
       ],
       "dependencies": [
         "BL-04 provider-backed validation and approved plan",
         "GitHub Actions billing fixed",
         "protected staging environment and variables",
         "dedicated AWS staging account, state bucket and lock table",
-        "ACM certificate/DNS and approved budget"
+        "ACM certificate/DNS and approved budget",
+        "pre-created protected staging GitHub environment with required reviewers and branch policy"
       ],
       "approvalRequirements": [
         "AWS account owner/security approval",
@@ -144,7 +148,9 @@
         "Latest visible provider workflow run 40484022059 had seven jobs, zero runner assignments and zero steps because of the GitHub billing/spending-limit restriction.",
         "No provider sandbox credentials were supplied to the local process or inspected in GitHub; no external calls or transactions occurred.",
         "The no-credential Nigeria harness wrote separate provider reports for VTPass, Twilio, Vonage, Airalo, 1GLOBAL and Reloadly, recorded missing-credential failures, and exited non-zero as designed; this proves fail-closed report generation only.",
-        "Paystack, Flutterwave, VTPass, Twilio, Vonage, Airalo and 1GLOBAL have local adapter/contract tests only; no credentialed sandbox report exists for any of them."
+        "Paystack, Flutterwave, VTPass, Twilio, Vonage, Airalo and 1GLOBAL have local adapter/contract tests only; no credentialed sandbox report exists for any of them.",
+        "Provider certification run 41631995961 (2026-11-03) had seven failed jobs, zero runner assignments and zero steps due the same billing annotation. The later environment-name query showed only provider-certification; no provider calls or artifacts were produced.",
+        "GitHub environment API returned only provider-certification; its protection_rules were empty, can_admins_bypass was true, and deployment_branch_policy was null. This does not meet evidence for an approved protected environment; no secrets were read."
       ],
       "dependencies": [
         "BL-06",
@@ -152,7 +158,8 @@
         "approved protected provider environment",
         "approved sandbox-only credentials and fixtures",
         "CERTIFICATION_AWS_ROLE_ARN and dedicated S3 bucket for storage checks",
-        "runner connectivity to approved malware/email/AI endpoints"
+        "runner connectivity to approved malware/email/AI endpoints",
+        "provider-certification GitHub environment with approved protection rules, required reviewers and branch restrictions"
       ],
       "approvalRequirements": [
         "provider/commercial owner authorization and contracts",
@@ -172,7 +179,8 @@
       "evidence": [
         "Latest broad targeted local Vitest run passed 114 tests with 10 database-gated flightBooking.test.ts tests skipped; the later IaC/provider run passed 17/17.",
         "Local security/source, tenant, escrow and payment contract tests provide partial evidence, but embedded PostgreSQL did not start in the earlier attempt because libpq.so.5 and libicuuc.so.60 were unresolved.",
-        "No live PostgreSQL RLS/runtime-role inspection, full marketplace journey, DB-backed wallet/escrow reconciliation, replay/settlement, withdrawal, or payout execution was completed."
+        "No live PostgreSQL RLS/runtime-role inspection, full marketplace journey, DB-backed wallet/escrow reconciliation, replay/settlement, withdrawal, or payout execution was completed.",
+        "Current npm run security:check passed 11 rules across 1,040 source files; this remains static evidence only and does not resolve the missing live PostgreSQL/RLS/financial-control run."
       ],
       "dependencies": [
         "working approved non-production PostgreSQL 17 runtime or repaired embedded runtime",
@@ -236,7 +244,8 @@
       "status": "BLOCKED",
       "evidence": [
         "Run 41482020932 (https://github.com/subwindels-hash/WMPC/actions/runs/41482020932) explicitly reports payment/spending-limit failure; substantive jobs had no runner and no steps.",
-        "Staging run was skipped; latest provider run also failed before runner assignment."
+        "Staging run was skipped; latest provider run also failed before runner assignment.",
+        "PR #166 run 41928252629 and post-merge run 41928611485 each had seven substantive jobs fail before steps; GitHub annotations explicitly cite failed recent account payments or the spending limit. The release gate was skipped."
       ],
       "dependencies": [
         "GitHub account billing/spending-limit remediation"
@@ -452,21 +461,24 @@
     "note": "Historical branch/session record; do not use as current-branch hosted, provider, AWS staging, or DR evidence."
   },
   "lastRecordedHostedAttempt": {
-    "runId": 41482020932,
-    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41482020932",
+    "runId": 41928611485,
+    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928611485",
     "branch": "main",
-    "commit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
-    "createdAt": "2026-11-02T16:29:46Z",
+    "commit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+    "createdAt": "2026-11-04T22:49:33Z",
     "result": "BLOCKED_ACCOUNT_BILLING",
-    "reason": "GitHub annotation states recent account payments failed or the spending limit needs to be increased; substantive jobs had no runner and no steps.",
-    "inspectedAt": "2026-11-02",
-    "scope": "Latest visible CI on the base commit; not a hosted run of the current uncommitted worktree.",
-    "relatedStagingRunId": 41482054198,
-    "relatedProviderRunId": 40484022059
+    "reason": "Seven substantive jobs failed with zero steps before runner assignment; the check annotation explicitly cites failed recent account payments or a spending limit that must be increased. The production release gate was skipped.",
+    "inspectedAt": "2026-11-04",
+    "scope": "Latest post-merge CI run at the current merge commit; no code-level CI tests ran.",
+    "relatedPullRequestRunId": 41928252629,
+    "relatedReleaseArtifactsRunId": 41928627534,
+    "relatedStagingRunId": 41928638467,
+    "relatedProviderRunId": 41631995961,
+    "workflowLogs": "Failed-log retrieval returned EOF; check-run annotations and zero-step job metadata were available."
   },
   "productionStabilizationProgram": {
     "asOf": "2026-11-04",
-    "branch": "arena/b62d3414-wmpc",
+    "branch": "arena/b11e69a9-wmpc",
     "baseCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
     "certificationReport": "docs/ops/WMPC_PRODUCTION_CERTIFICATION_REPORT.md",
     "centralBacklog": "docs/ops/production-stabilization-backlog.md",
@@ -598,7 +610,8 @@
         "productionApproved": "BLOCKED",
         "owner": "platform operations + AWS security",
         "evidence": [
-          "current infra:check/fmt/cfn-lint pass; Checkov has five Terraform and one CloudFormation findings; provider init/validate blocked"
+          "current infra:check/fmt/cfn-lint pass; Checkov has five Terraform and one CloudFormation findings; provider init/validate blocked",
+          "Rerun on merge source commit 6de6645d0f839a9860afe3f2fea2113bed568f26: npm run infra:check and OpenTofu recursive fmt-check pass; Checkov remains 379/5 Terraform and 39/1 CloudFormation with no suppressions. Provider-backed validation and security/account review remain open."
         ],
         "dependencies": [
           "BL-03",
@@ -620,7 +633,8 @@
         "productionApproved": "BLOCKED",
         "owner": "platform operations",
         "evidence": [
-          "staging workflow skipped; no plan, apply, deployment, smoke or rollback evidence"
+          "staging workflow skipped; no plan, apply, deployment, smoke or rollback evidence",
+          "Latest post-merge CI run 41928611485 had seven zero-step failures under the GitHub billing block; release artifacts 41928627534 and staging 41928638467 were skipped. No staging/DR GitHub environment was listed (only provider-certification)."
         ],
         "dependencies": [
           "BL-04",
@@ -660,7 +674,9 @@
         "productionApproved": "BLOCKED",
         "owner": "integration operations",
         "evidence": [
-          "no-credential report generation failed closed; seven requested providers have no sandbox reports"
+          "no-credential report generation failed closed; seven requested providers have no sandbox reports",
+          "Latest inspected provider run 41631995961 had seven failed jobs, zero runner assignments and zero steps under the GitHub billing block; no sandbox calls or artifacts.",
+          "GitHub environment API returned only provider-certification; its protection_rules were empty, can_admins_bypass was true, and deployment_branch_policy was null. This does not meet evidence for an approved protected environment; no secrets were read."
         ],
         "dependencies": [
           "BL-06",
@@ -683,7 +699,8 @@
         "productionApproved": "BLOCKED",
         "owner": "database operations + security",
         "evidence": [
-          "114 targeted tests passed; 10 DB-gated flightBooking tests skipped; database-backed controls remain unverified"
+          "114 targeted tests passed; 10 DB-gated flightBooking tests skipped; database-backed controls remain unverified",
+          "Current static npm run security:check passed 11 rules across 1,040 source files; database-backed RLS/financial controls were not run."
         ],
         "dependencies": [
           "BL-03",
@@ -774,7 +791,8 @@
         "productionApproved": "BLOCKED",
         "owner": "platform engineering",
         "evidence": [
-          "strict backend typecheck passed on 1,040 files/252 projects; alternate generator/projection POC remains unrun"
+          "Historical full strict check passed on 1,040 files/252 projects before query-helper relocation; current full revalidation is incomplete at 116/252. Alternate generator/projection POC remains unrun.",
+          "Full strict typecheck is not complete on merge source commit 6de6645d0f839a9860afe3f2fea2113bed568f26: the full pass predates query relocation; the follow-up stopped at 116/252. Post-merge CI had zero steps."
         ],
         "dependencies": [
           "BL-03",
@@ -807,9 +825,8 @@
         "productionApproved": "BLOCKED",
         "owner": "release management + governance",
         "evidence": [
-          "npm run docs:check passed (215 Markdown files, 1,834 repository paths, 332 npm commands, 104 relative links).",
-          "npm run capability:check passed with 23 capabilities and 236 mounted route groups; feature-freeze check passed at baseline.",
-          "Targeted documentation/status/IaC/provider-report/typecheck-runner Vitest set passed 49/49; releaseStatus remains NOT_PRODUCTION_CERTIFIED."
+          "Current assessment worktree: docs:check passed (215 Markdown files, 1,831 repository paths, 335 npm commands, 104 relative links); capability check passed (23 capabilities / 236 route groups); feature-freeze baseline passed.",
+          "Current local structural IaC check and OpenTofu formatting passed; focused eight-file Vitest set passed 48/48. Hosted CI had zero steps due billing; releaseStatus remains NOT_PRODUCTION_CERTIFIED."
         ],
         "dependencies": [
           "BL-01",
@@ -846,14 +863,32 @@
       "BLOCKED",
       "VERIFIED",
       "APPROVED"
-    ]
+    ],
+    "originalBaseCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
+    "mergedPullRequest166": {
+      "number": 166,
+      "url": "https://github.com/subwindels-hash/WMPC/pull/166",
+      "state": "MERGED",
+      "mergedAt": "2026-11-04T22:49:29Z",
+      "sourceBranch": "arena/b62d3414-wmpc",
+      "sourceHeadCommit": "d4ec75f5d012d0c2bc706181ff0cb5497d124b35",
+      "mergeCommit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+      "note": "The merge commit also incorporates commits already present on main after the original PR base; local PR-head results are not represented as a full verification of the merge tree."
+    },
+    "sourceCommitUnderAssessment": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+    "workingTreeIncludesUncommittedAssessmentChanges": false
   },
   "branchAssessment": {
-    "branch": "arena/b62d3414-wmpc",
-    "baseCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
-    "workingTreeIncludesUncommittedAssessmentChanges": true,
+    "branch": "arena/b11e69a9-wmpc",
+    "baseCommit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+    "originalBaseCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
+    "sourcePullRequest166Head": "d4ec75f5d012d0c2bc706181ff0cb5497d124b35",
+    "workingTreeIncludesUncommittedAssessmentChanges": false,
+    "workingTreeWasCleanAtAssessmentStart": true,
     "hostedChecksCoveringCurrentWorktree": false,
-    "note": "Local results below include the 2026-11-04 worktree on arena/b62d3414-wmpc. The last hosted CI/staging/provider runs are older base-commit evidence and do not cover this worktree."
+    "note": "The assessed production source baseline is PR #166 merge commit 6de6645. The branch contains this follow-up evidence/test-governance refresh. Local feature-freeze, documentation/capability, security-source, infrastructure-structure, OpenTofu-format, Checkov, and focused Vitest checks were run on the assessment worktree. The hosted run at the source merge SHA had zero steps; no hosted checks ran on the follow-up.",
+    "sourceCommitUnderAssessment": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+    "assessmentRefreshScope": "Production status/report/capability documentation and governance-test contract only; no runtime application or IaC implementation changed."
   },
   "approvedInitialLaunchScope": [
     "marketplace",
@@ -869,8 +904,8 @@
   "launchScopeStatus": "TARGET_SCOPE_ONLY_NOT_COMMERCIAL_OR_TECHNICAL_APPROVAL",
   "currentAssessment": {
     "asOf": "2026-11-04",
-    "branch": "arena/b62d3414-wmpc",
-    "baseCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
+    "branch": "arena/b11e69a9-wmpc",
+    "baseCommit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
     "recommendation": "NOT READY",
     "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
     "readinessTiers": {
@@ -894,49 +929,95 @@
     },
     "githubActions": {
       "currentCiRun": {
-        "id": 41482020932,
-        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41482020932",
+        "id": 41928611485,
+        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928611485",
         "branch": "main",
-        "commit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
-        "createdAt": "2026-11-02T16:29:46Z",
-        "workflowConclusion": "failure",
+        "commit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+        "createdAt": "2026-11-04T22:49:33Z",
+        "workflowConclusion": "failure_before_runner_assignment",
         "substantiveJobs": 7,
         "runnerAssignedJobs": 0,
         "stepsExecuted": 0,
         "releaseGate": "skipped",
-        "billingAnnotation": "The job was not started because recent account payments have failed or the spending limit needs to be increased."
+        "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in GitHub settings."
       },
       "stagingRun": {
-        "id": 41482054198,
-        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41482054198",
-        "createdAt": "2026-11-02T16:29:59Z",
+        "id": 41928638467,
+        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928638467",
+        "createdAt": "2026-11-04T22:49:45Z",
+        "branch": "main",
+        "commit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
         "conclusion": "skipped",
         "jobsSkipped": 2,
         "stepsExecuted": 0
       },
       "providerCertificationRun": {
-        "id": 40484022059,
-        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/40484022059",
-        "createdAt": "2026-10-27T09:51:49Z",
+        "id": 41631995961,
+        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41631995961",
+        "createdAt": "2026-11-03T11:59:50Z",
         "branch": "main",
-        "commit": "dd4791906629ecf871ae0658bfd629bcbbdb6b54",
+        "commit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
         "conclusion": "failure_before_runner",
         "jobs": 7,
         "runnerAssignedJobs": 0,
         "stepsExecuted": 0,
-        "billingAnnotation": "The job was not started because recent account payments have failed or the spending limit needs to be increased."
+        "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in GitHub settings."
       },
       "releaseArtifactsRun": {
-        "id": 41482043609,
-        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41482043609",
-        "conclusion": "skipped_after_ci_failure"
+        "id": 41928627534,
+        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928627534",
+        "createdAt": "2026-11-04T22:49:40Z",
+        "branch": "main",
+        "commit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+        "conclusion": "skipped",
+        "jobsSkipped": 1,
+        "stepsExecuted": 0
       },
       "hostedDisasterRecoveryRunsFound": 0,
       "visibleGitHubEnvironments": [
         "provider-certification"
       ],
       "stagingAndDrEnvironmentListed": false,
-      "actionsVariablesSecretsPermissionsAndRunnerInventory": "NOT_INSPECTABLE_API_403; no secret values were read and absence is not inferred"
+      "actionsVariablesSecretsPermissionsAndRunnerInventory": "NOT_INSPECTED_IN_THIS_REFRESH; only environment names were queried, and no secret values were read.",
+      "pullRequest166": {
+        "number": 166,
+        "url": "https://github.com/subwindels-hash/WMPC/pull/166",
+        "state": "MERGED",
+        "mergedAt": "2026-11-04T22:49:29Z",
+        "sourceBranch": "arena/b62d3414-wmpc",
+        "sourceHeadCommit": "d4ec75f5d012d0c2bc706181ff0cb5497d124b35",
+        "mergeCommit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+        "ciRunId": 41928252629,
+        "ciRunUrl": "https://github.com/subwindels-hash/WMPC/actions/runs/41928252629",
+        "substantiveJobs": 7,
+        "runnerAssignedJobs": 0,
+        "stepsExecuted": 0,
+        "releaseGate": "skipped",
+        "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in GitHub settings."
+      },
+      "pullRequest166CiRun": {
+        "id": 41928252629,
+        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928252629",
+        "event": "pull_request",
+        "branch": "arena/b62d3414-wmpc",
+        "commit": "d4ec75f5d012d0c2bc706181ff0cb5497d124b35",
+        "createdAt": "2026-11-04T22:47:02Z",
+        "workflowConclusion": "failure_before_runner_assignment",
+        "substantiveJobs": 7,
+        "runnerAssignedJobs": 0,
+        "stepsExecuted": 0,
+        "releaseGate": "skipped",
+        "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in GitHub settings."
+      },
+      "environmentProtectionInventory": [
+        {
+          "name": "provider-certification",
+          "protectionRules": [],
+          "canAdminsBypass": true,
+          "deploymentBranchPolicy": null,
+          "interpretation": "GitHub API shows no required-reviewer or branch rules and allows admin bypass; this is not evidence of an approved protected environment. No secret values were read."
+        }
+      ]
     },
     "localTests": {
       "targetedCertificationSecurityInfrastructure": {
@@ -974,14 +1055,19 @@
       "securityPosture": {
         "status": "PASS",
         "command": "npm run security:check",
-        "sourceFilesScanned": 1032,
+        "sourceFilesScanned": 1040,
         "rules": 11,
-        "scopeNote": "Static source scan; not live PostgreSQL, AWS IAM, or provider verification."
+        "scopeNote": "Current local static source scan; not live PostgreSQL, AWS IAM, provider, or hosted verification.",
+        "asOf": "2026-11-04",
+        "validatedAgainstSourceCommit": "6de6645d0f839a9860afe3f2fea2113bed568f26"
       },
       "infrastructureStructure": {
         "status": "PASS",
         "command": "npm run infra:check",
-        "scopeNote": "Structural checks only; not provider-schema validation, plan or deployment."
+        "scopeNote": "npm run infra:check passed on the merge commit; structural checks only, not provider-schema validation, plan or deployment.",
+        "asOf": "2026-11-04",
+        "sourceCommitUnderAssessment": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+        "assessmentWorktreeChangesIncluded": true
       },
       "featureFreeze": {
         "status": "PASS",
@@ -994,24 +1080,30 @@
           "openApiPaths": 1929,
           "openApiOperations": 2392,
           "frontendPages": 324
-        }
+        },
+        "sourceCommitUnderAssessment": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+        "assessmentWorktreeChangesIncluded": true
       },
       "capabilityMatrix": {
         "status": "PASS",
         "command": "npm run capability:check",
         "capabilities": 23,
         "routeGroups": 236,
-        "generatedFromCurrentStatusDate": "2026-11-04"
+        "generatedFromCurrentStatusDate": "2026-11-04",
+        "sourceCommitUnderAssessment": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+        "assessmentWorktreeChangesIncluded": true
       },
       "documentationCheck": {
         "status": "PASS",
         "asOf": "2026-11-04",
         "markdownFiles": 215,
-        "repositoryPaths": 1834,
-        "npmCommands": 332,
+        "repositoryPaths": 1831,
+        "npmCommands": 335,
         "relativeLinks": 104,
         "command": "npm run docs:check",
-        "allowlistedReferences": 11
+        "allowlistedReferences": 11,
+        "sourceCommitUnderAssessment": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+        "assessmentWorktreeChangesIncluded": true
       },
       "schemaAndBaseline": {
         "status": "PASS",
@@ -1031,10 +1123,11 @@
       "offlinePrismaGeneration": {
         "status": "PASS",
         "prismaVersion": "6.19.3",
-        "durationSecondsApprox": 10.8,
+        "durationSecondsApprox": 14.7,
         "generatedDeclarationBytes": 62043653,
         "generatedClientDirectoryMiBApprox": 73,
-        "generatorOrSchemaContractChanged": false
+        "generatorOrSchemaContractChanged": false,
+        "sourceCommitUnderAssessment": "6de6645d0f839a9860afe3f2fea2113bed568f26"
       },
       "observability": {
         "status": "PASS",
@@ -1044,7 +1137,7 @@
         "exporters": 4
       },
       "typescriptFullCheck": {
-        "status": "PASS",
+        "status": "PARTIAL_CURRENT_COMMIT_REVALIDATION_REQUIRED",
         "command": "WMPC_TSC_KEEP_CACHE=true npm run typecheck",
         "compiler": {
           "node": "v22.22.3",
@@ -1146,6 +1239,11 @@
             "queries/affiliateSettings/vendorReferrals.query.ts"
           ],
           "postRelocationGraphAndRunnerTests": "PASS (typecheckProjectGraph.test.ts and typescriptRunner.test.ts; included in 49/49 suite)"
+        },
+        "currentMergeCommitCoverage": {
+          "commit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+          "status": "NOT_FULLY_VERIFIED",
+          "reason": "The completed 1,040-file/252-project strict run predates the query-helper path relocation. The follow-up stopped at 116/252 and is not a pass. No complete strict check ran on the current merge tree; post-merge GitHub CI executed zero steps due billing."
         }
       },
       "localPostgresAndDbGates": {
@@ -1164,7 +1262,7 @@
         "tool": "Checkov",
         "version": "3.4.3",
         "asOf": "2026-11-04",
-        "execution": "Current local offline source scan after bootstrap IAM-action corrections; no AWS credentials, AWS APIs, plan, or deployment used.",
+        "execution": "Checkov 3.4.3 offline source scan rerun on merge commit 6de6645d0f839a9860afe3f2fea2113bed568f26; no AWS credentials, AWS APIs, plan, or deployment used.",
         "terraform": {
           "directory": "infra/terraform/aws",
           "resources": 135,
@@ -1224,7 +1322,8 @@
             }
           ]
         },
-        "noFindingsSuppressed": true
+        "noFindingsSuppressed": true,
+        "sourceCommitUnderAssessment": "6de6645d0f839a9860afe3f2fea2113bed568f26"
       },
       "terraformValidation": {
         "status": "BLOCKED_PROVIDER_INITIALIZATION",
@@ -1247,7 +1346,14 @@
         },
         "planRun": false,
         "deploymentRun": false,
-        "awsCallsMade": false
+        "awsCallsMade": false,
+        "currentCommitLocalChecks": {
+          "commit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+          "openTofuFormatCheck": "PASS",
+          "infraStructureCheck": "PASS",
+          "providerBackedInitValidatePlan": "NOT_RUN_ON_CURRENT_MERGE_COMMIT",
+          "reason": "Provider registry access previously failed with EOF; no AWS/Random provider packages are available in this restricted environment. No plan/apply."
+        }
       },
       "latestBroadTargetedVitest": {
         "asOf": "2026-11-04",
@@ -1289,6 +1395,17 @@
         "testsSkipped": 0,
         "result": "PASS",
         "scopeNote": "Final local status/report, IaC/provider-contract, typecheck graph and compiler-runner tests; no external calls."
+      },
+      "currentCommitFocusedVitest": {
+        "status": "PASS",
+        "files": 8,
+        "testsPassed": 48,
+        "testsFailed": 0,
+        "testsSkipped": 0,
+        "command": "npx vitest run --maxWorkers=1 tests/featureFreezeGovernance.test.ts tests/infrastructureAsCode.test.ts tests/productionDocumentationStatus.test.ts tests/providerCertification.test.ts tests/providerCertificationEvidence.test.ts tests/providerCertificationNigeria.test.ts tests/providerCertificationPriorityMatrix.test.ts tests/stagingInfrastructure.test.ts",
+        "scopeNote": "Focused feature-freeze governance, infrastructure, production-status, provider-certification and staging-infrastructure tests; no provider calls, AWS calls or DB-backed certification.",
+        "sourceCommitUnderAssessment": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+        "assessmentWorktreeChangesIncluded": true
       }
     },
     "infrastructureSourceReview": {
@@ -1461,9 +1578,9 @@
         "id": "strict-backend-typecheck",
         "title": "Complete strict backend TypeScript check",
         "owner": "backend platform",
-        "status": "VERIFIED_LOCALLY",
+        "status": "BLOCKED",
         "implementationStatus": "IMPLEMENTED",
-        "localVerification": "PASS: 1,040 source files / 252 projects; strict settings preserved; exit 0.",
+        "localVerification": "Historical strict full pass; current merge-tree revalidation is incomplete (post-relocation follow-up stopped at 116/252 projects). Hosted CI did not start.",
         "sandboxVerification": "NOT_APPLICABLE",
         "stagingVerification": "NOT_APPLICABLE",
         "productionApproval": "BLOCKED",
@@ -1478,7 +1595,8 @@
         "evidence": [
           "A completed strict full check passed on 1,040 source files / 252 projects, exit 0, before a path-only move of three query helpers to preserve the frozen service inventory.",
           "A post-relocation whole-graph rerun was started but stopped at project 116/252 after the shell wait limit; it is explicitly not counted as a second full pass. The affected query/affiliate project portion completed and graph/runner tests passed.",
-          "No compiler diagnostics were suppressed; backend/tsconfig.json remains strict."
+          "No compiler diagnostics were suppressed; backend/tsconfig.json remains strict.",
+          "Current merge commit 6de6645d0f839a9860afe3f2fea2113bed568f26 has no completed full strict check; the post-merge CI run failed before steps due to GitHub Actions billing."
         ]
       },
       {
@@ -1506,7 +1624,8 @@
           "status": "NOT_GRANTED"
         },
         "evidence": [
-          "Checkov 3.4.3: Terraform 379 pass / 5 fail / 0 parser errors; CloudFormation 39 pass / 1 fail / 0 parser errors. No findings suppressed."
+          "Checkov 3.4.3: Terraform 379 pass / 5 fail / 0 parser errors; CloudFormation 39 pass / 1 fail / 0 parser errors. No findings suppressed.",
+          "Checkov 3.4.3 rerun on current merge commit 6de6645d0f839a9860afe3f2fea2113bed568f26: Terraform 379 pass / 5 fail (135 resources), CloudFormation 39 pass / 1 fail (8 resources); no findings suppressed."
         ]
       },
       {
@@ -1531,7 +1650,8 @@
           "status": "NOT_GRANTED"
         },
         "evidence": [
-          "tofu fmt passed; tofu init failed with registry EOF; tofu validate failed due missing AWS/Random providers; no plan run."
+          "tofu fmt passed; tofu init failed with registry EOF; tofu validate failed due missing AWS/Random providers; no plan run.",
+          "On current merge commit 6de6645d0f839a9860afe3f2fea2113bed568f26, recursive OpenTofu fmt-check and structural infra:check passed; provider-backed init/validate/plan was not run on this commit. Earlier provider init failed with registry EOF; no plan/apply."
         ]
       },
       {
@@ -1548,7 +1668,8 @@
           "BL-04 validation and approved plan",
           "GitHub Actions billing",
           "dedicated AWS account and protected staging environment",
-          "DNS/ACM and budget"
+          "DNS/ACM and budget",
+          "Pre-create/review a protected staging GitHub environment and branch policy; the environment is not currently listed."
         ],
         "approvals": {
           "required": [
@@ -1560,7 +1681,8 @@
           "status": "NOT_GRANTED"
         },
         "evidence": [
-          "Workflow 41482054198 skipped with zero steps; no AWS deployment or service checks."
+          "Workflow 41482054198 skipped with zero steps; no AWS deployment or service checks.",
+          "Post-merge staging run 41928638467 at the merge commit skipped both jobs with zero steps; release-artifacts run 41928627534 was also skipped. No staging deployment evidence."
         ]
       },
       {
@@ -1577,7 +1699,8 @@
           "GitHub Actions billing",
           "protected provider environment",
           "provider-specific sandbox credentials and fixtures",
-          "BL-05 where hosted endpoints are required"
+          "BL-05 where hosted endpoints are required",
+          "Approved provider-certification environment protection rules and reviewer/branch policy; current listing has no protection rules and permits admin bypass."
         ],
         "approvals": {
           "required": [
@@ -1589,7 +1712,8 @@
           "status": "NOT_GRANTED"
         },
         "evidence": [
-          "Adapter/payment verification and webhook contract tests pass locally; no sandbox credentials, call, checkout, or report."
+          "Adapter/payment verification and webhook contract tests pass locally; no sandbox credentials, call, checkout, or report.",
+          "The listed provider-certification environment has no configured protection rules and permits admin bypass; approved protected-environment controls must be established before credentialed execution."
         ]
       },
       {
@@ -1606,7 +1730,8 @@
           "GitHub Actions billing",
           "protected provider environment",
           "provider-specific sandbox credentials and fixtures",
-          "BL-05 where hosted endpoints are required"
+          "BL-05 where hosted endpoints are required",
+          "Approved provider-certification environment protection rules and reviewer/branch policy; current listing has no protection rules and permits admin bypass."
         ],
         "approvals": {
           "required": [
@@ -1618,7 +1743,8 @@
           "status": "NOT_GRANTED"
         },
         "evidence": [
-          "Adapter/payment verification and webhook contract tests pass locally; no sandbox credentials, call, checkout, or report."
+          "Adapter/payment verification and webhook contract tests pass locally; no sandbox credentials, call, checkout, or report.",
+          "The listed provider-certification environment has no configured protection rules and permits admin bypass; approved protected-environment controls must be established before credentialed execution."
         ]
       },
       {
@@ -1635,7 +1761,8 @@
           "GitHub Actions billing",
           "protected provider environment",
           "provider-specific sandbox credentials and fixtures",
-          "BL-05 where hosted endpoints are required"
+          "BL-05 where hosted endpoints are required",
+          "Approved provider-certification environment protection rules and reviewer/branch policy; current listing has no protection rules and permits admin bypass."
         ],
         "approvals": {
           "required": [
@@ -1647,7 +1774,8 @@
           "status": "NOT_GRANTED"
         },
         "evidence": [
-          "15 adapter tests pass; certification runner rejects missing sandbox configuration; no authenticated call or top-up."
+          "15 adapter tests pass; certification runner rejects missing sandbox configuration; no authenticated call or top-up.",
+          "The listed provider-certification environment has no configured protection rules and permits admin bypass; approved protected-environment controls must be established before credentialed execution."
         ]
       },
       {
@@ -1664,7 +1792,8 @@
           "GitHub Actions billing",
           "protected provider environment",
           "provider-specific sandbox credentials and fixtures",
-          "BL-05 where hosted endpoints are required"
+          "BL-05 where hosted endpoints are required",
+          "Approved provider-certification environment protection rules and reviewer/branch policy; current listing has no protection rules and permits admin bypass."
         ],
         "approvals": {
           "required": [
@@ -1676,7 +1805,8 @@
           "status": "NOT_GRANTED"
         },
         "evidence": [
-          "16 adapter tests pass; number provisioning/release remains skipped; no sandbox account call."
+          "16 adapter tests pass; number provisioning/release remains skipped; no sandbox account call.",
+          "The listed provider-certification environment has no configured protection rules and permits admin bypass; approved protected-environment controls must be established before credentialed execution."
         ]
       },
       {
@@ -1693,7 +1823,8 @@
           "GitHub Actions billing",
           "protected provider environment",
           "provider-specific sandbox credentials and fixtures",
-          "BL-05 where hosted endpoints are required"
+          "BL-05 where hosted endpoints are required",
+          "Approved provider-certification environment protection rules and reviewer/branch policy; current listing has no protection rules and permits admin bypass."
         ],
         "approvals": {
           "required": [
@@ -1705,7 +1836,8 @@
           "status": "NOT_GRANTED"
         },
         "evidence": [
-          "14 adapter tests pass; number provisioning/release remains skipped; no sandbox account call."
+          "14 adapter tests pass; number provisioning/release remains skipped; no sandbox account call.",
+          "The listed provider-certification environment has no configured protection rules and permits admin bypass; approved protected-environment controls must be established before credentialed execution."
         ]
       },
       {
@@ -1722,7 +1854,8 @@
           "GitHub Actions billing",
           "protected provider environment",
           "provider-specific sandbox credentials and fixtures",
-          "BL-05 where hosted endpoints are required"
+          "BL-05 where hosted endpoints are required",
+          "Approved provider-certification environment protection rules and reviewer/branch policy; current listing has no protection rules and permits admin bypass."
         ],
         "approvals": {
           "required": [
@@ -1734,7 +1867,8 @@
           "status": "NOT_GRANTED"
         },
         "evidence": [
-          "7 adapter tests pass; eSIM order issue remains skipped; no sandbox call or eSIM issue."
+          "7 adapter tests pass; eSIM order issue remains skipped; no sandbox call or eSIM issue.",
+          "The listed provider-certification environment has no configured protection rules and permits admin bypass; approved protected-environment controls must be established before credentialed execution."
         ]
       },
       {
@@ -1751,7 +1885,8 @@
           "GitHub Actions billing",
           "protected provider environment",
           "provider-specific sandbox credentials and fixtures",
-          "BL-05 where hosted endpoints are required"
+          "BL-05 where hosted endpoints are required",
+          "Approved provider-certification environment protection rules and reviewer/branch policy; current listing has no protection rules and permits admin bypass."
         ],
         "approvals": {
           "required": [
@@ -1763,7 +1898,8 @@
           "status": "NOT_GRANTED"
         },
         "evidence": [
-          "7 adapter tests pass; report mapping is covered locally; no sandbox credentials or usage evidence."
+          "7 adapter tests pass; report mapping is covered locally; no sandbox credentials or usage evidence.",
+          "The listed provider-certification environment has no configured protection rules and permits admin bypass; approved protected-environment controls must be established before credentialed execution."
         ]
       },
       {
@@ -1902,6 +2038,12 @@
           "No approval artifacts supplied; release remains NOT_PRODUCTION_CERTIFIED and certifiedCapabilities is empty."
         ]
       }
-    ]
-  }
+    ],
+    "originalBaseCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
+    "workingTreeIncludesUncommittedAssessmentChanges": false,
+    "sourceCommitUnderAssessment": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+    "assessmentRefreshScope": "Documentation/status and governance-test updates only; no production runtime or IaC changes."
+  },
+  "lastVerifiedCommitScope": "Historical base-commit record only. The current merge commit has not completed hosted CI; the latest post-merge jobs had zero steps because GitHub Actions billing blocked runner assignment.",
+  "sourceCommitUnderAssessment": "6de6645d0f839a9860afe3f2fea2113bed568f26"
 }
