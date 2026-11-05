@@ -162,6 +162,26 @@ describeDb('refresh-token sessions: exact-token identity (live auth service)', (
     expect(secondRunRevoked).toBe(0);
   }, 120_000); // two full runs over a populated table; see MIGRATION_TX_OPTIONS
 
+  itDb('one-time re-login: a legacy-only session is refused, a fresh sign-in restores rotation', async () => {
+    const user = await makeCustomer();
+    // What a pre-migration session looks like after the migration: a bcrypt row. The migration
+    // revokes it; here it is live, which is the stricter case (the code must refuse it either way).
+    const legacyToken = unstoredRefreshToken(user.id);
+    await db.refreshToken.create({
+      data: { user_id: user.id, tenant_id: 1, token_hash: await bcrypt.hash(legacyToken, 10), expires_at: new Date(Date.now() + 86_400_000) },
+    });
+    await expect(refreshTokens(legacyToken)).rejects.toMatchObject({ statusCode: 401, code: 'INVALID_REFRESH_TOKEN' });
+
+    // The user signs in again (the one-time re-login). The new session rotates normally, and the
+    // old token stays refused afterwards.
+    const fresh = await sessionFor(user);
+    const rotated = await refreshTokens(fresh.refreshToken);
+    expect(rotated.refreshToken).toBeTruthy();
+    expect(rotated.refreshToken).not.toBe(fresh.refreshToken);
+    await expect(refreshTokens(fresh.refreshToken)).rejects.toMatchObject({ statusCode: 401 });
+    await expect(refreshTokens(legacyToken)).rejects.toMatchObject({ statusCode: 401, code: 'INVALID_REFRESH_TOKEN' });
+  });
+
   itDb('the migration fails loudly, and does not report success, when refresh_tokens is FORCE RLS', async () => {
     const user = await makeCustomer();
     class Rollback extends Error {}
