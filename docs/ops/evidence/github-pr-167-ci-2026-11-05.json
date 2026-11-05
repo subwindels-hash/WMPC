@@ -1,19 +1,20 @@
 {
   "schemaVersion": 1,
-  "evidenceType": "HOSTED_PR_CI_EXECUTION",
+  "evidenceType": "HOSTED_PR_AND_POST_MERGE_CI_EXECUTION",
   "asOf": "2026-11-05",
-  "productionSourceCommitUnderAssessment": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
+  "productionSourceCommitUnderAssessment": "7e291d0094ce442eee5181338375b2337b73b53e",
   "pullRequest": {
     "number": 167,
     "url": "https://github.com/subwindels-hash/WMPC/pull/167",
     "title": "Production readiness remediation: HTTPS ALB and dependency audit",
-    "state": "OPEN",
-    "isDraft": true,
+    "state": "MERGED",
+    "isDraft": false,
     "base": "main",
     "head": "arena/b11e69a9-wmpc",
-    "mergeStateStatus": "UNSTABLE",
-    "merged": false,
-    "currentHeadAtLatestObservation": "3b5b29df36515776525d7abc367be9359e900d9b"
+    "merged": true,
+    "currentHeadAtLatestObservation": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
+    "mergedAt": "2026-11-05T01:57:18Z",
+    "mergeCommit": "7e291d0094ce442eee5181338375b2337b73b53e"
   },
   "runs": [
     {
@@ -333,21 +334,323 @@
         "detail": "GitHub results-receiver returned EOF; no artifact was listed for the run."
       },
       "annotationInventory": []
+    },
+    {
+      "id": 41948472178,
+      "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41948472178",
+      "workflow": "CI",
+      "event": "pull_request",
+      "createdAt": "2026-11-05T01:25:54Z",
+      "completedAt": "2026-11-05T01:25:57Z",
+      "headSha": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
+      "headBranch": "arena/b11e69a9-wmpc",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 126986436182,
+          "name": "Secret scanning (gitleaks, full history)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126986436442,
+          "name": "Backend gates (baseline, typecheck, lint, drift guards, tests)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126986436451,
+          "name": "Frontend gates (lint, typecheck, drift guards, build)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126986436501,
+          "name": "Tenant isolation evidence (real PostgreSQL 17)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126986436517,
+          "name": "Mobile gates (lint, typecheck, tests)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126986436567,
+          "name": "Browser E2E (deterministic critical journeys)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126986436626,
+          "name": "Dependency + security audit (committed exceptions registry)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126986454079,
+          "name": "Production release gate (13 criteria)",
+          "conclusion": "skipped",
+          "stepsExecuted": 0
+        }
+      ],
+      "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings.",
+      "billingAnnotationObservedOnCheckRuns": [
+        126986436442
+      ],
+      "artifacts": [],
+      "logRetrieval": {
+        "attempted": true,
+        "command": "gh run view 41948472178 --log-failed",
+        "result": "FAILED_TO_DOWNLOAD_LOGS",
+        "detail": "GitHub results-receiver returned EOF; every job reports zero executed steps and the artifact API returned an empty list."
+      }
+    },
+    {
+      "id": 41948471274,
+      "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41948471274",
+      "workflow": "Frontend preview",
+      "event": "pull_request",
+      "createdAt": "2026-11-05T01:25:53Z",
+      "completedAt": "2026-11-05T01:25:56Z",
+      "headSha": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
+      "headBranch": "arena/b11e69a9-wmpc",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 126986433079,
+          "name": "Frontend preview build",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126986447648,
+          "name": "Frontend preview deployment",
+          "conclusion": "skipped",
+          "stepsExecuted": 0
+        }
+      ],
+      "artifacts": [],
+      "logRetrieval": {
+        "attempted": true,
+        "command": "gh run view 41948471274 --log-failed",
+        "result": "FAILED_TO_DOWNLOAD_LOGS",
+        "detail": "GitHub results-receiver returned EOF; no artifact was listed for the run."
+      },
+      "annotationInventory": []
+    },
+    {
+      "id": 41951955661,
+      "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951955661",
+      "workflow": "CI",
+      "event": "push",
+      "createdAt": "2026-11-05T01:57:21Z",
+      "completedAt": "2026-11-05T01:57:25Z",
+      "headSha": "7e291d0094ce442eee5181338375b2337b73b53e",
+      "headBranch": "main",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 126997737327,
+          "name": "Frontend gates (lint, typecheck, drift guards, build)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126997737512,
+          "name": "Backend gates (baseline, typecheck, lint, drift guards, tests)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126997737554,
+          "name": "Tenant isolation evidence (real PostgreSQL 17)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126997737602,
+          "name": "Browser E2E (deterministic critical journeys)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126997737610,
+          "name": "Secret scanning (gitleaks, full history)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126997737637,
+          "name": "Dependency + security audit (committed exceptions registry)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126997737644,
+          "name": "Mobile gates (lint, typecheck, tests)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126997755043,
+          "name": "Production release gate (13 criteria)",
+          "conclusion": "skipped",
+          "stepsExecuted": 0
+        }
+      ],
+      "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings.",
+      "billingAnnotationObservedOnCheckRuns": [
+        126997737512
+      ],
+      "artifacts": [],
+      "logRetrieval": {
+        "attempted": true,
+        "command": "gh run view 41951955661 --log-failed",
+        "result": "FAILED_TO_DOWNLOAD_LOGS",
+        "detail": "GitHub results-receiver returned EOF; every substantive job reports zero executed steps and the artifact API returned an empty list."
+      }
+    },
+    {
+      "id": 41951966142,
+      "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951966142",
+      "workflow": "Release artifacts",
+      "event": "workflow_run",
+      "createdAt": "2026-11-05T01:57:27Z",
+      "completedAt": "2026-11-05T01:57:28Z",
+      "headSha": "7e291d0094ce442eee5181338375b2337b73b53e",
+      "headBranch": "main",
+      "status": "completed",
+      "conclusion": "skipped",
+      "jobs": [
+        {
+          "id": 126997772673,
+          "name": "Build, scan, sign and publish ${{ matrix.component }}",
+          "conclusion": "skipped",
+          "stepsExecuted": 0
+        }
+      ],
+      "artifacts": [],
+      "logRetrieval": {
+        "attempted": true,
+        "command": "gh run view 41951966142 --log-failed",
+        "result": "FAILED_TO_DOWNLOAD_LOGS",
+        "detail": "GitHub results-receiver returned EOF; the workflow job was skipped with zero steps and the artifact API returned an empty list."
+      }
+    },
+    {
+      "id": 41951974423,
+      "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951974423",
+      "workflow": "Staging deployment",
+      "event": "workflow_run",
+      "createdAt": "2026-11-05T01:57:32Z",
+      "completedAt": "2026-11-05T01:57:33Z",
+      "headSha": "7e291d0094ce442eee5181338375b2337b73b53e",
+      "headBranch": "main",
+      "status": "completed",
+      "conclusion": "skipped",
+      "jobs": [
+        {
+          "id": 126997849268,
+          "name": "Validate staging configuration",
+          "conclusion": "skipped",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126997857044,
+          "name": "Migrate and deploy staging",
+          "conclusion": "skipped",
+          "stepsExecuted": 0
+        }
+      ],
+      "artifacts": [],
+      "logRetrieval": {
+        "attempted": true,
+        "command": "gh run view 41951974423 --log-failed",
+        "result": "FAILED_TO_DOWNLOAD_LOGS",
+        "detail": "GitHub results-receiver returned EOF; both jobs were skipped with zero steps and the artifact API returned an empty list."
+      }
     }
   ],
   "hostedSubstantiveStepsExecuted": 0,
   "postMergeWorkflows": {
-    "status": "NOT_RUN_PR_REMAINS_UNMERGED",
-    "reason": "PR #167 remains an open draft and was not merged. No post-merge workflow was triggered; do not merge or bypass required controls."
+    "status": "POST_MERGE_CI_BILLING_BLOCKED_RELEASE_AND_STAGING_SKIPPED",
+    "mergeCommit": "7e291d0094ce442eee5181338375b2337b73b53e",
+    "ciRunId": 41951955661,
+    "releaseArtifactsRunId": 41951966142,
+    "stagingRunId": 41951974423,
+    "reason": "PR #167 was merged at 2026-11-05T01:57:18Z. On the merge commit, all seven substantive CI jobs failed before runner assignment with zero steps and the production release gate was skipped; the latest check annotation still cites failed account payments or the spending limit. Release-artifacts and staging runs were skipped with zero steps. No code-level CI, deployment, or certification evidence was produced."
   },
-  "rerunAttempted": false,
-  "interpretation": "Three PR-head workflow attempts were observed (e8f7ca1, 5b0a4cc, and 3b5b29d). On all three heads, the CI run failed before runner assignment with zero steps; the release gate and preview deployment were skipped. Billing annotations explicitly cite the GitHub account payment/spending-limit restriction. The latest observed head is 3b5b29d; no code-level CI passed. Artifact APIs returned empty lists and all six log-download attempts ended with EOF.",
+  "rerunAttempted": true,
+  "interpretation": "PR #167 is merged at 7e291d0094ce442eee5181338375b2337b73b53e; its merge tree matches PR head 91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1. Across four observed PR heads and the post-merge runs, substantive CI jobs still failed before runner assignment with zero steps; the latest main-run check annotation explicitly cites failed account payments or the spending limit. The release gate, release artifacts, preview deployment, and staging jobs were skipped. The CLI did not create a rerun, and the direct rerun API returned 403 Resource not accessible by integration. Logs and artifacts were unavailable. No code-level CI passed and production status remains NOT_PRODUCTION_CERTIFIED.",
   "pullRequestHeadCommitBeforeLatestEvidence": "e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe",
-  "latestObservedPullRequestHeadCommit": "3b5b29df36515776525d7abc367be9359e900d9b",
+  "latestObservedPullRequestHeadCommit": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
   "latestRunIds": [
-    41948174714,
-    41948174703
+    41951955661,
+    41951966142,
+    41951974423
   ],
-  "latestRunHeadSha": "3b5b29df36515776525d7abc367be9359e900d9b",
-  "latestObservedPullRequestHeadCommitBeforeEvidenceRefresh": "5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9"
+  "latestRunHeadSha": "7e291d0094ce442eee5181338375b2337b73b53e",
+  "latestObservedPullRequestHeadCommitBeforeEvidenceRefresh": "3b5b29df36515776525d7abc367be9359e900d9b",
+  "mergeTreeComparison": {
+    "sourceHeadCommit": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
+    "mergeCommit": "7e291d0094ce442eee5181338375b2337b73b53e",
+    "sourceTree": "563bb090c7202b649bd7b179d65d2c84b198f512",
+    "mergeTree": "563bb090c7202b649bd7b179d65d2c84b198f512",
+    "sameTree": true,
+    "comparisonUrl": "https://github.com/subwindels-hash/WMPC/compare/91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1...7e291d0094ce442eee5181338375b2337b73b53e",
+    "interpretation": "The merge commit has the same Git tree as the PR head; no source-file merge changes were introduced."
+  },
+  "rerunAttempts": [
+    {
+      "runId": 41951955661,
+      "request": "gh run rerun 41951955661",
+      "result": "NO_RERUN_CREATED",
+      "detail": "GitHub CLI refused the rerun with: run 41951955661 cannot be rerun; its workflow file may be broken."
+    },
+    {
+      "runId": 41951955661,
+      "request": "POST /repos/subwindels-hash/WMPC/actions/runs/41951955661/rerun",
+      "result": "BLOCKED_PERMISSION_403_NO_RERUN_CREATED",
+      "httpStatus": 403,
+      "detail": "GitHub API response: Resource not accessible by integration."
+    }
+  ],
+  "artifactApiResults": {
+    "runs": [
+      41946944126,
+      41946943986,
+      41947732761,
+      41947732878,
+      41948174714,
+      41948174703,
+      41948472178,
+      41948471274,
+      41951955661,
+      41951966142,
+      41951974423
+    ],
+    "artifacts": []
+  },
+  "logRetrievalSummary": {
+    "attemptedRuns": [
+      41946944126,
+      41946943986,
+      41947732761,
+      41947732878,
+      41948174714,
+      41948174703,
+      41948472178,
+      41948471274,
+      41951955661,
+      41951966142,
+      41951974423
+    ],
+    "result": "ALL_ATTEMPTS_RETURNED_EOF",
+    "detail": "Failed-log retrieval for each recorded PR and post-merge run failed at the GitHub results receiver with EOF; no logs were downloaded."
+  }
 }
