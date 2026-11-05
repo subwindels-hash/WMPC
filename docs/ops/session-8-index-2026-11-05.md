@@ -49,7 +49,7 @@ Full results and what was not run: `docs/ops/session-8/03-test-and-verification-
 1. Owner decides D-21 to D-24. No implementation before that.
 2. Containment without design change: FORCE RLS on staging after approval; non-owner login; CI census of migrations against the cutover script.
 3. Remove the null-tenant super-admin escalation and the anonymous platform context (AUTHZ-06, AUTHZ-08), each with tests.
-4. Classify all platform-context call sites (report 01, section 6) and audit the 46 raw-SQL call sites (AUTHZ-12).
+4. Classify all platform-context call sites (report 01, section 6) and audit the 41 raw-SQL call sites (AUTHZ-12; static audit completed in Session 9).
 5. Design and implement the approved authorization mechanism; enable the pending tests; confirm all ten pass on a fresh database and on one with existing data.
 6. Then return to the Session 8 priorities 3 to 8 (fingerprints, runtime-role Options A/B, refresh-token rotation, financial reliability, frontend and CI, branch reconciliation).
 

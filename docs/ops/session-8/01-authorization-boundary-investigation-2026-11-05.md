@@ -81,7 +81,7 @@ Severity is this report's assessment. Owners are roles from `production-status.j
 | AUTHZ-09 | Pooling: transaction-local settings do not leak across pooled transactions; a session-level setting would | **Medium** (guardrail missing) | Current code OK; guardrail OPEN | `pooling_probe.json` A and B; no non-local set in `src` | engineering | Add a lint or test rule that forbids non-local `set_config` and `SET app.*` | VERIFIED-S8 |
 | AUTHZ-10 | Background jobs and the notification worker hard-code `SUPER_ADMIN` for every run; a compromised job has global authority | **High** | OPEN | 5 files in `backend/src/jobs/`; `backend/src/queue/notification.worker.ts` lines 81, 120, 204 | engineering + security | Per-job narrow roles or per-job scoped contexts; no global default | Static only |
 | AUTHZ-11 | Financial ledger is not append-only at the database layer on the clone. The runtime role updated and deleted `wallet_ledger` rows in-tenant | **High** (ties to SEC-04) | OPEN — parked migration not applied | `forgery_probe.json` S5, S5b; pending test 5 fails (UPDATE succeeded) | database-operations + finance | Decision D-02 (Session 7). Do not apply the parked migration without the test-isolation plan | VERIFIED-S8 (clone) |
-| AUTHZ-12 | Raw SQL: 46 `$queryRawUnsafe` / `$executeRawUnsafe` call sites were not audited for injection. Any injection inside a request runs with that request's full authority, and with AUTHZ-01/02 possibly more | **High** (unassessed) | OPEN — not tested | `grep -rn "queryRawUnsafe\|executeRawUnsafe" src` (46 hits) | engineering | Audit each call site (parameter binding, identifiers); remove or parameterise | NOT-EXECUTED |
+| AUTHZ-12 | Raw SQL: 41 `$queryRawUnsafe` / `$executeRawUnsafe` call sites (Session 8 first count of 46 included type declarations and comments). Not audited for injection in Session 8. Any injection inside a request runs with that request's full authority, and with AUTHZ-01/02 possibly more | **High** (unassessed) | OPEN — static audit completed in Session 9 (`docs/ops/session-9/03`); dynamic test not executed | `grep -rn "queryRawUnsafe\|executeRawUnsafe" src` (46 lines); `raw_sql_classification.json` (41 calls) | engineering | Audit each call site (parameter binding, identifiers); remove or parameterise | NOT-EXECUTED |
 | AUTHZ-13 | `rls_tenant_coverage` view runs as owner (no `security_invoker`) but reads only `pg_policies`. Stale comment ("expect 29 rows"; it returns 3) | **Low** | OPEN | `inventory.json` `views`; runtime role returns 3 rows | database-operations | Correct the comment (generator-owned migration; decide with D-02). No data exposure | VERIFIED-S8 |
 | AUTHZ-14 | Negative results: no SECURITY DEFINER functions in `public` (clone or migrations); no database- or role-level default settings (`pg_db_role_setting` empty); no non-owner role can become `wmpc_runtime` except `wmpc`; runtime role has no memberships | Info | Confirmed | `inventory.json` (`securityDefinerFunctions` []; `dbRoleSettings` []; `runtimeRoleMemberOf` []; `rolesWhichCanBecomeRuntime` [wmpc]) | — | Keep these properties under test (Section 7) | VERIFIED-S8 |
 | AUTHZ-15 | Clone caveat: role `recon_bypass` (BYPASSRLS) exists on the clone. It was created by the Session 2 reconciliation matrix script (`docs/ops/evidence/reconciliation/matrix.mjs` line 49), not by any migration. Excluded from every conclusion | Info | Recorded | `inventory.json` `runtimeSuperuserOrBypassRoles` | — | Confirm production does not contain such a role (read-only census, needs authorisation) | VERIFIED-S8 |
@@ -187,5 +187,25 @@ Acceptance criteria (brief, section 6) mapped to tests:
 - Everything measured is on a disposable clone whose data is small and partly synthetic. The clone has 21 NULL-tenant audit rows, 293 rows for tenant 1, and a handful for tenants 42 and 169, and one `wallet_ledger` row. Exposure is a property of the policies. Data volume only changes how much is exposed.
 - The clone's FORCE state comes from how it was built. Production may differ, in either direction. Production is UNKNOWN.
 - The clone's application login is the owner. Production's is UNKNOWN. AUTHZ-04 has been demonstrated, not shown to be exploitable in production.
-- The 46 raw-SQL call sites have not been audited (AUTHZ-12). A SQL-injection path would change the severity of AUTHZ-01/02 under T2, and was not tested.
+- The raw-SQL call sites were audited statically in Session 9 (41 calls; no interpolation; `docs/ops/session-9/03`). Dynamic testing was not done (AUTHZ-12). A SQL-injection path would change the severity of AUTHZ-01/02 under T2, and was not tested.
 - Nothing in this report establishes that a fix works. The pending tests are the acceptance test for any fix, and they fail today.
+
+
+---
+
+## 11. Addendum — Session 9 static and HTTP findings (2026-11-05)
+
+Added after the first version of this report. The numbering of AUTHZ-01 to AUTHZ-15 is unchanged. Full detail: `docs/ops/session-9/03-static-audit-results-2026-11-05.md`.
+
+| ID | Title | Severity | Status | Evidence |
+|---|---|---|---|---|
+| AUTHZ-16 | A request header (`x-service-identity`) is copied into the database context; the realtime policy trusts it; an unauthenticated request sees 1,525 realtime rows versus 52 without the header | **Critical (provisional, pending payload review)** | OPEN | `docs/ops/evidence/session8/http/service_identity_header_probe.json` |
+| AUTHZ-17 | Unauthenticated `GET /api-keys`, `GET /api-keys/:id` and `GET /api-keys/prefix/:p` return credential metadata including `key_hash` | High | OPEN | `docs/ops/evidence/session8/http/apikey_public_probe.json` |
+| AUTHZ-18 | `x-tenant-role` header copied into database context; no policy reads it yet | Low (latent) | OPEN | `databaseContext.middleware.ts` |
+| AUTHZ-19 | Handler-level review of 320 pre-auth route registrations is not done | High (until reviewed) | OPEN | `docs/ops/evidence/session8/static/pre_auth_candidates.json` |
+
+**Correction to Section 4, AUTHZ-12:** the raw-SQL count is 41 call sites, not 46. The earlier grep counted type declarations and comments. Static review found no interpolated SQL.
+
+**Correction to Section 3, AUTHZ-06 scope:** `getServiceContext(..., { platformRole: 'SUPER_ADMIN' })` inside a request returns the ambient request context and ignores the override (`database.ts`). The override pattern is therefore not what it appears to be, and it must be removed rather than relied upon.
+
+**Owner decision D-25** (containment, code change with tests) and **D-26** (payload review) are requested in report 03, section 8.
