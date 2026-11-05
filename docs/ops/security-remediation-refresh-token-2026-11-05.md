@@ -20,13 +20,15 @@
 
 Migration `20261105100000_refresh_token_sha256_lookup` is data-only and idempotent. It revokes every live row whose `token_hash` is not 64 lowercase hex characters (legacy bcrypt rows). It runs no DDL.
 
+**Fail-loud guard (commit `002d724a`).** The update runs with `row_security = off`. If `refresh_tokens` is FORCE row-level security, the owner cannot see the legacy rows and the plain `UPDATE` would silently affect zero rows while reporting success. The migration now raises an error instead, and it also raises if any live legacy row remains after the update. A DBA must then run it under an approved role. The security property never depended on this migration: a legacy row can never match a SHA-256 digest lookup.
+
 **Why legacy sessions are revoked rather than upgraded:** a bcrypt match on a legacy row does not prove which token was presented, because of the truncation defect. Accepting or upgrading such a row could accept a revoked token. The only safe option is revocation.
 
 **Impact:** each user signs in once more after deployment. The frontend already clears tokens and redirects to `/login` when a refresh fails (`frontend/src/lib/api.ts`). Access tokens issued before deployment remain valid until their own expiry. New sessions, multi-device sessions, and rotation work as before.
 
 ## Verification
 
-- `tests/refreshTokenSessionDb.test.ts` (10 tests; 8 fail on the pre-fix code, reproducing the defect). After the fix all pass.
+- `tests/refreshTokenSessionDb.test.ts` (12 tests; 8 fail on the pre-fix code, reproducing the defect). After the fix all pass. The two migration tests cover idempotency (second run changes nothing) and the FORCE-RLS failure.
 - Auth suites: `authPortalDb`, `authPortalDeliveryDb`, `authProvidersDb`, `dataSubjectRights`, `identityReadPosture`, `logRedaction`, `tenantIsolationTenantContextAdoption`: all pass with the new tests (326 tests in the 8-file run).
 
 ## Open items
