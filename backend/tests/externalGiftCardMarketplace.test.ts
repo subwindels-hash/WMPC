@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import crypto from 'node:crypto';
-import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { advanceFixtureSequence, describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext, runWithTenantContext } from '../src/config/database.js';
 import { computeCustomerPrice } from '../src/services/externalGiftCardMarketplace.service.js';
 import { resolveProviderAdapter, setEgcSecret, getEgcSecret } from '../src/services/externalGiftCardMarketplace.adapter.js';
@@ -52,8 +52,8 @@ async function seedFixtures() {
     await q(`INSERT INTO users (id, tenant_id, email, password_hash, first_name, last_name, role_id, updated_at)
              VALUES (${ADMIN}, 1, 'egc-admin@example.com', 'x', 'Egc', 'Admin', 9003, NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`DELETE FROM secret_entries WHERE key LIKE 'egc_provider_%'`);
-    await q(`SELECT setval(pg_get_serial_sequence('users','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM users), ${ADMIN}))`);
-    await q(`SELECT setval(pg_get_serial_sequence('roles','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM roles), 9003))`);
+    await advanceFixtureSequence('users', ADMIN);
+    await advanceFixtureSequence('roles', 9003);
   });
 }
 

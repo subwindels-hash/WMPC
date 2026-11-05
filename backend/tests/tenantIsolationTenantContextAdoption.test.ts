@@ -522,6 +522,8 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // authentication-provider/OAuth, bot-protection, and later platform
     // service additions; every wrapper remains subject to this scoped-context
     // invariant.
+    // -1 (audit-log hardening, branch arena/bc854844-wmpc): auditLog.service
+    // deleteAuditLog removed; no route deletes audit entries any more.
     // Re-pinned 2026-10-24 (Public Gift Card API hardening): 1084 -> 1086
     // spans, files unchanged at 236. reverseRedemption gained a scoped
     // transaction in giftCardPublicApi.service.ts and the new developer
@@ -640,7 +642,7 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // transaction (they take the tx as a parameter) or under retailUserContext
     // (vendor-derived scope), so neither form counts here. 1179 -> 1212 spans,
     // 246 -> 251 files.
-    expect(spans).toBe(1212);
+    expect(spans).toBe(1211);
     expect(files).toBe(251);
   });
 

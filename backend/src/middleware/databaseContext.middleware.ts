@@ -21,9 +21,14 @@ function derivePlatformRole(req: Request): string | null {
 }
 
 /**
- * Extract tenant_role / service_identity for future fine-grained RLS.
- * Currently platformRole is primary; tenantRole/serviceIdentity are
- * extension points for service-to-service calls.
+ * D-25 (AUTHZ-16, AUTHZ-18): request headers are NOT database authority.
+ * `x-tenant-role` and `x-service-identity` used to be copied into the
+ * `app.tenant_role` / `app.service_identity` GUCs, so any unauthenticated caller
+ * could set `app.service_identity = 'realtime.outbox'` and widen realtime_events
+ * reads. Those two fields are now set only by server code
+ * (getServiceContext / runWithTenantContext) and are null for every request.
+ * The realtime_events policy itself still trusts app.service_identity; changing it
+ * needs a separately approved database migration (D-25 boundary).
  */
 export function databaseContextMiddleware(req: Request, _res: Response, next: NextFunction): void {
   const tenantId: number | null = (req as unknown as { tenantId?: number | null }).tenantId ?? null;
@@ -31,15 +36,13 @@ export function databaseContextMiddleware(req: Request, _res: Response, next: Ne
     ?? (req as unknown as { user?: { userId?: number; id?: number } }).user?.id
     ?? null;
   const platformRole: string | null = derivePlatformRole(req);
-  const tenantRole: string | null = (req.headers['x-tenant-role'] as string) || null;
-  const serviceIdentity: string | null = (req.headers['x-service-identity'] as string) || null;
-
   const ctx: RequestContext = {
     tenantId,
     userId,
     platformRole,
-    tenantRole,
-    serviceIdentity,
+    // D-25: never derived from request headers.
+    tenantRole: null,
+    serviceIdentity: null,
     requestId: (req.headers['x-request-id'] as string) || undefined,
   };
 

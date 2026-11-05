@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { advanceFixtureSequence, describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext, runWithTenantContext } from '../src/config/database.js';
 import { createTypedProduct, setProductTypeAvailability } from '../src/services/productTypeEngine.service.js';
 import { createOrder, payOrderWithWallet, createPaymentIntentForOrder } from '../src/services/order.service.js';
@@ -87,7 +87,7 @@ async function seedFixtures() {
     // previously aborted run cannot leave the type disabled.
     await q(`UPDATE product_type_capabilities SET is_active = true WHERE product_type = 'STREAM'`);
     for (const [t, max] of [['users', ADMIN], ['roles', 9003], ['events', EVENT], ['event_tickets', TICKET], ['countries', 866201], ['animal_policies', 1]] as Array<[string, number]>) {
-      await q(`SELECT setval(pg_get_serial_sequence('${t}','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM ${t}), ${max}))`);
+      await advanceFixtureSequence(t, max);
     }
   });
 }

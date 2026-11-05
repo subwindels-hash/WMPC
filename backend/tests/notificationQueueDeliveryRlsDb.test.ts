@@ -154,7 +154,7 @@ describeDb('Notification queue delivery, retries, duplicate-event handling & sid
       if (uIds.length > 0) {
         await tx.notification.deleteMany({ where: { user_id: { in: uIds } } });
         await tx.notificationPreference.deleteMany({ where: { user_id: { in: uIds } } });
-        await tx.auditLog.deleteMany({ where: { user_id: { in: uIds } } });
+void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted */
         await tx.user.deleteMany({ where: { id: { in: uIds } } });
       }
       if (tIds.length > 0) {

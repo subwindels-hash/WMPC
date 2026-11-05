@@ -520,6 +520,11 @@ jobs:
           # for. Bump both together — never one alone.
           GITLEAKS_VERSION: 8.30.1
 
+      # SEC-15 ratchet (Session 8): fails on any NEW tracked file containing the Session 7 development
+      # credential token. Does not replace gitleaks, which scans full history above.
+      - name: SEC-15 ratchet guard (development credential token)
+        run: node scripts/audit/check-dev-credential-literal.mjs
+
   rls-evidence:
     name: Tenant isolation evidence (real PostgreSQL 17)
     runs-on: ubuntu-latest

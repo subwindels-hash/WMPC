@@ -12,8 +12,10 @@ import { requireRoles } from '../middleware/rbac.middleware.js';
 
 const router = Router();
 
-// Internal operations surface: administrators only (F-03). Reads were
-// previously anonymous and mutations open to any authenticated user.
+// D-25 (AUTHZ-17) found list/get-by-id/get-by-prefix public and returning
+// key_hash because the guard sat after the GETs. Internal operations surface:
+// every route is authenticated AND administrator-only (F-03), so a customer or
+// vendor token cannot enumerate another tenant's key metadata.
 router.use(authenticate, requireRoles('ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'));
 
 router.get('/', listApiKeys);

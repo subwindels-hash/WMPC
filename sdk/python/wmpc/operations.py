@@ -2001,10 +2001,6 @@ class WmpcOperations:
         """GET /api/v1/audit-logs/{id} · operationId: auditLog_get_id · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/audit-logs/{id}", path_params={"id": id})
 
-    def auditLog_delete_id(self, id: str) -> object:
-        """DELETE /api/v1/audit-logs/{id} · operationId: auditLog_delete_id · requires bearer JWT (tenant scoping server-side via RLS)"""
-        return self._client.request("DELETE", "/api/v1/audit-logs/{id}", path_params={"id": id})
-
     def auditLog_get_entity_entityType_entityId(self, entityType: str, entityId: str) -> object:
         """GET /api/v1/audit-logs/entity/{entityType}/{entityId} · operationId: auditLog_get_entity_entityType_entityId · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/audit-logs/entity/{entityType}/{entityId}", path_params={"entityType": entityType, "entityId": entityId})

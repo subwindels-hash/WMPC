@@ -5,9 +5,8 @@ import { successResponse } from '../utils/response.js';
 
 export async function createAuditLog(req: Request, res: Response, next: NextFunction) {
   try {
+    // The actor is the authenticated caller, never a client-supplied identity.
     const schema = z.object({
-      userId: z.number().int().optional(),
-      role: z.string().optional(),
       actionType: z.string(),
       entityType: z.string(),
       entityId: z.number().int().optional(),
@@ -15,7 +14,12 @@ export async function createAuditLog(req: Request, res: Response, next: NextFunc
       ipAddress: z.string().optional(),
       deviceInfo: z.string().optional(),
     });
-    const data = schema.parse(req.body);
+    const body = schema.parse(req.body);
+    const data = {
+      ...body,
+      userId: req.user?.userId ?? undefined,
+      role: req.user?.roleName ?? undefined,
+    };
     successResponse(res, await svc.createAuditLog(data), 201);
   } catch (e) { next(e); }
 }
@@ -76,3 +80,4 @@ export async function getAuditSummaryByEntity(req: Request, res: Response, next:
     successResponse(res, await svc.getAuditSummaryByEntity(startDate, endDate));
   } catch (e) { next(e); }
 }
+

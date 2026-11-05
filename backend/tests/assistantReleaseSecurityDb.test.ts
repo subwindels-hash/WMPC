@@ -20,7 +20,7 @@ const users: number[] = [], products: number[] = [], orders: number[] = [];
 let free: number, paid: number, invite: number, draft: number, bought: number, bundle: number, bundled: number;
 
 async function request(path: string, userId?: number, body?: unknown, headers: Record<string, string> = {}) {
-  const token = userId ? signAccessToken({ userId, email: 'fixture@example.test', roleId: 9001, roleName: 'CUSTOMER' }) : undefined;
+  const token = userId ? signAccessToken({ tokenVersion: 0, userId, email: 'fixture@example.test', roleId: 9001, roleName: 'CUSTOMER' }) : undefined;
   const response = await fetch(`${base}${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });
   return { status: response.status, body: await response.json() };
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT } from './dbGate.js';
+import { advanceFixtureSequence, describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT } from './dbGate.js';
 import { withTenantContext } from '../src/config/database.js';
 import {
   PRODUCT_TYPE_CARDS,
@@ -61,10 +61,10 @@ async function seedFixtures() {
     await q(`INSERT INTO event_tickets (id, tenant_id, event_id, name, price, quantity_total, created_at)
              VALUES (${TICKET_A}, 1, ${EVENT_A}, 'General Admission', 5000, 100, NOW()) ON CONFLICT (id) DO NOTHING`);
     // Guard later suites that rely on autoincrement: advance sequences past our explicit ids.
-    await q(`SELECT setval(pg_get_serial_sequence('users','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM users), ${VENDOR_B}))`);
-    await q(`SELECT setval(pg_get_serial_sequence('roles','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM roles), 9100))`);
-    await q(`SELECT setval(pg_get_serial_sequence('events','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM events), ${EVENT_B}))`);
-    await q(`SELECT setval(pg_get_serial_sequence('event_tickets','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM event_tickets), ${TICKET_A}))`);
+    await advanceFixtureSequence('users', VENDOR_B);
+    await advanceFixtureSequence('roles', 9100);
+    await advanceFixtureSequence('events', EVENT_B);
+    await advanceFixtureSequence('event_tickets', TICKET_A);
   });
 }
 

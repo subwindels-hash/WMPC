@@ -126,8 +126,8 @@ describeDb('live video session — RLS viewer counter, media URLs, and WebRTC si
     const port = (httpServer.address() as AddressInfo).port;
     const baseUrl = `http://127.0.0.1:${port}`;
 
-    const ownerToken = signAccessToken({ userId: VENDOR_ID, email: 'live-vendor-e2e@example.com', roleId: vendorRoleId, roleName: 'VENDOR' });
-    const strangerToken = signAccessToken({ userId: STRANGER_ID, email: 'live-viewer-e2e@example.com', roleId: customerRoleId, roleName: 'CUSTOMER' });
+    const ownerToken = signAccessToken({ tokenVersion: 0, userId: VENDOR_ID, email: 'live-vendor-e2e@example.com', roleId: vendorRoleId, roleName: 'VENDOR' });
+    const strangerToken = signAccessToken({ tokenVersion: 0, userId: STRANGER_ID, email: 'live-viewer-e2e@example.com', roleId: customerRoleId, roleName: 'CUSTOMER' });
 
     const ownerSocket = clientIo(baseUrl, { auth: { token: ownerToken }, transports: ['websocket'] });
     const strangerSocket = clientIo(baseUrl, { auth: { token: strangerToken }, transports: ['websocket'] });

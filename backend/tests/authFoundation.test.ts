@@ -27,7 +27,7 @@ describe('JWT access/refresh tokens (Step 1.4)', () => {
   });
 
   it('rejects tampered/cross-secret and malformed tokens', () => {
-    const token = signAccessToken({ userId: 1, email: 'x@y.z', roleId: 1, roleName: 'ADMIN' as const });
+    const token = signAccessToken({ tokenVersion: 0, userId: 1, email: 'x@y.z', roleId: 1, roleName: 'ADMIN' as const });
     const otherSecret = jwt.sign({ userId: 1 }, 'definitely-not-the-server-secret-000000');
     expect(() => verifyAccessToken(otherSecret)).toThrow();
     expect(() => verifyAccessToken(`${token.slice(0, -5)}abcde`)).toThrow();

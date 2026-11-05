@@ -1,0 +1,14 @@
+{
+  "tableOwner": "wmpc",
+  "sessionUserAtConnect": "wmpc",
+  "afterSetRole": "wmpc_runtime",
+  "afterResetRole": "wmpc",
+  "ownerSeesNoContextRows": 1145,
+  "afterDisableRls_rowsNoContext": 1145,
+  "afterDisableRls_tenantsNoContext": 326,
+  "rolledBack": true,
+  "rlsStateAfterRollback": {
+    "rls": true,
+    "forced": false
+  }
+}

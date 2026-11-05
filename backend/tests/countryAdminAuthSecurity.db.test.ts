@@ -175,7 +175,7 @@ describe.skipIf(!enabled)('country-admin authentication and session revocation',
       expect((await fetch(`${b.base}/global/NG/agents`, { headers })).status).toBe(401);
       // A legacy token with no version claim is also rejected everywhere.
       const { signAccessToken } = await import('../src/utils/token.js');
-      const legacy = signAccessToken({ userId: adminId, roleId: 0, roleName: 'LOGISTICS_COUNTRY_ADMIN', email });
+      const legacy = signAccessToken({ tokenVersion: 0, userId: adminId, roleId: 0, roleName: 'LOGISTICS_COUNTRY_ADMIN', email });
       expect((await fetch(`${b.base}/global/NG/agents`, { headers: { Authorization: `Bearer ${legacy}` } })).status).toBe(401);
     } finally {
       for (const inst of [a, b]) await new Promise<void>((resolve, reject) => inst.server.close((err) => (err ? reject(err) : resolve())));

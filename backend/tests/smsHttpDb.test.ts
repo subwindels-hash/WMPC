@@ -39,7 +39,7 @@ async function setup() {
         VALUES (${id}, ${tenant}, ${`sms-http-${id}@example.test`}, 'x', 'HTTP', 'Test', (SELECT id FROM roles WHERE name = ${role} LIMIT 1), 'ACTIVE', true, now(), now())`;
     }
   });
-  const token = (id: number, roleName: string) => signAccessToken({ userId: id, email: `sms-http-${id}@example.test`, roleId: 1, roleName });
+  const token = (id: number, roleName: string) => signAccessToken({ tokenVersion: 0, userId: id, email: `sms-http-${id}@example.test`, roleId: 1, roleName });
   customerToken = token(CUSTOMER, 'CUSTOMER'); otherToken = token(OTHER, 'CUSTOMER'); adminToken = token(ADMIN, 'ADMIN'); superToken = token(SUPER, 'SUPER_ADMIN');
   tenantOtherToken = token(TENANT_OTHER, 'CUSTOMER'); tenantAdminToken = token(TENANT_ADMIN, 'ADMIN'); nullAdminToken = token(NULL_ADMIN, 'ADMIN');
   const keys = await runWithTenantContext(context, async () => ({
@@ -65,7 +65,7 @@ describeDb('SMS HTTP authorization, scopes and sandbox isolation', () => {
   itDb('enforces authentication and keeps provider settings super-admin-only', async () => {
     expect((await call('/api/v1/sms/account')).status).toBe(401);
     expect((await call('/api/v1/sms/admin/provider', customerToken)).status).toBe(403);
-    const forgedRoleToken = signAccessToken({ userId: CUSTOMER, email: 'ignored@example.test', roleId: 1, roleName: 'SUPER_ADMIN' });
+    const forgedRoleToken = signAccessToken({ tokenVersion: 0, userId: CUSTOMER, email: 'ignored@example.test', roleId: 1, roleName: 'SUPER_ADMIN' });
     expect((await call('/api/v1/sms/admin/provider', forgedRoleToken)).status).toBe(403);
     expect((await call('/api/v1/sms/admin/accounts', nullAdminToken)).body.error?.code).toBe('SMS_ADMIN_TENANT_REQUIRED');
     expect((await call('/api/v1/sms/admin/provider', adminToken)).status).toBe(403);

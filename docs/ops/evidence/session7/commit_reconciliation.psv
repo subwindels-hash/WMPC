@@ -1,0 +1,55 @@
+sha|short|date|author|on_remote_branch|code_paths|docs_only|subject
+2ebfca0fdbb693dc34c8ddb4d75b8dfc95dbb8f2|2ebfca0f|2026-11-05|subwindels-hash|yes|9|no|fix(security): require admin auth on audit-log API; remove DELETE; park ledger immutability
+f884a9c869935b3747557df464a5a1d555c3ff64|f884a9c8|2026-11-05|subwindels-hash|yes|14|no|test: fix fresh-DB sequence collisions; regenerate derived API artefacts after audit-log DELETE removal
+55905644d10b8065d02fd8c8c21a8c91eb68dff4|55905644|2026-11-05|subwindels-hash|no|2|no|docs(sbom): regenerate SBOM from committed lockfiles (separate change)
+8af16127b5621ecf1a9382b678e41636432805f3|8af16127|2026-11-05|subwindels-hash|no|0|yes|docs(governance): in-repo owner ticket FF-2026-11-05 for audit-log feature-freeze exception
+260bc4f70bed8d0dc39b8419853bf822b0635f74|260bc4f7|2026-11-05|subwindels-hash|no|0|yes|docs(certification): classify test failures and record confirmed auth/assistant defects (NOT certified)
+1bc413084e4b448323ec54208a592f67bcc3e28a|1bc41308|2026-11-05|subwindels-hash|no|0|yes|docs(api): fingerprint review for five mismatched pins (analysis only; pins NOT updated)
+2eb5f44b393fbbb063eae50d1aeb65f3ea4c3f73|2eb5f44b|2026-11-05|subwindels-hash|no|3|no|fix(security): exact-token refresh sessions; SHA-256 lookup replaces bcrypt scan
+30f117a8273ec0205d27325356102e05a06d5318|30f117a8|2026-11-05|subwindels-hash|no|4|no|fix(security): assistant turns are bound to the caller's own tenant session
+5b6063aaf370f30be6e455c5973ab485965a8f7a|5b6063aa|2026-11-05|subwindels-hash|no|0|yes|docs(security): record refresh-token and assistant-ownership remediation; certification status unchanged (NOT READY)
+002d724a45d3a87b814b280b77d45ec520eab320|002d724a|2026-11-05|subwindels-hash|no|2|no|fix(migration): refresh-token legacy revocation fails loudly under FORCE RLS
+a34151c676db39c12710f36c7993d66cd7d00406|a34151c6|2026-11-05|subwindels-hash|no|2|no|fix(assistant): tenant-less accounts keep their assistant sessions under a request tenant
+36cb9be1114ed9a9314675f1ac3f53a7406a6d2e|36cb9be1|2026-11-05|subwindels-hash|no|0|yes|docs(security): record migration fail-loud guard and tenant-less assistant ownership; certification status unchanged
+27ab6238456f7c785bea418a8679d7e8f26ccd61|27ab6238|2026-11-05|subwindels-hash|no|0|yes|docs(api-reference): auth.service.ts fingerprint review; pin NOT updated, awaiting owner approval
+ca0c191e05da8a492fe4738db8db204c35e864a8|ca0c191e|2026-11-05|subwindels-hash|no|14|no|test(harness): advance fixture sequences on the owner connection, not the runtime role
+6233bffa951b49ef3619fdcd06573aa82ae6e309|6233bffa|2026-11-05|subwindels-hash|no|1|no|test(visibility): check every super-admin route, not the overlay's extra pages only
+7853cad7c7ddb2b0633797d693e4853a23efe7dd|7853cad7|2026-11-05|subwindels-hash|no|2|no|fix(assistant): gift-card purchase and browse requests reach the catalogue route
+6a8246489fabf1dd53098ecd994b6e75f5ce3b2d|6a824648|2026-11-05|subwindels-hash|no|2|no|fix(assistant): named pages reach content search; category questions return their cards
+4c48f2ce0a71404733dad548068f804a12fa182e|4c48f2ce|2026-11-05|subwindels-hash|no|1|no|test(website): draft-leak check looks at draft content, not the echoed probe
+e3ded404584a3c1351d0bda59a041b9f3193fcd2|e3ded404|2026-11-05|subwindels-hash|no|1|no|test(iac): match HCL attributes, not their alignment padding
+70390a53e750823eb4e8b2b47c8e1461f4e9d4f1|70390a53|2026-11-05|subwindels-hash|no|1|no|test(queue): match the ECS stopTimeout attribute, not its alignment padding
+8e9c041db8e411554081ac0d6c86fe21a9671ec2|8e9c041d|2026-11-05|subwindels-hash|no|0|yes|docs(portal): regenerate the internal docs portal from current sources
+0369bcd61f15e4b829b0cc5e04c126426e49c3a1|0369bcd6|2026-11-05|subwindels-hash|no|1|no|test(governance): accept a dated Verification Evidence label in the backlog
+4fbb5463b75d85061d0127eb1dbfcaddac4c046c|4fbb5463|2026-11-05|subwindels-hash|no|0|yes|docs(certification): record the post-fix test results and the remaining owner decisions
+84c61f2e99ae982e623092f326dbc14d0ef36def|84c61f2e|2026-11-05|subwindels-hash|no|0|yes|docs(ops): deployment and rollback plan for the 2026-11-05 security remediation (DRAFT, not executed)
+97759324e9de26973deb924341b50315f15f11d1|97759324|2026-11-05|subwindels-hash|no|1|no|test(refresh): give the migration rollback checks a transaction timeout that fits a populated table
+b500aefad6962e8bad7c78697c2e688532c038b8|b500aefa|2026-11-05|subwindels-hash|no|1|no|test(refresh): give the migration idempotency check its own 120 s test timeout
+cc1d27d360d076d7bf7cc3814f338c7df477f9ee|cc1d27d3|2026-11-05|subwindels-hash|no|1|no|test(refresh): one-time re-login regression — legacy session refused, fresh sign-in rotates
+a119e7ca130257117d6309f0bd544157fbaa676c|a119e7ca|2026-11-05|subwindels-hash|no|0|yes|docs(ops): migration consistency, reconciliation runbook, rehearsal evidence, pin review
+2b8b67a9a60891af299c0c1332cbfbc0f47f36c1|2b8b67a9|2026-11-05|subwindels-hash|no|0|yes|docs(ops): correct test-run addendum (two runs; retail intermittent, not reproduced); regenerate portal
+a669027e020676f5cbacf83e2a52df92ca508f1d|a669027e|2026-11-05|subwindels-hash|no|1|no|test(events): real-database regression for updateEvent website sync
+22ac4cb04568a401e2f708933a9d41caafc183cf|22ac4cb0|2026-11-05|subwindels-hash|no|0|yes|docs(ops): pin review — runtime and type verification of pinned files
+80d46a08ba495ec288369b1f56905ee8df4e5dad|80d46a08|2026-11-05|subwindels-hash|no|3|no|test(retail): make omnichannel DB assertions order- and sequence-independent
+da4aebd83b72d08c0457ce7a22b662b43acf054b|da4aebd8|2026-11-05|subwindels-hash|no|2|no|test(name-resolution): deterministic fixture-based suite; live-catalogue evidence gated
+79d88155e552ec4bdf6d214c80158c076d7bd8c2|79d88155|2026-11-05|subwindels-hash|no|0|yes|docs(ops): reconciliation v2 with preconditions, lock timeout and digest invariant
+923b659602b149c932a9df1a546b0d993e1a87c7|923b6596|2026-11-05|subwindels-hash|no|0|yes|docs(ops): Prisma migrate deploy verification and reconciliation review
+2d349d249f5138f6f0de9c64a482a56a150ff661|2d349d24|2026-11-05|subwindels-hash|no|0|yes|docs(ops): refresh-token family revocation on reuse — threat analysis and proposal
+12de92d71f11057e560fc6b4a7f73a6e97d97b49|12de92d7|2026-11-05|subwindels-hash|no|0|yes|docs(ops): production blockers after verification phase (NOT_PRODUCTION_CERTIFIED)
+c6d1c337af619d08c310df8aa629f60463a208c4|c6d1c337|2026-11-05|subwindels-hash|no|0|yes|docs(portal): regenerate docs portal for verification-phase documents
+80ea7c657bf2b6d2e1c112d3eba22053df8ffa68|80ea7c65|2026-11-05|subwindels-hash|no|0|yes|docs(ops): finding — wmpc_runtime inherits grants on _prisma_migrations after fresh migrate deploy
+677adc9df9adea483ace8dd43c456bd2fc6db24e|677adc9d|2026-11-05|subwindels-hash|no|0|yes|docs(portal): regenerate after the runtime-role grant finding document
+5c588b6596e7a78b2fb33512df7dd7e96b8b2328|5c588b65|2026-11-05|subwindels-hash|no|0|yes|docs(ops): clarify the clone verification sentence in the grant finding
+282ebcf087bffb666a87e27d132c2839448bdc51|282ebcf0|2026-11-05|subwindels-hash|no|0|yes|docs(ops): caller checks for fingerprint pins 2, 4, 5 and 6
+10036e0ee37313ea7a9658196868efefab979138|10036e0e|2026-11-05|subwindels-hash|no|0|yes|docs(portal): regenerate after the pin caller-check section
+7098928fd38205e028363e86861e3070028ab054|7098928f|2026-11-05|subwindels-hash|no|0|yes|docs(ops): runtime-role access to _prisma_migrations — corrected mechanism, two remediation options, verification
+c02d5e1cb71377c7cc346171de4da863c9ea366c|c02d5e1c|2026-11-05|subwindels-hash|no|0|yes|docs(ops): fingerprint approval register — six pins, individual recommendations (NO pin changed)
+e035fadc1d6072d0a0276152f83edd45a3605efe|e035fadc|2026-11-05|subwindels-hash|no|1|no|docs(ops): reconciliation v2 verification report (matrix re-run, psql path); refresh-token implementation proposal; family-policy test file
+c735c436ef2bc197bd5cd1b0cbb59613a5e4b084|c735c436|2026-11-05|subwindels-hash|no|0|yes|docs(ops): backend and frontend results on current HEAD; five failures investigated individually
+503dbbccbafc5a0772bea93a914b89d2885a89de|503dbbcc|2026-11-05|subwindels-hash|no|0|yes|docs(ops): rewrite production blocker record as current DRAFT; list unpushed commits from git
+3146c45748e2c1ea57751ff2545016477803f652|3146c457|2026-11-05|subwindels-hash|no|0|yes|docs(ops): production-status verification block and six open release items; BL-05/07/10 remain BLOCKED
+8c8cb3409d7274dcaca640afcdee5a2f80e99b60|8c8cb340|2026-11-05|subwindels-hash|no|0|yes|docs(ops): certification report verification addendum (section 12); status unchanged NOT_PRODUCTION_CERTIFIED
+ed5cca52d99b13cd2be1074f9912594f369e5910|ed5cca52|2026-11-05|subwindels-hash|no|0|yes|docs(ops): point fingerprint review to six-pin register; withdraw approve-all recommendation
+e8252a3d5d7e030ebd5ff6a4cae5dc22de12b3e1|e8252a3d|2026-11-05|subwindels-hash|no|0|yes|docs(portal): regenerate with docs-portal:generate after Session 6 ops docs
+bc3dd11f10a569ba74c2c7093aae566307718216|bc3dd11f|2026-11-05|subwindels-hash|no|0|yes|docs(ops): correct blocker record: origin branch already holds f884a9c; no push made in Session 6
+c5444309a1dd1393dd83642bd931dd4efc2704da|c5444309|2026-11-05|subwindels-hash|no|0|yes|docs(portal): regenerate after blocker-record correction

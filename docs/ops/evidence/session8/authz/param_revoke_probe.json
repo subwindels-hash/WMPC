@@ -1,0 +1,5 @@
+{
+  "revoke": "accepted",
+  "setAfterRevoke": "ALLOWED",
+  "rolledBack": true
+}

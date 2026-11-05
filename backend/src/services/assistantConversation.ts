@@ -397,7 +397,20 @@ function understandSingle(message: string, previous?: ConversationState, context
   // "creator hub" and the honest-but-useless "I couldn't find a matching
   // product" reply. The classifier is conservative: anything about shopping,
   // policy, support or account data keeps its existing route.
-  const site = classifySiteQuestion(message, previous?.siteEntity);
+  // Gift-card requests (buy, browse, amounts, how it works) belong to the gift-card catalogue
+  // route below. Before this, the site classifier answered "I want WMPC gift card" with the
+  // Gift cards page description, and the catalogue route was never reached (regression from
+  // fae5f4b2; gift-card discovery tests pass once the site classifier is skipped for them).
+  // Only a request to navigate to the gift-cards PAGE stays a site question.
+  const giftPageNavigation =
+    /\bgift\s*cards?\s+(?:page|section)\b|\b(?:in\s+the\s+menu|link\s+(?:to|for)|navigate\s+to|where\s+is)\b[\s\S]{0,25}\bgift\s*cards?\b/i.test(message) &&
+    !/\b(buy|purchase|redeem|sell|exchange|trade|cash\s+out|balance|₦|ngn|usd|gbp|eur|\$\d|\d{3,})\b/i.test(message);
+  // A location cue ("where can I find gift cards", "gift cards section") is a site question. The
+  // same cue with a purchase, redemption or amount word is a gift-card request.
+  const giftLocationCue = /\b(?:where|which\s+(?:page|section)|link|navigate|page|section|menu)\b/i.test(message) &&
+    !/\b(buy|purchase|redeem|sell|exchange|trade|cash\s+out|balance|₦|ngn|usd|gbp|eur|\$\d|\d{3,})\b/i.test(message);
+  const giftCardRequest = isGiftCardQuery(message) && !giftPageNavigation && !giftLocationCue;
+  const site = giftCardRequest ? undefined : classifySiteQuestion(message, previous?.siteEntity);
   if (site) {
     const intent = site.mode === 'categories' ? 'site_categories'
       : site.mode === 'directory' ? 'site_directory'
@@ -437,13 +450,10 @@ function understandSingle(message: string, previous?: ConversationState, context
     return { intent: 'money_movement', group: 'checkout_payments', state: previous };
   }
   if (/^(?:i (?:need|want)|can i get|can you give me|please give me)?\s*help(?: me)?(?: please)?$|^what can you do$|^what do you do$/.test(text)) return { intent: 'help', answer: 'I can help find products, professional services or vendors, and guide you to order and account support. What would you like help with?', state: previous };
-  const giftPageNavigation =
-    /\bgift\s*cards?\s+(?:page|section)\b|\b(?:in\s+the\s+menu|link\s+(?:to|for)|navigate\s+to|where\s+is)\b[\s\S]{0,25}\bgift\s*cards?\b/i.test(message) &&
-    !/\b(buy|purchase|redeem|sell|exchange|trade|cash\s+out|balance|₦|ngn|usd|gbp|eur|\$\d|\d{3,})\b/i.test(message);
+  const giftFollowup = previous?.productType === 'GIFT_CARD' && /^(?:\s*(?:NGN|USD|GBP|EUR|CAD|AUD|GHS|KES|ZAR|AED|INR|naira|₦|\d|under|below|over|above|in |for |the |show |all ))/i.test(message);
   if (giftPageNavigation) {
     return { intent: 'find_page', group: 'website_content', knowledge: 'gift cards page', state: previous };
   }
-  const giftFollowup = previous?.productType === 'GIFT_CARD' && /^(?:\s*(?:NGN|USD|GBP|EUR|CAD|AUD|GHS|KES|ZAR|AED|INR|naira|₦|\d|under|below|over|above|in |for |the |show |all ))/i.test(message);
   if (isGiftCardQuery(message) || giftFollowup) {
     const redeem = /\bredeem|redemption\b/.test(text), selling = /\bsell|exchange|trade|cash out\b/.test(text);
     if (redeem && selling) return { intent: 'gift_card_clarify', answer: 'Do you want to spend or redeem a WMPC card, or sell/exchange a card through Gift Card Trading? Never share its code or PIN here.' };

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import sharp from 'sharp';
-import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, TEST_TENANT_CONTEXT, uniq } from './dbGate.js';
+import { advanceFixtureSequence, describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, TEST_TENANT_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext, runWithTenantContext } from '../src/config/database.js';
 import {
   indexProductImage,
@@ -146,7 +146,7 @@ async function seedFixtures() {
     await insertProduct(PROD_C, 1, VENDOR_T1, 'WMPC Retired Headphones', pngA, 'INACTIVE');
     await insertProduct(PROD_D, 2, VENDOR_T2, 'WMPC Studio Monitor Headphones', pngA, 'ACTIVE');
     for (const [t, max] of [['users', VENDOR_T2], ['roles', 9002], ['products', PROD_D]] as Array<[string, number]>) {
-      await q(`SELECT setval(pg_get_serial_sequence('${t}','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM ${t}), ${max}))`);
+      await advanceFixtureSequence(t, max);
     }
   });
 }

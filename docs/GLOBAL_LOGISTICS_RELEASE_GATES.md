@@ -91,3 +91,49 @@ F-03 residual per-service ownership audit + webhook secret review · independent
 - **NOT TESTED:** per-service ownership depth across all remaining route files; provider-side webhook behaviour and credential rotation rehearsals; proxy log-scrubbing for body-carried API keys; production wallet reconciliation data; `deliveryWorkflow.db.test.ts` end-to-end (pre-existing F-07 fixture failure).
 
 Until the BLOCKED/NOT TESTED items are closed: **do not merge, deploy, provision country administrators, or enable verification/availability/assignment/wallets/payouts.**
+
+---
+
+## Reconciliation with `main` — 2026-11-05
+
+The branch was 1,134 commits behind `main`, and `main` had independently fixed
+several issues this branch also addressed. Merge performed on the branch (not a
+rebase) so both histories are preserved.
+
+**Where `main` won:** `auditLog.controller.ts` now derives the audit actor from
+the authenticated token (`req.user`), never from the request body — strictly
+stricter than this branch's version, so `main`'s implementation is kept.
+`main`'s route ordering (`/recent`, `/summary/*` before `/:id`) is kept.
+
+**Where this branch's stricter behaviour is kept:**
+- `auditLog.routes.ts` and `apiKey.routes.ts` require an administrator
+  (`ADMIN` / `SUPER_ADMIN` / `CONTROL_ADMIN`). `main`'s D-25 test asserted that
+  any authenticated user — including `CUSTOMER` — may read API-key metadata;
+  that expectation was updated to 403 for non-admins. This is a deliberate
+  tightening, consistent with F-03.
+- F-02 token versioning, F-04 database-level audit immutability, and the global
+  logistics surface are unchanged by the merge.
+
+**Test-suite adaptations required by the merge:**
+- 13 suites signed access tokens without the F-02 `tokenVersion` claim and were
+  updated to carry it (the mocked-identity suites instead expose
+  `auth_token_version` on the mocked user).
+- 9 suites deleted `audit_logs` rows in teardown. F-04's trigger refuses DELETE
+  for **every** role, so those statements were removed; audit fixtures are
+  retained by design.
+
+**Verified after the merge (local):** gate suite 99/99 (12 files); adapted
+suites green — `auditLog`, `auditLogAccessDb`, `apiKeyExposureD25`,
+`authProvidersDb`, `assistantGroundingDb`, `eventTicketCleanupRlsDb`,
+`eventUpdateWebsiteSyncDb`, `paymentGatewayWebhookRlsDb`,
+`windelsPaymentLifecycleAuditRlsDb`, `assistantKnowledgeDb`,
+`assistantReleaseSecurityDb`, `authFoundation`, `authPortalDb`,
+`livestreamSessionEndToEnd`, `paymentAndSettlementHttpApiRlsDb`,
+`productReactionsRlsDb`, `smsHttpDb`, `vendorPayoutHttpApiRlsDb`,
+`countryAdminAuthSecurity`, `authzHeaderContainmentD25`; ESLint clean on all 62
+changed TypeScript files; frontend `tsc --noEmit` clean.
+
+**NOT TESTED:** `notificationQueueDeliveryRlsDb` (requires Redis; sandbox has no
+Redis — `ECONNREFUSED 6379`), the full 499-file backend suite, hosted CI, and
+provider-side behaviour. Independent security review (Gate 8) and remote CI
+(Gate 9) remain **BLOCKED**; production recovery readiness remains **BLOCKED**.

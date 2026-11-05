@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { advanceFixtureSequence, describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext } from '../src/config/database.js';
 import { installmentInitialPayment, dispatchOrderEntitlements, ENTITLEMENT_PRODUCT_TYPES } from '../src/services/checkoutEntitlement.service.js';
 import { createTypedProduct } from '../src/services/productTypeEngine.service.js';
@@ -46,7 +46,7 @@ async function seedFixtures() {
     await q(`INSERT INTO event_tickets (id, tenant_id, event_id, name, price, quantity_total, created_at)
              VALUES (${TICKET}, 1, ${EVENT}, 'General Admission', 5000, 100, NOW()) ON CONFLICT (id) DO NOTHING`);
     for (const [t, max] of [['users', CUSTOMER], ['roles', 9110], ['events', EVENT], ['event_tickets', TICKET]] as Array<[string, number]>) {
-      await q(`SELECT setval(pg_get_serial_sequence('${t}','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM ${t}), ${max}))`);
+      await advanceFixtureSequence(t, max);
     }
   });
 }
@@ -356,7 +356,7 @@ afterAllDb(async () => {  await withTenantContext(TEST_SUPER_CONTEXT, async (tx)
       await q(`INSERT INTO products (id, tenant_id, vendor_id, name, slug, price, status, product_type, stock, updated_at)
                VALUES (861301, 1, ${VENDOR}, 'CET Unlinked Ticket', 'cet-unlinked-${uniq()}', 5000, 'ACTIVE', 'EVENT_TICKET', 0, NOW())
                ON CONFLICT (id) DO NOTHING`);
-      await q(`SELECT setval(pg_get_serial_sequence('products','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM products), 861301))`);
+      await advanceFixtureSequence('products', 861301);
     });
     const orderId = await insertPaidOrder(861301, 1, 5000);
     const r = await dispatchOrderEntitlements(orderId, { tenantId: 1, customerId: CUSTOMER });
