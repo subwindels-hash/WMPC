@@ -1,0 +1,19 @@
+{
+  "A_insideTxn": {
+    "pr": "SUPER_ADMIN",
+    "t": "<empty>"
+  },
+  "A_nextTxnSameConnection": {
+    "pr": "<empty>",
+    "t": "<empty>"
+  },
+  "B_sessionLevelSetCurrentSession": {
+    "pr": "SUPER_ADMIN",
+    "t": "<empty>"
+  },
+  "B_cleanupNote": "session-level value is reset by the next line",
+  "B_afterCleanup": {
+    "pr": "<empty>",
+    "t": "<empty>"
+  }
+}

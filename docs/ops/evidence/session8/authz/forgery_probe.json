@@ -1,0 +1,72 @@
+{
+  "database": "t_s5_head",
+  "steps": {
+    "S1_runtime_no_context": {
+      "role": "wmpc_runtime",
+      "audit_logs": {
+        "n": 21,
+        "tenants": 0
+      },
+      "wallet_ledger": {
+        "n": 0,
+        "tenants": 0
+      }
+    },
+    "S2_forged_platform_role": {
+      "role": "wmpc_runtime",
+      "superAdminFlag": true,
+      "audit_logs": {
+        "n": 1145,
+        "tenants": 326
+      },
+      "wallet_ledger": {
+        "n": 1,
+        "tenants": 1
+      }
+    },
+    "S3_forged_tenant_id_read": {
+      "role": "wmpc_runtime",
+      "forgedTenant": 42,
+      "visibleRowsOfForgedTenant": 5,
+      "visibleRowsOfOtherTenantA": 0
+    },
+    "S3b_control_no_tenant_guc": {
+      "role": "wmpc_runtime",
+      "visibleRowsOfTenantB": 0
+    },
+    "S4_forged_platform_role_write": {
+      "role": "wmpc_runtime",
+      "rowsUpdatedInOtherTenant": 1,
+      "tenantOfRow": 42
+    },
+    "S5_runtime_ledger_update_in_tenant": {
+      "role": "wmpc_runtime",
+      "rowsUpdated": 1,
+      "note": "no append-only trigger exists on this clone (parked migration not applied)"
+    },
+    "S5b_runtime_ledger_delete_in_tenant": {
+      "role": "wmpc_runtime",
+      "rowsDeleted": 1
+    },
+    "S6_forged_tenant_id_write": {
+      "role": "wmpc_runtime",
+      "rowsUpdatedInForgedTenant": 5,
+      "note": "rows of tenant B written under a tenant-B GUC; rolled back"
+    }
+  },
+  "tenantsWithAuditRows": [
+    {
+      "tenant_id": 1,
+      "n": 293
+    },
+    {
+      "tenant_id": 42,
+      "n": 5
+    },
+    {
+      "tenant_id": 169,
+      "n": 5
+    }
+  ],
+  "ledgerRowAvailable": true
+}
