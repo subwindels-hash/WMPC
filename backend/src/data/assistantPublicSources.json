@@ -1919,8 +1919,8 @@
     },
     {
       "href": "/food",
-      "title": "Food vendors (legacy link)",
-      "pageTitle": "Food vendors (legacy link)",
+      "title": "Food vendors",
+      "pageTitle": "Food vendors",
       "description": "Redirects to the Food Vendors department page.",
       "content": "Redirects to the Food Vendors department page.",
       "pageType": "marketplace",
@@ -1942,9 +1942,7 @@
       "authOnly": false,
       "keywords": [
         "food",
-        "vendors",
-        "legacy",
-        "link"
+        "vendors"
       ]
     },
     {
@@ -8594,7 +8592,7 @@
       "title": "Delivery workspace",
       "pageTitle": "Delivery workspace",
       "description": "Delivery personnel workspace for assigned fulfilment tasks; requires delivery access.",
-      "content": "Delivery personnel workspace for assigned fulfilment tasks; requires delivery access. Your assigned shipments, delivery progress and wallet. {activeTab === 'active' ? 'No active deliveries assigned to you.' : 'No completed or cancelled deliveries yet.'} New jobs assigned by dispatch will appear here automatically after a refresh. Order $ $ ` : ''}` : ''} × $ `).join(', ')}` : ''} Available: Pending: Delivery earnings are credited to your wallet when a shipment is confirmed delivered.",
+      "content": "Delivery personnel workspace for assigned fulfilment tasks; requires delivery access. Your assigned shipments and delivery progress. Delivery completion requires the verified confirmation workflow. {activeTab === 'active' ? 'No active deliveries assigned to you.' : 'No completed or cancelled deliveries yet.'} New jobs assigned by dispatch will appear here automatically after a refresh. Order $ $ ` : ''}` : ''} × $ `).join(', ')}` : ''} Available: Pending: Delivery earnings are credited to your wallet when a shipment is confirmed delivered.",
       "pageType": "delivery",
       "group": "Workspace",
       "badge": null,
@@ -12203,10 +12201,10 @@
       "authOnly": false
     },
     {
-      "title": "Food vendors (legacy link)",
+      "title": "Food vendors",
       "url": "/food",
       "destinationPath": "/food",
-      "destinationTitle": "Food vendors (legacy link)",
+      "destinationTitle": "Food vendors",
       "sourcePage": "Site Directory (Shop)",
       "sourcePages": [
         "Site Directory (Shop)"
