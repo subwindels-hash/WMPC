@@ -1,0 +1,83 @@
+# Session 9 — Index: authorization design and security remediation (2026-11-05)
+
+**Status: DRAFT. Release status NOT_PRODUCTION_CERTIFIED (unchanged).**
+**Classification (owner's assessment, recorded):** CRITICAL SECURITY BLOCKER. The owner decided not to change the blocker register wording (2026-11-05), so this index records the assessment without editing the register.
+Branch `arena/bc854844-wmpc`. Session 9 is **design-only** under D-21. No migration, no database change, no push, no deployment, no credential rotation, no change to release-gate status.
+
+## Scope (owner direction)
+
+Session 9 is exclusively authorization redesign and security remediation. No marketplace or feature work. Remediation steps are separately approved, separately tested, and separately committed.
+
+## Deliverables
+
+| # | Deliverable | Path |
+|---|---|---|
+| 1 | Threat model, actors, trust boundaries, guarantees G1–G9 | `docs/ops/session-9/01-threat-model-and-trust-boundaries-2026-11-05.md` |
+| 2 | Design options (dedicated identities, verified proof, role boundaries), target role hierarchy, remediation sequence S0–S7, FORCE and history reconciliation, workers, D-24 requirement | `docs/ops/session-9/02-authorization-design-options-2026-11-05.md` |
+| 3 | Static audit results: raw SQL (41 calls, 0 interpolated), pre-auth routes (320 candidates), header trust, API keys, findings AUTHZ-16 to AUTHZ-19 | `docs/ops/session-9/03-static-audit-results-2026-11-05.md` |
+| 4 | Session 8 report addendum (new findings, corrected raw-SQL count) | `docs/ops/session-8/01-authorization-boundary-investigation-2026-11-05.md` (section 11) |
+| 5 | SEC-15 owner inventory and rotation runbook (treated as compromised; no action) | `docs/ops/session-8/04-sec-15-owner-inventory-and-rotation-runbook-2026-11-05.md` |
+| 6 | Evidence: static classifiers, pre-auth scans, HTTP probes | `docs/ops/evidence/session8/static/`, `docs/ops/evidence/session8/http/` |
+
+## New findings in Session 9
+
+| ID | Finding | Severity (provisional) | Evidence |
+|---|---|---|---|
+| AUTHZ-16 | An unauthenticated request can set the database's `app.service_identity` through the `x-service-identity` header and read realtime rows across tenants (52 → 1,525 visible rows) | **Critical (provisional, pending payload review)** | `service_identity_header_probe.json` |
+| AUTHZ-17 | Unauthenticated `GET /api-keys` (list, get, prefix) returns credential metadata including `key_hash` | High | `apikey_public_probe.json` |
+| AUTHZ-18 | `x-tenant-role` header copied into the database context; no policy reads it yet | Low (latent) | `databaseContext.middleware.ts` |
+| AUTHZ-19 | 320 pre-auth route registrations need handler-level review | High (until reviewed) | `pre_auth_candidates.json` |
+
+Corrections: raw-SQL call sites are **41**, not 46 (static, complete over `backend/src`, non-test). Import-graph reachability is **not usable** as an exposure method.
+
+## Decisions
+
+| ID | Question | Status |
+|---|---|---|
+| D-21a | Threat model T1–T7 and guarantees G1–G9 | Awaiting owner approval |
+| D-21b | Header input treated as untrusted | Awaiting owner approval |
+| D-21c | Remediation order: role boundaries (Pattern 3), then platform login (Pattern 1), then verified tenant proof (Pattern 2), each separately approved | Awaiting owner approval |
+| D-21d | Whether an HMAC-verified tenant proof is acceptable, or per-tenant roles as a fallback | Awaiting measurement (not built) |
+| D-22 | SEC-15 credential, treated as compromised: owner inventory first | **Owner inventory in progress** (report 04). No action taken |
+| D-23 | Read-only production census (logins, ownership, memberships, FORCE, BYPASSRLS) | Awaiting authorisation |
+| D-24 | Non-owner application login as a mandatory deployment requirement (D24-1 to D24-7) | **Recorded as requirement with acceptance criteria. No login role created** (owner decision) |
+| D-25 | S0 containment as a code change with tests: stop request headers becoming database authority; authenticate `/api-keys`; remove or replace the realtime header clause in a separate migration | Awaiting owner approval |
+| D-26 | Payload review of `realtime_events` (schema categories only) | Awaiting owner approval; required before AUTHZ-16 severity is confirmed |
+
+## Owner decision recorded on blocker classification
+
+The owner chose to keep the existing blocker-register wording. The "CRITICAL SECURITY BLOCKER" label in this index is the owner's assessment and is not an edit to the register. Release status stays NOT_PRODUCTION_CERTIFIED. No approval status has changed.
+
+## Ratings (provisional, owner's assessment, not adopted)
+
+- Implementation maturity: 6/10
+- Production readiness: 2/10
+
+## Acceptance state (Session 9)
+
+| Criterion | State |
+|---|---|
+| Runtime role cannot manufacture super-admin authority through a session variable | **Not met** (design only; pending tests fail) |
+| Cross-tenant access denied unless independently authenticated and explicitly authorised through a trusted database mechanism | **Not met** |
+| Every affected RLS policy passes regression tests | **Not met** |
+| Production certification blocked until independent verification and approvals | **Holds** |
+
+## Not done in Session 9 (and why)
+
+- No migration written or applied (design-only instruction).
+- No database change of any kind (including on the disposable clone), beyond read-only queries and rolled-back probes in Session 8.
+- No change to `app_is_super_admin()`, policies, roles, grants, or FORCE state.
+- No test or rotation of the SEC-15 credential (inventory first).
+- No handler-level review of the 320 pre-auth candidates (listed as AUTHZ-19).
+- No payload review of `realtime_events` (intentionally not read).
+
+## Next steps (each needs approval where marked)
+
+1. Owner decides D-21a to D-21d. Design work continues only within the approved scope.
+2. Owner decides D-25 (S0 containment). If approved: implement with tests on a branch commit, separate from design documents.
+3. Owner completes the D-22 inventory (report 04) and authorises any test or rotation per row.
+4. D-23 authorisation for the read-only production census. Results feed D-24 and FORCE reconciliation.
+5. Handler-level review of pre-auth routes (AUTHZ-19), owner-assisted for high-risk domains (financial, identity, realtime).
+6. Build the authorization prototype only on a freshly created disposable database, after the owner approves the chosen pattern.
+
+Earlier context: `docs/ops/session-8-index-2026-11-05.md`.
