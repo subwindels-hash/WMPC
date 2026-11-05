@@ -1,0 +1,17 @@
+import pg from '/home/user/WMPC/backend/node_modules/pg/lib/index.js';
+import crypto from 'node:crypto';
+const [, , db, nLegacy = '300', nDigest = '200'] = process.argv;
+const c = new pg.Client({ connectionString: `postgresql://postgres@127.0.0.1:5433/${db}` }); await c.connect();
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+const rows = [];
+const L = Number(nLegacy), D = Number(nDigest);
+for (let i = 0; i < L; i++) rows.push({ tenant: i % 2 ? 1 : null, hash: '$2b$10$' + sha('legacy' + i).slice(0, 53), revoked: false, user: 1000 + (i % 50) });
+for (let i = 0; i < 50; i++) rows.push({ tenant: null, hash: '$2b$10$' + sha('legacyrev' + i).slice(0, 53), revoked: true, user: 2000 + i });
+for (let i = 0; i < D; i++) rows.push({ tenant: i % 3 ? 1 : null, hash: sha('digest' + i), revoked: false, user: 3000 + (i % 40) });
+for (let i = 0; i < 40; i++) rows.push({ tenant: null, hash: sha('digestrev' + i), revoked: true, user: 4000 + i });
+await c.query("SET session_replication_role = replica");
+await c.query("DELETE FROM refresh_tokens");
+for (const r of rows) await c.query("INSERT INTO refresh_tokens (tenant_id, user_id, token_hash, expires_at, is_revoked) VALUES ($1,$2,$3, now() + interval '30 days', $4)", [r.tenant, r.user, r.hash, r.revoked]);
+const s = await c.query("SELECT count(*)::int total, count(*) FILTER (WHERE is_revoked=false AND token_hash !~ '^[0-9a-f]{64}$')::int legacy_live, count(*) FILTER (WHERE token_hash ~ '^[0-9a-f]{64}$')::int digest_rows FROM refresh_tokens");
+console.log(JSON.stringify(s.rows[0]));
+await c.end();

@@ -1,0 +1,74 @@
+[
+  {
+    "scenario": "P1 superseded, 300 live legacy (expect commit)",
+    "psqlExit": 0,
+    "expectedExit": 0,
+    "legacyBefore": 300,
+    "legacyAfter": 0,
+    "digestFpSame": true,
+    "recordBefore": "b3b7bccaa65d",
+    "recordAfter": "8882a840c4b5",
+    "pass": true,
+    "stderrHead": ""
+  },
+  {
+    "scenario": "P2 repeat run after success (expect no-op commit)",
+    "psqlExit": 0,
+    "expectedExit": 0,
+    "legacyBefore": 0,
+    "legacyAfter": 0,
+    "digestFpSame": true,
+    "recordBefore": "8882a840c4b5",
+    "recordAfter": "8882a840c4b5",
+    "pass": true,
+    "stderrHead": ""
+  },
+  {
+    "scenario": "P3 migration record absent (expect refusal)",
+    "psqlExit": 3,
+    "expectedExit": "non-zero",
+    "legacyBefore": 50,
+    "legacyAfter": 50,
+    "digestFpSame": true,
+    "recordBefore": null,
+    "recordAfter": null,
+    "pass": true,
+    "stderrHead": "psql:/home/user/WMPC/docs/ops/refresh-token-migration-reconciliation-2026-11-05-v2.sql:73: ERROR:  refresh-token reconciliation: expected 1 tracking row, found 0 | CONTEXT:  PL/pgSQL function inline_c"
+  },
+  {
+    "scenario": "P4 unknown checksum (expect refusal)",
+    "psqlExit": 3,
+    "expectedExit": "non-zero",
+    "legacyBefore": 25,
+    "legacyAfter": 25,
+    "digestFpSame": true,
+    "recordBefore": "deadbeef0000",
+    "recordAfter": "deadbeef0000",
+    "pass": true,
+    "stderrHead": "psql:/home/user/WMPC/docs/ops/refresh-token-migration-reconciliation-2026-11-05-v2.sql:73: ERROR:  refresh-token reconciliation: tracking checksum is neither known state (deadbeef000000000000000000000"
+  },
+  {
+    "scenario": "P5 writer holds legacy row (expect lock refusal, 5015 ms)",
+    "psqlExit": 3,
+    "expectedExit": "non-zero",
+    "legacyBefore": 60,
+    "legacyAfter": 60,
+    "digestFpSame": true,
+    "recordBefore": "b3b7bccaa65d",
+    "recordAfter": "b3b7bccaa65d",
+    "pass": true,
+    "stderrHead": "psql:/home/user/WMPC/docs/ops/refresh-token-migration-reconciliation-2026-11-05-v2.sql:104: ERROR:  canceling statement due to lock timeout | CONTEXT:  while updating tuple (0,1) in relation \"refresh_"
+  },
+  {
+    "scenario": "P6 same DB after lock refusal, writer released (expect commit)",
+    "psqlExit": 0,
+    "expectedExit": 0,
+    "legacyBefore": 60,
+    "legacyAfter": 0,
+    "digestFpSame": true,
+    "recordBefore": "b3b7bccaa65d",
+    "recordAfter": "8882a840c4b5",
+    "pass": true,
+    "stderrHead": ""
+  }
+]
