@@ -73,7 +73,7 @@ describe('current production documentation status', () => {
 
   it('links the latest hosted attempt without treating it as a successful CI or staging certification', () => {
     expect(status.lastVerifiedCommit).toMatch(/^[0-9a-f]{40}$/);
-    expect(status.sourceCommitUnderAssessment).toBe('6de6645d0f839a9860afe3f2fea2113bed568f26');
+    expect(status.sourceCommitUnderAssessment).toBe('7b6c1f57eeb64c6d53c2c01b7641f799d603b0da');
     expect(status.hostedCi).toMatchObject({
       runId: 41928611485,
       workflowConclusion: 'FAILURE_BEFORE_RUNNER_ASSIGNMENT',
@@ -81,8 +81,9 @@ describe('current production documentation status', () => {
       stepsExecutedInSubstantiveJobs: 0,
       substantiveJobs: 7,
       releaseGate: 'SKIPPED',
-      commit: status.sourceCommitUnderAssessment,
+      commit: '6de6645d0f839a9860afe3f2fea2113bed568f26',
     });
+    expect(status.hostedCi.commit).not.toBe(status.sourceCommitUnderAssessment);
     expect(status.hostedCi.billingAnnotation).toMatch(/payments|spending limit/i);
     expect(status.hostedCi.url).toBe(`https://github.com/subwindels-hash/WMPC/actions/runs/${status.hostedCi.runId}`);
     expect(status.currentAssessment.githubActions.visibleGitHubEnvironments).toEqual(['provider-certification']);
@@ -133,6 +134,16 @@ describe('current production documentation status', () => {
             bootstrapCloudFormation: { resources: number; passedChecks: number; failedChecks: number; parserErrors: number };
           };
           terraformValidation: { status: string; planRun: boolean; init: { exitCode: number }; validate: { exitCode: number } };
+          dependencyAudit: {
+            status: string;
+            after: {
+              backend: { gate: string; high: number; critical: number };
+              frontend: { gate: string; high: number; critical: number };
+              mobile: { gate: string; high: number; critical: number; unregisteredHigh: number };
+            };
+            lockfileChanges: Array<{ workspace: string; package: string; before: string; after: string }>;
+            packageManifestsChanged: boolean;
+          };
         };
         certificationRequirements: Gate[];
       };
@@ -141,19 +152,24 @@ describe('current production documentation status', () => {
     const assessment = evidence.currentAssessment;
     expect(evidence.releaseStatus).toBe('NOT_PRODUCTION_CERTIFIED');
     expect(assessment.localTests.typescriptFullCheck).toMatchObject({
-      status: 'PARTIAL_CURRENT_COMMIT_REVALIDATION_REQUIRED',
+      status: 'PASS_CURRENT_BACKEND_SOURCE_LOCAL_ONLY',
       sourceFiles: 1040,
       dependencyAwareProjects: 252,
       exitCode: 0,
       currentMergeCommitCoverage: {
+        commit: '6de6645d0f839a9860afe3f2fea2113bed568f26',
+        status: 'PASS_BACKEND_SOURCE_LOCAL_ONLY',
+        reason: expect.stringContaining('strict check completed with exit 0'),
+      },
+      currentSourceCommitCoverage: {
         commit: status.sourceCommitUnderAssessment,
-        status: 'NOT_FULLY_VERIFIED',
-        reason: expect.stringContaining('No complete strict check ran on the current merge tree'),
+        status: 'PASS_BACKEND_SOURCE_LOCAL_ONLY',
+        reason: expect.stringContaining('backend/src and backend/tsconfig.json are unchanged'),
       },
       compiler: { strict: true, strictnessWeakened: false, diagnosticsSuppressed: false },
     });
     expect(assessment.localTests.iacPolicyScan.terraform).toMatchObject({
-      resources: 135, passedChecks: 379, failedChecks: 5, parserErrors: 0,
+      resources: 134, passedChecks: 377, failedChecks: 4, parserErrors: 0,
     });
     expect(assessment.localTests.iacPolicyScan.bootstrapCloudFormation).toMatchObject({
       resources: 8, passedChecks: 39, failedChecks: 1, parserErrors: 0,
@@ -162,6 +178,24 @@ describe('current production documentation status', () => {
       status: 'BLOCKED_PROVIDER_INITIALIZATION', planRun: false,
       init: { exitCode: 1 }, validate: { exitCode: 1 },
     });
+    expect(assessment.localTests.dependencyAudit).toMatchObject({
+      status: 'PASS_WITH_ACTIVE_REGISTERED_MOBILE_EXCEPTION',
+      after: {
+        backend: { gate: 'PASS', high: 0, critical: 0 },
+        frontend: { gate: 'PASS', high: 0, critical: 0 },
+        mobile: { gate: 'PASS', high: 1, critical: 0, unregisteredHigh: 0 },
+      },
+      lockfileChanges: [
+        { workspace: 'frontend', package: 'follow-redirects', before: '1.16.1', after: '1.16.2' },
+        { workspace: 'mobile', package: 'joi', before: '17.13.8', after: '17.13.9' },
+      ],
+      packageManifestsChanged: false,
+    });
+    const npmAuditEvidence = JSON.parse(read('docs/ops/evidence/npm-audit-lockfile-remediation-2026-11-05.json')) as {
+      after: { mobile: { registeredHighPackage: { expires: string; advisories: string[] } } };
+    };
+    expect(npmAuditEvidence.after.mobile.registeredHighPackage.expires).toBe('2026-11-30');
+    expect(npmAuditEvidence.after.mobile.registeredHighPackage.advisories).toHaveLength(2);
 
     const requiredIds = [
       'strict-backend-typecheck', 'iac-security-findings', 'terraform-validation-plan', 'aws-staging',
