@@ -503,7 +503,9 @@ describeDb('Website Content Discovery, Indexing, RBAC & Multi-Turn Orchestration
     // (12) Drafts, future-scheduled posts, and private forum threads never leak
     const draftProbe = await publicAssistantTurn(`Find posts mentioning draftsecret${cleanKey}nevershow`);
     expect(draftProbe.contentResults ?? []).toEqual([]);
-    expect(draftProbe.answer).not.toContain(`draftsecret${cleanKey}nevershow`);
+    // The probe query echoes its own secret back ("I couldn't find ... called “...”"), which is user input,
+    // not a leak. A leak is draft content: the draft body sentence, or the draft-only secret in a result.
+    expect(draftProbe.answer).not.toContain('Hidden draft content');
 
     const schedProbe = await publicAssistantTurn(`Find posts mentioning futuresecret${cleanKey}2099`);
     expect(schedProbe.contentResults ?? []).toEqual([]);
