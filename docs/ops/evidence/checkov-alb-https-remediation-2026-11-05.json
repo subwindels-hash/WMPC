@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "evidenceType": "LOCAL_CHECKOV_SOURCE_SCAN_SUMMARY",
+  "asOf": "2026-11-05",
+  "tool": "Checkov",
+  "version": "3.4.3",
+  "sourceCommit": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
+  "scanCommand": "checkov -d infra/terraform/aws --skip-download --framework terraform --output json",
+  "baseline": {
+    "sourceCommit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+    "asOf": "2026-11-04",
+    "resourceCount": 135,
+    "passedChecks": 379,
+    "failedChecks": 5,
+    "skippedChecks": 0,
+    "parserErrors": 0,
+    "failedFindingCounts": {
+      "CKV_AWS_260": 1,
+      "CKV_AWS_144": 2,
+      "CKV_AWS_378": 1,
+      "CKV_AWS_145": 1
+    }
+  },
+  "after": {
+    "resourceCount": 134,
+    "passedChecks": 377,
+    "failedChecks": 4,
+    "skippedChecks": 0,
+    "parserErrors": 0,
+    "failedFindingCounts": {
+      "CKV_AWS_144": 2,
+      "CKV_AWS_378": 1,
+      "CKV_AWS_145": 1
+    },
+    "resolvedFinding": {
+      "checkId": "CKV_AWS_260",
+      "resource": "aws_security_group.alb and aws_lb_listener.http",
+      "change": "Removed public TCP/80 ingress and the HTTP redirect listener. The public ALB now exposes HTTPS/443 only; no suppression or exception was used."
+    },
+    "sourceCommit": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
+    "scanToolVersion": "3.4.3",
+    "scanResult": "Same Terraform/CloudFormation result verified again on current source; no IaC changed since the ALB fix."
+  },
+  "cloudFormation": {
+    "template": "infra/bootstrap/aws-staging-state.yaml",
+    "resourceCount": 8,
+    "passedChecks": 39,
+    "failedChecks": 1,
+    "skippedChecks": 0,
+    "parserErrors": 0,
+    "failedFindingCounts": {
+      "CKV_AWS_18": 1
+    }
+  },
+  "localVerification": {
+    "targetedVitest": {
+      "command": "npx vitest run --maxWorkers=1 tests/infrastructureAsCode.test.ts tests/stagingInfrastructure.test.ts",
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0
+    },
+    "infraCheck": "PASS",
+    "openTofuFormatCheck": "PASS",
+    "targetedEslint": "PASS",
+    "providerBackedInitValidatePlan": "NOT_RUN",
+    "awsCallsOrDeployment": false,
+    "readinessRegressionVitest": {
+      "files": 8,
+      "passed": 44,
+      "failed": 0,
+      "skipped": 0,
+      "command": "npx vitest run --maxWorkers=1 tests/featureFreezeGovernance.test.ts tests/infrastructureAsCode.test.ts tests/productionDocumentationStatus.test.ts tests/productionLaunchApprovalSession7.test.ts tests/providerCertification.test.ts tests/stagingInfrastructure.test.ts tests/stagingIsolationGuard.test.ts tests/stagingPreflight.test.ts"
+    },
+    "strictBackendTypecheck": {
+      "status": "PASS_LOCAL_ONLY",
+      "command": "WMPC_TSC_KEEP_CACHE=true npm run typecheck",
+      "sourceFiles": 1040,
+      "projects": 252,
+      "exitCode": 0,
+      "scopeNote": "Backend source unchanged through the assessed source commit; this is not hosted CI."
+    }
+  },
+  "interpretation": "One Terraform resource was removed, so the number of passing checks decreased by two along with the resource count. The failed CKV_AWS_260 result was eliminated. Four Terraform finding instances and one CloudFormation finding remain; the source scan is not provider-backed validation or AWS deployment evidence.",
+  "noFindingsSuppressed": true,
+  "rawCheckovOutputCommitted": false
+}

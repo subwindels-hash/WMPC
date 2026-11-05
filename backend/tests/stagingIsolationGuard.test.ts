@@ -115,8 +115,8 @@ describe('Session 3 — AWS Staging & Financial Isolation Certification Guards',
 
     expect((appTf.match(/DEPLOYMENT_ENVIRONMENT/g) ?? []).length).toBeGreaterThanOrEqual(4);
     expect(varsTf).toContain('default     = "17"');
-    expect(dbTf).toContain('storage_encrypted      = true');
-    expect(dbTf).toContain('publicly_accessible    = false');
+    expect(dbTf).toMatch(/storage_encrypted\s*=\s*true/);
+    expect(dbTf).toMatch(/publicly_accessible\s*=\s*false/);
     expect(helmConfig).toContain('TRUST_PROXY_HOPS:');
     expect(helmConfig).toContain('DEPLOYMENT_ENVIRONMENT:');
   });

@@ -12,7 +12,18 @@ const status = JSON.parse(read('docs/ops/production-status.json')) as {
   currentDirectivePhase: number;
   currentPhaseName: string;
   lastVerifiedCommit: string;
-  hostedCi: { runId: number; url: string; workflowConclusion: string; billingAnnotation: string; runnerAssignedSubstantiveJobs: number };
+  sourceCommitUnderAssessment: string;
+  hostedCi: {
+    runId: number;
+    url: string;
+    workflowConclusion: string;
+    billingAnnotation: string;
+    runnerAssignedSubstantiveJobs: number;
+    stepsExecutedInSubstantiveJobs: number;
+    substantiveJobs: number;
+    releaseGate: string;
+    commit: string;
+  };
   verifiedInventory: Record<string, number>;
   phases: Array<{ number: number; name: string; status: string }>;
   releaseBlockers: Array<{
@@ -26,7 +37,37 @@ const status = JSON.parse(read('docs/ops/production-status.json')) as {
     dependencies: string[];
     approvalRequirements: string[];
   }>;
-  currentAssessment: { recommendation: string; readinessTiers: Record<string, string>; actions: { featureFreezeActive: boolean; capabilitiesActivated: string[] } };
+  currentAssessment: {
+    recommendation: string;
+    readinessTiers: Record<string, string>;
+    actions: { featureFreezeActive: boolean; capabilitiesActivated: string[] };
+    githubActions: {
+      visibleGitHubEnvironments: string[];
+      stagingAndDrEnvironmentListed: boolean;
+      assessmentPullRequest167: {
+        number: number;
+        url: string;
+        state: string;
+        isDraft: boolean;
+        headCommitWithObservedRuns: string;
+        mergeStateStatus: string;
+        merged: boolean;
+      };
+      currentSourceCommitHostedChecks: {
+        pullRequestHeadCommitWithObservedRuns: string;
+        hostedSubstantiveStepsExecuted: number;
+        workflowRuns: Array<{ id: number; headSha: string; status: string; substantiveJobs?: number; stepsExecuted: number }>;
+        latestWorkflowRuns: Array<{ id: number; headSha: string; status: string; substantiveJobs?: number; stepsExecuted: number }>;
+        latestRunIds: number[];
+      };
+      environmentProtectionInventory: Array<{
+        name: string;
+        protectionRules: unknown[];
+        canAdminsBypass: boolean;
+        deploymentBranchPolicy: object | null;
+      }>;
+    };
+  };
 };
 
 describe('current production documentation status', () => {
@@ -48,17 +89,59 @@ describe('current production documentation status', () => {
 
   it('links the latest hosted attempt without treating it as a successful CI or staging certification', () => {
     expect(status.lastVerifiedCommit).toMatch(/^[0-9a-f]{40}$/);
+    expect(status.sourceCommitUnderAssessment).toBe('7b6c1f57eeb64c6d53c2c01b7641f799d603b0da');
     expect(status.hostedCi).toMatchObject({
-      runId: 41482020932,
+      runId: 41928611485,
       workflowConclusion: 'FAILURE_BEFORE_RUNNER_ASSIGNMENT',
       runnerAssignedSubstantiveJobs: 0,
+      stepsExecutedInSubstantiveJobs: 0,
+      substantiveJobs: 7,
+      releaseGate: 'SKIPPED',
+      commit: '6de6645d0f839a9860afe3f2fea2113bed568f26',
     });
+    expect(status.hostedCi.commit).not.toBe(status.sourceCommitUnderAssessment);
     expect(status.hostedCi.billingAnnotation).toMatch(/payments|spending limit/i);
     expect(status.hostedCi.url).toBe(`https://github.com/subwindels-hash/WMPC/actions/runs/${status.hostedCi.runId}`);
+    expect(status.currentAssessment.githubActions.visibleGitHubEnvironments).toEqual(['provider-certification']);
+    expect(status.currentAssessment.githubActions.stagingAndDrEnvironmentListed).toBe(false);
+    expect(status.currentAssessment.githubActions.environmentProtectionInventory).toContainEqual(
+      expect.objectContaining({
+        name: 'provider-certification',
+        protectionRules: [],
+        canAdminsBypass: true,
+        deploymentBranchPolicy: null,
+      }),
+    );
+    expect(status.currentAssessment.githubActions.assessmentPullRequest167).toMatchObject({
+      number: 167,
+      state: 'OPEN',
+      isDraft: true,
+      headCommitWithObservedRuns: '3b5b29df36515776525d7abc367be9359e900d9b',
+      mergeStateStatus: 'UNSTABLE',
+      merged: false,
+    });
+    expect(status.currentAssessment.githubActions.currentSourceCommitHostedChecks).toMatchObject({
+      pullRequestHeadCommitWithObservedRuns: '3b5b29df36515776525d7abc367be9359e900d9b',
+      hostedSubstantiveStepsExecuted: 0,
+      latestRunIds: [41948174714, 41948174703],
+      latestWorkflowRuns: [
+        expect.objectContaining({ id: 41948174714, headSha: '3b5b29df36515776525d7abc367be9359e900d9b', substantiveJobs: 7, stepsExecuted: 0 }),
+        expect.objectContaining({ id: 41948174703, headSha: '3b5b29df36515776525d7abc367be9359e900d9b', stepsExecuted: 0 }),
+      ],
+    });
+    const hostedEvidence = JSON.parse(read('docs/ops/evidence/github-pr-167-ci-2026-11-05.json')) as {
+      hostedSubstantiveStepsExecuted: number;
+      postMergeWorkflows: { status: string };
+      runs: Array<{ jobs: Array<{ stepsExecuted: number }> }>;
+    };
+    expect(hostedEvidence.hostedSubstantiveStepsExecuted).toBe(0);
+    expect(hostedEvidence.postMergeWorkflows.status).toBe('NOT_RUN_PR_REMAINS_UNMERGED');
+    expect(hostedEvidence.runs.every((run) => run.jobs.every((job) => job.stepsExecuted === 0))).toBe(true);
     const report = read('docs/ops/WMPC_PRODUCTION_CERTIFICATION_REPORT.md');
     expect(report).toContain('NOT READY');
     expect(report).toContain('NOT_PRODUCTION_CERTIFIED');
     expect(report).toContain(String(status.hostedCi.runId));
+    expect(report).toContain('41947732761');
     expect(report).toMatch(/not a passing or code-level CI result/i);
   });
 
@@ -85,6 +168,7 @@ describe('current production documentation status', () => {
             sourceFiles: number;
             dependencyAwareProjects: number;
             exitCode: number;
+            currentMergeCommitCoverage: { commit: string; status: string; reason: string };
             compiler: { strict: boolean; strictnessWeakened: boolean; diagnosticsSuppressed: boolean };
           };
           iacPolicyScan: {
@@ -92,6 +176,16 @@ describe('current production documentation status', () => {
             bootstrapCloudFormation: { resources: number; passedChecks: number; failedChecks: number; parserErrors: number };
           };
           terraformValidation: { status: string; planRun: boolean; init: { exitCode: number }; validate: { exitCode: number } };
+          dependencyAudit: {
+            status: string;
+            after: {
+              backend: { gate: string; high: number; critical: number };
+              frontend: { gate: string; high: number; critical: number };
+              mobile: { gate: string; high: number; critical: number; unregisteredHigh: number };
+            };
+            lockfileChanges: Array<{ workspace: string; package: string; before: string; after: string }>;
+            packageManifestsChanged: boolean;
+          };
         };
         certificationRequirements: Gate[];
       };
@@ -100,11 +194,24 @@ describe('current production documentation status', () => {
     const assessment = evidence.currentAssessment;
     expect(evidence.releaseStatus).toBe('NOT_PRODUCTION_CERTIFIED');
     expect(assessment.localTests.typescriptFullCheck).toMatchObject({
-      status: 'PASS', sourceFiles: 1040, dependencyAwareProjects: 252, exitCode: 0,
+      status: 'PASS_CURRENT_BACKEND_SOURCE_LOCAL_ONLY',
+      sourceFiles: 1040,
+      dependencyAwareProjects: 252,
+      exitCode: 0,
+      currentMergeCommitCoverage: {
+        commit: '6de6645d0f839a9860afe3f2fea2113bed568f26',
+        status: 'PASS_BACKEND_SOURCE_LOCAL_ONLY',
+        reason: expect.stringContaining('strict check completed with exit 0'),
+      },
+      currentSourceCommitCoverage: {
+        commit: status.sourceCommitUnderAssessment,
+        status: 'PASS_BACKEND_SOURCE_LOCAL_ONLY',
+        reason: expect.stringContaining('backend/src and backend/tsconfig.json are unchanged'),
+      },
       compiler: { strict: true, strictnessWeakened: false, diagnosticsSuppressed: false },
     });
     expect(assessment.localTests.iacPolicyScan.terraform).toMatchObject({
-      resources: 135, passedChecks: 379, failedChecks: 5, parserErrors: 0,
+      resources: 134, passedChecks: 377, failedChecks: 4, parserErrors: 0,
     });
     expect(assessment.localTests.iacPolicyScan.bootstrapCloudFormation).toMatchObject({
       resources: 8, passedChecks: 39, failedChecks: 1, parserErrors: 0,
@@ -113,6 +220,24 @@ describe('current production documentation status', () => {
       status: 'BLOCKED_PROVIDER_INITIALIZATION', planRun: false,
       init: { exitCode: 1 }, validate: { exitCode: 1 },
     });
+    expect(assessment.localTests.dependencyAudit).toMatchObject({
+      status: 'PASS_WITH_ACTIVE_REGISTERED_MOBILE_EXCEPTION',
+      after: {
+        backend: { gate: 'PASS', high: 0, critical: 0 },
+        frontend: { gate: 'PASS', high: 0, critical: 0 },
+        mobile: { gate: 'PASS', high: 1, critical: 0, unregisteredHigh: 0 },
+      },
+      lockfileChanges: [
+        { workspace: 'frontend', package: 'follow-redirects', before: '1.16.1', after: '1.16.2' },
+        { workspace: 'mobile', package: 'joi', before: '17.13.8', after: '17.13.9' },
+      ],
+      packageManifestsChanged: false,
+    });
+    const npmAuditEvidence = JSON.parse(read('docs/ops/evidence/npm-audit-lockfile-remediation-2026-11-05.json')) as {
+      after: { mobile: { registeredHighPackage: { expires: string; advisories: string[] } } };
+    };
+    expect(npmAuditEvidence.after.mobile.registeredHighPackage.expires).toBe('2026-11-30');
+    expect(npmAuditEvidence.after.mobile.registeredHighPackage.advisories).toHaveLength(2);
 
     const requiredIds = [
       'strict-backend-typecheck', 'iac-security-findings', 'terraform-validation-plan', 'aws-staging',

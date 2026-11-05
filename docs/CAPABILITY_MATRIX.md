@@ -9,7 +9,7 @@ Every figure below is measured from the repository at generation time.
 No count in this file is maintained by hand, and no status tier can be
 claimed without the evidence described in "How a tier is earned".
 
-Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-11-04.
+Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-11-05.
 
 ## How a tier is earned
 
@@ -106,8 +106,8 @@ which is the correct reading while hosted blockers remain open.
 | Service modules | 497 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
 | Backend test files | 474 | `backend/tests/` |
-| Frontend test files | 171 | `frontend/tests/` |
-| Browser E2E specs | 8 | `frontend/e2e/` |
+| Frontend test files | 175 | `frontend/tests/` |
+| Browser E2E specs | 10 | `frontend/e2e/` |
 | Frontend pages | 324 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 9 | `.github/workflows/` |
 | Operational runbooks | 15 | `docs/ops/*-runbook.md` |

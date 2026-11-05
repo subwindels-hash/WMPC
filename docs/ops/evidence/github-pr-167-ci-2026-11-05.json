@@ -1,0 +1,353 @@
+{
+  "schemaVersion": 1,
+  "evidenceType": "HOSTED_PR_CI_EXECUTION",
+  "asOf": "2026-11-05",
+  "productionSourceCommitUnderAssessment": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
+  "pullRequest": {
+    "number": 167,
+    "url": "https://github.com/subwindels-hash/WMPC/pull/167",
+    "title": "Production readiness remediation: HTTPS ALB and dependency audit",
+    "state": "OPEN",
+    "isDraft": true,
+    "base": "main",
+    "head": "arena/b11e69a9-wmpc",
+    "mergeStateStatus": "UNSTABLE",
+    "merged": false,
+    "currentHeadAtLatestObservation": "3b5b29df36515776525d7abc367be9359e900d9b"
+  },
+  "runs": [
+    {
+      "id": 41946944126,
+      "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41946944126",
+      "workflow": "CI",
+      "event": "pull_request",
+      "createdAt": "2026-11-05T01:12:50Z",
+      "completedAt": "2026-11-05T01:12:54Z",
+      "headSha": "e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 126981399852,
+          "name": "Backend gates (baseline, typecheck, lint, drift guards, tests)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126981400154,
+          "name": "Mobile gates (lint, typecheck, tests)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126981400160,
+          "name": "Tenant isolation evidence (real PostgreSQL 17)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126981400188,
+          "name": "Frontend gates (lint, typecheck, drift guards, build)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126981400204,
+          "name": "Dependency + security audit (committed exceptions registry)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126981400341,
+          "name": "Browser E2E (deterministic critical journeys)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126981400363,
+          "name": "Secret scanning (gitleaks, full history)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126981420146,
+          "name": "Production release gate (13 criteria)",
+          "conclusion": "skipped",
+          "stepsExecuted": 0
+        }
+      ],
+      "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings.",
+      "billingAnnotationObservedOnCheckRuns": [
+        126981399852,
+        126981400204
+      ],
+      "artifacts": [],
+      "logRetrieval": {
+        "attempted": true,
+        "command": "gh run view 41946944126 --log-failed",
+        "result": "FAILED_TO_DOWNLOAD_LOGS",
+        "detail": "GitHub results-receiver returned EOF. The Actions jobs each report zero executed steps; no log artifact was available through the API."
+      }
+    },
+    {
+      "id": 41946943986,
+      "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41946943986",
+      "workflow": "Frontend preview",
+      "event": "pull_request",
+      "createdAt": "2026-11-05T01:12:50Z",
+      "completedAt": "2026-11-05T01:12:53Z",
+      "headSha": "e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 126981399884,
+          "name": "Frontend preview build",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126981418130,
+          "name": "Frontend preview deployment",
+          "conclusion": "skipped",
+          "stepsExecuted": 0
+        }
+      ],
+      "artifacts": [],
+      "logRetrieval": {
+        "attempted": true,
+        "command": "gh run view 41946943986 --log-failed",
+        "result": "FAILED_TO_DOWNLOAD_LOGS",
+        "detail": "GitHub results-receiver returned EOF; no artifact was listed for the run."
+      },
+      "annotationInventory": []
+    },
+    {
+      "id": 41947732761,
+      "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41947732761",
+      "workflow": "CI",
+      "event": "pull_request",
+      "createdAt": "2026-11-05T01:19:31Z",
+      "completedAt": "2026-11-05T01:19:35Z",
+      "headSha": "5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 126984002204,
+          "name": "Backend gates (baseline, typecheck, lint, drift guards, tests)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126984002448,
+          "name": "Tenant isolation evidence (real PostgreSQL 17)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126984002513,
+          "name": "Frontend gates (lint, typecheck, drift guards, build)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126984002518,
+          "name": "Dependency + security audit (committed exceptions registry)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126984002552,
+          "name": "Mobile gates (lint, typecheck, tests)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126984002577,
+          "name": "Browser E2E (deterministic critical journeys)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126984002727,
+          "name": "Secret scanning (gitleaks, full history)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126984021192,
+          "name": "Production release gate (13 criteria)",
+          "conclusion": "skipped",
+          "stepsExecuted": 0
+        }
+      ],
+      "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings.",
+      "billingAnnotationObservedOnCheckRuns": [
+        126984002204,
+        126984002518
+      ],
+      "artifacts": [],
+      "logRetrieval": {
+        "attempted": true,
+        "command": "gh run view 41947732761 --log-failed",
+        "result": "FAILED_TO_DOWNLOAD_LOGS",
+        "detail": "GitHub results-receiver returned EOF. All Actions jobs report zero executed steps; the artifact API returned an empty list."
+      }
+    },
+    {
+      "id": 41947732878,
+      "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41947732878",
+      "workflow": "Frontend preview",
+      "event": "pull_request",
+      "createdAt": "2026-11-05T01:19:32Z",
+      "completedAt": "2026-11-05T01:19:35Z",
+      "headSha": "5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 126984003022,
+          "name": "Frontend preview build",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126984017879,
+          "name": "Frontend preview deployment",
+          "conclusion": "skipped",
+          "stepsExecuted": 0
+        }
+      ],
+      "artifacts": [],
+      "logRetrieval": {
+        "attempted": true,
+        "command": "gh run view 41947732878 --log-failed",
+        "result": "FAILED_TO_DOWNLOAD_LOGS",
+        "detail": "GitHub results-receiver returned EOF; no artifact was listed for the run."
+      },
+      "annotationInventory": []
+    },
+    {
+      "id": 41948174714,
+      "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41948174714",
+      "workflow": "CI",
+      "event": "pull_request",
+      "createdAt": "2026-11-05T01:23:18Z",
+      "completedAt": "2026-11-05T01:23:22Z",
+      "headSha": "3b5b29df36515776525d7abc367be9359e900d9b",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 126985460191,
+          "name": "Mobile gates (lint, typecheck, tests)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126985460453,
+          "name": "Tenant isolation evidence (real PostgreSQL 17)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126985460523,
+          "name": "Frontend gates (lint, typecheck, drift guards, build)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126985460560,
+          "name": "Secret scanning (gitleaks, full history)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126985460667,
+          "name": "Backend gates (baseline, typecheck, lint, drift guards, tests)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126985461486,
+          "name": "Dependency + security audit (committed exceptions registry)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126985462027,
+          "name": "Browser E2E (deterministic critical journeys)",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126985480150,
+          "name": "Production release gate (13 criteria)",
+          "conclusion": "skipped",
+          "stepsExecuted": 0
+        }
+      ],
+      "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings.",
+      "billingAnnotationObservedOnCheckRuns": [
+        126985460667,
+        126985461486
+      ],
+      "artifacts": [],
+      "logRetrieval": {
+        "attempted": true,
+        "command": "gh run view 41948174714 --log-failed",
+        "result": "FAILED_TO_DOWNLOAD_LOGS",
+        "detail": "GitHub results-receiver returned EOF; every job reports zero steps and the artifact API returned an empty list."
+      }
+    },
+    {
+      "id": 41948174703,
+      "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41948174703",
+      "workflow": "Frontend preview",
+      "event": "pull_request",
+      "createdAt": "2026-11-05T01:23:18Z",
+      "completedAt": "2026-11-05T01:23:22Z",
+      "headSha": "3b5b29df36515776525d7abc367be9359e900d9b",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 126985460245,
+          "name": "Frontend preview build",
+          "conclusion": "failure",
+          "stepsExecuted": 0
+        },
+        {
+          "id": 126985478172,
+          "name": "Frontend preview deployment",
+          "conclusion": "skipped",
+          "stepsExecuted": 0
+        }
+      ],
+      "artifacts": [],
+      "logRetrieval": {
+        "attempted": true,
+        "command": "gh run view 41948174703 --log-failed",
+        "result": "FAILED_TO_DOWNLOAD_LOGS",
+        "detail": "GitHub results-receiver returned EOF; no artifact was listed for the run."
+      },
+      "annotationInventory": []
+    }
+  ],
+  "hostedSubstantiveStepsExecuted": 0,
+  "postMergeWorkflows": {
+    "status": "NOT_RUN_PR_REMAINS_UNMERGED",
+    "reason": "PR #167 remains an open draft and was not merged. No post-merge workflow was triggered; do not merge or bypass required controls."
+  },
+  "rerunAttempted": false,
+  "interpretation": "Three PR-head workflow attempts were observed (e8f7ca1, 5b0a4cc, and 3b5b29d). On all three heads, the CI run failed before runner assignment with zero steps; the release gate and preview deployment were skipped. Billing annotations explicitly cite the GitHub account payment/spending-limit restriction. The latest observed head is 3b5b29d; no code-level CI passed. Artifact APIs returned empty lists and all six log-download attempts ended with EOF.",
+  "pullRequestHeadCommitBeforeLatestEvidence": "e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe",
+  "latestObservedPullRequestHeadCommit": "3b5b29df36515776525d7abc367be9359e900d9b",
+  "latestRunIds": [
+    41948174714,
+    41948174703
+  ],
+  "latestRunHeadSha": "3b5b29df36515776525d7abc367be9359e900d9b",
+  "latestObservedPullRequestHeadCommitBeforeEvidenceRefresh": "5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9"
+}

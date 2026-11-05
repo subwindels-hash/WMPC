@@ -28,7 +28,7 @@ infra/
 ## Topology (Terraform)
 
 ```
-Internet ──► Route53 ──► ALB (80→301→443, ACM)
+Internet ──► Route53 ──► ALB (443/HTTPS only, ACM)
                               ├── /api/*, /health, /socket.io  ──► ECS API
                               └── /*                          ──► ECS frontend
                                                                       │
