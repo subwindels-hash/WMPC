@@ -114,14 +114,14 @@ Remaining failures, all waiting on a decision by the owner. None is changed in t
 
 **Database caveat for this run.** The full run below used the synthetic rehearsal copy `wmpc_fresh` (HEAD migrations, empty data), not the shared local `wmpc` database used for §7. DB-fixture suites therefore fail on different fixture counts than the baseline. Compare failing files, not counts.
 
-Run: `WMPC_RUN_DB_TESTS=1 DATABASE_URL=…:5433/wmpc_fresh npx vitest run` from `backend/`. Log: `/tmp/full-after-rehearsal.log`. Result: 480 files, 475 passed, 5 failed; 5970 tests, 5956 passed, 14 failed (the added one-time re-login check is included).
+Run: `WMPC_RUN_DB_TESTS=1 DATABASE_URL=…:5433/wmpc_fresh npx vitest run` from `backend/`. Log: `/tmp/full-after-rehearsal.log`. Run 1 result: 480 files, 475 passed, 5 failed; 5970 tests, 5956 passed, 14 failed (includes the added one-time re-login check). Run 2 (repeat, same command and DB): 480 files, 477 passed, 3 failed; 5970 tests, 5961 passed, 9 failed. Run 2's failing set equals the earlier baseline set (`featureFreezeGovernance` 1, `nameResolutionDb` 6, `publicApiReference` 2). Log: `/tmp/full-repeat-clean.log`.
 
 | File | Failing tests | Status and reason |
 |---|---|---|
 | `featureFreezeGovernance` | 1 | Unchanged: owner decision on BL-08/09/13 (§7 item 1). |
-| `nameResolutionDb` | 8 | Fixture precondition (no categories/products/stores on `wmpc_fresh`). Expected to fail here. Unchanged: owner decision on seeding (§7 item 2). Not seeded. |
+| `nameResolutionDb` | 8 in run 1, 6 in run 2 | Fixture precondition (no categories/products/stores on `wmpc_fresh`). Tests 5 and 6 (page nickname, vendor abbreviation) passed in run 2, so their outcome depends on data other files write in parallel to the same DB. Unchanged: owner decision on seeding (§7 item 2). Not seeded. |
 | `publicApiReference` | 2 | Six pins: per-pin review in `api-fingerprint-pin-review-2026-11-05.md`. Unchanged: owner decision. |
-| `documentationPortal` | 1 (in this run) | Regenerated after the new ops documents (`docs-portal:generate`), check passes: 178 documents. Resolved in the commit that adds the portal. |
-| `retailOmnichannelDb` | 2 (tests 8, 9) | **Isolation, not a regression (so far).** Run alone against `wmpc_fresh`: 12/12 pass. Test 8 asserts that every movement with `reference_id = retB.id` is `DAMAGED`; `reference_id` is not unique across tables, and vitest runs files in parallel on one DB, so a row from another file can match. Open: confirm by a repeat full run, and fix the test's query to scope by the test's own tenant/product (not yet done; no test change made). |
+| `documentationPortal` | 1 in run 1 | Failed in run 1 because the portal was stale after the new ops documents. Regenerated (`docs-portal:generate`); check passes (178 documents) and the test passes in run 2. |
+| `retailOmnichannelDb` | 2 (tests 8, 9) in run 1; 0 in run 2 | **Intermittent; not reproduced; cause not established.** Alone against `wmpc_fresh`: 12/12 (two runs). Test 8's assertion (every movement with `reference_id = retB.id` is `DAMAGED`) can be affected by other rows, since `reference_id` is not unique. Parallel files on one DB are a candidate, not a confirmed cause. Not changed: no test edit has been made. Open: capture the failing rows if it recurs. |
 
 Commits in this pass (local, unpushed): `97759324` and `b500aefa` (test timeouts for the migration checks), `cc1d27d3` (one-time re-login regression), reconciliation and rehearsal documents, pin review, and the regenerated portal. See `deployment-rehearsal-2026-11-05.md` §8 and `refresh-token-migration-consistency-2026-11-05.md`.
