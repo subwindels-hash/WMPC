@@ -163,3 +163,26 @@ A separate benchmark of alternate Prisma generators or bounded-context type proj
 ## Final recommendation
 
 **NOT READY.** Keep production traffic and live payments disabled. Continue the feature freeze. BL-05, BL-07, and BL-10 remain blocked; database-backed security and financial controls need a fresh non-production run; commercial, governance, and production approvals remain outstanding. A successful local test, generated report, or historical local restore must not be represented as provider sandbox certification, AWS staging verification, hosted DR, or production approval.
+
+## 10. Stabilization update — 2026-11-05 (branch `arena/bc854844-wmpc`)
+
+**Status: unchanged — NOT READY / `NOT_PRODUCTION_CERTIFIED`.** Nothing in this section certifies a capability, activates a provider, or approves production. Live payments and transfers remain disabled.
+
+Work in this window (commits on `arena/bc854844-wmpc`):
+
+- **Audit-log access (`2ebfca0`):** the audit-log router requires `ADMIN`/`SUPER_ADMIN`; the DELETE route is removed; the POST actor comes from the authenticated user. Verified by `auditLog.test.ts` and `auditLogAccessDb.test.ts` (33/33).
+- **Fresh-DB test baseline (`f884a9c`):** identity-sequence realignment in `tests/dbGate.ts` (`SEQUENCE_SYNC_TABLES`); generated OpenAPI, GraphQL and SDK artefacts regenerated after the DELETE removal; `inventory` count fixed. Last full run: 476 files, 25 failing; 5,938 tests, 28 failing, 5,760 passing, 150 skipped.
+- **SBOM (`55905644`):** regenerated from the four npm lockfiles; `--check` passes; component set equals the lockfile set. Known limitations are listed in the commit message and not fixed (106 duplicate workspace/purl pairs; root and SDK lockfiles not covered).
+- **Feature-freeze exception (`8af16127`):** the audit-log exception links to `docs/ops/owner-tickets/FF-2026-11-05-audit-log-delete.md`. GitHub issue creation was refused for the integration token, so the in-repo ticket is the record. **Owner sign-off is pending.**
+- **API reference fingerprints:** five pins are mismatched. Analysis in `docs/ops/api-reference-fingerprint-review-2026-11-05.md` finds them runtime-equivalent or type-only. **Pins not updated; approval pending.**
+- **Ledger immutability:** parked in `backend/prisma/pending/` and **not applied**. Applying its triggers to the shared test database breaks 19 finance suites until test isolation is redesigned.
+
+Test classification (`docs/ops/test-failure-classification-2026-11-05.md`) and blockers that matter for any pilot:
+
+- **Confirmed authentication defect:** refresh-token revocation can act on the wrong session for users with ids of 5 or more digits, because bcrypt truncates the JWT before the random `tokenId`. Logout may not revoke the session it targets. **Not fixed; needs owner approval** (it forces re-login unless a transition window is used).
+- **Confirmed authorization defect:** a customer's follow-up assistant turn on another customer's session is accepted and written into that session's transcript (`aiPlatformAssistant.service.ts` `assistantTurn`). Reading the history is still blocked. **Not fixed.**
+- **Test-harness defect:** 12 DB suites fail in `beforeAll` because the runtime role cannot `setval` on identity sequences. Their functional coverage is therefore not verified.
+- **Content and governance gates:** documentation drift, fingerprint pins, the BL-04 verification-evidence gap, and two infrastructure-text gates remain open.
+- **Environment:** frontend, `wmpc-ui` and mobile dependencies are not installed in this sandbox, so `designSystemPackage` cannot run here. The full-project typecheck was not completed in this window; the earlier per-project run is not repeated here.
+
+Approvals still required before any readiness claim: owner sign-off on the audit-log feature-freeze exception; approval of the fingerprint review; approval of the refresh-token and assistant-session fixes; a passing DB-backed auth and assistant suite on a fresh database; the Section 9 items above (GitHub runners, AWS staging, RDS PITR, provider sandboxes, governance approvals).
