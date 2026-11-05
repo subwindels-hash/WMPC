@@ -142,6 +142,37 @@ describeDb('refresh-token sessions: exact-token identity (live auth service)', (
     await expect(refreshTokens(sibling.refreshToken)).resolves.toMatchObject({ accessToken: expect.any(String) });
   });
 
+  itDb('the migration is idempotent: a second run changes nothing and passes', async () => {
+    const user = await makeCustomer();
+    class Rollback extends Error {}
+    let secondRunRevoked = -1;
+    await db.$transaction(async (tx) => {
+      await tx.refreshToken.create({ data: { user_id: user.id, tenant_id: 1, token_hash: await bcrypt.hash(unstoredRefreshToken(user.id), 10), expires_at: new Date(Date.now() + 86_400_000) } });
+      await tx.$executeRawUnsafe(MIGRATION_SQL);
+      await tx.$executeRawUnsafe(MIGRATION_SQL);
+      secondRunRevoked = await tx.refreshToken.count({ where: { user_id: user.id, is_revoked: false } });
+      throw new Rollback('rolled back');
+    }).catch((error) => { if (!(error instanceof Rollback)) throw error; });
+    expect(secondRunRevoked).toBe(0);
+  });
+
+  itDb('the migration fails loudly, and does not report success, when refresh_tokens is FORCE RLS', async () => {
+    const user = await makeCustomer();
+    class Rollback extends Error {}
+    let outcome: 'failed' | 'succeeded' = 'succeeded';
+    await db.$transaction(async (tx) => {
+      await tx.refreshToken.create({ data: { user_id: user.id, tenant_id: 1, token_hash: await bcrypt.hash(unstoredRefreshToken(user.id), 10), expires_at: new Date(Date.now() + 86_400_000) } });
+      await tx.$executeRawUnsafe('ALTER TABLE "refresh_tokens" FORCE ROW LEVEL SECURITY');
+      try {
+        await tx.$executeRawUnsafe(MIGRATION_SQL);
+      } catch {
+        outcome = 'failed';
+      }
+      throw new Rollback('rolled back');
+    }).catch((error) => { if (!(error instanceof Rollback)) throw error; });
+    expect(outcome).toBe('failed');
+  });
+
   itDb('each token digest maps to exactly one session row (unique constraint)', async () => {
     const user = await makeCustomer();
     const session = await sessionFor(user);
