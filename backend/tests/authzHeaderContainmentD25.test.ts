@@ -46,6 +46,8 @@ vi.mock('../src/config/database.js', async (importOriginal) => {
           account_status: 'ACTIVE',
           tenant_id: 2,
           role_id: 3,
+          // F-02: the identity lookup returns the live token version.
+          auth_token_version: 0,
           role: { name: state.role },
         }),
       },
@@ -68,7 +70,7 @@ let server: Server;
 let base: string;
 
 async function call(method: string, path: string, opts: { token?: boolean; headers?: Record<string, string>; body?: unknown } = {}) {
-  const token = opts.token ? signAccessToken({ userId: 1, email: 'd25@example.test', roleId: 3, roleName: 'CUSTOMER' }) : undefined;
+  const token = opts.token ? signAccessToken({ tokenVersion: 0, userId: 1, email: 'd25@example.test', roleId: 3, roleName: 'CUSTOMER' }) : undefined;
   const response = await fetch(`${base}${path}`, {
     method,
     headers: {

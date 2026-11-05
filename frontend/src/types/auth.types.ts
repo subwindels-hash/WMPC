@@ -38,7 +38,7 @@ export interface User {
   vendorProfile?: VendorProfile | null;
 }
 
-export type RoleName = 'SUPER_ADMIN' | 'ADMIN' | 'CONTROL_ADMIN' | 'VENDOR' | 'CUSTOMER' | 'DELIVERY';
+export type RoleName = 'SUPER_ADMIN' | 'ADMIN' | 'CONTROL_ADMIN' | 'LOGISTICS_COUNTRY_ADMIN' | 'VENDOR' | 'CUSTOMER' | 'DELIVERY';
 
 export interface VendorProfile {
   id: number;
@@ -87,5 +87,5 @@ export interface LoginInput {
    * wrong-portal sign-ins (403 PORTAL_ROLE_MISMATCH) before issuing any
    * session — it is a doorway label, never a trusted role claim.
    */
-  portal?: 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN' | 'CONTROL_ADMIN' | 'DELIVERY';
+  portal?: 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN' | 'CONTROL_ADMIN' | 'LOGISTICS_COUNTRY_ADMIN' | 'DELIVERY';
 }

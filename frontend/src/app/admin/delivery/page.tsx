@@ -122,6 +122,7 @@ export default function AdminDeliveryPage() {
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">Platform operations</p>
               <h1 className="text-2xl font-black text-slate-900">Delivery control centre</h1>
+              {isSuperAdmin && <a href="/admin/global-logistics" className="mt-2 inline-block text-sm font-semibold text-blue-700 underline">Global logistics registry</a>}
               <p className="mt-1 text-sm text-slate-600">
                 Provider configuration, network pricing, shipments, exceptions, pickup locations, invoices and the audit trail.
               </p>

@@ -24,7 +24,6 @@ export default function LogisticsNetworkManager() {
   const [couriers, setCouriers] = useState<any[]>([]);
   const [routes, setRoutes] = useState<any[]>([]);
   const [name, setName] = useState('DHL Express');
-  const [config, setConfig] = useState('{"endpoint":"https://api.dhl.com/v1","apiKey":"sandbox"}');
   const [fleetId, setFleetId] = useState('');
   const [temp, setTemp] = useState('6');
   const [dist, setDist] = useState('42');
@@ -39,13 +38,11 @@ export default function LogisticsNetworkManager() {
 
   const createCourier = async (e: React.FormEvent) => {
     e.preventDefault();
-    let cfg: Record<string, unknown> = {};
-    try { cfg = JSON.parse(config); } catch { /* keep empty */ }
     const res = await fetch(`${API}/api/v1/logistics/couriers`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
-      body: JSON.stringify({ name, config: cfg }),
+      body: JSON.stringify({ name }),
     });
-    if (res.ok) { const d = await res.json(); setCouriers([d.data, ...couriers]); setMsg(`Courier ${name} integrated`); setTimeout(() => setMsg(''), 4000); }
+    if (res.ok) { const d = await res.json(); setCouriers([d.data, ...couriers]); setMsg(`Courier ${name} added to the catalog (integration not verified)`); setTimeout(() => setMsg(''), 4000); }
     else { const d = await res.json().catch(() => ({})); setMsg(d.error?.message ?? 'Failed'); }
   };
 
@@ -80,10 +77,10 @@ export default function LogisticsNetworkManager() {
           <div className="mt-2 text-xs space-y-1 max-h-32 overflow-auto">
             {couriers.map((c: any) => (
               <div key={c.id} className="p-2 bg-gray-50 dark:bg-gray-800 rounded flex justify-between">
-                <span>{c.name}</span><span className="text-gray-500">{c.is_active ? 'active' : 'inactive'} • config {JSON.stringify(c.config).slice(0, 40)}</span>
+                <span>{c.name}</span><span className="text-gray-500">{c.is_active ? 'active' : 'inactive'}</span>
               </div>
             ))}
-            {couriers.length === 0 && <div className="text-gray-500">No couriers — CourierIntegration name/config JSON {'{'}endpoint, api_key{'}'}/is_active. Rate cards, label generation, pickup scheduling and webhook status reuse Shipment/ShipmentStatusHistory — no parallel shipping stack.</div>}
+            {couriers.length === 0 && <div className="text-gray-500">No couriers in this catalog. Adding a name does not activate or verify an integration.</div>}
           </div>
         </div>
         <div className="border rounded p-4 bg-blue-50 dark:bg-blue-900/10">

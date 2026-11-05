@@ -259,3 +259,7 @@ npm run build         # backend tsc + frontend next build
 ## Documentation
 
 Full specification: `docs/archive/SPECIFICATION_V49_HISTORY.md` (v4.9 Enterprise Edition, 290 Steps, 25 Sessions)
+
+### Global logistics planning
+
+See [Global logistics architecture and delivery plan](docs/GLOBAL_LOGISTICS.md) for the hybrid worldwide network, current gaps, safety requirements and implementation sequence. The dispatch and agent-rate policies described there are foundational helpers, not an operational payment or logistics service.

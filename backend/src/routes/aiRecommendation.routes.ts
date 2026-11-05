@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import * as c from '../controllers/aiRecommendation.controller.js';
-import { optionalAuthenticate } from '../middleware/auth.middleware.js';
+import { authenticate, optionalAuthenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
-router.get('/for-you/:userId', c.forYou);
+// Personalised from the caller's own browsing history: authenticated, and
+// the controller enforces self-or-admin (F-03 follow-up).
+router.get('/for-you/:userId', authenticate, c.forYou);
 router.get('/frequently-bought/:productId', c.frequentlyBought);
 router.get('/similar/:productId', c.similar);
 

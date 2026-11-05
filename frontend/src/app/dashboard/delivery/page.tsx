@@ -22,7 +22,7 @@ const NEXT_STATUSES: Record<ShipmentStatus, ShipmentStatus[]> = {
   ASSIGNED: ['PICKED_UP', 'CANCELLED'],
   PICKED_UP: ['IN_TRANSIT'],
   IN_TRANSIT: ['OUT_FOR_DELIVERY', 'FAILED'],
-  OUT_FOR_DELIVERY: ['DELIVERED', 'FAILED'],
+  OUT_FOR_DELIVERY: ['FAILED'],
   DELIVERED: [],
   FAILED: ['ASSIGNED', 'CANCELLED'],
   CANCELLED: [],
@@ -97,7 +97,6 @@ export default function DeliveryDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [proofUrls, setProofUrls] = useState<Record<number, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -123,16 +122,10 @@ export default function DeliveryDashboard() {
 
   async function advance(job: DeliveryJob, status: ShipmentStatus) {
     if (busyId !== null) return;
-    // Attach proof of delivery first when the courier provided a photo URL.
-    const proofUrl = (proofUrls[job.id] ?? '').trim();
     setBusyId(job.id);
     try {
-      if (status === 'DELIVERED' && proofUrl) {
-        await api.post(`/shipments/${job.id}/proof`, { imageUrl: proofUrl });
-      }
       await api.put(`/shipments/${job.id}/status`, { status });
       toast.success(`Shipment ${job.tracking_number} → ${status.replace(/_/g, ' ')}`);
-      setProofUrls((prev) => ({ ...prev, [job.id]: '' }));
       await load();
     } catch (err: any) {
       toast.error(err?.response?.data?.error?.message || 'Status update was not saved');
@@ -165,7 +158,7 @@ export default function DeliveryDashboard() {
               <h1 className="text-2xl font-bold text-gray-900">
                 Delivery Dashboard{user?.firstName ? `, ${user.firstName}` : ''}! 🚚
               </h1>
-              <p className="mt-1 text-gray-500">Your assigned shipments, delivery progress and wallet.</p>
+              <p className="mt-1 text-gray-500">Your assigned shipments and delivery progress. Delivery completion requires the verified confirmation workflow.</p>
             </div>
             <Button variant="secondary" size="sm" onClick={() => void load()} disabled={loading}>
               {loading ? 'Refreshing…' : 'Refresh jobs'}
@@ -283,16 +276,6 @@ export default function DeliveryDashboard() {
                       )}
                       {NEXT_STATUSES[job.status].length > 0 && (
                         <div className="mt-3 space-y-2">
-                          {NEXT_STATUSES[job.status].includes('DELIVERED') && (
-                            <input
-                              type="url"
-                              value={proofUrls[job.id] ?? ''}
-                              onChange={(e) => setProofUrls((prev) => ({ ...prev, [job.id]: e.target.value }))}
-                              placeholder="Proof of delivery photo URL (optional, saved before delivery is confirmed)"
-                              className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-xs"
-                              aria-label={`Proof of delivery photo URL for ${job.tracking_number}`}
-                            />
-                          )}
                           <div className="flex flex-wrap gap-2">
                             {NEXT_STATUSES[job.status].map((next) => (
                               <Button

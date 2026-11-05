@@ -8,16 +8,18 @@ import {
   deleteAssessmentResult,
 } from '../controllers/assessmentResult.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
 
 const router = Router();
 
-// Public routes (read-only)
+// Internal operations surface: administrators only (F-03). Reads were
+// previously anonymous and mutations open to any authenticated user.
+router.use(authenticate, requireRoles('ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'));
+
 router.get('/', listAssessmentResults);
 router.get('/:id', getAssessmentResult);
 router.get('/assessment/:assessmentId/user/:userId', getAssessmentResultByUser);
 
-// Protected routes (require authentication)
-router.use(authenticate);
 router.post('/', createAssessmentResult);
 router.patch('/:id', updateAssessmentResult);
 router.delete('/:id', deleteAssessmentResult);

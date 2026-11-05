@@ -52,7 +52,7 @@ interface CreateAdminInput {
   // `20260816150000_add_control_admin_role` and is already accepted by
   // `createAdminSchema` and `rbac.middleware`'s RoleName union; this type was
   // the last place still on the two-role list, which broke `npm run typecheck`.
-  roleName: 'ADMIN' | 'SUPER_ADMIN' | 'CONTROL_ADMIN';
+  roleName: 'ADMIN' | 'SUPER_ADMIN' | 'CONTROL_ADMIN' | 'LOGISTICS_COUNTRY_ADMIN';
 }
 
 export async function createAdminAccount(creatorId: number, input: CreateAdminInput) {
@@ -60,6 +60,12 @@ export async function createAdminAccount(creatorId: number, input: CreateAdminIn
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('admin.service'), async (dbtx) => {
   const prisma = dbtx;
+
+  // Provisioning is deliberately blocked until the legacy authorization audit
+  // and release gates have been completed and approved. No environment bypass.
+  if (input.roleName === 'LOGISTICS_COUNTRY_ADMIN') {
+    throw createError(503, 'COUNTRY_ADMIN_PROVISIONING_DISABLED', 'Country administrator provisioning is disabled pending security review');
+  }
 
   // Check if email exists
   const existing = await prisma.user.findUnique({ where: { email: input.email } });

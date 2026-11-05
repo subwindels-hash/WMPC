@@ -24,7 +24,7 @@ describeDb('product reactions — PostgreSQL / HTTP / RLS', () => {
   const tenants: number[] = [];
   const users: Array<{ id: number; tenant_id: number | null; email: string; role_id: number }> = [];
   const products: number[] = [];
-  const token = (index = 0) => signAccessToken({ userId: users[index].id, email: users[index].email, roleId: users[index].role_id, roleName: 'CUSTOMER' });
+  const token = (index = 0) => signAccessToken({ tokenVersion: 0, userId: users[index].id, email: users[index].email, roleId: users[index].role_id, roleName: 'CUSTOMER' });
   async function call(method: string, url: string, options: { token?: string; body?: unknown; headers?: Record<string, string> } = {}) {
     const res = await fetch(`${baseUrl}${url}`, {
       method,

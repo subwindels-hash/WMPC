@@ -17,7 +17,7 @@ import BotProtection, { useBotChallenge } from '@/components/auth/BotProtection'
 import { oauthErrorMessage } from '@/lib/authProviders';
 export { default as StandardLoginForm } from './LoginForm';
 
-type LoginPortalRole = 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN' | 'CONTROL_ADMIN' | 'DELIVERY';
+type LoginPortalRole = 'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN' | 'CONTROL_ADMIN' | 'LOGISTICS_COUNTRY_ADMIN' | 'DELIVERY';
 
 interface PortalLoginFormProps {
   portalRole: string;
@@ -33,6 +33,7 @@ const PORTAL_LOGIN_PATHS: Record<string, string> = {
   Admin: '/admin/login',
   'Super Admin': '/super-admin/login',
   'Control Admin': '/control-admin/login',
+  'Logistics Country Admin': '/admin/global-logistics/login',
   Delivery: '/delivery/login',
 };
 
@@ -40,7 +41,7 @@ const PORTAL_LOGIN_PATHS: Record<string, string> = {
  * ("Please use Vendor Login…"); surface that as a navigable link. */
 function correctPortalLink(message?: string | null): { label: string; path: string } | null {
   if (!message) return null;
-  const match = message.match(/use (Super Admin|Control Admin|Customer|Vendor|Admin|Delivery) Login/);
+  const match = message.match(/use (Logistics Country Admin|Super Admin|Control Admin|Customer|Vendor|Admin|Delivery) Login/);
   if (!match) return null;
   const path = PORTAL_LOGIN_PATHS[match[1]];
   return path ? { label: match[1], path } : null;
@@ -52,6 +53,7 @@ const ROLE_ICONS: Record<string, string> = {
   ADMIN: '⚙️',
   SUPER_ADMIN: '🔐',
   CONTROL_ADMIN: '🛡️',
+  LOGISTICS_COUNTRY_ADMIN: '🌍',
   DELIVERY: '🚚',
 };
 
@@ -91,7 +93,7 @@ export default function PortalLoginForm({
     else if (params.get('registered') === '1') setNotice('Your account was created. Please sign in to continue.');
   }, []);
 
-  const isAdminRole = ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'].includes(portalRole);
+  const isAdminRole = ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'LOGISTICS_COUNTRY_ADMIN'].includes(portalRole);
   const isSuperAdminPortal = portalRole === 'SUPER_ADMIN';
 
   const roleLabel = ROLE_LABELS[portalRole] || portalRole;

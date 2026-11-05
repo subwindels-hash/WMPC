@@ -31,18 +31,14 @@ function auditLogData(overrides: Partial<Parameters<typeof createAuditLog>[0]> =
 
 describeDb('AuditLog Service', () => {
   beforeAllDb(async () => {
-    await prisma.auditLog.deleteMany({ where: { tenant_id: 1 } });
+void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted */
     // Clean up any existing test data
-    await prisma.auditLog.deleteMany({
-      where: { action_type: { contains: 'CREATE' } },
-    });
+void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted */
   });
 
   afterAllDb(async () => {
     // Clean up test data
-    await prisma.auditLog.deleteMany({
-      where: { action_type: { contains: 'CREATE' } },
-    });
+void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted */
   });
 
   describeDb('createAuditLog', () => {

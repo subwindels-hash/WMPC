@@ -149,7 +149,7 @@ describeDb('strict role-based portal separation (live auth service)', () => {
     // A customer token CLAIMING SUPER_ADMIN (signed with the real secret,
     // as if leaked/edited) must not open staff routes, and must still work
     // as what the account actually is.
-    const forged = signAccessToken({ userId: byRole.CUSTOMER, email: 'forged@example.test', roleId: 9999, roleName: 'SUPER_ADMIN' });
+    const forged = signAccessToken({ tokenVersion: 0, userId: byRole.CUSTOMER, email: 'forged@example.test', roleId: 9999, roleName: 'SUPER_ADMIN' });
     expect((await request('/super-only', forged)).status).toBe(403);
     expect((await request('/customer-only', forged)).status).toBe(200);
     // No token and garbage tokens are rejected outright.

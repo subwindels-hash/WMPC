@@ -5,7 +5,14 @@ import * as analyticsService from '../services/analytics.service.js';
 import { successResponse } from '../utils/response.js';
 
 export async function forYou(req: Request, res: Response, next: NextFunction) {
-  try { successResponse(res, await svc.getForYou(Number(req.params.userId), Number(req.query.limit) || 20)); } catch (e) { next(e); }
+  try {
+    const userId = Number(req.params.userId);
+    const isAdmin = ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'].includes(req.user?.roleName ?? '');
+    if (!req.user || (req.user.userId !== userId && !isAdmin)) {
+      return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'You can only view your own recommendations' } });
+    }
+    successResponse(res, await svc.getForYou(userId, Number(req.query.limit) || 20));
+  } catch (e) { next(e); }
 }
 export async function frequentlyBought(req: Request, res: Response, next: NextFunction) {
   try { successResponse(res, await svc.getFrequentlyBoughtTogether(Number(req.params.productId), Number(req.query.limit) || 10)); } catch (e) { next(e); }

@@ -127,7 +127,7 @@ describeDb('assistant real PostgreSQL retrieval and boundaries', () => {
   });
   if (process.env.WMPC_RUN_HTTP_TESTS === '1') {
     const base = process.env.WMPC_TEST_API_URL ?? 'http://127.0.0.1:5000/api/v1';
-    function token(userId: number) { return signAccessToken({ userId, email: 'synthetic@example.test', roleId: 9001, roleName: 'CUSTOMER' }); }
+    function token(userId: number) { return signAccessToken({ tokenVersion: 0, userId, email: 'synthetic@example.test', roleId: 9001, roleName: 'CUSTOMER' }); }
     async function request(path: string, userId?: number, body?: unknown) {
       return fetch(`${base}${path}`, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...(userId ? { Authorization: `Bearer ${token(userId)}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     }

@@ -146,7 +146,7 @@ describeDb('authentication providers — configuration, activation, audit', () =
     await prisma.oauthLoginCode.deleteMany({});
     await prisma.botChallengeUse.deleteMany({});
     await withTenantContext(TEST_SUPER_CONTEXT, (tx) =>
-      tx.auditLog.deleteMany({ where: { action_type: { startsWith: 'auth_provider_' } } }),
+void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted */,
     );
   }, 60_000);
 

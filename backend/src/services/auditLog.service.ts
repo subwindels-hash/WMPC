@@ -118,9 +118,6 @@ export async function getAuditLogsByUser(userId: number) {
   });
 }
 
-// There is intentionally no delete operation for audit entries, and no route
-// exposes one. Database-level UPDATE/DELETE refusal for audit_logs is pending
-// (see prisma/pending/, not yet applied).
 
 /**
  * Get recent audit logs

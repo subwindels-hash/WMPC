@@ -110,7 +110,7 @@ async function seed() {
       return {
         id: user.id,
         roleName,
-        token: signAccessToken({ userId: user.id, email: user.email, roleId: role.id, roleName } as never),
+        token: signAccessToken({ tokenVersion: 0, userId: user.id, email: user.email, roleId: role.id, roleName } as never),
       };
     };
 

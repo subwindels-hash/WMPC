@@ -71,7 +71,7 @@ export function coldChainAlert(temperatureC: number, minTemp: number, maxTemp: n
   return { alert: false, severity: 'LOW' };
 }
 
-export async function createCourier(name: string, config?: Record<string, unknown>) {
+export async function createCourier(name: string, actorId: number) {
   // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('logisticsNetwork.service'), async (dbtx) => {
@@ -79,14 +79,16 @@ export async function createCourier(name: string, config?: Record<string, unknow
 
   const existing = await prisma.courierIntegration.findUnique({ where: { name } });
   if (existing) throw createError(409, 'EXISTS', 'Courier exists');
-  return prisma.courierIntegration.create({ data: withTenantId({ name, config: config as any ?? {}, is_active: true }) });
+  const courier = await prisma.courierIntegration.create({ data: withTenantId({ name, config: {}, is_active: true }), select: { id: true, name: true, is_active: true } });
+  await prisma.auditLog.create({ data: withTenantId({ user_id: actorId, action_type: 'logistics.courier.created', entity_type: 'courier_integration', entity_id: courier.id }) });
+  return courier;
   });}
 
 export async function listCouriers() {
   // Module 19 — platform-wide courier catalog read.
   return withTenantContext(logisticsPlatformContext(), async (dbtx) => {
     const prisma = dbtx;
-    return prisma.courierIntegration.findMany({ where: { is_active: true } });
+    return prisma.courierIntegration.findMany({ where: { is_active: true }, select: { id: true, name: true, is_active: true } });
   });
 }
 
@@ -99,14 +101,16 @@ export async function createFleet(name: string, vehicleType: string, capacityKg 
   return prisma.fleet.create({ data: withTenantId({ name, vehicle_type: vehicleType, capacity_kg: capacityKg, status: 'ACTIVE' }) });
   });}
 
-export async function createRoute(fleetId: number | undefined, waypoints: Array<{ lat: number; lng: number; order_id?: number }>) {
+export async function createRoute(fleetId: number | undefined, waypoints: Array<{ lat: number; lng: number; order_id?: number }>, actorId: number) {
   // Module 8/phase 3 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('logisticsNetwork.service'), async (dbtx) => {
   const prisma = dbtx;
 
   const optimized = optimizeRoute(waypoints);
-  return prisma.deliveryRoute.create({ data: withTenantId({ fleet_id: fleetId, name: `Route ${Date.now()}`, waypoints: optimized.optimized as any, distance_km: optimized.distanceKm, duration_min: optimized.durationMin, optimized: true }) });
+  const route = await prisma.deliveryRoute.create({ data: withTenantId({ fleet_id: fleetId, name: `Route ${Date.now()}`, waypoints: optimized.optimized as any, distance_km: optimized.distanceKm, duration_min: optimized.durationMin, optimized: true }) });
+  await prisma.auditLog.create({ data: withTenantId({ user_id: actorId, action_type: 'logistics.route.created', entity_type: 'delivery_route', entity_id: route.id }) });
+  return route;
   });}
 
 export async function trackDelivery(orderId: number, lat: number, lng: number, status?: string) {

@@ -62,10 +62,18 @@ export async function authenticate(
           account_status: true,
           tenant_id: true,
           role_id: true,
+          auth_token_version: true,
           role: { select: { name: true } },
         },
       }),
     );
+
+    // F-02 — access-token revocation: the token must carry the user's
+    // current token version. Missing/mismatched version (including every
+    // pre-F-02 token) is rejected; there is deliberately no legacy fallback.
+    if (!user || payload.tokenVersion !== user.auth_token_version) {
+      throw createError(401, 'TOKEN_REVOKED', 'Session has been revoked; sign in again');
+    }
 
     if (!user || user.account_status !== 'ACTIVE') {
       throw createError(401, 'ACCOUNT_INACTIVE', 'Account is not active');
@@ -121,11 +129,12 @@ export async function optionalAuthenticate(
             account_status: true,
             tenant_id: true,
             role_id: true,
+            auth_token_version: true,
             role: { select: { name: true } },
           },
         }),
       );
-      if (user && user.account_status === 'ACTIVE') {
+      if (user && user.account_status === 'ACTIVE' && payload.tokenVersion === user.auth_token_version) {
         const resolvedRoleName = user.role?.name ?? payload.roleName;
         const resolvedRoleId = user.role_id ?? payload.roleId;
         const tenantMismatch =

@@ -379,6 +379,7 @@ export interface SessionUser {
   country_code: string | null;
   account_status: string;
   tenant_id: number | null;
+  auth_token_version: number;
   role_id: number;
   role: { name: string };
 }
@@ -431,6 +432,7 @@ export async function issueSessionForUser(
       email: user.email,
       roleId: user.role_id,
       roleName: user.role.name,
+      tokenVersion: user.auth_token_version ?? 0,
     };
 
     const accessToken = signAccessToken(tokenPayload);
@@ -534,6 +536,7 @@ export async function loginWithTwoFactor(input: {
     email: user.email,
     roleId: user.role_id,
     roleName: user.role.name,
+    tokenVersion: user.auth_token_version ?? 0,
   };
 
   const accessToken = signAccessToken(tokenPayload);
@@ -659,6 +662,7 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
     email: user.email,
     roleId: user.role_id,
     roleName: user.role.name,
+    tokenVersion: user.auth_token_version ?? 0,
   };
 
   const accessToken = signAccessToken(newAccessPayload);
@@ -784,11 +788,12 @@ export async function resetPassword(
     data: { is_used: true },
   });
 
-  // Update password
+  // Update password and bump the token version so every outstanding
+  // access token (stateless, up to JWT_ACCESS_EXPIRY) dies immediately.
   const newHash = await hashPassword(newPassword);
   await prisma.user.update({
     where: { id: matchedToken.user_id },
-    data: { password_hash: newHash },
+    data: { password_hash: newHash, auth_token_version: { increment: 1 } },
   });
 
   // Revoke all refresh tokens (force re-login)

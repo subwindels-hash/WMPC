@@ -158,7 +158,7 @@ async function cleanup() {
     if (uIds.length > 0) {
       await tx.cartSession.deleteMany({ where: { user_id: { in: uIds } } });
       await tx.notification.deleteMany({ where: { user_id: { in: uIds } } });
-      await tx.auditLog.deleteMany({ where: { user_id: { in: uIds } } });
+void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted */
     }
     if (productAId) {
       await tx.product.deleteMany({ where: { id: productAId } });
@@ -168,7 +168,7 @@ async function cleanup() {
       await tx.user.deleteMany({ where: { id: { in: uIds } } });
     }
     if (tIds.length > 0) {
-      await tx.auditLog.deleteMany({ where: { tenant_id: { in: tIds } } });
+void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted */
       await tx.tenant.deleteMany({ where: { id: { in: tIds } } });
     }
   });

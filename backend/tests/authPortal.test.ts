@@ -7,7 +7,7 @@ import { loginSchema } from '../src/controllers/auth.controller.js';
  * The live service-level matrix (real passwords, real sessions, revoked
  * tokens, role changes) is in authPortalDb.test.ts.
  */
-const ROLES = ['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'DELIVERY'] as const;
+const ROLES = ['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'LOGISTICS_COUNTRY_ADMIN', 'DELIVERY'] as const;
 
 describe('role × portal matrix (allow only the diagonal)', () => {
   for (const role of ROLES) {

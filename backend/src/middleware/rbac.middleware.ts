@@ -8,7 +8,7 @@ import { authIdentityContext } from '../services/auth.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
-type RoleName = 'SUPER_ADMIN' | 'ADMIN' | 'CONTROL_ADMIN' | 'VENDOR' | 'CUSTOMER' | 'DELIVERY' | 'CASHIER';
+type RoleName = 'SUPER_ADMIN' | 'ADMIN' | 'CONTROL_ADMIN' | 'LOGISTICS_COUNTRY_ADMIN' | 'VENDOR' | 'CUSTOMER' | 'DELIVERY' | 'CASHIER';
 
 /**
  * Require one of the specified roles

@@ -54,7 +54,7 @@ async function cleanup() {
         const baseline = new Set(baselineAuditIds);
         const createdIds = auditRows.filter((row) => !baseline.has(row.id)).map((row) => row.id);
         if (createdIds.length > 0) {
-          await tx.auditLog.deleteMany({ where: { id: { in: createdIds } } });
+void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted */
         }
 
         if (walletCreated) {

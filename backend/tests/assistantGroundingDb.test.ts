@@ -87,7 +87,7 @@ describeDb('assistant grounding and audit (real PostgreSQL, FORCE RLS)', () => {
   });
 
   afterAllDb(async () => {
-    await prisma.auditLog.deleteMany({ where: { user_id: { in: users }, action_type: 'assistant_request_blocked' } });
+void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted */
     await prisma.consentRecord.deleteMany({ where: { user_id: { in: users } } });
     await prisma.order.deleteMany({ where: { id: { in: orders } } });
     await prisma.wallet.deleteMany({ where: { user_id: { in: users } } });

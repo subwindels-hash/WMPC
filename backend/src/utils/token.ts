@@ -13,6 +13,8 @@ export interface AccessTokenPayload {
   email: string;
   roleId: number;
   roleName: string;
+  /** F-02: must equal users.auth_token_version; bumped on credential/role/status revocation. */
+  tokenVersion?: number;
 }
 
 export interface RefreshTokenPayload {

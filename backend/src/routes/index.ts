@@ -1,3 +1,4 @@
+import { globalLogisticsRoutes } from './globalLogistics.routes.js';
 import { Router } from 'express';
 import { authRoutes } from './auth.routes.js';
 import { realtimeRoutes } from './realtime.routes.js';
@@ -552,6 +553,7 @@ router.use('/commerce-os', commerceOSRoutes);
 router.use('/delivery', deliveryRoutes);
 router.use('/vendor/delivery', vendorDeliveryRoutes);
 router.use('/admin/delivery', adminDeliveryRoutes);
+router.use('/admin/global-logistics', globalLogisticsRoutes);
 router.use('/admin/flights', adminFlightRoutes);
 // Provider callbacks are mounted outside the authenticated namespace but
 // inside /api/v1; the handler verifies the provider HMAC signature itself.

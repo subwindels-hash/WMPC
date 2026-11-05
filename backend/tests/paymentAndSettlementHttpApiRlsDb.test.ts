@@ -281,7 +281,7 @@ async function seed() {
         roleId,
         roleName,
         tenantId,
-        token: signAccessToken({
+        token: signAccessToken({ tokenVersion: 0,
           userId: u.id,
           email,
           roleId,

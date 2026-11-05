@@ -100,7 +100,7 @@ describeDb('updateEvent persists and schedules website sync (real database)', ()
   afterAllDb(async () => {
     await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
       if (eventIds.length) {
-        await tx.auditLog.deleteMany({ where: { entity_type: 'event', entity_id: { in: eventIds } } });
+void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted */
         await tx.event.deleteMany({ where: { id: { in: eventIds } } });
       }
     });

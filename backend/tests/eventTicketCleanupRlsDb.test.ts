@@ -200,7 +200,7 @@ describeDb('event ticket cleanup with real PostgreSQL and RLS', () => {
   afterAllDb(async () => {
     await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
       if (cleanupIds.length) {
-        await tx.auditLog.deleteMany({ where: { entity_type: 'event_ticket_cleanup', entity_id: { in: cleanupIds } } });
+void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted */
         await tx.eventTicketCleanup.deleteMany({ where: { id: { in: cleanupIds } } });
       }
       if (orderIds.length) {

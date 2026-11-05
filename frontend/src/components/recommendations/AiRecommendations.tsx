@@ -1,16 +1,24 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function AiRecommendations() {
+  const { user, isAuthenticated } = useAuth();
   const [forYou, setForYou] = useState<any[]>([]);
   const [similar, setSimilar] = useState<any[]>([]);
   const [prompt, setPrompt] = useState('');
 
   useEffect(() => {
     const apiUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1$/, '');
-    fetch(`${apiUrl}/api/v1/recommendations/for-you/1?limit=6`).then(r => r.json()).then(d => setForYou(d.data ?? [])).catch(() => {});
+    // Personalised picks require a signed-in user and their own id + token;
+    // anonymous visitors simply get none (the endpoint is self-or-admin).
+    if (isAuthenticated && user?.id) {
+      const token = (() => { try { return localStorage.getItem('wmpc_access_token'); } catch { return null; } })();
+      fetch(`${apiUrl}/api/v1/recommendations/for-you/${user.id}?limit=6`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+        .then(r => r.json()).then(d => setForYou(d.data ?? [])).catch(() => {});
+    }
     fetch(`${apiUrl}/api/v1/recommendations/similar/1?limit=6`).then(r => r.json()).then(d => setSimilar(d.data ?? [])).catch(() => {});
-  }, []);
+  }, [isAuthenticated, user?.id]);
 
   const askAssistant = async (e: React.FormEvent) => {
     e.preventDefault();

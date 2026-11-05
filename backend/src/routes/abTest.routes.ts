@@ -7,15 +7,17 @@ import {
   deleteAbTest,
 } from '../controllers/abTest.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
+import { requireRoles } from '../middleware/rbac.middleware.js';
 
 const router = Router();
 
-// Public routes (read-only)
+// Internal operations surface: administrators only (F-03). Reads were
+// previously anonymous and mutations open to any authenticated user.
+router.use(authenticate, requireRoles('ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'));
+
 router.get('/', listAbTests);
 router.get('/:id', getAbTest);
 
-// Protected routes (require authentication)
-router.use(authenticate);
 router.post('/', createAbTest);
 router.patch('/:id', updateAbTest);
 router.delete('/:id', deleteAbTest);

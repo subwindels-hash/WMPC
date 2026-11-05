@@ -21,7 +21,7 @@ const auditIds: number[] = [];
 async function call(method: string, path: string, roleName?: keyof typeof users) {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (roleName) {
-    const token = signAccessToken({
+    const token = signAccessToken({ tokenVersion: 0,
       userId: users[roleName],
       email: `${tag}-${roleName}@example.test`,
       roleId: 0,
@@ -79,7 +79,7 @@ describeDb('audit log HTTP access control', () => {
 
   afterAllDb(async () => {
     if (server) await new Promise<void>((resolve, reject) => server.close(error => (error ? reject(error) : resolve())));
-    await db.auditLog.deleteMany({ where: { id: { in: auditIds } } });
+void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted */
     await db.user.deleteMany({ where: { id: { in: Object.values(users) } } });
     await db.tenant.deleteMany({ where: { id: tenant } });
   });

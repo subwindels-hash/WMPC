@@ -201,7 +201,7 @@ export async function changePassword(
   const newHash = await hashPassword(newPassword);
   await prisma.user.update({
     where: { id: userId },
-    data: { password_hash: newHash },
+    data: { password_hash: newHash, auth_token_version: { increment: 1 } },
   });
 
   // Revoke all refresh tokens (force re-login)
@@ -343,7 +343,10 @@ export async function updateUserStatus(
 
   const updated = await prisma.user.update({
     where: { id: userId },
-    data: { account_status: status },
+    // Bump token version on any status change: suspension already blocks
+    // via account_status, but outstanding tokens must also die on
+    // reactivation boundaries and for defense in depth (F-02).
+    data: { account_status: status, auth_token_version: { increment: 1 } },
   });
 
   await appendRealtimeEvent(prisma, {
@@ -373,6 +376,9 @@ export async function updateUserRole(
   userId: number,
   newRoleName: string
 ) {
+  if (newRoleName === 'LOGISTICS_COUNTRY_ADMIN') {
+    throw createError(503, 'COUNTRY_ADMIN_PROVISIONING_DISABLED', 'Country administrator provisioning is disabled pending security review');
+  }
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('user.service'), async (dbtx) => {
@@ -402,7 +408,8 @@ export async function updateUserRole(
   const oldRoleId = user.role_id;
   const updated = await prisma.user.update({
     where: { id: userId },
-    data: { role_id: role.id },
+    // Role change invalidates outstanding access tokens immediately (F-02).
+    data: { role_id: role.id, auth_token_version: { increment: 1 } },
   });
   await appendRealtimeEvent(prisma, {
     eventType: 'user.role_updated', entityType: 'user', entityId: userId,

@@ -14,12 +14,11 @@ import { requireRoles } from '../middleware/rbac.middleware.js';
 
 const router = Router();
 
-// Audit logs hold actor, entity and financial metadata. They were previously
-// readable without authentication and deletable by any logged-in user. Now every
-// route requires an ADMIN or SUPER_ADMIN, and no route deletes audit entries.
-const operator = requireRoles('ADMIN', 'SUPER_ADMIN');
-
-router.use(authenticate, operator);
+// Audit records are sensitive administrative evidence. Every route requires
+// an authenticated platform administrator; there is deliberately no DELETE
+// route — audit entries must not be removable through the API. Database-level
+// refusal is enforced by migration 20261105104000_audit_logs_immutability.
+router.use(authenticate, requireRoles('ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'));
 router.get('/', listAuditLogs);
 router.get('/recent', getRecentAuditLogs);
 router.get('/summary/action', getAuditSummaryByAction);

@@ -24,7 +24,7 @@ import type { Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
-  role: 'CUSTOMER',
+  role: 'ADMIN',
   apiKeyCalls: [] as string[],
   // A row as Prisma returns it, including key_hash and a column not on the allow-list.
   row: {
@@ -93,7 +93,7 @@ let server: Server;
 let base: string;
 
 async function call(method: string, path: string, opts: { token?: boolean; headers?: Record<string, string>; body?: unknown } = {}) {
-  const token = opts.token ? signAccessToken({ userId: 1, email: 'd25@example.test', roleId: 3, roleName: 'CUSTOMER' }) : undefined;
+  const token = opts.token ? signAccessToken({ userId: 1, email: 'd25@example.test', roleId: 3, roleName: 'ADMIN' }) : undefined;
   const response = await fetch(`${base}${path}`, {
     method,
     headers: {
@@ -175,6 +175,17 @@ describe('D-25 API-key responses never include key_hash or unlisted fields', () 
       expect(result.text).not.toContain('INTERNAL-ONLY-d25');
     });
   }
+
+  it('non-administrator roles are denied (F-03 tightening)', async () => {
+    state.role = 'CUSTOMER';
+    try {
+      expect((await call('GET', '/api-keys', { token: true })).status).toBe(403);
+      expect((await call('GET', '/api-keys/7', { token: true })).status).toBe(403);
+      expect((await call('DELETE', '/api-keys/7', { token: true })).status).toBe(403);
+    } finally {
+      state.role = 'ADMIN';
+    }
+  });
 
   it('POST create response also omits key_hash', async () => {
     const result = await call('POST', '/api-keys', {
