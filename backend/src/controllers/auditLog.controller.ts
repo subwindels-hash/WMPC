@@ -76,10 +76,3 @@ export async function getAuditSummaryByEntity(req: Request, res: Response, next:
     successResponse(res, await svc.getAuditSummaryByEntity(startDate, endDate));
   } catch (e) { next(e); }
 }
-
-export async function deleteAuditLog(req: Request, res: Response, next: NextFunction) {
-  try {
-    const id = z.number().parse(Number(req.params.id));
-    successResponse(res, await svc.deleteAuditLog(id));
-  } catch (e) { next(e); }
-}

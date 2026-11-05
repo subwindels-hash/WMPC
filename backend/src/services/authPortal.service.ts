@@ -18,11 +18,11 @@ import { createError } from '../middleware/errorHandler.js';
  * portal only names the doorway; the role compared against it is always
  * re-read from the user row in the database.
  */
-export const AUTH_PORTALS = ['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'DELIVERY'] as const;
+export const AUTH_PORTALS = ['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'LOGISTICS_COUNTRY_ADMIN', 'DELIVERY'] as const;
 export type AuthPortal = (typeof AUTH_PORTALS)[number];
 export type PortalRoleName = AuthPortal;
 
-const STAFF_PORTALS: AuthPortal[] = ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'];
+const STAFF_PORTALS: AuthPortal[] = ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'LOGISTICS_COUNTRY_ADMIN'];
 
 export const PORTAL_LABELS: Record<AuthPortal, string> = {
   CUSTOMER: 'Customer',
@@ -30,6 +30,7 @@ export const PORTAL_LABELS: Record<AuthPortal, string> = {
   ADMIN: 'Admin',
   SUPER_ADMIN: 'Super Admin',
   CONTROL_ADMIN: 'Control Admin',
+  LOGISTICS_COUNTRY_ADMIN: 'Logistics Country Admin',
   DELIVERY: 'Delivery',
 };
 
@@ -40,6 +41,7 @@ export const PORTAL_LOGIN_PATHS: Record<AuthPortal, string> = {
   ADMIN: '/admin/login',
   SUPER_ADMIN: '/super-admin/login',
   CONTROL_ADMIN: '/control-admin/login',
+  LOGISTICS_COUNTRY_ADMIN: '/admin/global-logistics/login',
   DELIVERY: '/delivery/login',
 };
 
@@ -50,6 +52,7 @@ export const ROLE_PORTAL: Record<string, AuthPortal> = {
   ADMIN: 'ADMIN',
   SUPER_ADMIN: 'SUPER_ADMIN',
   CONTROL_ADMIN: 'CONTROL_ADMIN',
+  LOGISTICS_COUNTRY_ADMIN: 'LOGISTICS_COUNTRY_ADMIN',
   DELIVERY: 'DELIVERY',
 };
 

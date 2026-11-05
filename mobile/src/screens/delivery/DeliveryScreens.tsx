@@ -210,11 +210,10 @@ export function DeliveryJobScreen({ navigation, route }: JobProps) {
       const index = DELIVERY_STATUS_FLOW.findIndex(
         (step) => step.value === data.status,
       );
-      setStatus(
-        DELIVERY_STATUS_FLOW[
-          Math.min(index + 1, DELIVERY_STATUS_FLOW.length - 1)
-        ]?.value ?? "PICKED_UP",
-      );
+      const next = DELIVERY_STATUS_FLOW[
+        Math.min(index + 1, DELIVERY_STATUS_FLOW.length - 1)
+      ]?.value ?? "PICKED_UP";
+      setStatus(next === "DELIVERED" ? "" : next);
     }
   }, [data?.status]);
 
@@ -332,14 +331,14 @@ export function DeliveryJobScreen({ navigation, route }: JobProps) {
         <Panel>
           <SectionHeader
             title="Update status"
-            subtitle="Only assigned driver, vendor or WMPC operations can update"
+            subtitle="Completion requires the verified delivery confirmation workflow."
           />
           <View style={{ gap: spacing.md }}>
             <OptionChips
               label="New status"
               value={status}
               onChange={setStatus}
-              options={DELIVERY_STATUS_FLOW.map((step) => ({
+              options={DELIVERY_STATUS_FLOW.filter((step) => step.value !== "DELIVERED").map((step) => ({
                 value: step.value,
                 label: step.label,
               }))}
@@ -353,6 +352,7 @@ export function DeliveryJobScreen({ navigation, route }: JobProps) {
             <Button
               title="Save status"
               onPress={update}
+              disabled={!status}
               loading={busy}
               fullWidth
             />

@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import * as shipmentController from '../controllers/shipment.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
+import { rateLimiter } from '../middleware/rateLimit.middleware.js';
 import { requirePermission, requireRoles } from '../middleware/rbac.middleware.js';
 
 const router = Router();
 
 // Public tracking
-router.get('/track/:trackingNumber', shipmentController.track);
-router.get('/:id', shipmentController.getShipment);
+router.get('/track/:trackingNumber', rateLimiter, shipmentController.track);
+router.get('/:id', authenticate, shipmentController.getShipment);
 
 // Customer / vendor
 router.get('/order/:orderId', authenticate, shipmentController.getByOrder);

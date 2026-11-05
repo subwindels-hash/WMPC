@@ -471,12 +471,17 @@ export async function confirmDeliveryWithEvidence(input: {
 // ---------------------------------------------------------------
 
 /** Assign an in-house WMPC courier (DELIVERY user) to a shipment. */
+/** No runtime override: activation requires a reviewed implementation. */
+export function deliveryCourierAssignmentEnabled(): boolean { return false; }
+
 export async function assignInHouseCourier(input: {
   shipmentId: number;
   courierUserId: number;
   actorId: number;
   actorRole: string;
 }): Promise<{ shipmentId: number; status: ShipmentStatus }> {
+  // Do not bypass the pending verified-agent and assignment concurrency gates.
+  if (!deliveryCourierAssignmentEnabled()) throw createError(503, 'ASSIGNMENT_DISABLED', 'Courier assignment is disabled pending security review');
   return withTenantContext(deliveryPlatformContext('delivery.assign'), async (dbtx) => {
     const shipment = await dbtx.shipment.findUnique({ where: { id: input.shipmentId }, include: { order: true } });
     if (!shipment) throw createError(404, 'SHIPMENT_NOT_FOUND', 'Shipment not found');

@@ -133,6 +133,15 @@ await grantClient.query(`GRANT USAGE ON SCHEMA public TO wmpc_runtime`);
 await grantClient.query(`REVOKE ALL ON ALL TABLES IN SCHEMA public FROM wmpc_runtime`);
 await grantClient.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO wmpc_runtime`);
 await grantClient.query(`REVOKE ALL ON TABLE "_prisma_migrations" FROM wmpc_runtime`);
+// Preserve the registry's least-privilege exceptions after the blanket grant.
+// Trigger guards in its migration also protect invariants if privileges drift.
+await grantClient.query(`REVOKE ALL ON "global_logistics_country_grants", "global_logistics_agents", "global_logistics_agent_rates", "global_logistics_audit" FROM wmpc_runtime`);
+await grantClient.query(`GRANT SELECT, INSERT, UPDATE ON "global_logistics_country_grants" TO wmpc_runtime`);
+await grantClient.query(`GRANT SELECT, INSERT ON "global_logistics_agents", "global_logistics_agent_rates", "global_logistics_audit" TO wmpc_runtime`);
+await grantClient.query(`GRANT UPDATE ("active") ON "global_logistics_agent_rates" TO wmpc_runtime`);
+// F-04: audit_logs stays append-only for the runtime role (trigger also guards).
+await grantClient.query(`REVOKE UPDATE, DELETE ON "audit_logs" FROM wmpc_runtime`);
+
 await grantClient.query(`REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM wmpc_runtime`);
 await grantClient.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO wmpc_runtime`);
 await grantClient.end();

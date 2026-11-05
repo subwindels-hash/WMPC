@@ -118,19 +118,6 @@ export async function getAuditLogsByUser(userId: number) {
   });
 }
 
-/**
- * Delete an Audit Log entry
- */
-export async function deleteAuditLog(id: number) {
-  // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
-  // tenant transaction. `prisma` below is shadowed onto the scoped tx.
-  return withTenantContext(getServiceContext('auditLog.service'), async (dbtx) => {
-  const prisma = dbtx;
-
-  return prisma.auditLog.delete({
-    where: { id },
-  });
-  });}
 
 /**
  * Get recent audit logs

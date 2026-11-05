@@ -1414,3 +1414,69 @@ model KnowledgeSyncEvent {
   @@index([status, created_at], map: "knowledge_sync_events_status_idx")
   @@map("knowledge_sync_events")
 }
+
+// Global registry: platform-wide, protected by separate country-grant RLS.
+model GlobalLogisticsCountryGrant {
+  id Int @id @default(autoincrement())
+  user_id Int
+  country String @db.VarChar(2)
+  active Boolean @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  user User @relation("GlobalLogisticsGrantUser", fields: [user_id], references: [id], onDelete: Cascade)
+  @@unique([user_id, country])
+  @@index([country, active])
+  @@map("global_logistics_country_grants")
+}
+
+model GlobalLogisticsAgent {
+  id Int @id @default(autoincrement())
+  user_id Int
+  country String @db.VarChar(2)
+  region_ids String[]
+  supported_levels String[]
+  vehicle_type String @db.VarChar(80)
+  capacity_grams Int
+  max_active_deliveries Int
+  // Registration does not verify identity, vehicle or payment account.
+  verified Boolean @default(false)
+  vehicle_verified Boolean @default(false)
+  payment_account_verified Boolean @default(false)
+  available Boolean @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  user User @relation("GlobalLogisticsAgentUser", fields: [user_id], references: [id], onDelete: Restrict)
+  @@unique([user_id, country])
+  @@index([country, id])
+  @@map("global_logistics_agents")
+}
+
+model GlobalLogisticsAgentRate {
+  id Int @id @default(autoincrement())
+  country String @db.VarChar(2)
+  city_id String? @db.VarChar(120)
+  level String @db.VarChar(20)
+  currency String @db.VarChar(3)
+  min_distance_meters Int
+  max_distance_meters Int?
+  amount_minor Int
+  priority Int @default(100)
+  active Boolean @default(true)
+  effective_from DateTime
+  effective_to DateTime?
+  created_by Int
+  created_at DateTime @default(now())
+  @@index([country, level, currency, active])
+  @@map("global_logistics_agent_rates")
+}
+
+model GlobalLogisticsAudit {
+  id Int @id @default(autoincrement())
+  country String @db.VarChar(2)
+  actor_id Int
+  action String @db.VarChar(80)
+  entity_id Int
+  created_at DateTime @default(now())
+  @@index([country, id])
+  @@map("global_logistics_audit")
+}

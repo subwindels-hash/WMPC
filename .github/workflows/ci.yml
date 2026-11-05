@@ -619,6 +619,13 @@ jobs:
           done
         working-directory: backend
 
+      - name: Global logistics security gates (PostgreSQL)
+        run: npx vitest run tests/globalLogisticsRegistry.db.test.ts tests/legacyCourierSecurity.db.test.ts tests/countryAdminAuthSecurity.db.test.ts tests/auditLogAuthorization.db.test.ts tests/migrationPrivilegeRegression.db.test.ts tests/auditImmutability.db.test.ts tests/platformAuthorization.db.test.ts tests/recommendationAuthorization.db.test.ts tests/globalLogisticsPolicy.test.ts tests/authPortal.test.ts tests/isoReference.test.ts
+        working-directory: backend
+        env:
+          WMPC_RUN_DB_TESTS: '1'
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+
       - name: Backend tests against real PostgreSQL (DB-gated suites)
         run: npm test
         working-directory: backend

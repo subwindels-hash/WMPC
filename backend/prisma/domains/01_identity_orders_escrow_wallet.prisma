@@ -4,6 +4,7 @@ enum RoleName {
   SUPER_ADMIN
   ADMIN
   CONTROL_ADMIN
+  LOGISTICS_COUNTRY_ADMIN
   VENDOR
   CUSTOMER
   DELIVERY
@@ -205,6 +206,7 @@ model User {
   two_factor_enabled  Boolean          @default(false) @map("two_factor_enabled")
   two_factor_secret   String?          @map("two_factor_secret")
   last_login_at       DateTime?        @map("last_login_at")
+  auth_token_version  Int              @default(0) @map("auth_token_version")
   // Session 40 — platform identifiers. Exactly six digits, zero padded at the
   // allocation boundary, unique platform-wide and never reused. `username` is
   // stored lower-cased; a functional unique index on lower(username) is the
@@ -216,6 +218,8 @@ model User {
   updated_at          DateTime         @updatedAt @map("updated_at")
 
   // Relations
+  global_logistics_grants GlobalLogisticsCountryGrant[] @relation("GlobalLogisticsGrantUser")
+  global_logistics_agents GlobalLogisticsAgent[] @relation("GlobalLogisticsAgentUser")
   role                Role             @relation(fields: [role_id], references: [id])
   vendor_profile      VendorProfile?
   professional_service_profile ProfessionalServiceProfile?

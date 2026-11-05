@@ -40,7 +40,7 @@ export const loginSchema = z.object({
   // Which distinct login portal the credentials were submitted through.
   // Validated against the DATABASE role server-side (never trusted as a
   // role claim); absent for shared/API sign-in.
-  portal: z.enum(['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'DELIVERY']).optional(),
+  portal: z.enum(['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'LOGISTICS_COUNTRY_ADMIN', 'DELIVERY']).optional(),
 });
 
 const refreshTokenSchema = z.object({
@@ -172,7 +172,7 @@ export async function loginWithTwoFactor(req: Request, res: Response, next: Next
     const data = z.object({
       userId: z.number().int(),
       token: z.string().min(6).max(8),
-      portal: z.enum(['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'DELIVERY']).optional(),
+      portal: z.enum(['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'LOGISTICS_COUNTRY_ADMIN', 'DELIVERY']).optional(),
     }).parse(req.body);
     const result = await authService.loginWithTwoFactor({
       userId: data.userId,

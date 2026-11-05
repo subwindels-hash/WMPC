@@ -9,9 +9,8 @@ import { notify } from './notification.service.js';
 
 // ------------------------------------------------------------------
 // Module 19 (2026-08-12) — Shipment/logistics read posture.
-// Public tracking (tracking number is the credential) and shipment-by-id
-// reads are CROSS-TENANT: any tenant's shipment must resolve from a
-// public page — post-FORCE an unscoped base read returns zero rows.
+// Public tracking (tracking number is the credential) and authorized
+// shipment-by-id reads are CROSS-TENANT: shipments must resolve — post-FORCE an unscoped base read returns zero rows.
 // Authenticated user-owned reads (order shipment, driver jobs, vendor
 // shipments) resolve the caller's OWN tenant (record-derived via
 // authIdentityContext, module-12 doctrine). Shipping-zone validation
@@ -49,7 +48,6 @@ export async function resolveShipmentUserTenant(userId: number): Promise<number 
 
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { isShippingAllowed, resolveShippingRate, type ShippingRule, type VendorShippingDefault } from './locationEngine.js';
-import { appendWalletInvalidation } from './wallet.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -99,7 +97,7 @@ export async function createShipment(input: {
   notes?: string;
   /** Delivery Service: create a second shipment for a split dispatch. */
   allowAdditional?: boolean;
-}) {
+}, actorId: number) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('shipment.service'), async (dbtx) => {
@@ -107,6 +105,8 @@ export async function createShipment(input: {
 
   const order = await prisma.order.findUnique({ where: { id: input.orderId } });
   if (!order) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
+  const isAdmin = await withFreshTenantContext(authIdentityContext(), (tx) => tx.user.findFirst({ where: { id: actorId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } }, select: { id: true } }));
+  if (order.vendor_id !== actorId && !isAdmin) throw createError(403, 'FORBIDDEN', 'Only the order vendor or an administrator can create a shipment');
 
   // Delivery Service (2026-10-29): an order may legitimately have several
   // shipments (one per fulfilment group / split dispatch). The duplicate guard
@@ -140,6 +140,9 @@ export async function updateShipmentStatus(
   status: ShipmentStatus,
   note?: string
 ) {
+  if (status === 'DELIVERED') {
+    throw createError(409, 'VERIFIED_DELIVERY_REQUIRED', 'Use the verified delivery confirmation workflow to complete this shipment');
+  }
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('shipment.service'), async (dbtx) => {
@@ -171,12 +174,11 @@ export async function updateShipmentStatus(
   const updated = await (async (tx) => {
     // Deep Batch 2 — conditional from-state claim: two concurrent transitions
     // from the same observed state cannot both succeed, so the DELIVERED
-    // effects (order flip, delivery-wallet credit) can never occur twice.
+    // effects cannot be applied twice. Completion uses verified delivery.
     const claim = await tx.shipment.updateMany({
       where: { id: shipmentId, status: shipment.status },
       data: {
         status,
-        ...(status === 'DELIVERED' ? { delivered_at: new Date(), delivered_by: actorId } : {}),
       },
     });
     if (claim.count === 0) {
@@ -187,67 +189,21 @@ export async function updateShipmentStatus(
       data: withTenantId({ shipment_id: shipmentId, status: status as never, changed_by: actorId, note }),
     });
 
-    // On delivery: mark order DELIVERED and credit the delivery wallet
-    if (status === 'DELIVERED') {
-      await tx.order.update({
-        where: { id: shipment.order_id },
-        data: { status: 'DELIVERED', delivered_at: new Date() },
-      });
-      await tx.orderStatusHistory.create({
-        data: withTenantId({ order_id: shipment.order_id, status: 'DELIVERED', changed_by: actorId, note: 'Delivered via shipment' }),
-      });
-
-      if (shipment.delivery_user_id) {
-        await creditDeliveryEarning(tx, shipment.delivery_user_id, shipment.order_id, Number(shipment.order.shipping_fee));
-        await notify(shipment.delivery_user_id, {
-          type: 'DELIVERY',
-          title: 'Delivery completed 💰',
-          body: `Shipment ${shipment.tracking_number} delivered — ₦${shipment.order.shipping_fee} credited to your delivery wallet.`,
-        });
-      }
-
-      await notify(shipment.order.customer_id, {
-        type: 'ORDER',
-        title: 'Order delivered 📦',
-        body: `Your order #${shipment.order.order_number} has been delivered.`,
-        data: { orderId: shipment.order_id },
-      });
-    }
     return result;
   })(dbtx);
 
   return updated;
   });}
 
-async function creditDeliveryEarning(tx: any, driverId: number, orderId: number, amount: number) {
-  // Deep Batch 2 — tx-client wallet + post-state chain (no stale reads).
-  const wallet = await tx.wallet.upsert({
-    where: { user_id: driverId },
-    update: {},
-    create: withTenantId({ user_id: driverId }),
-  });
-  const updated = await tx.wallet.update({ where: { id: wallet.id }, data: { balance: { increment: amount } } });
-  await tx.walletLedger.create({
-    data: withTenantId({
-      wallet_id: wallet.id,
-      type: 'CREDIT',
-      category: 'DELIVERY_EARNING',
-      amount,
-      balance_before: Math.round((Number(updated.balance) - amount) * 100) / 100,
-      balance_after: Number(updated.balance),
-      reference: `DEL-${orderId}`,
-      description: `Delivery earning for order #${orderId}`,
-      related_entity: 'shipment',
-      related_entity_id: orderId,
-      status: 'COMPLETED',
-    }),
-  });
-  await appendWalletInvalidation(tx, wallet.id);
-}
+// This is deliberately not an environment toggle: enablement requires a reviewed change.
+export function legacyCourierAssignmentEnabled(): boolean { return false; }
 
 // ---- Assign driver ----
 
 export async function assignDriver(shipmentId: number, actorId: number, driverUserId: number) {
+  // The legacy manual path lacks verified-agent and reassignment safeguards.
+  // Keep it disabled until the assignment security gates are approved.
+  if (!legacyCourierAssignmentEnabled()) throw createError(503, 'ASSIGNMENT_DISABLED', 'Courier assignment is disabled pending security review');
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('shipment.service'), async (dbtx) => {
@@ -349,8 +305,8 @@ export function optimizeRoute(waypoints: Array<{ lat: number; lng: number; label
 
 // ---- Queries ----
 
-export async function getShipment(shipmentId: number) {
-  // Module 19 — public shipment-by-id read spans tenants (platform scope).
+export async function getShipment(shipmentId: number, actorId: number) {
+  // Platform lookup is followed by explicit ownership/role authorization.
   return withTenantContext(shipmentPlatformContext(), async (dbtx) => {
     const prisma = dbtx;
     const shipment = await prisma.shipment.findUnique({
@@ -358,6 +314,10 @@ export async function getShipment(shipmentId: number) {
       include: { order: { include: { items: true } }, status_history: { orderBy: { created_at: 'asc' } }, delivery_user: { select: { id: true, first_name: true, last_name: true, phone: true } } },
     });
     if (!shipment) throw createError(404, 'NOT_FOUND', 'Shipment not found');
+    const isAdmin = await dbtx.user.findFirst({ where: { id: actorId, role: { name: { in: ['ADMIN', 'SUPER_ADMIN'] } } }, select: { id: true } });
+    if (shipment.order.customer_id !== actorId && shipment.order.vendor_id !== actorId && shipment.delivery_user_id !== actorId && !isAdmin) {
+      throw createError(403, 'FORBIDDEN', 'You cannot view this shipment');
+    }
     return shipment;
   });
 }
@@ -397,7 +357,7 @@ export async function trackByNumber(trackingNumber: string) {
     const prisma = dbtx;
     const shipment = await prisma.shipment.findUnique({
       where: { tracking_number: trackingNumber },
-      include: { status_history: { orderBy: { created_at: 'asc' } } },
+      select: { id: true, tracking_number: true, status: true, created_at: true, delivered_at: true, status_history: { orderBy: { created_at: 'asc' }, select: { status: true, created_at: true } } },
     });
     if (!shipment) throw createError(404, 'NOT_FOUND', 'Invalid tracking number');
     return shipment;

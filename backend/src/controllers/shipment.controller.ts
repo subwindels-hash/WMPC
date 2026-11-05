@@ -13,7 +13,7 @@ export async function createShipment(req: Request, res: Response, next: NextFunc
       route: z.unknown().optional(),
       notes: z.string().max(1000).optional(),
     }).parse(req.body);
-    const shipment = await shipmentService.createShipment(data);
+    const shipment = await shipmentService.createShipment(data, req.user.userId);
     successResponse(res, shipment, 201);
   } catch (error) {
     next(error);
@@ -61,7 +61,8 @@ export async function uploadProof(req: Request, res: Response, next: NextFunctio
 
 export async function getShipment(req: Request, res: Response, next: NextFunction) {
   try {
-    const shipment = await shipmentService.getShipment(Number(req.params.id));
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const shipment = await shipmentService.getShipment(Number(req.params.id), req.user.userId);
     successResponse(res, shipment);
   } catch (error) {
     next(error);

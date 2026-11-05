@@ -13,7 +13,7 @@ const createAdminSchema = z.object({
   password: z.string().min(8),
   firstName: z.string().min(1).max(100),
   lastName: z.string().min(1).max(100),
-  roleName: z.enum(['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN']).default('ADMIN'),
+  roleName: z.enum(['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN', 'LOGISTICS_COUNTRY_ADMIN']).default('ADMIN'),
 });
 
 export async function createAdmin(req: Request, res: Response, next: NextFunction) {
