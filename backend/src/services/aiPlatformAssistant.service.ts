@@ -6,12 +6,8 @@ import { answerVerifiedFact } from './marketplaceFactKnowledge.service.js';
 import { answerPlatformPolicy } from './platformPolicyKnowledge.service.js';
 import { buildSiteAnswer, siteLookupShape, sitePageInText, SITE_PAGES, type SiteMatch } from './siteKnowledge.service.js';
 import { buildServiceAnswer, buildServiceComparisonAnswer, classifyServiceComparison } from './serviceCatalogueKnowledge.service.js';
-import {
-  executeWebsiteSearchPlan,
-  routeWebsiteSearch,
-  type PublicContentCard,
-  type WebsiteSearchIntent,
-} from './websiteSearchRouter.js';
+import { executeWebsiteSearchPlan, routeWebsiteSearch, type PublicContentCard, type WebsiteSearchIntent, toPublicContentCard } from './websiteSearchRouter.js';
+import { discoverWebsiteContent } from './websiteContentDiscovery.service.js';
 import { understand, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
 import { applyPreferences, hasPreferences, isPreferenceStatement, parseStatedPreferences, type StatedPreferences } from './assistantPersonalization.js';
 import { detectCartIntent, resolveCartTarget, targetTokens, type CartDecision } from './assistantCart.js';
@@ -533,6 +529,17 @@ const CATEGORY_FOLLOW_UP = /^(?:tell me more(?: about (?:it|that))?|more about (
  * when the live website index finds nothing, so a categories or unknown-subject
  * question can never end in "I couldn't find any matching …".
  */
+/** Category cards from the same discovery the website search uses (empty on failure). */
+async function categoryContentCards(query: string, options: { callerRole?: string | null; authenticated?: boolean }): Promise<PublicContentCard[]> {
+  const found = await discoverWebsiteContent({
+    query,
+    types: ['category'],
+    callerRole: options.callerRole,
+    authenticated: options.authenticated,
+  }).catch(() => undefined);
+  return (found?.items ?? []).map(toPublicContentCard);
+}
+
 async function siteTurnAnswer(site: SiteMatch, actions: AssistantAction[]): Promise<{ answer: string; source: string; toolCalls: string[] }> {
   const toolCalls = ['site.catalogue'];
   try {
@@ -744,7 +751,12 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   const intentPage = intentPatterns.length
     ? (await resolveName(trimmed, { preferHrefPatterns: intentPatterns, limit: 2 }).catch(() => undefined))
     : undefined;
-  const intentPageHit = intentPage?.status === 'resolved' ? intentPage.matches[0] : undefined;
+  // A concept page counts only when it is the page the concept names. resolveName falls back to the
+  // best unrelated match when no preferred page ranks, so "Where is the About Us page?" was answered
+  // with "All pages" (the word "page") instead of /about.
+  const intentPageHit = intentPage?.status === 'resolved' && intentPatterns.some(pattern => pattern.test(String(intentPage.matches[0]?.canonicalUrl ?? '').split('?')[0]))
+    ? intentPage.matches[0]
+    : undefined;
   if (intentPageHit?.canonicalUrl) {
     const gate = intentPageHit.visibility === 'AUTHENTICATED' && !options.authenticated ? ' You’ll need to sign in to use it.' : '';
     answer = `“${intentPageHit.title}” is the WMPC page for that.${intentPageHit.excerpt ? ` ${intentPageHit.excerpt}` : ''} It opens at ${intentPageHit.canonicalUrl}.${gate}`;
@@ -775,6 +787,9 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
       answer = categories.length
         ? `WMPC has ${categories.length} active marketplace departments. A department may have no live listings yet:\n${categories.map(category => `• ${category.name} — ${category.url}`).join('\n')}`
         : 'There are no active marketplace departments available right now.';
+      // The same category cards the website search returns, so the visitor can open a
+      // category and not only read its name. The text answer alone left contentResults empty.
+      contentResults = await categoryContentCards(trimmed, options);
     } catch (error) {
       recordToolError('catalogue.categories', error);
       answer = 'I couldn’t load the marketplace categories right now. Please try again or visit /categories.';
@@ -784,6 +799,8 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     source = 'website.category';
     groundingToolCalls.push('catalogue.categories');
     const detail = categoryDetail;
+    // The category's own card (with its subcategories), as the website search returns it.
+    contentResults = await categoryContentCards(trimmed, options);
     if (detail.alternatives?.length) {
       answer = `${detail.name} appears in more than one department. Which one do you mean?\n${detail.alternatives.map(item => `• ${item.parentName} — ${item.url}`).join('\n')}`;
       for (const item of detail.alternatives) actions.push({ type: 'OPEN_SEARCH', label: `${detail.name} in ${item.parentName}`, permission: 'READ', requiresConfirmation: false, url: item.url });
@@ -962,7 +979,9 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     let answeredFromConcept = false;
     if (conceptPatterns.length) {
       const conceptPage = await resolveName(trimmed, { preferHrefPatterns: conceptPatterns, limit: 2 }).catch(() => undefined);
-      const hit = conceptPage?.status === 'resolved' ? conceptPage.matches[0] : undefined;
+      const hit = conceptPage?.status === 'resolved' && conceptPatterns.some(pattern => pattern.test(String(conceptPage.matches[0]?.canonicalUrl ?? '').split('?')[0]))
+        ? conceptPage.matches[0]
+        : undefined;
       if (hit?.canonicalUrl && hit.canonicalUrl !== navigation.route) {
         const gate = hit.visibility === 'AUTHENTICATED' && !options.authenticated ? ' You’ll need to sign in to use it.' : '';
         answer = `“${hit.title}” is the WMPC page for that.${hit.excerpt ? ` ${hit.excerpt}` : ''} It opens at ${hit.canonicalUrl}.${gate}`;
