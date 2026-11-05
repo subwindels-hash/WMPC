@@ -2,6 +2,8 @@
 
 Status: **awaiting human approval.** The fingerprints in `backend/docs/api-reference-review.json` have NOT been updated. Accepting them is a human decision (`api-reference:generate -- --accept-source-changes`), and this review does not make that decision.
 
+> **Superseded in part (2026-11-05, Session 2).** This review covered five files. The current gate reports **six** mismatched pins, adding `src/services/auth.service.ts` (intended refresh-token security change `2eb5f44b`). The recommendation to "approve all five" below is **withdrawn**: approvals are not independent (`publicApiReference` checks all six together), and pin 3 (`event.service.ts`) is a runtime break in the pinned file (`entityId` unbound, `ReferenceError`), so it may be approved only as a repair with the regression test `eventUpdateWebsiteSyncDb`. The current per-pin decisions are in [`fingerprint-approval-register-2026-11-05.md`](fingerprint-approval-register-2026-11-05.md). **No pin has been changed or approved.**
+
 Review date: 2026-11-05. Branch `arena/bc854844-wmpc`. Reviewed HEAD: `f884a9c`.
 
 ## Summary
