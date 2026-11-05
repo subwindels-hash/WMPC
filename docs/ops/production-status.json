@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-11-04",
+  "asOf": "2026-11-05",
   "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
   "currentDirectivePhase": 2,
   "currentPhaseName": "Build and validate real staging infrastructure — blocked on GitHub Actions billing, OpenTofu provider access, and AWS account setup",
@@ -321,6 +321,111 @@
       "action": "Convene product, operations, security, compliance and legal approvers for an explicit capability-by-capability go/no-go decision.",
       "requiredEvidence": "Signed controlled-pilot or production decision with capability-level approvals after all critical technical and governance gates pass.",
       "statusDetail": "Critical technical and governance gates remain open."
+    },
+    {
+      "id": "runtime-role-ledger-grant",
+      "title": "Runtime role access to Prisma migration ledger",
+      "owner": "database-operations + security",
+      "status": "OPEN_APPROVAL_REQUIRED",
+      "evidence": [
+        "Candidate revoke migration verified on disposable PostgreSQL 17 (existing and fresh installs; security file 6/6)",
+        "Not in backend/prisma/migrations; no shared or production database changed"
+      ],
+      "dependencies": [
+        "owner approval of Option A or B"
+      ],
+      "action": "Owner approves Option A (new revoke migration) or Option B (runbook) per docs/ops/runtime-role-ledger-remediation-2026-11-05.md; then the migration is committed and the full security suite is re-run on a fresh database.",
+      "requiredEvidence": "Fresh install and existing install evidence on the approved migration set; security file passing on a copy of the target database; read-only grant check on the target database.",
+      "approvalRequirements": [
+        "Owner approval of the migration-set change (Option A) or the runbook step (Option B)."
+      ]
+    },
+    {
+      "id": "fingerprint-pins",
+      "title": "Six API fingerprint pins mismatched",
+      "owner": "owner (individual approvals)",
+      "status": "OPEN_OWNER_DECISION",
+      "evidence": [
+        "No pin changed",
+        "event.service pinned blob fails 0/2 (ReferenceError); HEAD 2/2"
+      ],
+      "dependencies": [
+        "approval register rows 1-6"
+      ],
+      "action": "Owner approves or rejects each of the six pins individually, or as one set, per docs/ops/fingerprint-approval-register-2026-11-05.md.",
+      "requiredEvidence": "A per-pin approval record naming the row and the digest; public API reference check passing after the approved pins are set; regression test in place for pin 3.",
+      "approvalRequirements": [
+        "Each pin approved individually by the owner; pin 3 approved only as a HEAD repair."
+      ]
+    },
+    {
+      "id": "refresh-token-family-policy",
+      "title": "Refresh-token family revocation policy",
+      "owner": "security + owner",
+      "status": "OPEN_OWNER_DECISION",
+      "evidence": [
+        "Proposal and pending tests only; no implementation"
+      ],
+      "dependencies": [
+        "policy decisions in the proposal section 9"
+      ],
+      "action": "Owner decides the policy in docs/ops/refresh-token-implementation-proposal-2026-11-05.md section 9, then the migration and code are implemented behind a flag.",
+      "requiredEvidence": "Approved policy record; enabled pending tests in backend/tests/refreshTokenFamilyPolicyDb.test.ts passing; client single-flight changes reviewed in web, mobile and SDK.",
+      "approvalRequirements": [
+        "Security owner approval; migration approval (section 10)."
+      ]
+    },
+    {
+      "id": "featureFreeze-status-vocabulary",
+      "title": "Backlog status vocabulary for BL-08, BL-09, BL-13",
+      "owner": "owner",
+      "status": "OPEN_OWNER_DECISION",
+      "evidence": [
+        "featureFreezeGovernance fails on three non-canonical statuses; not normalised"
+      ],
+      "dependencies": [
+        "owner vocabulary decision (docs/ops/production-blockers-2026-11-05.md section 4)"
+      ],
+      "action": "Owner decides the canonical status vocabulary for BL-08, BL-09 and BL-13 in the backlog document; statuses are then updated by the owner, not normalised by tooling.",
+      "requiredEvidence": "featureFreezeGovernance passing with the decided vocabulary; no change to the meaning of any backlog status.",
+      "approvalRequirements": [
+        "Owner decision on the vocabulary."
+      ]
+    },
+    {
+      "id": "notification-queue-test-isolation",
+      "title": "Shared notification queue namespace across parallel DB test files",
+      "owner": "engineering",
+      "status": "OPEN",
+      "evidence": [
+        "Three tests failed once each in full or concurrent runs; none alone",
+        "Probable cause (not demonstrated): destructive drain on shared test queue"
+      ],
+      "dependencies": [
+        "namespace fix and at least 10 clean concurrent runs"
+      ],
+      "action": "Give each DB test file its own notification queue namespace, or remove the destructive drain in dbGate and the notification test; add a regression check.",
+      "requiredEvidence": "At least 10 concurrent runs of the three-file set (vendorPayoutEngineDb, vendorPayoutFundingDb, notificationQueueDeliveryRlsDb) with zero failures; per-file namespace evidence.",
+      "approvalRequirements": [
+        "Engineering review of the test-infrastructure change; separate commit."
+      ]
+    },
+    {
+      "id": "reconciliation-production-run",
+      "title": "Reconciliation v2 on any shared or production database",
+      "owner": "database-operations",
+      "status": "OPEN_OWNER_AUTHORISATION",
+      "evidence": [
+        "Disposable matrix and psql path verified; no shared or production run"
+      ],
+      "dependencies": [
+        "read-only pre-check; named environment; owner authorisation"
+      ],
+      "action": "Run the read-only pre-check on the named environment, then authorise a single reconciliation run with a recorded before/after state.",
+      "requiredEvidence": "Pre-check output; v2 script run with ON_ERROR_STOP=1; before and after ledger and digest fingerprint; rollback evidence if refused.",
+      "approvalRequirements": [
+        "Owner authorisation for the named environment; no run without it."
+      ]
     }
   ],
   "localVerification": {
@@ -1903,5 +2008,54 @@
         ]
       }
     ]
+  },
+  "verificationPhase2026-11-05": {
+    "status": "DRAFT — local disposable evidence only",
+    "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
+    "verifiedAtCommit": "c735c436ef2bc197bd5cd1b0cbb59613a5e4b084",
+    "backendFullRunOnHead": {
+      "commitForRun": "e035fadc",
+      "files": "483 (3 failed, 1 skipped)",
+      "tests": "5988 (4 failed, 5970 passed, 14 skipped)",
+      "failingTests": [
+        "featureFreezeGovernance: non-canonical backlog statuses (BL-08, BL-09, BL-13)",
+        "publicApiReference x2: six fingerprint pins differ from HEAD sources",
+        "securityAndDisasterRecoverySession5: runtime role holds ledger grant (fix unapplied)"
+      ],
+      "log": "docs/ops/backend-test-results-2026-11-05.md"
+    },
+    "frontendOnHead": {
+      "typecheck": "PASS",
+      "lint": "PASS (0 errors, 1 warning pre-existing on main)",
+      "build": "PASS",
+      "unitTests": "15 failed in 7 files; identical set on origin/main (pre-existing)"
+    },
+    "runtimeLedgerGrant": {
+      "status": "OPEN_APPROVAL_REQUIRED",
+      "proposal": "docs/ops/proposals/20261105120000_runtime_role_ledger_revoke.proposal.sql",
+      "appliedToAnySharedDatabase": false,
+      "migrationSetChanged": false
+    },
+    "fingerprintPins": {
+      "mismatched": 6,
+      "changedInThisPhase": 0,
+      "approved": 0,
+      "register": "docs/ops/fingerprint-approval-register-2026-11-05.md"
+    },
+    "reconciliationV2": {
+      "disposableMatrixRows": 21,
+      "psqlPathCases": 6,
+      "sharedOrProductionRuns": 0,
+      "productionAuthorised": false,
+      "report": "docs/ops/reconciliation-verification-report-2026-11-05.md"
+    },
+    "refreshTokenFamilyPolicy": {
+      "status": "PROPOSAL — owner policy decision required",
+      "implemented": false,
+      "activeTests": 4,
+      "pendingSpecifications": 5,
+      "proposal": "docs/ops/refresh-token-implementation-proposal-2026-11-05.md"
+    },
+    "deploymentApproval": "NOT REQUESTED — verification tasks not complete"
   }
 }
