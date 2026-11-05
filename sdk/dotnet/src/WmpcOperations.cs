@@ -2006,10 +2006,6 @@ public sealed class WmpcOperations
     public Task<object?> AuditLogGetId(string id) =>
         _client.Request("GET", "/api/v1/audit-logs/{id}", new Dictionary<string, object?> { ["id"] = id });
 
-    /// <summary>DELETE /api/v1/audit-logs/{id} · operationId: auditLog_delete_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
-    public Task<object?> AuditLogDeleteId(string id) =>
-        _client.Request("DELETE", "/api/v1/audit-logs/{id}", new Dictionary<string, object?> { ["id"] = id });
-
     /// <summary>GET /api/v1/audit-logs/entity/{entityType}/{entityId} · operationId: auditLog_get_entity_entityType_entityId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AuditLogGetEntityEntityTypeEntityId(string entityType, string entityId) =>
         _client.Request("GET", "/api/v1/audit-logs/entity/{entityType}/{entityId}", new Dictionary<string, object?> { ["entityType"] = entityType, ["entityId"] = entityId });

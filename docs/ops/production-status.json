@@ -22,9 +22,9 @@
     "prismaModels": 864,
     "prismaEnums": 114,
     "openApiPaths": 1929,
-    "openApiOperations": 2392,
+    "openApiOperations": 2391,
     "graphQlQueries": 1067,
-    "graphQlMutations": 1325,
+    "graphQlMutations": 1324,
     "rlsTenantTables": 837
   },
   "certifiedCapabilities": [],
@@ -992,7 +992,7 @@
           "backendServices": 497,
           "backendRoutes": 236,
           "openApiPaths": 1929,
-          "openApiOperations": 2392,
+          "openApiOperations": 2391,
           "frontendPages": 324
         }
       },
@@ -1448,7 +1448,7 @@
       "backendServiceModules": 497,
       "backendRouteModules": 236,
       "openApiPaths": 1929,
-      "openApiOperations": 2392,
+      "openApiOperations": 2391,
       "frontendStaticPages": 324,
       "capabilities": 23,
       "routeGroups": 236,

@@ -19,7 +19,7 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         prismaModels: 864,
         prismaEnums: 114,
         openApiPaths: 1929,
-        openApiOperations: 2392,
+        openApiOperations: 2391,
       }),
     );
   });

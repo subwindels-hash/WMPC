@@ -95,8 +95,20 @@ export function itDb(name: string, fn: () => void | Promise<void>, timeout?: num
 // reads in tests can see them. RLS is NOT weakened — the inserts run under the
 // SUPER_ADMIN cleanup context exactly like platform fixture seeding.
 // ---------------------------------------------------------------------------
+/** Tables whose SERIAL sequences must be advanced past fixture-inserted explicit ids. */
+const SEQUENCE_SYNC_TABLES = [
+  'tenants',
+  'roles',
+  'users',
+  'api_gateways',
+  'certification_programs',
+  'assessments',
+  'app_store_apps',
+  'ai_models',
+] as const;
+
 export async function ensureParentFixtures(): Promise<void> {
-  return withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
+  const maxima = await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
     const q = (tx as unknown as { $executeRawUnsafe: (sql: string) => Promise<unknown> }).$executeRawUnsafe.bind(tx);
     const statements = [
       // Core tenants & standard roles — required by RLS/identity/commerce suites
@@ -162,26 +174,31 @@ export async function ensureParentFixtures(): Promise<void> {
     for (const sql of statements) {
       await q(sql);
     }
+    // Read the maxima INSIDE the fixture transaction. The admin client used for
+    // setval runs without a tenant context, so under FORCE RLS its MAX(id) sees
+    // no rows and would reset the sequence to 1 (causing id collisions).
+    const queryTx = (tx as unknown as { $queryRawUnsafe: (sql: string) => Promise<Array<{ m: bigint | number | null }>> }).$queryRawUnsafe.bind(tx);
+    const result: Record<string, number> = {};
+    for (const table of SEQUENCE_SYNC_TABLES) {
+      const rows = await queryTx(`SELECT COALESCE(MAX(id), 1) AS m FROM ${table}`);
+      result[table] = Number(rows[0]?.m ?? 1);
+    }
+    return result;
   });
-  // SERIAL-sequence guard: the fixtures above insert EXPLICIT ids (1, 2, 42,
-  // 100, 200 …) and PostgreSQL does NOT advance a SERIAL sequence for
-  // explicit-id inserts. Run administrative setval via the owner connection
-  // AFTER the RLS-scoped insert commits so wmpc_runtime never holds sequence
-  // UPDATE/setval privileges.
-  const sequenceSync = [
-    `SELECT setval(pg_get_serial_sequence('tenants','id'), (SELECT COALESCE(MAX(id),1) FROM tenants))`,
-    `SELECT setval(pg_get_serial_sequence('roles','id'), (SELECT COALESCE(MAX(id),1) FROM roles))`,
-    `SELECT setval(pg_get_serial_sequence('users','id'), (SELECT COALESCE(MAX(id),1) FROM users))`,
-    `SELECT setval(pg_get_serial_sequence('api_gateways','id'), (SELECT COALESCE(MAX(id),1) FROM api_gateways))`,
-    `SELECT setval(pg_get_serial_sequence('certification_programs','id'), (SELECT COALESCE(MAX(id),1) FROM certification_programs))`,
-    `SELECT setval(pg_get_serial_sequence('assessments','id'), (SELECT COALESCE(MAX(id),1) FROM assessments))`,
-    `SELECT setval(pg_get_serial_sequence('app_store_apps','id'), (SELECT COALESCE(MAX(id),1) FROM app_store_apps))`,
-    `SELECT setval(pg_get_serial_sequence('ai_models','id'), (SELECT COALESCE(MAX(id),1) FROM ai_models))`,
-  ];
+  // SERIAL-sequence guard: the fixtures above insert EXPLICIT ids and PostgreSQL
+  // does NOT advance a SERIAL sequence for explicit-id inserts. setval runs via
+  // the owner connection AFTER the RLS-scoped insert commits, so wmpc_runtime
+  // never holds sequence UPDATE/setval privileges. GREATEST keeps the sequence
+  // from ever moving backwards.
   const adminClient = new PrismaClient(prismaClientOptions());
   try {
-    for (const sql of sequenceSync) {
-      await adminClient.$queryRawUnsafe(sql);
+    for (const table of SEQUENCE_SYNC_TABLES) {
+      await adminClient.$queryRawUnsafe(
+        `SELECT setval(pg_get_serial_sequence('${table}','id'),
+           GREATEST($1::bigint, COALESCE((SELECT last_value FROM pg_sequences
+             WHERE schemaname || '.' || sequencename = pg_get_serial_sequence('${table}','id')), 1)))`,
+        maxima[table],
+      );
     }
   } finally {
     await adminClient.$disconnect();

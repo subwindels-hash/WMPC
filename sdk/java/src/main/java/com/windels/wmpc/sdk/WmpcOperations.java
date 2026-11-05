@@ -2996,12 +2996,6 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/audit-logs/{id}", WmpcClient.of("id", id), Map.of(), null);
     }
 
-    /** DELETE /api/v1/audit-logs/{id} · operationId: auditLog_delete_id · requires bearer JWT (tenant scoping server-side via RLS) */
-    public Object auditLog_delete_id(String id)
-    {
-        return client.request("DELETE", "/api/v1/audit-logs/{id}", WmpcClient.of("id", id), Map.of(), null);
-    }
-
     /** GET /api/v1/audit-logs/entity/{entityType}/{entityId} · operationId: auditLog_get_entity_entityType_entityId · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object auditLog_get_entity_entityType_entityId(String entityType, String entityId)
     {
