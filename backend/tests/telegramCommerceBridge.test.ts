@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { advanceFixtureSequence, describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext, runWithTenantContext } from '../src/config/database.js';
 import {
   searchWmpcProducts,
@@ -62,7 +62,7 @@ async function seedFixtures() {
     await q(`INSERT INTO identity_federations (id, tenant_id, provider, user_id, external_id, created_at)
              VALUES (865303, 1, 'telegram', ${CUSTOMER}, '${TG_ID}', NOW()) ON CONFLICT (id) DO NOTHING`);
     for (const [t, max] of [['users', CUSTOMER], ['roles', 9002], ['events', EVENT], ['event_tickets', TICKET], ['identity_federations', 865303]] as Array<[string, number]>) {
-      await q(`SELECT setval(pg_get_serial_sequence('${t}','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM ${t}), ${max}))`);
+      await advanceFixtureSequence(t, max);
     }
   });
   const created = await runWithTenantContext(

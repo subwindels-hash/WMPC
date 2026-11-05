@@ -205,6 +205,35 @@ export async function ensureParentFixtures(): Promise<void> {
   }
 }
 
+/**
+ * Advance a SERIAL sequence past fixture-inserted explicit ids.
+ *
+ * The runtime role must never hold setval: securityAndDisasterRecoverySession5 asserts
+ * that it is denied (production grants only USAGE, SELECT on sequences). A test that
+ * calls setval through the tenant transaction therefore fails with 42501. This helper runs
+ * the setval on the owner connection. The table maximum is read in the super context,
+ * because FORCE RLS hides other tenants' rows otherwise. GREATEST never moves a sequence back.
+ */
+export async function advanceFixtureSequence(table: string, atLeast: number | bigint = 1): Promise<void> {
+  if (!/^[a-z_]+$/.test(table)) throw new Error(`advanceFixtureSequence: unsafe table name ${table}`);
+  const max = await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
+    const rows = await (tx as unknown as { $queryRawUnsafe: (sql: string) => Promise<Array<{ m: bigint | number | null }>> })
+      .$queryRawUnsafe(`SELECT COALESCE(MAX(id), 1) AS m FROM ${table}`);
+    return rows[0]?.m ?? 1;
+  });
+  const adminClient = new PrismaClient(prismaClientOptions());
+  try {
+    await adminClient.$queryRawUnsafe(
+      `SELECT setval(pg_get_serial_sequence('${table}','id'),
+         GREATEST($1::bigint, $2::bigint, COALESCE((SELECT last_value FROM pg_sequences
+           WHERE schemaname || '.' || sequencename = pg_get_serial_sequence('${table}','id')), 1)))`,
+      BigInt(max), BigInt(atLeast),
+    );
+  } finally {
+    await adminClient.$disconnect();
+  }
+}
+
 /** `beforeAll` that seeds FK parent fixtures, then runs its body inside the ambient tenant context. */
 export function beforeAllDb(fn: () => void | Promise<void>, timeout?: number) {
   return beforeAll(async () => {

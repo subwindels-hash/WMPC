@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { advanceFixtureSequence, describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext, runWithTenantContext } from '../src/config/database.js';
 import {
   upsertProvider, syncProviderServices, listServices, placeOrder, quoteOrder, updateService,
@@ -76,7 +76,7 @@ async function seed() {
              VALUES (${ADMIN}, 1, 'smm-del-admin-${ADMIN}@example.com', 'x', 'Del', 'Admin', 9001, NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`INSERT INTO wallets (id, tenant_id, user_id, balance, updated_at)
              VALUES (${CUSTOMER}, 1, ${CUSTOMER}, 500000, NOW()) ON CONFLICT (id) DO UPDATE SET balance = 500000`);
-    await q(`SELECT setval(pg_get_serial_sequence('users','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM users), ${ADMIN}))`);
+    await advanceFixtureSequence('users', ADMIN);
   });
 
   // Provider + catalog + credential, all through the real admin paths, so the
