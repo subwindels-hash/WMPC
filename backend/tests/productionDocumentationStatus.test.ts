@@ -116,17 +116,17 @@ describe('current production documentation status', () => {
       number: 167,
       state: 'OPEN',
       isDraft: true,
-      headCommitWithObservedRuns: '5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9',
+      headCommitWithObservedRuns: '3b5b29df36515776525d7abc367be9359e900d9b',
       mergeStateStatus: 'UNSTABLE',
       merged: false,
     });
     expect(status.currentAssessment.githubActions.currentSourceCommitHostedChecks).toMatchObject({
-      pullRequestHeadCommitWithObservedRuns: '5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9',
+      pullRequestHeadCommitWithObservedRuns: '3b5b29df36515776525d7abc367be9359e900d9b',
       hostedSubstantiveStepsExecuted: 0,
-      latestRunIds: [41947732761, 41947732878],
+      latestRunIds: [41948174714, 41948174703],
       latestWorkflowRuns: [
-        expect.objectContaining({ id: 41947732761, headSha: '5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9', substantiveJobs: 7, stepsExecuted: 0 }),
-        expect.objectContaining({ id: 41947732878, headSha: '5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9', stepsExecuted: 0 }),
+        expect.objectContaining({ id: 41948174714, headSha: '3b5b29df36515776525d7abc367be9359e900d9b', substantiveJobs: 7, stepsExecuted: 0 }),
+        expect.objectContaining({ id: 41948174703, headSha: '3b5b29df36515776525d7abc367be9359e900d9b', stepsExecuted: 0 }),
       ],
     });
     const hostedEvidence = JSON.parse(read('docs/ops/evidence/github-pr-167-ci-2026-11-05.json')) as {
