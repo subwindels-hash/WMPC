@@ -32,7 +32,8 @@ Live payment integrations stay inactive. Live payouts stay disabled (`docs/ops/v
 1. Backend typecheck: `WMPC_TSC_KEEP_CACHE=true node scripts/typecheck.mjs` from `backend/` (per-project runner; a foreground full `tsc` runs out of memory). Record the result against the final commit.
 2. Backend suite with `WMPC_RUN_DB_TESTS=1` and a migrated DB: expected result is 480 files, 477 passing, 3 failing (`featureFreezeGovernance` 1 test, `nameResolutionDb` 6 tests, `publicApiReference` 2 tests). Any other failure blocks deployment.
 3. Frontend: `npm run typecheck`, `npm run lint`, `npm run build` from `frontend/`. Last run: all exit 0 (lint has one pre-existing warning at `src/app/vendor/products/page.tsx:59`).
-4. Migration rehearsal on a clone of production (§3.3). Not yet performed on a production-sized copy.
+4. Migration rehearsal on a clone of production (§3.3). Done on a synthetic 1,000,000-row copy (`deployment-rehearsal-2026-11-05.md`), including rollback from backup. **Not yet performed on a copy of real production data and size.**
+4a. Pre-deployment consistency check per `refresh-token-migration-consistency-2026-11-05.md` §3, recorded for each target environment. Environments that already record the superseded checksum (`b3b7…`) need the reconciliation in that document §4, with approval.
 5. Owner decisions in `docs/ops/test-failure-classification-2026-11-05.md` §7 recorded (status enum; fixture seeding; fingerprint pins).
 6. Written acceptance of the one-time re-login (§3.2).
 
@@ -41,7 +42,7 @@ Live payment integrations stay inactive. Live payouts stay disabled (`docs/ops/v
 ### 3.1 What it does
 - Data-only. No DDL. Sets `row_security = off` for the transaction.
 - Revokes live rows whose `token_hash` is not 64 lowercase hex characters (legacy bcrypt rows).
-- Post-check: raises an exception if any live legacy row remains. Under FORCE RLS without the bypass, the old form of this migration reported success while legacy rows stayed live. The new form fails loudly instead (`002d724a`).
+- Post-check: raises an exception if any live legacy row remains. Under FORCE RLS without the bypass, the old form (`2eb5f44b`) either raises (if visible NULL-tenant legacy rows fail the policy's WITH CHECK) or **silently updates 0 rows** (if legacy rows carry a tenant ID hidden by the policy's USING). The silent case is reproduced in `refresh-token-migration-consistency-2026-11-05.md` §2. The committed form (`002d724a`) raises in both cases.
 - Idempotent: a second run revokes 0 rows and passes the post-check. Covered by `tests/refreshTokenSessionDb.test.ts`.
 
 ### 3.2 Impact: one-time re-login
@@ -57,9 +58,11 @@ Live payment integrations stay inactive. Live payouts stay disabled (`docs/ops/v
 
 ### 3.3 Verification performed (local, embedded PostgreSQL 17, database `wmpc`)
 - The migration is recorded as applied on the local `wmpc` database with 0 live legacy rows. The local `_prisma_migrations` checksum for this name is from an earlier draft; `apply-migrations.mjs` does not verify checksums, so re-runs skip it. A production runner that verifies checksums would see this migration as new.
-- Read-only rehearsal (rolled back): old migration unforced — 1 row updated, 0 remaining; old migration forced — reported success with legacy rows live (the defect); new migration unforced — 0 visible; new migration forced — raised.
-- Tests: `refreshTokenSessionDb` 12/12 (includes legacy-row rejection even when bcrypt matches, and the digest-untouched property); `auth` suites 326/326.
-- **Not performed:** a rehearsal on a production-sized copy, and timing measurement. Required before approval (§2.4).
+- Read-only rehearsal (rolled back): old migration unforced — 1 row updated, 0 remaining; old migration forced — silent 0-row update with legacy rows live when they carry a tenant ID, or raise when they are NULL-tenant (see §3.1); committed migration forced — raised in both cases.
+- Tests: `refreshTokenSessionDb` 13/13 on local `wmpc` and on the migrated synthetic copy (includes legacy-row rejection even when bcrypt matches, the digest-untouched property, and the one-time re-login check added in `cc1d27d3`); `auth` suites 326/326 (earlier run).
+- **Rehearsal done on synthetic data:** 1,000,000 refresh-token rows (629,418 live legacy) — migration SQL 16.5 s; lock behaviour measured; full rollback by restore from backup verified (fingerprint identical). Details: `deployment-rehearsal-2026-11-05.md`.
+- **Still not performed:** a rehearsal on a copy of the **real** production data and sizes (the synthetic table size is an assumption). Required before approval (§2.4).
+- **Migration record:** the local `wmpc` record is the superseded checksum. The reconciliation procedure was tested on a synthetic copy and is ready for approval (`refresh-token-migration-consistency-2026-11-05.md`).
 
 ### 3.4 Existing sessions after deployment (fail-safe behaviour)
 - **Access tokens** (JWT, `JWT_ACCESS_EXPIRY`, default 15 minutes) stay valid until they expire. They are not revoked by the migration. Force revocation of access tokens is not part of this change.
