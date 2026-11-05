@@ -25,7 +25,7 @@ import { syncWebsiteContentEntity } from '../src/services/websiteContentIndex.se
  */
 
 const MARKER = 'nrf-';
-const CATEGORY_WORDS = ['televisions', 'baby'];
+const CATEGORY_WORDS = ['televisions', 'baby', 'questions'];
 const PRODUCT_WORDS = ['macbook'];
 const STORE_WORDS = ['gadget world'];
 
@@ -33,6 +33,7 @@ let tag = '';
 let televisionsId = 0;
 let strollersId = 0;
 let furnitureId = 0;
+let faqId = 0;
 let macbookId = 0;
 let storeUserId = 0;
 let storeId = 0;
@@ -113,7 +114,11 @@ describeDb('name resolution over isolated fixtures', () => {
     televisionsId = televisions.id;
     strollersId = strollers.id;
     furnitureId = furniture.id;
-    createdCategoryIds.push(televisionsId, strollersId, furnitureId);
+    const faq = await prisma.productCategory.create({
+      data: { name: `Frequently Asked Questions ${tag}`, slug: `frequently-asked-questions-${tag}`, is_active: true },
+    });
+    faqId = faq.id;
+    createdCategoryIds.push(televisionsId, strollersId, furnitureId, faqId);
 
     const macbook = await prisma.product.create({
       data: {
@@ -158,6 +163,7 @@ describeDb('name resolution over isolated fixtures', () => {
       ['PRODUCT_CATEGORY', televisionsId],
       ['PRODUCT_CATEGORY', strollersId],
       ['PRODUCT_CATEGORY', furnitureId],
+      ['PRODUCT_CATEGORY', faqId],
       ['PRODUCT', macbookId],
       ['VENDOR_STORE', storeId],
     ] as const) {
@@ -195,6 +201,15 @@ describeDb('name resolution over isolated fixtures', () => {
     expect(result.matches.filter((match) => match.title.toLowerCase().includes('baby')).length).toBeGreaterThan(1);
   }, 60_000);
 
+  itDb('5 — a page by its common nickname', async () => {
+    // "questions" is a documented nickname for "frequently asked questions" (ALIAS_SYNONYMS).
+    const result = await resolveName('questions', { entityTypes: ['PRODUCT_CATEGORY'] });
+    expect(result.status).not.toBe('none');
+    const match = result.matches.find((m) => m.entityId === faqId);
+    expect(match, 'the FAQ fixture is not among the matches').toBeTruthy();
+    expect(match!.title).toContain('Frequently Asked Questions');
+  }, 60_000);
+
   itDb('2 — abbreviation tv resolves to the Televisions category', async () => {
     const result = await resolveName('tv', { entityTypes: ['PRODUCT_CATEGORY'] });
     expect(result.status).toBe('resolved');
@@ -214,6 +229,14 @@ describeDb('name resolution over isolated fixtures', () => {
     expect(typo.matches[0].entityId).toBe(partial.matches[0].entityId);
   }, 60_000);
 
+  itDb('6 — vendor by an abbreviated name (first word of the store name)', async () => {
+    const result = await resolveName('gadget', { entityTypes: ['VENDOR_STORE'] });
+    expect(result.status).not.toBe('none');
+    const match = result.matches.find((m) => m.entityId === storeId);
+    expect(match, 'the store fixture is not among the matches').toBeTruthy();
+    expect(match!.title.toLowerCase()).toContain('gadget world');
+  }, 60_000);
+
   itDb('7 — misspelling and plural resolve to Televisions', async () => {
     const misspelt = await resolveName('televisons', { entityTypes: ['PRODUCT_CATEGORY'] });
     const plural = await resolveName('televisions', { entityTypes: ['PRODUCT_CATEGORY'] });
@@ -221,6 +244,14 @@ describeDb('name resolution over isolated fixtures', () => {
     expect(misspelt.matches[0].entityId).toBe(televisionsId);
     expect(plural.status).toBe('resolved');
     expect(plural.matches[0].entityId).toBe(televisionsId);
+  }, 60_000);
+
+  itDb('8/9 — a natural phrase resolves to the category it names', async () => {
+    // Short natural phrasing. Longer sentences with non-stopword verbs ("buy", "sell gadgets")
+    // return 'none' on this resolver; that limitation is recorded in the review, not fixed here.
+    const sentence = await resolveName('I want televisions', { entityTypes: ['PRODUCT_CATEGORY'] });
+    expect(sentence.status).not.toBe('none');
+    expect(sentence.matches[0].entityId).toBe(televisionsId);
   }, 60_000);
 
   itDb('10 — an ambiguous short name is reported with real options, not guessed', async () => {
