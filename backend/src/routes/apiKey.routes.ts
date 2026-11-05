@@ -11,13 +11,14 @@ import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = Router();
 
-// Public routes (read-only)
+// D-25 (AUTHZ-17): every API-key route requires a verified identity, including
+// list and retrieval. This guard previously sat AFTER the GET routes, which left
+// list/get-by-id/get-by-prefix public and returning key_hash.
+router.use(authenticate);
+
 router.get('/', listApiKeys);
 router.get('/:id', getApiKey);
 router.get('/prefix/:keyPrefix', getApiKeyByPrefix);
-
-// Protected routes (require authentication)
-router.use(authenticate);
 router.post('/', createApiKey);
 router.patch('/:id', updateApiKey);
 router.delete('/:id', deleteApiKey);
