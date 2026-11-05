@@ -19,6 +19,7 @@ Session 9 is exclusively authorization redesign and security remediation. No mar
 | 5 | SEC-15 owner inventory and rotation runbook (treated as compromised; no action) | `docs/ops/session-8/04-sec-15-owner-inventory-and-rotation-runbook-2026-11-05.md` |
 | 6 | Evidence: static classifiers, pre-auth scans, HTTP probes | `docs/ops/evidence/session8/static/`, `docs/ops/evidence/session8/http/` |
 | 7 | D-25 record: header containment (AUTHZ-16/18), API-key containment (AUTHZ-17), consumer audit, residuals, pins | `docs/ops/session-9/04-d25-header-containment-and-api-key-exposure-2026-11-05.md`; evidence `docs/ops/evidence/session9/d25/` |
+| 8 | D-27 design and regression-test plan: API-key authorization model, findings AUTHZ-20 to AUTHZ-23, Options A/B/C, phased plan with approval gates, census design, test matrix. **Design only; no code, migration or database change** | `docs/ops/session-9/05-d27-api-key-authorization-design-and-test-plan-2026-11-05.md`; evidence `docs/ops/evidence/session9/d27/` (mock-backed reproduction probe, source and run log) |
 
 ## New findings in Session 9
 
@@ -28,6 +29,10 @@ Session 9 is exclusively authorization redesign and security remediation. No mar
 | AUTHZ-17 | Unauthenticated `GET /api-keys` (list, get, prefix) returns credential metadata including `key_hash` | High | `apikey_public_probe.json` |
 | AUTHZ-18 | `x-tenant-role` header copied into the database context; no policy reads it yet | Low (latent) | `databaseContext.middleware.ts` |
 | AUTHZ-19 | 320 pre-auth route registrations need handler-level review | High (until reviewed) | `pre_auth_candidates.json` |
+| AUTHZ-20 | Any authenticated account can `POST /api-keys` with another user's `userId`, a raw key it chooses (`keyHash`) and any scopes. The resulting key authenticates as the victim through the SMM reseller resolver (`smm:reseller`) and the developer-API verifier. Reseller wallet debit is by code reading only. Existing rows cannot be attributed | **Critical (provisional)** | `docs/ops/evidence/session9/d27/minting-probe-run.log` (application level, mock-backed; not a security pass) |
+| AUTHZ-21 | Any authenticated account can list (all tenants, up to 50), get and prefix-look-up API keys, and `PATCH` (scopes, isActive, name) or `DELETE` any key in the same tenant. RLS `tenant_isolation` does not separate users within a tenant | High | `d27/minting-probe-run.log` |
+| AUTHZ-22 | No audit record and no creator attribution for admin API-key create, update and delete | Medium | `d27` design doc section 3 (code reading) |
+| AUTHZ-23 | Admin `/api-keys` accepts any scope string, including `smm:reseller`, which self-service never grants | Medium | `d27` design doc section 3 (code reading) |
 
 Corrections: raw-SQL call sites are **41**, not 46 (static, complete over `backend/src`, non-test). Import-graph reachability is **not usable** as an exposure method.
 
@@ -43,10 +48,10 @@ Corrections: raw-SQL call sites are **41**, not 46 (static, complete over `backe
 | D-23 | Read-only production census (logins, ownership, memberships, FORCE, BYPASSRLS) | Awaiting authorisation |
 | D-24 | Non-owner application login as a mandatory deployment requirement (D24-1 to D24-7) | **Recorded as requirement with acceptance criteria. No login role created** (owner decision) |
 | D-25 | S0 containment as a code change with tests: stop request headers becoming database authority; authenticate `/api-keys`; remove or replace the realtime header clause in a separate migration | **Approved within stated boundaries and implemented as application containment** (commits `b9a3491f`, `4340388e`; record 04). The realtime **database** clause is NOT changed and still needs a separately approved migration (D-26 first). No migration, login role, rotation, DB change, push or deployment |
-| D-26 | Payload review of `realtime_events` (schema categories only) | Awaiting owner approval; required before AUTHZ-16 severity is confirmed |
-| D-27 (proposed) | API-key metadata visibility: any authenticated user can list or fetch API-key metadata across tenants (SUPER_ADMIN platform context); `POST /api-keys` accepts any `userId`; `PATCH`/`DELETE` have no ownership check. Options: restrict to SUPER_ADMIN, or scope to the caller's own keys | Awaiting owner decision (record 04, section 5) |
-| D-28 (proposed) | Reviewed-source pin for `backend/src/middleware/auth.middleware.ts` changed by D-25 (seventh mismatch; six pre-existing). Pin not updated; generator not run with `--accept-source-changes` | Awaiting owner review of the diff (record 04, section 6) |
-| D-29 (proposed) | `X-Tenant-ID` header sets `app.tenant_id` on unauthenticated routes (same trust class as AUTHZ-16, different setting; storefront design) | Awaiting owner decision. Not changed |
+| D-26 | Payload review of `realtime_events` (schema categories only) | **Recommended** (schema and category review only; no payload values). **Awaiting owner decision.** Required before AUTHZ-16 severity is confirmed |
+| D-27 | API-key authorization (AUTHZ-20 to AUTHZ-23). Option A: SUPER_ADMIN-only admin surface, server-generated keys, scope allow-list, audit (**recommended**). Option B: user-scoped access (only if a documented requirement exists). Option C: remove admin write paths. Phase 0 containment, census and access-log review each need separate approval. Approving Phase 0 changes the CUSTOMER expectations in `apiKeyExposureD25.test.ts` (200 to 403), which needs explicit owner approval | **Recommended (Option A). Awaiting owner decision** (D-27a to D-27f; design doc 05, section 10). No code changed |
+| D-28 | Reviewed-source pin for `backend/src/middleware/auth.middleware.ts` changed by D-25 (seventh mismatch; six pre-existing). Pin not updated; generator not run with `--accept-source-changes` | **Recommended: review the diff before any pin change. Awaiting owner decision** (record 04, section 6). Each pin change needs its own approval |
+| D-29 | `X-Tenant-ID` header sets `app.tenant_id` on unauthenticated routes (same trust class as AUTHZ-16, different setting; storefront design) | **Recommended: keep current behaviour until the tenant-isolation redesign. Awaiting owner decision.** Not changed |
 
 ## D-25 result (this session turn)
 
@@ -85,7 +90,7 @@ The owner chose to keep the existing blocker-register wording. The "CRITICAL SEC
 ## Next steps (each needs approval where marked)
 
 1. Owner decides D-21a to D-21d. Design work continues only within the approved scope.
-2. D-25 done as containment (commits `b9a3491f`, `4340388e`). Owner decides D-26 (payload review), then approves or rejects the realtime database migration separately. Owner decides D-27 (API-key visibility) and D-28 (pin review). D-29 is a separate decision.
+2. D-25 done as containment (commits `b9a3491f`, `4340388e`, docs `46db02b2`). Owner decides D-26 (payload review), then approves or rejects the realtime database migration separately. Owner decides D-27 (design doc 05; Phase 0 approval and census authorisation are separate), D-28 (pin review) and D-29 separately.
 3. Owner completes the D-22 inventory (report 04) and authorises any test or rotation per row.
 4. D-23 authorisation for the read-only production census. Results feed D-24 and FORCE reconciliation.
 5. Handler-level review of pre-auth routes (AUTHZ-19), owner-assisted for high-risk domains (financial, identity, realtime).

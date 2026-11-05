@@ -1,0 +1,269 @@
+# Session 9 — D-27: API-key authorization design and regression-test plan (2026-11-05)
+
+**Status: DRAFT. Design and test plan only. No access-model change, no code change, no migration, no database contact, no push.**
+**Release status: NOT_PRODUCTION_CERTIFIED (unchanged). Blocker register wording and approval status unchanged.**
+**Decision status: D-27 is the reviewer's recommendation (SUPER_ADMIN-only, unless a documented requirement establishes user-scoped access). Awaiting owner decision.**
+
+Companion documents: `04-d25-header-containment-and-api-key-exposure-2026-11-05.md` (what D-25 changed and what it did not), `03-static-audit-results-2026-11-05.md`.
+Evidence: `docs/ops/evidence/session9/d27/` (reproduction probe and run log).
+
+---
+
+## 1. Why this comes first
+
+D-25 made `/api-keys` require authentication. Authentication is not authorization. A self-registered CUSTOMER account can, with the current code:
+
+1. create a credential that belongs to **another user** (AUTHZ-20, provisional Critical);
+2. read API-key metadata across **tenants** (AUTHZ-17 residual);
+3. change the **scopes** of, deactivate and delete **another user's** key in the same tenant (AUTHZ-21, High);
+4. produce no audit record and no creator attribution for any of these actions (AUTHZ-22, Medium).
+
+Finding 1 is the most serious because the API-key table is also the credential store for the developer API, the gift-card public API and the SMM reseller API. Each of these looks up `key_hash` and then acts as the row's `user_id`, `tenant_id` and `scopes`.
+
+## 2. Current model (facts, with references)
+
+### 2.1 The route surface (`backend/src/routes/apiKey.routes.ts`, mounted at `/api-keys`)
+
+| Route | Controller / service | Actor check | Client-controlled inputs honoured |
+|---|---|---|---|
+| `GET /` | `listApiKeys` → `apiKey.service.listApiKeys` under `apiKeyPlatformContext()` (SUPER_ADMIN) | none beyond `authenticate` | `userId`, `isActive` (filter); unfiltered = all tenants, max 50 rows |
+| `GET /:id` | `getApiKey` → SUPER_ADMIN context | none | `id` |
+| `GET /prefix/:keyPrefix` | `getApiKeyByPrefix` → SUPER_ADMIN context | none | `keyPrefix` |
+| `POST /` | `createApiKey` → `withTenantContext(getServiceContext(...))` (ambient tenant stamped) | none | **`userId` (any user), `keyHash` (any value), `keyPrefix` (8 chars), `scopes` (any strings), `isActive`** |
+| `PATCH /:id` | `updateApiKey` → ambient tenant, RLS tenant-scoped | none | `name`, **`scopes`**, **`isActive`**, `lastUsedAt` (not reachable over JSON: `z.date()`) |
+| `DELETE /:id` | `deleteApiKey` → ambient tenant | none | `id` |
+
+- No route uses `requireRoles`. No route checks ownership. No route writes an audit record. The `api_keys` table has no creator column, so a row cannot be attributed to the account that created it.
+- The routes have existed since commit `1e5a5a91` (2026-08-11). That date starts the census window (section 8).
+- No frontend code and no repository client calls `/api-keys`. The DB-gated `apiKey.test.ts` (14 cases) calls the service functions directly, with no actor.
+
+### 2.2 The `api_keys` table is a shared credential store
+
+| Consumer | How it authenticates | What the key then does | Source |
+|---|---|---|---|
+| Developer API (`requireDeveloperApi`) | `wmck_` raw key → SHA-256 → `findUnique({ key_hash })` → acts as `user_id`, `tenant_id`, `scopes` | Scope-gated routes: `gift_cards:*`, `developers:read`, `sms:*` | `developerApiAuth.middleware.ts` ~95–240; `developerPlatform.service.ts` `verifyApiKey` (runs under SUPER_ADMIN context) |
+| SMM reseller API (`/api/v2/smm`) | Raw key ≥16 chars → SHA-256 → `findFirst({ key_hash, is_active, scopes has 'smm:reseller' })` → `userId` | `add` places an order: `placeOrder` charges the **order owner's wallet** (`debitWalletInTx(order.user_id)`) and refunds on provider rejection | `smmPanel.service.ts` `resolveResellerKey` (~1925), `placeOrder` (~1137–1300); `smmResellerApi.controller.ts` |
+| Gift-card public API | Scoped keys → `actor.userId` | Issue (production debits the **issuer's wallet**), redeem, refund | `giftCardPublicApi.service.ts` `issueCard` (~302–406) |
+
+Key facts:
+- `POST /api-keys` lets the caller choose the raw key. The server only stores the hash the caller sends. Nothing checks the raw key's format or origin.
+- The developer API requires the `wmck_` prefix (`extractRawKey`). The reseller API requires only length ≥16. Both accept a key whose hash matches a row, whatever the row's origin.
+- `key.environment` defaults to `SANDBOX`, and the admin route cannot set it. The developer-API middleware takes the environment from the row. How PRODUCTION access is gated for a minted key was not verified in this session.
+
+### 2.3 The server-generated paths already exist (precedent for D-27)
+
+| Path | Key generation | Scope control | Ownership | Audit |
+|---|---|---|---|---|
+| `developerPlatform.service.createApiKey` / portal `/developer/api-keys` | server (`generateApiKey`), raw key returned once | none on this legacy function | `user_id` = session user | none |
+| `giftCardPublicApi.service.createScopedApiKey` (portal `POST /developer/api-keys` via `publicApi.createScopedApiKey`) | server, raw key returned once | `DEVELOPER_SCOPES` allow-list (7 scopes; excludes `smm:reseller`) | `user_id` = session user | `auditApiAction` ✓ |
+| `giftCardPublicApi.service.revokeScopedApiKey` | — | — | owner check; non-owner → **404**; admin variant audited | `auditApiAction` ✓ |
+| `smmPanel.service.issueResellerKey` (`POST` reseller key, any authenticated user) | server (`wmpc_smm_` + 48 hex), returned once | fixed scope `smm:reseller` | `user_id` = session user | not checked here |
+
+Note: `createScopedApiKey` also creates a `developerAccount` row for a new key holder. That side effect is part of the developer-portal product and would be wrong for admin-created keys.
+
+### 2.4 Database controls (not sufficient on their own)
+
+- `api_keys` has `ENABLE ROW LEVEL SECURITY` with `tenant_isolation` for `wmpc_runtime` (migration `20260811011356_tenant_rls_batch_16`). The policy is tenant-only: there is **no per-user rule**.
+- `FORCE ROW LEVEL SECURITY` is **not** set on `api_keys` (deferred in that migration). The owner role bypasses RLS.
+- Session 8 established that the runtime role can forge `app.platform_role` (AUTHZ-01), that the application may run as the owner role (AUTHZ-04), and that the application uses SUPER_ADMIN contexts for every API-key read (section 2.1). **Therefore the database does not currently provide an independent authorization control for API-key operations.** The application-layer control is the first line, and it has to be correct.
+
+## 3. Findings (proposed IDs; provisional severity)
+
+### AUTHZ-20 — Credential minting for other users through `POST /api-keys` (provisional **Critical**)
+
+- **Who:** any authenticated account. Self-registration exists (`POST /auth/register`, bot protection only).
+- **What:** creates an active key with `user_id` = any user, `key_hash` = SHA-256 of a raw key the attacker chose, `scopes` of the attacker's choice.
+- **Result (reproduced at application level, mock-backed store):**
+  - the SMM reseller resolver returns the victim's `user_id` for the attacker's raw key;
+  - the developer-API verifier returns the victim's `user_id`, `scopes` and `environment: SANDBOX` for the attacker's `wmck_` key.
+- **Impact:**
+  - Confirmed: the attacker holds an authenticated credential that acts as the victim, for the granted scopes.
+  - By code reading, not executed: a minted `smm:reseller` key can place reseller orders that debit the victim's wallet. A minted `gift_cards:write` key in SANDBOX does not debit funds. Production gift-card issuance needs a PRODUCTION key, which the admin route cannot create.
+  - Unknown: whether any such key already exists in production. This needs the census in section 8.
+- **Evidence:** `docs/ops/evidence/session9/d27/minting-probe.test.ts.txt` and `minting-probe-run.log`. Each probe test asserts the vulnerable behaviour, so a pass means the vulnerability reproduces. **It is not a security pass.** The probe is not part of the suite.
+- **Recommended next action:** Phase 0 (section 9) after approval.
+
+### AUTHZ-21 — Read, modify and delete other users' keys (High)
+
+- Any authenticated account can list all keys (up to 50, all tenants) and fetch any key by id or prefix (SUPER_ADMIN context).
+- Any account can `PATCH` `scopes` and `isActive` of any key **in the same tenant**, and `DELETE` it. Probe: a victim's `developers:read` key was changed to include `smm:reseller`, then deleted (both `200`).
+- Evidence: probe run log (lines for list, get, PATCH, DELETE).
+
+### AUTHZ-17 (residual, now specific)
+
+- Cross-tenant metadata visibility is the SUPER_ADMIN read context used by the admin list, get and prefix routes. Probe: the list returned a key from tenant 3 to a tenant-2 customer.
+- D-25 closed the unauthenticated exposure and the `key_hash` exposure. It did not close this.
+
+### AUTHZ-22 — No attribution or audit for API-key administration (Medium)
+
+- The admin create, update and delete paths write no audit record (`auditApiAction` / `recordAdminAudit` not called). The table has no creator column.
+- Consequence: after AUTHZ-20 or AUTHZ-21 is exploited, the database cannot show who did it. Detection has to rely on application logs, which are outside this repository.
+
+### AUTHZ-23 — Scopes are unvalidated free text on the admin path (Medium)
+
+- `POST` and `PATCH` accept any scope strings. The server-generated path validates against `DEVELOPER_SCOPES`. The admin path does not.
+- Consequence: the admin path can grant `smm:reseller`, which the self-service path deliberately excludes.
+
+### Product question (not a finding; owner to confirm)
+
+- Any authenticated account can already call `issueResellerKey` and receive an `smm:reseller` key for its own wallet. This is existing behaviour and may be intended. It is **not** the same as AUTHZ-20, which is about acting as another user. The owner should confirm the product intent, because it determines how much an `smm:reseller` scope should be trusted.
+
+## 4. Options
+
+### Option A — SUPER_ADMIN-only admin surface (**reviewer's recommendation**)
+
+- `/api-keys` is an operator tool. Every route is gated by `requireRoles('SUPER_ADMIN')` (house pattern, 21 routes already use it). The role comes from the database lookup inside `authenticate` / `requireRoles`, not from the JWT claim alone.
+- Create: server-generates the raw key (reuse the `generateApiKey` pattern); **rejects** client-supplied `keyHash`, `keyPrefix` and `userId` on the admin path. Operators create keys for a named user, but the key material never comes from the request. The raw key is returned once.
+- Scopes: validated against `DEVELOPER_SCOPES`. `smm:reseller` is not accepted on this path; reseller keys stay on `issueResellerKey`.
+- Update: `name` and `isActive` only. `scopes` changes are a new key (or a separately approved operation). `lastUsedAt` is server-maintained.
+- Delete: prefer revocation (`is_active=false`) so attribution survives.
+- Audit: every create, update, revoke and list call writes an audit record (actor, action, key id, owner user id, scopes; **never** the hash, the raw key or the prefix in full).
+- Projection: keep the D-25 allow-list.
+- Consequences: AUTHZ-20, AUTHZ-21 and AUTHZ-23 are closed for non-operators. The D-25 tests that use a CUSTOMER role and expect `200` will correctly change to `403` (section 7.4). This is an intended policy change and must be approved and recorded in the same commit.
+
+### Option B — user-scoped access on `/api-keys` (only if a documented requirement exists)
+
+- Every operation uses `user_id = actor` and `tenant_id = actor tenant`.
+- List, get, prefix, update, delete: non-owned keys return **404** (no existence oracle), as `revokeScopedApiKey` already does.
+- Create: `user_id` forced to the actor; key generated server-side; `scopes` from `DEVELOPER_SCOPES`; `environment` forced to SANDBOX here (production stays on the approved-developer flow); `keyHash`, `keyPrefix`, `userId` rejected with 400.
+- Update: own keys only, `name` and `isActive` only.
+- Prefix lookup: removed, or restricted to own keys.
+- Audit on every mutation.
+- **Reviewer's view:** Option B duplicates the developer portal, which already implements most of this (section 2.3), though its own test coverage was not reviewed here. If user access is needed, the portal endpoints should be the supported surface and `/api-keys` should stay operator-only. Option B should be chosen only if the owner documents a requirement that the portal cannot meet.
+
+### Option C — remove the admin write paths (considered; secondary)
+
+- Remove `POST`, `PATCH` and `DELETE` from `/api-keys`, keep an operator read path, and route all key creation through the portal and reseller services.
+- Smallest attack surface. Reasonable if the operator does not need to create keys. Recommend the owner choose this only if no operator workflow depends on the admin write paths (none found in this repository).
+
+## 5. Authorization rules common to every option
+
+1. **Actor from the database, not the request.** `req.user` is set by `authenticate` from a database lookup. Do not trust `x-tenant-role`, `x-service-identity` or any body field (D-25).
+2. **Ownership in the query.** Every read or write that is user-scoped puts the owner predicate in the `where` clause (`findFirst({ where: { id, user_id } })`, `updateMany({ where: { id, user_id } })`), not a check after a fetch. This avoids a read-then-write race.
+3. **No client-chosen credential material.** The server generates raw keys and computes hashes. Hashes never come from the request.
+4. **Allow-list scopes.** Use `DEVELOPER_SCOPES` and refuse `smm:reseller` on any path except `issueResellerKey`.
+5. **Response allow-list.** Keep the D-25 projection. Never return `key_hash`, and never log it.
+6. **Audit before success.** A mutation that cannot be audited must fail. The existing `auditApiAction` swallows errors (`try/catch`); for this surface, decide whether an audit failure aborts the operation. Recommendation: abort.
+7. **Keep service primitives.** Keep the existing `apiKey.service` functions and their DB tests unchanged. Add actor-aware functions for the routes, so the existing service expectations remain valid.
+8. **Fail closed.** If the actor is missing or the role is unknown, return 403, not a fallback to the platform context.
+
+## 6. Known limits of the control
+
+- **SUPER_ADMIN context and forgery (AUTHZ-01).** Option A relies on the application role check. The database does not independently verify that the caller is an operator, because the runtime role can set `app.platform_role` (Session 8). Until the D-21 authorization redesign is implemented, any database-level claim about operator-only access is unproven.
+- **RLS is tenant-only (section 2.4).** No database policy enforces user ownership. A DB-level control for `api_keys` (for example, restricting writes to a service role, or a per-user policy) is a separate migration requiring approval, the D-24 non-owner login, and the D-21 pattern decision.
+- **Runtime identity unknown.** The production login role and FORCE state are not verified (AUTHZ-03, AUTHZ-04).
+- **Probe is mock-backed.** The reproduction uses an in-memory store and the real consumer lookup code. It does not run against PostgreSQL, so it shows the application's behaviour, not the database's.
+- **Wallet impact is by code reading.** The `placeOrder` debit path was not executed.
+
+## 7. Regression-test plan
+
+### 7.1 New suites (to write only after approval of the option)
+
+| File | Type | Database | Purpose |
+|---|---|---|---|
+| `backend/tests/apiKeyAuthorizationD27.test.ts` | unit / HTTP via express | none (mocked store, like `apiKeyExposureD25.test.ts`) | Actor matrix and request contracts |
+| `backend/tests/apiKeyAuthorizationD27Db.test.ts` | DB-gated (`WMPC_RUN_DB_TESTS=1`) | **disposable DB only** | Ownership in SQL, tenant scoping, no leaked rows, audit rows written |
+
+### 7.2 Actor matrix (Option A expected results)
+
+| Actor | `GET /`, `GET /:id`, `GET /prefix/…` | `POST /` | `PATCH /:id` | `DELETE /:id` |
+|---|---|---|---|---|
+| Anonymous | 401 | 401 | 401 | 401 |
+| CUSTOMER (owns the key) | 403 | 403 | 403 | 403 |
+| CUSTOMER (other user, same tenant) | 403 | 403 | 403 | 403 |
+| CUSTOMER (other tenant) | 403 | 403 | 403 | 403 |
+| VENDOR / ADMIN / CONTROL_ADMIN | 403 | 403 | 403 | 403 |
+| SUPER_ADMIN | 200 (projection) | 201 (server-generated key, returned once) | 200 (`name`, `isActive` only) | 200 (revoke) |
+
+Option B expected results replace the CUSTOMER rows: owner → 200 for own keys; other user or other tenant → **404**; `POST` with `userId` other than self → 400; `PATCH scopes` → 400; `PATCH lastUsedAt` → 400.
+
+### 7.3 Request-contract cases (SUPER_ADMIN, Option A)
+
+| Case | Expected |
+|---|---|
+| `POST` with `keyHash` | 400 (field not accepted) |
+| `POST` with `keyPrefix` | 400 |
+| `POST` with `scopes: ['smm:reseller']` | 400 `INVALID_SCOPE` |
+| `POST` with a scope outside `DEVELOPER_SCOPES` | 400 `INVALID_SCOPE` |
+| `POST` response | contains the raw key exactly once; no `key_hash`; `environment` SANDBOX |
+| `PATCH` with `scopes` | 400 |
+| `PATCH` with `lastUsedAt` | 400 |
+| `DELETE` | sets `is_active=false` (revocation) and writes an audit record |
+| Every mutation | one audit record; audit row contains no `key_hash`, raw key or full prefix |
+| Audit write fails | mutation aborted (fail closed) |
+
+### 7.4 Existing tests that will change, and must not be changed silently
+
+- `apiKeyExposureD25.test.ts` (10 tests): the authenticated cases use a CUSTOMER role and expect `200`. Under Option A they correctly become `403`. The change is an intended policy change. It must be approved, and the expectation updated in the same commit as the access-model change, with a note in the record. Do not weaken the assertion.
+- `authzHeaderContainmentD25.test.ts`: unaffected.
+- `apiKey.test.ts` (DB-gated service tests): unaffected if the service primitives are kept (section 5.7).
+
+### 7.5 Credential-path regression (must stay green)
+
+- A key created through `createScopedApiKey` resolves through `verifyApiKey` and passes a `DEVELOPER_SCOPES` route.
+- A key created through `issueResellerKey` resolves through `resolveResellerKey`.
+- The probe cases become negative tests: a raw key chosen by an attacker, never created through a server path, does **not** resolve (`resolveResellerKey` → 401; `verifyApiKey` → null).
+
+### 7.6 Existing suites to keep green
+
+`session15.test.ts` (key format helpers), `smmResellerApiRedaction.test.ts` (mocked resolver), `giftCardPublicApi.test.ts`, `giftCardPublicApiHardening.test.ts`, `tenantIsolationWebhooksIntegrations.test.ts`, and the full backend suite (current committed state: 4677 passed, 817 skipped, 3 failed; the 3 failures are not caused by this area).
+
+### 7.7 Red list before the change (expected to fail on the current code)
+
+From the probe (run on the current code, all assert vulnerable behaviour):
+
+1. `POST /api-keys` as CUSTOMER for another user → currently 201 (expected 403).
+2. `resolveResellerKey(attacker-chosen key)` → currently resolves to the victim (expected 401).
+3. `verifyApiKey(attacker-chosen wmck_ key)` → currently returns the victim's row (expected null).
+4. `GET /api-keys` as CUSTOMER → currently includes the victim's and the other tenant's keys (expected 403).
+5. `GET /api-keys/:id` and prefix as CUSTOMER → currently 200 (expected 403 / 404).
+6. `PATCH` and `DELETE` of another user's key as CUSTOMER → currently 200 (expected 403 / 404).
+
+### 7.8 Evidence to record for each implementation commit
+
+Red log on the previous sources, green log after, source checksums, and a note on whether any expected result changed (with the approval reference).
+
+## 8. Census and incident questions (read-only; requires authorisation)
+
+These are **not** executed. They need the D-23 authorisation.
+
+1. **Window.** From `2026-08-11` (introduction of the admin routes, commit `1e5a5a91`) to the date of the containment deployment.
+2. **Rows created outside server paths.** The table has no creator column, so use indirect signals: keys whose `key_prefix` does not match the server formats (`wmck_` for developer keys, `wmpc_smm_` for reseller keys), keys with `smm:reseller` or `gift_cards:*` scopes not matching server formats, keys whose `user_id` has no developer account, and `created_at` in the window. Treat these as **candidates**, not confirmed minted keys, because an attacker could choose a matching prefix.
+3. **Access logs.** Search application and proxy logs for `POST /api-keys`, `PATCH /api-keys/*` and `DELETE /api-keys/*` by account. These logs are outside the repository and must be provided by the owner.
+4. **Usage.** For each candidate key, whether `last_used_at` is set and whether reseller orders or gift-card operations occurred under that user.
+5. **Owner decisions.** Deactivating candidate keys, notifying affected accounts, and any data-protection assessment are owner decisions. No action is taken before approval.
+
+## 9. Sequencing and approvals
+
+| Phase | Change | Needs | Tests |
+|---|---|---|---|
+| **0 — containment** | `requireRoles('SUPER_ADMIN')` on every `/api-keys` route; refuse `keyHash`, `keyPrefix`, `userId` on `POST` (or reject `POST` entirely) | Owner approval of D-27 (Option A or C), and of the intended CUSTOMER `200`→`403` change | Section 7.2 subset; probe cases 1, 4, 5, 6 become passing negatives |
+| **1 — correct the admin surface** | Server-generated keys, `DEVELOPER_SCOPES` allow-list, update restrictions, audit with fail-closed, revocation instead of delete | Owner approval | Sections 7.3, 7.5 |
+| **2 — census and remediation of existing rows** | Read-only census (section 8); owner decides on deactivation and notification | D-23 authorisation; owner decision | Census queries are reviewed before execution |
+| **3 — user-scoped surface (only if required)** | Option B | Documented business requirement; owner approval | Owner-scoped matrix |
+| **4 — database hardening (separate)** | Per-user or write-restricted policy on `api_keys`; FORCE RLS | Separate migration approval; D-21 pattern decision; D-24 non-owner login; checksum preservation | DB-gated suite on a disposable database |
+
+Phase 0 is the smallest change that stops minting and cross-user access for non-operators. It does not need a migration. It needs the owner's approval because it changes who can call a route.
+
+## 10. Decisions and open questions for the owner
+
+| ID | Question | Reviewer's recommendation | Status |
+|---|---|---|---|
+| D-27a | Who may use `/api-keys`? | SUPER_ADMIN only (Option A), unless a documented requirement establishes user access | **Awaiting owner decision** |
+| D-27b | Are the admin write paths needed by an operator? | Unknown; none in repo. If not, Option C | **Awaiting owner answer** |
+| D-27c | Approve Phase 0 now? | Yes, after D-27a | **Awaiting owner approval** |
+| D-27d | Authorise the read-only census (section 8) and the access-log review? | Yes, before any deactivation | **Awaiting D-23 authorisation** |
+| D-27e | Is `smm:reseller` self-service issuance (`issueResellerKey`) intended for every authenticated account? | Owner to confirm; outside D-27 | **Awaiting owner answer** |
+| D-27f | Should an audit-write failure abort a key mutation? | Yes (fail closed) | **Awaiting owner decision** |
+| D-26 | Realtime payload review by category (reviewer: approve schema/category review only; no payload values) | As stated by reviewer | Recommended; awaiting owner decision |
+| D-28 | Review the `auth.middleware.ts` diff before changing the pin; do not auto-accept | As stated by reviewer | Recommended; awaiting owner decision |
+| D-29 | `X-Tenant-ID`: keep current behaviour until the tenant-isolation redesign | As stated by reviewer | Recommended; awaiting owner decision |
+
+## 11. Status by category
+
+- **Completed:** analysis of the admin routes, the shared credential store, the consumer paths and the server-generated precedents; the reproduction probe (application level); this design and test plan.
+- **Failed:** nothing. The probe's passing result means the vulnerability reproduces, which is a finding, not a pass.
+- **Blocked:** a database-level reproduction (no authorised disposable DB for this); the census (D-23); production log review (outside repository).
+- **Awaiting approval:** D-27a–f, D-26, D-28, D-29, and the Phase 0 change.
+- **Not tested:** execution of the wallet-debit path; a real PostgreSQL run of any of these paths; production key inventory; production access logs; the developer-API `sandbox_access_enabled` path with a minted key.
+- **Not changed:** no code, no tests in the suite, no migration, no database, no key rotation or deactivation, no pin, no portal content beyond the index update.
