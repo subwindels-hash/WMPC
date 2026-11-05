@@ -9,7 +9,7 @@ Every figure below is measured from the repository at generation time.
 No count in this file is maintained by hand, and no status tier can be
 claimed without the evidence described in "How a tier is earned".
 
-Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-11-04.
+Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-11-05.
 
 ## How a tier is earned
 
@@ -100,14 +100,14 @@ which is the correct reading while hosted blockers remain open.
 |---|---|---|
 | Prisma models | 864 | `backend/prisma/schema.prisma` |
 | Prisma enums | 114 | `backend/prisma/schema.prisma` |
-| Migrations | 140 | `backend/prisma/migrations/` |
+| Migrations | 141 | `backend/prisma/migrations/` |
 | Mounted API route groups | 236 | `backend/src/routes/index.ts` |
 | Route modules | 235 | `backend/src/routes/*.routes.ts` |
 | Service modules | 497 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 474 | `backend/tests/` |
-| Frontend test files | 171 | `frontend/tests/` |
-| Browser E2E specs | 8 | `frontend/e2e/` |
+| Backend test files | 485 | `backend/tests/` |
+| Frontend test files | 175 | `frontend/tests/` |
+| Browser E2E specs | 10 | `frontend/e2e/` |
 | Frontend pages | 324 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 9 | `.github/workflows/` |
 | Operational runbooks | 15 | `docs/ops/*-runbook.md` |
@@ -141,6 +141,12 @@ which is the correct reading while hosted blockers remain open.
 | `commercial-approval-initial-launch` | business-owner + legal/compliance | Signed provider agreements/merchant approvals and written commercial/legal authorization for each capability before activation. |
 | `accessibility-compliance` | governance | Independent accessibility/privacy/compliance/legal audit reports, remediation dispositions, and signed approvals. |
 | `production-approval` | product-owner + operations + governance | Signed controlled-pilot or production decision with capability-level approvals after all critical technical and governance gates pass. |
+| `runtime-role-ledger-grant` | database-operations + security | Fresh install and existing install evidence on the approved migration set; security file passing on a copy of the target database; read-only grant check on the target database. |
+| `fingerprint-pins` | owner (individual approvals) | A per-pin approval record naming the row and the digest; public API reference check passing after the approved pins are set; regression test in place for pin 3. |
+| `refresh-token-family-policy` | security + owner | Approved policy record; enabled pending tests in backend/tests/refreshTokenFamilyPolicyDb.test.ts passing; client single-flight changes reviewed in web, mobile and SDK. |
+| `featureFreeze-status-vocabulary` | owner | featureFreezeGovernance passing with the decided vocabulary; no change to the meaning of any backlog status. |
+| `notification-queue-test-isolation` | engineering | At least 10 concurrent runs of the three-file set (vendorPayoutEngineDb, vendorPayoutFundingDb, notificationQueueDeliveryRlsDb) with zero failures; per-file namespace evidence. |
+| `reconciliation-production-run` | database-operations | Pre-check output; v2 script run with ON_ERROR_STOP=1; before and after ledger and digest fingerprint; rollback evidence if refused. |
 
 ---
 

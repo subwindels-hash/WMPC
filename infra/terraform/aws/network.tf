@@ -131,16 +131,8 @@ resource "aws_flow_log" "main" {
 
 resource "aws_security_group" "alb" {
   name        = "${local.name_prefix}-alb"
-  description = "Public HTTPS ingress and TLS redirect for WMPC"
+  description = "Public HTTPS-only ingress for WMPC"
   vpc_id      = aws_vpc.main.id
-
-  ingress {
-    description = "HTTP redirect to HTTPS"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
 
   ingress {
     description = "HTTPS public application traffic"

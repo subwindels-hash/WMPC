@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "evidenceType": "HOSTED_DRAFT_PR_CI_EXECUTION",
+  "asOf": "2026-11-05",
+  "pullRequest": {
+    "number": 168,
+    "url": "https://github.com/subwindels-hash/WMPC/pull/168",
+    "title": "Record post-merge CI blocker and refresh certification evidence",
+    "state": "OPEN",
+    "isDraft": true,
+    "base": "main",
+    "head": "arena/a2b3fc0c-wmpc",
+    "headCommit": "c47f8d89bb87f915dac6b261b5938e08445ddbbc",
+    "sourceCommitUnderAssessment": "7e291d0094ce442eee5181338375b2337b73b53e"
+  },
+  "run": {
+    "id": 41954103259,
+    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41954103259",
+    "workflow": "CI",
+    "event": "pull_request",
+    "createdAt": "2026-11-05T02:16:23Z",
+    "completedAt": "2026-11-05T02:16:27Z",
+    "headSha": "c47f8d89bb87f915dac6b261b5938e08445ddbbc",
+    "status": "completed",
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "id": 127004730952,
+        "name": "Backend gates (baseline, typecheck, lint, drift guards, tests)",
+        "conclusion": "failure",
+        "stepsExecuted": 0
+      },
+      {
+        "id": 127004731033,
+        "name": "Frontend gates (lint, typecheck, drift guards, build)",
+        "conclusion": "failure",
+        "stepsExecuted": 0
+      },
+      {
+        "id": 127004731089,
+        "name": "Tenant isolation evidence (real PostgreSQL 17)",
+        "conclusion": "failure",
+        "stepsExecuted": 0
+      },
+      {
+        "id": 127004731134,
+        "name": "Browser E2E (deterministic critical journeys)",
+        "conclusion": "failure",
+        "stepsExecuted": 0
+      },
+      {
+        "id": 127004731165,
+        "name": "Secret scanning (gitleaks, full history)",
+        "conclusion": "failure",
+        "stepsExecuted": 0
+      },
+      {
+        "id": 127004730641,
+        "name": "Dependency + security audit (committed exceptions registry)",
+        "conclusion": "failure",
+        "stepsExecuted": 0
+      },
+      {
+        "id": 127004730998,
+        "name": "Mobile gates (lint, typecheck, tests)",
+        "conclusion": "failure",
+        "stepsExecuted": 0
+      },
+      {
+        "id": 127004748443,
+        "name": "Production release gate (13 criteria)",
+        "conclusion": "skipped",
+        "stepsExecuted": 0
+      }
+    ],
+    "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings.",
+    "billingAnnotationObservedOnCheckRunIds": [
+      127004730952,
+      127004730641
+    ],
+    "artifacts": [],
+    "logRetrieval": {
+      "attempted": true,
+      "command": "gh run view 41954103259 --log-failed",
+      "result": "FAILED_TO_DOWNLOAD_LOGS",
+      "detail": "GitHub results-receiver returned EOF. All jobs report zero executed steps; no artifact was listed."
+    }
+  },
+  "frontendPreviewRun": {
+    "workflowRunListed": false,
+    "observation": "gh run list --workflow 'Frontend preview' --branch arena/a2b3fc0c-wmpc --limit 5 returned no run at observation time."
+  },
+  "rerunAttempted": false,
+  "interpretation": "A normal draft-PR event on the active session branch produced a current hosted CI attempt, but GitHub still refused runner assignment with the same account-payment/spending-limit annotation. All seven substantive jobs executed zero steps; the production release gate was skipped. Logs and artifacts were unavailable. This is not a code-level test result, does not confirm the billing restriction is resolved, and does not change NOT_PRODUCTION_CERTIFIED status."
+}

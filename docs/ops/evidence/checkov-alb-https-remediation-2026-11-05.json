@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "evidenceType": "LOCAL_CHECKOV_SOURCE_SCAN_SUMMARY",
+  "asOf": "2026-11-05",
+  "tool": "Checkov",
+  "version": "3.4.3",
+  "sourceCommit": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
+  "scanCommand": "checkov -d infra/terraform/aws --skip-download --framework terraform --output json",
+  "baseline": {
+    "sourceCommit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+    "asOf": "2026-11-04",
+    "resourceCount": 135,
+    "passedChecks": 379,
+    "failedChecks": 5,
+    "skippedChecks": 0,
+    "parserErrors": 0,
+    "failedFindingCounts": {
+      "CKV_AWS_260": 1,
+      "CKV_AWS_144": 2,
+      "CKV_AWS_378": 1,
+      "CKV_AWS_145": 1
+    }
+  },
+  "after": {
+    "resourceCount": 134,
+    "passedChecks": 377,
+    "failedChecks": 4,
+    "skippedChecks": 0,
+    "parserErrors": 0,
+    "failedFindingCounts": {
+      "CKV_AWS_144": 2,
+      "CKV_AWS_378": 1,
+      "CKV_AWS_145": 1
+    },
+    "resolvedFinding": {
+      "checkId": "CKV_AWS_260",
+      "resource": "aws_security_group.alb and aws_lb_listener.http",
+      "change": "Removed public TCP/80 ingress and the HTTP redirect listener. The public ALB now exposes HTTPS/443 only; no suppression or exception was used."
+    },
+    "sourceCommit": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
+    "scanToolVersion": "3.4.3",
+    "scanResult": "Same Terraform/CloudFormation result verified again on current source; no IaC changed since the ALB fix."
+  },
+  "cloudFormation": {
+    "template": "infra/bootstrap/aws-staging-state.yaml",
+    "resourceCount": 8,
+    "passedChecks": 39,
+    "failedChecks": 1,
+    "skippedChecks": 0,
+    "parserErrors": 0,
+    "failedFindingCounts": {
+      "CKV_AWS_18": 1
+    }
+  },
+  "localVerification": {
+    "targetedVitest": {
+      "command": "npx vitest run --maxWorkers=1 tests/infrastructureAsCode.test.ts tests/stagingInfrastructure.test.ts",
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0
+    },
+    "infraCheck": "PASS",
+    "openTofuFormatCheck": "PASS",
+    "targetedEslint": "PASS",
+    "providerBackedInitValidatePlan": "NOT_RUN",
+    "awsCallsOrDeployment": false,
+    "readinessRegressionVitest": {
+      "files": 8,
+      "passed": 44,
+      "failed": 0,
+      "skipped": 0,
+      "command": "npx vitest run --maxWorkers=1 tests/featureFreezeGovernance.test.ts tests/infrastructureAsCode.test.ts tests/productionDocumentationStatus.test.ts tests/productionLaunchApprovalSession7.test.ts tests/providerCertification.test.ts tests/stagingInfrastructure.test.ts tests/stagingIsolationGuard.test.ts tests/stagingPreflight.test.ts"
+    },
+    "strictBackendTypecheck": {
+      "status": "PASS_LOCAL_ONLY",
+      "command": "WMPC_TSC_KEEP_CACHE=true npm run typecheck",
+      "sourceFiles": 1040,
+      "projects": 252,
+      "exitCode": 0,
+      "scopeNote": "Backend source unchanged through the assessed source commit; this is not hosted CI."
+    }
+  },
+  "interpretation": "One Terraform resource was removed, so the number of passing checks decreased by two along with the resource count. The failed CKV_AWS_260 result was eliminated. Four Terraform finding instances and one CloudFormation finding remain; the source scan is not provider-backed validation or AWS deployment evidence.",
+  "noFindingsSuppressed": true,
+  "rawCheckovOutputCommitted": false,
+  "currentWorkingTreeScan": {
+    "scanCommit": "c47f8d89bb87f915dac6b261b5938e08445ddbbc",
+    "productionMergeCommit": "7e291d0094ce442eee5181338375b2337b73b53e",
+    "infraSourceMatchesProductionMergeCommit": true,
+    "tool": "Checkov 3.4.3",
+    "scanCommands": [
+      ".venv-checkov/bin/checkov -d infra/terraform/aws --skip-download --framework terraform --output json",
+      ".venv-checkov/bin/checkov -f infra/bootstrap/aws-staging-state.yaml --skip-download --framework cloudformation --output json"
+    ],
+    "terraform": {
+      "resourceCount": 134,
+      "passedChecks": 377,
+      "failedChecks": 4,
+      "skippedChecks": 0,
+      "parserErrors": 0,
+      "failedFindings": [
+        {
+          "checkId": "CKV_AWS_378",
+          "resource": "aws_lb_target_group.backend",
+          "file": "infra/terraform/aws/app.tf",
+          "line": 533,
+          "property": "protocol = \"HTTP\"",
+          "checkName": "Ensure AWS Load Balancer does not use HTTP protocol"
+        },
+        {
+          "checkId": "CKV_AWS_144",
+          "resource": "aws_s3_bucket.uploads",
+          "file": "infra/terraform/aws/storage.tf",
+          "line": 5,
+          "checkName": "Ensure that S3 bucket has cross-region replication enabled"
+        },
+        {
+          "checkId": "CKV_AWS_144",
+          "resource": "aws_s3_bucket.audit_logs",
+          "file": "infra/terraform/aws/storage.tf",
+          "line": 55,
+          "checkName": "Ensure that S3 bucket has cross-region replication enabled"
+        },
+        {
+          "checkId": "CKV_AWS_145",
+          "resource": "aws_s3_bucket.audit_logs",
+          "file": "infra/terraform/aws/storage.tf",
+          "line": 55,
+          "property": "SSE-S3 (AES256)",
+          "checkName": "Ensure that S3 buckets are encrypted with KMS by default"
+        }
+      ]
+    },
+    "cloudFormation": {
+      "resourceCount": 8,
+      "passedChecks": 39,
+      "failedChecks": 1,
+      "skippedChecks": 0,
+      "parserErrors": 0,
+      "failedFindings": [
+        {
+          "checkId": "CKV_AWS_18",
+          "resource": "AWS::S3::Bucket.StateAccessLogBucket",
+          "file": "infra/bootstrap/aws-staging-state.yaml",
+          "line": 48,
+          "checkName": "Ensure the S3 bucket has access logging enabled"
+        }
+      ]
+    },
+    "remediationConstraints": [
+      "CKV_AWS_378 is on the backend target group; changing only the Terraform protocol to HTTPS would require an actual backend TLS listener/certificate, coordinated service and health-check changes, and staging validation. No such TLS endpoint is configured in the current task definition.",
+      "CKV_AWS_144 on uploads and audit_logs requires approved cross-region destination buckets, replication IAM/KMS configuration, a destination region/data-residency decision, and explicit ongoing cost approval.",
+      "CKV_AWS_145 applies to audit_logs, currently configured for SSE-S3 service-log delivery. Do not switch the destination to KMS without confirming AWS log-delivery compatibility and designing separate log destinations if necessary.",
+      "CKV_AWS_18 applies to the terminal StateAccessLogBucket. It cannot safely self-log; resolving it requires an independently managed central log destination or a security-owner disposition, not a recursive logging loop."
+    ],
+    "noFindingsSuppressed": true,
+    "awsCallsOrDeployment": false,
+    "rawCheckovOutputCommitted": false,
+    "interpretation": "The current merge-source IaC was rescanned locally; the five remaining finding instances and their resources are unchanged. This static scan does not validate providers, generate a Terraform plan, prove deployed AWS controls, or approve costs/architecture."
+  }
+}

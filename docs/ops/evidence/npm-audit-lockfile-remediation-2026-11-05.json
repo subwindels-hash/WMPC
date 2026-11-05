@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "evidenceType": "LOCAL_NPM_AUDIT_GATE_BEFORE_AFTER_SUMMARY",
+  "asOf": "2026-11-05",
+  "auditGate": "node ../scripts/ci/audit-gate.mjs",
+  "policy": "Fails on unregistered high/critical advisories and stale/expired exceptions; moderate/low advisories warn. This is a local lockfile audit, not hosted CI.",
+  "before": {
+    "backend": {
+      "total": 9,
+      "high": 0,
+      "critical": 0,
+      "moderate": 9,
+      "low": 0,
+      "gate": "PASS"
+    },
+    "frontend": {
+      "total": 7,
+      "high": 1,
+      "critical": 0,
+      "moderate": 6,
+      "low": 0,
+      "gate": "FAIL",
+      "unregisteredHigh": [
+        {
+          "package": "follow-redirects",
+          "lockedVersion": "1.16.1",
+          "advisory": "GHSA-mrwp-f3q8-3g9p"
+        }
+      ]
+    },
+    "mobile": {
+      "total": 43,
+      "high": 2,
+      "critical": 0,
+      "moderate": 33,
+      "low": 8,
+      "gate": "FAIL",
+      "unregisteredHigh": [
+        {
+          "package": "joi",
+          "lockedVersion": "17.13.8",
+          "advisory": "GHSA-4528-x5fx-h6hg"
+        }
+      ],
+      "registeredHighPackage": "image-size"
+    },
+    "sourceCommit": "a67cc089e715abc2c52bf4365854afd7daa2f2bd"
+  },
+  "lockfileOnlyRemediations": [
+    {
+      "workspace": "frontend",
+      "package": "follow-redirects",
+      "before": "1.16.1",
+      "after": "1.16.2",
+      "dependencyRange": "axios@1.20.0 requires ^1.16.0",
+      "advisoryResolved": "GHSA-mrwp-f3q8-3g9p"
+    },
+    {
+      "workspace": "mobile",
+      "package": "joi",
+      "before": "17.13.8",
+      "after": "17.13.9",
+      "dependencyRange": "@react-native-community/cli-config and cli-types require ^17.2.1",
+      "advisoryResolved": "GHSA-4528-x5fx-h6hg"
+    }
+  ],
+  "after": {
+    "backend": {
+      "total": 9,
+      "high": 0,
+      "critical": 0,
+      "moderate": 9,
+      "low": 0,
+      "gate": "PASS"
+    },
+    "frontend": {
+      "total": 6,
+      "high": 0,
+      "critical": 0,
+      "moderate": 6,
+      "low": 0,
+      "gate": "PASS"
+    },
+    "mobile": {
+      "total": 42,
+      "high": 1,
+      "critical": 0,
+      "moderate": 33,
+      "low": 8,
+      "gate": "PASS",
+      "unregisteredHigh": 0,
+      "registeredHighPackage": {
+        "package": "image-size",
+        "affectedVersions": "0.6.3 - 2.0.2",
+        "advisories": [
+          "GHSA-5p2g-fcmc-qvqq",
+          "GHSA-w3rx-r6r6-pgpr"
+        ],
+        "registryPath": "scripts/ci/audit-exceptions.json",
+        "owner": "Mobile / Platform engineering",
+        "expires": "2026-11-30",
+        "plannedRemediation": "Expo SDK 51 to 55+ / React Native 0.87+ upgrade; no dependency override is documented as safe for Metro."
+      }
+    },
+    "sourceCommit": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da"
+  },
+  "installAndTypecheckVerification": {
+    "frontend": {
+      "install": "npm ci --ignore-scripts --no-audit --no-fund passed; 532 packages",
+      "typecheck": "npm run typecheck passed"
+    },
+    "mobile": {
+      "install": "npm ci --ignore-scripts --no-audit --no-fund passed; 1,590 packages",
+      "typecheck": "npm run typecheck passed",
+      "observedPeerWarnings": "npm emitted existing ERESOLVE warnings for nested react-native@0.86.2 optional React/@types peer ranges versus the root React 18.2.0/@types React 18.2.79; neither dependency was changed in this remediation."
+    }
+  },
+  "packageManifestsChanged": false,
+  "auditExceptionsRegistryChanged": false,
+  "moderateAndLowWarningsRemain": true,
+  "localOnly": true,
+  "sourceCommit": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da"
+}
