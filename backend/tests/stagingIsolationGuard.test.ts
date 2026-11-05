@@ -114,9 +114,13 @@ describe('Session 3 — AWS Staging & Financial Isolation Certification Guards',
     const helmConfig = fs.readFileSync(path.join(repoRoot, 'infra/helm/wmpc/templates/configmap.yaml'), 'utf8');
 
     expect((appTf.match(/DEPLOYMENT_ENVIRONMENT/g) ?? []).length).toBeGreaterThanOrEqual(4);
-    expect(varsTf).toContain('default     = "17"');
-    expect(dbTf).toContain('storage_encrypted      = true');
-    expect(dbTf).toContain('publicly_accessible    = false');
+    // HCL attribute checks. Alignment spaces are formatting, not configuration, so these match the
+    // attribute and its value and ignore the padding. The values themselves are still required.
+    const hclAttribute = (source: string, name: string, value: string) =>
+      new RegExp(`^\\s*${name}\\s*=\\s*${value}\\s*$`, 'm').test(source);
+    expect(hclAttribute(dbTf, 'storage_encrypted', 'true')).toBe(true);
+    expect(hclAttribute(dbTf, 'publicly_accessible', 'false')).toBe(true);
+    expect(varsTf).toMatch(/variable\s+"db_engine_version"[\s\S]*?default\s*=\s*"17"/);
     expect(helmConfig).toContain('TRUST_PROXY_HOPS:');
     expect(helmConfig).toContain('DEPLOYMENT_ENVIRONMENT:');
   });
