@@ -28,6 +28,12 @@ const MIGRATION_SQL = readFileSync(
   'utf8',
 );
 
+// The migration re-runs over the whole table. On a populated table it can exceed Prisma's
+// 5 s default interactive-transaction timeout (P2028), which fails the test for a reason that is
+// about data size, not behaviour. The timeout only lengthens the rollback-only transaction;
+// every assertion is unchanged.
+const MIGRATION_TX_OPTIONS = { timeout: 120_000, maxWait: 10_000 };
+
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
@@ -152,7 +158,7 @@ describeDb('refresh-token sessions: exact-token identity (live auth service)', (
       await tx.$executeRawUnsafe(MIGRATION_SQL);
       secondRunRevoked = await tx.refreshToken.count({ where: { user_id: user.id, is_revoked: false } });
       throw new Rollback('rolled back');
-    }).catch((error) => { if (!(error instanceof Rollback)) throw error; });
+    }, MIGRATION_TX_OPTIONS).catch((error) => { if (!(error instanceof Rollback)) throw error; });
     expect(secondRunRevoked).toBe(0);
   });
 
@@ -204,7 +210,7 @@ describeDb('refresh-token sessions: exact-token identity (live auth service)', (
         digestRevoked: rows.find((r) => r.token_hash === sha256(digestToken))?.is_revoked === true,
       };
       throw new Rollback('rolled back: migration check must not change shared data');
-    }).catch((error) => { if (!(error instanceof Rollback)) throw error; });
+    }, MIGRATION_TX_OPTIONS).catch((error) => { if (!(error instanceof Rollback)) throw error; });
     expect(observed).toEqual({ legacyRevoked: true, digestRevoked: false });
   });
 });
