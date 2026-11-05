@@ -351,12 +351,12 @@ The owner's rationale: this preserves an incident-response capability (revocatio
 - Self-service remains in the developer portal. The generic `/api-keys` routes remain administrative only.
 - Phase 0 (`requireRoles` on `/api-keys`, refusal of client-supplied `keyHash`, `keyPrefix` and `userId`) is needed under both Option A and A-prime. A-prime changes only the read and revoke rows of the matrix.
 
-### Open issues to resolve before implementation
+### Open issues to resolve before implementation (status after PO answers, 2026-11-05)
 
-1. **Administrator definition.** Product owners must state whether "Administrators" in steps 271 and 272 means ADMIN, SUPER_ADMIN, or both.
-2. **Credential verification.** Confirm whether the developer portal must enforce verified-account status on sandbox routes as well as other routes (AUTHZ-25).
+1. **Administrator definition.** Product owners must state whether "Administrators" in steps 271 and 272 means ADMIN, SUPER_ADMIN, or both. **Answered: SUPER_ADMIN only (PO-1).**
+2. **Credential verification.** Confirm whether the developer portal must enforce verified-account status on sandbox routes as well as other routes (AUTHZ-25). **Answered: required for portal, sandbox creation and sandbox use (PO-3). Implementation not approved.**
 3. **Audit integrity.** Credential operations must **fail closed** if required audit recording fails (D-27f). The current helpers do not do this (AUTHZ-22 and section 10.3).
-4. **Tenant scope of ADMIN reads and revokes.** The generic `/api-keys` read currently spans all tenants (AUTHZ-17 residual). The matrix does not say whether ADMIN reads and revokes are platform-wide or limited to the admin's own tenant. This must be decided explicitly.
+4. **Tenant scope of ADMIN reads and revokes.** The generic `/api-keys` read currently spans all tenants (AUTHZ-17 residual). **Answered: revoke platform-wide; read own-tenant only (PO-2).** Implementation must set the scope explicitly, with tests.
 5. **Governance bypass for keys without a developer account row** (AUTHZ-24). Must be resolved under any option that lets an administrator create keys.
 
 ### Recommended sequence (owner)
@@ -402,6 +402,55 @@ Both audit helpers are documented as best-effort:
 - `adminAudit.service.ts` `recordAdminAudit` is "Best-effort: auditing must never fail the mutation it records".
 
 Fail-closed credential auditing (D-27f) needs a new strict audit path. Changing `revokeScopedApiKey` affects the developer-portal revoke too, so it needs separate approval. The gift-card admin revoke also writes `role: 'DEVELOPER_API'` for administrator actions, which is weak attribution. A-prime admin actions should record the real actor and role.
+
+## 10.4 Follow-up review of AUTHZ-24, tenant scope, and product-owner decision requests (2026-11-05)
+
+Scope: read-only source review only. No database access, census, access-log review, test change, credential change or access-model change.
+
+### 10.4.1 Key-creation paths (all sites in `backend/src`)
+
+| Path | Creates `api_keys` row | Creates `developer_accounts` row | Audit on creation | Live? | Notes |
+|---|---|---|---|---|---|
+| Generic admin `POST /api-keys` (`apiKey.service.ts` ~28, via `apiKey.controller.ts`) | Yes | **No** | **No** | Yes | Source of AUTHZ-20 to 24 |
+| Developer portal and gift-card scoped creation (`giftCardPublicApi.service.ts` `createScopedApiKey` ~1037–1049) | Yes | Yes, if absent (`verified` defaults `false`) | Yes (`auditApiAction`, best-effort) | Yes | Allow-listed scopes; server-generated key |
+| SMM reseller key (`smmPanel.service.ts` ~1944) | Yes | No | Not checked | Yes | Authenticates through `resolveResellerKey`, not `developerApiAuth`, so the account kill switches do not apply to it at all (D-27e) |
+| Legacy `developerPlatform.service.ts` `createApiKey` (~17–28) | Yes | No | No | **No callers found** (`svc.createApiKey` is only in `apiKey.controller.ts`, which imports `apiKey.service`) | Dead code. Remove in a separate change after D-27 |
+
+### 10.4.2 AUTHZ-24 refined (provisional, Medium)
+
+- The kill-switch gate in `developerApiAuth.middleware.ts` is skipped when no developer-account row exists (`if (account && ...)`).
+- **Recovery is harder than the earlier record stated.** `configureApp` (`giftCardApiAdmin.service.ts`, the function that sets `api_access_enabled` and `sandbox_access_enabled`) returns `404 NOT_FOUND "Developer account not found"` when no row exists. Its only row-creating path is `setDeveloperApproval` (`upsert`, sets `verified` only). That leaves `api_access_enabled` at its default `true`.
+- **Net effect:** an administrator cannot apply an account-level block to a user who has keys but no account row. Recovery needs two steps (create the row through approval, then disable access) or **per-key revocation**, which is the only direct control. Per-key revocation is available to ADMIN under the gift-card admin router.
+- Production is not affected, because `PRODUCTION` requires `account?.verified`.
+- Owner for the investigation: security owner, independent of the verification decision (AUTHZ-25).
+
+### 10.4.3 Tenant scope of the existing ADMIN capabilities (observation, inferred from code)
+
+- The gift-card admin router (`/developer/admin`) runs its service calls under `getServiceContext('giftCardApiAdmin')`. That function returns the **ambient request context** when one exists (`config/database.ts` ~353–356). So an ADMIN's reads and revokes on that router run under the ADMIN's own tenant context, not an explicit platform context. **This was not executed.**
+- The generic `/api-keys` read runs under an **explicit** SUPER_ADMIN platform context (`apiKeyPlatformContext`, AUTHZ-17). A-prime's ADMIN read on the generic path would be platform-wide or tenant-scoped **depending on which context is chosen**. The choice has to be explicit.
+- **Consequence for the owner's point:** ADMIN revocation should not imply platform-wide visibility. The gift-card router's current behaviour suggests tenant scope, but that is inferred and not verified. Any A-prime implementation must state the scope in code and in tests, and must test that an ADMIN from one tenant cannot read or revoke keys in another.
+
+### 10.4.4 Product-owner decision requests (to be resolved before D-27a is selected)
+
+| ID | Question | Why it matters | Options | Status |
+|---|---|---|---|---|
+| PO-1 | Does "Administrators" in steps 271 and 272 mean ADMIN, SUPER_ADMIN, or both? | Determines whether A-prime's ADMIN column reflects documented intent or extends it | (a) ADMIN; (b) SUPER_ADMIN; (c) both; (d) undecided | **Answered: SUPER_ADMIN only** (owner channel, 2026-11-05) |
+| PO-2 | What is the tenant scope of ADMIN reads and revokes on generic API keys? | Platform-wide visibility is a different authority from tenant administration | (a) platform-wide; (b) own tenant only; (c) platform-wide for revoke, own tenant for read | **Answered: platform-wide revoke; own-tenant read** (owner channel, 2026-11-05) |
+| PO-3 | Is verified account status required for each of: (1) accessing the developer portal; (2) creating sandbox credentials; (3) using sandbox credentials? | Step 272 §7 requires verification before portal access; the current code enforces it only for PRODUCTION. These are three separate control points (AUTHZ-25) | For each of (1), (2), (3): required / not required / only for some account types | **Answered: required for all three** (owner channel, 2026-11-05) |
+
+### 10.4.4a Consequences of the answers (recorded; not approvals)
+
+These answers were received through the owner channel. Confirm that they are the product owner's decisions before any implementation relies on them.
+
+- **PO-1 (SUPER_ADMIN only).** Steps 271 and 272 do not support ADMIN administration of generic API keys. The ADMIN revoke capability is documented only in the gift-card guide (gap 13, §8), for gift-card keys. Option A-prime's ADMIN column therefore goes beyond the step specifications. It can be justified only by the gift-card precedent and needs an explicit approval that cites it.
+- **PO-2 (platform-wide revoke; own-tenant read).** Revocation is a cross-tenant authority, so it must be tested as such. Reads are tenant-scoped, which avoids the AUTHZ-17 cross-tenant read. The implementation must set the scope explicitly in code, not rely on ambient context (section 10.4.3).
+- **PO-3 (verification required for portal, sandbox creation and sandbox use).** Current code enforces verification only for PRODUCTION. Implementing PO-3 changes behaviour for every existing account that is not verified. Verification in the code is set only by administrator approval (`setDeveloperApproval`), so PO-3 implies that every developer needs an administrator approval before any sandbox use. This operational consequence must be confirmed. It also needs a census of existing unverified accounts and keys (not authorised) before any change.
+- **Remaining open:** PO-3 does not say what happens to keys that exist for accounts that are not verified. That is a transition decision for the owner.
+
+### 10.4.5 Fail-closed audit (D-27f)
+
+- Both existing helpers are best-effort: `auditApiAction` (`giftCardPublicApi.service.ts` ~141–157, catch-and-ignore, "Audit degradation must not fail financial flows") and `recordAdminAudit` (`adminAudit.service.ts`, "auditing must never fail the mutation it records").
+- D-27f is a mandatory requirement for future implementation. **These helpers do not satisfy it**, and they must not be used for future credential operations. A new strict path is required, with its own tests. Changing the shared `revokeScopedApiKey` affects the developer-portal revoke as well, so it needs separate approval.
 
 ## 11. Status by category
 
