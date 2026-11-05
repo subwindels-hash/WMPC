@@ -10341,20 +10341,6 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
-    delete:
-      operationId: auditLog_delete_id
-      summary: DELETE /api/v1/audit-logs/{id}
-      tags: [Audit Log]
-      x-schema-derived: false
-      responses:
-        '200':
-          description: Successful response
-          content:
-            application/json:
-              schema: { type: object, additionalProperties: true }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/auth/2fa/verify:
     post:
       operationId: auth_loginWithTwoFactor

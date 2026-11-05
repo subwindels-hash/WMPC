@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { advanceFixtureSequence, describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext, runWithTenantContext } from '../src/config/database.js';
 import { createOrder } from '../src/services/order.service.js';
 import * as admin from '../src/services/delivery/admin.service.js';
@@ -121,7 +121,7 @@ async function seedFixtures() {
     }
 
     for (const table of ['products', 'users', 'wallets']) {
-      await q(`SELECT setval(pg_get_serial_sequence('${table}','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM ${table}), 867103))`);
+      await advanceFixtureSequence(table, 867103);
     }
   });
 }

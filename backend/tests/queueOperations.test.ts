@@ -70,7 +70,8 @@ describe('queue operations hardening', () => {
     expect(entrypoint).toContain("req.url === '/ready'");
     expect(entrypoint).toContain('await closeQueueConnection()');
     expect(terraform).toContain('http://127.0.0.1:5001/ready');
-    expect(terraform).toContain('stopTimeout = 60');
+    // Container drain window. Alignment padding is formatting; the value 60 is still required.
+    expect(terraform).toMatch(/^\s*stopTimeout\s*=\s*60\s*$/m);
     expect(scaling).toContain('resource "aws_appautoscaling_target" "worker"');
     expect(scaling).toContain('worker_no_running_tasks');
   });

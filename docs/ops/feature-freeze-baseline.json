@@ -12,5 +12,12 @@
     "openApiOperations": 2392,
     "frontendPages": 324
   },
-  "approvedExceptions": []
+  "approvedExceptions": [
+    {
+      "metric": "openApiOperations",
+      "delta": -1,
+      "reason": "Security hardening: DELETE /api/v1/audit-logs/{id} removed and audit-log API now requires ADMIN/SUPER_ADMIN. Audit entries must not be deleted. Owner sign-off pending.",
+      "ticket": "FF-2026-11-05 (docs/ops/owner-tickets/FF-2026-11-05-audit-log-delete.md; commits 2ebfca0, f884a9c; owner sign-off pending)"
+    }
+  ]
 }

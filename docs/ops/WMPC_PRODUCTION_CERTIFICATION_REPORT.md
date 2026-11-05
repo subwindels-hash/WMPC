@@ -174,3 +174,113 @@ A separate benchmark of alternate Prisma generators or bounded-context type proj
 ## Final recommendation
 
 **NOT READY.** Keep production traffic and live payments disabled. Continue the feature freeze. BL-05, BL-07, and BL-10 remain blocked; database-backed security and financial controls need a fresh non-production run; commercial, governance, and production approvals remain outstanding. A successful local test, generated report, or historical local restore must not be represented as provider sandbox certification, AWS staging verification, hosted DR, or production approval.
+
+## 10. Stabilization update — 2026-11-05 (branch `arena/bc854844-wmpc`)
+
+**Status: unchanged — NOT READY / `NOT_PRODUCTION_CERTIFIED`.** Nothing in this section certifies a capability, activates a provider, or approves production. Live payments and transfers remain disabled.
+
+Work in this window (commits on `arena/bc854844-wmpc`):
+
+- **Audit-log access (`2ebfca0`):** the audit-log router requires `ADMIN`/`SUPER_ADMIN`; the DELETE route is removed; the POST actor comes from the authenticated user. Verified by `auditLog.test.ts` and `auditLogAccessDb.test.ts` (33/33).
+- **Fresh-DB test baseline (`f884a9c`):** identity-sequence realignment in `tests/dbGate.ts` (`SEQUENCE_SYNC_TABLES`); generated OpenAPI, GraphQL and SDK artefacts regenerated after the DELETE removal; `inventory` count fixed. Last full run: 476 files, 25 failing; 5,938 tests, 28 failing, 5,760 passing, 150 skipped.
+- **SBOM (`55905644`):** regenerated from the four npm lockfiles; `--check` passes; component set equals the lockfile set. Known limitations are listed in the commit message and not fixed (106 duplicate workspace/purl pairs; root and SDK lockfiles not covered).
+- **Feature-freeze exception (`8af16127`):** the audit-log exception links to `docs/ops/owner-tickets/FF-2026-11-05-audit-log-delete.md`. GitHub issue creation was refused for the integration token, so the in-repo ticket is the record. **Owner sign-off is pending.**
+- **API reference fingerprints:** five pins are mismatched. Analysis in `docs/ops/api-reference-fingerprint-review-2026-11-05.md` finds them runtime-equivalent or type-only. **Pins not updated; approval pending.**
+- **Ledger immutability:** parked in `backend/prisma/pending/` and **not applied**. Applying its triggers to the shared test database breaks 19 finance suites until test isolation is redesigned.
+
+Test classification (`docs/ops/test-failure-classification-2026-11-05.md`) and blockers that matter for any pilot:
+
+- **Confirmed authentication defect — fixed in `2eb5f44b` (see Section 11).**
+- **Confirmed authorization defect — fixed in `30f117a8` (see Section 11).**
+- **Test-harness defect:** 12 DB suites fail in `beforeAll` because the runtime role cannot `setval` on identity sequences. Their functional coverage is therefore not verified.
+- **Content and governance gates:** documentation drift, fingerprint pins, the BL-04 verification-evidence gap, and two infrastructure-text gates remain open.
+- **Environment:** frontend, `wmpc-ui` and mobile dependencies are not installed in this sandbox, so `designSystemPackage` cannot run here. The full-project typecheck was not completed in this window; the earlier per-project run is not repeated here.
+
+Approvals still required before any readiness claim: owner sign-off on the audit-log feature-freeze exception; approval of the fingerprint review; approval of the refresh-token and assistant-session fixes; a passing DB-backed auth and assistant suite on a fresh database; the Section 9 items above (GitHub runners, AWS staging, RDS PITR, provider sandboxes, governance approvals).
+
+## 11. Security remediation — 2026-11-05 (branch `arena/bc854844-wmpc`)
+
+**Status: unchanged — NOT READY / `NOT_PRODUCTION_CERTIFIED`.** The two confirmed defects below are fixed and regression-tested. Fixes are local-only until pushed. Nothing here certifies a provider, AWS, DR, or production readiness. No live payment or transfer was activated.
+
+### 11.1 Refresh-token identity — `2eb5f44b`
+
+- **Root cause:** refresh JWTs were stored as bcrypt hashes and matched by scanning. bcrypt reads only the first 72 bytes, and for user ids of five or more digits those bytes contain no `tokenId`. Sessions of one user compared equal, so logout could revoke the wrong session and a logged-out token could still rotate.
+- **Design:** SHA-256 digest of the exact token string in the existing `UNIQUE` `token_hash` column. Lookup by equality, scoped to the JWT's user, not revoked, not expired. Logout revokes exactly the presented digest. Rotation is a compare-and-set, so a token is redeemed once even under concurrency. No plaintext refresh token is stored. Authentication is not weakened.
+- **Migration:** `backend/prisma/migrations/20261105100000_refresh_token_sha256_lookup` (data-only, idempotent, no DDL). It revokes legacy bcrypt rows. A bcrypt match cannot prove which token was presented, so legacy rows cannot be safely accepted or upgraded. **Deployment requirement:** every user signs in once more after deployment. The frontend already redirects to `/login` on refresh failure.
+- **Tests:** `tests/refreshTokenSessionDb.test.ts`, 10 tests. Eight fail on the pre-fix code. All pass after the fix. The 8-file auth run: 326 passed.
+
+### 11.2 Assistant session ownership — `30f117a8`
+
+- **Root cause:** the marketplace turn caught the ownership 404, cleared the session, and wrote the transcript to the caller's unverified `input.sessionId`. That id was the victim's session.
+- **Design:** ownership requires `id`, `user_id` and `tenant_id` to match the caller. The tenant is the owner's tenant from the database, not the request header. Foreign, cross-tenant, and unknown ids return `404 AGENT_SESSION_NOT_FOUND` with nothing written. Only the caller's own closed session starts a fresh thread. New `appendOwnedTranscript` enforces ownership at the write, inside one transaction. The frontend panel retries once without a stale session id.
+- **Tests:** `tests/assistantSessionOwnershipDb.test.ts`, 9 tests. Five fail on the pre-fix code. `assistantKnowledgeDb` 'refuses another customer's conversation…' now passes.
+- **Compatibility note:** sessions created before this change with a `tenant_id` different from their owner's tenant are now unreachable (fail closed).
+
+### 11.3 Verification
+
+- **Full backend typecheck:** `WMPC_TSC_KEEP_CACHE=true node scripts/typecheck.mjs` — **exit 0**, all **1,040** source files across **252** projects, run after both fixes (`/tmp/typecheck-full.log`).
+- **Full backend test suite** (`vitest run --no-file-parallelism`, DB `wmpc`, after both fixes): **478 files — 456 passed, 22 failed; 5,957 tests — 5,782 passed, 25 failed, 150 skipped.** Previous full run: 476 files / 25 failing; 5,938 tests / 28 failing. The two new test files pass. Three files that were failing now pass (`authPortalDb`, `assistantKnowledgeDb`, `platformSbom`). No file is newly failing. The 22 remaining failures are the pre-existing set in `docs/ops/test-failure-classification-2026-11-05.md` (harness, discovery, content and governance gates, and environment).
+- **Frontend:** `frontend/` dependencies are not installed in this sandbox, so the frontend was not type-checked. `PlatformAssistantPanel.tsx` parses cleanly (TypeScript transpile, 0 diagnostics).
+
+### 11.4 API fingerprints — not updated
+
+`backend/docs/api-reference-review.json` now has **6 mismatched pins of 74**. The five pre-existing ones are unchanged (`src/config/database.ts`, `src/middleware/developerApiAuth.middleware.ts`, `src/services/event.service.ts`, `src/services/order.service.ts`, `src/services/product.service.ts`). The sixth is `src/services/auth.service.ts`, which this fix changed. **No pin was updated.** Formal review acceptance is required before any pin is refreshed.
+
+### 11.5 Remaining risks
+
+- Access tokens issued before deployment stay valid until their own expiry (short-lived).
+- No refresh-token family revocation on reuse: a replayed rotated token is rejected, but the sibling sessions of that user are not revoked.
+- Assistant sessions with a tenant mismatch from before this change are unreachable; they are purged by retention anyway.
+- Discovery, name-resolution, and content tests still fail. Twelve DB suites cannot run their fixtures under the runtime role (sequence privilege), so their coverage is not verified.
+- The draft-content test asserts that the query is not echoed back; it does not check the draft's body. It needs tightening before it can be relied on.
+- Live payments, transfers, and provider calls: unchanged and still disabled. No provider, AWS, DR, or staging evidence was produced.
+
+### 11.6 Production certification status
+
+**NOT READY — `NOT_PRODUCTION_CERTIFIED`.** Both confirmed security defects are fixed and tested. Sections 1 to 9 of this report still apply. Before any readiness claim: owner review of the fingerprint pin, frontend typecheck in an environment with dependencies, the 12 harness-blocked suites, the discovery and content failures, the Section 9 infrastructure and provider items, and the approvals listed in Section 9.
+
+
+## 12. Verification addendum — 2026-11-05 (branch `arena/bc854844-wmpc`)
+
+**Status:** **NOT READY — `NOT_PRODUCTION_CERTIFIED`** (unchanged). **DRAFT.** Sections 1 to 11 still apply except where this addendum states otherwise.
+
+Passing local tests do not establish production certification. Everything below is local, on disposable databases, or read-only. No shared or production database was written to, nothing was pushed or deployed, no production migration was run, and no production session was revoked.
+
+### 12.1 What changed in this phase
+
+| Item | Result | Evidence |
+|---|---|---|
+| Blocker record | Rewritten as current record (DRAFT). Lists unpushed commits by count taken from git. | `docs/ops/production-blockers-2026-11-05.md` |
+| Machine-readable status | Verification block and six open items added. `asOf` set to 2026-11-05. BL-05, BL-07, BL-10 remain `BLOCKED`. BL-08, BL-09, BL-13 unchanged. `lastVerifiedCommit` (hosted CI commit) unchanged. | `docs/ops/production-status.json`; `productionDocumentationStatus` and `productionLaunchApprovalSession7` pass (17/17, with `providerCertificationNigeria`). |
+| Runtime-role ledger grant | Finding confirmed. Candidate revoke migration proven on disposable PostgreSQL 17 only. **Not** added to the migration set. | `docs/ops/runtime-role-ledger-remediation-2026-11-05.md`; `docs/ops/proposals/20261105120000_runtime_role_ledger_revoke.proposal.sql` |
+| Fingerprint pins | Six pins reviewed individually. **No pin changed.** | `docs/ops/fingerprint-approval-register-2026-11-05.md` |
+| Reconciliation | v2 script verified on a disposable matrix (21 rows) and a `psql ON_ERROR_STOP=1` path (6 cases). Not run on any shared or production database. | `docs/ops/reconciliation-verification-report-2026-11-05.md` |
+| Refresh-token family policy | Proposal and pending specifications only. No implementation. | `docs/ops/refresh-token-implementation-proposal-2026-11-05.md` |
+
+### 12.2 Test results on current HEAD
+
+- **Backend full suite** (`e035fadc` code, disposable clone): 483 files (3 failed, 1 skipped); 5988 tests (4 failed, 5970 passed, 14 skipped, which include 5 pending family-policy specifications). Failing: `featureFreezeGovernance` (three non-canonical statuses), `publicApiReference` (two tests; six pins), `securityAndDisasterRecoverySession5` (runtime role holds ledger grant; fixed only by the unapplied candidate). Log: `docs/ops/backend-test-results-2026-11-05.md`.
+- **Intermittent, not reproduced in isolation:** `vendorPayoutFundingDb`, `vendorPayoutEngineDb`, `notificationQueueDeliveryRlsDb`. Each passed alone. The probable cause (shared queue drain) is not demonstrated.
+- **Frontend** (`c735c436`): typecheck PASS; lint 0 errors (1 warning pre-existing on `origin/main`); `next build` PASS; unit tests 15 failing in 7 files, the same set as `origin/main` (pre-existing).
+
+### 12.3 What is not claimed
+
+- Prisma migration compatibility is **not** claimed. The native Prisma engine could not be run here. Verification used a patched scratch adapter, and the production configuration was not verified.
+- No API fingerprint is approved.
+- No refresh-token policy is approved or implemented.
+- No external evidence was supplied for BL-05 (AWS staging), BL-07 (provider sandbox) or BL-10 (hosted RDS snapshot/PITR). All three remain **BLOCKED**.
+- Hosted CI run `41482020932` remains blocked by GitHub Actions billing; it is not a code result.
+
+### 12.4 Owner decisions outstanding (none granted)
+
+1. Runtime-role grant: Option A (migration) or Option B (runbook), per environment; confirm which environments hold the grant.
+2. Six fingerprint pins, each individually (pin 3 only as a repair with regression test).
+3. Reconciliation: which environments, and the local `wmpc` database (v1 or v2).
+4. Refresh-token family policy, grace window, migration approval, and the change to the test at line 113.
+5. Backlog status vocabulary (BL-08, BL-09, BL-13); feature-freeze exception `FF-2026-11-05`; acceptance of one-time re-login.
+6. Frontend pre-existing unit-test failures: accept or fix separately.
+7. Push of the local unpushed commits (**not authorised**); production migration and session revocation (**not requested**).
+
+### 12.5 Deployment approval
+
+**Not requested.** Verification tasks are not complete. Deployment approval will not be requested until they are.

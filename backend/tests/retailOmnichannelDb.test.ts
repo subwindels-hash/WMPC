@@ -513,7 +513,7 @@ describeDb('omnichannel POS — 12 real integration scenarios (FORCE RLS)', () =
     expect(committed.every((r) => r.status === 'COMMITTED')).toBe(true);
 
     const saleMove = await tdb.locationInventoryMovement.findFirst({
-      where: { product_id: P_ONLINE, movement_type: 'ONLINE_SALE', reference_id: order.id },
+      where: { product_id: P_ONLINE, movement_type: 'ONLINE_SALE', reference_type: 'order', reference_id: order.id },
     });
     expect(saleMove).not.toBeNull();
     expect(saleMove!.audit_ref).toBeTruthy();
@@ -656,7 +656,7 @@ describeDb('omnichannel POS — 12 real integration scenarios (FORCE RLS)', () =
     expect(final!.on_hand).toBe(before!.on_hand + 10);
 
     const move = await tdb.locationInventoryMovement.findFirst({
-      where: { product_id: P_PHYS, movement_type: 'PURCHASE_RECEIVED', reference_id: po.id },
+      where: { product_id: P_PHYS, movement_type: 'PURCHASE_RECEIVED', reference_type: 'purchase_order', reference_id: po.id },
       orderBy: { id: 'desc' },
     });
     expect(move).not.toBeNull();
@@ -699,7 +699,7 @@ describeDb('omnichannel POS — 12 real integration scenarios (FORCE RLS)', () =
     expect(res[0].status).toBe('RELEASED');
 
     const releaseMove = await tdb.locationInventoryMovement.findFirst({
-      where: { product_id: P_FAIL, movement_type: 'RESERVATION_RELEASE', reference_id: order.id },
+      where: { product_id: P_FAIL, movement_type: 'RESERVATION_RELEASE', reference_type: 'order', reference_id: order.id },
     });
     expect(releaseMove).not.toBeNull();
   }, 60_000);
@@ -763,7 +763,7 @@ describeDb('omnichannel POS — 12 real integration scenarios (FORCE RLS)', () =
     expect(afterReplay!.on_hand).toBe(beforeOnHand - 1); // still exactly one deduction
 
     const saleMoves = await tdb.locationInventoryMovement.findMany({
-      where: { branch_id: BR_A, product_id: P_PHYS, movement_type: 'POS_SALE', reference_id: offlineSale.transaction.id },
+      where: { branch_id: BR_A, product_id: P_PHYS, movement_type: 'POS_SALE', reference_type: 'pos_transaction', reference_id: offlineSale.transaction.id },
     });
     expect(saleMoves.length).toBe(1);
   }, 60_000);
@@ -841,16 +841,15 @@ describeDb('omnichannel POS — 12 real integration scenarios (FORCE RLS)', () =
 
     // Only the resalable return produced a CUSTOMER_RETURN credit.
     const restockMoves = await tdb.locationInventoryMovement.findMany({
-      where: { product_id: P_PHYS, movement_type: 'CUSTOMER_RETURN', reference_id: retA.id },
+      where: { product_id: P_PHYS, movement_type: 'CUSTOMER_RETURN', reference_type: 'retail_return', reference_id: retA.id },
     });
     expect(restockMoves.length).toBe(1);
     const damagedMoves = await tdb.locationInventoryMovement.findMany({
-      where: { product_id: P_PHYS, reference_id: retB.id },
+      where: { product_id: P_PHYS, reference_type: 'retail_return', reference_id: retB.id },
     });
+    expect(damagedMoves.length, 'damaged return wrote no movement').toBeGreaterThanOrEqual(1);
     expect(damagedMoves.every((m) => m.movement_type === 'DAMAGED')).toBe(true);
 
-    // Expose handles for the permission test.
-    (globalThis as { __omniReturnA?: number }).__omniReturnA = retA.id;
   }, 60_000);
 
   // -------------------------------------------------------------------------
@@ -912,8 +911,30 @@ describeDb('omnichannel POS — 12 real integration scenarios (FORCE RLS)', () =
       pos.cancelPosTransaction({ cashierUserId: C1_USER, transactionId: completed.transaction.id }),
     ).rejects.toMatchObject({ statusCode: 409 });
 
-    // Refund processing requires elevated permission or vendor status.
-    const returnId = (globalThis as { __omniReturnA?: number }).__omniReturnA!;
+    // Refund processing requires elevated permission or vendor status. This test
+    // builds its own restocked return, so it does not depend on test 8 having run.
+    const returnSale = await pos.posCheckout({
+      cashierUserId: C1_USER,
+      terminalId: TERMINAL,
+      clientTxnId: `t9-return-sale-${tag}`,
+      lines: [{ productId: P_PHYS, quantity: 1 }],
+      payments: [{ method: 'CASH', amount: Math.ceil(totals.total) }],
+    });
+    cleanupTxnIds.push(returnSale.transaction.id);
+    const returnTxn = await tdb.posTransaction.findUniqueOrThrow({
+      where: { id: returnSale.transaction.id },
+      include: { items: true },
+    });
+    const ownReturn = await pos.createPosReturn({
+      actorUserId: VENDOR_USER,
+      posTransactionId: returnTxn.id,
+      branchId: BR_A,
+      reason: `Permission fixture ${tag}`,
+      items: [{ product_id: P_PHYS, quantity: 1, posTransactionItemId: returnTxn.items[0].id }],
+    });
+    await pos.approvePosReturn({ actorUserId: VENDOR_USER, returnId: ownReturn.id, approve: true });
+    await pos.inspectAndRestockReturn({ actorUserId: VENDOR_USER, returnId: ownReturn.id, resalable: true });
+    const returnId = ownReturn.id;
     expect(returnId).toBeGreaterThan(0);
     await expect(
       pos.processPosRefund({
@@ -933,40 +954,83 @@ describeDb('omnichannel POS — 12 real integration scenarios (FORCE RLS)', () =
   }, 60_000);
 
   // -------------------------------------------------------------------------
-  itDb('test 10 — realtime: every flow appended transactional events for the right audience', async () => {
-    // pos.transaction_completed (test 1 online checkout + offline sync flows)
+  itDb('test 10 — realtime: a completed sale appends its event for the right audience', async () => {
+    // The sale this test makes produces the POS event it asserts on, so the POS
+    // assertions do not depend on earlier tests. The order, receipt and reservation
+    // checks below DO depend on tests 2, 5 and 6 having run first in this file (as on
+    // main). They fail, rather than pass vacuously, if those events are absent.
+    const totals = computePosTotals([{ unitPrice: PRICE, quantity: 1, taxRatePct: 7.5 }]);
+    const sale = await pos.posCheckout({
+      cashierUserId: C1_USER,
+      terminalId: TERMINAL,
+      clientTxnId: `t10-sale-${tag}`,
+      lines: [{ productId: P_PHYS, quantity: 1 }],
+      payments: [{ method: 'CASH', amount: Math.ceil(totals.total) }],
+    });
+    cleanupTxnIds.push(sale.transaction.id);
+
+    const own = await tdb.realtimeEvent.findFirst({
+      where: {
+        event_type: 'pos.transaction_completed',
+        entity_type: 'pos_transaction',
+        entity_id: sale.transaction.id,
+      },
+    });
+    expect(own, 'completed sale appended no pos.transaction_completed event').toBeTruthy();
+    expect(own!.target_tenant).toBe(true);
+    expect(own!.target_roles).toEqual(expect.arrayContaining(['VENDOR']));
+    expect(own!.tenant_id).not.toBeNull();
+
+    // Every such event that exists, from any flow, is attributed the same way.
     const posEvents = await tdb.realtimeEvent.findMany({
       where: { event_type: 'pos.transaction_completed', target_tenant: true },
     });
     expect(posEvents.length).toBeGreaterThanOrEqual(1);
     expect(posEvents.every((e) => e.target_roles.includes('VENDOR'))).toBe(true);
+    expect(posEvents.every((e) => e.tenant_id === 1)).toBe(true);
 
     // order.created (tests 2/3/4/6)
     const orderEvents = await tdb.realtimeEvent.findMany({
       where: { event_type: 'order.created', entity_type: 'order' },
     });
     expect(orderEvents.length).toBeGreaterThanOrEqual(1);
+    expect(orderEvents.every((e) => e.tenant_id !== null)).toBe(true);
 
     // inventory.stock_received (test 5 goods receipt)
     const receiptEvents = await tdb.realtimeEvent.findMany({
       where: { event_type: 'inventory.stock_received', entity_type: 'purchase_order' },
     });
     expect(receiptEvents.length).toBeGreaterThanOrEqual(1);
+    expect(receiptEvents.every((e) => e.tenant_id !== null)).toBe(true);
 
     // Reservation lifecycle events (reserve → release across tests 2/6)
     const reserved = await tdb.realtimeEvent.count({ where: { event_type: 'inventory.stock_reserved' } });
     const released = await tdb.realtimeEvent.count({ where: { event_type: 'inventory.stock_released' } });
     expect(reserved).toBeGreaterThanOrEqual(1);
     expect(released).toBeGreaterThanOrEqual(1);
-
-    // Events are tenant-attributed (never anonymous platform spam).
-    expect(posEvents.every((e) => e.tenant_id === 1)).toBe(true);
   }, 60_000);
 
   // -------------------------------------------------------------------------
   itDb('test 11 — audit history: every ledger row chains before/after with actor, reason and audit ref', async () => {
     // An audited manual correction (the vendor dashboard's set-stock path).
     const before = await balance(BR_A, P_PHYS);
+    // Four offsetting adjustments first (net zero, so `before` still holds). With the
+    // correction below this test writes five on_hand rows itself, so the chain threshold
+    // (>= 5, as on main) holds even when this test runs alone.
+    for (const [delta, label] of [[1, 'Chain up 1'], [-1, 'Chain down 1'], [1, 'Chain up 2'], [-1, 'Chain down 2']] as const) {
+      await withTenantContext(TEST_TENANT_CONTEXT, async (tx) => {
+        await inventory.applyLocationMovement(tx as never, {
+          branchId: BR_A,
+          productId: P_PHYS,
+          movementType: 'ADJUSTMENT',
+          field: 'on_hand',
+          delta,
+          referenceType: 'manual_adjustment',
+          actorUserId: C1_USER,
+          reason: `${label} ${tag}`,
+        });
+      });
+    }
     await withTenantContext(TEST_TENANT_CONTEXT, async (tx) => {
       await inventory.applyLocationMovement(tx as never, {
         branchId: BR_A,
@@ -988,7 +1052,7 @@ describeDb('omnichannel POS — 12 real integration scenarios (FORCE RLS)', () =
       where: { branch_id: BR_A, product_id: P_PHYS, field: 'on_hand' },
       orderBy: { id: 'asc' },
     });
-    expect(moves.length).toBeGreaterThanOrEqual(5); // sale + receive + return + sync sale + adjustment…
+    expect(moves.length).toBeGreaterThanOrEqual(5); // the four offsetting adjustments above, plus the correction
 
     // Chain integrity: each row's before equals the previous row's after.
     for (let i = 1; i < moves.length; i += 1) {
@@ -1054,7 +1118,7 @@ describeDb('omnichannel POS — 12 real integration scenarios (FORCE RLS)', () =
     expect(failBal!.reserved).toBe(0); // hold released back to the floor
 
     const releaseMove = await tdb.locationInventoryMovement.findFirst({
-      where: { product_id: P_FAIL, movement_type: 'RESERVATION_RELEASE', reference_id: order.id },
+      where: { product_id: P_FAIL, movement_type: 'RESERVATION_RELEASE', reference_type: 'order', reference_id: order.id },
     });
     expect(releaseMove).not.toBeNull();
     expect(releaseMove!.field).toBe('reserved');

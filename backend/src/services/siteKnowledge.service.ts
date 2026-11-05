@@ -270,6 +270,8 @@ export function siteDirectory(options: { menuOnly?: boolean; includeAuthOnly?: b
 }
 
 const CATEGORY_STRUCTURE = /\b(?:categor(?:y|ies)|departments?|verticals?)\b/;
+/** Words that ask about the site's structure rather than naming a page. */
+const SITE_STRUCTURE_WORDS = new Set(['where', 'what', 'which', 'show', 'list', 'tell', 'me', 'is', 'are', 'was', 'the', 'a', 'an', 'of', 'on', 'in', 'to', 'at', 'for', 'wmpc', 'windels', 'site', 'website', 'platform', 'marketplace', 'page', 'pages', 'section', 'sections', 'feature', 'features', 'area', 'areas', 'hub', 'all', 'every', 'available', 'other', 'else', 'main', 'explore', 'browse', 'find', 'open', 'go', 'take', 'can', 'i', 'you', 'do', 'does', 'have', 'offer', 'please', 'it', 'this', 'that', 'there', 'here', 'my', 'and']);
 const FEATURE_STRUCTURE = /\b(?:features?|capabilit(?:y|ies)|what else|everything|services)\b/;
 const STRUCTURE_QUESTION = /\b(?:available|what|which|show|list|tell|explore|browse|all|other|else|does|have|offer|on wmpc|on the (?:site|website|platform))\b/;
 /** Explicit shopping intent must never be hijacked by a page description. */
@@ -371,8 +373,12 @@ export function classifySiteQuestion(message: string, previousEntity?: string): 
   const page = direct ?? followUp;
   if (!page) {
     // A question about "this feature/page/section" with nothing in context still
-    // deserves the website's structure instead of a catalogue search.
-    if (INFO_LEAD.test(text) && /\b(?:feature|features|page|pages|section|sections|site|website|platform)\b/.test(text)) {
+    // deserves the website's structure instead of a catalogue search. A NAMED page
+    // that is not in the catalogue (e.g. "About Us", which lives in the content index)
+    // must reach the content search, not the directory: before this, "Where is the
+    // About Us page?" listed every page instead of /about.
+    const namedSubject = siteSubject(message).split(/\s+/).some(word => word && !SITE_STRUCTURE_WORDS.has(word));
+    if (!namedSubject && INFO_LEAD.test(text) && /\b(?:feature|features|page|pages|section|sections|site|website|platform)\b/.test(text)) {
       return { mode: 'directory', subject: 'features' };
     }
     return undefined;

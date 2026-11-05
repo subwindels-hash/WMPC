@@ -1,0 +1,24 @@
+src/config/database.ts
+  pin        = 01cb21e0c0c16a2d…
+  HEAD blob  = 5ae7bb6884ca2d40c48a9d394f51b7583933ed7e  sha256=ebf1f28da7e0bf70…  matches pin: no
+  pinned at  = e62117ca blob=8268edca06db45806294fa4e99cdf7a34bc4bc53
+src/middleware/developerApiAuth.middleware.ts
+  pin        = c8756b148e4d5f89…
+  HEAD blob  = 4de64050d1c2b6f835f23b2fe05d71d56563ef85  sha256=0e38c536e0e8bb27…  matches pin: no
+  pinned at  = b0c046e7 blob=f135198436666f332104a4288393f9cfb0e9e11c
+src/services/event.service.ts
+  pin        = 5948b05dfe6ec443…
+  HEAD blob  = eccc367a77f2cccd155933d4b49cae05f8bd829d  sha256=3a1a9c7a0e669080…  matches pin: no
+  pinned at  = 1e96f0d3 blob=cc48bf0234c3adc0ce00346acf262df6f9f31a44
+src/services/order.service.ts
+  pin        = 9614dba09ba97e68…
+  HEAD blob  = 7f98ca28a47c27fc23dd68a8084cab06e37ba4af  sha256=ed673063e85268dc…  matches pin: no
+  pinned at  = 6c7345ec blob=8f742bad9eec8be25a4c717a21b951d0f2b1659f
+src/services/product.service.ts
+  pin        = c259b050dd3c90a6…
+  HEAD blob  = 85330d79ab9e3c91eaa886dfbe3c1cf0d38b99b9  sha256=ca29e967f43c17bb…  matches pin: no
+  pinned at  = 1e96f0d3 blob=dd4381b03bbb4adf735df6ad8f331b854d15581e
+src/services/auth.service.ts
+  pin        = 7f64a22864ed5641…
+  HEAD blob  = 4ff2f8853b38224b4da7729704ef72bc77e58009  sha256=bf0d493c49a86935…  matches pin: no
+  pinned at  = e62117ca blob=96c3a494c41bb89a79f489937e5356d95b786491

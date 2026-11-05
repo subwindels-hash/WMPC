@@ -2989,12 +2989,6 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/audit-logs/{id}', ['id' => $id]);
     }
 
-    /** DELETE /api/v1/audit-logs/{id} · operationId: auditLog_delete_id · requires bearer JWT (tenant scoping server-side via RLS) */
-    public function auditLog_delete_id(string $id): mixed
-    {
-        return $this->client->request('DELETE', '/api/v1/audit-logs/{id}', ['id' => $id]);
-    }
-
     /** GET /api/v1/audit-logs/entity/{entityType}/{entityId} · operationId: auditLog_get_entity_entityType_entityId · requires bearer JWT (tenant scoping server-side via RLS) */
     public function auditLog_get_entity_entityType_entityId(string $entityType, string $entityId): mixed
     {

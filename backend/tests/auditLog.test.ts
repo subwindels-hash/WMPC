@@ -9,8 +9,8 @@ import {
   getRecentAuditLogs,
   getAuditSummaryByAction,
   getAuditSummaryByEntity,
-  deleteAuditLog,
 } from '../src/services/auditLog.service.js';
+import * as auditLogService from '../src/services/auditLog.service.js';
 
 const prisma = tenantPrisma();
 
@@ -362,19 +362,10 @@ describeDb('AuditLog Service', () => {
     });
   });
 
-  describeDb('deleteAuditLog', () => {
-    itDb('deletes an Audit Log entry', async () => {
-      const data = auditLogData();
-      const created = await createAuditLog(data);
-
-      const result = await deleteAuditLog(created.id);
-
-      expect(result).toBeDefined();
-      expect(result.id).toBe(created.id);
-
-      // Verify it's deleted
-      const deleted = await getAuditLog(created.id);
-      expect(deleted).toBeNull();
+  describeDb('append-only', () => {
+    itDb('the service exposes no delete operation', () => {
+      // Audit entries are never deleted (see auditLog.service.ts and the audit routes).
+      expect((auditLogService as Record<string, unknown>).deleteAuditLog).toBeUndefined();
     });
   });
 });

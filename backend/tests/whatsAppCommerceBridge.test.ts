@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { advanceFixtureSequence, describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext, runWithTenantContext } from '../src/config/database.js';
 import {
   searchWmpcProducts,
@@ -66,7 +66,7 @@ async function seedFixtures() {
     await q(`INSERT INTO identity_federations (id, tenant_id, provider, user_id, external_id, created_at)
              VALUES (865301, 1, 'whatsapp', ${CUSTOMER}, '${WA_ID}', NOW()) ON CONFLICT (id) DO NOTHING`);
     for (const [t, max] of [['users', CUSTOMER], ['roles', 9002], ['events', EVENT], ['event_tickets', TICKET], ['identity_federations', 865301]] as Array<[string, number]>) {
-      await q(`SELECT setval(pg_get_serial_sequence('${t}','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM ${t}), ${max}))`);
+      await advanceFixtureSequence(t, max);
     }
   });
   // The EVENT_TICKET product must exist before the bridge tests run. Created
@@ -207,8 +207,8 @@ itDb('resume with no pending bot checkout returns 404', async () => {
              VALUES (${otherCustomer}, 1, 'wab-other@example.com', 'x', 'Wa', 'Other', 9001, NOW()) ON CONFLICT (id) DO NOTHING`);
     await q(`INSERT INTO identity_federations (id, tenant_id, provider, user_id, external_id, created_at)
              VALUES (865302, 1, 'whatsapp', ${otherCustomer}, '2348098888888', NOW()) ON CONFLICT (id) DO NOTHING`);
-    await q(`SELECT setval(pg_get_serial_sequence('users','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM users), ${otherCustomer}))`);
-    await q(`SELECT setval(pg_get_serial_sequence('identity_federations','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM identity_federations), 865302))`);
+    await advanceFixtureSequence('users', otherCustomer);
+    await advanceFixtureSequence('identity_federations', 865302);
   });
   await expect(
     runWithTenantContext({ ...CUSTOMER_CTX, userId: otherCustomer }, () =>

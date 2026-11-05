@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { advanceFixtureSequence, describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext, runWithTenantContext } from '../src/config/database.js';
 import {
   createDocument, saveDraft, publishDocument, unpublishDocument, validateDraft,
@@ -82,9 +82,9 @@ async function seed() {
     await q(`INSERT INTO products (id, tenant_id, vendor_id, name, slug, price, currency, status, stock, updated_at)
              VALUES (873201, 1, ${OWNER}, 'Builder Test Product', 'builder-test-product-${uniq()}', 4500, 'NGN', 'PUBLISHED', 10, NOW())
              ON CONFLICT (id) DO NOTHING`);
-    await q(`SELECT setval(pg_get_serial_sequence('users','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM users), 873004))`);
-    await q(`SELECT setval(pg_get_serial_sequence('vendor_profiles','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM vendor_profiles), 873104))`);
-    await q(`SELECT setval(pg_get_serial_sequence('products','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM products), 873201))`);
+    await advanceFixtureSequence('users', 873004);
+    await advanceFixtureSequence('vendor_profiles', 873104);
+    await advanceFixtureSequence('products', 873201);
   });
 }
 

@@ -23,8 +23,10 @@ function continueWithRequestContext(req: Request, next: NextFunction): void {
     tenantId: req.tenantId ?? null,
     userId: req.user?.userId ?? null,
     platformRole: req.user?.roleName ?? null,
-    tenantRole: (req.headers['x-tenant-role'] as string) || null,
-    serviceIdentity: (req.headers['x-service-identity'] as string) || null,
+    // D-25 (AUTHZ-16, AUTHZ-18): tenantRole and serviceIdentity are never taken
+    // from request headers. Server code sets them via getServiceContext().
+    tenantRole: null,
+    serviceIdentity: null,
     requestId: (req.headers['x-request-id'] as string) || undefined,
   };
   tenantContextStorage.run(ctx, () => next());

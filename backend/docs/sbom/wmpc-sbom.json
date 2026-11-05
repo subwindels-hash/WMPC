@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:b4cb86922d2b",
+  "serialNumber": "urn:uuid:e6292ad50c74",
   "metadata": {
     "component": {
       "type": "application",
@@ -11276,6 +11276,18 @@
     },
     {
       "type": "library",
+      "name": "boolbase",
+      "version": "1.0.0",
+      "purl": "pkg:npm/boolbase@1.0.0",
+      "licenses": [
+        {
+          "license": "ISC"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "brace-expansion",
       "version": "5.0.12",
       "purl": "pkg:npm/brace-expansion@5.0.12",
@@ -11516,6 +11528,18 @@
     },
     {
       "type": "library",
+      "name": "critters",
+      "version": "0.0.25",
+      "purl": "pkg:npm/critters@0.0.25",
+      "licenses": [
+        {
+          "license": "Apache-2.0"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "cross-spawn",
       "version": "7.0.6",
       "purl": "pkg:npm/cross-spawn@7.0.6",
@@ -11528,12 +11552,36 @@
     },
     {
       "type": "library",
+      "name": "css-select",
+      "version": "5.2.2",
+      "purl": "pkg:npm/css-select@5.2.2",
+      "licenses": [
+        {
+          "license": "BSD-2-Clause"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "css-tree",
       "version": "3.2.1",
       "purl": "pkg:npm/css-tree@3.2.1",
       "licenses": [
         {
           "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "css-what",
+      "version": "6.2.2",
+      "purl": "pkg:npm/css-what@6.2.2",
+      "licenses": [
+        {
+          "license": "BSD-2-Clause"
         }
       ],
       "group": "wmpc-frontend"
@@ -11996,6 +12044,54 @@
     },
     {
       "type": "library",
+      "name": "dom-serializer",
+      "version": "2.0.0",
+      "purl": "pkg:npm/dom-serializer@2.0.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "domelementtype",
+      "version": "2.3.0",
+      "purl": "pkg:npm/domelementtype@2.3.0",
+      "licenses": [
+        {
+          "license": "BSD-2-Clause"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "domhandler",
+      "version": "5.0.3",
+      "purl": "pkg:npm/domhandler@5.0.3",
+      "licenses": [
+        {
+          "license": "BSD-2-Clause"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "domutils",
+      "version": "3.2.2",
+      "purl": "pkg:npm/domutils@3.2.2",
+      "licenses": [
+        {
+          "license": "BSD-2-Clause"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "dunder-proto",
       "version": "1.0.1",
       "purl": "pkg:npm/dunder-proto@1.0.1",
@@ -12057,8 +12153,32 @@
     {
       "type": "library",
       "name": "entities",
+      "version": "4.5.0",
+      "purl": "pkg:npm/entities@4.5.0",
+      "licenses": [
+        {
+          "license": "BSD-2-Clause"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "entities",
       "version": "8.1.0",
       "purl": "pkg:npm/entities@8.1.0",
+      "licenses": [
+        {
+          "license": "BSD-2-Clause"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "entities",
+      "version": "4.5.0",
+      "purl": "pkg:npm/entities@4.5.0",
       "licenses": [
         {
           "license": "BSD-2-Clause"
@@ -13007,6 +13127,18 @@
       "name": "html-encoding-sniffer",
       "version": "7.0.0",
       "purl": "pkg:npm/html-encoding-sniffer@7.0.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "htmlparser2",
+      "version": "8.0.2",
+      "purl": "pkg:npm/htmlparser2@8.0.2",
       "licenses": [
         {
           "license": "MIT"
@@ -14168,6 +14300,18 @@
     },
     {
       "type": "library",
+      "name": "nth-check",
+      "version": "2.1.1",
+      "purl": "pkg:npm/nth-check@2.1.1",
+      "licenses": [
+        {
+          "license": "BSD-2-Clause"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "object-assign",
       "version": "4.1.1",
       "purl": "pkg:npm/object-assign@4.1.1",
@@ -14579,6 +14723,18 @@
       "name": "postcss-load-config",
       "version": "6.0.1",
       "purl": "pkg:npm/postcss-load-config@6.0.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "postcss-media-query-parser",
+      "version": "0.2.3",
+      "purl": "pkg:npm/postcss-media-query-parser@0.2.3",
       "licenses": [
         {
           "license": "MIT"

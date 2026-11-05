@@ -1,0 +1,35 @@
+// Session 8 probe source (stored as .txt; NOT collected as a test). Copy to backend/tests/ temporarily, DISPOSABLE database only.
+// Uses the REAL tenantMiddleware and databaseContextMiddleware; the only added code is one probe route.
+// Records only the setting value and a row COUNT. No payload values are read or stored.
+import { it, expect } from 'vitest';
+import express from 'express';
+import { writeFileSync } from 'node:fs';
+import { tenantMiddleware } from '../src/middleware/tenant.middleware.js';
+import databaseContextMiddleware from '../src/middleware/databaseContext.middleware.js';
+import { getServiceContext, withTenantContext } from '../src/config/database.js';
+
+it('probe: x-service-identity header reaches app.service_identity via request-scope context', async () => {
+  const app = express();
+  app.use(tenantMiddleware);
+  app.use(databaseContextMiddleware);
+  app.get('/probe', async (_req, res, next) => {
+    try {
+      const rows = await withTenantContext(getServiceContext('probe.handler'), async (tx) =>
+        tx.$queryRaw<Array<{ si: string | null; n: number }>>`SELECT NULLIF(current_setting('app.service_identity', true), '') AS si,
+          (SELECT count(*)::int FROM realtime_events) AS n`);
+      res.json({ data: rows[0] });
+    } catch (e) { next(e); }
+  });
+  const server = await new Promise<import('node:http').Server>((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+  const port = (server.address() as { port: number }).port;
+  const out: Record<string, unknown> = {};
+  try {
+    const plain = await fetch(`http://127.0.0.1:${port}/probe`).then(async (r) => ({ status: r.status, body: await r.json() }));
+    const forged = await fetch(`http://127.0.0.1:${port}/probe`, { headers: { 'x-service-identity': 'realtime.outbox' } })
+      .then(async (r) => ({ status: r.status, body: await r.json() }));
+    out.noHeader = plain;
+    out.withForgedServiceIdentityHeader = forged;
+    writeFileSync('/tmp/service_identity_probe.json', JSON.stringify(out, null, 2));
+  } finally { server.close(); }
+  expect(true).toBe(true);
+}, 60000);

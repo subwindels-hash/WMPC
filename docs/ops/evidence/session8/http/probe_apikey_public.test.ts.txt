@@ -1,0 +1,38 @@
+// Session 8 probe source (stored as .txt so it is NOT collected as a test). Run by copying to backend/tests/
+// temporarily, with WMPC_RUN_DB_TESTS=1 and DATABASE_URL pointed at a DISPOSABLE database. Mounts the real apiKey router
+// with no auth middleware in front; this is NOT a full-application reproduction (the full app was not started).
+import { it, expect } from 'vitest';
+import express from 'express';
+import { writeFileSync } from 'node:fs';
+import { apiKeyRoutes } from '../src/routes/apiKey.routes.js';
+
+it('probe: unauthenticated api-keys reads', async () => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api-keys', apiKeyRoutes);
+  const server = await new Promise<import('node:http').Server>((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const port = (server.address() as { port: number }).port;
+  const out: Record<string, unknown> = {};
+  try {
+    for (const [name, p] of [['list', '/api-keys'], ['listActiveFalse', '/api-keys?isActive=false']] as const) {
+      const r = await fetch(`http://127.0.0.1:${port}${p}`);
+      const body = (await r.json().catch(() => null)) as { data?: unknown[] } | null;
+      const rows = Array.isArray(body?.data) ? body!.data! : [];
+      out[name] = { status: r.status, rowCount: rows.length, fieldNames: rows[0] ? Object.keys(rows[0] as object).sort() : [] };
+    }
+    const first = (await fetch(`http://127.0.0.1:${port}/api-keys`).then((r) => r.json()).catch(() => null)) as { data?: Array<{ id: number }> } | null;
+    const id = first?.data?.[0]?.id;
+    if (id !== undefined) {
+      const r = await fetch(`http://127.0.0.1:${port}/api-keys/${id}`);
+      out.getById = { status: r.status };
+    }
+    const missing = await fetch(`http://127.0.0.1:${port}/api-keys/prefix/zzzz-no-such-prefix`);
+    out.prefixUnknown = { status: missing.status };
+    writeFileSync('/tmp/apikey_probe.json', JSON.stringify(out, null, 2));
+  } finally {
+    server.close();
+  }
+  expect(true).toBe(true);
+}, 60000);

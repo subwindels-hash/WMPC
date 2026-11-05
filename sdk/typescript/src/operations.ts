@@ -2492,11 +2492,6 @@ export class WmpcOperations {
     return this.client.request('/api/v1/audit-logs/{id}', { method: 'GET', pathParams: { id } });
   }
 
-  /** DELETE /api/v1/audit-logs/{id} · operationId: auditLog_delete_id · requires bearer JWT (tenant scoping server-side via RLS) */
-  async auditLog_delete_id(id: string): Promise<unknown> {
-    return this.client.request('/api/v1/audit-logs/{id}', { method: 'DELETE', pathParams: { id } });
-  }
-
   /** GET /api/v1/audit-logs/entity/{entityType}/{entityId} · operationId: auditLog_get_entity_entityType_entityId · requires bearer JWT (tenant scoping server-side via RLS) */
   async auditLog_get_entity_entityType_entityId(entityType: string, entityId: string): Promise<unknown> {
     return this.client.request('/api/v1/audit-logs/entity/{entityType}/{entityId}', { method: 'GET', pathParams: { entityType, entityId } });

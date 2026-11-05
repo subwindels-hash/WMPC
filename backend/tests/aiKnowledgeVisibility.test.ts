@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
 import { describe, it } from 'vitest';
 import {
@@ -17,6 +20,27 @@ import {
  * in the index since before this work began. Both would have let the assistant
  * describe and link to staff screens.
  */
+
+/** Route paths of every static super-admin page.tsx under the frontend app (dynamic routes excluded). */
+function superAdminRoutesOnDisk(): string[] {
+  // Resolved from this file, not from process.cwd(), so it works from any working directory.
+  const appDir = fileURLToPath(new URL('../../frontend/src/app', import.meta.url));
+  const walk = (dir: string, prefix: string): string[] => {
+    const out: string[] = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.name.startsWith('(') || entry.name.startsWith('@')) {
+        if (entry.isDirectory()) out.push(...walk(full, prefix));
+      } else if (entry.isDirectory()) {
+        out.push(...walk(full, `${prefix}/${entry.name}`));
+      } else if (entry.name === 'page.tsx' || entry.name === 'page.ts') {
+        out.push(prefix || '/');
+      }
+    }
+    return out;
+  };
+  return walk(appDir, '').filter((route) => route.startsWith('/dashboard/super-admin') && !route.includes('['));
+}
 
 const CUSTOMER_SCOPE = ['PUBLIC', 'CUSTOMER', 'VENDOR', 'DELIVERY', 'ADMIN', 'CONTROL_ADMIN', 'SUPER_ADMIN'];
 
@@ -71,14 +95,28 @@ describe('website AI — staff surfaces can never be customer-visible', () => {
     expect(result.allowedRoles).toEqual(['PUBLIC', 'CUSTOMER']);
   });
 
-  it('no live-discovered super-admin page is reachable by customers', () => {
-    const overlay = getLiveStaticWebsiteOverlay();
-    const staff = overlay.extraPages.filter((page) => String(page.href).startsWith('/dashboard/super-admin'));
-    expect(staff.length).toBeGreaterThan(0);
-    for (const page of staff) {
+  it('no super-admin page is reachable by customers, whether discovered live or listed in the snapshot', () => {
+    // Discovery skips every href already in the generated snapshot, because the snapshot path
+    // classifies it. So extraPages is not the complete set, and asserting it is non-empty was
+    // coupled to snapshot contents: fec26de9 added ai-knowledge to the snapshot and emptied it.
+    // Check the complete set instead: every super-admin route on disk and every one in the snapshot.
+    for (const page of getLiveStaticWebsiteOverlay().extraPages.filter((p) => String(p.href).startsWith('/dashboard/super-admin'))) {
       expect(page.allowedRoles).not.toContain('CUSTOMER');
       expect(page.allowedRoles).not.toContain('PUBLIC');
       expect(page.visibility).not.toBe('PUBLIC');
+    }
+
+    const liveRoutes = superAdminRoutesOnDisk();
+    const snapshotRoutes = (JSON.parse(fs.readFileSync(new URL('../src/data/assistantPublicSources.json', import.meta.url), 'utf8')) as { pages?: Array<{ href?: string }> })
+      .pages?.map((p) => String(p.href ?? '')).filter((h) => h.startsWith('/dashboard/super-admin')) ?? [];
+    expect(liveRoutes.length).toBeGreaterThan(0);
+    expect(snapshotRoutes.length).toBeGreaterThan(0);
+
+    for (const href of new Set([...liveRoutes, ...snapshotRoutes])) {
+      const result = effectiveStaticPageAccess(href, 'AUTHENTICATED', CUSTOMER_SCOPE);
+      expect(result.visibility, href).toBe('ROLE_RESTRICTED');
+      expect(result.allowedRoles, href).not.toContain('CUSTOMER');
+      expect(result.allowedRoles, href).not.toContain('PUBLIC');
     }
   });
 });

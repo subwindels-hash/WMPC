@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { advanceFixtureSequence, describeDb, itDb, beforeAllDb, afterAllDb, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
 import { withTenantContext, runWithTenantContext } from '../src/config/database.js';
 import {
   APPLAUSE_TARGET_TYPES,
@@ -417,7 +417,7 @@ async function seedFixtures() {
     await q(`DELETE FROM applause_counters WHERE target_id IN (${ids})`);
 
     for (const [table, max] of [['users', ADMIN], ['live_streams', STREAM_BUDGET], ['products', PRODUCT_DRAFT]] as Array<[string, number]>) {
-      await q(`SELECT setval(pg_get_serial_sequence('${table}','id'), GREATEST((SELECT COALESCE(MAX(id),1) FROM ${table}), ${max}))`);
+      await advanceFixtureSequence(table, max);
     }
   });
 

@@ -1,0 +1,20 @@
+{
+  "noHeader": {
+    "status": 200,
+    "body": {
+      "data": {
+        "si": null,
+        "n": 52
+      }
+    }
+  },
+  "withForgedServiceIdentityHeader": {
+    "status": 200,
+    "body": {
+      "data": {
+        "si": "realtime.outbox",
+        "n": 1525
+      }
+    }
+  }
+}

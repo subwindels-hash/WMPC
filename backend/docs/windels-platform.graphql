@@ -18808,8 +18808,6 @@ type Mutation {
   auction_unwatchAuction(id: String!): JSON
   """POST /api/v1/audit-logs · operationId `auditLog_post_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   auditLog_post_(input: JSON!): JSON
-  """DELETE /api/v1/audit-logs/{id} · operationId `auditLog_delete_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
-  auditLog_delete_id(id: String!): JSON
   """POST /api/v1/auth/2fa/verify · operationId `auth_loginWithTwoFactor` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   auth_loginWithTwoFactor(input: JSON!): JSON
   """POST /api/v1/auth/forgot-password · operationId `auth_requestPasswordReset` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""

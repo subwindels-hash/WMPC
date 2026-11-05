@@ -190,9 +190,25 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
     try {
       const authenticated = Boolean(getAccessToken());
       const context = { screen: 'SEARCH' as const, query: text, pathname: typeof window !== 'undefined' ? window.location.pathname : '/search' };
-      const res = authenticated
-        ? await api.post('/ai/assistant/turn', { message: text, sessionId, context })
-        : await api.post('/ai/assistant/public/turn', { message: text, history: visitorHistory.current, context });
+      const sendTurn = (activeSession: number | null) => authenticated
+        ? api.post('/ai/assistant/turn', { message: text, sessionId: activeSession, context })
+        : api.post('/ai/assistant/public/turn', { message: text, history: visitorHistory.current, context });
+      let res;
+      try {
+        res = await sendTurn(sessionId);
+      } catch (turnError) {
+        // A conversation the server no longer has (purged, closed, or not this
+        // account's): start a fresh thread once instead of failing every turn.
+        const err = turnError as { response?: { status?: number; data?: { error?: { code?: string } } } } | undefined;
+        const status = err?.response?.status;
+        const code = err?.response?.data?.error?.code ?? '';
+        if (authenticated && sessionId !== null && (status === 404 || status === 409) && /SESSION/i.test(code)) {
+          setSessionId(null);
+          res = await sendTurn(null);
+        } else {
+          throw turnError;
+        }
+      }
       const data = (res.data?.data ?? null) as AssistantResponse | null;
       // Assistant answers can be long; the turn endpoint accepts 1000 characters
       // of context per entry, so the stored copy is trimmed to keep every

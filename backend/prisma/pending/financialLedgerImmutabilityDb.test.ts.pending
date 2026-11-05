@@ -1,0 +1,339 @@
+import http from 'node:http';
+import express from 'express';
+import pg from 'pg';
+import { expect, it } from 'vitest';
+import { router } from '../src/routes/index.js';
+import '../src/services/financialEventConsumers.js';
+import { tenantMiddleware } from '../src/middleware/tenant.middleware.js';
+import { databaseContextMiddleware } from '../src/middleware/databaseContext.middleware.js';
+import { globalErrorHandler } from '../src/middleware/errorHandler.js';
+import { signAccessToken } from '../src/utils/token.js';
+import { afterAllDb, beforeAllDb, describeDb, ensureParentFixtures, tenantPrisma, TEST_SUPER_CONTEXT, uniq } from './dbGate.js';
+import { withTenantContext } from '../src/config/database.js';
+
+// ============================================================
+// Phase 1 — financial ledger immutability (migration 20261105090000)
+//
+// Proves, against real PostgreSQL with the real router and middleware stack:
+//   1. every financial table carries its append-only / column-guard triggers,
+//      including TRUNCATE protection;
+//   2. posted rows cannot be rewritten or deleted, while legitimate status
+//      transitions on the same tables still succeed;
+//   3. the audit-log API is operator-only and offers no delete.
+//
+// Fixtures are unique per run. Nothing here deletes append-only rows: the
+// database is the thing under test, so tests must not depend on cleaning it.
+// ============================================================
+
+const APPEND_ONLY = [
+  'wallet_ledger',
+  'marketplace_funding_entries',
+  'escrow_events',
+  'settlement_audit_entries',
+  'vendor_settlement_triggers',
+  'vendor_delivery_confirmations',
+  'audit_logs',
+];
+
+const COLUMN_GUARDED = [
+  'commission_records',
+  'vendor_settlements',
+  'payment_transactions',
+  'payout_provider_events',
+  'financial_domain_events',
+  'vendor_payout_executions',
+];
+
+function createTestApp() {
+  const app = express();
+  app.use(express.json({ limit: '10mb' }));
+  app.use(tenantMiddleware);
+  app.use(databaseContextMiddleware);
+  app.use('/api/v1', router);
+  app.use(globalErrorHandler);
+  return app;
+}
+
+const app = createTestApp();
+let server: http.Server | null = null;
+let baseUrl = '';
+
+async function call(method: string, path: string, token?: string) {
+  const res = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      'x-tenant-id': '1',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+  });
+  const text = await res.text();
+  let parsed: any = {};
+  try { parsed = text ? JSON.parse(text) : {}; } catch { parsed = { raw: text }; }
+  return { status: res.status, body: parsed };
+}
+
+const state = {
+  userIds: [] as number[],
+  tokens: {} as Record<'CUSTOMER' | 'VENDOR' | 'ADMIN' | 'SUPER_ADMIN', string>,
+  walletId: 0,
+  ledgerId: 0,
+  ledgerReference: '',
+  auditId: 0,
+  providerEventId: 0,
+  domainEventId: 0,
+};
+
+const prisma = tenantPrisma();
+let rawClient: pg.Client | null = null;
+
+describeDb('Phase 1 — financial ledger immutability', () => {
+  beforeAllDb(async () => {
+    await ensureParentFixtures();
+    rawClient = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await rawClient.connect();
+    // ensureParentFixtures() inserts users with explicit ids, which does not advance
+    // the identity sequence. On a fresh database the next autoincrement id would
+    // collide with a fixture, so realign the sequence first.
+    await rawClient.query(`SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT max(id) FROM users))`);
+
+    const suffix = uniq();
+    await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
+      const roles = await tx.role.findMany({
+        where: { name: { in: ['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN'] } },
+        select: { id: true, name: true },
+      });
+      for (const roleName of ['CUSTOMER', 'VENDOR', 'ADMIN', 'SUPER_ADMIN'] as const) {
+        const role = roles.find((r) => r.name === roleName);
+        if (!role) throw new Error(`${roleName} role missing`);
+        const user = await tx.user.create({
+          data: {
+            tenant_id: 1,
+            email: `immut-${roleName.toLowerCase()}-${suffix}@example.test`,
+            password_hash: 'not-a-login-credential',
+            first_name: roleName,
+            last_name: 'Immutability',
+            role_id: role.id,
+            account_status: 'ACTIVE',
+          },
+          select: { id: true, email: true },
+        });
+        state.userIds.push(user.id);
+        state.tokens[roleName] = signAccessToken({
+          userId: user.id,
+          email: user.email,
+          roleId: role.id,
+          roleName,
+        } as never);
+      }
+    });
+
+    // Wallet and posted ledger row for the vendor fixture.
+    const vendorId = state.userIds[1];
+    const wallet = await prisma.wallet.create({
+      data: { tenant_id: 1, user_id: vendorId, balance: 100, currency: 'NGN' },
+      select: { id: true },
+    });
+    state.walletId = wallet.id;
+    state.ledgerReference = `IMMUT-LEDGER-${suffix}`;
+    const ledger = await prisma.walletLedger.create({
+      data: {
+        tenant_id: 1,
+        wallet_id: wallet.id,
+        type: 'CREDIT',
+        category: 'SALE',
+        amount: 100,
+        balance_before: 0,
+        balance_after: 100,
+        reference: state.ledgerReference,
+        description: 'immutability fixture',
+      },
+      select: { id: true },
+    });
+    state.ledgerId = ledger.id;
+
+    const audit = await prisma.auditLog.create({
+      data: { tenant_id: 1, action_type: `IMMUTABLE_${suffix}`, entity_type: 'fixture', entity_id: 1 },
+      select: { id: true },
+    });
+    state.auditId = audit.id;
+
+    const providerEvent = await prisma.payoutProviderEvent.create({
+      data: {
+        tenant_id: 1,
+        provider: 'IMMUT_TEST',
+        provider_event_id: `evt-${suffix}`,
+        event_type: 'transfer.success',
+        payload: { amount: 100, currency: 'NGN' },
+      },
+      select: { id: true },
+    });
+    state.providerEventId = providerEvent.id;
+
+    const domainEvent = await prisma.financialDomainEvent.create({
+      data: {
+        tenant_id: 1,
+        event_key: `immut:${suffix}`,
+        event_type: 'immutability.fixture',
+        emitted_by: 'TEST',
+        payload: { amount: 100 },
+      },
+      select: { id: true },
+    });
+    state.domainEventId = domainEvent.id;
+
+    await new Promise<void>((resolve) => {
+      server = app.listen(0, '127.0.0.1', () => resolve());
+    });
+    const address = server!.address();
+    if (!address || typeof address === 'string') throw new Error('test server did not bind');
+    baseUrl = `http://127.0.0.1:${address.port}`;
+  }, 120_000);
+
+  afterAllDb(async () => {
+    await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
+    await rawClient?.end();
+  }, 60_000);
+
+  // ---------- 1. Trigger inventory ----------
+
+  it('every append-only table refuses UPDATE, DELETE and TRUNCATE at the database level', async () => {
+    // tgtype bits (PostgreSQL pg_trigger): ROW=1, DELETE=8, UPDATE=16, TRUNCATE=32.
+    const rowGuards = await rawClient!.query<{ tbl: string }>(
+      `SELECT DISTINCT c.relname AS tbl
+         FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+        WHERE NOT t.tgisinternal
+          AND (t.tgtype & 1) = 1 AND (t.tgtype & 8) = 8 AND (t.tgtype & 16) = 16
+          AND c.relname = ANY($1)`,
+      [APPEND_ONLY],
+    );
+    const rowSet = new Set(rowGuards.rows.map((r) => r.tbl));
+    for (const table of APPEND_ONLY) expect(rowSet.has(table), `${table} lacks a row-level UPDATE/DELETE guard`).toBe(true);
+
+    const truncates = await rawClient!.query<{ tbl: string }>(
+      `SELECT DISTINCT c.relname AS tbl
+         FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+        WHERE NOT t.tgisinternal AND (t.tgtype & 32) = 32 AND c.relname = ANY($1)`,
+      [[...APPEND_ONLY, ...COLUMN_GUARDED]],
+    );
+    const truncated = new Set(truncates.rows.map((r) => r.tbl));
+    for (const table of [...APPEND_ONLY, ...COLUMN_GUARDED]) {
+      expect(truncated.has(table), `${table} can be truncated`).toBe(true);
+    }
+  });
+
+  it('every column-guarded table carries a column guard trigger', async () => {
+    const res = await rawClient!.query<{ tbl: string }>(
+      `SELECT DISTINCT c.relname AS tbl
+         FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+        WHERE NOT t.tgisinternal AND t.tgname LIKE '%_column_guard' AND c.relname = ANY($1)`,
+      [COLUMN_GUARDED],
+    );
+    const guarded = new Set(res.rows.map((r) => r.tbl));
+    for (const table of COLUMN_GUARDED) expect(guarded.has(table), `${table} has no column guard`).toBe(true);
+  });
+
+  // ---------- 2. Append-only behaviour ----------
+
+  it('a posted wallet ledger row cannot be rewritten', async () => {
+    await expect(
+      prisma.walletLedger.update({ where: { id: state.ledgerId }, data: { amount: 999999 } }),
+    ).rejects.toThrow(/append-only/);
+  });
+
+  it('a posted wallet ledger row cannot be deleted', async () => {
+    await expect(prisma.walletLedger.delete({ where: { id: state.ledgerId } })).rejects.toThrow(/append-only/);
+  });
+
+  it('the posted wallet ledger row is unchanged after the refused attempts', async () => {
+    const row = await prisma.walletLedger.findUnique({ where: { id: state.ledgerId } });
+    expect(row).not.toBeNull();
+    expect(Number(row!.amount)).toBe(100);
+    expect(row!.reference).toBe(state.ledgerReference);
+  });
+
+  it('a raw SQL rewrite of a ledger row is refused by the database, not only by the ORM', async () => {
+    await expect(
+      rawClient!.query(`UPDATE wallet_ledger SET amount = 1 WHERE id = $1`, [state.ledgerId]),
+    ).rejects.toThrow(/append-only/);
+  });
+
+  it('a raw TRUNCATE of the wallet ledger is refused', async () => {
+    await expect(rawClient!.query(`TRUNCATE wallet_ledger`)).rejects.toThrow(/append-only/);
+  });
+
+  it('an audit entry cannot be rewritten or deleted', async () => {
+    await expect(
+      prisma.auditLog.update({ where: { id: state.auditId }, data: { action_type: 'TAMPERED' } }),
+    ).rejects.toThrow(/append-only/);
+    await expect(prisma.auditLog.delete({ where: { id: state.auditId } })).rejects.toThrow(/append-only/);
+  });
+
+  // ---------- 3. Column-guard behaviour ----------
+
+  it('a provider event can still advance its processing status', async () => {
+    const updated = await prisma.payoutProviderEvent.update({
+      where: { id: state.providerEventId },
+      data: { status: 'PROCESSED', processed_at: new Date() },
+    });
+    expect(updated.status).toBe('PROCESSED');
+  });
+
+  it('a provider event payload cannot be altered after receipt', async () => {
+    await expect(
+      prisma.payoutProviderEvent.update({
+        where: { id: state.providerEventId },
+        data: { payload: { amount: 1_000_000, currency: 'NGN' } },
+      }),
+    ).rejects.toThrow(/immutable/);
+  });
+
+  it('a provider event identity cannot be re-keyed to another transfer', async () => {
+    await expect(
+      prisma.payoutProviderEvent.update({
+        where: { id: state.providerEventId },
+        data: { provider_event_id: 'someone-else' },
+      }),
+    ).rejects.toThrow(/immutable/);
+  });
+
+  it('a domain event can record delivery progress but not change its payload', async () => {
+    const delivered = await prisma.financialDomainEvent.update({
+      where: { id: state.domainEventId },
+      data: { status: 'DELIVERED', attempts: 1, deliveries: [{ consumer: 'test', ok: true, at: new Date().toISOString() }] },
+    });
+    expect(delivered.status).toBe('DELIVERED');
+
+    await expect(
+      prisma.financialDomainEvent.update({ where: { id: state.domainEventId }, data: { payload: { amount: 1 } } }),
+    ).rejects.toThrow(/immutable/);
+  });
+
+  it('a column-guarded row cannot be deleted', async () => {
+    await expect(prisma.payoutProviderEvent.delete({ where: { id: state.providerEventId } })).rejects.toThrow(/cannot be deleted/);
+  });
+
+  // ---------- 4. Audit-log API access ----------
+
+  it('the audit-log API rejects unauthenticated reads', async () => {
+    const res = await call('GET', '/api/v1/audit-logs');
+    expect(res.status).toBe(401);
+  });
+
+  it('the audit-log API is closed to customers and vendors', async () => {
+    expect((await call('GET', '/api/v1/audit-logs', state.tokens.CUSTOMER)).status).toBe(403);
+    expect((await call('GET', '/api/v1/audit-logs', state.tokens.VENDOR)).status).toBe(403);
+  });
+
+  it('an administrator can read the audit trail', async () => {
+    const res = await call('GET', '/api/v1/audit-logs/recent', state.tokens.ADMIN);
+    expect(res.status).toBe(200);
+  });
+
+  it('no route can delete an audit entry, even for a super administrator', async () => {
+    const res = await call('DELETE', `/api/v1/audit-logs/${state.auditId}`, state.tokens.SUPER_ADMIN);
+    expect(res.status).toBe(404);
+    const still = await prisma.auditLog.findUnique({ where: { id: state.auditId } });
+    expect(still).not.toBeNull();
+  });
+});

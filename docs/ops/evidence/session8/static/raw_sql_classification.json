@@ -1,0 +1,337 @@
+{
+  "total": 41,
+  "byClass": {
+    "BUILDER": 4,
+    "CONST": 37
+  },
+  "sites": [
+    {
+      "file": "backend/src/config/database.ts",
+      "line": 241,
+      "method": "$executeRawUnsafe",
+      "cls": "BUILDER",
+      "detail": "batch.sql",
+      "params": "...batch.params"
+    },
+    {
+      "file": "backend/src/services/auction.service.ts",
+      "line": 1150,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "auctionId"
+    },
+    {
+      "file": "backend/src/services/auction.service.ts",
+      "line": 1408,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "auctionId"
+    },
+    {
+      "file": "backend/src/services/auction.service.ts",
+      "line": 1548,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "auctionId"
+    },
+    {
+      "file": "backend/src/services/auction.service.ts",
+      "line": 2088,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "auctionId"
+    },
+    {
+      "file": "backend/src/services/dataSubjectRights.service.ts",
+      "line": 626,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "userId"
+    },
+    {
+      "file": "backend/src/services/dataSubjectRights.service.ts",
+      "line": 635,
+      "method": "$queryRawUnsafe",
+      "cls": "BUILDER",
+      "detail": "buildSelectOwnedRowsSql(table, column)",
+      "params": "userId"
+    },
+    {
+      "file": "backend/src/services/dataSubjectRights.service.ts",
+      "line": 673,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "userId"
+    },
+    {
+      "file": "backend/src/services/dataSubjectRights.service.ts",
+      "line": 681,
+      "method": "$executeRawUnsafe",
+      "cls": "BUILDER",
+      "detail": "buildDeleteOwnedRowsSql(table, column)",
+      "params": "userId"
+    },
+    {
+      "file": "backend/src/services/dataSubjectRights.service.ts",
+      "line": 696,
+      "method": "$executeRawUnsafe",
+      "cls": "BUILDER",
+      "detail": "buildScrubColumnsSql(table, column, columns)",
+      "params": "userId, ...columns.map((name) => DENORMALISED_REPLACEMENTS[table]?.[name] ?? null)"
+    },
+    {
+      "file": "backend/src/services/dataSubjectRights.service.ts",
+      "line": 704,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "userId, identity.email, identity.first_name, identity.last_name, identity.phone"
+    },
+    {
+      "file": "backend/src/services/demoCatalog.service.ts",
+      "line": 57,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": ""
+    },
+    {
+      "file": "backend/src/services/externalGiftCardPayment.service.ts",
+      "line": 285,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "cardId"
+    },
+    {
+      "file": "backend/src/services/financialEvents.service.ts",
+      "line": 319,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": ""
+    },
+    {
+      "file": "backend/src/services/financialEvents.service.ts",
+      "line": 321,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": ""
+    },
+    {
+      "file": "backend/src/services/financialEvents.service.ts",
+      "line": 326,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": ""
+    },
+    {
+      "file": "backend/src/services/financialEvents.service.ts",
+      "line": 329,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": ""
+    },
+    {
+      "file": "backend/src/services/giftCardCheckout.service.ts",
+      "line": 93,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "input.giftCardId"
+    },
+    {
+      "file": "backend/src/services/giftCardCheckout.service.ts",
+      "line": 108,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "amount, input.giftCardId"
+    },
+    {
+      "file": "backend/src/services/giftCardMerchantApi.service.ts",
+      "line": 146,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "cardId"
+    },
+    {
+      "file": "backend/src/services/giftCardMerchantApi.service.ts",
+      "line": 590,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "authorization.gift_card_id"
+    },
+    {
+      "file": "backend/src/services/giftCardMerchantApi.service.ts",
+      "line": 591,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "captureAmount, authorization.gift_card_id"
+    },
+    {
+      "file": "backend/src/services/giftCardPlatform.service.ts",
+      "line": 303,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "cardId"
+    },
+    {
+      "file": "backend/src/services/giftCardPlatform.service.ts",
+      "line": 344,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "amount, cardId"
+    },
+    {
+      "file": "backend/src/services/giftCardPublicApi.service.ts",
+      "line": 315,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "input.userId"
+    },
+    {
+      "file": "backend/src/services/giftCardPublicApi.service.ts",
+      "line": 623,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "original.card_id"
+    },
+    {
+      "file": "backend/src/services/giftCardPublicApi.service.ts",
+      "line": 710,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "input.cardId"
+    },
+    {
+      "file": "backend/src/services/giftCardPublicApi.service.ts",
+      "line": 795,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "input.cardId, input.actorUserId, input.environment"
+    },
+    {
+      "file": "backend/src/services/giftCardPublicApi.service.ts",
+      "line": 806,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "input.actorUserId, input.environment, input.cardId ?? null, before, limit"
+    },
+    {
+      "file": "backend/src/services/giftCardStore.service.ts",
+      "line": 1334,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "card.id"
+    },
+    {
+      "file": "backend/src/services/giftCardStore.service.ts",
+      "line": 1363,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "cardAmount, card.id"
+    },
+    {
+      "file": "backend/src/services/giftCardStore.service.ts",
+      "line": 1522,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "cardId"
+    },
+    {
+      "file": "backend/src/services/giftCardWalletRedemption.service.ts",
+      "line": 137,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "input.cardId"
+    },
+    {
+      "file": "backend/src/services/giftCardWalletRedemption.service.ts",
+      "line": 138,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "input.cardId, balance"
+    },
+    {
+      "file": "backend/src/services/identitySecurity/securityAudit.service.ts",
+      "line": 159,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "AUDIT_CHAIN_LOCK_KEY"
+    },
+    {
+      "file": "backend/src/services/knowledgeEmbedding.service.ts",
+      "line": 282,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": ""
+    },
+    {
+      "file": "backend/src/services/knowledgeEmbedding.service.ts",
+      "line": 285,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": ""
+    },
+    {
+      "file": "backend/src/services/knowledgeEmbedding.service.ts",
+      "line": 289,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": ""
+    },
+    {
+      "file": "backend/src/services/marketplaceFactKnowledge.service.ts",
+      "line": 184,
+      "method": "$queryRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "needle"
+    },
+    {
+      "file": "backend/src/services/marketplaceFunding.service.ts",
+      "line": 319,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "`funding:${account.accountKey}`"
+    },
+    {
+      "file": "backend/src/services/productReaction.service.ts",
+      "line": 114,
+      "method": "$executeRawUnsafe",
+      "cls": "CONST",
+      "detail": "",
+      "params": "userId, productId"
+    }
+  ]
+}

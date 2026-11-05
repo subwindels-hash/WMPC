@@ -1,0 +1,5934 @@
+{
+  "database": "t_s5_head",
+  "host": "127.0.0.1",
+  "port": 5433,
+  "generatedBy": "docs/ops/evidence/session8/authz/inventory.mjs",
+  "server": "PostgreSQL 17.10 on x86_64-pc-linux-gnu",
+  "policies": {
+    "total": 839,
+    "usingSuperAdmin": 837,
+    "usingTenantGuc": 837,
+    "tablesUsingSuperAdmin": [
+      "ab_tests",
+      "abac_policies",
+      "accessibility_audits",
+      "accessibility_compliances",
+      "adrs",
+      "affiliate_links",
+      "affiliate_payouts",
+      "affiliate_programs",
+      "affiliate_referrals",
+      "agent_installations",
+      "agent_listings",
+      "agent_supervision_events",
+      "ai_agent_departments",
+      "ai_agent_memories",
+      "ai_agent_metrics",
+      "ai_agent_permissions",
+      "ai_agent_profiles",
+      "ai_agent_prompt_versions",
+      "ai_agent_sessions",
+      "ai_agent_tasks",
+      "ai_agent_tools",
+      "ai_agents",
+      "ai_audit_logs",
+      "ai_community_assistants",
+      "ai_copilot_messages",
+      "ai_copilot_sessions",
+      "ai_gift_card_recommendations",
+      "ai_learning_assistants",
+      "ai_model_versions",
+      "ai_models",
+      "ai_prompts",
+      "ai_recommendations",
+      "ai_training_datasets",
+      "aml_transaction_monitorings",
+      "analytics_events",
+      "animal_fulfillments",
+      "animal_policies",
+      "animal_policy_audits",
+      "animal_products",
+      "animal_seller_eligibility",
+      "announcement_audit_logs",
+      "announcement_clicks",
+      "announcement_dismissals",
+      "announcement_frequency_states",
+      "announcement_impressions",
+      "announcement_notifications",
+      "announcements",
+      "anomaly_detections",
+      "api_analytics",
+      "api_gateways",
+      "api_idempotency_keys",
+      "api_keys",
+      "api_lifecycles",
+      "api_marketplaces",
+      "api_monetizations",
+      "app_installations",
+      "app_permissions",
+      "app_reviews",
+      "app_store_apps",
+      "app_store_versions",
+      "applause_counters",
+      "appointments",
+      "architecture_decisions",
+      "assessment_results",
+      "assessments",
+      "asset_assignments",
+      "asset_audits",
+      "asset_depreciation",
+      "asset_maintenance",
+      "assets",
+      "attack_predictions",
+      "auction_bids",
+      "auction_events",
+      "auction_watchers",
+      "auction_winners",
+      "auctions",
+      "audit_logs",
+      "b2b_accounts",
+      "b2b_quotes",
+      "b2b_teams",
+      "backup_records",
+      "badges",
+      "bank_transfer_instructions",
+      "banner_ads",
+      "batch_jobs",
+      "behavior_profiles",
+      "beta_programs",
+      "bi_reports",
+      "bid_evaluations",
+      "bids",
+      "blog_categories",
+      "blog_posts",
+      "booking_products",
+      "branding_footer_templates",
+      "budget_alerts",
+      "builder_components",
+      "builder_document_versions",
+      "builder_documents",
+      "builder_experiment_variants",
+      "builder_experiments",
+      "builder_media_assets",
+      "builder_themes",
+      "bundle_items",
+      "business_continuity_plans",
+      "business_rule_executions",
+      "business_rule_templates",
+      "business_rule_versions",
+      "business_rules",
+      "calendar_availability",
+      "calendar_events",
+      "calendar_resources",
+      "calendar_syncs",
+      "call_recordings",
+      "campaigns",
+      "capacity_plannings",
+      "carbon_footprints",
+      "carbon_goals",
+      "cart_sessions",
+      "cashier_profiles",
+      "category_attribute_definitions",
+      "ce_credits",
+      "certificates",
+      "certification_checklists",
+      "certification_programs",
+      "change_managements",
+      "channel_inventory_syncs",
+      "channel_orders",
+      "charter_members",
+      "chat_attachments",
+      "chat_audit_logs",
+      "chat_messages",
+      "cold_chain_logs",
+      "collaboration_messages",
+      "collaboration_sessions",
+      "command_center_dashboards",
+      "command_center_widgets",
+      "command_executions",
+      "commerce_assistant_messages",
+      "commerce_assistant_sessions",
+      "commerce_engine_insights",
+      "commission_records",
+      "commission_rules",
+      "communication_timelines",
+      "community_events",
+      "community_groups",
+      "community_members",
+      "community_moderations",
+      "community_posts",
+      "community_products",
+      "community_webinars",
+      "compliance_checklists",
+      "compliance_checks",
+      "compliance_dashboards",
+      "compliance_profiles",
+      "compliance_reports",
+      "connector_installations",
+      "consent_records",
+      "consent_versions",
+      "content_applause",
+      "content_assets",
+      "content_classifications",
+      "content_tags",
+      "contract_approvals",
+      "contract_clauses",
+      "contract_managements",
+      "contract_obligations",
+      "contract_renewals",
+      "contract_versions",
+      "contracts",
+      "conversation_participants",
+      "conversation_reports",
+      "conversations",
+      "corporate_gift_card_programs",
+      "cost_forecasts",
+      "cost_items",
+      "country_restrictions",
+      "coupon_usages",
+      "coupons",
+      "courier_assignments",
+      "courier_integrations",
+      "course_chapters",
+      "course_enrollments",
+      "course_lessons",
+      "course_products",
+      "creator_onboarding",
+      "credential_wallets",
+      "cross_border_shipments",
+      "customer_360_profiles",
+      "customer_bank_accounts",
+      "customer_care_analytics",
+      "customer_care_conversations",
+      "customer_churn_predictions",
+      "customer_interactions",
+      "customer_learning_centers",
+      "customer_revenue_profiles",
+      "customer_segments",
+      "data_anonymization_logs",
+      "data_catalog_sharings",
+      "data_catalogs",
+      "data_classifications",
+      "data_contracts",
+      "data_lakes",
+      "data_lineages",
+      "data_masking_rules",
+      "data_pipelines",
+      "data_products",
+      "data_quality_reports",
+      "data_requests",
+      "data_residencies",
+      "data_warehouses",
+      "decision_tables",
+      "decision_trees",
+      "delivery_addresses",
+      "delivery_analytics",
+      "delivery_audit_logs",
+      "delivery_exceptions",
+      "delivery_policies",
+      "delivery_pricing_rules",
+      "delivery_provider_billing",
+      "delivery_providers",
+      "delivery_quotes",
+      "delivery_repositories",
+      "delivery_routes",
+      "delivery_schedules",
+      "delivery_trackings",
+      "delivery_webhook_events",
+      "delivery_zones",
+      "developer_accounts",
+      "developer_organizations",
+      "developer_sdks",
+      "device_fingerprints",
+      "device_profiles",
+      "device_trusts",
+      "devsecops_pipelines",
+      "digital_access",
+      "digital_assets",
+      "digital_certificates",
+      "digital_course_progress",
+      "digital_credentials",
+      "digital_evidences",
+      "digital_identities",
+      "digital_products",
+      "digital_twin_assets",
+      "digital_twin_events",
+      "digital_twin_metrics",
+      "digital_twin_networks",
+      "digital_twin_simulations",
+      "disaster_recovery_plans",
+      "dishes",
+      "disputes",
+      "document_access_logs",
+      "document_ai_classifications",
+      "document_approvals",
+      "document_ocrs",
+      "document_retentions",
+      "document_sharings",
+      "document_versions",
+      "documentation_pages",
+      "documentation_volumes",
+      "dr_drills",
+      "drivers",
+      "dynamic_forms",
+      "edge_caches",
+      "edge_devices",
+      "email_templates",
+      "engineering_standards",
+      "enterprise_reports",
+      "erp_conflicts",
+      "erp_integrations",
+      "erp_mapping_rules",
+      "erp_sync_logs",
+      "error_budgets",
+      "error_logs",
+      "escalation_cases",
+      "escrow_events",
+      "escrow_ledger",
+      "esg_reports",
+      "etl_jobs",
+      "event_streamings",
+      "event_ticket_cleanups",
+      "event_tickets",
+      "event_waitlists",
+      "events",
+      "evidence_items",
+      "evolution_reviews",
+      "experiment_dashboards",
+      "experiment_metrics",
+      "experiment_variants",
+      "experiments",
+      "explainability_reports",
+      "extension_marketplace_items",
+      "external_chargebacks",
+      "external_gift_card_brands",
+      "external_gift_card_catalog_syncs",
+      "external_gift_card_deliveries",
+      "external_gift_card_denominations",
+      "external_gift_card_marketplace_orders",
+      "external_gift_card_orders",
+      "external_gift_card_pricing_rules",
+      "external_gift_card_products",
+      "external_gift_card_providers",
+      "external_gift_card_transactions",
+      "external_gift_card_webhook_events",
+      "external_payment_attempts",
+      "external_payment_authorizations",
+      "external_payment_sessions",
+      "failover_events",
+      "faq_items",
+      "featured_placements",
+      "financial_crime_cases",
+      "financial_domain_events",
+      "finops_dashboards",
+      "flash_sales",
+      "fleets",
+      "flight_airline_profiles",
+      "flight_airlines",
+      "flight_airports",
+      "flight_booking_events",
+      "flight_booking_orders",
+      "flight_bookings",
+      "flight_ledger_entries",
+      "flight_markup_rules",
+      "flight_offers",
+      "flight_payments",
+      "flight_refund_requests",
+      "flight_routes",
+      "flight_search_requests",
+      "flight_supplier_airlines",
+      "flight_supplier_secrets",
+      "flight_supplier_transactions",
+      "flight_suppliers",
+      "flight_tickets",
+      "food_menus",
+      "form_submissions",
+      "form_templates",
+      "forum_categories",
+      "forum_posts",
+      "forum_topics",
+      "fraud_alerts",
+      "fraud_ring_detections",
+      "fraud_rules",
+      "frequently_purchased_withs",
+      "fulfilment_groups",
+      "future_cryptographies",
+      "future_ready_standards",
+      "geo_billing_rules",
+      "gift_card_analytics",
+      "gift_card_authorizations",
+      "gift_card_batches",
+      "gift_card_breakage_forecasts",
+      "gift_card_denominations",
+      "gift_card_distributions",
+      "gift_card_fx_policies",
+      "gift_card_lifecycle_events",
+      "gift_card_listings",
+      "gift_card_merchant_onboardings",
+      "gift_card_merchant_payments",
+      "gift_card_merchant_settlements",
+      "gift_card_payment_intents",
+      "gift_card_payment_ledger",
+      "gift_card_payment_refunds",
+      "gift_card_products",
+      "gift_card_program_issuances",
+      "gift_card_providers",
+      "gift_card_purchases",
+      "gift_card_redemption_attempts",
+      "gift_card_redemptions",
+      "gift_card_regions",
+      "gift_card_reloads",
+      "gift_card_security_checks",
+      "gift_card_templates",
+      "gift_card_trade_products",
+      "gift_card_trade_providers",
+      "gift_card_trade_quotes",
+      "gift_card_trade_rate_history",
+      "gift_card_trade_reconciliations",
+      "gift_card_trade_redemptions",
+      "gift_card_trade_status_events",
+      "gift_card_trade_webhook_events",
+      "gift_card_transfers",
+      "gift_card_wallet_redemptions",
+      "gift_card_webhook_events",
+      "gift_cards",
+      "global_readiness_scores",
+      "governance_bodies",
+      "governance_policies",
+      "government_procurements",
+      "ha_statuses",
+      "hardware_integrations",
+      "health_checks",
+      "healthcare_access_logs",
+      "healthcare_consents",
+      "healthcare_dispense_records",
+      "healthcare_incidents",
+      "healthcare_medicine_batches",
+      "healthcare_medicines",
+      "healthcare_pharmacy_orders",
+      "healthcare_prescription_items",
+      "healthcare_prescription_reviews",
+      "healthcare_prescriptions",
+      "healthcare_provider_credentials",
+      "healthcare_provider_profiles",
+      "healthcare_provider_staff",
+      "healthcare_region_policies",
+      "healthcare_review_decisions",
+      "healthcare_service_offerings",
+      "help_articles",
+      "homepages",
+      "human_reviews",
+      "identity_federations",
+      "incident_correlations",
+      "incident_response_playbooks",
+      "innovation_projects",
+      "installment_configs",
+      "installment_plans",
+      "installment_schedules",
+      "integration_connectors",
+      "integration_designers",
+      "inventory_optimizations",
+      "investigation_cases",
+      "invoice_items",
+      "invoices",
+      "kill_switches",
+      "kitchen_orders",
+      "knowledge_base_articles",
+      "knowledge_graph_edges",
+      "knowledge_graph_insights",
+      "knowledge_graph_nodes",
+      "knowledge_sync_events",
+      "knowledge_sync_records",
+      "landing_pages",
+      "languages",
+      "learning_analytics",
+      "learning_paths",
+      "learning_progresses",
+      "legal_acceptances",
+      "legal_documents",
+      "license_keys",
+      "listing_prices",
+      "live_stream_products",
+      "live_streams",
+      "local_holidays",
+      "location_inventory",
+      "location_inventory_movements",
+      "log_entries",
+      "login_activity",
+      "low_code_apps",
+      "low_code_endpoints",
+      "low_code_objects",
+      "low_code_pages",
+      "loyalty_accounts",
+      "loyalty_transactions",
+      "managed_documents",
+      "manufacturing_orders",
+      "marketplace_funding_accounts",
+      "marketplace_funding_entries",
+      "marketplace_health",
+      "marketplace_regions",
+      "marketplace_review_cases",
+      "marketplace_rfq_quotes",
+      "marketplace_rfqs",
+      "marketplace_settings",
+      "marketplaces",
+      "maturity_assessments",
+      "maturity_dimensions",
+      "mdm_duplicates",
+      "mdm_merge_requests",
+      "mdm_quality_scores",
+      "mdm_records",
+      "meeting_notes",
+      "meeting_recordings",
+      "meetings",
+      "membership_products",
+      "menu_categories",
+      "merchant_settlements",
+      "message_brokers",
+      "metadata_fields",
+      "metadata_schemas",
+      "metric_entries",
+      "mfa_policies",
+      "model_cost_tracking",
+      "model_deployments",
+      "model_drifts",
+      "model_guardrail_logs",
+      "moderator_actions",
+      "multi_agency_workflows",
+      "network_analyses",
+      "nigerian_service_catalog",
+      "nigerian_service_logs",
+      "nigerian_service_orders",
+      "notification_ai_optimizations",
+      "notification_deliveries",
+      "notification_inboxes",
+      "notification_preferences",
+      "notification_preferences_enhanced",
+      "notification_retry_logs",
+      "notification_schedulings",
+      "notification_templates",
+      "notifications",
+      "oauth_apps",
+      "oauth_identities",
+      "offline_queues",
+      "omnichannel_channels",
+      "operational_alerts",
+      "order_items",
+      "order_status_history",
+      "orders",
+      "organization_members",
+      "organization_units",
+      "organizations",
+      "page_blocks",
+      "pages",
+      "partner_accounts",
+      "partner_certifications",
+      "partner_portals",
+      "password_reset_tokens",
+      "payment_attempts",
+      "payment_disputes",
+      "payment_holds",
+      "payment_intents",
+      "payment_promises",
+      "payment_transactions",
+      "payout_destination_changes",
+      "payout_provider_events",
+      "pbac_policies",
+      "performance_metrics",
+      "pick_lists",
+      "pickup_locations",
+      "platform_certifications",
+      "platform_extensions",
+      "platform_plugins",
+      "playback_events",
+      "plugin_permissions",
+      "plugins",
+      "policy_approvals",
+      "policy_enforcements",
+      "policy_versions",
+      "popups",
+      "pos_cash_movements",
+      "pos_payments",
+      "pos_shifts",
+      "pos_terminals",
+      "pos_transaction_items",
+      "pos_transactions",
+      "privacy_requests",
+      "procurement_dashboards",
+      "procurement_plans",
+      "procurement_requests",
+      "product_360_capture_sessions",
+      "product_360_images",
+      "product_3d_models",
+      "product_ai_assets",
+      "product_analytics",
+      "product_answers",
+      "product_ar_assets",
+      "product_attribute_values",
+      "product_attributes",
+      "product_barcodes",
+      "product_batches",
+      "product_brand_categories",
+      "product_brands",
+      "product_bundles",
+      "product_categories",
+      "product_collection_map",
+      "product_collections",
+      "product_compare",
+      "product_demo_metadata",
+      "product_discount_rules",
+      "product_display_locations",
+      "product_documents",
+      "product_drafts",
+      "product_favorites",
+      "product_import_errors",
+      "product_import_jobs",
+      "product_inventory",
+      "product_inventory_transactions",
+      "product_likes",
+      "product_media",
+      "product_price_history",
+      "product_pricing_rules",
+      "product_promotion_requests",
+      "product_questions",
+      "product_region_pricing",
+      "product_search_index",
+      "product_seo",
+      "product_serial_numbers",
+      "product_shipping_locations",
+      "product_shipping_profiles",
+      "product_shipping_rules",
+      "product_status_history",
+      "product_tag_map",
+      "product_tags",
+      "product_type_capabilities",
+      "product_variation_options",
+      "product_variations",
+      "product_videos",
+      "product_views",
+      "product_visual_index",
+      "production_readiness_reviews",
+      "products",
+      "professional_service_profiles",
+      "promotion_rules",
+      "promotion_usages",
+      "promotions",
+      "prompt_versions",
+      "proof_of_delivery",
+      "provider_accounts",
+      "provider_health_metrics",
+      "public_records",
+      "public_sector_dashboards",
+      "public_tenders",
+      "purchase_approvals",
+      "purchase_orders",
+      "qa_items",
+      "realtime_events",
+      "recommendation_feedback",
+      "recommendation_sessions",
+      "reconciliation_cases",
+      "reconciliation_records",
+      "recurring_rules",
+      "reference_implementations",
+      "refresh_tokens",
+      "refunds",
+      "regulatory_audit_trails",
+      "regulatory_reports",
+      "release_managements",
+      "reputation_scores",
+      "restore_tests",
+      "retail_branches",
+      "retail_purchase_order_items",
+      "retail_purchase_orders",
+      "retail_refunds",
+      "retail_return_items",
+      "retail_returns",
+      "retail_stores",
+      "retail_suppliers",
+      "retention_policies",
+      "return_inspections",
+      "return_items",
+      "return_requests",
+      "return_shipments",
+      "revenue_aging_snapshots",
+      "revenue_collection_forecasts",
+      "revenue_executive_summaries",
+      "revenue_forecasts",
+      "revenue_guardian_activities",
+      "revenue_guardian_configs",
+      "revenue_leakage_alerts",
+      "revenue_recommendations",
+      "revenue_recovery_cases",
+      "revenue_risk_factors",
+      "reverse_logistics",
+      "review_helpful",
+      "reviews",
+      "risk_adaptive_auths",
+      "risk_register",
+      "risk_scores",
+      "risk_scorings",
+      "root_cause_analyses",
+      "routing_decisions",
+      "rum_events",
+      "runbooks",
+      "sales_heatmaps",
+      "saved_searches",
+      "scheduled_reports",
+      "search_analytics",
+      "search_history",
+      "search_indexes",
+      "search_merchandising_rules",
+      "search_queries",
+      "search_suggestions",
+      "search_synonyms",
+      "secure_development_lifecycles",
+      "security_agents",
+      "security_assignments",
+      "security_audit_events",
+      "security_events",
+      "security_hire_quotes",
+      "security_hire_requests",
+      "security_listing_details",
+      "security_provider_documents",
+      "security_provider_reports",
+      "security_provider_verifications",
+      "security_reports",
+      "security_service_policies",
+      "self_service_analytics",
+      "semantic_embeddings",
+      "semantic_search_index",
+      "service_dependencies",
+      "service_intake_forms",
+      "service_meshes",
+      "service_milestones",
+      "service_products",
+      "session_managements",
+      "settlement_audit_entries",
+      "settlement_batches",
+      "settlement_funds_checks",
+      "settlement_holds",
+      "settlement_schedule_configs",
+      "shared_documents",
+      "shipment_items",
+      "shipment_status_history",
+      "shipments",
+      "shipping_labels",
+      "shipping_zone_rates",
+      "show_love_payments",
+      "similar_products",
+      "simulation_runs",
+      "simulation_scenarios",
+      "skill_assessments",
+      "slo_sli_slas",
+      "smm_favorite_services",
+      "smm_order_events",
+      "smm_orders",
+      "smm_providers",
+      "smm_services",
+      "smm_subscriptions",
+      "smm_user_prices",
+      "sms_accounts",
+      "sms_campaigns",
+      "sms_contacts",
+      "sms_messages",
+      "sms_sender_ids",
+      "soc_incident_cases",
+      "sops",
+      "sso_configs",
+      "staff_trainings",
+      "stock_reservations",
+      "stock_transfer_items",
+      "stock_transfers",
+      "stream_products",
+      "stream_sessions",
+      "streaming_jobs",
+      "subscription_boxes",
+      "subscription_invoices",
+      "subscription_plans",
+      "subscription_usage_records",
+      "supplier_contracts",
+      "supplier_performances",
+      "supplier_registrations",
+      "suppliers",
+      "supply_forecasts",
+      "support_access_sessions",
+      "support_tickets",
+      "support_verification_challenges",
+      "suspicious_activity_reports",
+      "sustainability_metrics",
+      "sustainable_packagings",
+      "sync_conflicts",
+      "synthetic_checks",
+      "tax_ai_recommendations",
+      "tax_audit_logs",
+      "tax_credit_notes",
+      "tax_exemptions",
+      "tax_invoices",
+      "tax_jurisdictions",
+      "tax_reports",
+      "tax_rules",
+      "technology_radar",
+      "temporary_elevations",
+      "tenant_billings",
+      "tenant_subscriptions",
+      "tenant_usages",
+      "tenders",
+      "theme_assets",
+      "theme_packages",
+      "theme_templates",
+      "themes",
+      "threat_feeds",
+      "threat_models",
+      "ticket_purchases",
+      "trace_entries",
+      "tracking_events",
+      "training_metadata",
+      "transcode_jobs",
+      "translation_jobs",
+      "translation_memories",
+      "tripgic_api_logs",
+      "tripgic_service_configs",
+      "trust_adjustments",
+      "trust_audit_logs",
+      "trust_chains",
+      "trust_factors",
+      "trust_scores",
+      "tutorials",
+      "twin_replays",
+      "user_badges",
+      "user_security_pins",
+      "user_subscriptions",
+      "users",
+      "vendor_academies",
+      "vendor_commerce_configs",
+      "vendor_default_locations",
+      "vendor_delivery_confirmations",
+      "vendor_follows",
+      "vendor_health_scores",
+      "vendor_learning_progress",
+      "vendor_payout_executions",
+      "vendor_performances",
+      "vendor_profiles",
+      "vendor_scorecards",
+      "vendor_settlement_accounts",
+      "vendor_settlement_rules",
+      "vendor_settlement_triggers",
+      "vendor_settlements",
+      "vendor_slas",
+      "vendor_store_settings",
+      "verifiable_credentials",
+      "verification_attempts",
+      "verification_documents",
+      "verification_providers",
+      "video_calls",
+      "voice_calls",
+      "wallet_ledger",
+      "wallet_withdrawal_webhook_events",
+      "wallet_withdrawals",
+      "wallets",
+      "warehouse_bins",
+      "warehouse_fulfilment_enrolments",
+      "warehouse_items",
+      "warehouse_staff",
+      "warehouse_transfers",
+      "warehouses",
+      "webhook_deliveries",
+      "webhook_endpoints",
+      "webhook_gateways",
+      "webhook_inbound_events",
+      "whiteboards",
+      "wishlist_items",
+      "wishlists",
+      "workflow_audit_logs",
+      "workflow_forms",
+      "workflow_runs",
+      "workflow_versions",
+      "workflows",
+      "workspace_members",
+      "workspaces"
+    ]
+  },
+  "rlsOnSuperAdminTables": [
+    {
+      "table": "ab_tests",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "abac_policies",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "accessibility_audits",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "accessibility_compliances",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "adrs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "affiliate_links",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "affiliate_payouts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "affiliate_programs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "affiliate_referrals",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "agent_installations",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "agent_listings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "agent_supervision_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_agent_departments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_agent_memories",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_agent_metrics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_agent_permissions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_agent_profiles",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_agent_prompt_versions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_agent_sessions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_agent_tasks",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_agent_tools",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_agents",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_audit_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_community_assistants",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_copilot_messages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_copilot_sessions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_gift_card_recommendations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_learning_assistants",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_model_versions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_models",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_prompts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_recommendations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ai_training_datasets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "aml_transaction_monitorings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "analytics_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "animal_fulfillments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "animal_policies",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "animal_policy_audits",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "animal_products",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "animal_seller_eligibility",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "announcement_audit_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "announcement_clicks",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "announcement_dismissals",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "announcement_frequency_states",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "announcement_impressions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "announcement_notifications",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "announcements",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "anomaly_detections",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "api_analytics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "api_gateways",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "api_idempotency_keys",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "api_keys",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "api_lifecycles",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "api_marketplaces",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "api_monetizations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "app_installations",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "app_permissions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "app_reviews",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "app_store_apps",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "app_store_versions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "applause_counters",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "appointments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "architecture_decisions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "assessment_results",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "assessments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "asset_assignments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "asset_audits",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "asset_depreciation",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "asset_maintenance",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "assets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "attack_predictions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "auction_bids",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "auction_events",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "auction_watchers",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "auction_winners",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "auctions",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "audit_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "b2b_accounts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "b2b_quotes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "b2b_teams",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "backup_records",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "badges",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "bank_transfer_instructions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "banner_ads",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "batch_jobs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "behavior_profiles",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "beta_programs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "bi_reports",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "bid_evaluations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "bids",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "blog_categories",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "blog_posts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "booking_products",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "branding_footer_templates",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "budget_alerts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "builder_components",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "builder_document_versions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "builder_documents",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "builder_experiment_variants",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "builder_experiments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "builder_media_assets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "builder_themes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "bundle_items",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "business_continuity_plans",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "business_rule_executions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "business_rule_templates",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "business_rule_versions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "business_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "calendar_availability",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "calendar_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "calendar_resources",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "calendar_syncs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "call_recordings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "campaigns",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "capacity_plannings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "carbon_footprints",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "carbon_goals",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "cart_sessions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "cashier_profiles",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "category_attribute_definitions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ce_credits",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "certificates",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "certification_checklists",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "certification_programs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "change_managements",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "channel_inventory_syncs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "channel_orders",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "charter_members",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "chat_attachments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "chat_audit_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "chat_messages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "cold_chain_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "collaboration_messages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "collaboration_sessions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "command_center_dashboards",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "command_center_widgets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "command_executions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "commerce_assistant_messages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "commerce_assistant_sessions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "commerce_engine_insights",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "commission_records",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "commission_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "communication_timelines",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "community_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "community_groups",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "community_members",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "community_moderations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "community_posts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "community_products",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "community_webinars",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "compliance_checklists",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "compliance_checks",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "compliance_dashboards",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "compliance_profiles",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "compliance_reports",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "connector_installations",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "consent_records",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "consent_versions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "content_applause",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "content_assets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "content_classifications",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "content_tags",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "contract_approvals",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "contract_clauses",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "contract_managements",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "contract_obligations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "contract_renewals",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "contract_versions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "contracts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "conversation_participants",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "conversation_reports",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "conversations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "corporate_gift_card_programs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "cost_forecasts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "cost_items",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "country_restrictions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "coupon_usages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "coupons",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "courier_assignments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "courier_integrations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "course_chapters",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "course_enrollments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "course_lessons",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "course_products",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "creator_onboarding",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "credential_wallets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "cross_border_shipments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "customer_360_profiles",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "customer_bank_accounts",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "customer_care_analytics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "customer_care_conversations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "customer_churn_predictions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "customer_interactions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "customer_learning_centers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "customer_revenue_profiles",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "customer_segments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_anonymization_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_catalog_sharings",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_catalogs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_classifications",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_contracts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_lakes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_lineages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_masking_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_pipelines",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_products",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_quality_reports",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_requests",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_residencies",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "data_warehouses",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "decision_tables",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "decision_trees",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_addresses",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_analytics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_audit_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_exceptions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_policies",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_pricing_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_provider_billing",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_providers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_quotes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_repositories",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_routes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_schedules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_trackings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_webhook_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "delivery_zones",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "developer_accounts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "developer_organizations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "developer_sdks",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "device_fingerprints",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "device_profiles",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "device_trusts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "devsecops_pipelines",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "digital_access",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "digital_assets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "digital_certificates",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "digital_course_progress",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "digital_credentials",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "digital_evidences",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "digital_identities",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "digital_products",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "digital_twin_assets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "digital_twin_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "digital_twin_metrics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "digital_twin_networks",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "digital_twin_simulations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "disaster_recovery_plans",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "dishes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "disputes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "document_access_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "document_ai_classifications",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "document_approvals",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "document_ocrs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "document_retentions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "document_sharings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "document_versions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "documentation_pages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "documentation_volumes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "dr_drills",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "drivers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "dynamic_forms",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "edge_caches",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "edge_devices",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "email_templates",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "engineering_standards",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "enterprise_reports",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "erp_conflicts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "erp_integrations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "erp_mapping_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "erp_sync_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "error_budgets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "error_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "escalation_cases",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "escrow_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "escrow_ledger",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "esg_reports",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "etl_jobs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "event_streamings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "event_ticket_cleanups",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "event_tickets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "event_waitlists",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "evidence_items",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "evolution_reviews",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "experiment_dashboards",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "experiment_metrics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "experiment_variants",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "experiments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "explainability_reports",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "extension_marketplace_items",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_chargebacks",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_gift_card_brands",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_gift_card_catalog_syncs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_gift_card_deliveries",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_gift_card_denominations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_gift_card_marketplace_orders",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_gift_card_orders",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_gift_card_pricing_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_gift_card_products",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_gift_card_providers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_gift_card_transactions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_gift_card_webhook_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_payment_attempts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_payment_authorizations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "external_payment_sessions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "failover_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "faq_items",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "featured_placements",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "financial_crime_cases",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "financial_domain_events",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "finops_dashboards",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flash_sales",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "fleets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_airline_profiles",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_airlines",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_airports",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_booking_events",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_booking_orders",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_bookings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_ledger_entries",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_markup_rules",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_offers",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_payments",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_refund_requests",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_routes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_search_requests",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_supplier_airlines",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_supplier_secrets",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_supplier_transactions",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_suppliers",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "flight_tickets",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "food_menus",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "form_submissions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "form_templates",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "forum_categories",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "forum_posts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "forum_topics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "fraud_alerts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "fraud_ring_detections",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "fraud_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "frequently_purchased_withs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "fulfilment_groups",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "future_cryptographies",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "future_ready_standards",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "geo_billing_rules",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_analytics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_authorizations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_batches",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_breakage_forecasts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_denominations",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_distributions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_fx_policies",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_lifecycle_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_listings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_merchant_onboardings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_merchant_payments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_merchant_settlements",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_payment_intents",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_payment_ledger",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_payment_refunds",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_products",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_program_issuances",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_providers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_purchases",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_redemption_attempts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_redemptions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_regions",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_reloads",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_security_checks",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_templates",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_trade_products",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_trade_providers",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_trade_quotes",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_trade_rate_history",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_trade_reconciliations",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_trade_redemptions",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_trade_status_events",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_trade_webhook_events",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_transfers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_wallet_redemptions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_card_webhook_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "gift_cards",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "global_readiness_scores",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "governance_bodies",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "governance_policies",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "government_procurements",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ha_statuses",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "hardware_integrations",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "health_checks",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_access_logs",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_consents",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_dispense_records",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_incidents",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_medicine_batches",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_medicines",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_pharmacy_orders",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_prescription_items",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_prescription_reviews",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_prescriptions",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_provider_credentials",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_provider_profiles",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_provider_staff",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_region_policies",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_review_decisions",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "healthcare_service_offerings",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "help_articles",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "homepages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "human_reviews",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "identity_federations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "incident_correlations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "incident_response_playbooks",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "innovation_projects",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "installment_configs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "installment_plans",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "installment_schedules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "integration_connectors",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "integration_designers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "inventory_optimizations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "investigation_cases",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "invoice_items",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "invoices",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "kill_switches",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "kitchen_orders",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "knowledge_base_articles",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "knowledge_graph_edges",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "knowledge_graph_insights",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "knowledge_graph_nodes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "knowledge_sync_events",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "knowledge_sync_records",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "landing_pages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "languages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "learning_analytics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "learning_paths",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "learning_progresses",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "legal_acceptances",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "legal_documents",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "license_keys",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "listing_prices",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "live_stream_products",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "live_streams",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "local_holidays",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "location_inventory",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "location_inventory_movements",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "log_entries",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "login_activity",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "low_code_apps",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "low_code_endpoints",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "low_code_objects",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "low_code_pages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "loyalty_accounts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "loyalty_transactions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "managed_documents",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "manufacturing_orders",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "marketplace_funding_accounts",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "marketplace_funding_entries",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "marketplace_health",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "marketplace_regions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "marketplace_review_cases",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "marketplace_rfq_quotes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "marketplace_rfqs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "marketplace_settings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "marketplaces",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "maturity_assessments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "maturity_dimensions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "mdm_duplicates",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "mdm_merge_requests",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "mdm_quality_scores",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "mdm_records",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "meeting_notes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "meeting_recordings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "meetings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "membership_products",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "menu_categories",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "merchant_settlements",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "message_brokers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "metadata_fields",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "metadata_schemas",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "metric_entries",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "mfa_policies",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "model_cost_tracking",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "model_deployments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "model_drifts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "model_guardrail_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "moderator_actions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "multi_agency_workflows",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "network_analyses",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "nigerian_service_catalog",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "nigerian_service_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "nigerian_service_orders",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "notification_ai_optimizations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "notification_deliveries",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "notification_inboxes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "notification_preferences",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "notification_preferences_enhanced",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "notification_retry_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "notification_schedulings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "notification_templates",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "notifications",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "oauth_apps",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "oauth_identities",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "offline_queues",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "omnichannel_channels",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "operational_alerts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "order_items",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "order_status_history",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "orders",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "organization_members",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "organization_units",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "organizations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "page_blocks",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "pages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "partner_accounts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "partner_certifications",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "partner_portals",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "password_reset_tokens",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "payment_attempts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "payment_disputes",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "payment_holds",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "payment_intents",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "payment_promises",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "payment_transactions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "payout_destination_changes",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "payout_provider_events",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "pbac_policies",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "performance_metrics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "pick_lists",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "pickup_locations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "platform_certifications",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "platform_extensions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "platform_plugins",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "playback_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "plugin_permissions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "plugins",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "policy_approvals",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "policy_enforcements",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "policy_versions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "popups",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "pos_cash_movements",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "pos_payments",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "pos_shifts",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "pos_terminals",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "pos_transaction_items",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "pos_transactions",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "privacy_requests",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "procurement_dashboards",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "procurement_plans",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "procurement_requests",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_360_capture_sessions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_360_images",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_3d_models",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_ai_assets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_analytics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_answers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_ar_assets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_attribute_values",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_attributes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_barcodes",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_batches",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_brand_categories",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_brands",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_bundles",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_categories",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_collection_map",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_collections",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_compare",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_demo_metadata",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_discount_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_display_locations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_documents",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_drafts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_favorites",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_import_errors",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_import_jobs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_inventory",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_inventory_transactions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_likes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_media",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_price_history",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_pricing_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_promotion_requests",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_questions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_region_pricing",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_search_index",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_seo",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_serial_numbers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_shipping_locations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_shipping_profiles",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_shipping_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_status_history",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_tag_map",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_tags",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_type_capabilities",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_variation_options",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_variations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_videos",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_views",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "product_visual_index",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "production_readiness_reviews",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "products",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "professional_service_profiles",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "promotion_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "promotion_usages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "promotions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "prompt_versions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "proof_of_delivery",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "provider_accounts",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "provider_health_metrics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "public_records",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "public_sector_dashboards",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "public_tenders",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "purchase_approvals",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "purchase_orders",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "qa_items",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "realtime_events",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "recommendation_feedback",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "recommendation_sessions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "reconciliation_cases",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "reconciliation_records",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "recurring_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "reference_implementations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "refresh_tokens",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "refunds",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "regulatory_audit_trails",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "regulatory_reports",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "release_managements",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "reputation_scores",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "restore_tests",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "retail_branches",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "retail_purchase_order_items",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "retail_purchase_orders",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "retail_refunds",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "retail_return_items",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "retail_returns",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "retail_stores",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "retail_suppliers",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "retention_policies",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "return_inspections",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "return_items",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "return_requests",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "return_shipments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "revenue_aging_snapshots",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "revenue_collection_forecasts",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "revenue_executive_summaries",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "revenue_forecasts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "revenue_guardian_activities",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "revenue_guardian_configs",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "revenue_leakage_alerts",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "revenue_recommendations",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "revenue_recovery_cases",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "revenue_risk_factors",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "reverse_logistics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "review_helpful",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "reviews",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "risk_adaptive_auths",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "risk_register",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "risk_scores",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "risk_scorings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "root_cause_analyses",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "routing_decisions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "rum_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "runbooks",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "sales_heatmaps",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "saved_searches",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "scheduled_reports",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "search_analytics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "search_history",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "search_indexes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "search_merchandising_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "search_queries",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "search_suggestions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "search_synonyms",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "secure_development_lifecycles",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "security_agents",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "security_assignments",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "security_audit_events",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "security_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "security_hire_quotes",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "security_hire_requests",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "security_listing_details",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "security_provider_documents",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "security_provider_reports",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "security_provider_verifications",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "security_reports",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "security_service_policies",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "self_service_analytics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "semantic_embeddings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "semantic_search_index",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "service_dependencies",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "service_intake_forms",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "service_meshes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "service_milestones",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "service_products",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "session_managements",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "settlement_audit_entries",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "settlement_batches",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "settlement_funds_checks",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "settlement_holds",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "settlement_schedule_configs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "shared_documents",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "shipment_items",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "shipment_status_history",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "shipments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "shipping_labels",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "shipping_zone_rates",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "show_love_payments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "similar_products",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "simulation_runs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "simulation_scenarios",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "skill_assessments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "slo_sli_slas",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "smm_favorite_services",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "smm_order_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "smm_orders",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "smm_providers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "smm_services",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "smm_subscriptions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "smm_user_prices",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "sms_accounts",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "sms_campaigns",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "sms_contacts",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "sms_messages",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "sms_sender_ids",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "soc_incident_cases",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "sops",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "sso_configs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "staff_trainings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "stock_reservations",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "stock_transfer_items",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "stock_transfers",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "stream_products",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "stream_sessions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "streaming_jobs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "subscription_boxes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "subscription_invoices",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "subscription_plans",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "subscription_usage_records",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "supplier_contracts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "supplier_performances",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "supplier_registrations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "suppliers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "supply_forecasts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "support_access_sessions",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "support_tickets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "support_verification_challenges",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "suspicious_activity_reports",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "sustainability_metrics",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "sustainable_packagings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "sync_conflicts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "synthetic_checks",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tax_ai_recommendations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tax_audit_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tax_credit_notes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tax_exemptions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tax_invoices",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tax_jurisdictions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tax_reports",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tax_rules",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "technology_radar",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "temporary_elevations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tenant_billings",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tenant_subscriptions",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tenant_usages",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tenders",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "theme_assets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "theme_packages",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "theme_templates",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "themes",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "threat_feeds",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "threat_models",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "ticket_purchases",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "trace_entries",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tracking_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "training_metadata",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "transcode_jobs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "translation_jobs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "translation_memories",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tripgic_api_logs",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tripgic_service_configs",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "trust_adjustments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "trust_audit_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "trust_chains",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "trust_factors",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "trust_scores",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "tutorials",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "twin_replays",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "user_badges",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "user_security_pins",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "user_subscriptions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "users",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_academies",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_commerce_configs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_default_locations",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_delivery_confirmations",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_follows",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_health_scores",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_learning_progress",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_payout_executions",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_performances",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_profiles",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_scorecards",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_settlement_accounts",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_settlement_rules",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_settlement_triggers",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_settlements",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_slas",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "vendor_store_settings",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "verifiable_credentials",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "verification_attempts",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "verification_documents",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "verification_providers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "video_calls",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "voice_calls",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "wallet_ledger",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "wallet_withdrawal_webhook_events",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "wallet_withdrawals",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "wallets",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "warehouse_bins",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "warehouse_fulfilment_enrolments",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "warehouse_items",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "warehouse_staff",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "warehouse_transfers",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "warehouses",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "webhook_deliveries",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "wmpc"
+    },
+    {
+      "table": "webhook_endpoints",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "webhook_gateways",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "webhook_inbound_events",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "whiteboards",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "wishlist_items",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "wishlists",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "workflow_audit_logs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "workflow_forms",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "workflow_runs",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "workflow_versions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "workflows",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "workspace_members",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    },
+    {
+      "table": "workspaces",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "wmpc"
+    }
+  ],
+  "securityDefinerFunctions": [],
+  "functionsReferencingGucTrust": [
+    {
+      "proname": "app_current_tenant_id",
+      "owner": "wmpc",
+      "security_definer": false,
+      "language": "sql"
+    },
+    {
+      "proname": "app_is_super_admin",
+      "owner": "wmpc",
+      "security_definer": false,
+      "language": "sql"
+    }
+  ],
+  "views": [
+    {
+      "relname": "rls_tenant_coverage",
+      "relkind": "v",
+      "owner": "wmpc",
+      "options": null
+    }
+  ],
+  "dbRoleSettings": [],
+  "runtimeRole": {
+    "rolname": "wmpc_runtime",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcreaterole": false,
+    "rolcreatedb": false,
+    "rolcanlogin": false,
+    "rolinherit": true,
+    "config": null
+  },
+  "runtimeRoleMemberOf": [],
+  "rolesWhichCanBecomeRuntime": [
+    {
+      "member": "wmpc"
+    }
+  ],
+  "runtimeSuperuserOrBypassRoles": [
+    {
+      "rolname": "postgres"
+    },
+    {
+      "rolname": "recon_bypass"
+    }
+  ],
+  "runtimeTablePrivileges": {
+    "tables": 865,
+    "select_ok": 865,
+    "insert_ok": 865,
+    "update_ok": 865,
+    "delete_ok": 865
+  },
+  "customGucSettableByRuntime": {
+    "platform_role_settable": false,
+    "tenant_id_settable": false
+  }
+}
