@@ -1,56 +1,69 @@
-# Production blockers — status after the verification phase, 2026-11-05
+# Production blockers — 2026-11-05 (verification phase, Session 6)
 
-**Status: NOT_PRODUCTION_CERTIFIED. DRAFT. No production deployment approval is requested by this document.** The verification tasks in this phase are complete, but the blockers below remain. Statuses are recorded as they stand in the backlog (`production-stabilization-backlog.md`); this document does not change any backlog status (BL-08, BL-09 and BL-13 vocabulary is an owner decision and is not normalised here).
+**Release status:** `NOT_PRODUCTION_CERTIFIED`. **Document status:** `DRAFT`.
+**Branch:** `arena/bc854844-wmpc`. **Verified at:** `c735c436` (backend full run 5 was on `e035fadc`; the last commit touches documentation only).
+**Deployment approval:** NOT REQUESTED. Verification tasks are not complete (§2 items marked OPEN).
 
-## 1. External blockers (cannot be closed from this sandbox)
+A passing local test suite does not establish production certification. The external evidence in §1 must be supplied by people and systems outside this sandbox.
 
-| Blocker | Requirement (from the backlog) | State after this phase |
+## 1. External blockers — explicitly BLOCKED
+
+These remain **BLOCKED** until actual external evidence is supplied. Local disposable databases and scratch runs are not substitutes.
+
+| ID | Requirement | Status | Evidence still required |
+|---|---|---|---|
+| **BL-05** | Live AWS staging provisioning and smoke verification | **BLOCKED** | A live staging environment built from the IaC, with a workflow run that deploys and smoke-tests it. The current staging run (41482054198) was skipped with zero steps because of upstream CI/billing. |
+| **BL-07** | Credentialed external-provider sandbox certification (payments, delivery) | **BLOCKED** | Sandbox credentials approved by the provider; sandbox transcripts; fail-closed and webhook evidence from the real sandbox. The latest provider run (40484022059) had zero runner assignments. |
+| **BL-10** | Hosted AWS RDS snapshot and point-in-time recovery | **BLOCKED** | A hosted snapshot and PITR restore into an isolated AWS database; measured RTO and RPO; S3 evidence. Depends on BL-05 and a DR role. None of this exists. |
+| `github-actions-billing` | Hosted Actions availability | BLOCKED | Account billing resolved; a run on the release commit. |
+| `delivery-provider-access` | Commercial delivery-provider access | BLOCKED | Signed carrier agreement; approved credentials; sandbox transcript; live shipment. |
+| `commercial-approval-initial-launch` | Commercial approval for launch providers | BLOCKED | Signed merchant approval (Paystack/Flutterwave); delivery agreement. |
+| `accessibility-compliance` | Independent accessibility, privacy, compliance and legal review | BLOCKED | Current audit reports; remediation dispositions; signed attestations. |
+| `production-approval` | Production launch approval | BLOCKED | BL-05, BL-07, BL-10 and current database-backed control evidence. |
+
+Source: `docs/ops/production-status.json` `releaseBlockers` (BL-05, BL-07, BL-10 confirmed `BLOCKED` in that file and unchanged in this phase).
+
+## 2. Internal blockers and verification items
+
+| Item | Status | What closed it / what is missing |
 |---|---|---|
-| **BL-05** Live AWS staging | Provision the staging account, run smoke verification. | **Open.** No hosted environment. RDS source settings (PostgreSQL 17, private, encrypted, 14-day retention, Multi-AZ) are source-level only. |
-| **BL-07** Live provider sandbox | Execute priority 1–8 provider certification with sandbox credentials in the GitHub `provider-certification` environment (Flutterwave, Paystack, VTpass, Twilio, Vonage, Airalo, and others listed in the backlog). | **Open.** No credentials in this sandbox. **Payment sandbox evidence is therefore absent.** |
-| **BL-10** Hosted RDS snapshot and PITR | Execute a snapshot and point-in-time restore in AWS, with an S3 `dr-evidence/<run_id>.json`. | **Open.** Depends on BL-05 and a DR role. Local restore rehearsals (1M rows, about 16 s, fingerprint exact) are not a substitute. |
+| Runtime-role access to `_prisma_migrations` | **OPEN — approval required** | Verified fix: `docs/ops/proposals/20261105120000_runtime_role_ledger_revoke.proposal.sql` (not in migrations). Existing install: 0 of 141 checksums changed; fresh install OK; runtime probe OK; security file 6/6 on a disposable copy. Not applied anywhere shared. Mechanism corrected (`runtime-role-ledger-remediation-2026-11-05.md`). |
+| Fingerprint pins (six) | **OPEN — six individual owner decisions** | No pin changed. Register: `fingerprint-approval-register-2026-11-05.md`. Pin 3 (`event.service.ts`) pinned blob fails 0/2 with `ReferenceError`; HEAD 2/2. Public-API check needs all six together. |
+| Reconciliation v2 | **Verified on disposable databases; NOT run on any shared or production database** | Matrix 21/21 reproduced; `psql` ON_ERROR_STOP path 6/6 (`reconciliation-verification-report-2026-11-05.md`). Needs owner authorisation and the read-only pre-check. |
+| Refresh-token family revocation | **Proposal only — owner policy decision required** | `refresh-token-implementation-proposal-2026-11-05.md`. Active invariants 4/4 pass; 5 pending specifications skipped. |
+| Feature-freeze backlog vocabulary (BL-08, BL-09, BL-13) | **OPEN — owner decision** | Three items use non-canonical statuses. `featureFreezeGovernance` fails. Not normalised. |
+| Vendor / notification-queue test isolation | **OPEN — not resolved** | Three tests failed once each in full or concurrent runs; none alone. Probable shared-queue drain (`dbGate.ts:309`), not demonstrated. Needs a namespace fix and ≥10 concurrent passes. |
+| Feature-freeze exception `FF-2026-11-05` | **OPEN — owner decision** | In-repo owner ticket. |
+| BL-08 (tenant RLS, runtime least privilege, financial invariants) | **OPEN** | Database suites run on disposable databases. Needs an approved non-production PostgreSQL run. |
+| BL-09 (local full-catalogue backup/restore, incident drills) | **OPEN** | Re-run needed when an approved runtime exists. |
+| BL-13 (build, Prisma generation, performance) | **OPEN — owner vocabulary decision** | Not normalised. |
+| BL-15 (machine-readable production status) | **Must show BLOCKED for BL-05, BL-07, BL-10** | Updated in `docs/ops/production-status.json` (verification block). |
+| Finance model spec gaps; vendor payout go-live criteria | **OPEN** | Listed in the deployment plan §6. Not reviewed in this phase. |
 
-## 2. Internal blockers still open
+## 3. Verified in this phase (local, disposable evidence only)
 
-| Item | State |
-|---|---|
-| **BL-06** Provider fail-closed, webhook and chaos verification | Depends on BL-07. Not run in this phase. |
-| **BL-08** Multi-tenant RLS, runtime least-privilege role and financial security | Database suites were run on disposable databases in this phase (see §3). The backlog still requires an approved non-production PostgreSQL run. |
-| **BL-09** Local full-catalogue backup and restore, business invariants, incident drills | Re-run required when an approved runtime exists. |
-| **BL-13** Build, Prisma generation, memory and bundle performance | Owner vocabulary decision outstanding. Not normalised. |
-| **BL-15** Machine-readable production status | Must reflect `BLOCKED` for BL-05, BL-07, BL-10 until evidence exists. |
-| **Runtime role grant on `_prisma_migrations`** (`docs/ops/runtime-role-prisma-grant-finding-2026-11-05.md`) | A fresh `migrate deploy` as owner gives `wmpc_runtime` SELECT/INSERT/UPDATE/DELETE on the migration ledger via default privileges. Fails `securityAndDisasterRecoverySession5` in the full run. Fix is a new migration (needs approval) or a runbook REVOKE. Not applied. |
-| Finance model spec gaps; vendor payout go-live criteria | Listed in the deployment plan §6. Not reviewed in this phase. |
-| Feature-freeze exception `FF-2026-11-05` | Owner decision pending (in-repo ticket). |
-
-## 3. Items closed or advanced by this phase (local, disposable evidence only)
-
-| Item | Result | Evidence |
-|---|---|---|
-| Prisma `migrate deploy` for the refresh migration | Real CLI run on disposable databases. Compatibility **not** claimed for the native engine (not runnable here). Superseded record is silently accepted by the CLI; the checked runner rejects it. | `prisma-migrate-deploy-verification-2026-11-05.md` |
-| Reconciliation script | v1 reviewed (findings F1–F5). v2 written with preconditions, lock timeout and digest invariant. 11-scenario matrix on disposable databases. Not run against any shared or production database. | `reconciliation-script-review-2026-11-05.md`; `docs/ops/evidence/reconciliation-matrix-2026-11-05.json` |
-| API fingerprint pins | Per-pin review extended. Pin 3 (`event.service.ts`) is runtime-breaking in the pinned file (`ReferenceError`, rolled back). Pins 4 and 5 show compile errors in the pinned versions. **No pin changed.** | `api-fingerprint-pin-review-2026-11-05.md` §5 |
-| Event website-sync regression | New real-DB test: HEAD 2/2 pass, pinned file 0/2. Committed. | `backend/tests/eventUpdateWebsiteSyncDb.test.ts` (commit `a669027e`) |
-| Test isolation, `retailOmnichannelDb` | Root cause found and reproduced: unscoped `reference_id` lookups. Fixed, and order dependencies removed. Passes individually (12/12), collided-sequence database (12/12), parallel 3/3 runs. | commit `80d46a08` |
-| Test isolation, `nameResolutionDb` | Root cause: the file asserted on a seeded catalogue no environment holds. Rewritten as a deterministic fixture suite (7/7); the live-catalogue evidence is kept, gated behind `WMPC_NAME_RESOLUTION_LIVE_CATALOGUE=1`. | commit `da4aebd8` |
-| Refresh-token family revocation | Threat analysis and proposal written. **No change made.** Needs owner decisions. | `refresh-token-family-revocation-analysis-2026-11-05.md` |
+- Full backend suite on HEAD: 5970 passed, 4 failed, 14 skipped (`backend-test-results-2026-11-05.md`).
+- Frontend: typecheck 0; lint 0 errors (1 warning pre-existing on main); build 0; unit tests 15 failing, identical to `origin/main`.
+- Migration consistency: `migrate deploy` on fresh and superseded-record databases (scratch adapter path; native engine not run). Existing checksums preserved by the candidate.
+- Runtime role: ledger access verified removed under the candidate; application access verified unchanged.
+- Reconciliation v2: matrix and `psql` path re-run; no shared-database writes.
+- Refresh tokens: concurrency and reuse invariants tested; policy not approved.
 
 ## 4. Owner decisions outstanding (none granted)
 
-1. Refresh-token family revocation: direction, grace window, migration approval, and the change to the assertion at `refreshTokenSessionDb.test.ts` line 113.
-2. Each API pin separately (pins 1–6). Pin 3 approval would record the HEAD digest, which is the correct file; it should be approved with the regression test above.
-3. Reconciliation per environment: approval, backup, and v2 (not v1). The local shared database's record (`b3b7…`, data final) is a separate decision.
-4. Acceptance of the one-time re-login after the migration.
-5. Feature-freeze exception `FF-2026-11-05`.
-6. Backlog status vocabulary (BL-08, BL-09, BL-13).
-7. Push of the local commits (not authorised; see §5).
-8. Production migration and session revocation (not requested).
+1. Approve, reject or defer each of the six fingerprint pins (rows 1–6 of the register); decide whether they are approved as one set.
+2. Approve or reject the runtime-role ledger migration (or choose the runbook option, which is less safe).
+3. Authorise any reconciliation run on a named environment, after the read-only pre-check.
+4. Refresh-token policy: family or user-wide revocation; grace window (5–30 s); `REFRESH_RACE` response; access-token gap; notifications; feature flag.
+5. Backlog status vocabulary for BL-08, BL-09 and BL-13.
+6. Feature-freeze exception `FF-2026-11-05`.
+7. Acceptance of one-time re-login after the refresh-token change.
+8. Push of the 47 local commits (not authorised).
+9. Production migration and session revocation (not requested).
 
 ## 5. Unpushed commits
 
-Branch `arena/bc854844-wmpc`. Nothing has been pushed; no history has been rewritten; no commit has been amended. **36 commits** are not on `origin/main` (`git rev-list --count origin/main..HEAD`, taken at the time of writing). The figure of 27 in earlier session notes is superseded by this count.
-
-Oldest first:
+Branch `arena/bc854844-wmpc`. **47 commits** are not on `origin/main` (`git rev-list --count origin/main..HEAD`, taken at `c735c436`). Commits made after `c735c436` in this phase (blocker record, status file, certification addendum, docs-portal regeneration) are not listed below; the total is re-verified with `git rev-list --count origin/main..HEAD` at the end of the phase. Nothing has been pushed. No history was rewritten or amended.
 
 1. `2ebfca0f` fix(security): require admin auth on audit-log API; remove DELETE; park ledger immutability
 2. `f884a9c8` test: fix fresh-DB sequence collisions; regenerate derived API artefacts after audit-log DELETE removal
@@ -88,10 +101,22 @@ Oldest first:
 34. `79d88155` docs(ops): reconciliation v2 with preconditions, lock timeout and digest invariant
 35. `923b6596` docs(ops): Prisma migrate deploy verification and reconciliation review
 36. `2d349d24` docs(ops): refresh-token family revocation on reuse — threat analysis and proposal
-
-The push of these commits is **not** authorised.
+37. `12de92d7` docs(ops): production blockers after verification phase (NOT_PRODUCTION_CERTIFIED)
+38. `c6d1c337` docs(portal): regenerate docs portal for verification-phase documents
+39. `80ea7c65` docs(ops): finding — wmpc_runtime inherits grants on _prisma_migrations after fresh migrate deploy
+40. `677adc9d` docs(portal): regenerate after the runtime-role grant finding document
+41. `5c588b65` docs(ops): clarify the clone verification sentence in the grant finding
+42. `282ebcf0` docs(ops): caller checks for fingerprint pins 2, 4, 5 and 6
+43. `10036e0e` docs(portal): regenerate after the pin caller-check section
+44. `7098928f` docs(ops): runtime-role access to _prisma_migrations — corrected mechanism, two remediation options, verification
+45. `c02d5e1c` docs(ops): fingerprint approval register — six pins, individual recommendations (NO pin changed)
+46. `e035fadc` docs(ops): reconciliation v2 verification report (matrix re-run, psql path); refresh-token implementation proposal; family-policy test file
+47. `c735c436` docs(ops): backend and frontend results on current HEAD; five failures investigated individually
 
 ## 6. What this document does not claim
 
-- It does not claim production readiness, staging verification, provider certification, RDS recovery, or Prisma native-engine compatibility.
-- Local database results are from disposable PostgreSQL 17.10 databases on port 5433 and the shared 5432 instance was not written to. They are not evidence for an approved non-production environment.
+- It does not claim production readiness, staging readiness, provider certification, or hosted disaster recovery.
+- It does not claim the local disposable databases represent production.
+- It does not claim the native Prisma engine behaves as the scratch adapter path did.
+- It does not claim the shared local `wmpc` database is in any particular state; its grants and checksum were not verified.
+- It does not claim vendor-payout or notification-queue tests are fixed.
