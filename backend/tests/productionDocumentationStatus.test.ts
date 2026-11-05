@@ -56,7 +56,9 @@ const status = JSON.parse(read('docs/ops/production-status.json')) as {
       currentSourceCommitHostedChecks: {
         pullRequestHeadCommitWithObservedRuns: string;
         hostedSubstantiveStepsExecuted: number;
-        workflowRuns: Array<{ id: number; status: string; substantiveJobs?: number; stepsExecuted: number }>;
+        workflowRuns: Array<{ id: number; headSha: string; status: string; substantiveJobs?: number; stepsExecuted: number }>;
+        latestWorkflowRuns: Array<{ id: number; headSha: string; status: string; substantiveJobs?: number; stepsExecuted: number }>;
+        latestRunIds: number[];
       };
       environmentProtectionInventory: Array<{
         name: string;
@@ -114,16 +116,17 @@ describe('current production documentation status', () => {
       number: 167,
       state: 'OPEN',
       isDraft: true,
-      headCommitWithObservedRuns: 'e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe',
+      headCommitWithObservedRuns: '5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9',
       mergeStateStatus: 'UNSTABLE',
       merged: false,
     });
     expect(status.currentAssessment.githubActions.currentSourceCommitHostedChecks).toMatchObject({
-      pullRequestHeadCommitWithObservedRuns: 'e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe',
+      pullRequestHeadCommitWithObservedRuns: '5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9',
       hostedSubstantiveStepsExecuted: 0,
-      workflowRuns: [
-        expect.objectContaining({ id: 41946944126, substantiveJobs: 7, stepsExecuted: 0 }),
-        expect.objectContaining({ id: 41946943986, stepsExecuted: 0 }),
+      latestRunIds: [41947732761, 41947732878],
+      latestWorkflowRuns: [
+        expect.objectContaining({ id: 41947732761, headSha: '5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9', substantiveJobs: 7, stepsExecuted: 0 }),
+        expect.objectContaining({ id: 41947732878, headSha: '5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9', stepsExecuted: 0 }),
       ],
     });
     const hostedEvidence = JSON.parse(read('docs/ops/evidence/github-pr-167-ci-2026-11-05.json')) as {
@@ -138,6 +141,7 @@ describe('current production documentation status', () => {
     expect(report).toContain('NOT READY');
     expect(report).toContain('NOT_PRODUCTION_CERTIFIED');
     expect(report).toContain(String(status.hostedCi.runId));
+    expect(report).toContain('41947732761');
     expect(report).toMatch(/not a passing or code-level CI result/i);
   });
 
