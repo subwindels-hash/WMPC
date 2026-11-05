@@ -194,7 +194,11 @@ Option B expected results replace the CUSTOMER rows: owner → 200 for own keys;
 
 ### 7.4 Existing tests that will change, and must not be changed silently
 
-- `apiKeyExposureD25.test.ts` (10 tests): the authenticated cases use a CUSTOMER role and expect `200`. Under Option A they correctly become `403`. The change is an intended policy change. It must be approved, and the expectation updated in the same commit as the access-model change, with a note in the record. Do not weaken the assertion.
+- `apiKeyExposureD25.test.ts` (10 tests in total). Exact breakdown, checked against the file (correction: an earlier draft and a session summary said "nine"):
+  - **5 tests expect a 2xx status for a CUSTOMER token and would change under Option A:** `GET /api-keys` (200), `GET /api-keys/7` (200), `GET /api-keys/prefix/ab12cd34` (200), `POST /api-keys` (expects 201 and sends `keyHash`, so Phase 0 changes it to 403, or 400 if validation runs first), and `PATCH /api-keys/7` plus `DELETE /api-keys/7` in one test (expects 200 for both). That is six status assertions in five test cases.
+  - **5 tests stay unchanged under Option A:** the four unauthenticated reads and the unauthenticated writes test, all expecting 401.
+  - Under Option A these five cases change to 403 (the POST case may give 400 depending on check order; this must be decided in Phase 0). The change is an intended policy change. It must be approved, and the expectations updated in the same commit as the access-model change, with a note in the record. Do not weaken the assertions.
+  - Under Option B the outcome depends on whether the test's key (id 7, user unknown to this test) belongs to the token's user. That must be checked before Option B tests are written; it is not assumed here.
 - `authzHeaderContainmentD25.test.ts`: unaffected.
 - `apiKey.test.ts` (DB-gated service tests): unaffected if the service primitives are kept (section 5.7).
 
@@ -246,6 +250,24 @@ These are **not** executed. They need the D-23 authorisation.
 Phase 0 is the smallest change that stops minting and cross-user access for non-operators. It does not need a migration. It needs the owner's approval because it changes who can call a route.
 
 ## 10. Decisions and open questions for the owner
+
+### 10.0 Owner recommendations and recorded answers (2026-11-05)
+
+The owner sent recommendations for D-27a to D-27f. The owner then answered the approval questions. Recorded status after those answers:
+
+| ID | Owner recommendation | Recorded answer (2026-11-05) | Status now |
+|---|---|---|---|
+| D-27a | Option A: SUPER_ADMIN-only | **Deferred.** No model selected | **Not selected. No access-model change** |
+| D-27b | Require documented operator justification | **Unknown; investigate first** | Open. Investigation needed to find any documented need for non-SUPER_ADMIN key administration |
+| D-27c | Approve Phase 0 separately; make the five expectation changes explicit | **Approve later**, after the option is selected | **Not approved** |
+| D-27d | Authorise a read-only census separately, before any change to existing credentials | **Not yet** | **Not authorised** |
+| D-27e | Review `smm:reseller` self-service separately | **Needs review** (answered with D-27f) | Open. Not changed |
+| D-27f | Fail closed on audit failure | **Fail closed** (answered with D-27e) | Decided as a requirement for any future key-administration path. Not implemented |
+
+Owner's reading of severity (recorded, not adopted as a rating): AUTHZ-20 provisional Critical; AUTHZ-21 High; AUTHZ-22 and AUTHZ-23 Medium. The wallet-debit and production gift-card effects remain **unverified by execution** and must not be described as confirmed financial exploitation.
+
+Owner's required sequence: (1) keep this design and reproduction evidence (done); (2) select Option A (not yet); (3) approve Phase 0 test changes explicitly (not yet); (4) authorise a read-only inventory before any change to existing credentials (not yet); (5) implement only after the design and test matrix are established; (6) verify the developer API, SMM reseller and gift-card consumers independently.
+
 
 | ID | Question | Reviewer's recommendation | Status |
 |---|---|---|---|
