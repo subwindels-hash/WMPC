@@ -44,6 +44,20 @@ const status = JSON.parse(read('docs/ops/production-status.json')) as {
     githubActions: {
       visibleGitHubEnvironments: string[];
       stagingAndDrEnvironmentListed: boolean;
+      assessmentPullRequest167: {
+        number: number;
+        url: string;
+        state: string;
+        isDraft: boolean;
+        headCommitWithObservedRuns: string;
+        mergeStateStatus: string;
+        merged: boolean;
+      };
+      currentSourceCommitHostedChecks: {
+        pullRequestHeadCommitWithObservedRuns: string;
+        hostedSubstantiveStepsExecuted: number;
+        workflowRuns: Array<{ id: number; status: string; substantiveJobs?: number; stepsExecuted: number }>;
+      };
       environmentProtectionInventory: Array<{
         name: string;
         protectionRules: unknown[];
@@ -96,6 +110,30 @@ describe('current production documentation status', () => {
         deploymentBranchPolicy: null,
       }),
     );
+    expect(status.currentAssessment.githubActions.assessmentPullRequest167).toMatchObject({
+      number: 167,
+      state: 'OPEN',
+      isDraft: true,
+      headCommitWithObservedRuns: 'e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe',
+      mergeStateStatus: 'UNSTABLE',
+      merged: false,
+    });
+    expect(status.currentAssessment.githubActions.currentSourceCommitHostedChecks).toMatchObject({
+      pullRequestHeadCommitWithObservedRuns: 'e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe',
+      hostedSubstantiveStepsExecuted: 0,
+      workflowRuns: [
+        expect.objectContaining({ id: 41946944126, substantiveJobs: 7, stepsExecuted: 0 }),
+        expect.objectContaining({ id: 41946943986, stepsExecuted: 0 }),
+      ],
+    });
+    const hostedEvidence = JSON.parse(read('docs/ops/evidence/github-pr-167-ci-2026-11-05.json')) as {
+      hostedSubstantiveStepsExecuted: number;
+      postMergeWorkflows: { status: string };
+      runs: Array<{ jobs: Array<{ stepsExecuted: number }> }>;
+    };
+    expect(hostedEvidence.hostedSubstantiveStepsExecuted).toBe(0);
+    expect(hostedEvidence.postMergeWorkflows.status).toBe('NOT_RUN_PR_REMAINS_UNMERGED');
+    expect(hostedEvidence.runs.every((run) => run.jobs.every((job) => job.stepsExecuted === 0))).toBe(true);
     const report = read('docs/ops/WMPC_PRODUCTION_CERTIFICATION_REPORT.md');
     expect(report).toContain('NOT READY');
     expect(report).toContain('NOT_PRODUCTION_CERTIFIED');

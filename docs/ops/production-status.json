@@ -248,7 +248,8 @@
         "Run 41482020932 (https://github.com/subwindels-hash/WMPC/actions/runs/41482020932) explicitly reports payment/spending-limit failure; substantive jobs had no runner and no steps.",
         "Staging run was skipped; latest provider run also failed before runner assignment.",
         "PR #166 run 41928252629 and post-merge run 41928611485 each had seven substantive jobs fail before steps; GitHub annotations explicitly cite failed recent account payments or the spending limit. The release gate was skipped.",
-        "On 2026-11-05, rerun attempts for PR run 41928252629 and post-merge run 41928611485 created no new run. The direct rerun API for 41928611485 returned HTTP 403 Resource not accessible by integration; repository Actions-permissions and account Actions-billing API reads also returned HTTP 403."
+        "On 2026-11-05, rerun attempts for PR run 41928252629 and post-merge run 41928611485 created no new run. The direct rerun API for 41928611485 returned HTTP 403 Resource not accessible by integration; repository Actions-permissions and account Actions-billing API reads also returned HTTP 403.",
+        "2026-11-05 assessment draft PR #167 triggered CI run 41946944126 and frontend-preview run 41946943986 on head e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe; all substantive jobs failed before runner assignment with zero steps, the release gate and preview deployment were skipped, and check annotations cite the account payment/spending-limit restriction. Artifact APIs returned empty arrays; log downloads returned EOF. PR remains unmerged, so no post-merge workflows ran. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json."
       ],
       "dependencies": [
         "GitHub account billing/spending-limit remediation"
@@ -855,8 +856,9 @@
           "Historical 2026-11-04 assessment worktree: docs:check passed (215 Markdown files, 1,831 repository paths, 335 npm commands, 104 relative links); capability check passed (23 capabilities / 236 route groups); feature-freeze baseline passed.",
           "Historical 2026-11-04 local structural IaC check and OpenTofu formatting passed; focused eight-file Vitest set passed 48/48. Hosted CI had zero steps due billing; releaseStatus remained NOT_PRODUCTION_CERTIFIED.",
           "2026-11-05 follow-up on source commit 7b6c1f57eeb64c6d53c2c01b7641f799d603b0da: docs:check passed (215 Markdown files, 1,833 repository paths, 340 npm commands, 108 relative links); docs portal check passed (169 documents / 9 sections / 12 artifacts); capability matrix check passed (23 capabilities / 236 route groups); feature-freeze passed at 864 models, 16 schema modules, 497 services, 236 routes, 1,929 OpenAPI paths, 2,392 operations, 324 pages.",
-          "2026-11-05: the dependency-aware strict backend typecheck passed 1,040 source files / 252 projects, exit 0; the assessed backend source commit is 7b6c1f57eeb64c6d53c2c01b7641f799d603b0da; strict run completed on a67cc089e715abc2c52bf4365854afd7daa2f2bd, whose backend source matches the current lockfile-only follow-up. Hosted CI coverage remains absent.",
-          "2026-11-05 current branch source 7b6c1f57eeb64c6d53c2c01b7641f799d603b0da: local npm audit gates pass for backend/frontend/mobile after lockfile-only fixes to follow-redirects 1.16.2 and joi 17.13.9. Mobile retains the existing image-size high exception through 2026-11-30; no exception was added or extended. Frontend and mobile typechecks and npm ci validations passed."
+          "2026-11-05: the dependency-aware strict backend typecheck passed 1,040 source files / 252 projects, exit 0; the assessed backend source commit is 7b6c1f57eeb64c6d53c2c01b7641f799d603b0da; strict run completed on a67cc089e715abc2c52bf4365854afd7daa2f2bd, whose backend source matches the current lockfile-only follow-up. Draft PR #167 triggered runs 41946944126 and 41946943986, but all substantive jobs failed before runner assignment with zero steps; no hosted typecheck/test/audit job executed. The release gate and preview deployment were skipped under the billing restriction.",
+          "2026-11-05 current branch source 7b6c1f57eeb64c6d53c2c01b7641f799d603b0da: local npm audit gates pass for backend/frontend/mobile after lockfile-only fixes to follow-redirects 1.16.2 and joi 17.13.9. Mobile retains the existing image-size high exception through 2026-11-30; no exception was added or extended. Frontend and mobile typechecks and npm ci validations passed.",
+          "2026-11-05 hosted PR attempt: draft PR #167 at e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe triggered CI 41946944126 and Frontend preview 41946943986; seven CI jobs failed with zero steps, the release gate and preview deployment were skipped, billing annotations cite the payment/spending-limit block, no artifacts were produced and log downloads returned EOF. No post-merge workflows ran because the PR is unmerged. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json."
         ],
         "dependencies": [
           "BL-01",
@@ -916,9 +918,11 @@
     "workingTreeIncludesUncommittedAssessmentChanges": false,
     "workingTreeWasCleanAtAssessmentStart": true,
     "hostedChecksCoveringCurrentWorktree": false,
-    "note": "The assessed source baseline is PR #166 merge commit 6de6645d0f839a9860afe3f2fea2113bed568f26. Commit a67cc089e715abc2c52bf4365854afd7daa2f2bd removes public HTTP ingress/listener from the AWS ALB and adds a structural regression test. Commit 7b6c1f57eeb64c6d53c2c01b7641f799d603b0da updates only frontend/mobile lockfiles to patch follow-redirects and joi advisories; package manifests are unchanged. Focused tests, strict backend TypeScript, source security checks, infrastructure formatting/structure, Checkov, dependency audit gates, and frontend/mobile typechecks ran locally; hosted checks do not cover the current branch.",
+    "note": "The assessed production source baseline is PR #166 merge commit 6de6645d0f839a9860afe3f2fea2113bed568f26. Commit a67cc089e715abc2c52bf4365854afd7daa2f2bd removes public HTTP ingress/listener from the AWS ALB and adds a structural regression test. Commit 7b6c1f57eeb64c6d53c2c01b7641f799d603b0da updates only frontend/mobile lockfiles to patch follow-redirects and joi advisories; package manifests are unchanged. Draft PR #167 at head e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe triggered CI and frontend-preview workflows, but every substantive job failed before runner assignment with zero steps; the release gate and preview deployment were skipped under the GitHub billing restriction. No substantive hosted check covers the assessment code; no post-merge workflow ran because the PR remains unmerged.",
     "sourceCommitUnderAssessment": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
-    "assessmentRefreshScope": "HTTPS-only AWS ALB hardening, structural regression coverage, lockfile-only transitive security patches, and production-readiness evidence refresh; no runtime application, schema, provider, or marketplace feature changes."
+    "assessmentRefreshScope": "HTTPS-only AWS ALB hardening, structural regression coverage, lockfile-only transitive security patches, and production-readiness evidence refresh; no runtime application, schema, provider, or marketplace feature changes.",
+    "pullRequestHeadWithObservedHostedAttempt": "e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe",
+    "pullRequestNumber": 167
   },
   "approvedInitialLaunchScope": [
     "marketplace",
@@ -1082,10 +1086,60 @@
         "interpretation": "The connected GitHub integration could not inspect billing or repository Actions permissions; billing remediation and workflow reruns remain externally blocked."
       },
       "currentSourceCommitHostedChecks": {
-        "commit": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
-        "actualWorkflowRunFound": false,
-        "openPullRequestForAssessmentBranchAtThisSnapshot": false,
-        "reason": "The CI workflow triggers on pull_request to main and pushes to main/release branches; no pull request for the assessment branch existed at this evidence snapshot."
+        "productionSourceCommitUnderAssessment": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
+        "pullRequestNumber": 167,
+        "pullRequestUrl": "https://github.com/subwindels-hash/WMPC/pull/167",
+        "pullRequestState": "OPEN_DRAFT_UNMERGED",
+        "pullRequestHeadCommitWithObservedRuns": "e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe",
+        "workflowRuns": [
+          {
+            "id": 41946944126,
+            "name": "CI",
+            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41946944126",
+            "event": "pull_request",
+            "status": "COMPLETED_FAILURE_BEFORE_RUNNER_ASSIGNMENT",
+            "substantiveJobs": 7,
+            "runnerAssignedJobs": 0,
+            "stepsExecuted": 0,
+            "releaseGate": "SKIPPED"
+          },
+          {
+            "id": 41946943986,
+            "name": "Frontend preview",
+            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41946943986",
+            "event": "pull_request",
+            "status": "COMPLETED_FAILURE_BEFORE_RUNNER_ASSIGNMENT",
+            "jobsFailedBeforeRunner": 1,
+            "runnerAssignedJobs": 0,
+            "stepsExecuted": 0,
+            "previewDeployment": "SKIPPED"
+          }
+        ],
+        "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in GitHub settings.",
+        "annotationsObservedOnCheckRunIds": [
+          126981399852,
+          126981400204
+        ],
+        "hostedSubstantiveStepsExecuted": 0,
+        "artifactApiResults": {
+          "ciRun": [],
+          "frontendPreviewRun": []
+        },
+        "logRetrieval": "Both gh run view --log-failed requests returned EOF from results-receiver; no downloadable logs were available.",
+        "postMergeWorkflow": "NOT_RUN_PR_REMAINS_UNMERGED",
+        "rerunAttempted": false,
+        "interpretation": "Actual PR workflow runs were triggered but no job received a runner. The jobs did not execute tests, typechecks, audit, secret scanning, or browser journeys; no release gate ran. These failures do not verify code and are not success."
+      },
+      "assessmentPullRequest167": {
+        "number": 167,
+        "url": "https://github.com/subwindels-hash/WMPC/pull/167",
+        "state": "OPEN",
+        "isDraft": true,
+        "base": "main",
+        "mergeStateStatus": "UNSTABLE",
+        "merged": false,
+        "evidence": "docs/ops/evidence/github-pr-167-ci-2026-11-05.json",
+        "headCommitWithObservedRuns": "e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe"
       }
     },
     "localTests": {
@@ -1166,9 +1220,9 @@
         "status": "PASS",
         "asOf": "2026-11-05",
         "markdownFiles": 215,
-        "repositoryPaths": 1833,
+        "repositoryPaths": 1834,
         "npmCommands": 340,
-        "relativeLinks": 108,
+        "relativeLinks": 110,
         "command": "npm run docs:check",
         "allowlistedReferences": 11,
         "sourceCommitUnderAssessment": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
@@ -1540,7 +1594,9 @@
         "sections": 9,
         "artifacts": 12,
         "publishedToWebsite": false,
-        "scopeNote": "Internal engineering documentation portal only."
+        "scopeNote": "Internal engineering documentation portal only.",
+        "sourceCommitUnderAssessment": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
+        "assessmentWorktreeChangesIncluded": true
       },
       "dependencyAudit": {
         "status": "PASS_WITH_ACTIVE_REGISTERED_MOBILE_EXCEPTION",
@@ -1641,7 +1697,13 @@
             "typecheck": "PASS — npm run typecheck",
             "peerWarnings": "Existing optional peer-range warnings for nested react-native@0.86.2 versus root React 18.2.0/@types React 18.2.79; no React or @types/react lockfile changes."
           }
-        }
+        },
+        "hostedWorkflowTriggered": true,
+        "hostedJobStarted": false,
+        "hostedJobRunId": 41946944126,
+        "hostedJobCheckRunId": 126981400204,
+        "hostedJobConclusion": "FAILURE_BEFORE_RUNNER_ASSIGNMENT_ZERO_STEPS",
+        "hostedJobBillingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in GitHub settings."
       }
     },
     "infrastructureSourceReview": {
