@@ -49,9 +49,28 @@ Corrections: raw-SQL call sites are **41**, not 46 (static, complete over `backe
 | D-24 | Non-owner application login as a mandatory deployment requirement (D24-1 to D24-7) | **Recorded as requirement with acceptance criteria. No login role created** (owner decision) |
 | D-25 | S0 containment as a code change with tests: stop request headers becoming database authority; authenticate `/api-keys`; remove or replace the realtime header clause in a separate migration | **Approved within stated boundaries and implemented as application containment** (commits `b9a3491f`, `4340388e`; record 04). The realtime **database** clause is NOT changed and still needs a separately approved migration (D-26 first). No migration, login role, rotation, DB change, push or deployment |
 | D-26 | Payload review of `realtime_events` (schema categories only) | **Recommended** (schema and category review only; no payload values). **Awaiting owner decision.** Required before AUTHZ-16 severity is confirmed |
-| D-27 | API-key authorization (AUTHZ-20 to AUTHZ-23). Options: A SUPER_ADMIN-only (owner's recommendation), B user-scoped, C remove admin write paths. **Recorded answers (2026-11-05):** model **not selected** (D-27a deferred); Phase 0 **not approved** (D-27c, approve later; the five 2xx→403/400 test expectation changes need explicit approval); operator-justification question **open, investigate** (D-27b); census and access-log review **not authorised** (D-27d); `smm:reseller` self-service **needs separate review** (D-27e); audit failure **fail closed** (D-27f). No access-model code, tests or credentials changed. Design doc 05 section 10.0 |
+| D-27 | API-key authorization (AUTHZ-20 to AUTHZ-23). Register below. Design doc 05. | **Awaiting owner decision.** No access-model code, tests, credentials or database changed |
 | D-28 | Reviewed-source pin for `backend/src/middleware/auth.middleware.ts` changed by D-25 (seventh mismatch; six pre-existing). Pin not updated; generator not run with `--accept-source-changes` | **Recommended: review the diff before any pin change. Awaiting owner decision** (record 04, section 6). Each pin change needs its own approval |
 | D-29 | `X-Tenant-ID` header sets `app.tenant_id` on unauthenticated routes (same trust class as AUTHZ-16, different setting; storefront design) | **Recommended: keep current behaviour until the tenant-isolation redesign. Awaiting owner decision.** Not changed |
+
+## D-27 decision register (owner interpretation accepted, 2026-11-05)
+
+These statuses describe what the owner has and has not authorised. A recommendation, or agreement to a future approval, is not an approval now.
+
+| Item | Recorded status | What it permits now |
+|---|---|---|
+| D-27a — access model | **Deferred** | No access-model changes. Options A, A-prime, B and C remain under consideration (design doc 05, sections 4 and 10.1) |
+| D-27b — operator justification | **Investigated** (design doc 05, section 10.1). Owner clarification needed on the word "Administrators" in the step 271 and 272 specifications | Research and documentation only. No database access, credential change, test change or implementation |
+| D-27c — Phase 0 | **Deferred** until D-27a is selected and Phase 0 is explicitly approved | No test-expectation changes now. The five CUSTOMER expectation changes (`apiKeyExposureD25.test.ts`) must be in the same commit as the approved access-model change |
+| D-27d — census | **Not authorised** | No database census and no access-log review |
+| D-27e — reseller self-service | **Separate review required** (UI shows customers a "Generate API key" control; no documented eligibility rule) | No changes to `issueResellerKey` |
+| D-27f — audit failure | **Fail closed** (owner decision) | Mandatory requirement for any future implementation of key administration. Not implemented. Note: the existing gift-card audit helper deliberately ignores audit failures for financial flows; that reasoning is not extended to credential administration |
+
+Evidence caveat (owner): AUTHZ-20 severity remains **provisional**. The mock-store reproduction shows an application-level vulnerability. It does **not** establish verified production financial impact. Wallet-debit and production gift-card effects are **not runtime-confirmed** and must not be described as confirmed.
+
+Evidence handling (owner): ignored `*.log` evidence (`docs/ops/evidence/session9/d25/`, `docs/ops/evidence/session9/d27/minting-probe-run.log`) must be inspected for credentials, tokens, personal information and sensitive operational data before any commit. Redact where necessary and preserve the originals securely. Not committed.
+
+Release status: **NOT_PRODUCTION_CERTIFIED**. Documents remain **DRAFT** until the relevant evidence and approvals are complete.
 
 ## D-25 result (this session turn)
 

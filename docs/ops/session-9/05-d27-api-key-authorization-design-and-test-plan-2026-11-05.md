@@ -281,6 +281,53 @@ Owner's required sequence: (1) keep this design and reproduction evidence (done)
 | D-28 | Review the `auth.middleware.ts` diff before changing the pin; do not auto-accept | As stated by reviewer | Recommended; awaiting owner decision |
 | D-29 | `X-Tenant-ID`: keep current behaviour until the tenant-isolation redesign | As stated by reviewer | Recommended; awaiting owner decision |
 
+## 10.1 D-27b investigation: documented need for non-SUPER_ADMIN key administration (2026-11-05)
+
+**Scope:** read-only review of repository documentation and source code. No database access, no credential changes, no test changes, no access-model change.
+
+**Question:** Does any documented business requirement support a role other than SUPER_ADMIN administering API keys?
+
+**Short answer:** Partly. The documents support (a) users managing **their own** credentials through the developer portal, and (b) ADMIN **revoking** compromised gift-card API keys. They do **not** support any non-SUPER_ADMIN role creating, re-scoping or deleting **other users'** generic `/api-keys` records. The word "Administrators" in the step 271 and 272 specifications is undefined and needs owner clarification.
+
+### Evidence table
+
+| # | Requirement or fact | Source | Implementation (code read; not executed) |
+|---|---|---|---|
+| 1 | Developers manage their own applications and keys; create, rotate, revoke | `docs/part-xxi/step-271-wmpc-public-api-platform.md` §8; `step-272…` §2, §8; `docs/gift-card-public-api.md` lines 99–100 | Implemented: `backend/src/routes/developerPlatform.routes.ts` (`authenticate` only). Create uses the scope allow-list in `giftCardPublicApi.service.ts` `createScopedApiKey` (~1026–1032). Rotate (~999–1002) and revoke (~1068–1073) return 404 when `user_id` differs. |
+| 2 | Vendors manage their own API credentials | `step-271…` §10 | Same portal path. No vendor-specific code found. The portal routes have no role check beyond `authenticate`. |
+| 3 | Administrators revoke or suspend keys; manage rate limits and quotas | `step-271…` §8, §9 | Implemented for gift-card keys: `backend/src/routes/giftCardApiAdmin.routes.ts`, mounted at `/developer/admin` (`routes/index.ts` line 495). `POST /keys/:keyId/revoke` is ADMIN and SUPER_ADMIN. `PATCH /keys/:keyId` (scopes, limits) is SUPER_ADMIN only. |
+| 4 | Grants (production approval, account governance, key scopes and limits, re-enabling keys) are SUPER_ADMIN only. ADMIN keeps read and credential revocation | `docs/gift-card-public-api.md` gap 13 (line 51) and §8 (lines 207–215) | Implemented in the router header comment and `superAdminOnly` (`giftCardApiAdmin.routes.ts`). |
+| 5 | Administrators approve or reject developer applications and manage all developers | `step-272…` §8, §9 | Approval route `/apps/:userId/approval` is SUPER_ADMIN only. |
+| 6 | Log API-key creation, rotation and revocation; log administrative actions | `step-271…` §14; `step-272…` §14 | Gift-card paths call `auditApiAction`. That helper catches and ignores write failures (`giftCardPublicApi.service.ts` ~153–155, comment: "Audit degradation must not fail financial flows"). The generic `/api-keys` admin path writes no audit record. |
+| 7 | API keys hashed at rest | `step-271…` §7 | Met: SHA-256 `key_hash`. |
+| 8 | Scopes narrowly granted | `step-271…` §7 | Met on the portal and gift-card admin paths (allow-list). **Not met on generic `/api-keys`** (AUTHZ-23). |
+| 9 | Developer accounts verified before accessing the portal | `step-272…` §7 | **Not visibly enforced** on the portal routes (`authenticate` only). PRODUCTION use has a separate gate (`developerApiAuth.middleware.ts` ~164–168, `PRODUCTION_ACCESS_NOT_APPROVED`). Conflict to record; not verified at runtime. |
+| 10 | Customers can self-issue reseller keys | UI: `frontend/src/app/smm/page.tsx` ~198–200 and ~423 ("Generate API key"). `SMM_PANEL.md` line 234 describes ownership but says nothing about eligibility. | Product intent is visible in the customer UI. **No documented eligibility rule** (D-27e). |
+| 11 | "/api-keys" admin screen exists | `docs/modules/SUPER_ADMIN_CONFIGURATION.md` line 92 | **Not found.** No frontend route or page for `/api-keys`. Stale documentation. |
+
+### What the documents do and do not support
+
+- **Supported:** users (developers and vendors) administering their own credentials, through the developer portal. Implemented, with ownership checks on rotate and revoke.
+- **Supported:** ADMIN revoking compromised gift-card API keys, and ADMIN reading apps, usage and audit. Implemented under `/developer/admin`.
+- **Ambiguous:** "Administrators: manage all applications, keys, rate limits, and quotas" (step 271 §8) and "manage all developers" (step 272 §8). The role is not named. Read literally it could mean ADMIN. That conflicts with item 4, which keeps limit and scope changes for SUPER_ADMIN only. **Owner clarification needed.**
+- **Not supported:** any documented need for a non-SUPER_ADMIN role to create keys for, change scopes of, or delete other users' generic `/api-keys` records. No such requirement was found in the step 271 or 272 specifications, the gift-card guide, the SMM guide, the gift-card trading guide, or the SUPER_ADMIN configuration guide.
+
+### Implication for D-27a (not a decision)
+
+- Option A (SUPER_ADMIN-only for all generic `/api-keys` operations) is consistent with the documents for that path. It is stricter than the documents require only for ADMIN revocation, and ADMIN revocation already exists on the separate gift-card admin router.
+- **Option A-prime (candidate for owner consideration):** keep Option A for create, update and scopes (SUPER_ADMIN only). Allow ADMIN and SUPER_ADMIN to read and revoke on the generic path, mirroring the documented gift-card split (item 4). This keeps the documented incident-response capability without granting ADMIN any creation or scope power. It requires an explicit owner decision, and its tests would be written separately.
+- Option C (remove the admin write paths; keep operators on the gift-card admin router and the portal) is also consistent with the documents. The gift-card admin router already provides the operator capabilities.
+
+### Stale or conflicting documentation to resolve separately
+
+- `SUPER_ADMIN_CONFIGURATION.md` line 92 refers to an `/api-keys` screen that does not exist.
+- The step 271 and 272 "Administrators" wording (item 3 above).
+- Step 272 §7 ("verified before accessing the portal") versus the current portal routes (item 9).
+
+### Status
+
+D-27b: **investigated.** The documents support user self-service of own credentials and ADMIN revocation of gift-card keys. They do not establish a need for non-SUPER_ADMIN administration of other users' generic API-key records. Owner clarification is still needed for the word "Administrators". No access-model change has been made.
+
 ## 11. Status by category
 
 - **Completed:** analysis of the admin routes, the shared credential store, the consumer paths and the server-generated precedents; the reproduction probe (application level); this design and test plan.
