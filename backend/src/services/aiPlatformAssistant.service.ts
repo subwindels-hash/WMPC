@@ -82,7 +82,7 @@ import {
   type AgentPlan,
   type PermissionTier,
 } from './aiAgentRuntime.service.js';
-import { createSession, listSessions, sendMessage, history as sessionHistory } from './aiAgent.service.js';
+import { createSession, listSessions, sendMessage, history as sessionHistory, appendOwnedTranscript } from './aiAgent.service.js';
 import { runToolStep } from './aiAgentRuntime.service.js';
 import { searchDiscovery } from './discovery.service.js';
 import { detectDiscoveryIntent, parseDiscoveryFilters, type DiscoveryItem } from './discoveryIntent.js';
@@ -1688,9 +1688,9 @@ export interface AssistantTurnInput {
  * "search or support is temporarily unavailable" for every message until the
  * page was reloaded.
  */
-function isUnusableSession(error: unknown): boolean {
-  const status = (error as { statusCode?: number } | null)?.statusCode;
-  return status === 404 || status === 409;
+/** The caller's own session that is closed: a fresh thread is started. */
+function isClosedOwnedSession(error: unknown): boolean {
+  return (error as { statusCode?: number } | null)?.statusCode === 409;
 }
 
 export async function assistantTurn(input: AssistantTurnInput): Promise<AssistantTurnResult> {
@@ -1704,9 +1704,11 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
     try {
       prior = await sessionHistory(conversationSessionId, input.userId);
     } catch (error) {
-      // Start a fresh thread and answer normally; the caller gets the new
-      // session id back and stops reusing the unusable one.
-      if (!isUnusableSession(error)) throw error;
+      // Ownership is verified server-side. A session that is not the caller's
+      // (or does not exist) is rejected with 404 and never reused, so nothing
+      // can be written into it. Only the caller's own closed session starts a
+      // fresh thread; the caller gets the new session id back.
+      if (!isClosedOwnedSession(error)) throw error;
       conversationSessionId = null;
     }
   }
@@ -1839,12 +1841,15 @@ export async function assistantTurn(input: AssistantTurnInput): Promise<Assistan
     // The answer is already grounded. A storage hiccup while saving the thread
     // must not turn an answerable question into "temporarily unavailable": the
     // turn is returned without a session id so the client simply asks again.
-    const id = conversationSessionId ?? input.sessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant').catch(() => null))?.id ?? null;
+    // Only a session verified above, or one created for this caller here, can
+    // receive the transcript. The caller's own input.sessionId is never a target.
+    const id = conversationSessionId ?? (await createSession({ userId: input.userId, roleName: input.roleName }, 'marketplace_assistant').catch(() => null))?.id ?? null;
     if (id) {
       try {
-        await withTenantContext(getServiceContext('aiPlatformAssistant.service'), db => db.aiCopilotMessage.createMany({ data: [
-          withTenantId({ session_id: id, sender: 'user', message }), withTenantId({ session_id: id, sender: 'ai', message: result.answer }),
-        ] }));
+        await appendOwnedTranscript(id, input.userId, [
+          { sender: 'user', message },
+          { sender: 'ai', message: result.answer },
+        ]);
       } catch { /* the answer stands without a stored transcript */ }
     }
     return { ...result, sessionId: id };
