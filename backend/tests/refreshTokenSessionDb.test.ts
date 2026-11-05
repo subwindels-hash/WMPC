@@ -160,7 +160,7 @@ describeDb('refresh-token sessions: exact-token identity (live auth service)', (
       throw new Rollback('rolled back');
     }, MIGRATION_TX_OPTIONS).catch((error) => { if (!(error instanceof Rollback)) throw error; });
     expect(secondRunRevoked).toBe(0);
-  });
+  }, 120_000); // two full runs over a populated table; see MIGRATION_TX_OPTIONS
 
   itDb('the migration fails loudly, and does not report success, when refresh_tokens is FORCE RLS', async () => {
     const user = await makeCustomer();
