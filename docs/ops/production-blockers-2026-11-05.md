@@ -63,7 +63,7 @@ Source: `docs/ops/production-status.json` `releaseBlockers` (BL-05, BL-07, BL-10
 
 ## 5. Unpushed commits
 
-Branch `arena/bc854844-wmpc`. **47 commits** are not on `origin/main` (`git rev-list --count origin/main..HEAD`, taken at `c735c436`). Commits made after `c735c436` in this phase (blocker record, status file, certification addendum, docs-portal regeneration) are not listed below; the total is re-verified with `git rev-list --count origin/main..HEAD` at the end of the phase. Nothing has been pushed. No history was rewritten or amended.
+Branch `arena/bc854844-wmpc`. **47 commits** are not on `origin/main` (`git rev-list --count origin/main..HEAD`, taken at `c735c436`). Commits made after `c735c436` in this phase (blocker record, status file, certification addendum, docs-portal regeneration) are not listed below; the total is re-verified with `git rev-list --count origin/main..HEAD` at the end of the phase. **Remote state (observed with `git ls-remote origin arena/bc854844-wmpc`, 2026-11-05):** the remote branch exists at `f884a9c`. It therefore already contains `2ebfca0f` and `f884a9c` from the list below. The other commits are local only. No push was made in this phase, and none is authorised. No history was rewritten or amended.
 
 1. `2ebfca0f` fix(security): require admin auth on audit-log API; remove DELETE; park ledger immutability
 2. `f884a9c8` test: fix fresh-DB sequence collisions; regenerate derived API artefacts after audit-log DELETE removal
