@@ -393,6 +393,31 @@ export interface SessionUser {
  *
  * `loginAction` only changes the activity label recorded for the audit trail.
  */
+/**
+ * Refresh tokens are signed, high-entropy JWTs. They are stored and looked up by
+ * the SHA-256 digest of the exact token string, which is unique per session.
+ * Do not scan with bcrypt: bcrypt reads only the first 72 bytes, and a refresh
+ * JWT's first 72 bytes do not reliably include its random tokenId.
+ */
+function refreshTokenDigest(token: string): string {
+  return crypto.createHash('sha256').update(token, 'utf8').digest('hex');
+}
+
+async function storeRefreshToken(
+  prisma: { refreshToken: PrismaClient['refreshToken'] },
+  data: { userId: number; token: string; expiresAt: Date; deviceInfo?: string; ipAddress?: string },
+): Promise<void> {
+  await prisma.refreshToken.create({
+    data: withTenantId({
+      user_id: data.userId,
+      token_hash: refreshTokenDigest(data.token),
+      expires_at: data.expiresAt,
+      device_info: data.deviceInfo,
+      ip_address: data.ipAddress,
+    }),
+  });
+}
+
 export async function issueSessionForUser(
   user: SessionUser,
   options: { deviceInfo?: string; ipAddress?: string; loginAction?: string } = {},
@@ -412,20 +437,10 @@ export async function issueSessionForUser(
     const tokenId = crypto.randomUUID();
     const refreshToken = signRefreshToken({ userId: user.id, tokenId });
 
-    // Hash and store refresh token
-    const refreshTokenHash = await bcrypt.hash(refreshToken, 10);
+    // Store the SHA-256 digest of the exact refresh token (one row per session).
     const refreshExpiry = new Date();
     refreshExpiry.setDate(refreshExpiry.getDate() + 7); // 7 days
-
-    await prisma.refreshToken.create({
-      data: withTenantId({
-        user_id: user.id,
-        token_hash: refreshTokenHash,
-        expires_at: refreshExpiry,
-        device_info: deviceInfo,
-        ip_address: ipAddress,
-      }),
-    });
+    await storeRefreshToken(prisma, { userId: user.id, token: refreshToken, expiresAt: refreshExpiry, deviceInfo, ipAddress });
 
     // Update last login
     await prisma.user.update({
@@ -525,19 +540,9 @@ export async function loginWithTwoFactor(input: {
   const tokenId = crypto.randomUUID();
   const refreshToken = signRefreshToken({ userId: user.id, tokenId });
 
-  const refreshTokenHash = await bcrypt.hash(refreshToken, 10);
   const refreshExpiry = new Date();
   refreshExpiry.setDate(refreshExpiry.getDate() + 7);
-
-  await prisma.refreshToken.create({
-    data: withTenantId({
-      user_id: user.id,
-      token_hash: refreshTokenHash,
-      expires_at: refreshExpiry,
-      device_info: deviceInfo,
-      ip_address: ipAddress,
-    }),
-  });
+  await storeRefreshToken(prisma, { userId: user.id, token: refreshToken, expiresAt: refreshExpiry, deviceInfo, ipAddress });
 
   await prisma.user.update({
     where: { id: user.id },
@@ -571,21 +576,12 @@ export async function logout(userId: number, refreshToken?: string): Promise<voi
   const prisma = dbtx;
 
   if (refreshToken) {
-    // Revoke the specific refresh token
-    const tokens = await prisma.refreshToken.findMany({
-      where: { user_id: userId, is_revoked: false },
+    // Revoke exactly the presented token: equality on its digest, scoped to the
+    // caller's user. A token that is not ours (or not a token at all) matches nothing.
+    await prisma.refreshToken.updateMany({
+      where: { user_id: userId, token_hash: refreshTokenDigest(refreshToken), is_revoked: false },
+      data: { is_revoked: true },
     });
-
-    for (const token of tokens) {
-      const match = await bcrypt.compare(refreshToken, token.token_hash);
-      if (match) {
-        await prisma.refreshToken.update({
-          where: { id: token.id },
-          data: { is_revoked: true },
-        });
-        break;
-      }
-    }
   } else {
     // Revoke all refresh tokens for this user (full logout)
     await prisma.refreshToken.updateMany({
@@ -611,17 +607,20 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
   let matchedTokenId: number | null = null;
   let tokenTenantId: number | null = null;
   const user = await withTenantContext(authIdentityContext(), async (dbtx) => {
-    const storedTokens = await dbtx.refreshToken.findMany({
-      where: { user_id: payload.userId, is_revoked: false },
+    // Exact-token identity: the digest of the presented string must equal a live
+    // row of this JWT's user. Revoked, expired, or foreign tokens match nothing.
+    const stored = await dbtx.refreshToken.findFirst({
+      where: {
+        token_hash: refreshTokenDigest(oldRefreshToken),
+        user_id: payload.userId,
+        is_revoked: false,
+        expires_at: { gt: new Date() },
+      },
+      select: { id: true, tenant_id: true },
     });
-
-    for (const stored of storedTokens) {
-      const match = await bcrypt.compare(oldRefreshToken, stored.token_hash);
-      if (match) {
-        matchedTokenId = stored.id;
-        tokenTenantId = stored.tenant_id ?? null;
-        break;
-      }
+    if (stored) {
+      matchedTokenId = stored.id;
+      tokenTenantId = stored.tenant_id ?? null;
     }
 
     if (!matchedTokenId) {
@@ -644,11 +643,15 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
   return withTenantContext(authUserWriteContext(tokenTenantId ?? user.tenant_id), async (dbtx) => {
   const prisma = dbtx;
 
-  // Revoke old token (rotation)
-  await prisma.refreshToken.update({
-    where: { id: matchedTokenId! },
+  // Rotate: compare-and-set so a token can be redeemed exactly once, even when
+  // two requests present it concurrently.
+  const rotated = await prisma.refreshToken.updateMany({
+    where: { id: matchedTokenId!, is_revoked: false },
     data: { is_revoked: true },
   });
+  if (rotated.count !== 1) {
+    throw createError(401, 'INVALID_REFRESH_TOKEN', 'Refresh token is invalid or already used');
+  }
 
   // Issue new tokens
   const newAccessPayload: AccessTokenPayload = {
@@ -662,18 +665,10 @@ export async function refreshTokens(oldRefreshToken: string): Promise<{
   const newTokenId = crypto.randomUUID();
   const newRefreshToken = signRefreshToken({ userId: user.id, tokenId: newTokenId });
 
-  // Store new refresh token
-  const newHash = await bcrypt.hash(newRefreshToken, 10);
+  // Store the digest of the new refresh token (its own session row).
   const expiry = new Date();
   expiry.setDate(expiry.getDate() + 7);
-
-  await prisma.refreshToken.create({
-    data: withTenantId({
-      user_id: user.id,
-      token_hash: newHash,
-      expires_at: expiry,
-    }),
-  });
+  await storeRefreshToken(prisma, { userId: user.id, token: newRefreshToken, expiresAt: expiry });
 
   return { accessToken, refreshToken: newRefreshToken };
   });}
