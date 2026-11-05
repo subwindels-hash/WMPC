@@ -2,7 +2,7 @@
 
 **Status: DRAFT. Release status NOT_PRODUCTION_CERTIFIED (unchanged).**
 **Classification (owner's assessment, recorded):** CRITICAL SECURITY BLOCKER. The owner decided not to change the blocker register wording (2026-11-05), so this index records the assessment without editing the register.
-Branch `arena/bc854844-wmpc`. Session 9 is **design-only** under D-21. No migration, no database change, no push, no deployment, no credential rotation, no change to release-gate status.
+Branch `arena/bc854844-wmpc`. D-21 (authorization redesign) remains **design-only**. D-25 containment is implemented in application code only (commits `b9a3491f`, `4340388e`; record 04). No migration, no database change, no push, no deployment, no credential rotation, no change to release-gate status.
 
 ## Scope (owner direction)
 
@@ -18,6 +18,7 @@ Session 9 is exclusively authorization redesign and security remediation. No mar
 | 4 | Session 8 report addendum (new findings, corrected raw-SQL count) | `docs/ops/session-8/01-authorization-boundary-investigation-2026-11-05.md` (section 11) |
 | 5 | SEC-15 owner inventory and rotation runbook (treated as compromised; no action) | `docs/ops/session-8/04-sec-15-owner-inventory-and-rotation-runbook-2026-11-05.md` |
 | 6 | Evidence: static classifiers, pre-auth scans, HTTP probes | `docs/ops/evidence/session8/static/`, `docs/ops/evidence/session8/http/` |
+| 7 | D-25 record: header containment (AUTHZ-16/18), API-key containment (AUTHZ-17), consumer audit, residuals, pins | `docs/ops/session-9/04-d25-header-containment-and-api-key-exposure-2026-11-05.md`; evidence `docs/ops/evidence/session9/d25/` |
 
 ## New findings in Session 9
 
@@ -41,8 +42,18 @@ Corrections: raw-SQL call sites are **41**, not 46 (static, complete over `backe
 | D-22 | SEC-15 credential, treated as compromised: owner inventory first | **Owner inventory in progress** (report 04). No action taken |
 | D-23 | Read-only production census (logins, ownership, memberships, FORCE, BYPASSRLS) | Awaiting authorisation |
 | D-24 | Non-owner application login as a mandatory deployment requirement (D24-1 to D24-7) | **Recorded as requirement with acceptance criteria. No login role created** (owner decision) |
-| D-25 | S0 containment as a code change with tests: stop request headers becoming database authority; authenticate `/api-keys`; remove or replace the realtime header clause in a separate migration | Awaiting owner approval |
+| D-25 | S0 containment as a code change with tests: stop request headers becoming database authority; authenticate `/api-keys`; remove or replace the realtime header clause in a separate migration | **Approved within stated boundaries and implemented as application containment** (commits `b9a3491f`, `4340388e`; record 04). The realtime **database** clause is NOT changed and still needs a separately approved migration (D-26 first). No migration, login role, rotation, DB change, push or deployment |
 | D-26 | Payload review of `realtime_events` (schema categories only) | Awaiting owner approval; required before AUTHZ-16 severity is confirmed |
+| D-27 (proposed) | API-key metadata visibility: any authenticated user can list or fetch API-key metadata across tenants (SUPER_ADMIN platform context); `POST /api-keys` accepts any `userId`; `PATCH`/`DELETE` have no ownership check. Options: restrict to SUPER_ADMIN, or scope to the caller's own keys | Awaiting owner decision (record 04, section 5) |
+| D-28 (proposed) | Reviewed-source pin for `backend/src/middleware/auth.middleware.ts` changed by D-25 (seventh mismatch; six pre-existing). Pin not updated; generator not run with `--accept-source-changes` | Awaiting owner review of the diff (record 04, section 6) |
+| D-29 (proposed) | `X-Tenant-ID` header sets `app.tenant_id` on unauthenticated routes (same trust class as AUTHZ-16, different setting; storefront design) | Awaiting owner decision. Not changed |
+
+## D-25 result (this session turn)
+
+- AUTHZ-16 HTTP path and AUTHZ-18: closed at application level. Request headers no longer set `app.service_identity` or `app.tenant_role`. **AUTHZ-16 database policy: still open.**
+- AUTHZ-17: `/api-keys` requires authentication; responses use an allow-list without `key_hash`. **Cross-tenant metadata visibility for authenticated users: still open (D-27).**
+- Tests: 3 + 10 new suites, no database. Red on previous sources (1 of 3 and 9 of 10), green after change. Full backend suite on the committed state: 4677 passed, 817 skipped, 3 failed (1 pre-existing backlog test; 2 `publicApiReference` pin tests, pre-existing plus one new pin from this change). Whole-project `tsc` not run (sandbox out of memory).
+- No migration, login role, rotation, database change, push or deployment. Release status unchanged.
 
 ## Owner decision recorded on blocker classification
 
@@ -74,7 +85,7 @@ The owner chose to keep the existing blocker-register wording. The "CRITICAL SEC
 ## Next steps (each needs approval where marked)
 
 1. Owner decides D-21a to D-21d. Design work continues only within the approved scope.
-2. Owner decides D-25 (S0 containment). If approved: implement with tests on a branch commit, separate from design documents.
+2. D-25 done as containment (commits `b9a3491f`, `4340388e`). Owner decides D-26 (payload review), then approves or rejects the realtime database migration separately. Owner decides D-27 (API-key visibility) and D-28 (pin review). D-29 is a separate decision.
 3. Owner completes the D-22 inventory (report 04) and authorises any test or rotation per row.
 4. D-23 authorisation for the read-only production census. Results feed D-24 and FORCE reconciliation.
 5. Handler-level review of pre-auth routes (AUTHZ-19), owner-assisted for high-risk domains (financial, identity, realtime).
