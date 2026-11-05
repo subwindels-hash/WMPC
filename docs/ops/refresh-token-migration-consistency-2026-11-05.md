@@ -59,7 +59,7 @@ The live-legacy row count in §4 step 1 is the impact figure to show users befor
 
 ## 4. Reconciliation procedure (for `b3b7…` records only; not run in production)
 
-File: `docs/ops/refresh-token-migration-reconciliation-2026-11-05.sql`. Single transaction:
+File: `docs/ops/refresh-token-migration-reconciliation-2026-11-05-v2.sql` (**v2, recommended**; v1 `refresh-token-migration-reconciliation-2026-11-05.sql` is kept for audit). Independent review and matrix: `reconciliation-script-review-2026-11-05.md`. v2 adds preconditions before any data change, a 5 s `lock_timeout`, an explicit FORCE/role check and a digest-row invariant. Single transaction:
 
 - **A. Data step**: identical to the committed migration body (the guarded block). Raises if any live legacy row remains.
 - **B. Record step**: changes `checksum` from `b3b7…` to `8882…` only for the exact stale row. Raises if zero or more than one row matches and the record is in neither state.
@@ -94,7 +94,7 @@ Not tested: a production-size table; FORCE RLS applied before reconciliation (th
 
 ## 5. What is not verified here
 
-- **Prisma `migrate deploy` checksum behaviour.** The Prisma schema engine download (`binaries.prisma.sh`) is blocked in this sandbox, so `prisma migrate deploy` cannot be run here. Third-party posts say it does not verify applied-migration checksums, but these are not authoritative for the pinned Prisma version. Until it is run against a `b3b7…` record in a disposable database, treat the Helm job's behaviour on this record as unknown. The reconciliation in §4 makes the question moot for any environment that is reconciled first.
+- **Prisma `migrate deploy` checksum behaviour (now tested, on the WASM engine plus a scratch adapter patch).** On a disposable database holding the `b3b7…` record with 300 live legacy rows, the real `prisma migrate deploy` (CLI 6.19.3) exits 0 with "No pending migrations to apply", and `migrate status` reports "Database schema is up to date!". It does not compare checksums of applied migrations. The native engine could not be run here, so this is evidence for the WASM path only. Full record: `prisma-migrate-deploy-verification-2026-11-05.md`. Consequence: a deploy-only rollout would silently leave the superseded install unreconciled. §4 must run before deploy, and the checked runner (exit 1 on this record) is the only one of the three runners that would stop a rollout.
 - Production runner choice: which runner the production pre-deploy job uses (`migrate-job.yaml` runs `prisma migrate deploy`; the Dockerfile uses the checksum-checking runner) has not been confirmed for the production image.
 
 ## 6. Options and decision requested
