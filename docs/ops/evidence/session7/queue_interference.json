@@ -1,0 +1,25 @@
+exp1_drain_by_other_file {"waitingBeforeDrain":3,"waitingAfterDrain":0,"fileAJobStillExists":false}
+exp2_foreign_worker_consumes_producer_jobs {"produced":10,"consumed":10,"consumedByWorkerX":5,"consumedByWorkerY":5,"ownersSeen":["fileA"]}
+{
+  "redisUrl": "redis://localhost:6379",
+  "queue": "test-wmpc-notifications",
+  "steps": [
+    {
+      "name": "exp1_drain_by_other_file",
+      "waitingBeforeDrain": 3,
+      "waitingAfterDrain": 0,
+      "fileAJobStillExists": false
+    },
+    {
+      "name": "exp2_foreign_worker_consumes_producer_jobs",
+      "produced": 10,
+      "consumed": 10,
+      "consumedByWorkerX": 5,
+      "consumedByWorkerY": 5,
+      "ownersSeen": [
+        "fileA"
+      ]
+    }
+  ],
+  "conclusion": "Shared namespace: a drain removes other producers jobs; any live worker consumes any producer jobs."
+}

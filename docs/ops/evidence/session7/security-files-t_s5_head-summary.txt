@@ -1,0 +1,19 @@
+Session 7 — five security-relevant DB test files, disposable clone t_s5_head (127.0.0.1:5433)
+Branch arena/bc854844-wmpc, HEAD c5444309 (code identical to e035fadc; later commits are docs only)
+Command: WMPC_RUN_DB_TESTS=1 npx vitest run <5 files> --reporter=verbose   (from backend/)
+Raw log (ANSI stripped): security5-t_s5_head-run1.log
+Vitest summary: Test Files 1 failed | 4 passed (5); Tests 1 failed | 37 passed | 5 skipped (43); exit 1
+
+Per file (passed / skipped / failed):
+  tests/securityAndDisasterRecoverySession5.test.ts   5 / 0 / 1
+  tests/refreshTokenSessionDb.test.ts                 13 / 0 / 0
+  tests/assistantSessionOwnershipDb.test.ts           11 / 0 / 0
+  tests/refreshTokenFamilyPolicyDb.test.ts             4 / 5 / 0   (5 = PENDING specifications, it.skip)
+  tests/auditLogAccessDb.test.ts                       4 / 0 / 0
+
+Failing test (expected, SEC-02, no change in this session):
+  securityAndDisasterRecoverySession5.test.ts > "verifies wmpc_runtime role attributes and denies DDL CREATE,
+  RLS-bypassing TRUNCATE, _prisma_migrations access, and sequence setval" — runtime role holds ledger grant;
+  fix (Option A/B) not applied.
+
+Note: an earlier Session 7 summary of this set listed only 30 passing lines and omitted auditLogAccessDb; it is superseded by this file and the raw log.

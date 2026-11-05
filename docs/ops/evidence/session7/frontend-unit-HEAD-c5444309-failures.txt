@@ -1,0 +1,245 @@
+# Extract from fe_s7_clean.log (ANSI stripped). Command: npx vitest run --reporter=verbose (frontend/)
+# Only FAIL blocks, summary lines and the exit code are retained; full log is not committed.
+ Test Files  7 failed | 168 passed (175)
+      Tests  15 failed | 1568 passed (1583)
+
+ FAIL  tests/components/FoodQuickOrder.test.tsx > homepage food vendors — quick order > filters sample/invalid vendors and rejects invalid dish prices or IDs
+AssertionError: expected [ <h3 …(1)>…(1)</h3>, …(1) ] to have a length of 1 but got 2
+
+Ignored nodes: comments, script, style
+<html>
+  <head />
+  <body>
+    <div>
+      <section
+        aria-labelledby=":r4:"
+        class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
+      >
+        <div
+          class="flex items-center justify-between gap-2 px-1 pb-2"
+        >
+          <h2
+ FAIL  tests/components/GlobalFooter.test.tsx > GlobalFooter > registers every visible footer label and subtitle in EN_UI_COPY for 33-language translation
+AssertionError: expected [ 'Food vendors (legacy link)', …(3) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "Food vendors (legacy link)",
++   "Search flights",
++   "Flight checkout",
++   "My flight bookings",
++ ]
+
+ ❯ tests/components/GlobalFooter.test.tsx:168:45
+    166|     };
+ FAIL  tests/components/ProductManagement.test.tsx > owner product editor with the supported core fields > saves only supported core fields through the existing product endpoint
+TestingLibraryElementError: Unable to find role="heading" and name "Owned test product"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="mx-auto max-w-7xl space-y-4 p-4 sm:p-6"
+    >
+      <nav
+        aria-label="Product management"
+        class="flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        <a
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition border-slate-200 bg-white text-slate-700 hover:border-[#c54300] hover:text-[#c54300]"
+          href="/vendor/products"
+ FAIL  tests/components/ProductManagement.test.tsx > owner product editor with the supported core fields > keeps unsaved edits and never reports a failed save as successful
+TestingLibraryElementError: Unable to find role="heading" and name "Owned test product"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="mx-auto max-w-7xl space-y-4 p-4 sm:p-6"
+    >
+      <nav
+        aria-label="Product management"
+        class="flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        <a
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition border-slate-200 bg-white text-slate-700 hover:border-[#c54300] hover:text-[#c54300]"
+          href="/vendor/products"
+ FAIL  tests/components/ProductManagement.test.tsx > owner product editor with the supported core fields > rejects an unconfirmed success response instead of manufacturing a saved record
+TestingLibraryElementError: Unable to find role="heading" and name "Owned test product"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="mx-auto max-w-7xl space-y-4 p-4 sm:p-6"
+    >
+      <nav
+        aria-label="Product management"
+        class="flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        <a
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition border-slate-200 bg-white text-slate-700 hover:border-[#c54300] hover:text-[#c54300]"
+          href="/vendor/products"
+ FAIL  tests/components/ProductManagement.test.tsx > owner product editor with the supported core fields > shows load failure and a working retry instead of an endless skeleton
+TestingLibraryElementError: Unable to find role="heading" and name "Owned test product"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="mx-auto max-w-7xl space-y-4 p-4 sm:p-6"
+    >
+      <nav
+        aria-label="Product management"
+        class="flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        <a
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition border-slate-200 bg-white text-slate-700 hover:border-[#c54300] hover:text-[#c54300]"
+          href="/vendor/products"
+ FAIL  tests/components/ProductManagement.test.tsx > owner product editor with the supported core fields > offers applicable supplier transitions, never approval or feature overrides
+TestingLibraryElementError: Unable to find role="heading" and name "Owned test product"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="mx-auto max-w-7xl space-y-4 p-4 sm:p-6"
+    >
+      <nav
+        aria-label="Product management"
+        class="flex gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        <a
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition border-slate-200 bg-white text-slate-700 hover:border-[#c54300] hover:text-[#c54300]"
+          href="/vendor/products"
+ FAIL  tests/components/ProfessionalServices.test.tsx > ProfessionalServices dropdown > lists repair services such as AC repair and phone repair
+AssertionError: expected '/search?q=AC%20repairer&entityType=se…' to be '/search?q=AC%20repairer' // Object.is equality
+
+Expected: "/search?q=AC%20repairer"
+Received: "/search?q=AC%20repairer&entityType=service"
+
+ ❯ tests/components/ProfessionalServices.test.tsx:15:78
+     13|   it('lists repair services such as AC repair and phone repair', () =>…
+     14|     render(<ProfessionalServices />);
+     15|     expect(screen.getByText('AC repair').closest('a')?.getAttribute('h…
+       |                                                                              ^
+     16|     expect(screen.getByText('Phone repair').closest('a')?.getAttribute…
+     17|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/15]⎯
+
+ FAIL  tests/components/ProfessionalServicesDirectory.test.tsx > professional services directory > shows service categories and provider posting routes
+TestingLibraryElementError: Unable to find an element with the text: AC repair. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      aria-labelledby="professional-services-heading"
+      class="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+    >
+      <div
+        class="flex flex-wrap items-start justify-between gap-4"
+      >
+        <div>
+          <p
+            class="text-xs font-bold uppercase tracking-[0.16em] text-primary-700"
+ FAIL  tests/components/ProfessionalServicesDirectory.test.tsx > professional services directory > stops the branded loader on failure and retries the request
+TestingLibraryElementError: Unable to find an element with the text: AC repair. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      aria-labelledby="professional-services-heading"
+      class="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+    >
+      <div
+        class="flex flex-wrap items-start justify-between gap-4"
+      >
+        <div>
+          <p
+            class="text-xs font-bold uppercase tracking-[0.16em] text-primary-700"
+ FAIL  tests/components/ProfessionalServicesDirectory.test.tsx > professional services directory > filters published listings to the provider-selected category
+TestingLibraryElementError: Unable to find an element with the text: AC repair. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <section
+      aria-labelledby="professional-services-heading"
+      class="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+    >
+      <div
+        class="flex flex-wrap items-start justify-between gap-4"
+      >
+        <div>
+          <p
+            class="text-xs font-bold uppercase tracking-[0.16em] text-primary-700"
+ FAIL  tests/components/ServiceCardLinks.test.tsx > service marketplace links > enterprise service cards lead to the services page, not product shopping
+Error: expect(element).toHaveAttribute("href", "/services") // element.getAttribute("href") === "/services"
+
+Expected the element to have attribute:
+  href="/services"
+Received:
+  href="/products/27"
+ ❯ tests/components/ServiceCardLinks.test.tsx:29:44
+     27|     const links = within(region).getAllByRole('link');
+     28|     expect(links.length).toBeGreaterThan(1);
+     29|     for (const link of links) expect(link).toHaveAttribute('href', '/s…
+       |                                            ^
+     30|   });
+     31| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/15]⎯
+ FAIL  tests/components/VendorCatalog.test.tsx > vendor catalog within the unchanged API contract > uses the authenticated numeric vendor ID and automatically loads the next page on scroll
+TestingLibraryElementError: Unable to find an element with the text: Published test listing. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div />
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+  <div />
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ tests/components/VendorCatalog.test.tsx:28:35
+     26|       return Promise.resolve({ data: { data: [item], meta: { paginatio…
+ FAIL  tests/components/VendorCatalog.test.tsx > vendor catalog within the unchanged API contract > does not offer a publish override for suspended or review-state records
+TestingLibraryElementError: Unable to find an element with the text: Suspended test listing. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div />
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+  <div />
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ tests/components/VendorCatalog.test.tsx:41:35
+     39|   it('does not offer a publish override for suspended or review-state …
+ FAIL  tests/components/VendorCatalog.test.tsx > vendor catalog within the unchanged API contract > does not report a failed status update as saved
+TestingLibraryElementError: Unable to find an element with the text: Published test listing. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<body>
+  <div />
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+  <div />
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ tests/components/VendorCatalog.test.tsx:47:35
+     45|   it('does not report a failed status update as saved', async () => {

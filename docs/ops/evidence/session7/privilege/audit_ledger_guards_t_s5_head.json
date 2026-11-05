@@ -1,0 +1,656 @@
+{
+  "database": "t_s5_head",
+  "tablesMatched": 72,
+  "summary": [
+    {
+      "table": "_prisma_migrations",
+      "rls": false,
+      "forceRls": false,
+      "updatePolicies": 0,
+      "deletePolicies": 0,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "accessibility_audits",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "agent_supervision_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "ai_audit_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "analytics_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "animal_policy_audits",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "announcement_audit_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "asset_audits",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "auction_events",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "audit_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "blog_categories",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "blog_posts",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "calendar_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "chat_audit_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "cold_chain_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "community_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "data_anonymization_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "data_catalog_sharings",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "data_catalogs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "delivery_audit_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "delivery_webhook_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "digital_twin_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "document_access_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "erp_sync_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "error_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "escrow_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "escrow_ledger",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "event_streamings",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "event_ticket_cleanups",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "event_tickets",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "event_waitlists",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "external_gift_card_catalog_syncs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "external_gift_card_webhook_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "failover_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "financial_domain_events",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "flight_booking_events",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "flight_ledger_entries",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "gift_card_lifecycle_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "gift_card_payment_ledger",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "gift_card_trade_status_events",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "gift_card_trade_webhook_events",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "gift_card_webhook_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "healthcare_access_logs",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "knowledge_sync_events",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "log_entries",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "login_activity",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "model_guardrail_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "nigerian_service_catalog",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "nigerian_service_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "notification_retry_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "oauth_login_codes",
+      "rls": false,
+      "forceRls": false,
+      "updatePolicies": 0,
+      "deletePolicies": 0,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "payout_provider_events",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "platform_feature_audits",
+      "rls": false,
+      "forceRls": false,
+      "updatePolicies": 0,
+      "deletePolicies": 0,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "playback_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "realtime_events",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "regulatory_audit_trails",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "reverse_logistics",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "rum_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "security_audit_events",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [
+        "security_audit_events_immutable"
+      ],
+      "triggerCount": 1
+    },
+    {
+      "table": "security_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "settlement_audit_entries",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "smm_order_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "tax_audit_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "technology_radar",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "tracking_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "tripgic_api_logs",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "trust_audit_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "wallet_ledger",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "wallet_withdrawal_webhook_events",
+      "rls": true,
+      "forceRls": true,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "webhook_inbound_events",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    },
+    {
+      "table": "workflow_audit_logs",
+      "rls": true,
+      "forceRls": false,
+      "updatePolicies": 1,
+      "deletePolicies": 1,
+      "guardTriggers": [],
+      "triggerCount": 0
+    }
+  ]
+}
