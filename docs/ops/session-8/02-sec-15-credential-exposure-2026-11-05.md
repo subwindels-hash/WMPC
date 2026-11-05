@@ -68,7 +68,7 @@ The guard does not scan Git history. History scanning remains with gitleaks, whi
 
 ## 5. What was changed, and what was deliberately left
 
-**Changed in this session (uncommitted until the session commit):**
+**Changed in this session (committed in `0c24cbea`, `fbd1bf6d`, `1e15b59e`):**
 
 1. `docs/ops/session-7/04-security-findings-register-2026-11-05.md`: the literal quotation in the SEC-15 evidence line is removed. A dated Session 8 correction and a status update are added below the entry. The original severity and status fields are unchanged. This is a correction to my own quotation, not an alteration of evidence.
 2. `scripts/audit/check-dev-credential-literal.mjs` and `scripts/audit/dev-credential-baseline.txt`: new guard and ratchet baseline.
