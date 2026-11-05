@@ -9,7 +9,7 @@
 
 ## 1. Security-relevant failures (confirmed defects)
 
-### 1.1 Refresh-token revocation can revoke the wrong session — **confirmed defect, not fixed**
+### 1.1 Refresh-token revocation can revoke the wrong session — **confirmed defect, FIXED in `2eb5f44b`**
 - **Test:** `tests/authPortalDb.test.ts` › "logout revokes the refresh token (revoked sessions cannot rotate)". Fails when run after `allows every role through its own portal with a real session`; passes alone. Reproduced 3/3 in the combined run.
 - **Root cause (verified):** `src/services/auth.service.ts` stores refresh tokens with `bcrypt.hash(refreshToken, 10)` and finds the row by comparing each non-revoked row with `bcrypt.compare`.
   - bcrypt only uses the first 72 bytes of input. A refresh JWT's header is 36 characters, and the payload begins `{"userId":<id>,"tokenId":"...`. For a userId of 5 or more digits (`{"userId":910542,"tokenId"` is exactly 26 bytes), the window ends before the `tokenId` (random UUID) starts. **Every refresh token of that user is indistinguishable to bcrypt.** Verified with a standalone check: tokens for userId 12345 and 910542 with different `tokenId`s match each other's hash; userId 3 does not (its window includes a few UUID characters).
@@ -17,19 +17,19 @@
   - Observed: after logging out token B, row 141 (B) stayed `is_revoked: false` and row 136 (A) was revoked. Refresh with B still succeeded.
 - **Impact:** for users with ids ≥ 10,000 (which is every user in a large system once ids pass that size), logout of one session may not revoke that session, and the wrong session may be revoked. A logged-out refresh token can rotate while the user has another active session. Access tokens are short-lived, but refresh-token revocation is the control that ends a session.
 - **Why order-dependent in the suite:** the earlier test leaves a second live vendor refresh row, so logout hits the wrong one. Alone there is only one row, so it passes.
-- **Not fixed in this window.** It changes authentication, and fixing it forces re-login for existing refresh tokens (or needs a dual-verify transition window). This needs owner approval. Recommended fix:
+- **Fixed.** SHA-256 digest lookup, exact-token logout, compare-and-set rotation, and a data migration that revokes legacy rows (one re-login per user). See `docs/ops/security-remediation-refresh-token-2026-11-05.md`. The original recommendation was:
   1. Look up refresh rows by a non-secret identifier (store `tokenId`/jti in a column, or the SHA-256 of the token) instead of scanning bcrypt hashes. Alternatively, pre-hash with SHA-256 and then bcrypt (64 hex characters, under the 72-byte limit).
   2. In `refreshTokens` and `logout`, require exactly one matching row and reject if it is revoked.
   3. Regression test: two sessions for one user with a 6-digit id; logout session A; session A must fail to refresh and session B must still refresh.
 
-### 1.2 Customer can write into another customer's assistant conversation — **confirmed defect, not fixed**
+### 1.2 Customer can write into another customer's assistant conversation — **confirmed defect, FIXED in `30f117a8`**
 - **Test:** `tests/assistantKnowledgeDb.test.ts:126` — "refuses another customer's conversation history and follow-up turn". History read at line 125 correctly returns 404. The follow-up turn at line 126 **resolves** instead of returning 404.
 - **Root cause (verified by code reading):** `src/services/aiPlatformAssistant.service.ts`, `assistantTurn` (line 1696).
   - Line ~1706: if `sessionHistory(input.sessionId, input.userId)` fails with 404/409, `conversationSessionId` is set to `null` and the turn continues in a "fresh thread".
   - Line ~1842: `const id = conversationSessionId ?? input.sessionId ?? createSession(...)`. Because `input.sessionId` is still the foreign id, the foreign session is used as the write target.
   - The user's message and the AI reply are then written into the **victim's** session with `aiCopilotMessage.createMany`, and the response returns the foreign `sessionId`.
 - **Impact:** cross-customer write (transcript injection) and session-id disclosure. Reading the victim's history is still blocked (404), and the turn's answer is generated without the victim's prior messages, so this is **not a read leak of conversation content**. It is still an authorization bug.
-- **Not fixed.** Recommended fix: when `sessionHistory` rejects a *supplied* session id, return the same 404 to the caller instead of falling back; never use `input.sessionId` as a write target after the reset. This is a small, targeted change and can be done on request.
+- **Fixed.** The original recommendation was: when `sessionHistory` rejects a *supplied* session id, return the same 404 to the caller instead of falling back; never use `input.sessionId` as a write target after the reset. This is a small, targeted change and can be done on request.
 
 ### 1.3 Draft-content echo test — **test over-broad; leak not established**
 - **Test:** `tests/websiteContentDiscoveryDb.test.ts:506` — "blocks drafts/scheduled/private content…". Assertion: the answer must not contain the query string `draftsecret<key>nevershow`.

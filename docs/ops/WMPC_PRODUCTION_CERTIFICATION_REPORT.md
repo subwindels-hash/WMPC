@@ -179,10 +179,52 @@ Work in this window (commits on `arena/bc854844-wmpc`):
 
 Test classification (`docs/ops/test-failure-classification-2026-11-05.md`) and blockers that matter for any pilot:
 
-- **Confirmed authentication defect:** refresh-token revocation can act on the wrong session for users with ids of 5 or more digits, because bcrypt truncates the JWT before the random `tokenId`. Logout may not revoke the session it targets. **Not fixed; needs owner approval** (it forces re-login unless a transition window is used).
-- **Confirmed authorization defect:** a customer's follow-up assistant turn on another customer's session is accepted and written into that session's transcript (`aiPlatformAssistant.service.ts` `assistantTurn`). Reading the history is still blocked. **Not fixed.**
+- **Confirmed authentication defect — fixed in `2eb5f44b` (see Section 11).**
+- **Confirmed authorization defect — fixed in `30f117a8` (see Section 11).**
 - **Test-harness defect:** 12 DB suites fail in `beforeAll` because the runtime role cannot `setval` on identity sequences. Their functional coverage is therefore not verified.
 - **Content and governance gates:** documentation drift, fingerprint pins, the BL-04 verification-evidence gap, and two infrastructure-text gates remain open.
 - **Environment:** frontend, `wmpc-ui` and mobile dependencies are not installed in this sandbox, so `designSystemPackage` cannot run here. The full-project typecheck was not completed in this window; the earlier per-project run is not repeated here.
 
 Approvals still required before any readiness claim: owner sign-off on the audit-log feature-freeze exception; approval of the fingerprint review; approval of the refresh-token and assistant-session fixes; a passing DB-backed auth and assistant suite on a fresh database; the Section 9 items above (GitHub runners, AWS staging, RDS PITR, provider sandboxes, governance approvals).
+
+## 11. Security remediation — 2026-11-05 (branch `arena/bc854844-wmpc`)
+
+**Status: unchanged — NOT READY / `NOT_PRODUCTION_CERTIFIED`.** The two confirmed defects below are fixed and regression-tested. Fixes are local-only until pushed. Nothing here certifies a provider, AWS, DR, or production readiness. No live payment or transfer was activated.
+
+### 11.1 Refresh-token identity — `2eb5f44b`
+
+- **Root cause:** refresh JWTs were stored as bcrypt hashes and matched by scanning. bcrypt reads only the first 72 bytes, and for user ids of five or more digits those bytes contain no `tokenId`. Sessions of one user compared equal, so logout could revoke the wrong session and a logged-out token could still rotate.
+- **Design:** SHA-256 digest of the exact token string in the existing `UNIQUE` `token_hash` column. Lookup by equality, scoped to the JWT's user, not revoked, not expired. Logout revokes exactly the presented digest. Rotation is a compare-and-set, so a token is redeemed once even under concurrency. No plaintext refresh token is stored. Authentication is not weakened.
+- **Migration:** `backend/prisma/migrations/20261105100000_refresh_token_sha256_lookup` (data-only, idempotent, no DDL). It revokes legacy bcrypt rows. A bcrypt match cannot prove which token was presented, so legacy rows cannot be safely accepted or upgraded. **Deployment requirement:** every user signs in once more after deployment. The frontend already redirects to `/login` on refresh failure.
+- **Tests:** `tests/refreshTokenSessionDb.test.ts`, 10 tests. Eight fail on the pre-fix code. All pass after the fix. The 8-file auth run: 326 passed.
+
+### 11.2 Assistant session ownership — `30f117a8`
+
+- **Root cause:** the marketplace turn caught the ownership 404, cleared the session, and wrote the transcript to the caller's unverified `input.sessionId`. That id was the victim's session.
+- **Design:** ownership requires `id`, `user_id` and `tenant_id` to match the caller. The tenant is the owner's tenant from the database, not the request header. Foreign, cross-tenant, and unknown ids return `404 AGENT_SESSION_NOT_FOUND` with nothing written. Only the caller's own closed session starts a fresh thread. New `appendOwnedTranscript` enforces ownership at the write, inside one transaction. The frontend panel retries once without a stale session id.
+- **Tests:** `tests/assistantSessionOwnershipDb.test.ts`, 9 tests. Five fail on the pre-fix code. `assistantKnowledgeDb` 'refuses another customer's conversation…' now passes.
+- **Compatibility note:** sessions created before this change with a `tenant_id` different from their owner's tenant are now unreachable (fail closed).
+
+### 11.3 Verification
+
+- **Full backend typecheck:** `WMPC_TSC_KEEP_CACHE=true node scripts/typecheck.mjs` — **exit 0**, all **1,040** source files across **252** projects, run after both fixes (`/tmp/typecheck-full.log`).
+- **Full backend test suite** (`vitest run --no-file-parallelism`, DB `wmpc`, after both fixes): **478 files — 456 passed, 22 failed; 5,957 tests — 5,782 passed, 25 failed, 150 skipped.** Previous full run: 476 files / 25 failing; 5,938 tests / 28 failing. The two new test files pass. Three files that were failing now pass (`authPortalDb`, `assistantKnowledgeDb`, `platformSbom`). No file is newly failing. The 22 remaining failures are the pre-existing set in `docs/ops/test-failure-classification-2026-11-05.md` (harness, discovery, content and governance gates, and environment).
+- **Frontend:** `frontend/` dependencies are not installed in this sandbox, so the frontend was not type-checked. `PlatformAssistantPanel.tsx` parses cleanly (TypeScript transpile, 0 diagnostics).
+
+### 11.4 API fingerprints — not updated
+
+`backend/docs/api-reference-review.json` now has **6 mismatched pins of 74**. The five pre-existing ones are unchanged (`src/config/database.ts`, `src/middleware/developerApiAuth.middleware.ts`, `src/services/event.service.ts`, `src/services/order.service.ts`, `src/services/product.service.ts`). The sixth is `src/services/auth.service.ts`, which this fix changed. **No pin was updated.** Formal review acceptance is required before any pin is refreshed.
+
+### 11.5 Remaining risks
+
+- Access tokens issued before deployment stay valid until their own expiry (short-lived).
+- No refresh-token family revocation on reuse: a replayed rotated token is rejected, but the sibling sessions of that user are not revoked.
+- Assistant sessions with a tenant mismatch from before this change are unreachable; they are purged by retention anyway.
+- Discovery, name-resolution, and content tests still fail. Twelve DB suites cannot run their fixtures under the runtime role (sequence privilege), so their coverage is not verified.
+- The draft-content test asserts that the query is not echoed back; it does not check the draft's body. It needs tightening before it can be relied on.
+- Live payments, transfers, and provider calls: unchanged and still disabled. No provider, AWS, DR, or staging evidence was produced.
+
+### 11.6 Production certification status
+
+**NOT READY — `NOT_PRODUCTION_CERTIFIED`.** Both confirmed security defects are fixed and tested. Sections 1 to 9 of this report still apply. Before any readiness claim: owner review of the fingerprint pin, frontend typecheck in an environment with dependencies, the 12 harness-blocked suites, the discovery and content failures, the Section 9 infrastructure and provider items, and the approvals listed in Section 9.
+
