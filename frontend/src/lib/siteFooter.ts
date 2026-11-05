@@ -369,6 +369,9 @@ export const FOOTER_HIDDEN_HREFS: ReadonlySet<string> = new Set([
   '/dashboard/digital-services',
   '/dashboard/sms',
   '/dashboard/digital-services/usage',
+  // Legacy redirect to /food-vendors (same destination, listed as "Food vendors").
+  // Its "(legacy link)" label would be a visible, untranslated string.
+  '/food',
 ]);
 
 export function buildFooterDirectoryItems(

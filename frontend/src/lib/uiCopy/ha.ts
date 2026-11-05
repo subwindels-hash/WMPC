@@ -218,6 +218,9 @@ Private Security Hire\tHayar tsaro mai zaman kansa
 Request security personnel\tNemi ma'aikatan tsaro
 My security hires\tHayar tsaro ta
 Flights & travel\tJiragen sama da tafiye-tafiye
+Search flights\tBincika jiragen sama
+Flight checkout\tBiyan kuɗin jirgi
+My flight bookings\tAjiyar jiragena
 B2B sourcing\tSayan kaya na B2B
 Delivery & fulfilment\tIsarwa da cikawa
 Learning & certification\tKoyo da takardar shaida

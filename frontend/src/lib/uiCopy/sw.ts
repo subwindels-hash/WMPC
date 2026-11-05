@@ -218,6 +218,9 @@ Private Security Hire\tKukodi usalama wa kibinafsi
 Request security personnel\tOmba wafanyakazi wa usalama
 My security hires\tAjira zangu za usalama
 Flights & travel\tNdege na safari
+Search flights\tTafuta ndege
+Flight checkout\tMalipo ya safari ya ndege
+My flight bookings\tUhifadhi wangu wa ndege
 B2B sourcing\tUnunuzi wa B2B
 Delivery & fulfilment\tUsafirishaji na utekelezaji
 Learning & certification\tMafunzo na vyeti

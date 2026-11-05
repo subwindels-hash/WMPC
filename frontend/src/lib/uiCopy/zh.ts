@@ -219,6 +219,9 @@ Private Security Hire\t私人安保雇佣
 Request security personnel\t请求安保人员
 My security hires\t我的安保雇佣记录
 Flights & travel\t航班与旅行
+Search flights\t搜索航班
+Flight checkout\t航班结账
+My flight bookings\t我的航班预订
 B2B sourcing\tB2B 采购
 Delivery & fulfilment\t配送与履约
 Learning & certification\t学习与认证

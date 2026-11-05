@@ -12,8 +12,10 @@ describe('ProfessionalServices dropdown', () => {
 
   it('lists repair services such as AC repair and phone repair', () => {
     render(<ProfessionalServices />);
-    expect(screen.getByText('AC repair').closest('a')?.getAttribute('href')).toBe('/search?q=AC%20repairer');
-    expect(screen.getByText('Phone repair').closest('a')?.getAttribute('href')).toBe('/search?q=phone%20repairer');
+    // Current contract: each service link scopes the search to services (entityType=service),
+    // which the unified search supports (see UnifiedSearchResults ENTITY_TYPES).
+    expect(screen.getByText('AC repair').closest('a')?.getAttribute('href')).toBe('/search?q=AC%20repairer&entityType=service');
+    expect(screen.getByText('Phone repair').closest('a')?.getAttribute('href')).toBe('/search?q=phone%20repairer&entityType=service');
   });
 
   it('has a group for each area with unique labels', () => {

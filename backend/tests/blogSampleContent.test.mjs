@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BLOG_ARTICLES, BLOG_CATEGORIES, SAMPLE_TAG } from '../prisma/blog-sample-content.mjs';
 import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, URL } from 'node:url';
 import path from 'node:path';
 
 describe('blog sample content', () => {

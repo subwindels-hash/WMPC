@@ -218,6 +218,9 @@ Private Security Hire\tPrivaten Sicherheitsdienst buchen
 Request security personnel\tSicherheitspersonal anfordern
 My security hires\tMeine Sicherheitsbuchungen
 Flights & travel\tFlüge und Reisen
+Search flights\tFlüge suchen
+Flight checkout\tFlugbuchung abschließen
+My flight bookings\tMeine Flugbuchungen
 B2B sourcing\tB2B-Beschaffung
 Delivery & fulfilment\tLieferung und Abwicklung
 Learning & certification\tLernen und Zertifizierung

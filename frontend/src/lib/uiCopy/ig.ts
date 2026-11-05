@@ -218,6 +218,9 @@ Private Security Hire\tỌrụ nchekwa nke onwe
 Request security personnel\tRịọ ndị ọrụ nchekwa
 My security hires\tỌrụ nchekwa m
 Flights & travel\tỤgbọ elu na njem
+Search flights\tChọọ ụgbọ elu
+Flight checkout\tỊkwụ ụgwọ ụgbọ elu
+My flight bookings\tNdebanye ụgbọ elu m
 B2B sourcing\tỊzụta B2B
 Delivery & fulfilment\tNnyefe na mmezu
 Learning & certification\tMmụta na asambodo
