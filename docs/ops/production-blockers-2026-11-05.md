@@ -19,6 +19,7 @@
 | **BL-09** Local full-catalogue backup and restore, business invariants, incident drills | Re-run required when an approved runtime exists. |
 | **BL-13** Build, Prisma generation, memory and bundle performance | Owner vocabulary decision outstanding. Not normalised. |
 | **BL-15** Machine-readable production status | Must reflect `BLOCKED` for BL-05, BL-07, BL-10 until evidence exists. |
+| **Runtime role grant on `_prisma_migrations`** (`docs/ops/runtime-role-prisma-grant-finding-2026-11-05.md`) | A fresh `migrate deploy` as owner gives `wmpc_runtime` SELECT/INSERT/UPDATE/DELETE on the migration ledger via default privileges. Fails `securityAndDisasterRecoverySession5` in the full run. Fix is a new migration (needs approval) or a runbook REVOKE. Not applied. |
 | Finance model spec gaps; vendor payout go-live criteria | Listed in the deployment plan §6. Not reviewed in this phase. |
 | Feature-freeze exception `FF-2026-11-05` | Owner decision pending (in-repo ticket). |
 
