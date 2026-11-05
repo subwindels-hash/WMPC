@@ -82,5 +82,80 @@
   },
   "interpretation": "One Terraform resource was removed, so the number of passing checks decreased by two along with the resource count. The failed CKV_AWS_260 result was eliminated. Four Terraform finding instances and one CloudFormation finding remain; the source scan is not provider-backed validation or AWS deployment evidence.",
   "noFindingsSuppressed": true,
-  "rawCheckovOutputCommitted": false
+  "rawCheckovOutputCommitted": false,
+  "currentWorkingTreeScan": {
+    "scanCommit": "c47f8d89bb87f915dac6b261b5938e08445ddbbc",
+    "productionMergeCommit": "7e291d0094ce442eee5181338375b2337b73b53e",
+    "infraSourceMatchesProductionMergeCommit": true,
+    "tool": "Checkov 3.4.3",
+    "scanCommands": [
+      ".venv-checkov/bin/checkov -d infra/terraform/aws --skip-download --framework terraform --output json",
+      ".venv-checkov/bin/checkov -f infra/bootstrap/aws-staging-state.yaml --skip-download --framework cloudformation --output json"
+    ],
+    "terraform": {
+      "resourceCount": 134,
+      "passedChecks": 377,
+      "failedChecks": 4,
+      "skippedChecks": 0,
+      "parserErrors": 0,
+      "failedFindings": [
+        {
+          "checkId": "CKV_AWS_378",
+          "resource": "aws_lb_target_group.backend",
+          "file": "infra/terraform/aws/app.tf",
+          "line": 533,
+          "property": "protocol = \"HTTP\"",
+          "checkName": "Ensure AWS Load Balancer does not use HTTP protocol"
+        },
+        {
+          "checkId": "CKV_AWS_144",
+          "resource": "aws_s3_bucket.uploads",
+          "file": "infra/terraform/aws/storage.tf",
+          "line": 5,
+          "checkName": "Ensure that S3 bucket has cross-region replication enabled"
+        },
+        {
+          "checkId": "CKV_AWS_144",
+          "resource": "aws_s3_bucket.audit_logs",
+          "file": "infra/terraform/aws/storage.tf",
+          "line": 55,
+          "checkName": "Ensure that S3 bucket has cross-region replication enabled"
+        },
+        {
+          "checkId": "CKV_AWS_145",
+          "resource": "aws_s3_bucket.audit_logs",
+          "file": "infra/terraform/aws/storage.tf",
+          "line": 55,
+          "property": "SSE-S3 (AES256)",
+          "checkName": "Ensure that S3 buckets are encrypted with KMS by default"
+        }
+      ]
+    },
+    "cloudFormation": {
+      "resourceCount": 8,
+      "passedChecks": 39,
+      "failedChecks": 1,
+      "skippedChecks": 0,
+      "parserErrors": 0,
+      "failedFindings": [
+        {
+          "checkId": "CKV_AWS_18",
+          "resource": "AWS::S3::Bucket.StateAccessLogBucket",
+          "file": "infra/bootstrap/aws-staging-state.yaml",
+          "line": 48,
+          "checkName": "Ensure the S3 bucket has access logging enabled"
+        }
+      ]
+    },
+    "remediationConstraints": [
+      "CKV_AWS_378 is on the backend target group; changing only the Terraform protocol to HTTPS would require an actual backend TLS listener/certificate, coordinated service and health-check changes, and staging validation. No such TLS endpoint is configured in the current task definition.",
+      "CKV_AWS_144 on uploads and audit_logs requires approved cross-region destination buckets, replication IAM/KMS configuration, a destination region/data-residency decision, and explicit ongoing cost approval.",
+      "CKV_AWS_145 applies to audit_logs, currently configured for SSE-S3 service-log delivery. Do not switch the destination to KMS without confirming AWS log-delivery compatibility and designing separate log destinations if necessary.",
+      "CKV_AWS_18 applies to the terminal StateAccessLogBucket. It cannot safely self-log; resolving it requires an independently managed central log destination or a security-owner disposition, not a recursive logging loop."
+    ],
+    "noFindingsSuppressed": true,
+    "awsCallsOrDeployment": false,
+    "rawCheckovOutputCommitted": false,
+    "interpretation": "The current merge-source IaC was rescanned locally; the five remaining finding instances and their resources are unchanged. This static scan does not validate providers, generate a Terraform plan, prove deployed AWS controls, or approve costs/architecture."
+  }
 }

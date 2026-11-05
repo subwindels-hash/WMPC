@@ -120,7 +120,8 @@
         "OpenTofu v1.6.2 recursive formatting passed; init failed on EOF to registry.opentofu.org; validate failed because AWS and Random providers were unavailable; no plan was generated.",
         "No AWS credentials or API calls, infrastructure apply, ECS/RDS/Redis/worker/storage/monitoring checks, customer journey smoke, or rollback verification occurred.",
         "RDS Multi-AZ and other staging hardening are source-only; no deployed AWS resources exist.",
-        "Post-merge CI 41928611485 had seven zero-step billing failures and a skipped release gate; release-artifacts 41928627534 and staging run 41928638467 were skipped with zero steps. GitHub environment listing contains only provider-certification; no staging or DR environment was listed."
+        "Post-merge CI 41928611485 had seven zero-step billing failures and a skipped release gate; release-artifacts 41928627534 and staging run 41928638467 were skipped with zero steps. GitHub environment listing contains only provider-certification; no staging or DR environment was listed.",
+        "Fresh draft PR #168 CI run 41954103259 on 2026-11-05 again failed before runner assignment with seven zero-step substantive jobs and a skipped production release gate; annotations repeat the payment/spending-limit restriction. Logs returned EOF; artifacts were empty. No code-level CI ran. See docs/ops/evidence/github-pr-168-ci-2026-11-05.json."
       ],
       "dependencies": [
         "BL-04 provider-backed validation and approved plan",
@@ -251,7 +252,8 @@
         "On 2026-11-05, rerun attempts for PR run 41928252629 and post-merge run 41928611485 created no new run. The direct rerun API for 41928611485 returned HTTP 403 Resource not accessible by integration; repository Actions-permissions and account Actions-billing API reads also returned HTTP 403.",
         "PR #167 was later merged at 2026-11-05T01:57:18Z (merge commit 7e291d0). The post-merge CI run 41951955661 still failed before runner assignment with seven zero-step substantive jobs and a skipped release gate; the latest check annotation cites account payment/spending-limit restrictions. Release-artifacts 41951966142 and staging 41951974423 were skipped. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
         "2026-11-05 follow-up on current PR-head commit 5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9: CI run 41947732761 and frontend-preview run 41947732878 again failed before runner assignment; all substantive jobs had zero steps, release gate and preview deployment skipped. Billing annotations repeated. Artifact APIs empty; log downloads EOF. No rerun/manual bypass attempted. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
-        "2026-11-05 latest observed PR-head commit 3b5b29df36515776525d7abc367be9359e900d9b: CI run 41948174714 and frontend-preview run 41948174703 again failed before runner assignment with zero steps; release gate and preview deployment skipped. Backend and dependency-audit annotations repeat the payment/spending-limit restriction. Artifact APIs empty; log downloads EOF. No manual rerun/bypass. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json."
+        "2026-11-05 latest observed PR-head commit 3b5b29df36515776525d7abc367be9359e900d9b: CI run 41948174714 and frontend-preview run 41948174703 again failed before runner assignment with zero steps; release gate and preview deployment skipped. Backend and dependency-audit annotations repeat the payment/spending-limit restriction. Artifact APIs empty; log downloads EOF. No manual rerun/bypass. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
+        "Fresh draft PR #168 CI run 41954103259 on 2026-11-05 again failed before runner assignment with seven zero-step substantive jobs and a skipped production release gate; annotations repeat the payment/spending-limit restriction. Logs returned EOF; artifacts were empty. No code-level CI ran. See docs/ops/evidence/github-pr-168-ci-2026-11-05.json."
       ],
       "dependencies": [
         "GitHub account billing/spending-limit remediation"
@@ -467,58 +469,25 @@
     "note": "Historical branch/session record; do not use as current-branch hosted, provider, AWS staging, or DR evidence."
   },
   "lastRecordedHostedAttempt": {
-    "runId": 41951955661,
-    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951955661",
-    "branch": "main",
-    "commit": "7e291d0094ce442eee5181338375b2337b73b53e",
-    "createdAt": "2026-11-05T01:57:21Z",
+    "runId": 41954103259,
+    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41954103259",
+    "branch": "arena/a2b3fc0c-wmpc",
+    "commit": "c47f8d89bb87f915dac6b261b5938e08445ddbbc",
+    "createdAt": "2026-11-05T02:16:23Z",
     "result": "BLOCKED_ACCOUNT_BILLING",
-    "reason": "All seven substantive jobs failed before runner assignment with zero steps; the check-run annotation explicitly says recent account payments have failed or the spending limit needs to be increased. The production release gate was skipped.",
+    "reason": "Seven substantive CI jobs failed with zero steps before runner assignment; check annotations cite failed account payments or the spending limit. The production release gate was skipped.",
     "inspectedAt": "2026-11-05",
-    "scope": "Latest post-merge CI run on merge commit 7e291d0. No code-level CI tests ran; release-artifacts and staging workflows were skipped.",
-    "relatedPullRequestRunId": 41948472178,
-    "relatedPullRequestPreviewRunId": 41948471274,
+    "scope": "Draft PR #168 CI run triggered by a normal pull_request event on the evidence-refresh branch; the assessed production source remains merge commit 7e291d0.",
+    "relatedProductionMergeCiRunId": 41951955661,
     "relatedReleaseArtifactsRunId": 41951966142,
     "relatedStagingRunId": 41951974423,
-    "relatedProviderRunId": 41631995961,
-    "workflowLogs": "Failed-log retrieval was attempted for the PR-head and post-merge CI, release-artifacts, and staging runs; each request returned EOF. Job metadata and check annotations were available; artifacts APIs returned empty arrays.",
-    "rerunAttempts": [
-      {
-        "runId": 41928252629,
-        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928252629",
-        "requestedAt": "2026-11-05",
-        "request": "gh run rerun 41928252629",
-        "result": "NO_RERUN_CREATED",
-        "detail": "GitHub CLI refused the rerun with: run 41928252629 cannot be rerun; its workflow file may be broken."
-      },
-      {
-        "runId": 41928611485,
-        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928611485",
-        "requestedAt": "2026-11-05",
-        "request": "gh run rerun and POST /repos/subwindels-hash/WMPC/actions/runs/41928611485/rerun",
-        "result": "BLOCKED_PERMISSION_403_NO_RERUN_CREATED",
-        "httpStatus": 403,
-        "detail": "Direct GitHub API response: Resource not accessible by integration. CLI rerun was also refused with the workflow-file-may-be-broken message."
-      },
-      {
-        "runId": 41951955661,
-        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951955661",
-        "requestedAt": "2026-11-05",
-        "request": "gh run rerun 41951955661",
-        "result": "NO_RERUN_CREATED",
-        "detail": "GitHub CLI refused the rerun with: run 41951955661 cannot be rerun; its workflow file may be broken."
-      },
-      {
-        "runId": 41951955661,
-        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951955661",
-        "requestedAt": "2026-11-05",
-        "request": "POST /repos/subwindels-hash/WMPC/actions/runs/41951955661/rerun",
-        "result": "BLOCKED_PERMISSION_403_NO_RERUN_CREATED",
-        "httpStatus": 403,
-        "detail": "Direct GitHub API response: Resource not accessible by integration."
-      }
-    ],
-    "rerunAttemptsCreatedNewRun": false
+    "workflowLogs": "gh run view 41954103259 --log-failed returned EOF from results receiver; all jobs report zero steps.",
+    "artifactApiResults": {
+      "runId": 41954103259,
+      "artifacts": []
+    },
+    "rerunAttempted": false,
+    "evidence": "docs/ops/evidence/github-pr-168-ci-2026-11-05.json"
   },
   "productionStabilizationProgram": {
     "asOf": "2026-11-05",
@@ -881,7 +850,8 @@
           "2026-11-05 hosted PR attempt: draft PR #167 at e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe triggered CI 41946944126 and Frontend preview 41946943986; seven CI jobs failed with zero steps, the release gate and preview deployment were skipped, billing annotations cite the payment/spending-limit block, no artifacts were produced and log downloads returned EOF. At this earlier observation no post-merge workflow had run; the PR was later merged at 7e291d0. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
           "2026-11-05 latest observed draft PR #167 head 5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9: CI run 41947732761 and frontend-preview run 41947732878 failed before runner assignment with zero steps; release gate/deployment skipped; billing annotation repeated; no logs/artifacts; at that earlier observation no post-merge workflow had run; the PR was later merged at 7e291d0. The full attempt history is in docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
           "2026-11-05 latest observed PR #167 head 3b5b29df36515776525d7abc367be9359e900d9b: CI run 41948174714 and frontend-preview run 41948174703 failed before runner assignment with zero steps; release gate/deployment skipped and billing annotations repeated. No artifacts/logs; the PR was later merged at 7e291d0. Full four-head attempt history: docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
-          "Current post-merge snapshot (2026-11-05): PR #167 merged at 7e291d0094ce442eee5181338375b2337b73b53e; latest CI run 41951955661 has seven zero-step failures and a skipped release gate with an explicit account payment/spending-limit annotation. Release-artifacts 41951966142 and staging 41951974423 were skipped with zero steps. CLI rerun was refused, direct rerun API returned 403 Resource not accessible by integration, logs returned EOF, artifacts empty. Keep NOT_PRODUCTION_CERTIFIED. Full evidence: docs/ops/evidence/github-pr-167-ci-2026-11-05.json."
+          "Current post-merge snapshot (2026-11-05): PR #167 merged at 7e291d0094ce442eee5181338375b2337b73b53e; latest CI run 41951955661 has seven zero-step failures and a skipped release gate with an explicit account payment/spending-limit annotation. Release-artifacts 41951966142 and staging 41951974423 were skipped with zero steps. CLI rerun was refused, direct rerun API returned 403 Resource not accessible by integration, logs returned EOF, artifacts empty. Keep NOT_PRODUCTION_CERTIFIED. Full evidence: docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
+          "Fresh follow-up PR #168 CI run 41954103259 on evidence-refresh commit c47f8d8: seven substantive jobs failed before runner assignment with zero steps, the production release gate was skipped, and check annotations still cite account payment/spending-limit restriction. Log retrieval returned EOF; artifacts empty. See docs/ops/evidence/github-pr-168-ci-2026-11-05.json."
         ],
         "dependencies": [
           "BL-01",
@@ -1346,6 +1316,24 @@
             "httpStatus": 403,
             "detail": "Direct GitHub API response: Resource not accessible by integration."
           }
+        ],
+        "additionalObservedRuns": [
+          {
+            "id": 41954103259,
+            "headSha": "c47f8d89bb87f915dac6b261b5938e08445ddbbc",
+            "pullRequestNumber": 168,
+            "name": "CI",
+            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41954103259",
+            "event": "pull_request",
+            "status": "COMPLETED_FAILURE_BEFORE_RUNNER_ASSIGNMENT",
+            "runnerAssignedJobs": 0,
+            "stepsExecuted": 0,
+            "substantiveJobs": 7,
+            "releaseGate": "SKIPPED"
+          }
+        ],
+        "latestBillingAnnotationObservedOnRunIds": [
+          41954103259
         ]
       },
       "assessmentPullRequest167": {
@@ -1360,6 +1348,37 @@
         "currentHeadAtLatestObservation": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
         "mergedAt": "2026-11-05T01:57:18Z",
         "mergeCommit": "7e291d0094ce442eee5181338375b2337b73b53e"
+      },
+      "followUpAssessmentPullRequest168": {
+        "number": 168,
+        "url": "https://github.com/subwindels-hash/WMPC/pull/168",
+        "state": "OPEN",
+        "isDraft": true,
+        "headBranch": "arena/a2b3fc0c-wmpc",
+        "headCommit": "c47f8d89bb87f915dac6b261b5938e08445ddbbc",
+        "base": "main",
+        "ciRun": {
+          "id": 41954103259,
+          "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41954103259",
+          "workflow": "CI",
+          "event": "pull_request",
+          "createdAt": "2026-11-05T02:16:23Z",
+          "conclusion": "failure_before_runner_assignment",
+          "substantiveJobs": 7,
+          "runnerAssignedJobs": 0,
+          "stepsExecuted": 0,
+          "releaseGate": "skipped",
+          "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings.",
+          "annotationsObservedOnCheckRunIds": [
+            127004730952,
+            127004730641
+          ],
+          "logRetrieval": "EOF from results receiver",
+          "artifacts": []
+        },
+        "frontendPreviewRun": "NOT_LISTED_AT_OBSERVATION",
+        "evidence": "docs/ops/evidence/github-pr-168-ci-2026-11-05.json",
+        "interpretation": "The latest normal pull_request event still failed before any runner step under the same billing/spending-limit restriction; it is not a code-level result and does not verify billing remediation."
       }
     },
     "localTests": {
@@ -2577,7 +2596,7 @@
     "sourcePullRequest167Head": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
     "mergeCommit": "7e291d0094ce442eee5181338375b2337b73b53e"
   },
-  "lastVerifiedCommitScope": "Historical local-verification record; current production source under assessment is merge commit 7e291d0094ce442eee5181338375b2337b73b53e. Its tree matches PR #167 head 91ad1a5. Latest post-merge CI run 41951955661 failed before runner assignment with zero steps because the check annotation still cites account payment/spending-limit restrictions; release gate was skipped, and release-artifacts/staging runs 41951966142/41951974423 were skipped.",
+  "lastVerifiedCommitScope": "Historical local-verification record; current production source under assessment is merge commit 7e291d0094ce442eee5181338375b2337b73b53e. Its tree matches PR #167 head 91ad1a5. Latest main post-merge CI 41951955661 and a fresh draft-PR CI 41954103259 both failed before runner assignment with zero steps; the newer annotation again cites account payment/spending-limit restrictions. Release gate was skipped; release-artifacts/staging runs 41951966142/41951974423 were skipped.",
   "sourceCommitUnderAssessment": "7e291d0094ce442eee5181338375b2337b73b53e",
   "workingTreeIncludesUncommittedAssessmentChanges": false
 }
