@@ -77,3 +77,35 @@
 3. Tighten the draft test (1.3) to check draft title/body.
 4. Fix the seeding privilege problem (Section 3) so the 12 files actually run.
 5. Root-cause Section 4.
+
+## 7. Results after this review pass (2026-11-05)
+
+Commands: `npx vitest run` from `backend/`, with `WMPC_RUN_DB_TESTS=1` and `DATABASE_URL` for the local `wmpc` database (embedded PostgreSQL 17). The repository's own instructions (`tests/dbGate.ts`) require the flag for the DB-backed suites.
+
+**Comparison caveat.** The earlier baseline (`/tmp/full-after-security.clean.log`, 478 files) was run without `WMPC_RUN_DB_TESTS=1`, so its 150 skipped tests are the DB-gated suites. The final run enabled them (480 files, 0 skipped). Compare the failing sets, not the totals.
+
+| Metric | Baseline (before this pass) | After this pass |
+|---|---|---|
+| Test files | 478 (22 failed, 456 passed) | 480 (3 failed, 477 passed) |
+| Tests | 5957 (25 failed, 150 skipped) | 5969 (9 failed, 5960 passed, 0 skipped) |
+
+Root causes and fixes for the failing files (commits on the local branch, not pushed):
+
+| File | Root cause | Result |
+|---|---|---|
+| 12 sequence-harness files (Section 3) | `setval` run as the runtime role (42501) | Fixed `ca0c191e`: owner-connection helper `advanceFixtureSequence` (GREATEST, identifier check). Grants were not widened. |
+| `aiKnowledgeVisibility` | Super-admin coverage depended on the overlay's extra pages, which were empty | Fixed `6233bffa`; mutation check fails 3 tests. |
+| `giftCardDiscoveryDb` | Site-classifier precedence captured gift-card purchase and browse requests | Fixed `7853cad7`; 17/17. |
+| `websiteContentDiscoveryDb` (3 failing) | About Us resolved to "All pages"; category questions and category detail returned no cards | Fixed in `6a824648` (9/9). |
+| `websiteContentDiscoveryDb` draft echo (1.3) | Assertion checked for the echoed query, which is user input | Fixed `4c48f2ce`: the draft's body text and draft results are checked. |
+| `stagingIsolationGuard` | Literal string with alignment padding (`storage_encrypted      = true`) | Fixed `e3ded404`: same values as HCL attributes; mutation-checked. |
+| `queueOperations` | Literal `stopTimeout = 60` with padding | Fixed `70390a53`; value 30 is rejected by the new pattern. |
+| `documentationPortal` | Portal not regenerated after later docs and artifacts | Fixed `8e9c041d` (generator output, deterministic). |
+| `featureFreezeGovernance` (1 test) | Dated label `**Verification Evidence (2026-11-04):**` vs exact string | Partly fixed `0369bcd6`: the label is accepted. Three non-canonical statuses remain (below). |
+| `designSystemPackage` | Previously recorded as "node_modules missing". The package is `packages/wmpc-ui`, not `frontend/wmpc-ui/mobile`; the test typechecks it without its own `node_modules`. | 6/6 pass. |
+
+Remaining failures, all waiting on a decision by the owner. None is changed in this pass.
+
+1. `featureFreezeGovernance.test.ts` (1 test). Three backlog items use status values outside the canonical set that the test (and §1 rule 3) allow: BL-08 `BLOCKED_CURRENT_DB_REVALIDATION`, BL-09 `BLOCKED_CURRENT_LOCAL_DB_RUNTIME`, BL-13 `IN_PROGRESS_SEPARATE_NON_BREAKING_WORKSTREAM`. Options: map each to a canonical state and keep the qualifier in the text, or extend the enum by governance decision. The owner must choose; a status change was tried and reverted.
+2. `nameResolutionDb.test.ts` (6 tests). Fixture precondition: the test assumes 652 categories, 84 products, and 47 vendor stores; the local DB has 0, 0, and 3. Options: owner-approved catalogue seeding into the shared test DB, or a self-seeding fixture. Not done without approval.
+3. `publicApiReference.test.ts` (2 tests). Six API fingerprint pins mismatch (five older pins and `auth.service.ts`). No pin has been updated; the review is in `docs/ops/api-reference-fingerprint-review-2026-11-05.md` and `docs/ops/api-reference-fingerprint-auth-service-review-2026-11-05.md`. Owner approval required.
