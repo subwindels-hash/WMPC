@@ -228,3 +228,48 @@ Approvals still required before any readiness claim: owner sign-off on the audit
 
 **NOT READY — `NOT_PRODUCTION_CERTIFIED`.** Both confirmed security defects are fixed and tested. Sections 1 to 9 of this report still apply. Before any readiness claim: owner review of the fingerprint pin, frontend typecheck in an environment with dependencies, the 12 harness-blocked suites, the discovery and content failures, the Section 9 infrastructure and provider items, and the approvals listed in Section 9.
 
+
+## 12. Verification addendum — 2026-11-05 (branch `arena/bc854844-wmpc`)
+
+**Status:** **NOT READY — `NOT_PRODUCTION_CERTIFIED`** (unchanged). **DRAFT.** Sections 1 to 11 still apply except where this addendum states otherwise.
+
+Passing local tests do not establish production certification. Everything below is local, on disposable databases, or read-only. No shared or production database was written to, nothing was pushed or deployed, no production migration was run, and no production session was revoked.
+
+### 12.1 What changed in this phase
+
+| Item | Result | Evidence |
+|---|---|---|
+| Blocker record | Rewritten as current record (DRAFT). Lists unpushed commits by count taken from git. | `docs/ops/production-blockers-2026-11-05.md` |
+| Machine-readable status | Verification block and six open items added. `asOf` set to 2026-11-05. BL-05, BL-07, BL-10 remain `BLOCKED`. BL-08, BL-09, BL-13 unchanged. `lastVerifiedCommit` (hosted CI commit) unchanged. | `docs/ops/production-status.json`; `productionDocumentationStatus` and `productionLaunchApprovalSession7` pass (17/17, with `providerCertificationNigeria`). |
+| Runtime-role ledger grant | Finding confirmed. Candidate revoke migration proven on disposable PostgreSQL 17 only. **Not** added to the migration set. | `docs/ops/runtime-role-ledger-remediation-2026-11-05.md`; `docs/ops/proposals/20261105120000_runtime_role_ledger_revoke.proposal.sql` |
+| Fingerprint pins | Six pins reviewed individually. **No pin changed.** | `docs/ops/fingerprint-approval-register-2026-11-05.md` |
+| Reconciliation | v2 script verified on a disposable matrix (21 rows) and a `psql ON_ERROR_STOP=1` path (6 cases). Not run on any shared or production database. | `docs/ops/reconciliation-verification-report-2026-11-05.md` |
+| Refresh-token family policy | Proposal and pending specifications only. No implementation. | `docs/ops/refresh-token-implementation-proposal-2026-11-05.md` |
+
+### 12.2 Test results on current HEAD
+
+- **Backend full suite** (`e035fadc` code, disposable clone): 483 files (3 failed, 1 skipped); 5988 tests (4 failed, 5970 passed, 14 skipped, which include 5 pending family-policy specifications). Failing: `featureFreezeGovernance` (three non-canonical statuses), `publicApiReference` (two tests; six pins), `securityAndDisasterRecoverySession5` (runtime role holds ledger grant; fixed only by the unapplied candidate). Log: `docs/ops/backend-test-results-2026-11-05.md`.
+- **Intermittent, not reproduced in isolation:** `vendorPayoutFundingDb`, `vendorPayoutEngineDb`, `notificationQueueDeliveryRlsDb`. Each passed alone. The probable cause (shared queue drain) is not demonstrated.
+- **Frontend** (`c735c436`): typecheck PASS; lint 0 errors (1 warning pre-existing on `origin/main`); `next build` PASS; unit tests 15 failing in 7 files, the same set as `origin/main` (pre-existing).
+
+### 12.3 What is not claimed
+
+- Prisma migration compatibility is **not** claimed. The native Prisma engine could not be run here. Verification used a patched scratch adapter, and the production configuration was not verified.
+- No API fingerprint is approved.
+- No refresh-token policy is approved or implemented.
+- No external evidence was supplied for BL-05 (AWS staging), BL-07 (provider sandbox) or BL-10 (hosted RDS snapshot/PITR). All three remain **BLOCKED**.
+- Hosted CI run `41482020932` remains blocked by GitHub Actions billing; it is not a code result.
+
+### 12.4 Owner decisions outstanding (none granted)
+
+1. Runtime-role grant: Option A (migration) or Option B (runbook), per environment; confirm which environments hold the grant.
+2. Six fingerprint pins, each individually (pin 3 only as a repair with regression test).
+3. Reconciliation: which environments, and the local `wmpc` database (v1 or v2).
+4. Refresh-token family policy, grace window, migration approval, and the change to the test at line 113.
+5. Backlog status vocabulary (BL-08, BL-09, BL-13); feature-freeze exception `FF-2026-11-05`; acceptance of one-time re-login.
+6. Frontend pre-existing unit-test failures: accept or fix separately.
+7. Push of the local unpushed commits (**not authorised**); production migration and session revocation (**not requested**).
+
+### 12.5 Deployment approval
+
+**Not requested.** Verification tasks are not complete. Deployment approval will not be requested until they are.
