@@ -1,18 +1,30 @@
-import { expect } from 'vitest';
-import { afterAllDb, beforeAllDb, describeDb, itDb, uniq } from './dbGate.js';
+import { describe, expect } from 'vitest';
+import { afterAllDb, beforeAllDb, DB_TESTS_ENABLED, itDb, uniq } from './dbGate.js';
 import { prisma } from '../src/config/database.js';
 import { resolveName } from '../src/services/nameResolution.service.js';
 import { aliasTokens, buildSearchAliases } from '../src/services/searchAlias.service.js';
 import { syncWebsiteContentEntity } from '../src/services/websiteContentIndex.service.js';
 
 /**
- * Acceptance evidence for §16 against the real index (652 categories, 84 products,
- * 47 vendor stores). Every case here is a phrasing a customer actually types, not
- * a phrasing shaped to make the matcher look good: the failing ones were recorded
- * from the public assistant before this work.
+ * LIVE-CATALOGUE acceptance evidence for §16 (652 categories, 84 products,
+ * 47 vendor stores, plus the static pages and help articles of the seeded site).
+ *
+ * This suite is NOT deterministic on any database we control: none of the
+ * local or fresh test databases holds that catalogue (product_categories and
+ * products are empty; the index holds only static pages and website links). It
+ * therefore runs only when WMPC_NAME_RESOLUTION_LIVE_CATALOGUE=1 is set, on an
+ * environment seeded with that catalogue. The deterministic, self-contained
+ * version is tests/nameResolutionDb.test.ts.
+ *
+ * Every case here is a phrasing a customer actually types, not a phrasing shaped
+ * to make the matcher look good: the failing ones were recorded from the public
+ * assistant before this work.
  */
 
-describeDb('name resolution over the live index', () => {
+const LIVE_CATALOGUE = DB_TESTS_ENABLED && process.env.WMPC_NAME_RESOLUTION_LIVE_CATALOGUE === '1';
+const describeLive = LIVE_CATALOGUE ? describe : describe.skip;
+
+describeLive('name resolution over the live index (seeded catalogue required)', () => {
   beforeAllDb(async () => {});
   afterAllDb(() => {});
 
