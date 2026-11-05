@@ -94,7 +94,10 @@ describe('homepage food vendors — quick order', () => {
       { ...liveVendor, dishes: [ { ...liveVendor.dishes[0], productId: -1 }, { ...liveVendor.dishes[0], price: NaN }, { ...liveVendor.dishes[1] } ] },
     ] } } as never);
     mount(<FoodQuickOrder />);
-    await waitFor(() => expect(screen.getAllByRole('heading', { name: /Abuja Grill House/ })).toHaveLength(1));
+    // Owner decision: demo kitchens stay visible on the homepage rail, labelled DEMO.
+    // The demo vendor (id -1) is never quick-addable, and the live vendor has no valid quick dish.
+    await waitFor(() => expect(screen.getAllByRole('heading', { name: /Abuja Grill House/ })).toHaveLength(2));
+    expect(screen.getAllByRole('heading', { name: /DEMO/ })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /^Add / })).not.toBeInTheDocument();
   });
 });

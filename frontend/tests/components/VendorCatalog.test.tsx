@@ -35,7 +35,7 @@ beforeEach(() => {
 });
 
 describe('vendor catalog within the unchanged API contract', () => {
-  it('uses the authenticated numeric vendor ID and automatically loads the next page on scroll', async () => {
+  it('uses the vendor product engine (/vendor-products) and loads the next page on scroll', async () => {
     mocks.get.mockImplementation(serve((params) => {
       const reqPage = (params?.page as number | undefined) ?? 1;
       const item = reqPage === 2
@@ -44,13 +44,14 @@ describe('vendor catalog within the unchanged API contract', () => {
       return listPayload([item]);
     }));
     renderCatalog(); await screen.findByText('Published test listing');
-    expect(mocks.get).toHaveBeenCalledWith('/products', expect.objectContaining({ params: expect.objectContaining({ vendorId: 7, limit: 20, page: 1 }) }));
+    // Owner decision: keep the /vendor-products engine. The server scopes rows to the signed-in vendor.
+    expect(mocks.get).toHaveBeenCalledWith('/vendor-products', expect.objectContaining({ params: expect.objectContaining({ limit: 20, page: 1 }) }));
     expect(screen.getByText(/Draft and review-state inventory requires an approved/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /load more|next|previous/i })).not.toBeInTheDocument();
     fireEvent.scroll(window);
     expect(await screen.findByText('Second page vendor listing', undefined, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.getByText('Published test listing')).toBeInTheDocument();
-    await waitFor(() => expect(mocks.get).toHaveBeenLastCalledWith('/products', expect.objectContaining({ params: expect.objectContaining({ vendorId: 7, page: 2 }) })));
+    await waitFor(() => expect(mocks.get).toHaveBeenLastCalledWith('/vendor-products', expect.objectContaining({ params: expect.objectContaining({ page: 2 }) })));
     // The default 5s test budget is not enough for scroll -> fetch -> render when
     // the whole suite runs in parallel (observed timeouts on a green tree).
   }, 20_000);
