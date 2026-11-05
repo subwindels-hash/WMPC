@@ -10,7 +10,7 @@ Earlier note (incorrect): a fresh `migrate deploy` gives `wmpc_runtime` access t
 Verified: Prisma creates `_prisma_migrations` before any migration runs, so default privileges set by a migration cannot affect it. Two explicit statements grant the access:
 
 - `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO wmpc_runtime;`
-  - Appears in `20260811000000_tenant_rls_foundation/migration.sql` line 43, and again in 39 other migrations (40 files in total match `ON ALL TABLES IN SCHEMA public TO wmpc_runtime`).
+  - Appears in `backend/prisma/migrations/20260811000000_tenant_rls_foundation/migration.sql` line 43, and again in 39 other migrations (40 files in total match `ON ALL TABLES IN SCHEMA public TO wmpc_runtime`).
   - `ON ALL TABLES` applies to every table that already exists when the statement runs, including the ledger. This is the grant that reaches `_prisma_migrations`.
 - `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO wmpc_runtime;`
   - Line 44 of the same file, and in later migrations. It affects only tables created afterwards, which is the intended behaviour for application tables. It does **not** touch the ledger.
@@ -25,7 +25,7 @@ Both options were verified against the same Prisma path: CLI 6.19.3 with the scr
 
 ### Option A — new additive migration (recommended)
 
-`20261105120000_runtime_role_ledger_revoke/migration.sql`, containing one statement:
+a proposed migration named `20261105120000_runtime_role_ledger_revoke` (not created; no file exists in the repository), containing one statement:
 
 ```sql
 REVOKE ALL ON TABLE "_prisma_migrations" FROM "wmpc_runtime";

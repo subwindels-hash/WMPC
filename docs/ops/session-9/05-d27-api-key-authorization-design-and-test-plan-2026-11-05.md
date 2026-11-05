@@ -161,8 +161,8 @@ Note: `createScopedApiKey` also creates a `developerAccount` row for a new key h
 
 | File | Type | Database | Purpose |
 |---|---|---|---|
-| `backend/tests/apiKeyAuthorizationD27.test.ts` | unit / HTTP via express | none (mocked store, like `apiKeyExposureD25.test.ts`) | Actor matrix and request contracts |
-| `backend/tests/apiKeyAuthorizationD27Db.test.ts` | DB-gated (`WMPC_RUN_DB_TESTS=1`) | **disposable DB only** | Ownership in SQL, tenant scoping, no leaked rows, audit rows written |
+| planned, not yet created: `apiKeyAuthorizationD27.test.ts` | unit / HTTP via express | none (mocked store, like `apiKeyExposureD25.test.ts`) | Actor matrix and request contracts |
+| planned, not yet created: `apiKeyAuthorizationD27Db.test.ts` | DB-gated (`WMPC_RUN_DB_TESTS=1`) | **disposable DB only** | Ownership in SQL, tenant scoping, no leaked rows, audit rows written |
 
 ### 7.2 Actor matrix (Option A expected results)
 

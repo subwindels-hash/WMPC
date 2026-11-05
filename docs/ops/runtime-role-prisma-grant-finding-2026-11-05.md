@@ -13,7 +13,7 @@
 | `t_rev` (clone of `pcli_a7p`) | clone, then `REVOKE ALL ON TABLE "_prisma_migrations" FROM wmpc_runtime` | none | **6/6 PASS** |
 | `wmpc_fresh`, `wmpc_pre`, `wmpc_rehearsal`, `pcli_sup` | earlier setups | none on `wmpc_fresh`, `wmpc_pre`, `wmpc_rehearsal`; present on `pcli_sup` | passed in run 1 on `wmpc_fresh` |
 
-Mechanism: migration `20260811000000_tenant_rls_foundation/migration.sql` contains
+Mechanism: migration `backend/prisma/migrations/20260811000000_tenant_rls_foundation/migration.sql` contains
 `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO wmpc_runtime;`
 (and sequence usage). Any table the owner role creates after that statement inherits those grants.
 **Correction (2026-11-05, Session 1):** the default-privilege statements above do **not** grant access to the ledger. Prisma creates `_prisma_migrations` before any migration runs, so default privileges cannot apply to it. The grant comes from the explicit `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO wmpc_runtime;` in `20260811000000_tenant_rls_foundation` (line 43) and in 39 later migrations. See `runtime-role-ledger-remediation-2026-11-05.md` §1 for the evidence.

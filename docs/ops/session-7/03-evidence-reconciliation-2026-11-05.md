@@ -45,16 +45,16 @@ Code-touching commits (22):
 
 | Evidence | Status | Location / reason |
 |---|---|---|
-| Frontend unit tests, branch HEAD (15 failed / 1568 passed / 1583) | VERIFIED-S7 | `evidence/session7/frontend-unit-HEAD-c5444309-failures.txt` |
-| Frontend unit tests, `origin/main` `0ce18adc` complete export (15 failed / 1568 / 1583) | VERIFIED-S7 | `evidence/session7/frontend-unit-origin-main-0ce18adc-failures.txt`; identical failing set |
+| Frontend unit tests, branch HEAD (15 failed / 1568 passed / 1583) | VERIFIED-S7 | `docs/ops/evidence/session7/frontend-unit-HEAD-c5444309-failures.txt` |
+| Frontend unit tests, `origin/main` `0ce18adc` complete export (15 failed / 1568 / 1583) | VERIFIED-S7 | `docs/ops/evidence/session7/frontend-unit-origin-main-0ce18adc-failures.txt`; identical failing set |
 | Frontend unit tests via frontend-only `origin/main` export (14 failed files) | SUPERSEDED | Export lacked `packages/wmpc-ui`; extra failures are artefacts. Kept in `/tmp` only; described in `01` §11 |
-| Frontend typecheck (`tsc --noEmit`) on HEAD | VERIFIED-S7 | `evidence/session7/frontend-typecheck-HEAD-c5444309.log`, exit 0 |
-| Frontend lint on HEAD (0 errors, 1 warning) | VERIFIED-S7 | `evidence/session7/frontend-lint-HEAD-c5444309.log`, exit 0 |
+| Frontend typecheck (`tsc --noEmit`) on HEAD | VERIFIED-S7 | `docs/ops/evidence/session7/frontend-typecheck-HEAD-c5444309.log`, exit 0 |
+| Frontend lint on HEAD (0 errors, 1 warning) | VERIFIED-S7 | `docs/ops/evidence/session7/frontend-lint-HEAD-c5444309.log`, exit 0 |
 | Frontend `next build` | VERIFIED-EARLIER (Session 5, HEAD `c735c436` code) | `docs/ops/backend-test-results-2026-11-05.md`; **not rerun in Session 7** |
 | Backend full suite (5988 tests; 4 failed) | VERIFIED-EARLIER (Session 5, `e035fadc` code = HEAD code) | `docs/ops/backend-test-results-2026-11-05.md`; raw `/tmp/pcli/s5_head_clean.log` **not committed** → SUMMARY-ONLY in repo |
-| Five security-relevant DB files on `t_s5_head` (37 passed, 5 skipped/pending, 1 failed) | VERIFIED-S7 | Raw: `evidence/session7/security5-t_s5_head-run1.log`; summary with per-file counts: `evidence/session7/security-files-t_s5_head-summary.txt` |
-| Vendor/notification group ×10 (10 of 10 passed; 40 tests each) | VERIFIED-S7 | `evidence/session7/queue-group/` (summaries, script) |
-| Queue mechanism probe (drain removes a foreign job; cross-file consumption) | VERIFIED-S7 | `evidence/session7/queue_interference.{mjs,json}` |
+| Five security-relevant DB files on `t_s5_head` (37 passed, 5 skipped/pending, 1 failed) | VERIFIED-S7 | Raw: `docs/ops/evidence/session7/security5-t_s5_head-run1.log`; summary with per-file counts: `docs/ops/evidence/session7/security-files-t_s5_head-summary.txt` |
+| Vendor/notification group ×10 (10 of 10 passed; 40 tests each) | VERIFIED-S7 | `docs/ops/evidence/session7/queue-group/` (summaries, script) |
+| Queue mechanism probe (drain removes a foreign job; cross-file consumption) | VERIFIED-S7 | `docs/ops/evidence/session7/queue_interference.{mjs,json}` |
 | VendorCatalog alone on HEAD (3 failed; `toLocaleString` crash, 9 occurrences) | VERIFIED-S7 | `/tmp/pcli/fe_s7_vendorcatalog_alone.log`; quoted in `02` FE-13–15; **raw log not committed** → SUMMARY-ONLY in repo |
 | Status tests (`productionDocumentationStatus`, `productionLaunchApprovalSession7`, `providerCertificationNigeria`) | VERIFIED-S7 (after Session 6 edits); re-run after Session 7 doc edits — see `06` | `06-test-execution-report` |
 | Docs portal `--check` | Re-run after regeneration — see `06` | `06-test-execution-report` |
@@ -66,14 +66,14 @@ Code-touching commits (22):
 
 | Gap found in Session 7 review | Action in Session 7 |
 |---|---|
-| No persisted frontend test evidence (only Session 5 summary) | Added failure extracts for HEAD and `origin/main` (`evidence/session7/frontend-unit-*`) |
+| No persisted frontend test evidence (only Session 5 summary) | Added failure extracts for HEAD and `origin/main` (`docs/ops/evidence/session7/frontend-unit-*`) |
 | No record of the `origin/main` baseline export method | Recorded in `02` §2 and `01` §11 |
 | No persisted typecheck or lint logs for HEAD | Added (`frontend-typecheck-*`, `frontend-lint-*`) |
 | Queue-related evidence existed only in `/tmp` | Added probe script, output, group script and group summaries |
-| No record of the runtime-privilege inventory beyond `_prisma_migrations` | Added (`privilege/runtime_privileges_t_s5_head.json`, `privilege/audit_ledger_guards_t_s5_head.json`, `privilege/pol_detail.mjs`, `privilege/ledger_policy_check.mjs`) |
-| Super-admin GUC behaviour not evidenced | Added (`privilege/superadmin_probe.mjs`; rolled back; 21 → 1135 rows) |
+| No record of the runtime-privilege inventory beyond `_prisma_migrations` | Added (`docs/ops/evidence/session7/privilege/runtime_privileges_t_s5_head.json`, `docs/ops/evidence/session7/privilege/audit_ledger_guards_t_s5_head.json`, `docs/ops/evidence/session7/privilege/pol_detail.mjs`, `docs/ops/evidence/session7/privilege/ledger_policy_check.mjs`) |
+| Super-admin GUC behaviour not evidenced | Added (`docs/ops/evidence/session7/privilege/superadmin_probe.mjs`; rolled back; 21 → 1135 rows) |
 | Fingerprint pin evidence: `pin-blob-map-2026-11-05.txt` and `pin-tsc-summary-2026-11-05.txt` exist | Unchanged (VERIFIED-EARLIER, Session 2) |
-| Upstream `origin/main` production status not recorded in repo | Saved as `evidence/session7/origin-main-production-status-0ce18adc.json` (read-only copy for comparison) |
+| Upstream `origin/main` production status not recorded in repo | Saved as `docs/ops/evidence/session7/origin-main-production-status-0ce18adc.json` (read-only copy for comparison) |
 | Commit reconciliation not persisted | Added `commit_reconciliation.psv` |
 | Raw backend Session 5 full-suite log not in repo | **Still SUMMARY-ONLY.** Not recovered this session. Owner may ask for its re-run and a committed log |
 | Refresh-token family-policy run and audit-log test | Re-run this session with raw log (`security5-t_s5_head-run1.log`). The earlier summary omitted `auditLogAccessDb.test.ts` and was replaced. |
@@ -97,11 +97,11 @@ Code-touching commits (22):
 | `security5-t_s5_head-run1.log` | Raw verbose output (ANSI stripped), five DB files, 1 failed (SEC-02, expected) |
 | `security-files-t_s5_head-summary.txt` | Per-file counts for the five DB files |
 | `queue_interference.mjs`, `queue_interference.json` | Shared-queue mechanism probe |
-| `queue-group/run_queue_group.sh`, `group7_summary.txt`, `run1..10-summary.txt` | Ten concurrent runs of six queue-using DB files |
-| `privilege/runtime_privileges.mjs`, `runtime_privileges_t_s5_head.json` | Runtime-role privilege inventory |
-| `privilege/audit_ledger_guards.mjs`, `audit_ledger_guards_t_s5_head.json` | RLS and trigger guards on audit and ledger tables |
-| `privilege/pol_detail.mjs`, `privilege/ledger_policy_check.mjs`, `privilege/fn_def.mjs` | Policy predicates and `app_is_super_admin()` definition |
-| `privilege/superadmin_probe.mjs` | Rolled-back probe: GUC-only super-admin visibility |
+| `docs/ops/evidence/session7/queue-group/run_queue_group.sh`, `group7_summary.txt`, `run1..10-summary.txt` | Ten concurrent runs of six queue-using DB files |
+| `docs/ops/evidence/session7/privilege/runtime_privileges.mjs`, `runtime_privileges_t_s5_head.json` | Runtime-role privilege inventory |
+| `docs/ops/evidence/session7/privilege/audit_ledger_guards.mjs`, `audit_ledger_guards_t_s5_head.json` | RLS and trigger guards on audit and ledger tables |
+| `docs/ops/evidence/session7/privilege/pol_detail.mjs`, `docs/ops/evidence/session7/privilege/ledger_policy_check.mjs`, `docs/ops/evidence/session7/privilege/fn_def.mjs` | Policy predicates and `app_is_super_admin()` definition |
+| `docs/ops/evidence/session7/privilege/superadmin_probe.mjs` | Rolled-back probe: GUC-only super-admin visibility |
 | `commit_reconciliation.psv` | 54-commit table |
 | `mergetree_s7.txt` | Read-only merge conflict dry run |
 | `origin-main-production-status-0ce18adc.json` | Read-only copy of upstream status file for comparison |

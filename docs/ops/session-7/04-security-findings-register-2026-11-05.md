@@ -13,7 +13,7 @@ Evidence paths are relative to `docs/ops/evidence/session7/` unless stated.
 
 - **Severity:** High
 - **Status:** OPEN-OWNER-DECISION
-- **Evidence:** `privilege/runtime_privileges_t_s5_head.json`; probe `privilege/runtime_privileges.mjs` (catalog SELECTs only).
+- **Evidence:** `docs/ops/evidence/session7/privilege/runtime_privileges_t_s5_head.json`; probe `docs/ops/evidence/session7/privilege/runtime_privileges.mjs` (catalog SELECTs only).
   - `wmpc_runtime`: not superuser, no BYPASSRLS, no CREATEDB/CREATEROLE, not login-capable. No CREATE on schema `public`.
   - SELECT, INSERT, UPDATE, DELETE on **866** relations in `public`. No TRUNCATE, REFERENCES or TRIGGER.
   - 141 tables have FORCE RLS; 837 have RLS enabled.
@@ -27,7 +27,7 @@ Evidence paths are relative to `docs/ops/evidence/session7/` unless stated.
 - **Status:** OPEN-OWNER-DECISION (candidate fix verified on disposable DB only; not applied)
 - **Evidence:**
   - `securityAndDisasterRecoverySession5.test.ts` line 86–106 asserts `wmpc_runtime` is denied on `SELECT count(*) FROM "_prisma_migrations"`.
-  - Fresh run on `t_s5_head` (this session): test fails with `promise resolved "Result{ command: 'SELECT', …}" instead of rejecting` (`evidence/session7/security5-t_s5_head-run1.log`).
+  - Fresh run on `t_s5_head` (this session): test fails with `promise resolved "Result{ command: 'SELECT', …}" instead of rejecting` (`docs/ops/evidence/session7/security5-t_s5_head-run1.log`).
   - Mechanism and candidate: `docs/ops/runtime-role-ledger-remediation-2026-11-05.md`; candidate `docs/ops/proposals/20261105120000_runtime_role_ledger_revoke.proposal.sql`.
 - **Impact:** The runtime role could alter migration checksums or history. Migration integrity relies on an operator not doing that.
 - **Recommended next action:** Owner chooses Option A (additive revoke migration) or Option B (runbook). Option A requires a CI check that no later migration re-grants on this table. Per-environment grant state is still unknown (production and staging not checked). Do not edit the 40 earlier grant migrations (checksum change).
@@ -37,9 +37,9 @@ Evidence paths are relative to `docs/ops/evidence/session7/` unless stated.
 - **Severity:** High (defence in depth against SQL-level compromise; cross-tenant read of audit data)
 - **Status:** OPEN-OWNER-DECISION
 - **Evidence:**
-  - `privilege/fn_def.mjs` output: `app_is_super_admin()` is `SELECT current_setting('app.platform_role', true) = 'SUPER_ADMIN'`.
+  - `docs/ops/evidence/session7/privilege/fn_def.mjs` output: `app_is_super_admin()` is `SELECT current_setting('app.platform_role', true) = 'SUPER_ADMIN'`.
   - `audit_logs` policy `tenant_isolation` (cmd ALL, role `wmpc_runtime`) includes `OR app_is_super_admin()` in USING and WITH CHECK.
-  - `privilege/superadmin_probe.mjs` (rolled back, no data written), run this session on `t_s5_head` as `wmpc_runtime` with no tenant context:
+  - `docs/ops/evidence/session7/privilege/superadmin_probe.mjs` (rolled back, no data written), run this session on `t_s5_head` as `wmpc_runtime` with no tenant context:
     - `audit_logs` rows visible with no context: **21**.
     - After `SET LOCAL app.platform_role = 'SUPER_ADMIN'` (no other change): `app_is_super_admin()` = true; rows visible: **1135**.
 - **Impact:** Any SQL that the application runtime can execute can set `app.platform_role` and read every tenant's audit rows. The application-level guard is therefore only as strong as the code that sets the GUC. The same pattern appears in the tenant policies on the financial ledger tables.
@@ -52,7 +52,7 @@ Evidence paths are relative to `docs/ops/evidence/session7/` unless stated.
 - **Evidence:**
   - `backend/prisma/pending/README.md` (parked, not applied): the migration makes `wallet_ledger`, `marketplace_funding_entries`, `escrow_events`, `settlement_audit_entries`, `vendor_settlement_triggers`, `vendor_delivery_confirmations` and `audit_logs` append-only, and column-guards several financial tables. It explicitly does **not** guard `escrow_ledger` or `vendor_settlements.net_amount`.
   - Commit `2ebfca0f` message: "park ledger immutability … applying it breaks 19 finance suites on the shared test DB".
-  - `privilege/audit_ledger_guards_t_s5_head.json`: 72 audit/ledger/log tables matched; only `security_audit_events` has a guard trigger (`security_audit_events_immutable`). `wallet_ledger`, `escrow_ledger`, `gift_card_payment_ledger`, `flight_ledger_entries` and `audit_logs` have an UPDATE and DELETE policy for `wmpc_runtime`.
+  - `docs/ops/evidence/session7/privilege/audit_ledger_guards_t_s5_head.json`: 72 audit/ledger/log tables matched; only `security_audit_events` has a guard trigger (`security_audit_events_immutable`). `wallet_ledger`, `escrow_ledger`, `gift_card_payment_ledger`, `flight_ledger_entries` and `audit_logs` have an UPDATE and DELETE policy for `wmpc_runtime`.
   - `flight_ledger_entries` and `gift_card_payment_ledger` are **not named** in the parked migration (grep: 0 matches).
 - **Impact:** Posted financial rows can be updated or deleted by any runtime session in tenant scope, and by super-admin sessions across tenants (SEC-03). Protection is application-code only.
 - **Recommended next action:** (1) Owner approves the test-isolation refactor that the README describes (unique fixture IDs, no deletes of protected tables). (2) Extend the parked migration's coverage to `flight_ledger_entries` and `gift_card_payment_ledger` after review (requires the same isolation work). (3) Apply via the normal migration path only after a fresh-database run of the finance set. No change in this session.
@@ -105,7 +105,7 @@ Evidence paths are relative to `docs/ops/evidence/session7/` unless stated.
 
 - **Severity:** Medium (test reliability; can hide delivery defects)
 - **Status:** OPEN (mechanism demonstrated; causal link to observed failures not proven)
-- **Evidence:** `docs/ops/session-7/01-technical-investigation-2026-11-05.md` §5; `evidence/session7/queue_interference.json` (drain removed a pending job of another producer: waiting 3 → 0; two workers from other files consumed all 10 jobs of a third producer, 5 and 5). Source: `tests/dbGate.ts` line 309; `tests/notificationQueueDeliveryRlsDb.test.ts` (drain and worker start in `beforeAllDb`).
+- **Evidence:** `docs/ops/session-7/01-technical-investigation-2026-11-05.md` §5; `docs/ops/evidence/session7/queue_interference.json` (drain removed a pending job of another producer: waiting 3 → 0; two workers from other files consumed all 10 jobs of a third producer, 5 and 5). Source: `tests/dbGate.ts` line 309; `tests/notificationQueueDeliveryRlsDb.test.ts` (drain and worker start in `beforeAllDb`).
 - **Recommended next action:** Per-file queue namespace (requires changing `assertTestQueueNamespace` which currently accepts only the exact name `test`), in a separate, tested commit. Owner approval (D-12).
 
 ## SEC-11 — Vendor settlement amount fields not protected at DB level

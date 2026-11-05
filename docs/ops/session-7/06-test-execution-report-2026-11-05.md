@@ -13,17 +13,17 @@ Result labels: **PASS** and **FAIL** are the tool's exit status and counts. **EX
 | Area | Command (abridged) | Exit | Result | Raw evidence | Verification status |
 |---|---|---|---|---|---|
 | Git state | `git status`, `rev-parse`, `fetch origin --prune`, `fetch '+refs/heads/*:refs/remotes/origin/*'` | 0 | Clean tree; `origin/main` at `0ce18adc` | Session log; `03` §1 | VERIFIED-S7 |
-| Merge dry run | `git merge-tree --write-tree HEAD origin/main` | 1 | Conflicts in 4 files (expected for a dry run) | `evidence/session7/mergetree_s7.txt` | VERIFIED-S7 |
-| Frontend unit tests, branch HEAD | `npx vitest run` (frontend) | 1 | **15 failed / 1568 passed / 1583; 7 failed files of 175** | `evidence/session7/frontend-unit-HEAD-c5444309-failures.txt` | VERIFIED-S7 · EXPECTED-FAIL (classified in `02`) |
-| Frontend unit tests, `origin/main` `0ce18adc` (full export) | `npx vitest run` in `/tmp/full_main_0ce` | 1 | **15 failed / 1568 passed / 1583; 7 failed files of 175**; identical failing set | `evidence/session7/frontend-unit-origin-main-0ce18adc-failures.txt` | VERIFIED-S7 (baseline) |
+| Merge dry run | `git merge-tree --write-tree HEAD origin/main` | 1 | Conflicts in 4 files (expected for a dry run) | `docs/ops/evidence/session7/mergetree_s7.txt` | VERIFIED-S7 |
+| Frontend unit tests, branch HEAD | `npx vitest run` (frontend) | 1 | **15 failed / 1568 passed / 1583; 7 failed files of 175** | `docs/ops/evidence/session7/frontend-unit-HEAD-c5444309-failures.txt` | VERIFIED-S7 · EXPECTED-FAIL (classified in `02`) |
+| Frontend unit tests, `origin/main` `0ce18adc` (full export) | `npx vitest run` in `/tmp/full_main_0ce` | 1 | **15 failed / 1568 passed / 1583; 7 failed files of 175**; identical failing set | `docs/ops/evidence/session7/frontend-unit-origin-main-0ce18adc-failures.txt` | VERIFIED-S7 (baseline) |
 | Frontend unit tests, partial `origin/main` export | `npx vitest run` in `/tmp/fe_s7_main/frontend` | 1 | 21 failed / 14 files. **Invalid baseline** (omitted `packages/wmpc-ui`) | Not committed; described in `01` §11 | SUPERSEDED |
 | VendorCatalog alone, HEAD | `npx vitest run tests/components/VendorCatalog.test.tsx` | 1 | 3 failed / 3 | `/tmp/pcli/fe_s7_vendorcatalog_alone.log` (not committed) | VERIFIED-S7 · EXPECTED-FAIL |
-| Frontend typecheck, HEAD | `tsc --noEmit` | 0 | Pass (empty output) | `evidence/session7/frontend-typecheck-HEAD-c5444309.log` | VERIFIED-S7 |
-| Frontend lint, HEAD | ESLint | 0 | 0 errors, 1 warning (pre-existing, `vendor/products/page.tsx:59`) | `evidence/session7/frontend-lint-HEAD-c5444309.log` | VERIFIED-S7 |
-| Five security-relevant DB files, `t_s5_head` | `WMPC_RUN_DB_TESTS=1 npx vitest run` (5 files) | 1 | **37 passed / 5 skipped / 1 failed**; the failure is SEC-02, expected | `evidence/session7/security5-t_s5_head-run1.log` | VERIFIED-S7 · EXPECTED-FAIL |
-| Queue-using DB group ×10, `t_s5_head` | `/tmp/pcli/s7/run_queue_group.sh N` (6 files) | 0 ×10 | 10 of 10 runs passed; each 6/6 files, 40/40 tests | `evidence/session7/queue-group/` | VERIFIED-S7 |
-| Queue mechanism probe | `evidence/session7/queue_interference.mjs` | 0 | Drain and cross-file consumption confirmed | `evidence/session7/queue_interference.json` | VERIFIED-S7 |
-| Documentation and status tests (10 files) | `npx vitest run` (backend) | 1 | **57 passed / 3 failed / 60**; the 3 failures are EXPECTED-FAIL (see §3) | `evidence/session7/docs-status-tests-final-run.log` (final run after the last document edit; an earlier identical run is `/tmp/pcli/s7/status_tests_s7_run1.clean.log`) | VERIFIED-S7 · EXPECTED-FAIL |
+| Frontend typecheck, HEAD | `tsc --noEmit` | 0 | Pass (empty output) | `docs/ops/evidence/session7/frontend-typecheck-HEAD-c5444309.log` | VERIFIED-S7 |
+| Frontend lint, HEAD | ESLint | 0 | 0 errors, 1 warning (pre-existing, `vendor/products/page.tsx:59`) | `docs/ops/evidence/session7/frontend-lint-HEAD-c5444309.log` | VERIFIED-S7 |
+| Five security-relevant DB files, `t_s5_head` | `WMPC_RUN_DB_TESTS=1 npx vitest run` (5 files) | 1 | **37 passed / 5 skipped / 1 failed**; the failure is SEC-02, expected | `docs/ops/evidence/session7/security5-t_s5_head-run1.log` | VERIFIED-S7 · EXPECTED-FAIL |
+| Queue-using DB group ×10, `t_s5_head` | `/tmp/pcli/s7/run_queue_group.sh N` (6 files) | 0 ×10 | 10 of 10 runs passed; each 6/6 files, 40/40 tests | `docs/ops/evidence/session7/queue-group/` | VERIFIED-S7 |
+| Queue mechanism probe | `docs/ops/evidence/session7/queue_interference.mjs` | 0 | Drain and cross-file consumption confirmed | `docs/ops/evidence/session7/queue_interference.json` | VERIFIED-S7 |
+| Documentation and status tests (10 files) | `npx vitest run` (backend) | 1 | **57 passed / 3 failed / 60**; the 3 failures are EXPECTED-FAIL (see §3) | `docs/ops/evidence/session7/docs-status-tests-final-run.log` (final run after the last document edit; an earlier identical run is `/tmp/pcli/s7/status_tests_s7_run1.clean.log`) | VERIFIED-S7 · EXPECTED-FAIL |
 | Docs portal generate | `npm run docs-portal:generate` (backend) | 0 | 189 documents · 9 sections · 12 artifacts | `/tmp/pcli/s7/portal_generate.log` | VERIFIED-S7 |
 | Docs portal check (final) | `npm run docs-portal:check` (backend) | 0 | CHECK PASSED: 189 documents · 9 sections · 12 artifacts | `/tmp/pcli/s7/portal_check4.log` | VERIFIED-S7 |
 
@@ -77,7 +77,7 @@ Total: 57 passed, 3 failed, 60 tests in 10 files.
 - Code between `e035fadc` and HEAD `c5444309`: backend, frontend and Prisma sources and tests are unchanged; the later commits are documentation only. Session 5 results therefore apply to the current code, but this has not been freshly re-run.
 - Intermittent backend failures recorded in earlier runs and not reproduced in Session 7 (`vendorPayoutFundingDb` `:158`; `vendorPayoutEngineDb` `:780`; `notificationQueueDeliveryRlsDb` `:434`) remain UNEXPLAINED.
 
-## 6. Queue-group runs (`evidence/session7/queue-group/`)
+## 6. Queue-group runs (`docs/ops/evidence/session7/queue-group/`)
 
 - 10 runs of six DB files that share the notification queue, on `t_s5_head`.
 - Every run exited 0 with 6/6 files and 40/40 tests.

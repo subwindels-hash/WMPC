@@ -44,7 +44,7 @@ Full table: `docs/ops/evidence/session7/commit_reconciliation.psv` (sha, date, a
 **Divergence from `origin/main` (11 commits, not merged into this branch):**
 
 - `origin/main` contains PR #167 and PR #168 merges, plus commits that rewrote `docs/ops/production-status.json` (931 changed lines), `docs/ops/WMPC_PRODUCTION_CERTIFICATION_REPORT.md`, `backend/tests/productionDocumentationStatus.test.ts`, `backend/tests/stagingIsolationGuard.test.ts` and the portal.
-- `git merge-tree --write-tree HEAD origin/main` (read-only dry run, output `evidence/session7/mergetree_s7.txt`) reports **conflicts in 4 files**: `docs/ops/production-status.json`, `docs/portal/index.html`, `docs/portal/index.json`, `backend/tests/stagingIsolationGuard.test.ts`.
+- `git merge-tree --write-tree HEAD origin/main` (read-only dry run, output `docs/ops/evidence/session7/mergetree_s7.txt`) reports **conflicts in 4 files**: `docs/ops/production-status.json`, `docs/portal/index.html`, `docs/portal/index.json`, `backend/tests/stagingIsolationGuard.test.ts`.
 - `origin/main`'s `production-status.json` has 11 release blockers and different status values (for example BL-04 `IN_PROGRESS`, BL-08 and BL-09 `BLOCKED`). This branch uses different vocabulary for BL-08, BL-09 and BL-13. Both are recorded, neither normalised (standing instruction).
 - **Decision:** no merge was performed. Merging changes the release-gate file and must be an owner decision (`05` D-14).
 
@@ -64,7 +64,7 @@ Frontend typecheck (`tsc --noEmit`): **PASS** (exit 0). Lint: **0 errors, 1 warn
 
 - Backend and frontend code are unchanged between `e035fadc` and HEAD (`git diff --name-only e035fadc HEAD -- backend frontend` is empty). The eight later commits are docs only. The Session 5 full-suite results therefore still describe the current code.
 - Session 5 full run: 483 files (3 failed, 1 skipped); 5988 tests (4 failed, 5970 passed, 14 skipped). Failing: `featureFreezeGovernance` (BL-08/09/13 vocabulary), `publicApiReference` ×2 (six pins), `securityAndDisasterRecoverySession5` (ledger grant).
-- Session 7 re-run of the five security-relevant DB files on `t_s5_head`: 37 passed, 5 pending (family-policy specifications, skipped by design), **1 failed** (the ledger grant test, SEC-02). Log summary: `evidence/session7/security-files-t_s5_head-summary.txt`.
+- Session 7 re-run of the five security-relevant DB files on `t_s5_head`: 37 passed, 5 pending (family-policy specifications, skipped by design), **1 failed** (the ledger grant test, SEC-02). Log summary: `docs/ops/evidence/session7/security-files-t_s5_head-summary.txt`.
 
 ## 5. Vendor payout and notification queue failures
 
@@ -93,7 +93,7 @@ The budgets differ by a factor of seven without a stated reason.
 - `assertTestQueueNamespace()` (`src/queue/queueNames.ts`) only permits the exact namespace `test`. Per-file isolation therefore needs a change to the guard.
 - The notification test's own comment says the drain exists to clear "jobs left in miniredis by unrelated test suites that called notify() without a worker". Some other suites enqueue without a worker, so leftover jobs are expected in larger runs.
 
-### 5.4 Experiment: mechanism demonstration (`evidence/session7/queue_interference.json`)
+### 5.4 Experiment: mechanism demonstration (`docs/ops/evidence/session7/queue_interference.json`)
 
 Run against the Redis-compatible emulator on port 6379 (the same one CI uses), queue name `test-wmpc-notifications`:
 
@@ -104,8 +104,8 @@ Run against the Redis-compatible emulator on port 6379 (the same one CI uses), q
 
 ### 5.5 Reproduction attempt (this session)
 
-- Group: the six test files that drain the shared queue (`notificationDiscardDb`, `notificationQueueDeliveryRlsDb`, `payoutProtectionDb`, `vendorPayoutEngineDb`, `vendorPayoutFundingDb`, `vendorPayoutSandboxDemo`), run concurrently in one vitest process on disposable clone `t_s5_head`, with `WMPC_RUN_DB_TESTS=1`. Script: `evidence/session7/queue-group/run_queue_group.sh`.
-- **Result: 10 of 10 runs passed**, 40 tests each (`evidence/session7/queue-group/`). Durations 42–140 s (run 8 took 140 s; the cause is not known).
+- Group: the six test files that drain the shared queue (`notificationDiscardDb`, `notificationQueueDeliveryRlsDb`, `payoutProtectionDb`, `vendorPayoutEngineDb`, `vendorPayoutFundingDb`, `vendorPayoutSandboxDemo`), run concurrently in one vitest process on disposable clone `t_s5_head`, with `WMPC_RUN_DB_TESTS=1`. Script: `docs/ops/evidence/session7/queue-group/run_queue_group.sh`.
+- **Result: 10 of 10 runs passed**, 40 tests each (`docs/ops/evidence/session7/queue-group/`). Durations 42–140 s (run 8 took 140 s; the cause is not known).
 - **Conclusion:** the failures did **not** reproduce in this smaller group. Earlier failures came from larger or mixed runs (full suite, trio with other suites). That is a limitation, and it means the earlier failures are still **unexplained**, not resolved.
 
 ### 5.6 Assessment and recommendation
@@ -149,7 +149,7 @@ Findings: `04-security-findings-register` SEC-01 (broad DML: 866 relations), SEC
 
 ## 10. Reconciliation v2
 
-- Disposable evidence (unchanged this session): matrix 21 of 21 rows reproduced (`evidence/reconciliation-matrix-2026-11-05.json`); psql `ON_ERROR_STOP=1` path, 6 of 6 cases (`reconciliation-verification-report-2026-11-05.md`).
+- Disposable evidence (unchanged this session): matrix 21 of 21 rows reproduced (`docs/ops/evidence/reconciliation-matrix-2026-11-05.json`); psql `ON_ERROR_STOP=1` path, 6 of 6 cases (`reconciliation-verification-report-2026-11-05.md`).
 - Not run on any shared or production database. Shared local `wmpc` (5432) was not touched in Session 7.
 - **Recommendation:** read-only pre-check per named environment; owner authorisation for each run (`05` D-05).
 
