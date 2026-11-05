@@ -6,18 +6,18 @@
   "currentPhaseName": "Build and validate real staging infrastructure — blocked by GitHub Actions billing, OpenTofu provider access, and AWS account setup",
   "lastVerifiedCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
   "hostedCi": {
-    "runId": 41928611485,
-    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928611485",
+    "runId": 41951955661,
+    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951955661",
     "branch": "main",
-    "commit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
-    "createdAt": "2026-11-04T22:49:33Z",
+    "commit": "7e291d0094ce442eee5181338375b2337b73b53e",
+    "createdAt": "2026-11-05T01:57:21Z",
     "workflowConclusion": "FAILURE_BEFORE_RUNNER_ASSIGNMENT",
     "runnerAssignedSubstantiveJobs": 0,
     "stepsExecutedInSubstantiveJobs": 0,
     "substantiveJobs": 7,
     "releaseGate": "SKIPPED",
-    "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in GitHub settings.",
-    "scope": "Post-merge CI at the current merge commit. All seven substantive jobs failed before runner assignment with zero steps; the production release gate was skipped. This is a GitHub account billing/spending-limit block, not a test result or code-level failure."
+    "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings.",
+    "scope": "Latest post-merge CI on merge commit 7e291d0: all seven substantive jobs failed before runner assignment with zero steps and the production release gate was skipped. The check annotation still cites the account billing/spending-limit restriction; this is not a test result or code-level failure."
   },
   "verifiedInventory": {
     "prismaModels": 864,
@@ -120,7 +120,8 @@
         "OpenTofu v1.6.2 recursive formatting passed; init failed on EOF to registry.opentofu.org; validate failed because AWS and Random providers were unavailable; no plan was generated.",
         "No AWS credentials or API calls, infrastructure apply, ECS/RDS/Redis/worker/storage/monitoring checks, customer journey smoke, or rollback verification occurred.",
         "RDS Multi-AZ and other staging hardening are source-only; no deployed AWS resources exist.",
-        "Post-merge CI 41928611485 had seven zero-step billing failures and a skipped release gate; release-artifacts 41928627534 and staging run 41928638467 were skipped with zero steps. GitHub environment listing contains only provider-certification; no staging or DR environment was listed."
+        "Post-merge CI 41928611485 had seven zero-step billing failures and a skipped release gate; release-artifacts 41928627534 and staging run 41928638467 were skipped with zero steps. GitHub environment listing contains only provider-certification; no staging or DR environment was listed.",
+        "Fresh draft PR #168 CI run 41954103259 on 2026-11-05 again failed before runner assignment with seven zero-step substantive jobs and a skipped production release gate; annotations repeat the payment/spending-limit restriction. Logs returned EOF; artifacts were empty. No code-level CI ran. See docs/ops/evidence/github-pr-168-ci-2026-11-05.json."
       ],
       "dependencies": [
         "BL-04 provider-backed validation and approved plan",
@@ -249,9 +250,10 @@
         "Staging run was skipped; latest provider run also failed before runner assignment.",
         "PR #166 run 41928252629 and post-merge run 41928611485 each had seven substantive jobs fail before steps; GitHub annotations explicitly cite failed recent account payments or the spending limit. The release gate was skipped.",
         "On 2026-11-05, rerun attempts for PR run 41928252629 and post-merge run 41928611485 created no new run. The direct rerun API for 41928611485 returned HTTP 403 Resource not accessible by integration; repository Actions-permissions and account Actions-billing API reads also returned HTTP 403.",
-        "2026-11-05 assessment draft PR #167 triggered CI run 41946944126 and frontend-preview run 41946943986 on head e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe; all substantive jobs failed before runner assignment with zero steps, the release gate and preview deployment were skipped, and check annotations cite the account payment/spending-limit restriction. Artifact APIs returned empty arrays; log downloads returned EOF. PR remains unmerged, so no post-merge workflows ran. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
+        "PR #167 was later merged at 2026-11-05T01:57:18Z (merge commit 7e291d0). The post-merge CI run 41951955661 still failed before runner assignment with seven zero-step substantive jobs and a skipped release gate; the latest check annotation cites account payment/spending-limit restrictions. Release-artifacts 41951966142 and staging 41951974423 were skipped. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
         "2026-11-05 follow-up on current PR-head commit 5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9: CI run 41947732761 and frontend-preview run 41947732878 again failed before runner assignment; all substantive jobs had zero steps, release gate and preview deployment skipped. Billing annotations repeated. Artifact APIs empty; log downloads EOF. No rerun/manual bypass attempted. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
-        "2026-11-05 latest observed PR-head commit 3b5b29df36515776525d7abc367be9359e900d9b: CI run 41948174714 and frontend-preview run 41948174703 again failed before runner assignment with zero steps; release gate and preview deployment skipped. Backend and dependency-audit annotations repeat the payment/spending-limit restriction. Artifact APIs empty; log downloads EOF. No manual rerun/bypass. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json."
+        "2026-11-05 latest observed PR-head commit 3b5b29df36515776525d7abc367be9359e900d9b: CI run 41948174714 and frontend-preview run 41948174703 again failed before runner assignment with zero steps; release gate and preview deployment skipped. Backend and dependency-audit annotations repeat the payment/spending-limit restriction. Artifact APIs empty; log downloads EOF. No manual rerun/bypass. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
+        "Fresh draft PR #168 CI run 41954103259 on 2026-11-05 again failed before runner assignment with seven zero-step substantive jobs and a skipped production release gate; annotations repeat the payment/spending-limit restriction. Logs returned EOF; artifacts were empty. No code-level CI ran. See docs/ops/evidence/github-pr-168-ci-2026-11-05.json."
       ],
       "dependencies": [
         "GitHub account billing/spending-limit remediation"
@@ -467,40 +469,25 @@
     "note": "Historical branch/session record; do not use as current-branch hosted, provider, AWS staging, or DR evidence."
   },
   "lastRecordedHostedAttempt": {
-    "runId": 41928611485,
-    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928611485",
-    "branch": "main",
-    "commit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
-    "createdAt": "2026-11-04T22:49:33Z",
+    "runId": 41954103259,
+    "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41954103259",
+    "branch": "arena/a2b3fc0c-wmpc",
+    "commit": "c47f8d89bb87f915dac6b261b5938e08445ddbbc",
+    "createdAt": "2026-11-05T02:16:23Z",
     "result": "BLOCKED_ACCOUNT_BILLING",
-    "reason": "Seven substantive jobs failed with zero steps before runner assignment; the check annotation explicitly cites failed recent account payments or a spending limit that must be increased. The production release gate was skipped.",
-    "inspectedAt": "2026-11-04",
-    "scope": "Latest post-merge CI run at the current merge commit; no code-level CI tests ran.",
-    "relatedPullRequestRunId": 41928252629,
-    "relatedReleaseArtifactsRunId": 41928627534,
-    "relatedStagingRunId": 41928638467,
-    "relatedProviderRunId": 41631995961,
-    "workflowLogs": "Failed-log retrieval returned EOF; check-run annotations and zero-step job metadata were available.",
-    "rerunAttempts": [
-      {
-        "runId": 41928252629,
-        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928252629",
-        "requestedAt": "2026-11-05",
-        "request": "gh run rerun 41928252629",
-        "result": "NO_RERUN_CREATED",
-        "detail": "GitHub CLI refused the rerun with: run 41928252629 cannot be rerun; its workflow file may be broken."
-      },
-      {
-        "runId": 41928611485,
-        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928611485",
-        "requestedAt": "2026-11-05",
-        "request": "gh run rerun and POST /repos/subwindels-hash/WMPC/actions/runs/41928611485/rerun",
-        "result": "BLOCKED_PERMISSION_403_NO_RERUN_CREATED",
-        "httpStatus": 403,
-        "detail": "Direct GitHub API response: Resource not accessible by integration. CLI rerun was also refused with the workflow-file-may-be-broken message."
-      }
-    ],
-    "rerunAttemptsCreatedNewRun": false
+    "reason": "Seven substantive CI jobs failed with zero steps before runner assignment; check annotations cite failed account payments or the spending limit. The production release gate was skipped.",
+    "inspectedAt": "2026-11-05",
+    "scope": "Draft PR #168 CI run triggered by a normal pull_request event on the evidence-refresh branch; the assessed production source remains merge commit 7e291d0.",
+    "relatedProductionMergeCiRunId": 41951955661,
+    "relatedReleaseArtifactsRunId": 41951966142,
+    "relatedStagingRunId": 41951974423,
+    "workflowLogs": "gh run view 41954103259 --log-failed returned EOF from results receiver; all jobs report zero steps.",
+    "artifactApiResults": {
+      "runId": 41954103259,
+      "artifacts": []
+    },
+    "rerunAttempted": false,
+    "evidence": "docs/ops/evidence/github-pr-168-ci-2026-11-05.json"
   },
   "productionStabilizationProgram": {
     "asOf": "2026-11-05",
@@ -858,11 +845,13 @@
           "Historical 2026-11-04 assessment worktree: docs:check passed (215 Markdown files, 1,831 repository paths, 335 npm commands, 104 relative links); capability check passed (23 capabilities / 236 route groups); feature-freeze baseline passed.",
           "Historical 2026-11-04 local structural IaC check and OpenTofu formatting passed; focused eight-file Vitest set passed 48/48. Hosted CI had zero steps due billing; releaseStatus remained NOT_PRODUCTION_CERTIFIED.",
           "2026-11-05 follow-up on source commit 7b6c1f57eeb64c6d53c2c01b7641f799d603b0da: docs:check passed (215 Markdown files, 1,833 repository paths, 340 npm commands, 108 relative links); docs portal check passed (169 documents / 9 sections / 12 artifacts); capability matrix check passed (23 capabilities / 236 route groups); feature-freeze passed at 864 models, 16 schema modules, 497 services, 236 routes, 1,929 OpenAPI paths, 2,392 operations, 324 pages.",
-          "2026-11-05: the dependency-aware strict backend typecheck passed 1,040 source files / 252 projects, exit 0; the assessed backend source commit is 7b6c1f57eeb64c6d53c2c01b7641f799d603b0da; strict run completed on a67cc089e715abc2c52bf4365854afd7daa2f2bd, whose backend source matches the current lockfile-only follow-up. Draft PR #167 triggered runs 41946944126 and 41946943986, but all substantive jobs failed before runner assignment with zero steps; no hosted typecheck/test/audit job executed. The release gate and preview deployment were skipped under the billing restriction.",
+          "2026-11-05: the dependency-aware strict backend typecheck passed 1,040 source files / 252 projects, exit 0; the assessed backend source commit is 7b6c1f57eeb64c6d53c2c01b7641f799d603b0da; strict run completed on a67cc089e715abc2c52bf4365854afd7daa2f2bd, whose backend source matches the current lockfile-only follow-up. PR #167 (open/draft at that earlier observation) triggered runs 41946944126 and 41946943986, but all substantive jobs failed before runner assignment with zero steps; no hosted typecheck/test/audit job executed. The release gate and preview deployment were skipped under the billing restriction.",
           "2026-11-05 current branch source 7b6c1f57eeb64c6d53c2c01b7641f799d603b0da: local npm audit gates pass for backend/frontend/mobile after lockfile-only fixes to follow-redirects 1.16.2 and joi 17.13.9. Mobile retains the existing image-size high exception through 2026-11-30; no exception was added or extended. Frontend and mobile typechecks and npm ci validations passed.",
-          "2026-11-05 hosted PR attempt: draft PR #167 at e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe triggered CI 41946944126 and Frontend preview 41946943986; seven CI jobs failed with zero steps, the release gate and preview deployment were skipped, billing annotations cite the payment/spending-limit block, no artifacts were produced and log downloads returned EOF. No post-merge workflows ran because the PR is unmerged. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
-          "2026-11-05 latest observed draft PR #167 head 5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9: CI run 41947732761 and frontend-preview run 41947732878 failed before runner assignment with zero steps; release gate/deployment skipped; billing annotation repeated; no logs/artifacts; no post-merge workflow because PR remains unmerged. The full attempt history is in docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
-          "2026-11-05 latest observed PR #167 head 3b5b29df36515776525d7abc367be9359e900d9b: CI run 41948174714 and frontend-preview run 41948174703 failed before runner assignment with zero steps; release gate/deployment skipped and billing annotations repeated. No artifacts/logs; PR remains unmerged. Full three-head attempt history: docs/ops/evidence/github-pr-167-ci-2026-11-05.json."
+          "2026-11-05 hosted PR attempt: draft PR #167 at e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe triggered CI 41946944126 and Frontend preview 41946943986; seven CI jobs failed with zero steps, the release gate and preview deployment were skipped, billing annotations cite the payment/spending-limit block, no artifacts were produced and log downloads returned EOF. At this earlier observation no post-merge workflow had run; the PR was later merged at 7e291d0. See docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
+          "2026-11-05 latest observed draft PR #167 head 5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9: CI run 41947732761 and frontend-preview run 41947732878 failed before runner assignment with zero steps; release gate/deployment skipped; billing annotation repeated; no logs/artifacts; at that earlier observation no post-merge workflow had run; the PR was later merged at 7e291d0. The full attempt history is in docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
+          "2026-11-05 latest observed PR #167 head 3b5b29df36515776525d7abc367be9359e900d9b: CI run 41948174714 and frontend-preview run 41948174703 failed before runner assignment with zero steps; release gate/deployment skipped and billing annotations repeated. No artifacts/logs; the PR was later merged at 7e291d0. Full four-head attempt history: docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
+          "Current post-merge snapshot (2026-11-05): PR #167 merged at 7e291d0094ce442eee5181338375b2337b73b53e; latest CI run 41951955661 has seven zero-step failures and a skipped release gate with an explicit account payment/spending-limit annotation. Release-artifacts 41951966142 and staging 41951974423 were skipped with zero steps. CLI rerun was refused, direct rerun API returned 403 Resource not accessible by integration, logs returned EOF, artifacts empty. Keep NOT_PRODUCTION_CERTIFIED. Full evidence: docs/ops/evidence/github-pr-167-ci-2026-11-05.json.",
+          "Fresh follow-up PR #168 CI run 41954103259 on evidence-refresh commit c47f8d8: seven substantive jobs failed before runner assignment with zero steps, the production release gate was skipped, and check annotations still cite account payment/spending-limit restriction. Log retrieval returned EOF; artifacts empty. See docs/ops/evidence/github-pr-168-ci-2026-11-05.json."
         ],
         "dependencies": [
           "BL-01",
@@ -915,18 +904,21 @@
     "workingTreeIncludesUncommittedAssessmentChanges": false
   },
   "branchAssessment": {
-    "branch": "arena/b11e69a9-wmpc",
-    "baseCommit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
-    "originalBaseCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
+    "branch": "arena/a2b3fc0c-wmpc",
+    "baseCommit": "7e291d0094ce442eee5181338375b2337b73b53e",
+    "originalBaseCommit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
     "sourcePullRequest166Head": "d4ec75f5d012d0c2bc706181ff0cb5497d124b35",
     "workingTreeIncludesUncommittedAssessmentChanges": false,
     "workingTreeWasCleanAtAssessmentStart": true,
     "hostedChecksCoveringCurrentWorktree": false,
-    "note": "The assessed production source baseline is PR #166 merge commit 6de6645d0f839a9860afe3f2fea2113bed568f26. Commit a67cc089e715abc2c52bf4365854afd7daa2f2bd removes public HTTP ingress/listener from the AWS ALB and adds a structural regression test. Commit 7b6c1f57eeb64c6d53c2c01b7641f799d603b0da updates only frontend/mobile lockfiles to patch follow-redirects and joi advisories; package manifests are unchanged. Draft PR #167 workflow runs were observed on heads e8f7ca16f15fb8ace5d4a4a848d5c05c80bd1afe, 5b0a4cc858c1e14cfa5c97c9f3ce067729437fc9, and 3b5b29df36515776525d7abc367be9359e900d9b; all substantive jobs failed before runner assignment with zero steps, release gates and preview deployments were skipped, and billing annotations cite the GitHub account restriction. No substantive hosted check covers the assessment source; no post-merge workflow ran because the PR remains unmerged.",
-    "sourceCommitUnderAssessment": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
+    "note": "The active session branch arena/a2b3fc0c-wmpc is based on main merge commit 7e291d0094ce442eee5181338375b2337b73b53e, which merged PR #167 from arena/b11e69a9-wmpc (head 91ad1a5) at 2026-11-05T01:57:18Z. GitHub reports identical Git tree hashes for the PR head and merge commit. The source remediation comprises HTTPS-only ALB hardening and lockfile-only frontend/mobile security patches; subsequent pre-merge changes were documentation/evidence/portal/tests. Post-merge CI 41951955661 still has seven substantive zero-step failures and a skipped release gate, with a current billing annotation; release-artifacts 41951966142 and staging 41951974423 were skipped. No substantive hosted check covers the source; no rerun was created because the CLI refused and the rerun API returned 403.",
+    "sourceCommitUnderAssessment": "7e291d0094ce442eee5181338375b2337b73b53e",
     "assessmentRefreshScope": "HTTPS-only AWS ALB hardening, structural regression coverage, lockfile-only transitive security patches, and production-readiness evidence refresh; no runtime application, schema, provider, or marketplace feature changes.",
-    "pullRequestHeadWithObservedHostedAttempt": "3b5b29df36515776525d7abc367be9359e900d9b",
-    "pullRequestNumber": 167
+    "pullRequestHeadWithObservedHostedAttempt": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
+    "pullRequestNumber": 167,
+    "sourcePullRequest167Head": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
+    "sourcePullRequest167MergeCommit": "7e291d0094ce442eee5181338375b2337b73b53e",
+    "sourcePullRequest167MergedAt": "2026-11-05T01:57:18Z"
   },
   "approvedInitialLaunchScope": [
     "marketplace",
@@ -942,8 +934,8 @@
   "launchScopeStatus": "TARGET_SCOPE_ONLY_NOT_COMMERCIAL_OR_TECHNICAL_APPROVAL",
   "currentAssessment": {
     "asOf": "2026-11-05",
-    "branch": "arena/b11e69a9-wmpc",
-    "baseCommit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+    "branch": "arena/a2b3fc0c-wmpc",
+    "baseCommit": "7e291d0094ce442eee5181338375b2337b73b53e",
     "recommendation": "NOT READY",
     "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
     "readinessTiers": {
@@ -967,24 +959,24 @@
     },
     "githubActions": {
       "currentCiRun": {
-        "id": 41928611485,
-        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928611485",
+        "id": 41951955661,
+        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951955661",
         "branch": "main",
-        "commit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
-        "createdAt": "2026-11-04T22:49:33Z",
+        "commit": "7e291d0094ce442eee5181338375b2337b73b53e",
+        "createdAt": "2026-11-05T01:57:21Z",
         "workflowConclusion": "failure_before_runner_assignment",
         "substantiveJobs": 7,
         "runnerAssignedJobs": 0,
         "stepsExecuted": 0,
         "releaseGate": "skipped",
-        "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in GitHub settings."
+        "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings."
       },
       "stagingRun": {
-        "id": 41928638467,
-        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928638467",
-        "createdAt": "2026-11-04T22:49:45Z",
+        "id": 41951974423,
+        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951974423",
+        "createdAt": "2026-11-05T01:57:32Z",
         "branch": "main",
-        "commit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+        "commit": "7e291d0094ce442eee5181338375b2337b73b53e",
         "conclusion": "skipped",
         "jobsSkipped": 2,
         "stepsExecuted": 0
@@ -1002,11 +994,11 @@
         "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in GitHub settings."
       },
       "releaseArtifactsRun": {
-        "id": 41928627534,
-        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41928627534",
-        "createdAt": "2026-11-04T22:49:40Z",
+        "id": 41951966142,
+        "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951966142",
+        "createdAt": "2026-11-05T01:57:27Z",
         "branch": "main",
-        "commit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+        "commit": "7e291d0094ce442eee5181338375b2337b73b53e",
         "conclusion": "skipped",
         "jobsSkipped": 1,
         "stepsExecuted": 0
@@ -1090,11 +1082,11 @@
         "interpretation": "The connected GitHub integration could not inspect billing or repository Actions permissions; billing remediation and workflow reruns remain externally blocked."
       },
       "currentSourceCommitHostedChecks": {
-        "productionSourceCommitUnderAssessment": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
+        "productionSourceCommitUnderAssessment": "7e291d0094ce442eee5181338375b2337b73b53e",
         "pullRequestNumber": 167,
         "pullRequestUrl": "https://github.com/subwindels-hash/WMPC/pull/167",
-        "pullRequestState": "OPEN_DRAFT_UNMERGED",
-        "pullRequestHeadCommitWithObservedRuns": "3b5b29df36515776525d7abc367be9359e900d9b",
+        "pullRequestState": "MERGED",
+        "pullRequestHeadCommitWithObservedRuns": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
         "workflowRuns": [
           {
             "id": 41946944126,
@@ -1167,16 +1159,76 @@
             "stepsExecuted": 0,
             "jobsFailedBeforeRunner": 1,
             "previewDeployment": "SKIPPED"
+          },
+          {
+            "id": 41948472178,
+            "headSha": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
+            "name": "CI",
+            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41948472178",
+            "event": "pull_request",
+            "status": "COMPLETED_FAILURE_BEFORE_RUNNER_ASSIGNMENT",
+            "runnerAssignedJobs": 0,
+            "stepsExecuted": 0,
+            "substantiveJobs": 7,
+            "releaseGate": "SKIPPED"
+          },
+          {
+            "id": 41948471274,
+            "headSha": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
+            "name": "Frontend preview",
+            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41948471274",
+            "event": "pull_request",
+            "status": "COMPLETED_FAILURE_BEFORE_RUNNER_ASSIGNMENT",
+            "runnerAssignedJobs": 0,
+            "stepsExecuted": 0,
+            "jobsFailedBeforeRunner": 1,
+            "previewDeployment": "SKIPPED"
+          },
+          {
+            "id": 41951955661,
+            "headSha": "7e291d0094ce442eee5181338375b2337b73b53e",
+            "name": "CI",
+            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951955661",
+            "event": "push",
+            "status": "COMPLETED_FAILURE_BEFORE_RUNNER_ASSIGNMENT",
+            "runnerAssignedJobs": 0,
+            "stepsExecuted": 0,
+            "substantiveJobs": 7,
+            "releaseGate": "SKIPPED"
+          },
+          {
+            "id": 41951966142,
+            "headSha": "7e291d0094ce442eee5181338375b2337b73b53e",
+            "name": "Release artifacts",
+            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951966142",
+            "event": "workflow_run",
+            "status": "SKIPPED",
+            "runnerAssignedJobs": 0,
+            "stepsExecuted": 0,
+            "jobsSkipped": 1
+          },
+          {
+            "id": 41951974423,
+            "headSha": "7e291d0094ce442eee5181338375b2337b73b53e",
+            "name": "Staging deployment",
+            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951974423",
+            "event": "workflow_run",
+            "status": "SKIPPED",
+            "runnerAssignedJobs": 0,
+            "stepsExecuted": 0,
+            "jobsSkipped": 2
           }
         ],
-        "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in GitHub settings.",
+        "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings.",
         "annotationsObservedOnCheckRunIds": [
           126981399852,
           126981400204,
           126984002204,
           126984002518,
           126985460667,
-          126985461486
+          126985461486,
+          126986436442,
+          126997737512
         ],
         "hostedSubstantiveStepsExecuted": 0,
         "artifactApiResults": {
@@ -1186,21 +1238,26 @@
             41947732761,
             41947732878,
             41948174714,
-            41948174703
+            41948174703,
+            41948472178,
+            41948471274,
+            41951955661,
+            41951966142,
+            41951974423
           ],
           "artifacts": []
         },
-        "logRetrieval": "All six gh run view --log-failed requests returned EOF from results-receiver; all jobs report zero steps and artifact APIs were empty.",
-        "postMergeWorkflow": "NOT_RUN_PR_REMAINS_UNMERGED",
-        "rerunAttempted": false,
-        "interpretation": "Three PR-head workflow attempts were observed (e8f7ca1, 5b0a4cc, and 3b5b29d). All CI runs failed before runner assignment with zero steps; no test, typecheck, audit, secret scan, or browser journey ran. Release gates and preview deployments were skipped; billing annotations repeatedly cite account payments/spending limit. No code-level CI passed.",
+        "logRetrieval": "All 11 recorded PR and post-merge run log retrieval attempts returned EOF from the results receiver; every job reported zero steps and all artifact APIs returned empty lists.",
+        "postMergeWorkflow": "OBSERVED_AFTER_PR_MERGED; CI_BLOCKED_BEFORE_RUNNER; RELEASE_ARTIFACTS_AND_STAGING_SKIPPED",
+        "rerunAttempted": true,
+        "interpretation": "PR #167 was merged at 2026-11-05T01:57:18Z. The merge commit tree is identical to the PR head tree. The latest post-merge CI run still failed before runner assignment with seven zero-step substantive jobs and a skipped release gate; the latest annotation cites failed account payments or the spending limit. Release-artifacts and staging runs were skipped with zero steps. GitHub CLI refused a rerun and the direct rerun API returned 403 Resource not accessible by integration. No code-level CI passed.",
         "latestWorkflowRuns": [
           {
-            "id": 41948174714,
-            "headSha": "3b5b29df36515776525d7abc367be9359e900d9b",
+            "id": 41951955661,
+            "headSha": "7e291d0094ce442eee5181338375b2337b73b53e",
             "name": "CI",
-            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41948174714",
-            "event": "pull_request",
+            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951955661",
+            "event": "push",
             "status": "COMPLETED_FAILURE_BEFORE_RUNNER_ASSIGNMENT",
             "runnerAssignedJobs": 0,
             "stepsExecuted": 0,
@@ -1208,34 +1265,120 @@
             "releaseGate": "SKIPPED"
           },
           {
-            "id": 41948174703,
-            "headSha": "3b5b29df36515776525d7abc367be9359e900d9b",
-            "name": "Frontend preview",
-            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41948174703",
+            "id": 41951966142,
+            "headSha": "7e291d0094ce442eee5181338375b2337b73b53e",
+            "name": "Release artifacts",
+            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951966142",
+            "event": "workflow_run",
+            "status": "SKIPPED",
+            "runnerAssignedJobs": 0,
+            "stepsExecuted": 0,
+            "jobsSkipped": 1
+          },
+          {
+            "id": 41951974423,
+            "headSha": "7e291d0094ce442eee5181338375b2337b73b53e",
+            "name": "Staging deployment",
+            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41951974423",
+            "event": "workflow_run",
+            "status": "SKIPPED",
+            "runnerAssignedJobs": 0,
+            "stepsExecuted": 0,
+            "jobsSkipped": 2
+          }
+        ],
+        "latestRunIds": [
+          41951955661,
+          41951966142,
+          41951974423
+        ],
+        "mergeCommit": "7e291d0094ce442eee5181338375b2337b73b53e",
+        "mergeTreeComparison": {
+          "sourceHeadCommit": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
+          "mergeCommit": "7e291d0094ce442eee5181338375b2337b73b53e",
+          "sourceTree": "563bb090c7202b649bd7b179d65d2c84b198f512",
+          "mergeTree": "563bb090c7202b649bd7b179d65d2c84b198f512",
+          "sameTree": true
+        },
+        "rerunAttempts": [
+          {
+            "runId": 41951955661,
+            "requestedAt": "2026-11-05",
+            "request": "gh run rerun 41951955661",
+            "result": "NO_RERUN_CREATED",
+            "detail": "GitHub CLI refused the rerun with: run 41951955661 cannot be rerun; its workflow file may be broken."
+          },
+          {
+            "runId": 41951955661,
+            "requestedAt": "2026-11-05",
+            "request": "POST /repos/subwindels-hash/WMPC/actions/runs/41951955661/rerun",
+            "result": "BLOCKED_PERMISSION_403_NO_RERUN_CREATED",
+            "httpStatus": 403,
+            "detail": "Direct GitHub API response: Resource not accessible by integration."
+          }
+        ],
+        "additionalObservedRuns": [
+          {
+            "id": 41954103259,
+            "headSha": "c47f8d89bb87f915dac6b261b5938e08445ddbbc",
+            "pullRequestNumber": 168,
+            "name": "CI",
+            "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41954103259",
             "event": "pull_request",
             "status": "COMPLETED_FAILURE_BEFORE_RUNNER_ASSIGNMENT",
             "runnerAssignedJobs": 0,
             "stepsExecuted": 0,
-            "jobsFailedBeforeRunner": 1,
-            "previewDeployment": "SKIPPED"
+            "substantiveJobs": 7,
+            "releaseGate": "SKIPPED"
           }
         ],
-        "latestRunIds": [
-          41948174714,
-          41948174703
+        "latestBillingAnnotationObservedOnRunIds": [
+          41954103259
         ]
       },
       "assessmentPullRequest167": {
         "number": 167,
         "url": "https://github.com/subwindels-hash/WMPC/pull/167",
+        "state": "MERGED",
+        "isDraft": false,
+        "base": "main",
+        "merged": true,
+        "evidence": "docs/ops/evidence/github-pr-167-ci-2026-11-05.json",
+        "headCommitWithObservedRuns": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
+        "currentHeadAtLatestObservation": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
+        "mergedAt": "2026-11-05T01:57:18Z",
+        "mergeCommit": "7e291d0094ce442eee5181338375b2337b73b53e"
+      },
+      "followUpAssessmentPullRequest168": {
+        "number": 168,
+        "url": "https://github.com/subwindels-hash/WMPC/pull/168",
         "state": "OPEN",
         "isDraft": true,
+        "headBranch": "arena/a2b3fc0c-wmpc",
+        "headCommit": "c47f8d89bb87f915dac6b261b5938e08445ddbbc",
         "base": "main",
-        "mergeStateStatus": "UNSTABLE",
-        "merged": false,
-        "evidence": "docs/ops/evidence/github-pr-167-ci-2026-11-05.json",
-        "headCommitWithObservedRuns": "3b5b29df36515776525d7abc367be9359e900d9b",
-        "currentHeadAtLatestObservation": "3b5b29df36515776525d7abc367be9359e900d9b"
+        "ciRun": {
+          "id": 41954103259,
+          "url": "https://github.com/subwindels-hash/WMPC/actions/runs/41954103259",
+          "workflow": "CI",
+          "event": "pull_request",
+          "createdAt": "2026-11-05T02:16:23Z",
+          "conclusion": "failure_before_runner_assignment",
+          "substantiveJobs": 7,
+          "runnerAssignedJobs": 0,
+          "stepsExecuted": 0,
+          "releaseGate": "skipped",
+          "billingAnnotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings.",
+          "annotationsObservedOnCheckRunIds": [
+            127004730952,
+            127004730641
+          ],
+          "logRetrieval": "EOF from results receiver",
+          "artifacts": []
+        },
+        "frontendPreviewRun": "NOT_LISTED_AT_OBSERVATION",
+        "evidence": "docs/ops/evidence/github-pr-168-ci-2026-11-05.json",
+        "interpretation": "The latest normal pull_request event still failed before any runner step under the same billing/spending-limit restriction; it is not a code-level result and does not verify billing remediation."
       }
     },
     "localTests": {
@@ -1460,9 +1603,9 @@
           "postRelocationGraphAndRunnerTests": "PASS (typecheckProjectGraph.test.ts and typescriptRunner.test.ts; included in 49/49 suite)"
         },
         "currentMergeCommitCoverage": {
-          "commit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
+          "commit": "7e291d0094ce442eee5181338375b2337b73b53e",
           "status": "PASS_BACKEND_SOURCE_LOCAL_ONLY",
-          "reason": "The 1,040-source-file/252-project strict check completed with exit 0 on the same backend/src and backend/tsconfig.json content present in assessed source commit a67cc089e715abc2c52bf4365854afd7daa2f2bd. It is local backend typecheck evidence only; hosted CI on the merge commit had zero steps and no hosted check covers the assessment branch."
+          "reason": "The 1,040-source-file/252-project strict check completed with exit 0. GitHub reports the merge commit tree is identical to PR head 91ad1a5; the comparison from locally checked source commit 7b6c1f5 to that PR head contains only documentation, evidence, portal, and test changes, with backend/src and backend/tsconfig.json unchanged. This is local typecheck evidence only; hosted CI still had zero steps."
         },
         "completedCurrentRun": {
           "command": "WMPC_TSC_KEEP_CACHE=true npm run typecheck",
@@ -1474,14 +1617,14 @@
           "exitCode": 0,
           "diagnostics": 0,
           "completed": "2026-11-05",
-          "scope": "backend/tsconfig.json includes src/**/* and excludes tests; backend/src and backend/tsconfig.json were unchanged from runner start through assessed source commit.",
-          "assessedSourceCommit": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
+          "scope": "backend/tsconfig.json includes src/**/* and excludes tests; the checked backend/src and backend/tsconfig.json content is unchanged in the current merge tree (merge tree equals PR head 91ad1a5; later changes from tested source commit 7b6c1f5 were documentation, evidence, portal, and test files).",
+          "assessedSourceCommit": "7e291d0094ce442eee5181338375b2337b73b53e",
           "sourceContentMatchesAssessedCommit": true
         },
         "currentSourceCommitCoverage": {
-          "commit": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
+          "commit": "7e291d0094ce442eee5181338375b2337b73b53e",
           "status": "PASS_BACKEND_SOURCE_LOCAL_ONLY",
-          "reason": "The 1,040-file/252-project check completed on commit a67cc089e715abc2c52bf4365854afd7daa2f2bd; git diff confirms backend/src and backend/tsconfig.json are unchanged through current source commit 7b6c1f57eeb64c6d53c2c01b7641f799d603b0da, which only adds frontend/mobile lockfile patches."
+          "reason": "The 1,040-file/252-project strict check completed on a67cc089. GitHub confirms current merge commit 7e291d0 has the same tree as PR head 91ad1a5; the changes after tested source commit 7b6c1f5 contain no backend/src or backend/tsconfig.json changes. This is local backend typecheck evidence only, not hosted CI."
         }
       },
       "localPostgresAndDbGates": {
@@ -2444,12 +2587,16 @@
         ]
       }
     ],
-    "originalBaseCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
+    "originalBaseCommit": "6de6645d0f839a9860afe3f2fea2113bed568f26",
     "workingTreeIncludesUncommittedAssessmentChanges": false,
-    "sourceCommitUnderAssessment": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
-    "assessmentRefreshScope": "HTTPS-only AWS ALB hardening, structural regression coverage, lockfile-only patches for two unregistered high dependency advisories, local npm audit/install/typecheck verification, and readiness evidence refresh; no runtime application, schema, provider, or marketplace feature changes."
+    "sourceCommitUnderAssessment": "7e291d0094ce442eee5181338375b2337b73b53e",
+    "assessmentRefreshScope": "HTTPS-only AWS ALB hardening, structural regression coverage, lockfile-only patches for two unregistered high dependency advisories, local npm audit/install/typecheck verification, and readiness evidence refresh; no runtime application, schema, provider, or marketplace feature changes.",
+    "activeSessionBranch": "arena/a2b3fc0c-wmpc",
+    "sourcePullRequest167Branch": "arena/b11e69a9-wmpc",
+    "sourcePullRequest167Head": "91ad1a5ee35a2577fbec6d6d9dcd62d268f3f2b1",
+    "mergeCommit": "7e291d0094ce442eee5181338375b2337b73b53e"
   },
-  "lastVerifiedCommitScope": "Historical base-commit record only. The current merge commit has not completed hosted CI; the latest post-merge jobs had zero steps because GitHub Actions billing blocked runner assignment.",
-  "sourceCommitUnderAssessment": "7b6c1f57eeb64c6d53c2c01b7641f799d603b0da",
+  "lastVerifiedCommitScope": "Historical local-verification record; current production source under assessment is merge commit 7e291d0094ce442eee5181338375b2337b73b53e. Its tree matches PR #167 head 91ad1a5. Latest main post-merge CI 41951955661 and a fresh draft-PR CI 41954103259 both failed before runner assignment with zero steps; the newer annotation again cites account payment/spending-limit restrictions. Release gate was skipped; release-artifacts/staging runs 41951966142/41951974423 were skipped.",
+  "sourceCommitUnderAssessment": "7e291d0094ce442eee5181338375b2337b73b53e",
   "workingTreeIncludesUncommittedAssessmentChanges": false
 }
