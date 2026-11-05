@@ -112,3 +112,15 @@ Consequences:
 
 - No `key_hash` value or realtime payload was printed. The test fixtures use a synthetic marker string (`SECRET-HASH-VALUE-d25`) to check that it is absent from responses. The marker is not a credential.
 - The HTTP probes in Session 8 (`docs/ops/evidence/session8/http/`) were run against the disposable clone before this change. They were not re-run, because that would touch 5433.
+
+## 10. Addendum (2026-11-05): read-only audit of `backend/scripts/bench/where.mjs` (D-25 item 5, step 4)
+
+Added after the D-25 commits, as the last open audit item from section 5. Earlier sections are unchanged.
+
+- **Location:** `backend/scripts/bench/where.mjs`, line 35. The line sets the GUCs `app.tenant_id`, `app.user_id`, `app.platform_role`, `app.tenant_role` and `app.service_identity` to the empty string (`set_config(k, '', true)`) inside a transaction that first runs `SET LOCAL ROLE "wmpc_runtime"`. It then runs one `product.findFirst` by id. So the script **writes blank values**; it does not read them and does not grant any authority.
+- **Trust decision:** none. A blank value cannot match a policy that tests for a tenant, a service identity or a platform role. The script does not set any privileged value.
+- **Reachability:** no reference to `bench/where` in `backend/package.json`, `.github/`, or any other tracked file (searched). It is a manual benchmark.
+- **Injection:** the statements use constant strings and parameter binding (`$1`, `$2`, `$3`). No interpolation.
+- **Writes:** none intended. Queries are `findMany`, `count` and `findFirst`, all inside a transaction that runs `SET LOCAL ROLE`.
+- **Residual (hygiene, not a finding):** the script connects to whatever database `prismaClientOptions()` points to. Do not run it against a shared or production database. It needs no change for D-25.
+- **Result:** audited; no security impact found; no change made; not executed in this session.
