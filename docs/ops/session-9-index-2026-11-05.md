@@ -31,8 +31,10 @@ Session 9 is exclusively authorization redesign and security remediation. No mar
 | AUTHZ-19 | 320 pre-auth route registrations need handler-level review | High (until reviewed) | `pre_auth_candidates.json` |
 | AUTHZ-20 | Any authenticated account can `POST /api-keys` with another user's `userId`, a raw key it chooses (`keyHash`) and any scopes. The resulting key authenticates as the victim through the SMM reseller resolver (`smm:reseller`) and the developer-API verifier. Reseller wallet debit is by code reading only. Existing rows cannot be attributed | **Critical (provisional)** | `docs/ops/evidence/session9/d27/minting-probe-run.log` (application level, mock-backed; not a security pass) |
 | AUTHZ-21 | Any authenticated account can list (all tenants, up to 50), get and prefix-look-up API keys, and `PATCH` (scopes, isActive, name) or `DELETE` any key in the same tenant. RLS `tenant_isolation` does not separate users within a tenant | High | `d27/minting-probe-run.log` |
-| AUTHZ-22 | No audit record and no creator attribution for admin API-key create, update and delete | Medium | `d27` design doc section 3 (code reading) |
+| AUTHZ-22 | No audit record and no creator attribution for admin API-key create, update and delete. Both audit helpers are best-effort (design doc 05, section 10.3) | Medium | `d27` design doc section 3 (code reading) |
 | AUTHZ-23 | Admin `/api-keys` accepts any scope string, including `smm:reseller`, which self-service never grants | Medium | `d27` design doc section 3 (code reading) |
+| AUTHZ-24 | Account-level kill switches (`API_ACCESS_DISABLED`, `SANDBOX_ACCESS_DISABLED`) apply only when a developer-account row exists. Keys without one skip them. The generic admin create path never writes an account row | Medium (provisional) | Code read: `developerApiAuth.middleware.ts`; design doc 05 section 10.3 |
+| AUTHZ-25 | Sandbox developer keys work without `verified` account status (default `false`). Production requires it. Step 272 §7 requires verification before portal access. Reseller keys are not covered here (D-27e) | Medium (provisional; product decision) | Code read: `developer_accounts` schema, `createScopedApiKey` (~1049), `developerApiAuth.middleware.ts`; design doc 05 section 10.3 |
 
 Corrections: raw-SQL call sites are **41**, not 46 (static, complete over `backend/src`, non-test). Import-graph reachability is **not usable** as an exposure method.
 
@@ -59,7 +61,7 @@ These statuses describe what the owner has and has not authorised. A recommendat
 
 | Item | Recorded status | What it permits now |
 |---|---|---|
-| D-27a — access model | **Deferred** | No access-model changes. Options A, A-prime, B and C remain under consideration (design doc 05, sections 4 and 10.1) |
+| D-27a — access model | **Deferred.** Owner recommends Option A-prime for consideration (not approved; design doc 05, section 10.2). Do not implement until the administrator-role definition is resolved and the model is explicitly approved | No access-model change. No Phase 0 |
 | D-27b — operator justification | **Investigated** (design doc 05, section 10.1). Owner clarification needed on the word "Administrators" in the step 271 and 272 specifications | Research and documentation only. No database access, credential change, test change or implementation |
 | D-27c — Phase 0 | **Deferred** until D-27a is selected and Phase 0 is explicitly approved | No test-expectation changes now. The five CUSTOMER expectation changes (`apiKeyExposureD25.test.ts`) must be in the same commit as the approved access-model change |
 | D-27d — census | **Not authorised** | No database census and no access-log review |
@@ -109,7 +111,7 @@ The owner chose to keep the existing blocker-register wording. The "CRITICAL SEC
 ## Next steps (each needs approval where marked)
 
 1. Owner decides D-21a to D-21d. Design work continues only within the approved scope.
-2. D-27: owner has not yet selected a model or approved Phase 0 (D-27a/c deferred). Next, investigate D-27b (documented operator need), then decide. Census (D-27d) not authorised. D-25 done as containment (commits `b9a3491f`, `4340388e`, docs `46db02b2`). Owner decides D-26 (payload review), then approves or rejects the realtime database migration separately. Owner decides D-27 (design doc 05; Phase 0 approval and census authorisation are separate), D-28 (pin review) and D-29 separately.
+2. D-27: owner has not yet selected a model or approved Phase 0 (D-27a/c deferred). Owner recommends Option A-prime for consideration only. Open: administrator-role definition (steps 271/272), sandbox verification, fail-closed audit, ADMIN tenant scope, AUTHZ-24. Then Phase 0 approval, census authorisation, and separate review of `issueResellerKey`. Next, investigate D-27b (documented operator need), then decide. Census (D-27d) not authorised. D-25 done as containment (commits `b9a3491f`, `4340388e`, docs `46db02b2`). Owner decides D-26 (payload review), then approves or rejects the realtime database migration separately. Owner decides D-27 (design doc 05; Phase 0 approval and census authorisation are separate), D-28 (pin review) and D-29 separately.
 3. Owner completes the D-22 inventory (report 04) and authorises any test or rotation per row.
 4. D-23 authorisation for the read-only production census. Results feed D-24 and FORCE reconciliation.
 5. Handler-level review of pre-auth routes (AUTHZ-19), owner-assisted for high-risk domains (financial, identity, realtime).

@@ -328,6 +328,81 @@ Owner's required sequence: (1) keep this design and reproduction evidence (done)
 
 D-27b: **investigated.** The documents support user self-service of own credentials and ADMIN revocation of gift-card keys. They do not establish a need for non-SUPER_ADMIN administration of other users' generic API-key records. Owner clarification is still needed for the word "Administrators". No access-model change has been made.
 
+## 10.2 Option A-prime: owner recommendation for consideration (2026-11-05). NOT APPROVED
+
+The owner recommends that Option A-prime be **considered**. It is **not an approved access model**, and it must **not be implemented** until (a) the meaning of "Administrators" in steps 271 and 272 is resolved, and (b) the owner explicitly approves the model.
+
+### Capability matrix (owner's recommendation)
+
+| Capability | ADMIN | SUPER_ADMIN |
+|---|---|---|
+| Read generic API-key records | Yes (tenant scope to be decided, see open issue 4) | Yes |
+| Revoke compromised keys | Yes | Yes |
+| Create keys for other users | **No** | Yes |
+| Change scopes and limits | **No** | Yes |
+| Re-enable keys | **No** | Yes |
+| Manage own credentials through self-service | Subject to ownership rules | Subject to ownership rules |
+
+The owner's rationale: this preserves an incident-response capability (revocation) without giving ADMIN broad credential-management powers.
+
+### Relationship to the existing code
+
+- It matches the documented and implemented gift-card split (section 10.1, items 3 and 4), but applies it to the generic `/api-keys` records as well.
+- Self-service remains in the developer portal. The generic `/api-keys` routes remain administrative only.
+- Phase 0 (`requireRoles` on `/api-keys`, refusal of client-supplied `keyHash`, `keyPrefix` and `userId`) is needed under both Option A and A-prime. A-prime changes only the read and revoke rows of the matrix.
+
+### Open issues to resolve before implementation
+
+1. **Administrator definition.** Product owners must state whether "Administrators" in steps 271 and 272 means ADMIN, SUPER_ADMIN, or both.
+2. **Credential verification.** Confirm whether the developer portal must enforce verified-account status on sandbox routes as well as other routes (AUTHZ-25).
+3. **Audit integrity.** Credential operations must **fail closed** if required audit recording fails (D-27f). The current helpers do not do this (AUTHZ-22 and section 10.3).
+4. **Tenant scope of ADMIN reads and revokes.** The generic `/api-keys` read currently spans all tenants (AUTHZ-17 residual). The matrix does not say whether ADMIN reads and revokes are platform-wide or limited to the admin's own tenant. This must be decided explicitly.
+5. **Governance bypass for keys without a developer account row** (AUTHZ-24). Must be resolved under any option that lets an administrator create keys.
+
+### Recommended sequence (owner)
+
+1. Obtain product-owner clarification on the administrator role (open issue 1).
+2. Decide D-27a, including whether to adopt Option A-prime.
+3. Obtain separate explicit approval for Phase 0.
+4. Authorise the read-only census before any credential change.
+5. Review `issueResellerKey` separately (D-27e).
+
+### Approval boundary (owner)
+
+- No access-model change approved.
+- No Phase 0 approval.
+- No database census or access-log review.
+- No credential change.
+- No deployment or push.
+- AUTHZ-20 remains provisional Critical.
+- WMPC remains `NOT_PRODUCTION_CERTIFIED`; documents remain `DRAFT`.
+
+## 10.3 New findings from the review (2026-11-05, read-only code review)
+
+### AUTHZ-24 — Governance kill switches do not apply to keys without a developer-account row (Medium, provisional)
+
+- **Evidence (code read, not executed):** `backend/src/middleware/developerApiAuth.middleware.ts` applies `API_ACCESS_DISABLED` and `SANDBOX_ACCESS_DISABLED` only inside `if (account && ...)`. If no `developer_accounts` row exists for the key's `user_id`, both checks are skipped. The generic admin create path (`apiKey.service.ts` and `apiKey.controller.ts`) never writes a developer-account row (grep: no `developerAccount` references).
+- **Consequence:** a key created through the generic admin path for a user with no account row ignores account-level kill switches. Revocation of the individual key is then the only control. That is weaker than the documented governance model (gift-card guide §8).
+- **Production is not affected by this gap:** `PRODUCTION` requires `account?.verified`, and a missing account fails that check.
+- **Owner:** security owner with product owner.
+- **Recommended next action:** under any option, fail closed when the account row is missing, or create the row as part of any administrative key creation. Decide with D-27a. Test in the D-27 matrix.
+
+### AUTHZ-25 — Sandbox developer keys are usable without verified account status (Medium, provisional; product decision needed)
+
+- **Evidence (code read, not executed):** `developer_accounts.verified` defaults to `false` (`backend/prisma/domains/09_platform_ecosystem_extensibility.prisma`). `giftCardPublicApi.service.ts` `createScopedApiKey` creates an account row with the default (~1049) on the first key. The sandbox path in `developerApiAuth.middleware.ts` does not check `verified`. Only production does. Step 272 §7 requires that "developer accounts must be verified before accessing the portal".
+- **Consequence:** any authenticated account can create a working sandbox developer key without verification. Under the current code, sandbox developer-API calls have no financial effect (the code reads `issueCard` as wallet-debiting only in PRODUCTION). That needs a runtime check before it is relied on.
+- **Scope note:** reseller keys (`smm:reseller`) are not environment-scoped and are not covered by this finding. They are part of D-27e.
+- **Owner:** product owner (decide whether sandbox requires verification).
+- **Recommended next action:** product decision first. Then, if required, enforce `verified` on sandbox routes and the portal, with tests.
+
+### AUTHZ-22 — extended evidence
+
+Both audit helpers are documented as best-effort:
+- `giftCardPublicApi.service.ts` `auditApiAction` (~141–157) catches and ignores failures ("Audit degradation must not fail financial flows").
+- `adminAudit.service.ts` `recordAdminAudit` is "Best-effort: auditing must never fail the mutation it records".
+
+Fail-closed credential auditing (D-27f) needs a new strict audit path. Changing `revokeScopedApiKey` affects the developer-portal revoke too, so it needs separate approval. The gift-card admin revoke also writes `role: 'DEVELOPER_API'` for administrator actions, which is weak attribution. A-prime admin actions should record the real actor and role.
+
 ## 11. Status by category
 
 - **Completed:** analysis of the admin routes, the shared credential store, the consumer paths and the server-generated precedents; the reproduction probe (application level); this design and test plan.
