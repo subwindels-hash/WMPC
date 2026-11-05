@@ -39,7 +39,7 @@ Consequences that need a decision:
 - It changes the migration set against which the Prisma verification (`docs/ops/prisma-migrate-deploy-verification-2026-11-05.md`) and reconciliation matrix were produced. Those results would need re-running with the new head.
 - A one-line REVOKE in an operations runbook is an alternative, but it is not reproducible from the repo, so it is weaker.
 
-Verified on disposable clone `t_rev` only: the REVOKE alone makes the 6-test file pass (6/6), and the file passes alone on the same clone before and after the REVOKE only as stated above (before: 1 failed, 5 passed).
+Verified on disposable clone `t_rev` only, running `securityAndDisasterRecoverySession5.test.ts` alone: before the REVOKE, 1 failed and 5 passed; after the REVOKE, 6 of 6 passed. No other change was made to that clone.
 
 ## 4. Required before any production deploy
 
