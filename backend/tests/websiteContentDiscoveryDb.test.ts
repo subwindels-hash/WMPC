@@ -503,8 +503,17 @@ describeDb('Website Content Discovery, Indexing, RBAC & Multi-Turn Orchestration
     // (12) Drafts, future-scheduled posts, and private forum threads never leak
     const draftProbe = await publicAssistantTurn(`Find posts mentioning draftsecret${cleanKey}nevershow`);
     expect(draftProbe.contentResults ?? []).toEqual([]);
-    // The probe query echoes its own secret back ("I couldn't find ... called “...”"), which is user input,
-    // not a leak. A leak is draft content: the draft body sentence, or the draft-only secret in a result.
+    // The probe query contains the draft-only secret, and the answer may echo the user's own query back,
+    // so this probe cannot prove absence of the token. The draft-only token exists only in the draft body
+    // (fixture: "Hidden draft content draftsecret<key>nevershow."), so a probe that does NOT contain it must
+    // not return it anywhere in the response. The check runs on the whole serialised response, not one sentence.
+    const draftByTitle = await publicAssistantTurn(`Find posts titled Unreleased Draft Post ${tag}`);
+    // The shared run tag also matches published fixture posts, so this probe may legitimately return those.
+    // What must never appear is the draft itself: its URL slug, and its body token anywhere in the response.
+    expect((draftByTitle.contentResults ?? []).some((c) => String(c.url).includes(`${tag}-unreleased-draft-post`))).toBe(false);
+    const draftByTitleResponse = JSON.stringify(draftByTitle);
+    expect(draftByTitleResponse).not.toContain(`draftsecret${cleanKey}nevershow`);
+    expect(draftByTitleResponse).not.toContain('Hidden draft content');
     expect(draftProbe.answer).not.toContain('Hidden draft content');
 
     const schedProbe = await publicAssistantTurn(`Find posts mentioning futuresecret${cleanKey}2099`);

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
 import { describe, it } from 'vitest';
 import {
@@ -22,7 +23,8 @@ import {
 
 /** Route paths of every static super-admin page.tsx under the frontend app (dynamic routes excluded). */
 function superAdminRoutesOnDisk(): string[] {
-  const appDir = path.resolve(process.cwd(), '../frontend/src/app');
+  // Resolved from this file, not from process.cwd(), so it works from any working directory.
+  const appDir = fileURLToPath(new URL('../../frontend/src/app', import.meta.url));
   const walk = (dir: string, prefix: string): string[] => {
     const out: string[] = [];
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -105,7 +107,7 @@ describe('website AI — staff surfaces can never be customer-visible', () => {
     }
 
     const liveRoutes = superAdminRoutesOnDisk();
-    const snapshotRoutes = (JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'src/data/assistantPublicSources.json'), 'utf8')) as { pages?: Array<{ href?: string }> })
+    const snapshotRoutes = (JSON.parse(fs.readFileSync(new URL('../src/data/assistantPublicSources.json', import.meta.url), 'utf8')) as { pages?: Array<{ href?: string }> })
       .pages?.map((p) => String(p.href ?? '')).filter((h) => h.startsWith('/dashboard/super-admin')) ?? [];
     expect(liveRoutes.length).toBeGreaterThan(0);
     expect(snapshotRoutes.length).toBeGreaterThan(0);

@@ -277,16 +277,26 @@ describeDb('name resolution over isolated fixtures', () => {
     expect(store.status).toBe('resolved');
     expect(store.matches[0].entityId).toBe(storeId);
     expect(store.matches[0].entityType).toBe('VENDOR_STORE');
+    // Tier 1 = exact name, 2 = every query token present ("gadget world" against "Gadget World <tag>").
+    expect(store.matches[0].tier).toBeLessThanOrEqual(2);
     expect(store.matches[0].canonicalUrl).toContain('/stores/');
 
-    // The title handed back is the stored record's title.
+    // The title handed back is the stored record's title, and the URL handed to the shopper is the
+    // canonical URL the index stored for that record (index rows keep it as embedding.canonicalUrl).
+    // Restored from the main suite, which read a non-existent `metadata.url` key, so its guard never ran.
     const indexed = await prisma.searchIndex.findFirst({
       where: { entity_type: 'VENDOR_STORE', entity_id: storeId },
-      select: { title: true },
+      select: { title: true, embedding: true },
     });
+    expect(indexed).not.toBeNull();
     expect(indexed!.title).toBe(store.matches[0].title);
+    const indexedCanonicalUrl = (indexed!.embedding as { canonicalUrl?: unknown } | null)?.canonicalUrl;
+    expect(typeof indexedCanonicalUrl, 'index row has no canonicalUrl').toBe('string');
+    expect(store.matches[0].canonicalUrl).toBe(indexedCanonicalUrl);
 
     const baby = await resolveName('baby', { entityTypes: ['PRODUCT_CATEGORY'] });
+    expect(baby.status).toBe('ambiguous');
+    expect(baby.matches.length).toBeGreaterThan(1);
     for (const match of baby.matches) {
       const row = await prisma.productCategory.findUnique({ where: { id: match.entityId }, select: { name: true } });
       expect(match.title).toBe(row!.name);

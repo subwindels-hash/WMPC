@@ -847,6 +847,7 @@ describeDb('omnichannel POS — 12 real integration scenarios (FORCE RLS)', () =
     const damagedMoves = await tdb.locationInventoryMovement.findMany({
       where: { product_id: P_PHYS, reference_type: 'retail_return', reference_id: retB.id },
     });
+    expect(damagedMoves.length, 'damaged return wrote no movement').toBeGreaterThanOrEqual(1);
     expect(damagedMoves.every((m) => m.movement_type === 'DAMAGED')).toBe(true);
 
   }, 60_000);
@@ -954,10 +955,10 @@ describeDb('omnichannel POS — 12 real integration scenarios (FORCE RLS)', () =
 
   // -------------------------------------------------------------------------
   itDb('test 10 — realtime: a completed sale appends its event for the right audience', async () => {
-    // This test produces the POS event it asserts on, so it does not depend on
-    // earlier tests having run. Order, receipt and reservation events are
-    // produced by tests 2, 5 and 6; here they are checked only for well-formed
-    // attribution, so the test passes whichever subset of flows ran before it.
+    // The sale this test makes produces the POS event it asserts on, so the POS
+    // assertions do not depend on earlier tests. The order, receipt and reservation
+    // checks below DO depend on tests 2, 5 and 6 having run first in this file (as on
+    // main). They fail, rather than pass vacuously, if those events are absent.
     const totals = computePosTotals([{ unitPrice: PRICE, quantity: 1, taxRatePct: 7.5 }]);
     const sale = await pos.posCheckout({
       cashierUserId: C1_USER,
@@ -984,26 +985,39 @@ describeDb('omnichannel POS — 12 real integration scenarios (FORCE RLS)', () =
     const posEvents = await tdb.realtimeEvent.findMany({
       where: { event_type: 'pos.transaction_completed', target_tenant: true },
     });
+    expect(posEvents.length).toBeGreaterThanOrEqual(1);
     expect(posEvents.every((e) => e.target_roles.includes('VENDOR'))).toBe(true);
-    expect(posEvents.every((e) => e.tenant_id !== null)).toBe(true);
+    expect(posEvents.every((e) => e.tenant_id === 1)).toBe(true);
 
+    // order.created (tests 2/3/4/6)
     const orderEvents = await tdb.realtimeEvent.findMany({
       where: { event_type: 'order.created', entity_type: 'order' },
     });
+    expect(orderEvents.length).toBeGreaterThanOrEqual(1);
     expect(orderEvents.every((e) => e.tenant_id !== null)).toBe(true);
+
+    // inventory.stock_received (test 5 goods receipt)
     const receiptEvents = await tdb.realtimeEvent.findMany({
       where: { event_type: 'inventory.stock_received', entity_type: 'purchase_order' },
     });
+    expect(receiptEvents.length).toBeGreaterThanOrEqual(1);
     expect(receiptEvents.every((e) => e.tenant_id !== null)).toBe(true);
+
+    // Reservation lifecycle events (reserve → release across tests 2/6)
+    const reserved = await tdb.realtimeEvent.count({ where: { event_type: 'inventory.stock_reserved' } });
+    const released = await tdb.realtimeEvent.count({ where: { event_type: 'inventory.stock_released' } });
+    expect(reserved).toBeGreaterThanOrEqual(1);
+    expect(released).toBeGreaterThanOrEqual(1);
   }, 60_000);
 
   // -------------------------------------------------------------------------
   itDb('test 11 — audit history: every ledger row chains before/after with actor, reason and audit ref', async () => {
     // An audited manual correction (the vendor dashboard's set-stock path).
     const before = await balance(BR_A, P_PHYS);
-    // Two offsetting adjustments first, so this test produces its own chain rows
-    // and does not rely on earlier tests in this file.
-    for (const [delta, label] of [[1, 'Chain up'], [-1, 'Chain down']] as const) {
+    // Four offsetting adjustments first (net zero, so `before` still holds). With the
+    // correction below this test writes five on_hand rows itself, so the chain threshold
+    // (>= 5, as on main) holds even when this test runs alone.
+    for (const [delta, label] of [[1, 'Chain up 1'], [-1, 'Chain down 1'], [1, 'Chain up 2'], [-1, 'Chain down 2']] as const) {
       await withTenantContext(TEST_TENANT_CONTEXT, async (tx) => {
         await inventory.applyLocationMovement(tx as never, {
           branchId: BR_A,
@@ -1038,7 +1052,7 @@ describeDb('omnichannel POS — 12 real integration scenarios (FORCE RLS)', () =
       where: { branch_id: BR_A, product_id: P_PHYS, field: 'on_hand' },
       orderBy: { id: 'asc' },
     });
-    expect(moves.length).toBeGreaterThanOrEqual(3); // the two offsetting adjustments above, plus the correction
+    expect(moves.length).toBeGreaterThanOrEqual(5); // the four offsetting adjustments above, plus the correction
 
     // Chain integrity: each row's before equals the previous row's after.
     for (let i = 1; i < moves.length; i += 1) {
