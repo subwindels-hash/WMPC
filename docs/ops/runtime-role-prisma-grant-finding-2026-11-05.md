@@ -16,7 +16,7 @@
 Mechanism: migration `20260811000000_tenant_rls_foundation/migration.sql` contains
 `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO wmpc_runtime;`
 (and sequence usage). Any table the owner role creates after that statement inherits those grants.
-Prisma creates `_prisma_migrations` during `migrate deploy`, so a fresh install performed as `wmpc` gives the runtime role access to the migration ledger. The grant is not in any migration by name; it arrives through default privileges.
+**Correction (2026-11-05, Session 1):** the default-privilege statements above do **not** grant access to the ledger. Prisma creates `_prisma_migrations` before any migration runs, so default privileges cannot apply to it. The grant comes from the explicit `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO wmpc_runtime;` in `20260811000000_tenant_rls_foundation` (line 43) and in 39 later migrations. See `runtime-role-ledger-remediation-2026-11-05.md` §1 for the evidence.
 The `wmpc_fresh` database instead has default privileges defined for role `postgres`, so the grant does not arrive there. Which path production took is **unknown** and must be checked read-only.
 
 Backend `src/` does not reference `_prisma_migrations` (grep: 0 files), so the runtime does not need this access.
