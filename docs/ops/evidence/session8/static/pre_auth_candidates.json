@@ -1,0 +1,2568 @@
+{
+ "candidates": 320,
+ "filesWithCandidates": 92,
+ "noGuardInFile": 134,
+ "guardedLaterInFile": 186,
+ "rows": [
+  {
+   "file": "src/routes/abTest.routes.ts",
+   "line": 14,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 18,
+   "source": "router.get('/', listAbTests);"
+  },
+  {
+   "file": "src/routes/abTest.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 18,
+   "source": "router.get('/:id', getAbTest);"
+  },
+  {
+   "file": "src/routes/accessibilityCompliance.routes.ts",
+   "line": 14,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 18,
+   "source": "router.get('/', listAccessibilityCompliance);"
+  },
+  {
+   "file": "src/routes/accessibilityCompliance.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 18,
+   "source": "router.get('/:id', getAccessibilityCompliance);"
+  },
+  {
+   "file": "src/routes/adr.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 20,
+   "source": "router.get('/', listAdrs);"
+  },
+  {
+   "file": "src/routes/adr.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 20,
+   "source": "router.get('/:id', getAdr);"
+  },
+  {
+   "file": "src/routes/adr.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/search",
+   "firstGuardLine": 20,
+   "source": "router.get('/search', searchAdrs);"
+  },
+  {
+   "file": "src/routes/affiliate.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/eligible-products",
+   "firstGuardLine": null,
+   "source": "router.get('/eligible-products', affiliateController.eligibleProducts);"
+  },
+  {
+   "file": "src/routes/affiliate.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/programs",
+   "firstGuardLine": null,
+   "source": "router.get('/programs', affiliateController.listPrograms);"
+  },
+  {
+   "file": "src/routes/affiliate.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/programs/:id",
+   "firstGuardLine": null,
+   "source": "router.get('/programs/:id', affiliateController.getProgram);"
+  },
+  {
+   "file": "src/routes/affiliate.routes.ts",
+   "line": 12,
+   "verb": "GET",
+   "path": "/r/:code",
+   "firstGuardLine": null,
+   "source": "router.get('/r/:code', affiliateController.resolveLink);"
+  },
+  {
+   "file": "src/routes/aiAgent.routes.ts",
+   "line": 7,
+   "verb": "POST",
+   "path": "/public/messages",
+   "firstGuardLine": null,
+   "source": "router.post('/public/messages', controller.publicMessage);"
+  },
+  {
+   "file": "src/routes/aiAssistant.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/health",
+   "firstGuardLine": null,
+   "source": "router.get('/health', controller.health);"
+  },
+  {
+   "file": "src/routes/aiAssistant.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/capabilities",
+   "firstGuardLine": null,
+   "source": "router.get('/capabilities', controller.capabilities);"
+  },
+  {
+   "file": "src/routes/aiAssistant.routes.ts",
+   "line": 20,
+   "verb": "POST",
+   "path": "/public/turn",
+   "firstGuardLine": null,
+   "source": "router.post('/public/turn', assistantTurnLimiter, controller.publicTurn);"
+  },
+  {
+   "file": "src/routes/aiAssistant.routes.ts",
+   "line": 22,
+   "verb": "POST",
+   "path": "/public/multimodal/turn",
+   "firstGuardLine": null,
+   "source": "router.post('/public/multimodal/turn', assistantTurnLimiter, controller.multimodalTurn);"
+  },
+  {
+   "file": "src/routes/aiCommunityAssistant.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 19,
+   "source": "router.get('/', listAiCommunityAssistants);"
+  },
+  {
+   "file": "src/routes/aiCommunityAssistant.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 19,
+   "source": "router.get('/:id', getAiCommunityAssistant);"
+  },
+  {
+   "file": "src/routes/aiLearningAssistant.routes.ts",
+   "line": 14,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 18,
+   "source": "router.get('/', listAiLearningAssistants);"
+  },
+  {
+   "file": "src/routes/aiLearningAssistant.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 18,
+   "source": "router.get('/:id', getAiLearningAssistant);"
+  },
+  {
+   "file": "src/routes/aiModelVersion.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 20,
+   "source": "router.get('/', listAiModelVersions);"
+  },
+  {
+   "file": "src/routes/aiModelVersion.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 20,
+   "source": "router.get('/:id', getAiModelVersion);"
+  },
+  {
+   "file": "src/routes/aiModelVersion.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/latest/:modelId",
+   "firstGuardLine": 20,
+   "source": "router.get('/latest/:modelId', getLatestModelVersion);"
+  },
+  {
+   "file": "src/routes/aiRecommendation.routes.ts",
+   "line": 7,
+   "verb": "GET",
+   "path": "/for-you/:userId",
+   "firstGuardLine": null,
+   "source": "router.get('/for-you/:userId', c.forYou);"
+  },
+  {
+   "file": "src/routes/aiRecommendation.routes.ts",
+   "line": 8,
+   "verb": "GET",
+   "path": "/frequently-bought/:productId",
+   "firstGuardLine": null,
+   "source": "router.get('/frequently-bought/:productId', c.frequentlyBought);"
+  },
+  {
+   "file": "src/routes/aiRecommendation.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/similar/:productId",
+   "firstGuardLine": null,
+   "source": "router.get('/similar/:productId', c.similar);"
+  },
+  {
+   "file": "src/routes/aiRecommendation.routes.ts",
+   "line": 13,
+   "verb": "POST",
+   "path": "/assistant",
+   "firstGuardLine": null,
+   "source": "router.post('/assistant', optionalAuthenticate, c.assistant);"
+  },
+  {
+   "file": "src/routes/aiTrainingDataset.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 22,
+   "source": "router.get('/', listAiTrainingDatasets);"
+  },
+  {
+   "file": "src/routes/aiTrainingDataset.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 22,
+   "source": "router.get('/:id', getAiTrainingDataset);"
+  },
+  {
+   "file": "src/routes/aiTrainingDataset.routes.ts",
+   "line": 18,
+   "verb": "GET",
+   "path": "/by-size",
+   "firstGuardLine": 22,
+   "source": "router.get('/by-size', getDatasetsBySize);"
+  },
+  {
+   "file": "src/routes/aiTrainingDataset.routes.ts",
+   "line": 19,
+   "verb": "GET",
+   "path": "/statistics",
+   "firstGuardLine": 22,
+   "source": "router.get('/statistics', getDatasetStatistics);"
+  },
+  {
+   "file": "src/routes/analytics.routes.ts",
+   "line": 9,
+   "verb": "POST",
+   "path": "/track",
+   "firstGuardLine": null,
+   "source": "router.post('/track', optionalAuthenticate, analyticsController.trackEvent);"
+  },
+  {
+   "file": "src/routes/animalMarketplace.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/listings",
+   "firstGuardLine": 15,
+   "source": "router.get('/listings', c.listAnimalListings);"
+  },
+  {
+   "file": "src/routes/animalMarketplace.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/listings/:productId",
+   "firstGuardLine": 15,
+   "source": "router.get('/listings/:productId', c.getAnimalListing);"
+  },
+  {
+   "file": "src/routes/animalMarketplace.routes.ts",
+   "line": 11,
+   "verb": "POST",
+   "path": "/assistant/search",
+   "firstGuardLine": 15,
+   "source": "router.post('/assistant/search', c.searchAssistant);"
+  },
+  {
+   "file": "src/routes/animalMarketplace.routes.ts",
+   "line": 12,
+   "verb": "GET",
+   "path": "/policy",
+   "firstGuardLine": 15,
+   "source": "router.get('/policy', c.getPolicy);"
+  },
+  {
+   "file": "src/routes/announcement.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/bar",
+   "firstGuardLine": 17,
+   "source": "router.get('/bar', optionalAuthenticate, c.bar);"
+  },
+  {
+   "file": "src/routes/announcement.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 17,
+   "source": "router.get('/', optionalAuthenticate, c.list);"
+  },
+  {
+   "file": "src/routes/announcement.routes.ts",
+   "line": 13,
+   "verb": "POST",
+   "path": "/click",
+   "firstGuardLine": 17,
+   "source": "router.post('/click', optionalAuthenticate, c.campaignClick);"
+  },
+  {
+   "file": "src/routes/announcement.routes.ts",
+   "line": 14,
+   "verb": "POST",
+   "path": "/:id/impression",
+   "firstGuardLine": 17,
+   "source": "router.post('/:id/impression', optionalAuthenticate, c.impression);"
+  },
+  {
+   "file": "src/routes/announcement.routes.ts",
+   "line": 15,
+   "verb": "POST",
+   "path": "/:id/click",
+   "firstGuardLine": 17,
+   "source": "router.post('/:id/click', optionalAuthenticate, c.click);"
+  },
+  {
+   "file": "src/routes/apiGateway.routes.ts",
+   "line": 14,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 18,
+   "source": "router.get('/', listApiGateways);"
+  },
+  {
+   "file": "src/routes/apiGateway.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 18,
+   "source": "router.get('/:id', getApiGateway);"
+  },
+  {
+   "file": "src/routes/apiKey.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 20,
+   "source": "router.get('/', listApiKeys);"
+  },
+  {
+   "file": "src/routes/apiKey.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 20,
+   "source": "router.get('/:id', getApiKey);"
+  },
+  {
+   "file": "src/routes/apiKey.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/prefix/:keyPrefix",
+   "firstGuardLine": 20,
+   "source": "router.get('/prefix/:keyPrefix', getApiKeyByPrefix);"
+  },
+  {
+   "file": "src/routes/apiLifecycle.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 20,
+   "source": "router.get('/', listApiLifecycles);"
+  },
+  {
+   "file": "src/routes/apiLifecycle.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 20,
+   "source": "router.get('/:id', getApiLifecycle);"
+  },
+  {
+   "file": "src/routes/apiLifecycle.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/api/:apiId/version/:version",
+   "firstGuardLine": 20,
+   "source": "router.get('/api/:apiId/version/:version', getApiLifecycleByVersion);"
+  },
+  {
+   "file": "src/routes/apiMarketplace.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 20,
+   "source": "router.get('/', listApiMarketplaces);"
+  },
+  {
+   "file": "src/routes/apiMarketplace.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 20,
+   "source": "router.get('/:id', getApiMarketplace);"
+  },
+  {
+   "file": "src/routes/apiMarketplace.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/api/:apiId",
+   "firstGuardLine": 20,
+   "source": "router.get('/api/:apiId', getApiMarketplaceByApiId);"
+  },
+  {
+   "file": "src/routes/apiMonetization.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 20,
+   "source": "router.get('/', listApiMonetizations);"
+  },
+  {
+   "file": "src/routes/apiMonetization.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 20,
+   "source": "router.get('/:id', getApiMonetization);"
+  },
+  {
+   "file": "src/routes/apiMonetization.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/api/:apiId",
+   "firstGuardLine": 20,
+   "source": "router.get('/api/:apiId', getApiMonetizationByApiId);"
+  },
+  {
+   "file": "src/routes/appPermission.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 20,
+   "source": "router.get('/', listAppPermissions);"
+  },
+  {
+   "file": "src/routes/appPermission.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 20,
+   "source": "router.get('/:id', getAppPermission);"
+  },
+  {
+   "file": "src/routes/appPermission.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/app/:appId/permission/:permission",
+   "firstGuardLine": 20,
+   "source": "router.get('/app/:appId/permission/:permission', getAppPermissionByKey);"
+  },
+  {
+   "file": "src/routes/appReview.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 22,
+   "source": "router.get('/', listAppReviews);"
+  },
+  {
+   "file": "src/routes/appReview.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 22,
+   "source": "router.get('/:id', getAppReview);"
+  },
+  {
+   "file": "src/routes/appReview.routes.ts",
+   "line": 18,
+   "verb": "GET",
+   "path": "/app/:appId/user/:userId",
+   "firstGuardLine": 22,
+   "source": "router.get('/app/:appId/user/:userId', getAppReviewByUser);"
+  },
+  {
+   "file": "src/routes/appReview.routes.ts",
+   "line": 19,
+   "verb": "GET",
+   "path": "/app/:appId/average-rating",
+   "firstGuardLine": 22,
+   "source": "router.get('/app/:appId/average-rating', getAverageRating);"
+  },
+  {
+   "file": "src/routes/appStoreApp.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 21,
+   "source": "router.get('/', listAppStoreApps);"
+  },
+  {
+   "file": "src/routes/appStoreApp.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 21,
+   "source": "router.get('/:id', getAppStoreApp);"
+  },
+  {
+   "file": "src/routes/appStoreApp.routes.ts",
+   "line": 18,
+   "verb": "GET",
+   "path": "/slug/:slug",
+   "firstGuardLine": 21,
+   "source": "router.get('/slug/:slug', getAppStoreAppBySlug);"
+  },
+  {
+   "file": "src/routes/appStoreVersion.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 22,
+   "source": "router.get('/', listAppStoreVersions);"
+  },
+  {
+   "file": "src/routes/appStoreVersion.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 22,
+   "source": "router.get('/:id', getAppStoreVersion);"
+  },
+  {
+   "file": "src/routes/appStoreVersion.routes.ts",
+   "line": 18,
+   "verb": "GET",
+   "path": "/app/:appId/version/:version",
+   "firstGuardLine": 22,
+   "source": "router.get('/app/:appId/version/:version', getAppStoreVersionByKey);"
+  },
+  {
+   "file": "src/routes/appStoreVersion.routes.ts",
+   "line": 19,
+   "verb": "GET",
+   "path": "/app/:appId/latest",
+   "firstGuardLine": 22,
+   "source": "router.get('/app/:appId/latest', getLatestVersion);"
+  },
+  {
+   "file": "src/routes/applause.routes.ts",
+   "line": 32,
+   "verb": "GET",
+   "path": "/:targetType/:targetId",
+   "firstGuardLine": null,
+   "source": "router.get('/:targetType/:targetId', optionalAuthenticate, c.getApplauseState);"
+  },
+  {
+   "file": "src/routes/architectureDecision.routes.ts",
+   "line": 14,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 18,
+   "source": "router.get('/', listArchitectureDecisions);"
+  },
+  {
+   "file": "src/routes/architectureDecision.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 18,
+   "source": "router.get('/:id', getArchitectureDecision);"
+  },
+  {
+   "file": "src/routes/assessment.routes.ts",
+   "line": 14,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 18,
+   "source": "router.get('/', listAssessments);"
+  },
+  {
+   "file": "src/routes/assessment.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 18,
+   "source": "router.get('/:id', getAssessment);"
+  },
+  {
+   "file": "src/routes/assessmentResult.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 20,
+   "source": "router.get('/', listAssessmentResults);"
+  },
+  {
+   "file": "src/routes/assessmentResult.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 20,
+   "source": "router.get('/:id', getAssessmentResult);"
+  },
+  {
+   "file": "src/routes/assessmentResult.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/assessment/:assessmentId/user/:userId",
+   "firstGuardLine": 20,
+   "source": "router.get('/assessment/:assessmentId/user/:userId', getAssessmentResultByUser);"
+  },
+  {
+   "file": "src/routes/asset.routes.ts",
+   "line": 14,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 18,
+   "source": "router.get('/', listAssets);"
+  },
+  {
+   "file": "src/routes/asset.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 18,
+   "source": "router.get('/:id', getAsset);"
+  },
+  {
+   "file": "src/routes/assetAssignment.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 21,
+   "source": "router.get('/', listAssetAssignments);"
+  },
+  {
+   "file": "src/routes/assetAssignment.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 21,
+   "source": "router.get('/:id', getAssetAssignment);"
+  },
+  {
+   "file": "src/routes/assetAssignment.routes.ts",
+   "line": 18,
+   "verb": "GET",
+   "path": "/asset/:assetId/current",
+   "firstGuardLine": 21,
+   "source": "router.get('/asset/:assetId/current', getCurrentAssignment);"
+  },
+  {
+   "file": "src/routes/assetAudit.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 21,
+   "source": "router.get('/', listAssetAudits);"
+  },
+  {
+   "file": "src/routes/assetAudit.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 21,
+   "source": "router.get('/:id', getAssetAudit);"
+  },
+  {
+   "file": "src/routes/assetAudit.routes.ts",
+   "line": 18,
+   "verb": "GET",
+   "path": "/asset/:assetId/latest",
+   "firstGuardLine": 21,
+   "source": "router.get('/asset/:assetId/latest', getLatestAudit);"
+  },
+  {
+   "file": "src/routes/assetDepreciation.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 24,
+   "source": "router.get('/', listAssetDepreciations);"
+  },
+  {
+   "file": "src/routes/assetDepreciation.routes.ts",
+   "line": 18,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 24,
+   "source": "router.get('/:id', getAssetDepreciation);"
+  },
+  {
+   "file": "src/routes/assetDepreciation.routes.ts",
+   "line": 19,
+   "verb": "GET",
+   "path": "/asset/:assetId/period/:period",
+   "firstGuardLine": 24,
+   "source": "router.get('/asset/:assetId/period/:period', getAssetDepreciationByPeriod);"
+  },
+  {
+   "file": "src/routes/assetDepreciation.routes.ts",
+   "line": 20,
+   "verb": "GET",
+   "path": "/asset/:assetId/total",
+   "firstGuardLine": 24,
+   "source": "router.get('/asset/:assetId/total', getTotalAccumulatedDepreciation);"
+  },
+  {
+   "file": "src/routes/assetDepreciation.routes.ts",
+   "line": 21,
+   "verb": "GET",
+   "path": "/asset/:assetId/history",
+   "firstGuardLine": 24,
+   "source": "router.get('/asset/:assetId/history', getDepreciationHistory);"
+  },
+  {
+   "file": "src/routes/assetMaintenance.routes.ts",
+   "line": 18,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 24,
+   "source": "router.get('/', listAssetMaintenances);"
+  },
+  {
+   "file": "src/routes/assetMaintenance.routes.ts",
+   "line": 19,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 24,
+   "source": "router.get('/:id', getAssetMaintenance);"
+  },
+  {
+   "file": "src/routes/assetMaintenance.routes.ts",
+   "line": 20,
+   "verb": "GET",
+   "path": "/upcoming",
+   "firstGuardLine": 24,
+   "source": "router.get('/upcoming', getUpcomingMaintenance);"
+  },
+  {
+   "file": "src/routes/assetMaintenance.routes.ts",
+   "line": 21,
+   "verb": "GET",
+   "path": "/overdue",
+   "firstGuardLine": 24,
+   "source": "router.get('/overdue', getOverdueMaintenance);"
+  },
+  {
+   "file": "src/routes/attackPrediction.routes.ts",
+   "line": 18,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 24,
+   "source": "router.get('/', listAttackPredictions);"
+  },
+  {
+   "file": "src/routes/attackPrediction.routes.ts",
+   "line": 19,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 24,
+   "source": "router.get('/:id', getAttackPrediction);"
+  },
+  {
+   "file": "src/routes/attackPrediction.routes.ts",
+   "line": 20,
+   "verb": "GET",
+   "path": "/high-risk",
+   "firstGuardLine": 24,
+   "source": "router.get('/high-risk', getHighRiskPredictions);"
+  },
+  {
+   "file": "src/routes/attackPrediction.routes.ts",
+   "line": 21,
+   "verb": "GET",
+   "path": "/target/:targetEntityType/:targetEntityId",
+   "firstGuardLine": 24,
+   "source": "router.get('/target/:targetEntityType/:targetEntityId', getPredictionsByTarget);"
+  },
+  {
+   "file": "src/routes/auction.routes.ts",
+   "line": 36,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": null,
+   "source": "router.get('/', auctionController.listAuctions);"
+  },
+  {
+   "file": "src/routes/auction.routes.ts",
+   "line": 51,
+   "verb": "GET",
+   "path": "/product/:productId",
+   "firstGuardLine": null,
+   "source": "router.get('/product/:productId', optionalAuthenticate, auctionController.getAuctionForProduct);"
+  },
+  {
+   "file": "src/routes/auction.routes.ts",
+   "line": 52,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": null,
+   "source": "router.get('/:id', optionalAuthenticate, auctionController.getAuction);"
+  },
+  {
+   "file": "src/routes/auction.routes.ts",
+   "line": 53,
+   "verb": "GET",
+   "path": "/:id/bids",
+   "firstGuardLine": null,
+   "source": "router.get('/:id/bids', auctionController.listAuctionBids);"
+  },
+  {
+   "file": "src/routes/auth.routes.ts",
+   "line": 15,
+   "verb": "POST",
+   "path": "/register",
+   "firstGuardLine": null,
+   "source": "router.post('/register', authRateLimiter, requireBotProtection('register'), authController.register);"
+  },
+  {
+   "file": "src/routes/auth.routes.ts",
+   "line": 16,
+   "verb": "POST",
+   "path": "/login",
+   "firstGuardLine": null,
+   "source": "router.post('/login', authRateLimiter, requireBotProtection('login'), authController.login);"
+  },
+  {
+   "file": "src/routes/auth.routes.ts",
+   "line": 17,
+   "verb": "POST",
+   "path": "/2fa/verify",
+   "firstGuardLine": null,
+   "source": "router.post('/2fa/verify', authRateLimiter, authController.loginWithTwoFactor);"
+  },
+  {
+   "file": "src/routes/auth.routes.ts",
+   "line": 18,
+   "verb": "POST",
+   "path": "/refresh-token",
+   "firstGuardLine": null,
+   "source": "router.post('/refresh-token', authController.refreshToken);"
+  },
+  {
+   "file": "src/routes/auth.routes.ts",
+   "line": 19,
+   "verb": "POST",
+   "path": "/forgot-password",
+   "firstGuardLine": null,
+   "source": "router.post('/forgot-password', passwordResetRateLimiter, requireBotProtection('password_reset'), authController.requestPasswordReset);"
+  },
+  {
+   "file": "src/routes/auth.routes.ts",
+   "line": 20,
+   "verb": "POST",
+   "path": "/reset-password",
+   "firstGuardLine": null,
+   "source": "router.post('/reset-password', passwordResetRateLimiter, authController.resetPassword);"
+  },
+  {
+   "file": "src/routes/auth.routes.ts",
+   "line": 25,
+   "verb": "GET",
+   "path": "/providers",
+   "firstGuardLine": null,
+   "source": "router.get('/providers', authProviderController.publicProviderConfig);"
+  },
+  {
+   "file": "src/routes/auth.routes.ts",
+   "line": 26,
+   "verb": "GET",
+   "path": "/oauth/:provider/start",
+   "firstGuardLine": null,
+   "source": "router.get('/oauth/:provider/start', authRateLimiter, authProviderController.startOauth);"
+  },
+  {
+   "file": "src/routes/auth.routes.ts",
+   "line": 27,
+   "verb": "GET",
+   "path": "/oauth/:provider/callback",
+   "firstGuardLine": null,
+   "source": "router.get('/oauth/:provider/callback', authProviderController.oauthCallback);"
+  },
+  {
+   "file": "src/routes/auth.routes.ts",
+   "line": 28,
+   "verb": "POST",
+   "path": "/oauth/:provider/callback",
+   "firstGuardLine": null,
+   "source": "router.post('/oauth/:provider/callback', authProviderController.oauthCallback);"
+  },
+  {
+   "file": "src/routes/auth.routes.ts",
+   "line": 29,
+   "verb": "POST",
+   "path": "/oauth/exchange",
+   "firstGuardLine": null,
+   "source": "router.post('/oauth/exchange', authRateLimiter, authProviderController.exchangeOauthCode);"
+  },
+  {
+   "file": "src/routes/b2bAccount.routes.ts",
+   "line": 19,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 25,
+   "source": "router.get('/', listB2BAccounts);"
+  },
+  {
+   "file": "src/routes/b2bAccount.routes.ts",
+   "line": 20,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 25,
+   "source": "router.get('/:id', getB2BAccount);"
+  },
+  {
+   "file": "src/routes/b2bAccount.routes.ts",
+   "line": 21,
+   "verb": "GET",
+   "path": "/reg-number/:regNumber",
+   "firstGuardLine": 25,
+   "source": "router.get('/reg-number/:regNumber', getB2BAccountByRegNumber);"
+  },
+  {
+   "file": "src/routes/b2bAccount.routes.ts",
+   "line": 22,
+   "verb": "GET",
+   "path": "/owner/:ownerId",
+   "firstGuardLine": 25,
+   "source": "router.get('/owner/:ownerId', getB2BAccountsByOwner);"
+  },
+  {
+   "file": "src/routes/b2bQuote.routes.ts",
+   "line": 22,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 31,
+   "source": "router.get('/', listB2BQuotes);"
+  },
+  {
+   "file": "src/routes/b2bQuote.routes.ts",
+   "line": 23,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 31,
+   "source": "router.get('/:id', getB2BQuote);"
+  },
+  {
+   "file": "src/routes/b2bQuote.routes.ts",
+   "line": 24,
+   "verb": "GET",
+   "path": "/number/:quoteNumber",
+   "firstGuardLine": 31,
+   "source": "router.get('/number/:quoteNumber', getB2BQuoteByNumber);"
+  },
+  {
+   "file": "src/routes/b2bQuote.routes.ts",
+   "line": 25,
+   "verb": "GET",
+   "path": "/account/:accountId",
+   "firstGuardLine": 31,
+   "source": "router.get('/account/:accountId', getB2BQuotesByAccount);"
+  },
+  {
+   "file": "src/routes/b2bQuote.routes.ts",
+   "line": 26,
+   "verb": "GET",
+   "path": "/vendor/:vendorId",
+   "firstGuardLine": 31,
+   "source": "router.get('/vendor/:vendorId', getB2BQuotesByVendor);"
+  },
+  {
+   "file": "src/routes/b2bQuote.routes.ts",
+   "line": 27,
+   "verb": "GET",
+   "path": "/needing-follow-up",
+   "firstGuardLine": 31,
+   "source": "router.get('/needing-follow-up', getQuotesNeedingFollowUp);"
+  },
+  {
+   "file": "src/routes/b2bQuote.routes.ts",
+   "line": 28,
+   "verb": "GET",
+   "path": "/expired",
+   "firstGuardLine": 31,
+   "source": "router.get('/expired', getExpiredQuotes);"
+  },
+  {
+   "file": "src/routes/blog.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/categories",
+   "firstGuardLine": null,
+   "source": "router.get('/categories', blogController.listCategories);"
+  },
+  {
+   "file": "src/routes/blog.routes.ts",
+   "line": 12,
+   "verb": "GET",
+   "path": "/posts",
+   "firstGuardLine": null,
+   "source": "router.get('/posts', blogController.listPosts);"
+  },
+  {
+   "file": "src/routes/blog.routes.ts",
+   "line": 13,
+   "verb": "GET",
+   "path": "/posts/:slug",
+   "firstGuardLine": null,
+   "source": "router.get('/posts/:slug', blogController.getPost);"
+  },
+  {
+   "file": "src/routes/bundle.routes.ts",
+   "line": 7,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": null,
+   "source": "router.get('/', bundleController.listBundles);"
+  },
+  {
+   "file": "src/routes/catalog.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/brands",
+   "firstGuardLine": 21,
+   "source": "router.get('/brands', c.listBrands);"
+  },
+  {
+   "file": "src/routes/catalog.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/brands/:id",
+   "firstGuardLine": 21,
+   "source": "router.get('/brands/:id', c.getBrand);"
+  },
+  {
+   "file": "src/routes/catalog.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/tags",
+   "firstGuardLine": 21,
+   "source": "router.get('/tags', c.listTags);"
+  },
+  {
+   "file": "src/routes/catalog.routes.ts",
+   "line": 12,
+   "verb": "GET",
+   "path": "/tags/trending",
+   "firstGuardLine": 21,
+   "source": "router.get('/tags/trending', c.trendingTags);"
+  },
+  {
+   "file": "src/routes/catalog.routes.ts",
+   "line": 13,
+   "verb": "GET",
+   "path": "/collections",
+   "firstGuardLine": 21,
+   "source": "router.get('/collections', c.listCollections);"
+  },
+  {
+   "file": "src/routes/catalog.routes.ts",
+   "line": 14,
+   "verb": "GET",
+   "path": "/media/:productId",
+   "firstGuardLine": 21,
+   "source": "router.get('/media/:productId', c.listMedia);"
+  },
+  {
+   "file": "src/routes/catalog.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/pricing/:productId",
+   "firstGuardLine": 21,
+   "source": "router.get('/pricing/:productId', c.listPricingRules);"
+  },
+  {
+   "file": "src/routes/catalog.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/pricing/:productId/final",
+   "firstGuardLine": 21,
+   "source": "router.get('/pricing/:productId/final', c.finalPrice);"
+  },
+  {
+   "file": "src/routes/catalog.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/approval/:productId/history",
+   "firstGuardLine": 21,
+   "source": "router.get('/approval/:productId/history', c.statusHistory);"
+  },
+  {
+   "file": "src/routes/cms.routes.ts",
+   "line": 7,
+   "verb": "GET",
+   "path": "/landing-pages",
+   "firstGuardLine": 10,
+   "source": "router.get('/landing-pages', c.listLanding);"
+  },
+  {
+   "file": "src/routes/cms.routes.ts",
+   "line": 8,
+   "verb": "GET",
+   "path": "/faq",
+   "firstGuardLine": 10,
+   "source": "router.get('/faq', c.listFaq);"
+  },
+  {
+   "file": "src/routes/community.routes.ts",
+   "line": 8,
+   "verb": "GET",
+   "path": "/:productId/posts",
+   "firstGuardLine": 10,
+   "source": "router.get('/:productId/posts', optionalAuthenticate, c.listPosts);"
+  },
+  {
+   "file": "src/routes/course.routes.ts",
+   "line": 7,
+   "verb": "GET",
+   "path": "/:productId/chapters",
+   "firstGuardLine": 10,
+   "source": "router.get('/:productId/chapters', c.listChapters);"
+  },
+  {
+   "file": "src/routes/currency.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/rates",
+   "firstGuardLine": null,
+   "source": "router.get('/rates', c.rates);"
+  },
+  {
+   "file": "src/routes/currency.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/convert",
+   "firstGuardLine": null,
+   "source": "router.get('/convert', c.convert);"
+  },
+  {
+   "file": "src/routes/currency.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/listing-currencies",
+   "firstGuardLine": null,
+   "source": "router.get('/listing-currencies', lp.listingCurrencies);"
+  },
+  {
+   "file": "src/routes/delivery.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/track/:trackingNumber",
+   "firstGuardLine": 14,
+   "source": "router.get('/track/:trackingNumber', rateLimiter, deliveryController.trackShipment);"
+  },
+  {
+   "file": "src/routes/delivery.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/pickup-points",
+   "firstGuardLine": 14,
+   "source": "router.get('/pickup-points', deliveryController.pickupPoints);"
+  },
+  {
+   "file": "src/routes/deliveryWebhook.routes.ts",
+   "line": 9,
+   "verb": "POST",
+   "path": "/:providerCode",
+   "firstGuardLine": null,
+   "source": "router.post('/:providerCode', rateLimiter, deliveryWebhookController.receiveWebhook);"
+  },
+  {
+   "file": "src/routes/developers.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/me",
+   "firstGuardLine": null,
+   "source": "router.get('/me', requireDeveloperApi('developers:read'), c.me);"
+  },
+  {
+   "file": "src/routes/ecosystem.routes.ts",
+   "line": 8,
+   "verb": "GET",
+   "path": "/apps",
+   "firstGuardLine": 13,
+   "source": "router.get('/apps', c.listApps);"
+  },
+  {
+   "file": "src/routes/ecosystem.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/themes",
+   "firstGuardLine": 13,
+   "source": "router.get('/themes', c.listThemes);"
+  },
+  {
+   "file": "src/routes/ecosystem.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/rules",
+   "firstGuardLine": 13,
+   "source": "router.get('/rules', c.listRules);"
+  },
+  {
+   "file": "src/routes/ecosystem.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/tenants",
+   "firstGuardLine": 13,
+   "source": "router.get('/tenants', c.listTenants);"
+  },
+  {
+   "file": "src/routes/enterprisePlatform.routes.ts",
+   "line": 8,
+   "verb": "GET",
+   "path": "/ai-models",
+   "firstGuardLine": 9,
+   "source": "router.get('/ai-models', c.listModels);"
+  },
+  {
+   "file": "src/routes/event.routes.ts",
+   "line": 53,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": null,
+   "source": "router.get('/', eventController.listEvents);"
+  },
+  {
+   "file": "src/routes/event.routes.ts",
+   "line": 54,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": null,
+   "source": "router.get('/:id', eventController.getEvent);"
+  },
+  {
+   "file": "src/routes/externalGiftCardMarketplace.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/catalog",
+   "firstGuardLine": null,
+   "source": "router.get('/catalog', c.listCatalog);"
+  },
+  {
+   "file": "src/routes/externalGiftCardMarketplace.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/brands",
+   "firstGuardLine": null,
+   "source": "router.get('/brands', c.listBrands);"
+  },
+  {
+   "file": "src/routes/externalGiftCardMarketplace.routes.ts",
+   "line": 12,
+   "verb": "GET",
+   "path": "/facets",
+   "firstGuardLine": null,
+   "source": "router.get('/facets', c.facets);"
+  },
+  {
+   "file": "src/routes/externalGiftCardMarketplace.routes.ts",
+   "line": 13,
+   "verb": "GET",
+   "path": "/products/:id/quote",
+   "firstGuardLine": null,
+   "source": "router.get('/products/:id/quote', c.quote);"
+  },
+  {
+   "file": "src/routes/externalGiftCardMarketplace.routes.ts",
+   "line": 14,
+   "verb": "GET",
+   "path": "/products/:id",
+   "firstGuardLine": null,
+   "source": "router.get('/products/:id', c.getProduct);"
+  },
+  {
+   "file": "src/routes/externalGiftCardMarketplace.routes.ts",
+   "line": 22,
+   "verb": "POST",
+   "path": "/webhooks/:provider",
+   "firstGuardLine": null,
+   "source": "router.post('/webhooks/:provider', express.raw({ type: '*/*', limit: '2mb' }), captureRawBody, c.webhook);"
+  },
+  {
+   "file": "src/routes/featureFlag.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": null,
+   "source": "router.get('/', featureFlagController.resolveFlags);"
+  },
+  {
+   "file": "src/routes/flashSale.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": null,
+   "source": "router.get('/', flashSaleController.listFlashSales);"
+  },
+  {
+   "file": "src/routes/flight.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/airports",
+   "firstGuardLine": 24,
+   "source": "router.get('/airports', controller.listAirports);"
+  },
+  {
+   "file": "src/routes/flight.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/airlines",
+   "firstGuardLine": 24,
+   "source": "router.get('/airlines', controller.listAirlines);"
+  },
+  {
+   "file": "src/routes/flight.routes.ts",
+   "line": 18,
+   "verb": "GET",
+   "path": "/airlines/:airlineCode/coverage",
+   "firstGuardLine": 24,
+   "source": "router.get('/airlines/:airlineCode/coverage', controller.airlineCoverage);"
+  },
+  {
+   "file": "src/routes/flight.routes.ts",
+   "line": 21,
+   "verb": "POST",
+   "path": "/search",
+   "firstGuardLine": 24,
+   "source": "router.post('/search', controller.search);"
+  },
+  {
+   "file": "src/routes/flight.routes.ts",
+   "line": 22,
+   "verb": "GET",
+   "path": "/offers/:offerRef",
+   "firstGuardLine": 24,
+   "source": "router.get('/offers/:offerRef', controller.getOffer);"
+  },
+  {
+   "file": "src/routes/flightBooking.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/search",
+   "firstGuardLine": 18,
+   "source": "router.get('/search', c.searchFlights);"
+  },
+  {
+   "file": "src/routes/flightBooking.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/airlines",
+   "firstGuardLine": 18,
+   "source": "router.get('/airlines', c.listAirlines);"
+  },
+  {
+   "file": "src/routes/food.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/vendors",
+   "firstGuardLine": 21,
+   "source": "router.get('/vendors', foodController.listFoodVendors);"
+  },
+  {
+   "file": "src/routes/food.routes.ts",
+   "line": 12,
+   "verb": "GET",
+   "path": "/vendors/:vendorId/menu",
+   "firstGuardLine": 21,
+   "source": "router.get('/vendors/:vendorId/menu', foodController.getVendorMenu);"
+  },
+  {
+   "file": "src/routes/food.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/vendors/:vendorId/profile",
+   "firstGuardLine": 21,
+   "source": "router.get('/vendors/:vendorId/profile', foodController.getFoodVendorProfile);"
+  },
+  {
+   "file": "src/routes/forum.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/categories",
+   "firstGuardLine": null,
+   "source": "router.get('/categories', forumController.listCategories);"
+  },
+  {
+   "file": "src/routes/forum.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/topics",
+   "firstGuardLine": null,
+   "source": "router.get('/topics', forumController.listTopics);"
+  },
+  {
+   "file": "src/routes/forum.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/topics/:id",
+   "firstGuardLine": null,
+   "source": "router.get('/topics/:id', forumController.getTopic);"
+  },
+  {
+   "file": "src/routes/forum.routes.ts",
+   "line": 12,
+   "verb": "GET",
+   "path": "/topics/:topicId/posts",
+   "firstGuardLine": null,
+   "source": "router.get('/topics/:topicId/posts', forumController.listPosts);"
+  },
+  {
+   "file": "src/routes/giftCardMerchantPayments.routes.ts",
+   "line": 22,
+   "verb": "POST",
+   "path": "/intents",
+   "firstGuardLine": null,
+   "source": "router.post('/intents', c.createIntent);"
+  },
+  {
+   "file": "src/routes/giftCardMerchantPayments.routes.ts",
+   "line": 23,
+   "verb": "POST",
+   "path": "/authorize",
+   "firstGuardLine": null,
+   "source": "router.post('/authorize', c.authorizePayment);"
+  },
+  {
+   "file": "src/routes/giftCardMerchantPayments.routes.ts",
+   "line": 24,
+   "verb": "GET",
+   "path": "/payments",
+   "firstGuardLine": null,
+   "source": "router.get('/payments', c.listMyPayments);"
+  },
+  {
+   "file": "src/routes/giftCardMerchantPayments.routes.ts",
+   "line": 25,
+   "verb": "GET",
+   "path": "/intents",
+   "firstGuardLine": null,
+   "source": "router.get('/intents', c.listMyIntents);"
+  },
+  {
+   "file": "src/routes/giftCardMerchantPayments.routes.ts",
+   "line": 26,
+   "verb": "GET",
+   "path": "/webhook-events",
+   "firstGuardLine": null,
+   "source": "router.get('/webhook-events', c.listMyWebhookEvents);"
+  },
+  {
+   "file": "src/routes/giftCardMerchantPayments.routes.ts",
+   "line": 27,
+   "verb": "POST",
+   "path": "/payments/:paymentId/refund",
+   "firstGuardLine": null,
+   "source": "router.post('/payments/:paymentId/refund', c.refundPayment);"
+  },
+  {
+   "file": "src/routes/giftCardMerchantPayments.routes.ts",
+   "line": 28,
+   "verb": "POST",
+   "path": "/:intentId/capture",
+   "firstGuardLine": null,
+   "source": "router.post('/:intentId/capture', c.capturePayment);"
+  },
+  {
+   "file": "src/routes/giftCardMerchantPayments.routes.ts",
+   "line": 29,
+   "verb": "POST",
+   "path": "/:intentId/void",
+   "firstGuardLine": null,
+   "source": "router.post('/:intentId/void', c.voidAuthorization);"
+  },
+  {
+   "file": "src/routes/giftCardMerchantPayments.routes.ts",
+   "line": 30,
+   "verb": "GET",
+   "path": "/:intentId",
+   "firstGuardLine": null,
+   "source": "router.get('/:intentId', c.getPaymentStatus);"
+  },
+  {
+   "file": "src/routes/giftCardPublicApi.routes.ts",
+   "line": 26,
+   "verb": "POST",
+   "path": "/",
+   "firstGuardLine": null,
+   "source": "router.post('/', requireDeveloperApi('gift_cards:write'), c.issue);"
+  },
+  {
+   "file": "src/routes/giftCardPublicApi.routes.ts",
+   "line": 27,
+   "verb": "GET",
+   "path": "/transactions",
+   "firstGuardLine": null,
+   "source": "router.get('/transactions', requireDeveloperApi('gift_cards:read'), c.transactions);"
+  },
+  {
+   "file": "src/routes/giftCardPublicApi.routes.ts",
+   "line": 30,
+   "verb": "POST",
+   "path": "/validate",
+   "firstGuardLine": null,
+   "source": "router.post('/validate', requireDeveloperApi('gift_cards:read'), giftCardRedemptionLimiter, c.validateCard);"
+  },
+  {
+   "file": "src/routes/giftCardPublicApi.routes.ts",
+   "line": 31,
+   "verb": "POST",
+   "path": "/redeem",
+   "firstGuardLine": null,
+   "source": "router.post('/redeem', requireDeveloperApi('gift_cards:redeem'), giftCardRedemptionLimiter, c.redeem);"
+  },
+  {
+   "file": "src/routes/giftCardPublicApi.routes.ts",
+   "line": 33,
+   "verb": "POST",
+   "path": "/redemptions/:reference/reverse",
+   "firstGuardLine": null,
+   "source": "router.post('/redemptions/:reference/reverse', requireDeveloperApi('gift_cards:refund'), c.reverse);"
+  },
+  {
+   "file": "src/routes/giftCardPublicApi.routes.ts",
+   "line": 35,
+   "verb": "POST",
+   "path": "/sandbox/test-cards",
+   "firstGuardLine": null,
+   "source": "router.post('/sandbox/test-cards', requireDeveloperApi('gift_cards:write'), c.sandboxTestCards);"
+  },
+  {
+   "file": "src/routes/giftCardPublicApi.routes.ts",
+   "line": 38,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": null,
+   "source": "router.get('/:id', numericIdOnly, requireDeveloperApi('gift_cards:read'), c.getCard);"
+  },
+  {
+   "file": "src/routes/giftCardPublicApi.routes.ts",
+   "line": 39,
+   "verb": "GET",
+   "path": "/:id/balance",
+   "firstGuardLine": null,
+   "source": "router.get('/:id/balance', numericIdOnly, requireDeveloperApi('gift_cards:read'), c.balance);"
+  },
+  {
+   "file": "src/routes/giftCardPublicApi.routes.ts",
+   "line": 40,
+   "verb": "POST",
+   "path": "/:id/cancel",
+   "firstGuardLine": null,
+   "source": "router.post('/:id/cancel', numericIdOnly, requireDeveloperApi('gift_cards:write'), c.cancel);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 20,
+   "verb": "GET",
+   "path": "/catalogue",
+   "firstGuardLine": 59,
+   "source": "router.get('/catalogue', optionalAuthenticate, c.getCatalogue);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 21,
+   "verb": "GET",
+   "path": "/themes",
+   "firstGuardLine": 59,
+   "source": "router.get('/themes', c.getThemeLibrary);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 22,
+   "verb": "GET",
+   "path": "/designs/:id/front.png",
+   "firstGuardLine": 59,
+   "source": "router.get('/designs/:id/front.png', c.getDesignPreviewFront);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 23,
+   "verb": "GET",
+   "path": "/designs/:id/back.png",
+   "firstGuardLine": 59,
+   "source": "router.get('/designs/:id/back.png', c.getDesignPreviewBack);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 24,
+   "verb": "GET",
+   "path": "/verify/:reference",
+   "firstGuardLine": 59,
+   "source": "router.get('/verify/:reference', c.verifyCard);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 25,
+   "verb": "POST",
+   "path": "/verify",
+   "firstGuardLine": 59,
+   "source": "router.post('/verify', giftCardRedemptionLimiter, c.verifyCardByReferencePost);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 28,
+   "verb": "POST",
+   "path": "/webhooks/payment",
+   "firstGuardLine": 59,
+   "source": "router.post('/webhooks/payment', c.webhook);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 32,
+   "verb": "GET",
+   "path": "/admin/catalogue",
+   "firstGuardLine": 59,
+   "source": "router.get('/admin/catalogue', c.adminCatalogue);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 33,
+   "verb": "POST",
+   "path": "/admin/catalogue/seed",
+   "firstGuardLine": 59,
+   "source": "router.post('/admin/catalogue/seed', c.adminSeedCatalogue);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 34,
+   "verb": "POST",
+   "path": "/admin/denominations",
+   "firstGuardLine": 59,
+   "source": "router.post('/admin/denominations', c.adminCreateDenomination);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 38,
+   "verb": "PATCH",
+   "path": "/admin/denominations/:id",
+   "firstGuardLine": 59,
+   "source": "router.patch('/admin/denominations/:id', c.adminUpdateDenomination);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 39,
+   "verb": "POST",
+   "path": "/admin/regions",
+   "firstGuardLine": 59,
+   "source": "router.post('/admin/regions', c.adminUpsertRegion);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 40,
+   "verb": "POST",
+   "path": "/admin/fx-policies",
+   "firstGuardLine": 59,
+   "source": "router.post('/admin/fx-policies', c.adminUpsertFxPolicy);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 42,
+   "verb": "GET",
+   "path": "/admin/fx",
+   "firstGuardLine": 59,
+   "source": "router.get('/admin/fx', c.adminFxStatus);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 48,
+   "verb": "GET",
+   "path": "/admin/design",
+   "firstGuardLine": 59,
+   "source": "router.get('/admin/design', c.adminGetDesign);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 50,
+   "verb": "GET",
+   "path": "/admin/orders",
+   "firstGuardLine": 59,
+   "source": "router.get('/admin/orders', c.adminOrders);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 51,
+   "verb": "GET",
+   "path": "/admin/cards",
+   "firstGuardLine": 59,
+   "source": "router.get('/admin/cards', c.adminCards);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 52,
+   "verb": "GET",
+   "path": "/admin/cards/:id",
+   "firstGuardLine": 59,
+   "source": "router.get('/admin/cards/:id', c.adminCardDetail);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 53,
+   "verb": "POST",
+   "path": "/admin/cards/:id/suspend",
+   "firstGuardLine": 59,
+   "source": "router.post('/admin/cards/:id/suspend', c.adminSuspend);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 54,
+   "verb": "POST",
+   "path": "/admin/cards/:id/unsuspend",
+   "firstGuardLine": 59,
+   "source": "router.post('/admin/cards/:id/unsuspend', c.adminUnsuspend);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 55,
+   "verb": "POST",
+   "path": "/admin/cards/:id/cancel",
+   "firstGuardLine": 59,
+   "source": "router.post('/admin/cards/:id/cancel', c.adminCancel);"
+  },
+  {
+   "file": "src/routes/giftCardStore.routes.ts",
+   "line": 56,
+   "verb": "POST",
+   "path": "/admin/cards/:id/reveal",
+   "firstGuardLine": 59,
+   "source": "router.post('/admin/cards/:id/reveal', giftCardRedemptionLimiter, c.adminReveal);"
+  },
+  {
+   "file": "src/routes/giftCardTrading.routes.ts",
+   "line": 14,
+   "verb": "POST",
+   "path": "/webhooks/providers/:provider",
+   "firstGuardLine": 17,
+   "source": "router.post('/webhooks/providers/:provider', c.providerWebhook);"
+  },
+  {
+   "file": "src/routes/giftCardTrading.routes.ts",
+   "line": 15,
+   "verb": "POST",
+   "path": "/webhooks/payouts/:gateway",
+   "firstGuardLine": 17,
+   "source": "router.post('/webhooks/payouts/:gateway', c.payoutWebhook);"
+  },
+  {
+   "file": "src/routes/invoice.routes.ts",
+   "line": 33,
+   "verb": "GET",
+   "path": "/public/invoices/:token",
+   "firstGuardLine": null,
+   "source": "router.get('/public/invoices/:token', invoiceController.viewInvoiceByToken);"
+  },
+  {
+   "file": "src/routes/invoice.routes.ts",
+   "line": 34,
+   "verb": "GET",
+   "path": "/public/invoices/:token/pdf",
+   "firstGuardLine": null,
+   "source": "router.get('/public/invoices/:token/pdf', invoiceController.downloadInvoicePdfByToken);"
+  },
+  {
+   "file": "src/routes/legal.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/documents",
+   "firstGuardLine": 13,
+   "source": "router.get('/documents', legalController.listPublicDocuments);"
+  },
+  {
+   "file": "src/routes/legal.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/documents/:type",
+   "firstGuardLine": 13,
+   "source": "router.get('/documents/:type', legalController.getActiveDocument);"
+  },
+  {
+   "file": "src/routes/livestream.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": null,
+   "source": "router.get('/', livestreamController.listStreams);"
+  },
+  {
+   "file": "src/routes/livestream.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": null,
+   "source": "router.get('/:id', livestreamController.getStream);"
+  },
+  {
+   "file": "src/routes/livestream.routes.ts",
+   "line": 22,
+   "verb": "POST",
+   "path": "/:id/view",
+   "firstGuardLine": null,
+   "source": "router.post('/:id/view', livestreamController.recordStreamView);"
+  },
+  {
+   "file": "src/routes/localization.routes.ts",
+   "line": 8,
+   "verb": "GET",
+   "path": "/languages",
+   "firstGuardLine": 14,
+   "source": "router.get('/languages', c.listLanguages);"
+  },
+  {
+   "file": "src/routes/localization.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/currencies",
+   "firstGuardLine": 14,
+   "source": "router.get('/currencies', c.listCurrencies);"
+  },
+  {
+   "file": "src/routes/localization.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/fx/convert",
+   "firstGuardLine": 14,
+   "source": "router.get('/fx/convert', c.convert);"
+  },
+  {
+   "file": "src/routes/localization.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/holidays",
+   "firstGuardLine": 14,
+   "source": "router.get('/holidays', c.holidays);"
+  },
+  {
+   "file": "src/routes/localization.routes.ts",
+   "line": 12,
+   "verb": "GET",
+   "path": "/restrictions/:country/:type",
+   "firstGuardLine": 14,
+   "source": "router.get('/restrictions/:country/:type', c.checkRestriction);"
+  },
+  {
+   "file": "src/routes/location.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/countries",
+   "firstGuardLine": 19,
+   "source": "router.get('/countries', locationController.listCountries);"
+  },
+  {
+   "file": "src/routes/location.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/countries/:countryId/states",
+   "firstGuardLine": 19,
+   "source": "router.get('/countries/:countryId/states', locationController.listStates);"
+  },
+  {
+   "file": "src/routes/location.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/states/:stateId/cities",
+   "firstGuardLine": 19,
+   "source": "router.get('/states/:stateId/cities', locationController.listCities);"
+  },
+  {
+   "file": "src/routes/location.routes.ts",
+   "line": 12,
+   "verb": "GET",
+   "path": "/search",
+   "firstGuardLine": 19,
+   "source": "router.get('/search', locationController.search);"
+  },
+  {
+   "file": "src/routes/location.routes.ts",
+   "line": 13,
+   "verb": "GET",
+   "path": "/detect",
+   "firstGuardLine": 19,
+   "source": "router.get('/detect', locationController.detect);"
+  },
+  {
+   "file": "src/routes/location.routes.ts",
+   "line": 14,
+   "verb": "GET",
+   "path": "/geo/status",
+   "firstGuardLine": 19,
+   "source": "router.get('/geo/status', locationController.geoStatus);"
+  },
+  {
+   "file": "src/routes/location.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/resolve",
+   "firstGuardLine": 19,
+   "source": "router.get('/resolve', locationController.resolve);"
+  },
+  {
+   "file": "src/routes/location.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/reverse",
+   "firstGuardLine": 19,
+   "source": "router.get('/reverse', locationController.reverse);"
+  },
+  {
+   "file": "src/routes/monetization.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/banners",
+   "firstGuardLine": null,
+   "source": "router.get('/banners', monetizationController.listBanners);"
+  },
+  {
+   "file": "src/routes/monetization.routes.ts",
+   "line": 12,
+   "verb": "GET",
+   "path": "/featured",
+   "firstGuardLine": null,
+   "source": "router.get('/featured', monetizationController.listFeatured);"
+  },
+  {
+   "file": "src/routes/monetization.routes.ts",
+   "line": 22,
+   "verb": "GET",
+   "path": "/promotions",
+   "firstGuardLine": null,
+   "source": "router.get('/promotions', promoCarouselController.listCards);"
+  },
+  {
+   "file": "src/routes/nigerianService.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/services",
+   "firstGuardLine": 19,
+   "source": "router.get('/services', ngController.listCatalog);"
+  },
+  {
+   "file": "src/routes/nigerianService.routes.ts",
+   "line": 11,
+   "verb": "POST",
+   "path": "/services/quote",
+   "firstGuardLine": 19,
+   "source": "router.post('/services/quote', ngController.quote);"
+  },
+  {
+   "file": "src/routes/nigerianService.routes.ts",
+   "line": 16,
+   "verb": "POST",
+   "path": "/webhooks/:provider",
+   "firstGuardLine": 19,
+   "source": "router.post('/webhooks/:provider', express.raw({ type: '*/*', limit: '1mb' }), captureRawBody, ngController.providerWebhook);"
+  },
+  {
+   "file": "src/routes/observability.routes.ts",
+   "line": 43,
+   "verb": "GET",
+   "path": "/metrics",
+   "firstGuardLine": 54,
+   "source": "router.get('/metrics', async (req: Request, res: Response, next: NextFunction) => {"
+  },
+  {
+   "file": "src/routes/pageBuilder.routes.ts",
+   "line": 7,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": null,
+   "source": "router.get('/', pageBuilderController.listPages);"
+  },
+  {
+   "file": "src/routes/pageBuilder.routes.ts",
+   "line": 8,
+   "verb": "GET",
+   "path": "/:slug",
+   "firstGuardLine": null,
+   "source": "router.get('/:slug', pageBuilderController.getPage);"
+  },
+  {
+   "file": "src/routes/payment.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/gateways",
+   "firstGuardLine": null,
+   "source": "router.get('/gateways', paymentController.listConfiguredGateways);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 82,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": null,
+   "source": "router.get('/', c.getHealthcareOverview);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 83,
+   "verb": "GET",
+   "path": "/availability",
+   "firstGuardLine": null,
+   "source": "router.get('/availability', c.getHealthcareAvailability);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 84,
+   "verb": "GET",
+   "path": "/prescription-requirements",
+   "firstGuardLine": null,
+   "source": "router.get('/prescription-requirements', c.getPrescriptionRequirements);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 85,
+   "verb": "GET",
+   "path": "/providers",
+   "firstGuardLine": null,
+   "source": "router.get('/providers', c.listHealthcareProviders);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 86,
+   "verb": "GET",
+   "path": "/providers/:slug",
+   "firstGuardLine": null,
+   "source": "router.get('/providers/:slug', c.getHealthcareProvider);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 87,
+   "verb": "GET",
+   "path": "/medicines",
+   "firstGuardLine": null,
+   "source": "router.get('/medicines', c.listHealthcareMedicines);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 88,
+   "verb": "GET",
+   "path": "/medicines/:productId",
+   "firstGuardLine": null,
+   "source": "router.get('/medicines/:productId', c.getHealthcareMedicine);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 89,
+   "verb": "GET",
+   "path": "/services",
+   "firstGuardLine": null,
+   "source": "router.get('/services', c.listHealthcareServices);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 91,
+   "verb": "GET",
+   "path": "/education",
+   "firstGuardLine": null,
+   "source": "router.get('/education', c.listEducation);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 92,
+   "verb": "GET",
+   "path": "/education/:slug",
+   "firstGuardLine": null,
+   "source": "router.get('/education/:slug', c.getEducationArticle);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 93,
+   "verb": "GET",
+   "path": "/benefits",
+   "firstGuardLine": null,
+   "source": "router.get('/benefits', c.getBenefits);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 94,
+   "verb": "GET",
+   "path": "/wellness",
+   "firstGuardLine": null,
+   "source": "router.get('/wellness', c.listWellnessProgrammes);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 95,
+   "verb": "GET",
+   "path": "/assistant",
+   "firstGuardLine": null,
+   "source": "router.get('/assistant', c.healthAssistantCapabilities);"
+  },
+  {
+   "file": "src/routes/pharmacy.routes.ts",
+   "line": 109,
+   "verb": "POST",
+   "path": "/incidents",
+   "firstGuardLine": null,
+   "source": "router.post('/incidents', incidentLimiter, vertical, c.reportIncident);"
+  },
+  {
+   "file": "src/routes/privateSecurity.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/catalog",
+   "firstGuardLine": 22,
+   "source": "router.get('/catalog', c.catalog);"
+  },
+  {
+   "file": "src/routes/privateSecurity.routes.ts",
+   "line": 18,
+   "verb": "GET",
+   "path": "/providers",
+   "firstGuardLine": 22,
+   "source": "router.get('/providers', c.providers);"
+  },
+  {
+   "file": "src/routes/privateSecurity.routes.ts",
+   "line": 19,
+   "verb": "GET",
+   "path": "/providers/:vendorId",
+   "firstGuardLine": 22,
+   "source": "router.get('/providers/:vendorId', c.provider);"
+  },
+  {
+   "file": "src/routes/privateSecurity.routes.ts",
+   "line": 20,
+   "verb": "GET",
+   "path": "/listings",
+   "firstGuardLine": 22,
+   "source": "router.get('/listings', c.listings);"
+  },
+  {
+   "file": "src/routes/product.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": null,
+   "source": "router.get('/', optionalAuthenticate, productController.listProducts);"
+  },
+  {
+   "file": "src/routes/product.routes.ts",
+   "line": 12,
+   "verb": "GET",
+   "path": "/categories",
+   "firstGuardLine": null,
+   "source": "router.get('/categories', productController.listCategories);"
+  },
+  {
+   "file": "src/routes/product.routes.ts",
+   "line": 14,
+   "verb": "GET",
+   "path": "/reactions",
+   "firstGuardLine": null,
+   "source": "router.get('/reactions', optionalAuthenticate, productReactions.listReactions);"
+  },
+  {
+   "file": "src/routes/product.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/:id/reactions",
+   "firstGuardLine": null,
+   "source": "router.get('/:id/reactions', optionalAuthenticate, productReactions.getReactions);"
+  },
+  {
+   "file": "src/routes/product.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": null,
+   "source": "router.get('/:id', optionalAuthenticate, productController.getProduct);"
+  },
+  {
+   "file": "src/routes/productDiscovery.routes.ts",
+   "line": 13,
+   "verb": "GET",
+   "path": "/:id/similar",
+   "firstGuardLine": null,
+   "source": "router.get('/:id/similar', optionalAuthenticate, c.similarHandler);"
+  },
+  {
+   "file": "src/routes/productDiscovery.routes.ts",
+   "line": 14,
+   "verb": "GET",
+   "path": "/:id/frequently-bought-with",
+   "firstGuardLine": null,
+   "source": "router.get('/:id/frequently-bought-with', optionalAuthenticate, c.frequentlyPurchasedHandler);"
+  },
+  {
+   "file": "src/routes/professionalService.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/profiles/:userId",
+   "firstGuardLine": null,
+   "source": "router.get('/profiles/:userId', optionalAuthenticate, controller.getProfile);"
+  },
+  {
+   "file": "src/routes/professionalService.routes.ts",
+   "line": 17,
+   "verb": "GET",
+   "path": "/listings/:id",
+   "firstGuardLine": null,
+   "source": "router.get('/listings/:id', optionalAuthenticate, controller.getListing);"
+  },
+  {
+   "file": "src/routes/professionalService.routes.ts",
+   "line": 18,
+   "verb": "GET",
+   "path": "/listings/:id/availability",
+   "firstGuardLine": null,
+   "source": "router.get('/listings/:id/availability', controller.availability);"
+  },
+  {
+   "file": "src/routes/promotion.routes.ts",
+   "line": 8,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": 12,
+   "source": "router.get('/', c.listPromotions);"
+  },
+  {
+   "file": "src/routes/review.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/product/:productId",
+   "firstGuardLine": null,
+   "source": "router.get('/product/:productId', reviewController.listProductReviews);"
+  },
+  {
+   "file": "src/routes/search.routes.ts",
+   "line": 31,
+   "verb": "GET",
+   "path": "/capabilities",
+   "firstGuardLine": null,
+   "source": "router.get('/capabilities', searchController.capabilities);"
+  },
+  {
+   "file": "src/routes/search.routes.ts",
+   "line": 34,
+   "verb": "GET",
+   "path": "/unified",
+   "firstGuardLine": null,
+   "source": "router.get('/unified', optionalAuthenticate, searchController.unifiedSearch);"
+  },
+  {
+   "file": "src/routes/search.routes.ts",
+   "line": 37,
+   "verb": "GET",
+   "path": "/",
+   "firstGuardLine": null,
+   "source": "router.get('/', optionalAuthenticate, searchController.search);"
+  },
+  {
+   "file": "src/routes/search.routes.ts",
+   "line": 38,
+   "verb": "GET",
+   "path": "/autocomplete",
+   "firstGuardLine": null,
+   "source": "router.get('/autocomplete', searchController.autocomplete);"
+  },
+  {
+   "file": "src/routes/search.routes.ts",
+   "line": 39,
+   "verb": "GET",
+   "path": "/trending",
+   "firstGuardLine": null,
+   "source": "router.get('/trending', searchController.trending);"
+  },
+  {
+   "file": "src/routes/search.routes.ts",
+   "line": 40,
+   "verb": "POST",
+   "path": "/click",
+   "firstGuardLine": null,
+   "source": "router.post('/click', optionalAuthenticate, searchController.recordClick);"
+  },
+  {
+   "file": "src/routes/search.routes.ts",
+   "line": 48,
+   "verb": "POST",
+   "path": "/voice",
+   "firstGuardLine": null,
+   "source": "router.post('/voice', searchUploadLimiter, optionalAuthenticate, searchController.voiceSearch);"
+  },
+  {
+   "file": "src/routes/search.routes.ts",
+   "line": 51,
+   "verb": "POST",
+   "path": "/image",
+   "firstGuardLine": null,
+   "source": "router.post('/image', searchUploadLimiter, optionalAuthenticate, searchController.imageSearchUpload, searchController.imageSearch);"
+  },
+  {
+   "file": "src/routes/search.routes.ts",
+   "line": 54,
+   "verb": "POST",
+   "path": "/barcode",
+   "firstGuardLine": null,
+   "source": "router.post('/barcode', searchUploadLimiter, optionalAuthenticate, searchController.barcodeSearch);"
+  },
+  {
+   "file": "src/routes/search.routes.ts",
+   "line": 55,
+   "verb": "POST",
+   "path": "/barcode/decode",
+   "firstGuardLine": null,
+   "source": "router.post('/barcode/decode', searchUploadLimiter, optionalAuthenticate, searchController.barcodeImageUpload, searchController.barcodeDecod"
+  },
+  {
+   "file": "src/routes/search.routes.ts",
+   "line": 56,
+   "verb": "GET",
+   "path": "/barcode/validate",
+   "firstGuardLine": null,
+   "source": "router.get('/barcode/validate', searchController.barcodeValidate);"
+  },
+  {
+   "file": "src/routes/seoIntelligence.routes.ts",
+   "line": 7,
+   "verb": "GET",
+   "path": "/products/:productId",
+   "firstGuardLine": null,
+   "source": "router.get('/products/:productId', c.getProductSeo);"
+  },
+  {
+   "file": "src/routes/seoIntelligence.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/sitemap",
+   "firstGuardLine": null,
+   "source": "router.get('/sitemap', c.sitemap);"
+  },
+  {
+   "file": "src/routes/shipment.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/track/:trackingNumber",
+   "firstGuardLine": null,
+   "source": "router.get('/track/:trackingNumber', shipmentController.track);"
+  },
+  {
+   "file": "src/routes/shipment.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": null,
+   "source": "router.get('/:id', shipmentController.getShipment);"
+  },
+  {
+   "file": "src/routes/smmPanel.routes.ts",
+   "line": 24,
+   "verb": "GET",
+   "path": "/services",
+   "firstGuardLine": 28,
+   "source": "router.get('/services', smmController.listServices);"
+  },
+  {
+   "file": "src/routes/smmPanel.routes.ts",
+   "line": 25,
+   "verb": "POST",
+   "path": "/services/quote",
+   "firstGuardLine": 28,
+   "source": "router.post('/services/quote', smmController.quote);"
+  },
+  {
+   "file": "src/routes/storefront.routes.ts",
+   "line": 10,
+   "verb": "GET",
+   "path": "/homepage",
+   "firstGuardLine": null,
+   "source": "router.get('/homepage', storefrontController.getActiveHomepage);"
+  },
+  {
+   "file": "src/routes/storefront.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/homepages",
+   "firstGuardLine": null,
+   "source": "router.get('/homepages', storefrontController.listHomepages);"
+  },
+  {
+   "file": "src/routes/storefront.routes.ts",
+   "line": 12,
+   "verb": "GET",
+   "path": "/feed",
+   "firstGuardLine": null,
+   "source": "router.get('/feed', optionalAuthenticate, storefrontController.getStorefrontFeed);"
+  },
+  {
+   "file": "src/routes/storefront.routes.ts",
+   "line": 15,
+   "verb": "GET",
+   "path": "/top-selling",
+   "firstGuardLine": null,
+   "source": "router.get('/top-selling', optionalAuthenticate, storefrontController.getTopSellingProducts);"
+  },
+  {
+   "file": "src/routes/storefront.routes.ts",
+   "line": 16,
+   "verb": "GET",
+   "path": "/products/:id/recommendations",
+   "firstGuardLine": null,
+   "source": "router.get('/products/:id/recommendations', optionalAuthenticate, storefrontController.getRecommendations);"
+  },
+  {
+   "file": "src/routes/storefront.routes.ts",
+   "line": 18,
+   "verb": "GET",
+   "path": "/products/:id/frequently-bought",
+   "firstGuardLine": null,
+   "source": "router.get('/products/:id/frequently-bought', optionalAuthenticate, storefrontController.getFrequentlyBought);"
+  },
+  {
+   "file": "src/routes/storefront.routes.ts",
+   "line": 19,
+   "verb": "GET",
+   "path": "/products/:id/also-viewed",
+   "firstGuardLine": null,
+   "source": "router.get('/products/:id/also-viewed', optionalAuthenticate, storefrontController.getAlsoViewed);"
+  },
+  {
+   "file": "src/routes/storefront.routes.ts",
+   "line": 22,
+   "verb": "POST",
+   "path": "/products/:id/view",
+   "firstGuardLine": null,
+   "source": "router.post('/products/:id/view', optionalAuthenticate, storefrontController.recordView); // best-effort view tracking"
+  },
+  {
+   "file": "src/routes/storefront.routes.ts",
+   "line": 29,
+   "verb": "POST",
+   "path": "/recommendations/browsing-history",
+   "firstGuardLine": null,
+   "source": "router.post('/recommendations/browsing-history', optionalAuthenticate, browsingHistoryController.getBrowsingHistoryRail);"
+  },
+  {
+   "file": "src/routes/stream.routes.ts",
+   "line": 7,
+   "verb": "GET",
+   "path": "/:productId/sessions",
+   "firstGuardLine": 9,
+   "source": "router.get('/:productId/sessions', c.listSessions);"
+  },
+  {
+   "file": "src/routes/subscription.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/plans",
+   "firstGuardLine": null,
+   "source": "router.get('/plans', subscriptionController.listPlans);"
+  },
+  {
+   "file": "src/routes/telegram.routes.ts",
+   "line": 19,
+   "verb": "POST",
+   "path": "/mini-app/session",
+   "firstGuardLine": 32,
+   "source": "router.post('/mini-app/session', express.json(), c.miniAppSession);"
+  },
+  {
+   "file": "src/routes/tripgic.routes.ts",
+   "line": 6,
+   "verb": "GET",
+   "path": "/services",
+   "firstGuardLine": null,
+   "source": "router.get('/services', publicServices);"
+  },
+  {
+   "file": "src/routes/unifiedProduct.routes.ts",
+   "line": 8,
+   "verb": "GET",
+   "path": "/:id",
+   "firstGuardLine": 11,
+   "source": "router.get('/:id', c.getProduct);"
+  },
+  {
+   "file": "src/routes/visualBuilder.routes.ts",
+   "line": 19,
+   "verb": "GET",
+   "path": "/render",
+   "firstGuardLine": 27,
+   "source": "router.get('/render', optionalAuthenticate, controller.renderPublished);"
+  },
+  {
+   "file": "src/routes/visualBuilder.routes.ts",
+   "line": 20,
+   "verb": "GET",
+   "path": "/chrome",
+   "firstGuardLine": 27,
+   "source": "router.get('/chrome', optionalAuthenticate, controller.renderChrome);"
+  },
+  {
+   "file": "src/routes/visualBuilder.routes.ts",
+   "line": 21,
+   "verb": "GET",
+   "path": "/popups",
+   "firstGuardLine": 27,
+   "source": "router.get('/popups', optionalAuthenticate, controller.listPopups);"
+  },
+  {
+   "file": "src/routes/visualBuilder.routes.ts",
+   "line": 23,
+   "verb": "POST",
+   "path": "/experiments/:id/convert",
+   "firstGuardLine": 27,
+   "source": "router.post('/experiments/:id/convert', optionalAuthenticate, controller.recordConversion);"
+  },
+  {
+   "file": "src/routes/visualBuilder.routes.ts",
+   "line": 24,
+   "verb": "POST",
+   "path": "/forms/:id/submit",
+   "firstGuardLine": 27,
+   "source": "router.post('/forms/:id/submit', optionalAuthenticate, controller.submitPublicForm);"
+  },
+  {
+   "file": "src/routes/visualBuilder.routes.ts",
+   "line": 25,
+   "verb": "POST",
+   "path": "/newsletter/subscribe",
+   "firstGuardLine": 27,
+   "source": "router.post('/newsletter/subscribe', controller.subscribeNewsletter);"
+  },
+  {
+   "file": "src/routes/whatsApp.routes.ts",
+   "line": 11,
+   "verb": "GET",
+   "path": "/webhook",
+   "firstGuardLine": 15,
+   "source": "router.get('/webhook', c.webhookVerify);"
+  },
+  {
+   "file": "src/routes/whatsApp.routes.ts",
+   "line": 12,
+   "verb": "POST",
+   "path": "/webhook",
+   "firstGuardLine": 15,
+   "source": "router.post('/webhook', express.raw({ type: '*/*', limit: '4mb' }), captureRawBody, c.webhookEvent);"
+  },
+  {
+   "file": "src/routes/windels.routes.ts",
+   "line": 30,
+   "verb": "POST",
+   "path": "/auth/token",
+   "firstGuardLine": null,
+   "source": "router.post('/auth/token', tokenLimiter, c.serviceToken);"
+  },
+  {
+   "file": "src/routes/wishlist.routes.ts",
+   "line": 9,
+   "verb": "GET",
+   "path": "/shared/:token",
+   "firstGuardLine": 11,
+   "source": "router.get('/shared/:token', wishlistController.getSharedList);"
+  }
+ ]
+}
