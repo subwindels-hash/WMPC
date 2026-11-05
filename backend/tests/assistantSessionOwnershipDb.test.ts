@@ -10,6 +10,11 @@ import { expect } from 'vitest';
 import { beforeAllDb, afterAllDb, describeDb, itDb, tenantPrisma, uniq } from './dbGate.js';
 import { assistantTurn } from '../src/services/aiPlatformAssistant.service.js';
 import { sendMessage } from '../src/services/aiAgent.service.js';
+import { getServiceContext, runWithTenantContext } from '../src/config/database.js';
+
+function inTenant<T>(tenantId: number, fn: () => Promise<T>): Promise<T> {
+  return runWithTenantContext({ ...getServiceContext('assistant-ownership-test'), tenantId } as Parameters<typeof runWithTenantContext>[0], fn);
+}
 
 const db = tenantPrisma();
 const tag = `ownership-${uniq()}`;
@@ -17,10 +22,11 @@ const users: number[] = [];
 let ownerA: number;
 let otherB: number;
 let tenantTwoUser: number;
+let tenantlessUser: number;
 const sessions: number[] = [];
 
-async function customer(tenantId: number, label: string) {
-  await db.tenant.upsert({ where: { id: tenantId }, update: {}, create: { id: tenantId, name: `Tenant ${tenantId}`, slug: `tenant-${tenantId}-${tag}` } });
+async function customer(tenantId: number | null, label: string) {
+  if (tenantId !== null) await db.tenant.upsert({ where: { id: tenantId }, update: {}, create: { id: tenantId, name: `Tenant ${tenantId}`, slug: `tenant-${tenantId}-${tag}` } });
   const role = await db.role.findUniqueOrThrow({ where: { name: 'CUSTOMER' } });
   const user = await db.user.create({
     data: { tenant_id: tenantId, email: `${tag}-${label}@example.test`, password_hash: 'not-a-login-hash', first_name: 'Ownership', last_name: label, role_id: role.id, account_status: 'ACTIVE' },
@@ -48,6 +54,7 @@ describeDb('assistant session ownership (live PostgreSQL)', () => {
     ownerA = await customer(1, 'owner');
     otherB = await customer(1, 'other');
     tenantTwoUser = await customer(2, 'tenant-two');
+    tenantlessUser = await customer(null, 'tenantless');
   }, 30000);
 
   afterAllDb(async () => {
@@ -136,6 +143,24 @@ describeDb('assistant session ownership (live PostgreSQL)', () => {
     const row = await db.aiCopilotSession.findUniqueOrThrow({ where: { id: result.sessionId! } });
     expect(row.user_id).toBe(otherB);
     expect(row.tenant_id).toBe(1);
+  });
+
+  itDb('a customer with no tenant of their own can use the assistant under a request tenant and continue that session', async () => {
+    const first = await inTenant(1, () => turn(tenantlessUser, 'Hello from a tenantless account'));
+    expect(first.sessionId).toBeTruthy();
+    sessions.push(first.sessionId!);
+    const row = await db.aiCopilotSession.findUniqueOrThrow({ where: { id: first.sessionId! } });
+    expect(row.tenant_id).toBe(1);
+    const second = await inTenant(1, () => turn(tenantlessUser, 'Follow-up', first.sessionId!));
+    expect(second.sessionId).toBe(first.sessionId);
+  });
+
+  itDb('a session created under one request tenant is not usable under another request tenant', async () => {
+    const created = await inTenant(1, () => turn(tenantlessUser, 'tenant one thread'));
+    sessions.push(created.sessionId!);
+    const before = await transcript(created.sessionId!);
+    await expect(inTenant(2, () => turn(tenantlessUser, 'cross-tenant follow-up', created.sessionId!))).rejects.toMatchObject({ statusCode: 404 });
+    expect(await transcript(created.sessionId!)).toEqual(before);
   });
 
   itDb('the transcript-writing service refuses another customer session with 404', async () => {

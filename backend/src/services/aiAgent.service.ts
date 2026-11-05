@@ -1,7 +1,7 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
-import { getServiceContext, withTenantContext, withTenantId } from '../config/database.js';
+import { getServiceContext, getTenantContext, withTenantContext, withTenantId } from '../config/database.js';
 import { executePlan, runAgentTurn, type AgentActor, type AgentPlan, type PermissionTier } from './aiAgentRuntime.service.js';
 import { authIdentityContext } from './auth.service.js';
 
@@ -18,9 +18,13 @@ function normalizeRole(role: string): AgentActor['role'] {
  * an Agent tool. The tenant is the owning user's own tenant, not the request header.
  */
 async function verifiedActor(userId: number): Promise<AgentActor & { tenantId: number | null }> {
+  // Read the request tenant before the identity lookup replaces the ambient context.
+  const requestTenantId = getTenantContext()?.tenantId ?? null;
   const user = await withTenantContext(authIdentityContext(), db => db.user.findUnique({ where: { id: userId }, select: { tenant_id: true, role: { select: { name: true } } } }));
   if (!user) throw createError(401, 'UNAUTHORIZED', 'User not found');
-  return { userId, role: normalizeRole(user.role.name), rawRole: user.role.name, tenantId: user.tenant_id ?? null };
+  // A tenant account owns its tenant. A tenant-less account uses the request tenant,
+  // which is the only tenant row-level security will accept for a write.
+  return { userId, role: normalizeRole(user.role.name), rawRole: user.role.name, tenantId: user.tenant_id ?? requestTenantId };
 }
 
 export async function createSession(actorInput: { userId: number; roleName: string }, contextType: string) {
