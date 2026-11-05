@@ -70,3 +70,18 @@ Method: each pinned file was taken with `git show <pin commit>:<path>` into a sc
 **Why no existing test caught it.** The nearby tests either check source text (`knowledgeSyncHooks.test.ts` checks that the string `scheduleWebsiteContentSync` appears) or mock the service (`eventCoverImage.test.ts`). No test called `updateEvent` against a database. The new DB test closes that gap.
 
 **Security and compatibility.** The pinned file would not expose data, but it would break the owner's ability to cancel an event and withdraw its AI-indexed content, and would break publishing. The HEAD file is the correct state. Pin 3 should be approved only together with the new regression test, which must run in CI with a database (`WMPC_RUN_DB_TESTS=1`).
+
+## 6. Caller checks for pins 2, 4, 5 and 6 (read-only, 2026-11-05)
+
+No pin has been changed. Each row below records what the caller check showed. Approval is still needed per pin.
+
+| Pin | Callers and importers checked | Result |
+|---|---|---|
+| 2 `developerApiAuth.middleware.ts` (`b0c046e7`) | Importers: `routes/developers.routes.ts`, `routes/giftCardPublicApi.routes.ts`, `routes/sms.routes.ts` (all `requireDeveloperApi`); tests `giftCardPublicApi.test.ts`, `giftCardPublicApiHardening.test.ts` (`requireDeveloperApi`, `assertEnvironmentAccess`, `SANDBOX_SIMULATIONS`, `resetDeveloperApiRateState`). `DeveloperPrincipal` is referenced only by the middleware and `types/express.d.ts`. | The HEAD file re-exports `DeveloperPrincipal` as `export type`, so it is erased at runtime. The `Request.developer` augmentation moves to `types/express.d.ts`, which is in the project (HEAD typechecks). No exported runtime symbol changes. **Type-only.** Route and test behaviour is covered by the existing developer API and gift-card public API test files, which were in the full runs (passing). |
+| 4 `order.service.ts` (`6c7345ec`) | `PricedOrderLine` is referenced only in `order.service.ts`. The pinned blob sets `variationId: variation.id` on each line (line ~408) and reads `line.variationId` at ~854. | **Type-only.** The pinned file is broken for the compiler (TS2339) but the runtime value is set. This corrects the earlier note: the pinned file does not write `variation_id: null`. |
+| 5 `product.service.ts` (`1e96f0d3`) | Single removed line (`animal_extension: true` appears twice in the same `include`). | **Runtime none.** The duplicate has the same value. Compiler error TS1117 in the pinned file only. |
+| 6 `auth.service.ts` (`e62117ca`) | Diff against the pin is 137 lines, the intended refresh-token change `2eb5f44b`. Refresh-token callers are covered by `refreshTokenSessionDb` (13/13 on current HEAD, see review §4). | **Intended and out of date by design.** Not a pin to approve as "no change": approving it records the post-fix digest. |
+
+Pin 3 (`event.service.ts`) is covered in §5 and §1 and is not repeated here. Its runtime impact is `ReferenceError` in the pinned file only. HEAD is correct (`updated.id`).
+
+Decision still required: each pin individually. The recommended order is pin 3 first, with `a669027e` as the regression test in place.
