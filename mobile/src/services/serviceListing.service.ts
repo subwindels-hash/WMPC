@@ -18,6 +18,7 @@ import {
 } from "../constants/serviceCategories";
 
 export type ServiceListing = Product;
+export type ServiceDiscoveryOptions = { country?: string };
 
 /** Raised when a shopper tries to publish without a service-provider profile. */
 export class ServiceProviderRequiredError extends Error {
@@ -42,9 +43,16 @@ export function isServiceListing(product: Product): boolean {
 }
 
 /** All published service listings (one catalogue query, cached per screen). */
-export async function listAllServiceListings(): Promise<ServiceListing[]> {
+export async function listAllServiceListings(options: ServiceDiscoveryOptions = {}): Promise<ServiceListing[]> {
   const data = await getData<unknown>("/search", {
-    params: { productType: "SERVICE", limit: 100, page: 1 },
+    params: {
+      productType: "SERVICE",
+      limit: 100,
+      page: 1,
+      // Omitting country is the explicit international-browsing mode. The
+      // backend keeps remote/hybrid services visible and matches onsite ones.
+      ...(options.country ? { country: options.country.trim().toUpperCase() } : {}),
+    },
   });
   return productsFrom(data).filter(isServiceListing);
 }
@@ -52,14 +60,15 @@ export async function listAllServiceListings(): Promise<ServiceListing[]> {
 /** Service listings that belong to one category. */
 export async function listServiceListings(
   category: ServiceCategoryDef,
+  options: ServiceDiscoveryOptions = {},
 ): Promise<ServiceListing[]> {
   if (category.slug === "other-services") {
-    const all = await listAllServiceListings();
+    const all = await listAllServiceListings(options);
     return all.filter((listing) => categoryForListing(listing).slug === category.slug);
   }
   // One authoritative query; grouping happens on the client so the category
   // page, the index counts and the home rail always agree.
-  const all = await listAllServiceListings();
+  const all = await listAllServiceListings(options);
   return all.filter((listing) => categoryForListing(listing).slug === category.slug);
 }
 
@@ -69,8 +78,8 @@ export type CategoryListings = {
 };
 
 /** Every category with its listings — powers the service-category index. */
-export async function listServiceCategoriesWithListings(): Promise<CategoryListings[]> {
-  const all = await listAllServiceListings();
+export async function listServiceCategoriesWithListings(options: ServiceDiscoveryOptions = {}): Promise<CategoryListings[]> {
+  const all = await listAllServiceListings(options);
   return SERVICE_CATEGORIES.map((category) => ({
     category,
     listings: all.filter((listing) => categoryForListing(listing).slug === category.slug),
@@ -82,7 +91,7 @@ export type CreateServiceListingInput = {
   /** Service as the provider describes it, e.g. "AC installation & servicing". */
   title: string;
   description: string;
-  /** Price in NGN (whole naira). */
+  /** Starting price in the listing currency configured by the backend. */
   price: number;
   /** City / state the provider covers. */
   location?: string;

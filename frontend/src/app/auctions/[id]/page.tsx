@@ -58,7 +58,7 @@ export default function AuctionDetailPage() {
     line1: '',
     city: '',
     state: '',
-    country: 'Nigeria',
+    country: '',
     postalCode: '',
     phone: '',
   });

@@ -67,5 +67,5 @@ export async function detectMarketCountry(force = false): Promise<void> {
 export function marketLocale(): string {
   const country = loadMarketCountry();
   const language = loadLanguage();
-  try { return new Intl.Locale(language, { region: country }).toString(); } catch { return 'en-NG'; }
+  try { return new Intl.Locale(language, { region: country }).toString(); } catch { return 'en-US'; }
 }

@@ -9,7 +9,7 @@ export const metadata: Metadata = buildMetadata({
     'Discover verified storefronts, local sellers and global brands trading on WINDELS Marketplace Community.',
   path: '/store',
   type: 'website',
-  keywords: ['WMPC vendors', 'verified stores', 'local sellers Nigeria', 'shop by store', 'online marketplace stores'],
+  keywords: ['WMPC vendors', 'verified stores', 'local and international sellers', 'shop by store', 'online marketplace stores'],
 });
 
 export default function StorePage() {

@@ -49,8 +49,8 @@ import { MobileFooter } from "../../footer/MobileFooter";
  * "Other services" rail — airtime, data, bills, identity, business and
  * messaging services, exactly the tiles the web strip renders. The flag
  * beside the title mirrors web: it shows the visitor's detected country
- * (flag pill / account country), defaulting to Nigeria, so a visitor from
- * another market sees their own flag just like the desktop footer does.
+ * (flag pill / account country), or a neutral global mark when unknown,
+ * so a visitor from any market sees the same global marketplace position.
  */
 export function OtherServicesRail({
   onOpen,
@@ -166,7 +166,7 @@ function shortDate(value?: string) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-NG", {
+  return date.toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
     year: "numeric",

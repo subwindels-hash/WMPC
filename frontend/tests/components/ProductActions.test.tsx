@@ -7,6 +7,7 @@ import cartReducer, { selectCartCount } from '@/store/cartSlice';
 import ProductActions, { toCartPayload, type PurchasableProduct } from '@/components/products/ProductActions';
 import ProductCard from '@/components/products/ProductCard';
 import type { Product } from '@/types/product.types';
+import { formatMoney, primeMoneySnapshot, resetMoneySnapshot } from '@/lib/money';
 
 // The buy actions must land in the SAME Redux cart the cart and checkout
 // pages read, and Buy now must hand over to /checkout instead of creating an
@@ -39,6 +40,7 @@ function mount(overrides: Partial<PurchasableProduct> = {}, props: Record<string
 
 beforeEach(() => {
   push.mockReset();
+  resetMoneySnapshot();
 });
 
 describe('product buy actions', () => {
@@ -97,13 +99,25 @@ describe('product buy actions', () => {
     mount({}, { layout: 'detail' });
     // The detail page has one buy box; e2e and screen readers see the visible copy.
     expect(screen.getByRole('button', { name: 'Add to cart' })).toBeVisible();
-    expect(screen.getByRole('button', { name: /^Buy now · ₦12,500\.00$/ })).toBeVisible();
+    const localizedPrice = formatMoney(12500, { sourceCurrency: 'NGN' });
+    expect(screen.getByRole('button', { name: `Buy now · ${localizedPrice}` })).toBeVisible();
   });
 
-  it('labels a non-NGN listing in its recorded currency without changing cart logic', () => {
+  it('converts the Buy now suffix into the visitor currency without changing the cart amount', () => {
+    primeMoneySnapshot({
+      from: 'NGN', to: 'GBP', rate: '0.0005', status: 'ESTIMATED', provider: 'test-rate',
+      retrievedAt: null, precision: 2, estimated: true, locale: 'en-GB', symbol: '£',
+    });
+    const store = mount({}, { layout: 'detail' });
+    expect(screen.getByRole('button', { name: /^Buy now · £6\.25$/ })).toBeVisible();
+    // Conversion is display-only: the shared cart keeps the authoritative NGN amount.
+    expect(store.getState().cart.items).toHaveLength(0);
+  });
+
+  it('fails closed for a third-currency listing until its server pair conversion is available', () => {
     mount({ currency: 'USD' }, { layout: 'detail' });
     const buy = screen.getByRole('button', { name: /^Buy now/ });
-    expect(buy).toHaveTextContent('12,500.00');
+    expect(buy).toHaveTextContent('Price unavailable');
     expect(buy).not.toHaveTextContent('₦');
   });
 

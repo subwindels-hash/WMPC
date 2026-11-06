@@ -95,7 +95,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/marketplaces', label: 'Connected marketplaces', group: 'Shop', description: 'Shop across WMPC’s federated marketplace network and regional storefronts.', menu: false },
 
   // ── Services & Experiences ─────────────────────────────────────────────
-  { href: '/professional-services', label: 'Professional services', group: 'Services & Experiences', description: 'The dedicated professional services department: categories, providers, pricing, availability, ratings and booking for legal, accounting, IT, design, repair and more.', menu: true, featured: true },
+  { href: '/professional-services', label: 'Other services', group: 'Services & Experiences', description: 'Discover local and international providers for digital, professional, business, home, technical, consulting, educational, personal and specialised services.', menu: true, featured: true },
   { href: '/services', label: 'All services', group: 'Services & Experiences', description: 'Professional services, utilities, digital products and everyday essentials in one place.', menu: true, featured: true },
   { href: '/services/private-security', label: 'Private Security Hire', group: 'Services & Experiences', description: 'Hire licensed, WMPC-verified private security providers with escrow-protected payment.', menu: true },
   { href: '/services/private-security/request', label: 'Request security personnel', group: 'Services & Experiences', description: 'Describe your assignment and receive quotations from verified security providers.', menu: false, authOnly: true },
@@ -117,7 +117,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/gift-cards/external', label: 'Gift card marketplace', group: 'Services & Experiences', description: 'Buy gift cards from international brands and have them delivered instantly.', menu: false },
 
   // ── Sell & Grow ────────────────────────────────────────────────────────
-  { href: '/sell', label: 'Sell on WMPC', group: 'Sell & Grow', description: 'Open your storefront, list products and reach buyers across Nigeria and worldwide.', menu: true, featured: true },
+  { href: '/sell', label: 'Sell on WMPC', group: 'Sell & Grow', description: 'Open your storefront, list products and services, and reach buyers in supported markets worldwide.', menu: true, featured: true },
   { href: '/vendor', label: 'Vendor hub', group: 'Sell & Grow', description: 'Manage your products, orders, payouts and storefront performance from one place.', menu: true, authOnly: true },
   { href: '/creator', label: 'Creator hub', group: 'Sell & Grow', description: 'Publish digital products, courses and content and earn from the WMPC creator economy.', menu: true },
   { href: '/affiliate', label: 'Affiliate programme', group: 'Sell & Grow', description: 'Earn commissions by recommending WMPC products, stores and services.', menu: true },
@@ -308,7 +308,7 @@ export function pageMetadata(href: string, overrides: Partial<Metadata> = {}): M
       title: `${title} · Windels Marketplace Community`,
       description,
       type: 'website',
-      locale: 'en_NG',
+      locale: 'en_US',
       siteName: 'Windels Marketplace Community',
       url: href,
     },

@@ -10,7 +10,8 @@ import { FOOTER_HIDDEN_HREFS } from '@/lib/siteFooter';
 import type { User } from '@/types/auth.types';
 import { EN_UI_COPY } from '@/lib/uiCopy/en';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
-import { loadCurrency, loadLanguage, saveLanguage, saveCurrency } from '@/components/sourcing-home/preferences';
+import { saveLanguage, saveCurrency } from '@/components/sourcing-home/preferences';
+import { loadManualSelection } from '@/lib/displayCurrency/preferences';
 import { expectNoAxeViolations } from '../a11y/harness';
 
 const demoUser: User = {
@@ -114,21 +115,16 @@ describe('GlobalFooter', () => {
     }
   });
 
-  it('broadcasts wmpc:prefs-changed when footer language or currency selectors change', () => {
+  it('broadcasts wmpc:prefs-changed when the footer country selection changes', () => {
     const listener = vi.fn();
     window.addEventListener('wmpc:prefs-changed', listener);
     renderFooter(false);
 
-    const languageSelect = screen.getByLabelText('Footer language');
-    const currencySelect = screen.getByLabelText('Footer currency');
+    fireEvent.click(screen.getByTestId('country-currency-trigger'));
+    fireEvent.change(screen.getByTestId('country-select'), { target: { value: 'NG' } });
 
-    fireEvent.change(languageSelect, { target: { value: 'fr' } });
-    expect(loadLanguage()).toBe('fr');
-
-    fireEvent.change(currencySelect, { target: { value: 'USD' } });
-    expect(loadCurrency()).toBe('USD');
-    expect(listener.mock.calls.length).toBeGreaterThanOrEqual(2);
-
+    expect(loadManualSelection()).toEqual({ country: 'NG', currency: 'NGN' });
+    expect(listener).toHaveBeenCalled();
     window.removeEventListener('wmpc:prefs-changed', listener);
   });
 
@@ -156,6 +152,9 @@ describe('GlobalFooter', () => {
           // ("Nigeria · Global") is a fixed catalog string — the walker skips
           // the dynamic variants rather than demanding 57 catalog entries.
           !text.endsWith('· Global') &&
+          // Country/currency codes in the selector are resolved dynamically.
+          !node.parentElement?.closest('[data-testid="country-currency-trigger"]') &&
+          !node.parentElement?.closest('[data-testid="footer-shopping-country"]') &&
           !copySet.has(text)
         ) {
           missing.push(text);

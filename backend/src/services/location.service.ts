@@ -4,7 +4,7 @@ import { PrismaClient, Prisma } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { createError } from '../middleware/errorHandler.js';
 import { authIdentityContext } from './auth.service.js';
-import { isProductVisible, resolveRegionPrice, type DisplayRule, type CustomerLocation, type RegionPrice } from './locationEngine.js';
+import { isProductVisible, isServiceMarketVisible, resolveRegionPrice, type DisplayRule, type CustomerLocation, type RegionPrice } from './locationEngine.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -301,10 +301,31 @@ export async function filterByLocation(productIds: number[], customer: CustomerL
   for (const r of displayRules) { const arr = rulesByProduct.get(r.product_id) ?? []; arr.push({ countryId: r.country_id, stateId: r.state_id, cityId: r.city_id, ruleType: r.rule_type, isWorldwide: r.is_worldwide }); rulesByProduct.set(r.product_id, arr); }
   const defaultByVendor = new Map<number, any>();
   for (const d of vendorDefaults) defaultByVendor.set(d.vendor_id, d);
-  const products = await prisma.product.findMany({ where: { id: { in: productIds } }, select: { id: true, vendor_id: true } });
-  const vendorByProduct = new Map<number, number>();
-  for (const p of products) vendorByProduct.set(p.id, p.vendor_id);
-  return productIds.filter((id) => { const rules = rulesByProduct.get(id) ?? []; const def = defaultByVendor.get(vendorByProduct.get(id) ?? -1) ?? null; return isProductVisible(rules, def ? toVendorDefault(def) : null, customer); });
+  const [products, country] = await Promise.all([
+    prisma.product.findMany({
+      where: { id: { in: productIds } },
+      select: {
+        id: true,
+        vendor_id: true,
+        service_extension: { select: { country_id: true, country_name: true, delivery_mode: true } },
+      },
+    }),
+    prisma.country.findUnique({ where: { id: customer.countryId! }, select: { name: true, iso2: true } }),
+  ]);
+  const productById = new Map(products.map((product) => [product.id, product]));
+  const serviceCustomer = { ...customer, countryName: country?.name ?? null, countryCode: country?.iso2 ?? null };
+  return productIds.filter((id) => {
+    const product = productById.get(id);
+    const rules = rulesByProduct.get(id) ?? [];
+    const def = defaultByVendor.get(product?.vendor_id ?? -1) ?? null;
+    if (!isProductVisible(rules, def ? toVendorDefault(def) : null, customer)) return false;
+    const service = product?.service_extension;
+    return isServiceMarketVisible(service ? {
+      countryId: service.country_id,
+      countryName: service.country_name,
+      deliveryMode: service.delivery_mode,
+    } : null, serviceCustomer);
+  });
   });}
 function toVendorDefault(d: any) { return { displayWorldwide: d.display_worldwide, displayCountries: d.display_countries as number[], displayStates: d.display_states as number[], displayCities: d.display_cities as number[], displayRuleType: d.display_rule_type as 'INCLUDE' | 'EXCLUDE' }; }
 async function assertOwnsProduct(vendorId: number, productId: number) {

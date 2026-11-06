@@ -498,7 +498,7 @@ export const EN_UI_COPY: readonly string[] = [
   'Shop, track orders and manage your WMPC account inside the Telegram mini app.',
   'Browse gift cards from connected global brands with secure delivery and settlement.',
   'Buy gift cards from international brands and have them delivered instantly.',
-  'Open your storefront, list products and reach buyers across Nigeria and worldwide.',
+  'Open your storefront, list products and services, and reach buyers in supported markets worldwide.',
   'Manage your products, orders, payouts and storefront performance from one place.',
   'Publish digital products, courses and content and earn from the WMPC creator economy.',
   'Earn commissions by recommending WMPC products, stores and services.',

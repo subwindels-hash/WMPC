@@ -369,7 +369,7 @@ export default function DiscoverabilityAdminPage() {
                 <Row label="Brand name" value="WINDELS Marketplace Community (WMPC)" />
                 <Row label="Canonical URL" value={typeof window !== 'undefined' ? window.location.origin : ''} />
                 <Row label="Slogan" value="Shop. Sell. Succeed." />
-                <Row label="Primary locale" value="en-NG" />
+                <Row label="Primary locale" value="en-US" />
                 <Row label="AI citation behaviour" value="AI crawlers allowed on public pages; private/cart/checkout disallowed" />
                 <Row label="Content declaration" value="human-authored-with-ai-assistance" />
               </div>

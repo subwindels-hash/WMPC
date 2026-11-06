@@ -62,7 +62,7 @@ describe("home engagement API contracts", () => {
   });
 });
 
-describe("Nigeria services API contracts", () => {
+describe("Other services API contracts", () => {
   afterEach(() => jest.restoreAllMocks());
 
   it("reads the public catalog and drops disabled entries", async () => {

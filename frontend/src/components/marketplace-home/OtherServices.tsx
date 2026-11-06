@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import NigeriaServiceIcon from './NigeriaServiceIcon';
+import OtherServiceIcon from './OtherServiceIcon';
 import CountryFlag from '@/components/ui/CountryFlag';
 import useDetectedCountry from '@/hooks/useDetectedCountry';
 import MarketplaceIcon from './MarketplaceIcon';
@@ -43,9 +43,9 @@ const SERVICES = [
   { type: 'USAGE_MONITORING', label: 'Usage', icon: '📊' },
 ] as const;
 
-export default function NigeriaServices() {
+export default function OtherServices() {
   const id = useId();
-  // Visitor's country → their flag beside "Other services" (Nigeria default).
+  // Detected visitor country → their flag; unknown locations use a global mark.
   const country = useDetectedCountry();
   const railRef = useRef<HTMLDivElement>(null);
   const [scroll, setScroll] = useState({ left: false, right: false });
@@ -68,9 +68,9 @@ export default function NigeriaServices() {
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     rail.scrollBy({ left: direction * Math.max(160, rail.clientWidth * 0.75), behavior: reducedMotion ? 'auto' : 'smooth' });
   }
-  // These links include Nigerian-only services; do not market them as local
-  // offerings elsewhere without country-specific availability data.
-  if (country !== 'NG') return null;
+  // The rail is a navigation directory, not a claim that every service is
+  // available in the visitor's country. Keep it visible for every market;
+  // the destination service page owns provider and regional availability.
   return (
     <section
       aria-labelledby={`${id}-heading`}
@@ -103,7 +103,7 @@ export default function NigeriaServices() {
         aria-label="Other service links"
         aria-describedby={`${id}-hint`}
         onScroll={updateScroll}
-        data-testid="nigeria-services-rail"
+        data-testid="other-services-rail"
         className="flex flex-nowrap snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain rounded-lg pb-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-700"
       >
         {SERVICES.map((service) => (
@@ -114,7 +114,7 @@ export default function NigeriaServices() {
             title={'name' in service ? service.name : service.label}
             className="group flex w-[calc((100%_-_1.5rem)/4)] shrink-0 snap-start flex-col items-center sm:w-[calc((100%_-_2.5rem)/6)] lg:w-[calc((100%_-_3.5rem)/8)] xl:w-[calc((100%_-_4.5rem)/10)] justify-center gap-1 rounded-lg border border-slate-100 bg-slate-50 px-2 py-2 text-center transition hover:border-emerald-300 hover:bg-emerald-50"
           >
-            <NigeriaServiceIcon type={service.type} />
+            <OtherServiceIcon type={service.type} />
             <span className="whitespace-nowrap text-[9px] font-semibold leading-3 text-slate-700 group-hover:text-emerald-800">
               {service.label}
             </span>

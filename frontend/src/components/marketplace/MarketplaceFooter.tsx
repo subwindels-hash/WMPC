@@ -155,7 +155,7 @@ export function MarketplaceFooter({ categories = [], shortLabels = false }: Mark
 
                 <span className="inline-flex items-center gap-2 rounded-[3px] border border-[#848688] bg-[#232F3E] px-3 py-1.5 text-[12px] text-[#CCCCCC]">
                   <CountryFlag code={country} className="h-3 w-4 rounded-[1px] ring-1 ring-white/20" />
-                  <span>{`${countryName(country)} · Global`}</span>
+                  <span>{country ? `${countryName(country)} · Global` : 'Global marketplace'}</span>
                 </span>
               </div>
             </div>

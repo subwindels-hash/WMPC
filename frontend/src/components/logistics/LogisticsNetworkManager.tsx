@@ -49,7 +49,7 @@ export default function LogisticsNetworkManager() {
   const createRoute = async (e: React.FormEvent) => {
     e.preventDefault();
     const waypoints = [
-      { lat: 6.5244, lng: 3.3792, order_id: 101 },   // Lagos Marina
+      { lat: 6.5244, lng: 3.3792, order_id: 101 },   // Sample route origin
       { lat: 6.6018, lng: 3.3515, order_id: 102 },   // Ikeja
       { lat: 6.4614, lng: 3.3989, order_id: 103 },   // Surulere
       { lat: 6.5492, lng: 3.3617, order_id: 104 },   // Yaba
@@ -87,7 +87,7 @@ export default function LogisticsNetworkManager() {
           <h3 className="font-semibold">Route Optimization (nearest-neighbor AI)</h3>
           <form onSubmit={createRoute} className="flex gap-2 mt-3 flex-wrap">
             <input className="border rounded p-2 w-28" placeholder="fleet id (opt)" value={fleetId} onChange={e => setFleetId(e.target.value)} />
-            <button className="bg-black text-white px-3 rounded">Optimize 4-Stop Lagos Route</button>
+            <button className="bg-black text-white px-3 rounded">Optimize 4-Stop Local Route</button>
           </form>
           <div className="text-xs text-gray-600 dark:text-gray-400 mt-2 space-y-1">
             <div>Waypoints: Marina → Ikeja → Surulere → Yaba with order_ids 101–104. optimizeRoute sorts by nearest-neighbor, computes distance_km + duration_min + per-stop ETA; DeliveryRoute name/waypoints/distance_km/duration_min/optimized.</div>

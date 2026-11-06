@@ -470,7 +470,7 @@ Order managed social media growth services with transparent pricing and live ord
 Shop, track orders and manage your WMPC account inside the Telegram mini app.\tتسوق وتابع الطلبات وأدر حسابك في WMPC داخل تطبيق تيليجرام المصغر.
 Browse gift cards from connected global brands with secure delivery and settlement.\tتصفح بطاقات الهدايا من علامات عالمية متصلة مع توصيل وتسوية آمنين.
 Buy gift cards from international brands and have them delivered instantly.\tاشترِ بطاقات هدايا من علامات دولية واستلمها فورًا.
-Open your storefront, list products and reach buyers across Nigeria and worldwide.\tافتح متجرك وأدرج منتجاتك وصل إلى المشترين في نيجيريا وحول العالم.
+Open your storefront, list products and services, and reach buyers in supported markets worldwide.\tافتح متجرك، وأدرج المنتجات والخدمات، وصل إلى المشترين في الأسواق المدعومة حول العالم.
 Manage your products, orders, payouts and storefront performance from one place.\tأدر منتجاتك وطلباتك ومدفوعاتك وأداء متجرك من مكان واحد.
 Publish digital products, courses and content and earn from the WMPC creator economy.\tانشر المنتجات الرقمية والدورات والمحتوى واكسب من اقتصاد المبدعين في WMPC.
 Earn commissions by recommending WMPC products, stores and services.\tاكسب عمولات بتوصية منتجات ومتاجر وخدمات WMPC.

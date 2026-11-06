@@ -80,5 +80,5 @@ export function formatPrice(amount: unknown, sourceCurrency: string | null | und
 }
 
 export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }

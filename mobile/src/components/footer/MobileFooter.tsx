@@ -26,7 +26,6 @@ import {
   countryName,
   detectDeviceCountry,
   FLAG_COUNTRIES,
-  PLATFORM_COUNTRY,
 } from "../../lib/countryDetection";
 
 /**
@@ -119,7 +118,7 @@ export interface LocaleSelectorLayout {
   chevronSize: number;
   /** "English (EN)" when there is room, "EN" when there is not. */
   showLanguageLabel: boolean;
-  /** "Lagos, Nigeria" when there is room, "Nigeria" when there is not. */
+  /** Full city/country label when there is room; country/global when not. */
   showRegionDetail: boolean;
 }
 
@@ -141,8 +140,8 @@ export function localeSelectorLayout(width: number): LocaleSelectorLayout {
   }
   if (width >= 340) {
     // Every phone from 340px up: full language label ("English (EN)"). The
-    // region keeps the country only — "Lagos, Nigeria" needs ~490px to sit in a
-    // control beside the other two without ellipsising.
+    // Region keeps the country/global label only; a full city + country needs
+    // ~490px beside the other controls without ellipsising.
     return {
       gap: 8, height: 52, paddingHorizontal: 9, controlGap: 6,
       bandPaddingHorizontal: 12, fontSize: 11, iconSize: 13, chevronSize: 11,
@@ -244,15 +243,13 @@ export function MobileFooter({
   const localeLayout = localeSelectorLayout(width);
   // `label` is optional on the stored delivery location, so the region control
   // falls back to the country rather than rendering an empty cell.
-  const regionLabel = locationLabel || deliveryCountry || "Nigeria";
+  const regionLabel = locationLabel || deliveryCountry || "Global";
   const currencyOption = findCurrency(currency);
-  // Label shown on the flag pill: "Nigeria · Global" when the flag matches
-  // the platform default and nothing was overridden; otherwise the detected
-  // or chosen country name. Users tapping it pick from the country sheet.
-  const flagCountryLabel =
-    detectedCountry === PLATFORM_COUNTRY && !pinnedCountry
-      ? `${countryName(detectedCountry)} · Global`
-      : countryName(detectedCountry);
+  // Every label keeps the global-marketplace position; an unknown visitor is
+  // never presented as Nigerian merely because detection is unavailable.
+  const flagCountryLabel = detectedCountry
+    ? `${countryName(detectedCountry)} · Global`
+    : "Global marketplace";
 
   return (
     <View style={[styles.root, style]} accessibilityLabel="WMPC footer">
@@ -572,7 +569,7 @@ export function MobileFooter({
               setSheet(null);
             }}
             accessibilityRole="radio"
-            accessibilityLabel={`Auto-detect (${countryName(detectDeviceCountry())})`}
+            accessibilityLabel={`Auto-detect (${countryName(detectDeviceCountry(""))})`}
             accessibilityState={{ selected: pinnedCountry === null }}
             style={({ pressed }) => [
               styles.sheetRow,
@@ -582,7 +579,7 @@ export function MobileFooter({
           >
             <View style={styles.sheetFlag}>
               <CountryFlag
-                code={detectDeviceCountry()}
+                code={detectDeviceCountry("")}
                 size={18}
               />
             </View>
@@ -592,7 +589,7 @@ export function MobileFooter({
               </Text>
               <Text style={styles.sheetHint}>
                 Use device region · currently{" "}
-                {countryName(detectDeviceCountry())}
+                {countryName(detectDeviceCountry(""))}
               </Text>
             </View>
             {pinnedCountry === null ? (

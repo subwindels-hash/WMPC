@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import GlobalMarketLabel from '@/components/ui/GlobalMarketLabel';
 import { useLocalization } from '@/components/localization/LocalizationProvider';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 
@@ -49,7 +50,7 @@ export default function B2BFooter() {
             <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">🔒 SECURE</span>
             <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">{localization.currency}</span>
             <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">🌐 EN</span>
-            <span className="ml-1 text-xs text-[#999999]">Nigeria · Region: Lagos</span>
+            <GlobalMarketLabel className="ml-1 text-xs text-[#999999]" />
           </div>
         </div>
       </div>

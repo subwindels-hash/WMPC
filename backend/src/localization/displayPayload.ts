@@ -11,8 +11,8 @@
  *  1. Anything priced for a specific visitor is `private, no-store` — a shared
  *     edge cache can never hand one country's currency to another.
  *  2. When the visitor is in the platform currency (the common case today) the
- *     payload is unchanged and keeps its existing public-cache behaviour, so
- *     cache hit rates are not thrown away for no benefit.
+ *     payload carries an identity display price and keeps its existing public-
+ *     cache behaviour, so every product has one consistent price contract.
  */
 
 import type { Request, Response } from 'express';
@@ -77,7 +77,7 @@ export async function localizePricedItems<T extends PricedItem>(
 ): Promise<LocalizedPayload<T>> {
   const context = await resolveLocalizationContext(req);
   const perVisitor = context.currency !== defaultCurrency();
-  if (!perVisitor || items.length === 0) {
+  if (items.length === 0) {
     return { items, perVisitor: false, currency: context.currency, locale: context.locale };
   }
 
@@ -106,14 +106,17 @@ export async function localizePricedItems<T extends PricedItem>(
       sourceCurrency: price.originalCurrency,
       status: price.status,
       provider: price.rateProvider,
-      retrievedAt: price.rateRetrievedAt,
+      // Identity conversion has no external quote timestamp. Keeping this null
+      // makes anonymous NGN payloads deterministic so ETag/304 caching still
+      // works now that every product carries displayPrice.
+      retrievedAt: price.status === 'SAME_CURRENCY' ? null : price.rateRetrievedAt,
       precision: price.precision,
       estimated: price.status === 'ESTIMATED',
       displayOnly: true,
     };
   });
 
-  return { items: localized, perVisitor: true, currency: context.currency, locale: context.locale };
+  return { items: localized, perVisitor, currency: context.currency, locale: context.locale };
 }
 
 /**

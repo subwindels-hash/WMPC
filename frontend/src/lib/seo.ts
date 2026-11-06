@@ -25,7 +25,7 @@ export const DEFAULT_DESCRIPTION =
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/brand/windels-social-card.png`;
 
 /** Default locale + regions the marketplace primarily serves. */
-export const PRIMARY_LOCALE = 'en_NG';
+export const PRIMARY_LOCALE = 'en_US';
 export const DEFAULT_COUNTRY = 'NG';
 
 /** Consistent brand identity used by Organization / WebSite JSON-LD. */
@@ -37,7 +37,7 @@ export const ORGANIZATION = {
   logo: `${SITE_URL}/icon-512.png`,
   slogan: 'Shop. Sell. Succeed.',
   description:
-    'Windels Marketplace Community (WMPC) is a global e-commerce marketplace connecting verified vendors, creators and service providers with buyers across Nigeria and worldwide.',
+    'Windels Marketplace Community (WMPC) is a global multi-vendor marketplace connecting verified vendors, creators and service providers with buyers in supported countries worldwide.',
   foundingDate: '2024',
   // Do NOT invent address/phone/email here. Populate these only once the
   // business publishes verified contact details via the admin SEO panel.
@@ -162,7 +162,7 @@ export function websiteSchema() {
     '@type': 'WebSite',
     name: SITE_NAME,
     url: SITE_URL,
-    inLanguage: 'en-NG',
+    inLanguage: 'en',
     potentialAction: {
       '@type': 'SearchAction',
       target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/search?q={search_term_string}` },
@@ -267,7 +267,7 @@ export function articleSchema(p: {
       logo: { '@type': 'ImageObject', url: p.publisherLogo || `${SITE_URL}/icon-512.png` },
     },
     mainEntityOfPage: { '@type': 'WebPage', '@id': p.url.startsWith('http') ? p.url : `${SITE_URL}${p.url}` },
-    inLanguage: 'en-NG',
+    inLanguage: 'en',
   };
 }
 
@@ -287,7 +287,7 @@ export function serviceSchema(p: {
     description: p.description,
     url: p.url.startsWith('http') ? p.url : `${SITE_URL}${p.url}`,
     provider: { '@type': 'Organization', name: p.provider || SITE_NAME },
-    areaServed: p.areaServed || ['NG'],
+    areaServed: p.areaServed || ['Worldwide'],
     serviceType: p.serviceType || p.name,
   };
 }
@@ -302,6 +302,7 @@ export function localBusinessSchema(p: {
   addressRegion?: string | null;
   telephone?: string | null;
   priceRange?: string;
+  addressCountry?: string;
 }) {
   const out: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -310,14 +311,14 @@ export function localBusinessSchema(p: {
     url: p.url.startsWith('http') ? p.url : `${SITE_URL}${p.url}`,
     description: p.description || undefined,
     image: p.image || undefined,
-    priceRange: p.priceRange || '₦₦',
+    priceRange: p.priceRange || undefined,
   };
   if (p.addressLocality || p.addressRegion || p.telephone) {
     out.address = {
       '@type': 'PostalAddress',
       addressLocality: p.addressLocality || undefined,
       addressRegion: p.addressRegion || undefined,
-      addressCountry: 'NG',
+      addressCountry: p.addressCountry || undefined,
     };
   }
   if (p.telephone) out.telephone = p.telephone;

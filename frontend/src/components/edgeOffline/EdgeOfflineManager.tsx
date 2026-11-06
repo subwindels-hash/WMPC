@@ -32,7 +32,7 @@ function bandwidthOptimization(size: number, connection: string) {
 export default function EdgeOfflineManager() {
   const [devices, setDevices] = useState<any[]>([]);
   const [queue, setQueue] = useState<any[]>([]);
-  const [name, setName] = useState('Lagos Mall POS-03');
+  const [name, setName] = useState('Marketplace POS-03');
   const [deviceType, setDeviceType] = useState('POS');
   const [syncMode, setSyncMode] = useState('HYBRID');
   const [payloadSize, setPayloadSize] = useState('3000000');
@@ -57,7 +57,7 @@ export default function EdgeOfflineManager() {
 
   const register = async (e: React.FormEvent) => {
     e.preventDefault();
-    const d = await post('devices', { name, deviceType, location: 'Ikeja City Mall, Lagos', syncMode });
+    const d = await post('devices', { name, deviceType, location: 'Main store', syncMode });
     if (d) { setDevices([d, ...devices]); setMsg(`Edge device "${name}" registered`); setTimeout(() => setMsg(''), 4000); }
   };
 

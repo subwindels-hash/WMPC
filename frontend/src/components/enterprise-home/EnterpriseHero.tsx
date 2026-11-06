@@ -26,7 +26,7 @@ interface Slide {
 const DEFAULT_SLIDES: Slide[] = [
   { eyebrow: 'WMPC ENTERPRISE MARKETPLACE', heading: 'Big Deals. Great Products. One Marketplace.', description: 'Discover products, services and businesses from across your community and beyond.', ctaText: 'Shop Now', ctaUrl: '/products', ctaSecondaryText: 'Explore Deals', ctaSecondaryUrl: '/products?deals=1', image: '/images/enterprise-hero-tech.jpg', badge: 'TRUSTED VENDORS' },
   { eyebrow: 'LIVE COMMERCE', heading: 'Watch. Ask. Shop Live.', description: 'Join live shows from verified sellers, ask questions in chat and buy while you watch.', ctaText: 'Watch Live', ctaUrl: '/live', ctaSecondaryText: 'Discover Streams', ctaSecondaryUrl: '/live', image: '/images/enterprise-hero-lifestyle.jpg', badge: '🔴 LIVE' },
-  { eyebrow: 'HOME & LIVING', heading: 'Make Your Space Yours.', description: 'Furniture, appliances and essentials from trusted stores — delivered across Nigeria.', ctaText: 'Shop Home', ctaUrl: '/search?q=furniture', ctaSecondaryText: 'Explore Services', ctaSecondaryUrl: '/services', image: '/images/enterprise-hero-services.jpg', badge: 'NEW SEASON' },
+  { eyebrow: 'HOME & LIVING', heading: 'Make Your Space Yours.', description: 'Furniture, appliances and essentials from trusted stores — with delivery options shown for your destination.', ctaText: 'Shop Home', ctaUrl: '/search?q=furniture', ctaSecondaryText: 'Explore Services', ctaSecondaryUrl: '/services', image: '/images/enterprise-hero-services.jpg', badge: 'NEW SEASON' },
 ];
 
 function slideIsLive(slide: Slide & { active?: boolean; startAt?: string; endAt?: string }): boolean {

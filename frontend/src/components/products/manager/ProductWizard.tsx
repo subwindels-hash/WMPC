@@ -361,7 +361,7 @@ export default function ProductWizard({ kind = 'simple', productId, draftId: ini
                     <option value="USED_ACCEPTABLE">Used — acceptable</option><option value="FOR_PARTS">For parts / not working</option>
                   </select>
                 </label>
-                <label className={lbl}>Country of origin<input className={field} value={form.countryOfOrigin} onChange={(e) => set({ countryOfOrigin: e.target.value })} placeholder="e.g. Nigeria" /></label>
+                <label className={lbl}>Country of origin<input className={field} value={form.countryOfOrigin} onChange={(e) => set({ countryOfOrigin: e.target.value })} placeholder="Country of manufacture or origin" /></label>
                 <label className={`${lbl} sm:col-span-2`}>Warranty<input className={field} value={form.warrantyInfo} onChange={(e) => set({ warrantyInfo: e.target.value })} placeholder="e.g. 12 months manufacturer warranty" /></label>
                 <label className={lbl}>Barcode format
                   <select className={field} value={form.barcodeFormat} onChange={(e) => set({ barcodeFormat: e.target.value })}>

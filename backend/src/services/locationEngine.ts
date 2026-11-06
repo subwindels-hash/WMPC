@@ -80,6 +80,85 @@ export function isProductVisible(
   return true;
 }
 
+// ---- Other Services market discovery ----
+
+export interface ServiceMarketLocation {
+  countryId?: number | null;
+  countryName?: string | null;
+  deliveryMode?: 'REMOTE' | 'ONSITE' | 'HYBRID' | string | null;
+}
+
+export interface ServiceCustomerLocation extends CustomerLocation {
+  countryName?: string | null;
+  countryCode?: string | null;
+}
+
+const COUNTRY_REFERENCE_ALIASES: Record<string, string> = {
+  gb: 'united kingdom',
+  uk: 'united kingdom',
+  'u k': 'united kingdom',
+  britain: 'united kingdom',
+  'great britain': 'united kingdom',
+  usa: 'united states',
+  'u s a': 'united states',
+  us: 'united states',
+  'u s': 'united states',
+  'united states of america': 'united states',
+  uae: 'united arab emirates',
+  ng: 'nigeria',
+  'ivory coast': "cote d'ivoire",
+  'cabo verde': 'cape verde',
+  russia: 'russian federation',
+  vietnam: 'viet nam',
+  'south korea': 'republic of korea',
+};
+
+/** Normalize common ISO/name variants without depending on a database row. */
+export function normalizeCountryReference(value?: string | null): string {
+  const normalized = (value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[._-]+/g, ' ')
+    .replace(/[^a-z\s']/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^the\s+/, '');
+  return COUNTRY_REFERENCE_ALIASES[normalized] ?? normalized;
+}
+
+/**
+ * Country-aware Other Services visibility.
+ *
+ * Remote and hybrid services can serve an international audience and remain
+ * visible in every market. Onsite services with a declared country are shown
+ * only in that country. Listings with no declared service market and visitors
+ * with no resolved country retain the historical, permissive behaviour.
+ * Explicit international browsing simply omits the customer country upstream.
+ */
+export function isServiceMarketVisible(
+  service: ServiceMarketLocation | null | undefined,
+  customer: ServiceCustomerLocation | null | undefined,
+): boolean {
+  if (!service || service.deliveryMode !== 'ONSITE') return true;
+
+  const hasServiceCountry = service.countryId != null || Boolean(service.countryName?.trim());
+  if (!hasServiceCountry) return true;
+
+  const hasCustomerCountry = customer?.countryId != null
+    || Boolean(customer?.countryName?.trim())
+    || Boolean(customer?.countryCode?.trim());
+  if (!customer || !hasCustomerCountry) return true;
+
+  if (service.countryId != null && customer.countryId != null) {
+    return service.countryId === customer.countryId;
+  }
+
+  const serviceCountry = normalizeCountryReference(service.countryName);
+  if (!serviceCountry) return false;
+  return [customer.countryName, customer.countryCode]
+    .map(normalizeCountryReference)
+    .some((country) => Boolean(country) && country === serviceCountry);
+}
+
 // ---- Shipping-zone validation (Feature 2 — Deep Batch 2) ----
 // Mirrors the display matrix for shipping: product-level shipping rules →
 // vendor default shipping config → worldwide fallback. Checkout validates the

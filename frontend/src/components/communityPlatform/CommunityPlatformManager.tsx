@@ -33,8 +33,8 @@ function eventAttendance(capacity: number, registered: number) {
 export default function CommunityPlatformManager() {
   const [groups, setGroups] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>([]);
-  const [name, setName] = useState('Nigerian Fashion Vendors');
-  const [slug, setSlug] = useState('naija-fashion-vendors');
+  const [name, setName] = useState('Global Fashion Vendors');
+  const [slug, setSlug] = useState('global-fashion-vendors');
   const [groupType, setGroupType] = useState('vendor');
   const [isPrivate, setIsPrivate] = useState(false);
   const [eventTitle, setEventTitle] = useState('Q3 Vendor Webinar — AI for Merchants');

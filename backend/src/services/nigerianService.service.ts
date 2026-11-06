@@ -158,7 +158,7 @@ function asConfig(config: unknown): NigerianCatalogConfig {
 export function validateServiceType(serviceType: string): NigerianServiceTypeName {
   const normalized = serviceType.trim().toUpperCase();
   if (!NIGERIAN_SERVICE_TYPES.includes(normalized as NigerianServiceTypeName)) {
-    throw createError(400, 'INVALID_SERVICE_TYPE', `Unsupported Nigerian service type: ${serviceType}`);
+    throw createError(400, 'INVALID_SERVICE_TYPE', `Unsupported service type: ${serviceType}`);
   }
   return normalized as NigerianServiceTypeName;
 }
@@ -705,7 +705,7 @@ export async function createGatewayServiceCheckout(
     serviceType: entry.service_type, productCode: input.productCode, destination,
     amount: input.amount, currency: 'NGN', metadata: input.metadata,
   }, true);
-  if (quote.currency !== 'NGN') throw createError(503, 'SERVICE_BILLING_CURRENCY_UNSUPPORTED', 'Nigerian Services wallet settlement currently requires NGN billing');
+  if (quote.currency !== 'NGN') throw createError(503, 'SERVICE_BILLING_CURRENCY_UNSUPPORTED', 'This service currently requires NGN wallet billing');
   const fulfillmentProvider = getProvider(entry.provider, quote.serviceType);
   const fingerprint = purchaseFingerprint(gatewayInput, quote);
 
@@ -816,7 +816,7 @@ export async function purchaseService(userId: number, input: ServicePurchaseInpu
     currency: 'NGN',
     metadata: input.metadata,
   }, true);
-  if (quote.currency !== 'NGN') throw createError(503, 'SERVICE_BILLING_CURRENCY_UNSUPPORTED', 'Nigerian Services wallet settlement currently requires NGN billing');
+  if (quote.currency !== 'NGN') throw createError(503, 'SERVICE_BILLING_CURRENCY_UNSUPPORTED', 'This service currently requires NGN wallet billing');
   const fulfillmentProvider = getProvider(entry.provider, quote.serviceType);
   const fingerprint = purchaseFingerprint(input, quote);
 
@@ -917,7 +917,7 @@ async function processPaidServiceOrder(
   if (order.status === 'PENDING') {
     try {
       const { payServiceWithWallet } = await import('./wallet.service.js');
-      const paid = await payServiceWithWallet(userId, order.id, Number(order.amount), `Nigerian service: ${order.service_type}`);
+      const paid = await payServiceWithWallet(userId, order.id, Number(order.amount), `Service: ${order.service_type}`);
       await prisma.nigerianServiceOrder.updateMany({
         where: { id: order.id, status: 'PENDING' },
         data: { status: 'INITIATED' },
@@ -1036,7 +1036,7 @@ export async function resumeGatewayServiceAfterWalletCredit(
   const prisma = dbtx;
 
   let order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
-  if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
+  if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Gateway transaction does not belong to this service customer');
   if (!order.payment_intent_id || order.payment_reference !== paymentReference) throw createError(409, 'PAYMENT_LINK_MISMATCH', 'Service order is not linked to this payment reference');
   if (['SUCCESS', 'REFUNDED'].includes(order.status)) return customerOrderView(order);
@@ -1080,7 +1080,7 @@ export async function resumeMyGatewayService(userId: number, serviceOrderId: num
   const { order, transaction } = await withTenantContext(nigerianServiceUserContext(await resolveNigerianServiceUserTenant(userId)), async (dbtx) => {
     const prisma = dbtx;
     const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
-    if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
+    if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
     if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
     if (order.service_type === 'BULK_SMS') throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'Legacy SMS fulfillment is retired; contact support for reconciliation.');
     if (!order.payment_reference) throw createError(409, 'PAYMENT_REFERENCE_MISSING', 'Order has no gateway payment reference');
@@ -1114,7 +1114,7 @@ export async function confirmGatewayServicePayment(userId: number, serviceOrderI
   const prisma = dbtx;
 
   const order = await prisma.nigerianServiceOrder.findUnique({ where: { id: serviceOrderId } });
-  if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
+  if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
   if (order.service_type === 'BULK_SMS') throw createError(410, 'LEGACY_BULK_SMS_RETIRED', 'Legacy SMS checkout is retired; contact support for payment reconciliation.');
   if (!order.payment_intent_id) throw createError(409, 'PAYMENT_INTENT_MISSING', 'Order has no payment intent');
@@ -1152,7 +1152,7 @@ async function refundWallet(userId: number, amount: number, orderId: number, rea
       if (claimed.count === 0) return false;
       await creditWalletInTx(tx, wallet.id, amount, reference, {
         category: 'REFUND',
-        description: `Nigerian service refund (${reason})`,
+        description: `Service refund (${reason})`,
         relatedEntity: 'nigerian_service_order',
         relatedEntityId: orderId,
         metadata: { contra: 'platform_service_revenue_voided' },
@@ -1532,7 +1532,7 @@ async function log(orderId: number, level: string, message: string, tenantId?: n
 // ============================================================
 
 function assertOwnVirtualNumber(order: NigerianServiceOrder | null, userId: number): NigerianServiceOrder {
-  if (!order) throw createError(404, 'NOT_FOUND', 'Nigerian service order not found');
+  if (!order) throw createError(404, 'NOT_FOUND', 'Service order not found');
   if (order.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Not your order');
   if (order.service_type !== 'VIRTUAL_NUMBER') throw createError(400, 'NOT_A_VIRTUAL_NUMBER', 'This order is not a virtual phone number');
   return order;

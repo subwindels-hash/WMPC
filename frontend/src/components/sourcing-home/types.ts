@@ -22,6 +22,7 @@ export interface WholesaleOffer {
   name: string;
   image: string;
   unitPrice: number;
+  currency?: string;
   minOrder: number;
   supplier: string;
   supplierVerified: boolean;

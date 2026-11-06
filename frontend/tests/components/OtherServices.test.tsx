@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import NigeriaServices from '@/components/marketplace-home/NigeriaServices';
+import OtherServices from '@/components/marketplace-home/OtherServices';
 import { analyze } from '../a11y/harness';
 
 vi.mock('next/link', () => ({
@@ -39,8 +39,8 @@ const SERVICES = [
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('homepage services strip', () => {
-  it('renders the Nigeria icon, heading and every service link', () => {
-    render(<NigeriaServices />);
+  it('renders the global market indicator, heading and every service link', () => {
+    render(<OtherServices />);
 
     expect(screen.getByRole('heading', { name: 'Other services' })).toBeVisible();
 
@@ -55,8 +55,8 @@ describe('homepage services strip', () => {
   });
 
   it('keeps every icon in one swipeable horizontal rail', () => {
-    render(<NigeriaServices />);
-    const rail = screen.getByTestId('nigeria-services-rail');
+    render(<OtherServices />);
+    const rail = screen.getByTestId('other-services-rail');
 
     expect(rail).toHaveClass('overflow-x-auto');
     expect(rail).not.toHaveClass('grid');
@@ -65,12 +65,12 @@ describe('homepage services strip', () => {
   });
 
   it('has valid WCAG A/AA structure', async () => {
-    const { container } = render(<NigeriaServices />);
+    const { container } = render(<OtherServices />);
     expect(await analyze(container)).toEqual([]);
   });
   it('scrolls left and right with visible controls and disables the reached end', () => {
-    render(<NigeriaServices />);
-    const rail = screen.getByTestId('nigeria-services-rail');
+    render(<OtherServices />);
+    const rail = screen.getByTestId('other-services-rail');
     const scrollBy = vi.fn();
     Object.defineProperties(rail, { clientWidth: { value: 400, configurable: true }, scrollWidth: { value: 2400, configurable: true }, scrollBy: { value: scrollBy, configurable: true } });
     fireEvent.scroll(rail);
@@ -85,7 +85,7 @@ describe('homepage services strip', () => {
   });
   it('provides native keyboard-accessible arrow buttons and respects reduced motion', () => {
     vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })));
-    render(<NigeriaServices />); const rail = screen.getByTestId('nigeria-services-rail'); const scrollBy = vi.fn();
+    render(<OtherServices />); const rail = screen.getByTestId('other-services-rail'); const scrollBy = vi.fn();
     Object.defineProperties(rail, { scrollBy: { value: scrollBy, configurable: true }, clientWidth: { value: 100, configurable: true }, scrollWidth: { value: 2400, configurable: true } });
     fireEvent.scroll(rail);
     const right = screen.getByRole('button', { name: 'Scroll Other services right' });
@@ -97,7 +97,7 @@ describe('homepage services strip', () => {
     expect(scrollBy).toHaveBeenLastCalledWith({ left: -160, behavior: 'auto' });
   });
   it('updates controls after a viewport resize without wrapping the icons', () => {
-    render(<NigeriaServices />); const rail = screen.getByTestId('nigeria-services-rail');
+    render(<OtherServices />); const rail = screen.getByTestId('other-services-rail');
     Object.defineProperties(rail, { clientWidth: { value: 400, configurable: true }, scrollWidth: { value: 2400, configurable: true } });
     fireEvent(window, new Event('resize'));
     expect(screen.getByRole('button', { name: 'Scroll Other services right' })).toBeEnabled();

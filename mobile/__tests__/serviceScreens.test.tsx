@@ -97,10 +97,32 @@ describe("service category page", () => {
     const tree = await renderScreen(ServiceCategoryScreen, undefined);
 
     const copy = texts(tree);
-    expect(copy).toContain("Browse service categories");
+    expect(copy).toContain("Browse Other Services categories");
     for (const category of SERVICE_CATEGORIES.slice(0, 4)) {
       expect(copy).toContain(category.name);
     }
+    act(() => tree.unmount());
+  });
+
+  it("uses detected-country discovery and offers explicit international browsing", async () => {
+    const { ServiceCategoryScreen } = require("../src/screens/services/ServiceCategoryScreen");
+    const service = require("../src/services/serviceListing.service");
+    service.listServiceCategoriesWithListings.mockClear();
+    const tree = await renderScreen(ServiceCategoryScreen, undefined);
+
+    expect(service.listServiceCategoriesWithListings).toHaveBeenCalledWith({ country: expect.any(String) });
+    expect(texts(tree)).toContain("Service market");
+
+    const international = tree.root.find(
+      (node) => node.props?.accessibilityLabel === "Browse international services",
+    );
+    await act(async () => {
+      international.props.onPress();
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    });
+
+    expect(service.listServiceCategoriesWithListings).toHaveBeenLastCalledWith({});
+    expect(texts(tree)).toContain("International — all countries");
     act(() => tree.unmount());
   });
 });

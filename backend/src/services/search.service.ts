@@ -64,6 +64,7 @@ function searchFingerprint(query: SearchQuery): string {
     sort: query.sort ?? 'relevance',
     page: query.page ?? 1,
     limit: query.limit ?? 20,
+    includeVendors: query.includeVendors ?? null,
   };
   return stableHash(JSON.stringify(material));
 }
@@ -160,6 +161,8 @@ export interface SearchQuery {
   countryId?: number | null;
   stateId?: number | null;
   cityId?: number | null;
+  /** Include matching/browsable vendors even when there is no text query. */
+  includeVendors?: boolean;
   lat?: number;
   lng?: number;
   radiusKm?: number;
@@ -376,11 +379,13 @@ async function findMatchingVendors(
   dbtx: { vendorProfile?: { findMany: (...args: any[]) => Promise<any[]> } },
   rawQuery: string,
   limit = 8,
+  vendorTypeOverride?: 'GENERAL' | 'FOOD' | 'DIGITAL' | 'SERVICE',
 ): Promise<VendorSearchResult[]> {
   const q = rawQuery.trim();
   if (!q || typeof dbtx.vendorProfile?.findMany !== 'function') return [];
   try {
-    const { cleaned, tokens, genericVendorIntent, verifiedOnly, vendorType } = cleanVendorQuery(q);
+    const { cleaned, tokens, genericVendorIntent, verifiedOnly, vendorType: inferredVendorType } = cleanVendorQuery(q);
+    const vendorType = vendorTypeOverride ?? inferredVendorType;
     const term = cleaned || q;
     const orClauses: Record<string, unknown>[] = [
       { business_name: { contains: q, mode: 'insensitive' } },
@@ -520,6 +525,10 @@ async function executeSearchProducts(query: SearchQuery) {
 
   const { page, limit, skip } = getPagination(query);
   const q = query.q?.trim();
+  // Vendor-only browsing has no keyword. "vendors" is a generic query inside
+  // findMatchingVendors; the explicit type keeps service/food/digital provider
+  // directories scoped without inventing a product-text filter.
+  const vendorsQuery = q || (query.includeVendors ? 'vendors' : '');
 
   let where: Record<string, unknown> = { status: 'ACTIVE', vendor: { account_status: 'ACTIVE' } };
   const backingIds = await giftCardBackingProductIds(dbtx);
@@ -655,6 +664,7 @@ async function executeSearchProducts(query: SearchQuery) {
           include: {
             category: { select: { id: true, name: true, slug: true } },
             vendor: { select: { id: true, vendor_profile: { select: { business_name: true, is_verified: true } } } },
+        service_extension: { select: { country_id: true, country_name: true, state_name: true, city_name: true, delivery_mode: true, pricing_unit: true } },
           },
           take: 1000,
         });
@@ -677,6 +687,7 @@ async function executeSearchProducts(query: SearchQuery) {
       include: {
         category: { select: { id: true, name: true, slug: true } },
         vendor: { select: { id: true, vendor_profile: { select: { business_name: true, is_verified: true } } } },
+        service_extension: { select: { country_id: true, country_name: true, state_name: true, city_name: true, delivery_mode: true, pricing_unit: true } },
       },
       orderBy: orderBy as never,
       take: CANDIDATE_POOL,
@@ -698,7 +709,7 @@ async function executeSearchProducts(query: SearchQuery) {
     }
 
     const total = pool.length;
-    const vendors = q ? await findMatchingVendors(prisma as never, q, 8) : [];
+    const vendors = vendorsQuery ? await findMatchingVendors(prisma as never, vendorsQuery, 8, query.vendorType) : [];
     // Session 6 Deep Batch 2 — flash-price coherence with the product page.
     const { enrichWithFlashSales } = await import('./storefront.service.js');
     const items = await enrichWithFlashSales(pool.slice(skip, skip + limit) as unknown as Record<string, unknown>[]);
@@ -718,13 +729,14 @@ async function executeSearchProducts(query: SearchQuery) {
       include: {
         category: { select: { id: true, name: true, slug: true } },
         vendor: { select: { id: true, vendor_profile: { select: { business_name: true, is_verified: true } } } },
+        service_extension: { select: { country_id: true, country_name: true, state_name: true, city_name: true, delivery_mode: true, pricing_unit: true } },
       },
       orderBy: orderBy as never,
       skip,
       take: limit,
     }),
     prisma.product.count({ where }),
-    q ? findMatchingVendors(prisma as never, q, 8) : Promise.resolve([] as VendorSearchResult[]),
+    vendorsQuery ? findMatchingVendors(prisma as never, vendorsQuery, 8, query.vendorType) : Promise.resolve([] as VendorSearchResult[]),
   ]);
 
   // Deterministic relevance ranking.
@@ -784,7 +796,7 @@ export async function searchUnified(query: UnifiedDiscoveryQuery & { currency?: 
       ? Promise.resolve(null)
       : searchProducts(serviceQuery),
     entityType === 'vendor'
-      ? searchProducts({ ...common, limit: hasLocationFilter ? 200 : 1 })
+      ? searchProducts({ ...common, includeVendors: true, limit: hasLocationFilter ? 200 : 1 })
       : Promise.resolve(null),
   ]);
   const products = productResult?.items ?? [];
@@ -827,11 +839,22 @@ export async function searchUnified(query: UnifiedDiscoveryQuery & { currency?: 
 }
 
 
-// ---- Location resolvers (name → ID, case-insensitive, best-effort) ----
+// ---- Location resolvers (name/ISO code → ID, case-insensitive) ----
+
+export function countryReferenceWhere(reference: string): Record<string, unknown> {
+  const value = reference.trim();
+  return {
+    OR: [
+      { name: { equals: value, mode: 'insensitive' as const } },
+      ...(/^[A-Za-z]{2}$/.test(value) ? [{ iso2: { equals: value.toUpperCase(), mode: 'insensitive' as const } }] : []),
+      ...(/^[A-Za-z]{3}$/.test(value) ? [{ iso3: { equals: value.toUpperCase(), mode: 'insensitive' as const } }] : []),
+    ],
+  };
+}
 
 async function countryIdByName(name: string): Promise<number | null> {
   const row = await prisma.country.findFirst({
-    where: { name: { equals: name, mode: 'insensitive' } },
+    where: countryReferenceWhere(name),
     select: { id: true },
   });
   return row?.id ?? null;

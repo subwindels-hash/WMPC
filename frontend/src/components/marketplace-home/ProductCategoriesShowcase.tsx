@@ -244,7 +244,7 @@ export const DEFAULT_SHOWCASE_GROUPS: CategoryShowcaseGroup[] = [
         image: '/images/demo-products/suya-spice-box.jpg',
         href: '/search?q=suya+spice',
         query: 'suya spice',
-        description: 'Authentic Nigerian spices and pantry staples',
+        description: 'Authentic spices and pantry staples from independent vendors',
         order: 2,
         active: true,
       },

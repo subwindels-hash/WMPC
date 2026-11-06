@@ -56,7 +56,7 @@ function servicesFromProducts(products: Product[], locationLabel: string): Enter
 
 const initial: EnterpriseHomeData = {
   products: [], categories: [], streams: [], announcements: [], vendors: [], stores: [], creators: [],
-  services: [], reviews: [], discover: [], banners: [], trendingSearches: [], homepage: null, walletBalance: null, locationLabel: 'Lagos, Nigeria',
+  services: [], reviews: [], discover: [], banners: [], trendingSearches: [], homepage: null, walletBalance: null, locationLabel: 'Your region',
 };
 
 export function useEnterpriseHome() {
@@ -71,7 +71,7 @@ export function useEnterpriseHome() {
     async function load() {
       setLoading(true);
       const stored = loadCustomerLocation();
-      const locationLabel = stored?.city ? `${stored.city}${stored.country ? `, ${stored.country}` : ''}` : 'Lagos, Nigeria';
+      const locationLabel = stored?.city ? `${stored.city}${stored.country ? `, ${stored.country}` : ''}` : 'Your region';
 
       const requests: Promise<unknown>[] = [
         api.get('/storefront/feed', { params: { limit: 48, template: 'ENTERPRISE' } }),
@@ -139,7 +139,7 @@ export function useEnterpriseHome() {
       }
 
 
-      const creatorPicks: Record<string, string> = { aminastyles: 'ankara-print-midi-dress', techbronaija: 'budget-phone-guide', chefzee: 'air-fryer-5-5l', fitwithdami: 'resistance-band-set' };
+      const creatorPicks: Record<string, string> = { aminastyles: 'ankara-print-midi-dress', techbroglobal: 'budget-phone-guide', chefzee: 'air-fryer-5-5l', fitwithdami: 'resistance-band-set' };
       let creators: EnterpriseCreator[] = DEMO_CREATORS.map(creator => {
         const pick = products.find(p => p.slug === creatorPicks[creator.handle]);
         return { ...creator, featuredProduct: pick ? { id: pick.id, name: pick.name, price: String(pick.price) } : undefined };

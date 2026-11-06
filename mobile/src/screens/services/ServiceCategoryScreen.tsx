@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -26,6 +26,8 @@ import {
 } from "../../services/serviceListing.service";
 import type { RootStackParamList } from "../../navigation/types";
 import { ScreenFooter } from "../../components/footer/ScreenFooter";
+import useDetectedCountry from "../../hooks/useDetectedCountry";
+import { countryName } from "../../lib/countryDetection";
 
 type Props = NativeStackScreenProps<RootStackParamList, "ServiceCategory">;
 
@@ -44,6 +46,22 @@ function rating(listing: ServiceListing): string | null {
   return `${value.toFixed(1)} (${listing.rating_count ?? 0})`;
 }
 
+function listingMarket(listing: ServiceListing): string | null {
+  const service = listing.service_extension;
+  if (!service) return null;
+  const delivery = service.delivery_mode === "ONSITE"
+    ? "Onsite"
+    : service.delivery_mode === "HYBRID"
+      ? "Remote or onsite"
+      : service.delivery_mode === "REMOTE"
+        ? "Remote"
+        : null;
+  const location = [service.city_name, service.state_name, service.country_name]
+    .filter(Boolean)
+    .join(", ");
+  return [delivery, location].filter(Boolean).join(" · ") || null;
+}
+
 /**
  * Service category page — the destination for every service link on the
  * storefront. Shows the category that fits the service, the providers who have
@@ -53,8 +71,14 @@ export function ServiceCategoryScreen({ navigation, route }: Props) {
   const scrollRef = useRef<ScrollView>(null);
   const slug = route.params?.slug;
   const category = getServiceCategory(slug);
-
-  const catalog = useAsync(listServiceCategoriesWithListings, []);
+  const detectedCountry = useDetectedCountry();
+  const [international, setInternational] = useState(false);
+  const globalMarket = international || !detectedCountry;
+  const loadCatalog = useCallback(
+    () => listServiceCategoriesWithListings(globalMarket ? {} : { country: detectedCountry }),
+    [detectedCountry, globalMarket],
+  );
+  const catalog = useAsync(loadCatalog, [detectedCountry, globalMarket]);
   const groups = useMemo(() => catalog.data ?? [], [catalog.data]);
   const active = useMemo(
     () => groups.find((group) => group.category.slug === category?.slug) ?? null,
@@ -78,10 +102,10 @@ export function ServiceCategoryScreen({ navigation, route }: Props) {
     [navigation, category?.slug],
   );
 
-  const headerTitle = category ? category.name : "Services";
+  const headerTitle = category ? category.name : "Other Services";
   const headerSubtitle = category
     ? "Post your service or hire a provider"
-    : "Find a trusted professional, or post your own service";
+    : "Find local and international providers, or post your own service";
 
   return (
     <Screen edges={false}>
@@ -109,6 +133,32 @@ export function ServiceCategoryScreen({ navigation, route }: Props) {
           <RefreshControl refreshing={catalog.refreshing} onRefresh={catalog.refresh} />
         }
       >
+        <Panel style={styles.marketPanel}>
+          <SectionHeader
+            title="Service market"
+            subtitle={globalMarket
+              ? detectedCountry ? "International — all countries" : "Global marketplace"
+              : `${countryName(detectedCountry)} · detected or selected country`}
+          />
+          <Text style={styles.muted}>
+            {globalMarket
+              ? detectedCountry
+                ? "Browsing every service market without an onsite-country filter."
+                : "International discovery is active because no visitor country is known. Choose a country in the footer for local onsite discovery."
+              : "Onsite services match this country. Remote, hybrid and location-unspecified services remain included."}
+          </Text>
+          {detectedCountry ? (
+            <Button
+              title={globalMarket ? `Browse ${countryName(detectedCountry)}` : "Browse internationally"}
+              accessibilityLabel={globalMarket ? `Browse services in ${countryName(detectedCountry)}` : "Browse international services"}
+              variant="secondary"
+              size="sm"
+              icon="globe-outline"
+              onPress={() => setInternational((value) => !value)}
+            />
+          ) : null}
+        </Panel>
+
         {category ? (
           <>
             <Panel style={styles.hero}>
@@ -194,6 +244,11 @@ export function ServiceCategoryScreen({ navigation, route }: Props) {
                       <Text style={styles.listingVendor} numberOfLines={1}>
                         {vendorName(listing)}
                       </Text>
+                      {listingMarket(listing) ? (
+                        <Text style={styles.listingVendor} numberOfLines={1}>
+                          {listingMarket(listing)}
+                        </Text>
+                      ) : null}
                       <View style={styles.listingMeta}>
                         {rating(listing) ? (
                           <Text style={styles.listingRating}>★ {rating(listing)}</Text>
@@ -225,10 +280,10 @@ export function ServiceCategoryScreen({ navigation, route }: Props) {
         ) : (
           <>
             <Panel style={styles.hero}>
-              <Text style={styles.heroTitle}>Browse service categories</Text>
+              <Text style={styles.heroTitle}>Browse Other Services categories</Text>
               <Text style={styles.heroBlurb}>
-                Pick the category that fits the service you render — repairs, home services, tech,
-                business, beauty, events and more.
+                Explore digital, professional, business, home, technical, consulting, educational,
+                local, personal and specialised services from providers in supported countries.
               </Text>
               <Button
                 title="Post your service"
@@ -293,6 +348,7 @@ export function ServiceCategoryScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   body: { padding: spacing.md, gap: spacing.md, paddingBottom: 40 },
   headerAction: { ...typography.small, fontWeight: "800", color: colors.primary[700] },
+  marketPanel: { gap: spacing.sm },
   hero: { gap: spacing.xs },
   heroTop: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
   heroIcon: { fontSize: 34 },

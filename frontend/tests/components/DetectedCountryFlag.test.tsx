@@ -13,7 +13,7 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-import NigeriaServices from '@/components/marketplace-home/NigeriaServices';
+import OtherServices from '@/components/marketplace-home/OtherServices';
 import { GlobalFooter } from '@/components/layout/GlobalFooter';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
 
@@ -29,7 +29,7 @@ beforeEach(() => {
 
 describe('detected-country flag — Other services section', () => {
   it('shows the drawn Nigerian flag for Nigerian visitors (default)', () => {
-    const { container } = render(<NigeriaServices />);
+    const { container } = render(<OtherServices />);
     expect(screen.getByRole('heading', { name: 'Other services' })).toBeVisible();
     const flag = container.querySelector('h2 svg');
     expect(flag).not.toBeNull();
@@ -38,7 +38,7 @@ describe('detected-country flag — Other services section', () => {
 
   it('switches to the visitor flag (real SVG) when another country is detected', () => {
     mocks.country.value = 'GH';
-    render(<NigeriaServices />);
+    render(<OtherServices />);
     expect(screen.getByTitle('Ghana').className).toContain('fi-gh');
     expect(screen.getByRole('heading', { name: 'Other services' })).toBeVisible();
   });

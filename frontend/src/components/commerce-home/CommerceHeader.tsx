@@ -30,14 +30,15 @@ export function CommerceBrand({ compact = false }: { compact?: boolean }) {
 
 export function CommerceLocation() {
   const stored = typeof window !== 'undefined' ? loadCustomerLocation() : null;
-  const [location, setLocation] = useState(stored?.city ? `${stored.city}${stored.country ? `, ${stored.country}` : ''}` : 'Abuja, Nigeria');
+  const [location, setLocation] = useState(stored?.city ? `${stored.city}${stored.country ? `, ${stored.country}` : ''}` : 'Choose location');
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(location);
   function save() {
-    const value = draft.trim() || 'Abuja, Nigeria';
-    const [city, country = 'Nigeria'] = value.split(',').map(part => part.trim());
+    const value = draft.trim();
+    if (!value || value === 'Choose location') { setEditing(false); return; }
+    const [city, country = ''] = value.split(',').map(part => part.trim());
     saveCustomerLocation({ city, country, source: 'manual' });
-    setLocation(value); setEditing(false);
+    setLocation(`${city}${country ? `, ${country}` : ''}`); setEditing(false);
   }
   return (
     <div className="relative">
@@ -94,7 +95,7 @@ export function MobileSearchOverlay({ categories, onClose }: { categories: HomeC
     const Recognition = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!Recognition) { window.alert('Voice search is not supported in this browser.'); return; }
     const recognition = new Recognition();
-    recognition.lang = 'en-NG';
+    recognition.lang = navigator.language || 'en-US';
     recognition.onresult = (event: any) => {
       const transcript: string = event.results[0][0].transcript;
       setListening(false);
@@ -195,7 +196,7 @@ export function CommerceSearch({ categories, compact = false }: { categories: Ho
     const Recognition = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!Recognition) { window.alert('Voice search is not supported in this browser.'); return; }
     const recognition = new Recognition();
-    recognition.lang = 'en-NG';
+    recognition.lang = navigator.language || 'en-US';
     recognition.onresult = (event: any) => {
       const transcript: string = event.results[0][0].transcript;
       setListening(false);

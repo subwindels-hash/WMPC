@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useState } from 'react';
 import { ReactReduxContext } from 'react-redux';
-import { detectBrowserCountry, PLATFORM_COUNTRY } from '@/lib/countryDetection';
+import { detectBrowserCountry } from '@/lib/countryDetection';
 import type { RootState } from '@/store';
 import { loadMarketCountry } from '@/lib/marketPreferences';
 
@@ -19,10 +19,11 @@ function isCountryCode(value: unknown): value is string {
  *      users.country_code and delivered by /auth/login + /users/profile);
  *   2. browser detection — navigator.languages region subtags, then the
  *      IANA time zone (lib/countryDetection);
- *   3. the platform base country (Nigeria).
+ *   3. a neutral unknown/global location — never an assumed Nigerian visitor.
  *
- * SSR renders the platform base country and resolution happens after
- * hydration, so server and client markup never mismatch. The hook reads the
+ * SSR renders the neutral global state and resolution happens after hydration,
+ * so server and client markup never mismatch. Market/checkout modules that
+ * require an authoritative country keep their own separate fallback. The hook reads the
  * store through ReactReduxContext and degrades gracefully when no Provider
  * is mounted (guests on server-rendered fragments, isolated component
  * tests), and it re-resolves on sign-in/sign-out because it subscribes to
@@ -30,7 +31,7 @@ function isCountryCode(value: unknown): value is string {
  */
 export default function useDetectedCountry(): string {
   const reduxContext = useContext(ReactReduxContext);
-  const [country, setCountry] = useState(PLATFORM_COUNTRY);
+  const [country, setCountry] = useState('');
 
   useEffect(() => {
     const resolve = () => {
@@ -46,7 +47,7 @@ export default function useDetectedCountry(): string {
       setCountry(
         marketSelected ? loadMarketCountry() : isCountryCode(accountCountry)
           ? accountCountry.trim().toUpperCase()
-          : detectBrowserCountry(),
+          : detectBrowserCountry(''),
       );
     };
     resolve();

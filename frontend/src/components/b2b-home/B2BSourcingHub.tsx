@@ -8,7 +8,7 @@ import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { B2BHeroConfig } from './types';
 import CategorySidebar from '@/components/marketplace/CategorySidebar';
 import { B2BHero } from './B2BHero';
-import NigeriaServices from '@/components/marketplace-home/NigeriaServices';
+import OtherServices from '@/components/marketplace-home/OtherServices';
 
 export function categoryHref(category: HomeCategory) {
   return category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`;
@@ -33,7 +33,7 @@ export default function B2BSourcingHub({ categories, config, loading }: { catego
             <div><span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">Made for your business</span><h2 className="mt-1 text-base font-bold">Custom sourcing</h2><p className="mt-1 text-[11px] text-neutral-600">Tell suppliers what you need</p></div><span className="text-2xl text-orange-700 transition group-hover:translate-x-1" aria-hidden="true">↗</span>
           </Link>
         </div>
-        <NigeriaServices />
+        <OtherServices />
       </div>
       <aside className="hidden flex-col rounded-xl border border-neutral-200 bg-white p-4 lg:flex">
         <div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-full border border-[#A8B0BA] bg-[#E5E7EB] text-slate-700"><MarketplaceIcon name="user" className="h-6 w-6" /></span><div><p className="text-sm font-bold">Hello, {isAuthenticated ? user?.firstName || 'buyer' : 'welcome!'}</p><p className="mt-1 text-[11px] text-neutral-500">Let’s grow your business.</p></div></div>

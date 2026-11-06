@@ -214,10 +214,10 @@ export function HelpScreen({ navigation }: HelpProps) {
 
         <Panel>
           <SectionHeader
-            title="Nigeria services"
+            title="Other services"
             subtitle="Airtime, data and bill payments"
           />
-          <NigeriaServices />
+          <OtherServices />
         </Panel>
 
         <Text style={styles.hint}>
@@ -229,13 +229,13 @@ export function HelpScreen({ navigation }: HelpProps) {
   );
 }
 
-function NigeriaServices() {
+function OtherServices() {
   const services = useAsync(listNigerianServices, []);
   if (services.loading)
     return <Text style={styles.hint}>Loading services…</Text>;
   if (!services.data?.length) {
     return (
-      <Text style={styles.hint}>No Nigeria services are published yet.</Text>
+      <Text style={styles.hint}>No other services are published yet.</Text>
     );
   }
   return (

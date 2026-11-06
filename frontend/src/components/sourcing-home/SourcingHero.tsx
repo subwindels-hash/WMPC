@@ -80,9 +80,9 @@ interface Slide {
 
 const DEFAULT_SLIDES: Slide[] = [
   { eyebrow: 'WINDELS MARKETPLACE MEGA SALE', heading: 'Millions of products. Incredible prices.', description: 'Wholesale, retail, live shopping and verified sellers — one marketplace community.', ctaText: 'Shop Now', ctaUrl: '/products', image: '/images/sourcing-hero-sale.jpg' },
-  { eyebrow: 'WHOLESALE DIRECT', heading: 'Buy more. Save more.', description: 'Bulk prices, minimum order quantities and verified suppliers across Nigeria.', ctaText: 'Explore Wholesale', ctaUrl: '/products?wholesale=1', image: '/images/sourcing-hero-wholesale.jpg' },
+  { eyebrow: 'WHOLESALE DIRECT', heading: 'Buy more. Save more.', description: 'Bulk prices, minimum order quantities and verified suppliers across supported markets.', ctaText: 'Explore Wholesale', ctaUrl: '/products?wholesale=1', image: '/images/sourcing-hero-wholesale.jpg' },
   { eyebrow: 'LIVE SHOPPING IS NOW ON WMPC', heading: 'Watch. Discover. Buy.', description: 'Join live shows from verified sellers and creators — shop while you watch.', ctaText: 'Watch Live', ctaUrl: '/live', image: '/images/sourcing-hero-live.jpg' },
-  { eyebrow: 'LOCAL SELLERS. GLOBAL SHOPPING.', heading: 'Source locally. Reach globally.', description: 'Find Nigerian manufacturers, regional suppliers and international sourcing.', ctaText: 'Shop Near You', ctaUrl: '/store', image: '/images/sourcing-hero-wholesale.jpg' },
+  { eyebrow: 'LOCAL SELLERS. GLOBAL SHOPPING.', heading: 'Source locally. Reach globally.', description: 'Find local manufacturers, regional suppliers and international sourcing opportunities.', ctaText: 'Shop Near You', ctaUrl: '/store', image: '/images/sourcing-hero-wholesale.jpg' },
 ];
 
 function slideIsLive(slide: Slide & { active?: boolean; startAt?: string; endAt?: string }): boolean {

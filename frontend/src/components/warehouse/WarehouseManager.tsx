@@ -68,7 +68,7 @@ export default function WarehouseManager() {
         <h3 className="font-semibold">Warehouses</h3>
         <p className="text-xs text-gray-500 mt-1">Your storage locations. Stock, bins and pick lists are tracked per warehouse.</p>
         <form onSubmit={create} className="flex flex-wrap gap-2 mt-3">
-          <input className="border rounded p-2 flex-1 min-w-40" placeholder="Name e.g. Lagos Main" value={name} onChange={e => setName(e.target.value)} required aria-label="Warehouse name" />
+          <input className="border rounded p-2 flex-1 min-w-40" placeholder="Name, e.g. Main warehouse" value={name} onChange={e => setName(e.target.value)} required aria-label="Warehouse name" />
           <input className="border rounded p-2 w-32" placeholder="Code e.g. LOS-01" value={code} onChange={e => setCode(e.target.value)} required aria-label="Warehouse code" />
           <input className="border rounded p-2 w-40" placeholder="Region (optional)" value={region} onChange={e => setRegion(e.target.value)} aria-label="Region" />
           <button type="submit" disabled={creating} className="bg-black text-white px-3 py-2 rounded text-sm disabled:opacity-50">{creating ? 'Creating…' : 'Create'}</button>

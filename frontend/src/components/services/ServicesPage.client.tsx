@@ -68,7 +68,7 @@ const ICON: Record<string, string> = {
 };
 
 function Services() {
-  // Deep links from the homepage Nigeria-services strip, e.g.
+  // Deep links from the homepage Other services strip, e.g.
   // /services?type=AIRTIME — the matching catalogue entry opens ready to buy.
   const searchParams = useSearchParams();
   const requestedType = (searchParams.get('type') ?? '').toUpperCase();

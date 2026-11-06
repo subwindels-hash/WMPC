@@ -71,7 +71,7 @@ function StatusBadge({ status }: { status: string }) {
 
 function fmtMoney(n: number | string | null | undefined) {
   const v = Number(n ?? 0);
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(v);
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'NGN' }).format(v);
 }
 
 function GiftCardConsole() {

@@ -2202,7 +2202,7 @@
       "title": "Buy now, pay later",
       "pageTitle": "Buy now, pay later",
       "description": "Split eligible purchases into installments with transparent schedules and no hidden fees.",
-      "content": "Split eligible purchases into installments with transparent schedules and no hidden fees. Transparent from the start • The full schedule is shown before you confirm any purchase. • No hidden interest on eligible plans — fees, where they apply, are disclosed up front. • Reminders before every due date so nothing is missed. • Early payoff at any time with no penalty. Eligible customers in supported markets can split qualifying orders. Eligibility is confirmed securely at checkout and never affects your credit score. Your payment plans You have no installment plans. Choose “Pay in installments” on an eligible product at checkout to get started. ₦ total · ₦ deposit · installments Due · ₦ : null} {schedule.is_paid ? ( Paid ) : ( )} Choose at checkout: Eligible orders show a pay-later option with the full schedule before you confirm. Pay the deposit: Your deposit is taken securely and the order is placed with the vendor. Follow the schedule: See every due date and amount in your account, with reminders before each payment. Pay early or on time: Settle installments from your account balance or saved payment method.",
+      "content": "Split eligible purchases into installments with transparent schedules and no hidden fees. Transparent from the start • The full schedule is shown before you confirm any purchase. • No hidden interest on eligible plans — fees, where they apply, are disclosed up front. • Reminders before every due date so nothing is missed. • Early payoff at any time with no penalty. Eligible customers in supported markets can split qualifying orders. Eligibility is confirmed securely at checkout and never affects your credit score. Your payment plans You have no installment plans. Choose “Pay in installments” on an eligible product at checkout to get started. total · deposit · installments Due · : null} {schedule.is_paid ? ( Paid ) : ( )} Choose at checkout: Eligible orders show a pay-later option with the full schedule before you confirm. Pay the deposit: Your deposit is taken securely and the order is placed with the vendor. Follow the schedule: See every due date and amount in your account, with reminders before each payment. Pay early or on time: Settle installments from your account balance or saved payment method.",
       "pageType": "marketplace",
       "group": "Shop",
       "badge": null,
@@ -2738,17 +2738,17 @@
     },
     {
       "href": "/professional-services",
-      "title": "Professional services",
-      "pageTitle": "Professional Services — hire verified providers on WMPC",
-      "description": "The dedicated professional services department: categories, providers, pricing, availability, ratings and booking for legal, accounting, IT, design, repair and more.",
-      "content": "The dedicated professional services department: categories, providers, pricing, availability, ratings and booking for legal, accounting, IT, design, repair and more. Where do professional service listings live on WMPC? Exclusively in this Professional Services department. The general marketplace homepage, catalog and search show only general products — service listings are filtered at the API level, not hidden visually. How do I book a service? Open a listing, review the provider profile, pricing and availability, then use the enquiry or booking action on the listing. Availability is confirmed by the provider before checkout. How do providers manage their listings? Service providers manage listings, pricing, availability and bookings from their vendor dashboard under the Professional Services department. Professional Services — quick answers",
+      "title": "Other services",
+      "pageTitle": "Other Services — hire local and international providers on WMPC",
+      "description": "Discover local and international providers for digital, professional, business, home, technical, consulting, educational, personal and specialised services.",
+      "content": "Discover local and international providers for digital, professional, business, home, technical, consulting, educational, personal and specialised services. Where do Other Services listings live on WMPC? In the dedicated Other Services department. The general product catalog stays separate, while service search, country discovery, provider profiles and bookings all use the same listing records and existing URLs. How do I book a service? Open a listing, review the provider profile, pricing and availability, then use the enquiry or booking action on the listing. Availability is confirmed by the provider before checkout. Can international providers list and offer services? Yes. Providers from every supported country can list their service market, pricing currency and remote, onsite or hybrid delivery mode. Onsite discovery follows the selected country; international browsing removes that country filter. How do providers manage their listings? Service providers manage listings, pricing, availability and bookings from their vendor dashboard under Other Services. Other Services — quick answers",
       "pageType": "landing",
       "group": "Services & Experiences",
       "badge": null,
       "parentHref": "/",
       "childHrefs": [],
       "navigationLocations": [
-        "All Pages Directory → Services & Experiences → Professional services"
+        "All Pages Directory → Services & Experiences → Other services"
       ],
       "visibility": "PUBLIC",
       "allowedRoles": [
@@ -2762,16 +2762,17 @@
       ],
       "authOnly": false,
       "keywords": [
-        "professional",
-        "services"
+        "other",
+        "services",
+        "professional"
       ]
     },
     {
       "href": "/services",
       "title": "All services",
-      "pageTitle": "Services — Find and post professional services on WMPC",
+      "pageTitle": "Other Services — find local and international providers on WMPC",
       "description": "Professional services, utilities, digital products and everyday essentials in one place.",
-      "content": "Professional services, utilities, digital products and everyday essentials in one place. What services are available on WMPC? Availability depends on the service and provider. Digital services will be offered only after provider and workflow verification. Are service payments secure? Available payment methods and records depend on the service. Review the payment and fulfilment details before ordering. Can I book flights for international destinations? Flight booking is unavailable until an approved supplier and end-to-end booking workflow have been verified. Services — quick answers",
+      "content": "Professional services, utilities, digital products and everyday essentials in one place. What services are available on WMPC? Other Services covers digital, professional, business, home, technical, consulting, educational, local, personal and specialised services. Availability depends on the provider, delivery mode and your selected market. Can I browse services from another country? Yes. Local discovery uses your detected or selected country for onsite services, while remote and hybrid services remain available. Choose International — all countries in the service directory to browse without a country filter. Are service payments secure? Available payment methods and records depend on the service. Review the payment and fulfilment details before ordering. Can I book flights for international destinations? Flight booking is unavailable until an approved supplier and end-to-end booking workflow have been verified. Other Services — quick answers",
       "pageType": "service",
       "group": "Services & Experiences",
       "badge": null,
@@ -3363,8 +3364,8 @@
       "href": "/sell",
       "title": "Sell on WMPC",
       "pageTitle": "Sell on WMPC — Reach Global Buyers",
-      "description": "Open your storefront, list products and reach buyers across Nigeria and worldwide.",
-      "content": "Open your storefront, list products and reach buyers across Nigeria and worldwide. How much does it cost to open a store? Opening a WMPC store is free. Marketplace commission, payment processing and any paid features are transparent and displayed during seller onboarding. What documents do I need to register? Requirements vary by region and business type. You will be asked for identity verification and, where applicable, business registration and bank/payout details during onboarding. How do I get paid? Sellers receive payouts according to the settlement schedule configured for their store, after eligible escrow holds are released on delivery confirmation. Payout settings are managed in your seller account. What can I sell? You can list physical products, services, digital goods, gift cards and event tickets on WMPC, subject to marketplace policies. Prohibited and restricted items are documented in Marketplace Policies. Build your business with products, services and digital goods on WMPC — professional storefront themes, seller tools and opportunities to reach local and international buyers. Why sell here How it works Seller questions 🎨 Professional storefronts in every WMPC theme · 🔒 Payout settings and settlement tracking in your seller account · 📈 Analytics, promotions, flash sales and live shopping · 🌍 Local and international buyers in one marketplace. 1. Create your free account. 2. Verify your identity and open your store. 3. List products (bulk upload supported). 4. Ship with tracked partners. 5. Review settlement requirements, delivery confirmation and applicable payout terms. Ready to start selling? Register your business, complete the required checks and configure payout preferences securely in your seller account.",
+      "description": "Open your storefront, list products and services, and reach buyers in supported markets worldwide.",
+      "content": "Open your storefront, list products and services, and reach buyers in supported markets worldwide. How much does it cost to open a store? Opening a WMPC store is free. Marketplace commission, payment processing and any paid features are transparent and displayed during seller onboarding. What documents do I need to register? Requirements vary by region and business type. You will be asked for identity verification and, where applicable, business registration and bank/payout details during onboarding. How do I get paid? Sellers receive payouts according to the settlement schedule configured for their store, after eligible escrow holds are released on delivery confirmation. Payout settings are managed in your seller account. What can I sell? You can list physical products, services, digital goods, gift cards and event tickets on WMPC, subject to marketplace policies. Prohibited and restricted items are documented in Marketplace Policies. Build your business with products, services and digital goods on WMPC — professional storefront themes, seller tools and opportunities to reach local and international buyers. Why sell here How it works Seller questions 🎨 Professional storefronts in every WMPC theme · 🔒 Payout settings and settlement tracking in your seller account · 📈 Analytics, promotions, flash sales and live shopping · 🌍 Local and international buyers in one marketplace. 1. Create your free account. 2. Verify your identity and open your store. 3. List products (bulk upload supported). 4. Ship with tracked partners. 5. Review settlement requirements, delivery confirmation and applicable payout terms. Ready to start selling? Register your business, complete the required checks and configure payout preferences securely in your seller account.",
       "pageType": "vendor",
       "group": "Sell & Grow",
       "badge": null,
@@ -3851,7 +3852,7 @@
       "title": "About WMPC",
       "pageTitle": "About WMPC — Global Professional Marketplace",
       "description": "The story, mission and standards behind Windels Marketplace Community.",
-      "content": "The story, mission and standards behind Windels Marketplace Community. Windels Marketplace Community (WMPC) connects verified vendors, creators and service providers with buyers across Nigeria and worldwide — one professional marketplace for products, services, digital goods, events and live shopping. What you can do on WMPC Trust by design Global, with local roots Browse products from independent vendors, explore available services and travel, buy gift cards, discover creators and join live shopping and events. Review the payment options available at checkout. Sellers get a complete commerce operating system: storefronts in multiple homepage themes, analytics, escrow-backed payouts and global reach. Review vendor ratings, product details and protection terms before ordering. Eligible orders may use escrow-backed payments; delivery, returns and protection coverage depend on the product, vendor and destination. Founded in Nigeria and built for the world, WMPC connects local commerce with international discovery. Product availability, supported payment methods, displayed currencies and delivery coverage vary by vendor and region.",
+      "content": "The story, mission and standards behind Windels Marketplace Community. Windels Marketplace Community (WMPC) connects verified vendors, creators and service providers with buyers in supported countries worldwide — one professional marketplace for products, other services, digital goods, events and live shopping. What you can do on WMPC Trust by design Global, with local roots Browse products from independent vendors, explore available services and travel, buy gift cards, discover creators and join live shopping and events. Review the payment options available at checkout. Sellers get a complete commerce operating system: storefronts in multiple homepage themes, analytics, escrow-backed payouts and global reach. Review vendor ratings, product details and protection terms before ordering. Eligible orders may use escrow-backed payments; delivery, returns and protection coverage depend on the product, vendor and destination. Built for the world, WMPC connects local commerce with international discovery across supported markets. Product availability, supported payment methods, displayed currencies and delivery coverage vary by vendor and region.",
       "pageType": "about",
       "group": "Company",
       "badge": null,
@@ -6254,7 +6255,7 @@
       "title": "FAQs",
       "pageTitle": "Frequently Asked Questions — WMPC",
       "description": "Quick answers to the questions buyers and sellers ask most.",
-      "content": "Quick answers to the questions buyers and sellers ask most. How do I pay on WMPC? Available payment methods are shown at checkout and depend on your order and region. Sign in to review private payment details and transaction history for your account. How long does delivery take? Delivery times depend on the vendor and destination and are shown at checkout. When tracking is available, follow it on the Track Order page. See Shipping & Delivery for details. Can I return an item? Most items can be returned within the window shown on the product page. Start from your orders page or read the Returns & Refunds policy for full details. How do I sell on WMPC? Create a free account, open your store from the Sell on WMPC page, list products and get paid through escrow-backed payouts once orders are fulfilled. Is my money safe on WMPC? Payments are processed by licensed gateways, eligible orders are escrow-protected, and vendors are identity-verified. Learn more on the Trust & Safety page. Do I need an account to browse? No. You can browse public product, category, vendor, blog and help pages without an account. An account is required to place orders, save a wishlist or sell. What regions does WMPC serve? WMPC was founded in Nigeria and supports vendors and buyers globally. Product availability, currencies, payment methods and delivery coverage vary by vendor and region. How do I track my order? When tracking is available for your shipment, visit the Track Order page and enter your order reference. Timing depends on the vendor and logistics partner. Quick answers to the questions buyers and sellers ask most. Anything else — the Help Centre is one click away. All frequently asked questions",
+      "content": "Quick answers to the questions buyers and sellers ask most. How do I pay on WMPC? Available payment methods are shown at checkout and depend on your order and region. Sign in to review private payment details and transaction history for your account. How long does delivery take? Delivery times depend on the vendor and destination and are shown at checkout. When tracking is available, follow it on the Track Order page. See Shipping & Delivery for details. Can I return an item? Most items can be returned within the window shown on the product page. Start from your orders page or read the Returns & Refunds policy for full details. How do I sell on WMPC? Create a free account, open your store from the Sell on WMPC page, list products and get paid through escrow-backed payouts once orders are fulfilled. Is my money safe on WMPC? Payments are processed by licensed gateways, eligible orders are escrow-protected, and vendors are identity-verified. Learn more on the Trust & Safety page. Do I need an account to browse? No. You can browse public product, category, vendor, blog and help pages without an account. An account is required to place orders, save a wishlist or sell. What regions does WMPC serve? WMPC is a global marketplace supporting vendors and buyers across supported countries. Product availability, currencies, payment methods and delivery coverage vary by vendor and region. How do I track my order? When tracking is available for your shipment, visit the Track Order page and enter your order reference. Timing depends on the vendor and logistics partner. Quick answers to the questions buyers and sellers ask most. Anything else — the Help Centre is one click away. All frequently asked questions",
       "pageType": "faq",
       "group": "Help & Legal",
       "badge": null,
@@ -6318,7 +6319,7 @@
       "title": "Shipping & delivery",
       "pageTitle": "Shipping & Delivery — WMPC",
       "description": "Delivery times, shipping partners, tracking and international delivery.",
-      "content": "Delivery times, shipping partners, tracking and international delivery. How long does delivery take? Same-city delivery can arrive in 1–2 business days; nationwide Nigeria in 2–5 days; international orders in 5–14 business days depending on destination and customs processing. Can I track my delivery? Yes. Every shipped order includes tracking information. Follow delivery status from the Track Order page or your orders list when signed in. Who pays for shipping? Shipping costs are calculated by weight, size and destination zone and shown at checkout before you pay. Some vendors offer free shipping above a minimum order value. Do you deliver internationally? International delivery is available from vendors who support it. Import duties may apply depending on destination country and are communicated before delivery where possible. Vendors ship with tracked, insured partners across Nigeria and internationally. Exact options and prices for your basket are calculated at checkout. Timelines Tracking Costs & customs Delivery questions Same-city delivery can arrive in 1–2 business days; nationwide in 2–5; international in 5–14 depending on destination and customs. The estimate on each product page and at checkout is the one that applies to your order. Every shipped order includes tracking. Follow it from Track Order or, when signed in, from your orders list. Shipping is calculated by weight, size and destination zones. For international orders, import duties may apply and are shown or communicated before delivery where possible.",
+      "content": "Delivery times, shipping partners, tracking and international delivery. How long does delivery take? Same-city delivery can arrive in 1–2 business days; national delivery in 2–5 days; international orders in 5–14 business days depending on destination and customs processing. Can I track my delivery? Yes. Every shipped order includes tracking information. Follow delivery status from the Track Order page or your orders list when signed in. Who pays for shipping? Shipping costs are calculated by weight, size and destination zone and shown at checkout before you pay. Some vendors offer free shipping above a minimum order value. Do you deliver internationally? International delivery is available from vendors who support it. Import duties may apply depending on destination country and are communicated before delivery where possible. Vendors ship with tracked delivery partners within supported countries and internationally. Exact options and prices for your basket are calculated at checkout. Timelines Tracking Costs & customs Delivery questions Same-city delivery can arrive in 1–2 business days; nationwide in 2–5; international in 5–14 depending on destination and customs. The estimate on each product page and at checkout is the one that applies to your order. Every shipped order includes tracking. Follow it from Track Order or, when signed in, from your orders list. Shipping is calculated by weight, size and destination zones. For international orders, import duties may apply and are shown or communicated before delivery where possible.",
       "pageType": "policy",
       "group": "Help & Legal",
       "badge": null,
@@ -7149,6 +7150,7 @@
         "/admin/delivery",
         "/admin/external-gift-cards",
         "/admin/flights",
+        "/admin/global-logistics",
         "/admin/login",
         "/admin/retail",
         "/admin/workflows"
@@ -7242,6 +7244,59 @@
       ]
     },
     {
+      "href": "/admin/global-logistics",
+      "title": "Admin — Global Logistics",
+      "pageTitle": "Admin — Global Logistics",
+      "description": "Admin — Global Logistics workspace and resources on Windels Marketplace Community.",
+      "content": "Admin — Global Logistics workspace and resources on Windels Marketplace Community. Country-scoped configuration only. Assignments, verification and payouts are not yet connected. Managing . Lists show the first 100 records; use the API cursor for additional records. Country codes, region IDs and currency codes must be agreed with your operations team. Revoke country access New country administrator accounts and grants are disabled pending security review. Existing grants may still be revoked. An active platform delivery user is required. Registration does not verify or activate the agent. Registered agents No agents found. Configure agent rate Enter the amount in the currency’s minor unit. Distance bands include the minimum and exclude the maximum. Dates use your device’s timezone. Configured rates No rates found. # · · · minor units · – m · onClick= /rates/$ /deactivate`); await load(loaded); }, 'Rate deactivated.')}>Deactivate }",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/admin",
+      "childHrefs": [
+        "/admin/global-logistics/login"
+      ],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "admin",
+        "global",
+        "logistics"
+      ]
+    },
+    {
+      "href": "/admin/global-logistics/login",
+      "title": "Admin — Global Logistics — Login",
+      "pageTitle": "Admin — Global Logistics — Login",
+      "description": "Admin — Global Logistics — Login workspace and resources on Windels Marketplace Community.",
+      "content": "Admin — Global Logistics — Login workspace and resources on Windels Marketplace Community.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/admin/global-logistics",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "admin",
+        "global",
+        "logistics",
+        "login"
+      ]
+    },
+    {
       "href": "/admin/login",
       "title": "Admin — Login",
       "pageTitle": "Admin — Login",
@@ -7318,7 +7373,7 @@
       "title": "Checkout",
       "pageTitle": "Checkout",
       "description": "Submit an order and select available checkout options.",
-      "content": "Submit an order and select available checkout options. Add products to your cart to check out. Review your delivery details, supplier groups and available payment methods. Saved addresses Add items to see delivery options. Checking delivery options for this address… Delivery is unavailable for this vendor right now: Locking in this price… Price locked until — the order charges exactly . Gift card is validated at checkout and redeemed when payment completes. Choose Gift Card as payment method if it covers the total. Wallet balance is — you need . Top up Product prices are confirmed server-side. Delivery fees come from the network quote shown above; the order service re-validates that quote and rejects any mismatched total. 0 ? 'text-emerald-600' : 'text-rose-500'}`}> Prescription required One or more items in this cart are prescription-only. Choose an approved prescription — a licensed pharmacist must have reviewed it before payment. Checkout will refuse the order without one. You have no approved prescription yet. Submit a prescription Prescription quantities and covered items are verified item by item. Partial approvals only cover the approved lines. Select a delivery option for every vendor to continue. We only charge delivery we can actually fulfil.",
+      "content": "Submit an order and select available checkout options. Add products to your cart to check out. Review your delivery details, supplier groups and available payment methods. Saved addresses Add items to see delivery options. Checking delivery options for this address… Delivery is unavailable for this vendor right now: Locking in this price… Price locked until — the order charges exactly . External card payments are not shown until availability for this market has been verified. Checkout amounts are shown in NGN. Gift card is validated at checkout and redeemed when payment completes. Choose Gift Card as payment method if it covers the total. Wallet balance is — you need . Top up Product prices are confirmed server-side. Delivery fees come from the network quote shown above; the order service re-validates that quote and rejects any mismatched total. 0 ? 'text-emerald-600' : 'text-rose-500'}`}> Prescription required One or more items in this cart are prescription-only. Choose an approved prescription — a licensed pharmacist must have reviewed it before payment. Checkout will refuse the order without one. You have no approved prescription yet. Submit a prescription Prescription quantities and covered items are verified item by item. Partial approvals only cover the approved lines. Select a delivery option for every vendor to continue. We only charge delivery we can actually fulfil.",
       "pageType": "landing",
       "group": "Workspace",
       "badge": null,
@@ -10541,7 +10596,7 @@
         "title": "Services & Experiences",
         "links": [
           {
-            "label": "Professional services",
+            "label": "Other services",
             "href": "/professional-services",
             "authOnly": false
           },
@@ -13576,16 +13631,16 @@
       "authOnly": false
     },
     {
-      "title": "Professional services",
+      "title": "Other services",
       "url": "/professional-services",
       "destinationPath": "/professional-services",
-      "destinationTitle": "Professional services",
-      "sourcePage": "All Pages Directory → Services & Experiences → Professional services",
+      "destinationTitle": "Other services",
+      "sourcePage": "All Pages Directory → Services & Experiences → Other services",
       "sourcePages": [
-        "All Pages Directory → Services & Experiences → Professional services"
+        "All Pages Directory → Services & Experiences → Other services"
       ],
       "linkType": "directory",
-      "navigationPath": "All Pages Directory → Services & Experiences → Professional services",
+      "navigationPath": "All Pages Directory → Services & Experiences → Other services",
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",
@@ -18594,6 +18649,25 @@
       "authOnly": true
     },
     {
+      "title": "Global logistics registry",
+      "url": "/admin/global-logistics",
+      "destinationPath": "/admin/global-logistics",
+      "destinationTitle": "Admin — Global Logistics",
+      "sourcePage": "/admin/delivery",
+      "sourcePages": [
+        "/admin/delivery"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Admin — External Gift Cards",
       "url": "/admin/external-gift-cards",
       "destinationPath": "/admin/external-gift-cards",
@@ -18617,6 +18691,44 @@
       "url": "/admin/flights",
       "destinationPath": "/admin/flights",
       "destinationTitle": "Admin — Flights",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Admin — Global Logistics",
+      "url": "/admin/global-logistics",
+      "destinationPath": "/admin/global-logistics",
+      "destinationTitle": "Admin — Global Logistics",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Admin — Global Logistics — Login",
+      "url": "/admin/global-logistics/login",
+      "destinationPath": "/admin/global-logistics/login",
+      "destinationTitle": "Admin — Global Logistics — Login",
       "sourcePage": "Site Directory (Workspace)",
       "sourcePages": [
         "Site Directory (Workspace)"
@@ -23425,30 +23537,58 @@
   ],
   "serviceCategories": [
     {
-      "slug": "home-repairs",
-      "name": "Home & Repairs",
-      "summary": "Plumbing, electrical, appliance and installation work",
+      "slug": "repairs",
+      "name": "Repairs & Maintenance",
+      "summary": "Technical, appliance, equipment and installation work",
+      "subcategories": [
+        "Technical",
+        "Appliance",
+        "Equipment",
+        "Installation"
+      ],
+      "url": "/services?category=repairs",
+      "listingsUrl": "/services/listings?serviceCategory=repairs"
+    },
+    {
+      "slug": "home-services",
+      "name": "Home & Property",
+      "summary": "Plumbing, electrical, cleaning, painting and property care",
       "subcategories": [
         "Plumbing",
         "Electrical",
-        "Appliance",
-        "Installation"
+        "Cleaning",
+        "Painting",
+        "Property care"
       ],
-      "url": "/services?category=home-repairs",
-      "listingsUrl": "/services/listings?serviceCategory=home-repairs"
+      "url": "/services?category=home-services",
+      "listingsUrl": "/services/listings?serviceCategory=home-services"
     },
     {
-      "slug": "cleaning",
-      "name": "Cleaning",
-      "summary": "Home, office, laundry and specialist cleaning",
+      "slug": "tech-digital",
+      "name": "Tech & Digital",
+      "summary": "Software, web, IT support, design and digital services",
       "subcategories": [
-        "Home",
-        "Office",
-        "Laundry",
-        "Specialist cleaning"
+        "Software",
+        "Web",
+        "IT support",
+        "Design",
+        "Digital services"
       ],
-      "url": "/services?category=cleaning",
-      "listingsUrl": "/services/listings?serviceCategory=cleaning"
+      "url": "/services?category=tech-digital",
+      "listingsUrl": "/services/listings?serviceCategory=tech-digital"
+    },
+    {
+      "slug": "business-legal",
+      "name": "Professional & Business",
+      "summary": "Consulting, legal, finance and business support",
+      "subcategories": [
+        "Consulting",
+        "Legal",
+        "Finance",
+        "Business support"
+      ],
+      "url": "/services?category=business-legal",
+      "listingsUrl": "/services/listings?serviceCategory=business-legal"
     },
     {
       "slug": "beauty-wellness",
@@ -23465,33 +23605,20 @@
       "listingsUrl": "/services/listings?serviceCategory=beauty-wellness"
     },
     {
-      "slug": "professional-business",
-      "name": "Professional & Business",
-      "summary": "Consulting, legal, finance and business support",
+      "slug": "events-catering",
+      "name": "Events & Catering",
+      "summary": "Event planning, catering, photography and entertainment",
       "subcategories": [
-        "Consulting",
-        "Legal",
-        "Finance",
-        "Business support"
+        "Event planning",
+        "Catering",
+        "Photography",
+        "Entertainment"
       ],
-      "url": "/services?category=professional-business",
-      "listingsUrl": "/services/listings?serviceCategory=professional-business"
+      "url": "/services?category=events-catering",
+      "listingsUrl": "/services/listings?serviceCategory=events-catering"
     },
     {
-      "slug": "design-creative",
-      "name": "Design & Creative",
-      "summary": "Graphic design, writing, video and creative work",
-      "subcategories": [
-        "Graphic design",
-        "Writing",
-        "Video",
-        "Creative"
-      ],
-      "url": "/services?category=design-creative",
-      "listingsUrl": "/services/listings?serviceCategory=design-creative"
-    },
-    {
-      "slug": "education-coaching",
+      "slug": "education",
       "name": "Education & Coaching",
       "summary": "Tutoring, training, lessons and coaching",
       "subcategories": [
@@ -23500,24 +23627,24 @@
         "Lessons",
         "Coaching"
       ],
-      "url": "/services?category=education-coaching",
-      "listingsUrl": "/services/listings?serviceCategory=education-coaching"
+      "url": "/services?category=education",
+      "listingsUrl": "/services/listings?serviceCategory=education"
     },
     {
-      "slug": "events-photography",
-      "name": "Events & Photography",
-      "summary": "Event planning, catering, photography and entertainment",
+      "slug": "health-care",
+      "name": "Health & Care",
+      "summary": "Care, therapy, wellbeing and personal support",
       "subcategories": [
-        "Event planning",
-        "Catering",
-        "Photography",
-        "Entertainment"
+        "Care",
+        "Therapy",
+        "Wellbeing",
+        "Personal support"
       ],
-      "url": "/services?category=events-photography",
-      "listingsUrl": "/services/listings?serviceCategory=events-photography"
+      "url": "/services?category=health-care",
+      "listingsUrl": "/services/listings?serviceCategory=health-care"
     },
     {
-      "slug": "transport-delivery",
+      "slug": "logistics",
       "name": "Transport & Delivery",
       "summary": "Moving, local transport, logistics and delivery",
       "subcategories": [
@@ -23526,15 +23653,41 @@
         "Logistics",
         "Delivery"
       ],
-      "url": "/services?category=transport-delivery",
-      "listingsUrl": "/services/listings?serviceCategory=transport-delivery"
+      "url": "/services?category=logistics",
+      "listingsUrl": "/services/listings?serviceCategory=logistics"
+    },
+    {
+      "slug": "construction",
+      "name": "Construction & Trades",
+      "summary": "Building, architecture, surveying and skilled trades",
+      "subcategories": [
+        "Building",
+        "Architecture",
+        "Surveying",
+        "Skilled trades"
+      ],
+      "url": "/services?category=construction",
+      "listingsUrl": "/services/listings?serviceCategory=construction"
+    },
+    {
+      "slug": "private-security-hire",
+      "name": "Private Security Hire",
+      "summary": "Verified, licensed security personnel by quotation",
+      "subcategories": [
+        "Verified",
+        "Licensed security personnel by quotation"
+      ],
+      "url": "/services?category=private-security-hire",
+      "listingsUrl": "/services/listings?serviceCategory=private-security-hire"
     },
     {
       "slug": "other-services",
       "name": "Other Services",
-      "summary": "Other professional services offered by providers",
+      "summary": "Personal, specialised and other professional services",
       "subcategories": [
-        "Other professional services offered by providers"
+        "Personal",
+        "Specialised",
+        "Other professional services"
       ],
       "url": "/services?category=other-services",
       "listingsUrl": "/services/listings?serviceCategory=other-services"
@@ -23551,6 +23704,8 @@
     "/admin/delivery",
     "/admin/external-gift-cards",
     "/admin/flights",
+    "/admin/global-logistics",
+    "/admin/global-logistics/login",
     "/admin/login",
     "/admin/retail",
     "/admin/workflows",

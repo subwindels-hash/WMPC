@@ -314,6 +314,7 @@ export function HomeScreen() {
 
   const heroExtras = (
     <View style={{ gap: spacing.md }}>
+      {/* Legacy stored layout key; the customer-facing section is Other Services. */}
       {sections.enabled("nigeriaServices") ? (
         <OtherServicesRail
           onOpen={(service) => {

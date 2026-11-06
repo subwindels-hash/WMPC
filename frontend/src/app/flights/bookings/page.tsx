@@ -17,7 +17,7 @@ import {
 
 function money(amount: string | number, currency: string): string {
   try {
-    return new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(amount));
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(amount));
   } catch {
     return `${currency} ${Number(amount).toFixed(2)}`;
   }

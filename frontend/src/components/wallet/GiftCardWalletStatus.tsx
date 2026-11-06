@@ -51,7 +51,7 @@ type Withdrawal = {
 };
 
 const money = (value?: string | number | null) =>
-  value == null ? '—' : new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(value));
+  value == null ? '—' : new Intl.NumberFormat(undefined, { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(value));
 
 /** Redemptions that have not produced withdrawable money yet. */
 const CREDITED = new Set(['SETTLED']);

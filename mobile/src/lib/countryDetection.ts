@@ -119,9 +119,8 @@ export interface CountryOption {
 }
 
 /**
- * Ordered list of countries offered in the flag picker. The platform country
- * sits first so Nigeria is always one tap away on a visitor who just wants
- * the default back, followed by WMPC's active markets, then global ones.
+ * Alphabetically ordered global list offered in the flag picker. No country is
+ * presented as the default destination for an unknown visitor.
  */
 export const FLAG_COUNTRIES: CountryOption[] = [
   { code: "NG", name: COUNTRY_NAMES.NG },
@@ -176,11 +175,12 @@ export const FLAG_COUNTRIES: CountryOption[] = [
   { code: "AR", name: COUNTRY_NAMES.AR },
   { code: "AU", name: COUNTRY_NAMES.AU },
   { code: "NZ", name: COUNTRY_NAMES.NZ },
-];
+].sort((a, b) => a.name.localeCompare(b.name));
 
-/** Human-readable country name; falls back to the ISO code itself. */
+/** Human-readable country name; unknown locations are global, not Nigerian. */
 export function countryName(code: string): string {
   const upper = (code ?? "").trim().toUpperCase();
+  if (!upper) return "Global";
   return COUNTRY_NAMES[upper] ?? upper;
 }
 
@@ -306,6 +306,7 @@ export function regionFromTag(tag: string | null | undefined): string {
 export function detectCountryCode(
   languageTags: readonly (string | null | undefined)[],
   timeZone: string | null | undefined,
+  fallback = PLATFORM_COUNTRY,
 ): string {
   for (const tag of languageTags) {
     const region = regionFromTag(tag);
@@ -319,11 +320,11 @@ export function detectCountryCode(
       if (matches) return country;
     }
   }
-  return PLATFORM_COUNTRY;
+  return fallback;
 }
 
 /** Read the live device signals via expo-localization (safe on every platform). */
-export function detectDeviceCountry(): string {
+export function detectDeviceCountry(fallback = PLATFORM_COUNTRY): string {
   try {
     let tags: (string | null | undefined)[] = [];
     let timeZone: string | null = null;
@@ -361,8 +362,8 @@ export function detectDeviceCountry(): string {
         }
       }
     }
-    return detectCountryCode(tags, timeZone);
+    return detectCountryCode(tags, timeZone, fallback);
   } catch {
-    return PLATFORM_COUNTRY;
+    return fallback;
   }
 }

@@ -1,7 +1,7 @@
 import { getData, postData } from "../api/client";
 
 /**
- * Nigeria value-added services (airtime, data, bills, identity, business,
+ * Other services, including market-specific airtime, data, bills, identity, business,
  * messaging). Backed by `GET /ng/services`, `POST /ng/services/quote` and
  * `POST /ng/services/purchase` — the same catalog and pricing engine the web
  * `/services` page uses, so a quote here matches the web quote exactly.

@@ -41,7 +41,7 @@ function newIdempotencyKey() {
 }
 
 /**
- * Nigeria value-added services — the destination behind the home page's
+ * Other services — the destination behind the home page's
  * "Other services" rail. Real catalog, real authoritative quotes, real wallet
  * purchase; nothing here is simulated.
  */
@@ -77,7 +77,7 @@ export function ServicesScreen({ navigation, route }: Props) {
     <Screen edges={false}>
       <AppHeader
         title={active ? active.label : "Other services"}
-        subtitle={active ? "Nigeria services" : "Airtime, data, bills & more"}
+        subtitle={active ? "Other services" : "Digital, professional, local and specialised services"}
         onBack={() =>
           active && !initialType ? open(null) : navigation.goBack()
         }
@@ -111,8 +111,8 @@ export function ServicesScreen({ navigation, route }: Props) {
           <Panel>
             <SectionHeader title="No services published" />
             <Text style={styles.muted}>
-              This marketplace has no enabled Nigeria services yet. They appear
-              here as soon as an administrator publishes them.
+              This marketplace has no enabled services yet. They appear here as
+              soon as an administrator or vendor publishes them.
             </Text>
           </Panel>
         ) : (

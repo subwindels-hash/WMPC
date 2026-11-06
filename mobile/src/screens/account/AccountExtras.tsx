@@ -520,7 +520,7 @@ export function BookingsScreen({ navigation }: BookProps) {
                           "Appointment"}
                       </Text>
                       <Text style={styles.hint}>
-                        {new Date(item.scheduled_at).toLocaleString("en-NG", {
+                        {new Date(item.scheduled_at).toLocaleString(undefined, {
                           dateStyle: "full",
                           timeStyle: "short",
                         })}

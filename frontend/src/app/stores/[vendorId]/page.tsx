@@ -67,7 +67,7 @@ export default async function VendorStorePage({ params }: { params: Promise<{ ve
       addressLocality: v.city || undefined,
       addressRegion: v.state || undefined,
       telephone: v.phone || undefined,
-      priceRange: '₦₦',
+      addressCountry: v.country || undefined,
     }));
     blocks.push(breadcrumbSchema([
       { name: 'Home', url: '/' },

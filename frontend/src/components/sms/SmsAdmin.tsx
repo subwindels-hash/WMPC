@@ -20,7 +20,7 @@ const label = 'mb-1.5 block text-sm font-semibold text-slate-700';
 const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
 const button = 'rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800 disabled:opacity-50';
 const secondary = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
-const money = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (kobo: number) => `₦${(kobo / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 function message(error: unknown) { return axios.isAxiosError(error) ? error.response?.data?.error?.message ?? 'Request failed.' : error instanceof Error ? error.message : 'Request failed.'; }
 
 export default function SmsAdmin() {

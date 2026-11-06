@@ -122,7 +122,7 @@ export function voiceSearchLocale(preferred?: string | null): string {
   } catch {
     /* device locale is unavailable in Jest and some web browsers */
   }
-  return "en-NG";
+  return "en-US";
 }
 
 export type VoiceSession = {

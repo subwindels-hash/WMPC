@@ -74,7 +74,7 @@ export const MENU_GROUPS: MenuGroup[] = [
     key: "Services & Experiences",
     icon: "construct-outline",
     links: [
-      { key: "Professional services", path: "/service-categories" },
+      { key: "Other services", path: "/service-categories" },
       { key: "Vendor Stores", path: "/vendors" },
       { key: "All services", path: "/services" },
       { key: "Register as a service provider", path: "/services/post" },

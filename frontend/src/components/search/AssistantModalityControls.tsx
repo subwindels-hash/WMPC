@@ -160,7 +160,7 @@ export default function AssistantModalityControls({ onResult, onError, disabled 
     }
     const engine = speechRecognition();
     if (!engine) { onError('This browser has no on-device speech recognition. Type your request instead.'); return; }
-    engine.lang = 'en-NG';
+    engine.lang = navigator.language || 'en-US';
     engine.interimResults = false;
     engine.maxAlternatives = 1;
     engine.onresult = (event) => {

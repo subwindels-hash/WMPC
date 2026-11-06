@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import GlobalMarketLabel from '@/components/ui/GlobalMarketLabel';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 
 const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
@@ -52,7 +53,7 @@ export default function EnterpriseFooter() {
             <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">PS</span>
             <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">FW</span>
             <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">ST</span>
-            <span className="ml-1 text-xs text-[#999999]">Nigeria · Region: Lagos</span>
+            <GlobalMarketLabel className="ml-1 text-xs text-[#999999]" />
           </div>
         </div>
       </div>

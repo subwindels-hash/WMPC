@@ -64,7 +64,7 @@ export function PostServiceScreen({ navigation, route }: Props) {
     if (description.trim().length < MIN_DESCRIPTION)
       next.description = `Describe what you do in at least ${MIN_DESCRIPTION} characters`;
     if (!Number.isFinite(priceNumber) || priceNumber <= 0)
-      next.price = "Enter your starting price in naira";
+      next.price = "Enter your starting price";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -214,7 +214,7 @@ export function PostServiceScreen({ navigation, route }: Props) {
               required
               value={title}
               onChangeText={setTitle}
-              placeholder="e.g. AC installation & servicing in Abuja"
+              placeholder="e.g. AC installation & servicing in your city"
               error={errors.title}
               maxLength={200}
             />
@@ -231,7 +231,7 @@ export function PostServiceScreen({ navigation, route }: Props) {
               maxLength={5000}
             />
             <Input
-              label="Starting price (₦)"
+              label="Starting price"
               required
               value={price}
               onChangeText={setPrice}
@@ -243,7 +243,7 @@ export function PostServiceScreen({ navigation, route }: Props) {
               label="Service area"
               value={location}
               onChangeText={setLocation}
-              placeholder="e.g. Abuja (Wuse, Gwarinpa) · callout available"
+              placeholder="e.g. Your city and service areas · callout available"
               icon="location-outline"
             />
             <Input

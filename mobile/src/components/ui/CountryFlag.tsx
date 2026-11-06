@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { countryName } from "../../lib/countryDetection";
 
 /**
@@ -439,6 +439,8 @@ export default function CountryFlag({
         },
         style,
       ]}
-    />
+    >
+      <Text style={{ color: "#ffffff", fontSize: Math.max(8, size - 2) }}>🌐</Text>
+    </View>
   );
 }

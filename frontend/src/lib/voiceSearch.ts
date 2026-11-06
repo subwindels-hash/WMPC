@@ -124,7 +124,7 @@ export function canCaptureVoice(): boolean {
 export function voiceSearchLocale(preferred?: string | null): string {
   if (preferred && /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(preferred)) return preferred;
   if (typeof navigator !== 'undefined' && navigator.language) return navigator.language;
-  return 'en-NG';
+  return 'en-US';
 }
 
 /**

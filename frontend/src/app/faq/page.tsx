@@ -38,7 +38,7 @@ const FAQS = [
   {
     question: 'What regions does WMPC serve?',
     answer:
-      'WMPC was founded in Nigeria and supports vendors and buyers globally. Product availability, currencies, payment methods and delivery coverage vary by vendor and region.',
+      'WMPC is a global marketplace supporting vendors and buyers across supported countries. Product availability, currencies, payment methods and delivery coverage vary by vendor and region.',
   },
   {
     question: 'How do I track my order?',

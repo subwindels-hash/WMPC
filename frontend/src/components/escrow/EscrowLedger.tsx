@@ -53,7 +53,7 @@ export default function EscrowLedger() {
     }
   }
 
-  const fmt = (val: any) => `₦${Number(val || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
+  const fmt = (val: any) => `₦${Number(val || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
 
   const statusVariant = (s: string) => {
     switch (s) {

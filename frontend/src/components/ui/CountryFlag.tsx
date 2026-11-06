@@ -46,7 +46,7 @@ export default function CountryFlag({ code, className = 'h-3 w-4' }: { code: str
       title={normalized}
       className={`${className} inline-flex shrink-0 items-center justify-center overflow-hidden text-[11px] leading-none`}
     >
-      {normalized || '🏳'}
+      {normalized || '🌐'}
     </span>
   );
 }

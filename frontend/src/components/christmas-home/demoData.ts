@@ -60,7 +60,7 @@ export const DEMO_STREAMS: HomeLiveStream[] = [
 
 export const DEMO_CREATORS: EnterpriseCreator[] = [
   { id: -1, name: 'Amina Styles', handle: 'aminastyles', initials: 'AS', followers: 42000, verified: false, bio: 'Holiday lookbooks, festive styling and live try-ons.' },
-  { id: -2, name: 'TechBro Naija', handle: 'techbronaija', initials: 'TN', followers: 86000, verified: false, bio: 'Christmas tech gift guides and honest unboxings.' },
+  { id: -2, name: 'TechBro Global', handle: 'techbroglobal', initials: 'TN', followers: 86000, verified: false, bio: 'Christmas tech gift guides and honest unboxings.' },
   { id: -3, name: 'Chef Zee', handle: 'chefzee', initials: 'CZ', followers: 31000, verified: false, bio: 'Christmas feast recipes, hampers and baking kits.' },
   { id: -4, name: 'Home With Dami', handle: 'homewithdami', initials: 'HD', followers: 23000, verified: false, bio: 'Christmas decor ideas on every budget.' },
 ];
@@ -88,8 +88,8 @@ export const DEMO_BUDGETS: ChristmasBudgetTier[] = [
 
 export const DEMO_COMMUNITY: ChristmasCommunityPost[] = [
   { id: -1, author: 'Ngozi A.', initials: 'NA', handle: 'ngozicooks', body: 'Our Christmas table is finally ready 🎄 Everything from the runner to the ornaments came from WMPC vendors.', image: IMG('photo-1481833761820-0509d3217039'), likes: 842, comments: 96, tag: 'Christmas Photos' },
-  { id: -2, author: 'Decor Palace', initials: 'DP', handle: 'decorpalace', body: 'Behind the scenes of our 7ft pre-lit tree build. Free setup on all Abuja orders this week! 🎁', image: IMG('photo-1512389142860-9c449e58a543'), likes: 1204, comments: 178, tag: 'Vendor Story' },
-  { id: -3, author: 'TechBro Naija', initials: 'TN', handle: 'techbronaija', body: 'My top 5 Christmas tech gifts under 100k — full breakdown live tonight at 7pm.', image: IMG('photo-1546868871-7041f2a55e12'), likes: 2310, comments: 265, tag: 'Creator Content' },
+  { id: -2, author: 'Decor Palace', initials: 'DP', handle: 'decorpalace', body: 'Behind the scenes of our 7ft pre-lit tree build. Free setup on eligible local orders this week! 🎁', image: IMG('photo-1512389142860-9c449e58a543'), likes: 1204, comments: 178, tag: 'Vendor Story' },
+  { id: -3, author: 'TechBro Global', initials: 'TN', handle: 'techbroglobal', body: 'My top 5 Christmas tech gifts under 100k — full breakdown live tonight at 7pm.', image: IMG('photo-1546868871-7041f2a55e12'), likes: 2310, comments: 265, tag: 'Creator Content' },
   { id: -4, author: 'WMPC Events', initials: 'WE', handle: 'wmpcevents', body: '🎉 The WMPC Christmas Community Market opens this Saturday. 120+ local vendors, live music and gift wrapping.', image: IMG('photo-1513885535751-8b9238bd345a'), likes: 1650, comments: 312, tag: 'Community Event' },
 ];
 

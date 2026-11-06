@@ -84,7 +84,7 @@ export default function PageHead({
     upsertMeta('property', 'og:url', absolute);
     upsertMeta('property', 'og:image', absImage);
     upsertMeta('property', 'og:site_name', SITE_NAME);
-    upsertMeta('property', 'og:locale', 'en_NG');
+    upsertMeta('property', 'og:locale', 'en_US');
 
     // Twitter
     upsertMeta('name', 'twitter:card', 'summary_large_image');

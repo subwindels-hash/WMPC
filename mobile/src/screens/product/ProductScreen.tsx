@@ -394,7 +394,7 @@ export function ProductScreen({ navigation, route }: Props) {
               <Ionicons name="flash" size={13} color="#2b1f06" />
               <Text style={styles.flashText}>
                 Flash sale ends{" "}
-                {new Date(product.flash_sale.ends_at).toLocaleString("en-NG", {
+                {new Date(product.flash_sale.ends_at).toLocaleString(undefined, {
                   dateStyle: "medium",
                   timeStyle: "short",
                 })}

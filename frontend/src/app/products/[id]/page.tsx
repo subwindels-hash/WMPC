@@ -78,7 +78,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     path,
     image,
     type: 'website',
-    keywords: [product.name, product.category?.name, 'buy online Nigeria', 'WMPC marketplace'].filter(Boolean) as string[],
+    keywords: [product.name, product.category?.name, 'buy online worldwide', 'WMPC marketplace'].filter(Boolean) as string[],
   });
 }
 

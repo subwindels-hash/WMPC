@@ -55,7 +55,7 @@ function VendorAffiliateSettings() {
   const visible = useMemo(() => items.filter(item => item.name.toLowerCase().includes(search.toLowerCase())), [items, search]);
   const selectedIds = items.filter(item => item.selected).map(item => item.id);
   const displayImage = (images: unknown) => Array.isArray(images) && typeof images[0] === 'string' ? images[0] : null;
-  const money = (value: number, currency = 'NGN') => new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 2 }).format(value);
+  const money = (value: number, currency = 'NGN') => new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(value);
 
   function updateItem(id: number, update: Partial<ItemDraft>) {
     setItems(current => current.map(item => item.id === id ? { ...item, ...update } : item));

@@ -25,12 +25,12 @@ const label = 'mb-1.5 block text-sm font-semibold text-slate-700';
 const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
 const button = 'inline-flex items-center justify-center rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50';
 const secondary = 'inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
-const money = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (kobo: number) => `₦${(kobo / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 function walletMoney(wallet: Wallet): string {
-  try { return new Intl.NumberFormat('en-NG', { style: 'currency', currency: wallet.currency }).format(wallet.availableBalance); }
-  catch { return `${wallet.currency} ${wallet.availableBalance.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: wallet.currency }).format(wallet.availableBalance); }
+  catch { return `${wallet.currency} ${wallet.availableBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
 }
-const date = (value: string) => new Date(value).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' });
+const date = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 function errorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) return error.response?.data?.error?.message ?? 'The SMS service could not be reached.';
   return error instanceof Error ? error.message : 'Something went wrong.';

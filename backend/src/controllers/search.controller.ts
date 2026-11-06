@@ -11,6 +11,7 @@ import { env } from '../config/env.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 import { PUBLIC_CACHE_POLICIES, handleConditionalGet, setPublicCache, weakEtagFor } from '../middleware/httpCache.middleware.js';
+import { localizePricedItems, markPerVisitor } from '../localization/displayPayload.js';
 
 const searchSchema = z.object({
   currency: z.string().regex(/^[A-Za-z]{3}$/).optional(),
@@ -83,7 +84,14 @@ export async function search(req: Request, res: Response, next: NextFunction) {
     }).catch(() => null);
     {
       const enriched = await enrichProductReactions(result.items, req.user?.userId ?? null);
-      const body = { success: true as const, data: enriched, meta: { ...result.meta, ...(searchTrackingToken ? { searchTrackingToken } : {}) } };
+      const localized = await localizePricedItems(req, enriched as never);
+      const meta = { ...result.meta, ...(searchTrackingToken ? { searchTrackingToken } : {}) };
+      if (localized.perVisitor) {
+        markPerVisitor(res);
+        successResponse(res, localized.items, 200, meta);
+        return;
+      }
+      const body = { success: true as const, data: localized.items, meta };
       // searchTrackingToken is per-request unique — do NOT cache when present
       // (otherwise one user's token would be served to another). Public cache
       // only when the response is fully deterministic for anonymous shoppers.
@@ -94,7 +102,7 @@ export async function search(req: Request, res: Response, next: NextFunction) {
       } else {
         res.setHeader('Cache-Control', 'private, no-store');
       }
-      successResponse(res, enriched, 200, { ...result.meta, ...(searchTrackingToken ? { searchTrackingToken } : {}) });
+      successResponse(res, localized.items, 200, meta);
       return;
     }
   } catch (error) {
@@ -128,13 +136,29 @@ export async function unifiedSearch(req: Request, res: Response, next: NextFunct
       searchType: 'FULL_TEXT',
       filters: { entityType: query.entityType ?? 'all', ...(query.vendorType ? { vendorType: query.vendorType } : {}) },
     }).catch(() => null);
-    const [products, food, services] = await Promise.all([
+    const [enrichedProducts, enrichedFood, enrichedServices] = await Promise.all([
       enrichProductReactions(result.products, req.user?.userId ?? null),
       enrichProductReactions(result.food ?? [], req.user?.userId ?? null),
       enrichProductReactions(result.services, req.user?.userId ?? null),
     ]);
+    // Convert every product group in one batch so all unified results share a
+    // single rate snapshot, including food and professional-service listings.
+    const localized = await localizePricedItems(req, [
+      ...enrichedProducts,
+      ...enrichedFood,
+      ...enrichedServices,
+    ] as never);
+    const products = localized.items.slice(0, enrichedProducts.length);
+    const food = localized.items.slice(enrichedProducts.length, enrichedProducts.length + enrichedFood.length);
+    const services = localized.items.slice(enrichedProducts.length + enrichedFood.length);
+    const meta = { ...(searchTrackingToken ? { searchTrackingToken } : {}) };
+    if (localized.perVisitor) {
+      markPerVisitor(res);
+      successResponse(res, { ...result, products, food, services }, 200, meta);
+      return;
+    }
     {
-      const dataBody = { success: true as const, data: { ...result, products, food, services }, meta: { ...(searchTrackingToken ? { searchTrackingToken } : {}) } };
+      const dataBody = { success: true as const, data: { ...result, products, food, services }, meta };
       if (!req.user && !searchTrackingToken) {
         const etag = weakEtagFor(dataBody);
         if (handleConditionalGet(req, res, etag)) return;
@@ -143,7 +167,7 @@ export async function unifiedSearch(req: Request, res: Response, next: NextFunct
         res.setHeader('Cache-Control', 'private, no-store');
       }
     }
-    successResponse(res, { ...result, products, food, services }, 200, { ...(searchTrackingToken ? { searchTrackingToken } : {}) });
+    successResponse(res, { ...result, products, food, services }, 200, meta);
   } catch (error) {
     next(error);
   }

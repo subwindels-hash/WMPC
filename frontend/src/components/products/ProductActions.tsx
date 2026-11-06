@@ -6,7 +6,9 @@ import { useDispatch } from 'react-redux';
 import toast from 'react-hot-toast';
 import type { AppDispatch } from '@/store';
 import { addToCart } from '@/store/cartSlice';
-import { formatMoney } from '@/components/marketplace/formatMoney';
+import { UNAVAILABLE_LABEL } from '@/lib/money';
+import { useMoney, useMoneySnapshot } from '@/lib/money/client';
+import { useLocalizedPrice } from '@/components/localization/LocalizationProvider';
 import styles from '@/components/marketplace/marketplace.module.css';
 import type { Product } from '@/types/product.types';
 import type { SelectedOptions } from '@/types/store.types';
@@ -172,6 +174,8 @@ export default function ProductActions({
 }: ProductActionsProps) {
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
+  const money = useMoney();
+  const moneySnapshot = useMoneySnapshot();
 
   const selectedVariation = product.variations?.find(v => v.id === selectedOptions?.variationId);
   const stock = selectedVariation?.stock ?? productStock(product);
@@ -181,6 +185,10 @@ export default function ProductActions({
   const unit = selectedVariation ? Number(selectedVariation.sale_price ?? selectedVariation.regular_price ?? productUnitPrice(product) + Number(selectedVariation.price_adjustment)) : productUnitPrice(product) + premium;
   const total = (product.wholesale_price && qty >= (product.min_order_qty ?? 1) ? Number(product.wholesale_price) : unit) * qty;
   const needsOptions = Boolean(product.variations?.length && !selectedVariation) || (hasVariantOptions(product.variant_options) && !optionsComplete(product.variant_options, selectedOptions));
+  const sourceCurrency = (product.currency ?? 'NGN').toUpperCase();
+  const needsPairConversion = sourceCurrency !== moneySnapshot.from && sourceCurrency !== moneySnapshot.to;
+  const pairPrice = useLocalizedPrice(total, sourceCurrency, needsPairConversion);
+  const localizedTotal = needsPairConversion ? (pairPrice.converted ?? UNAVAILABLE_LABEL) : money(total, sourceCurrency);
 
   const add = useCallback(
     (goToCheckout: boolean) => {
@@ -210,7 +218,10 @@ export default function ProductActions({
 
   const { wrapper, button } = layoutClasses[layout];
   const tones = variantClasses[layout];
-  const buyLabel = `${buyNowLabel ?? 'Buy now'}${layout === 'card' ? '' : ` · ${formatMoney(total, product.currency)}`}`;
+  // Product discovery and purchase-entry labels use the same visitor-currency
+  // engine as every product card. Checkout still charges the authoritative
+  // listing amount; this converted suffix is display-only.
+  const buyLabel = `${buyNowLabel ?? 'Buy now'}${layout === 'card' ? '' : ` · ${localizedTotal}`}`;
   // Grids repeat these controls once per card, so their accessible names carry
   // the product name. The product page (both its detail row and its buy box)
   // keeps plain labels: there is exactly one buy box there, and the visible

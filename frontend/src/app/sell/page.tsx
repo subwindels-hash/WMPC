@@ -9,7 +9,7 @@ export const metadata: Metadata = buildMetadata({
   description: 'Open your WMPC store: global reach, professional storefront themes, escrow-backed payouts and seller analytics.',
   path: '/sell',
   type: 'website',
-  keywords: ['sell online Nigeria', 'start business', 'WMPC vendor', 'become seller', 'open online store'],
+  keywords: ['sell online globally', 'start business', 'WMPC vendor', 'become seller', 'open online store'],
 });
 
 const SELL_FAQS = [

@@ -32,7 +32,7 @@ export const FESTIVE_TRIM: Record<string, string> = {
 };
 
 function toStores(products: Product[], locationLabel: string): EnterpriseStore[] {
-  const city = locationLabel.split(',')[0]?.trim() || 'Abuja';
+  const city = locationLabel.split(',')[0]?.trim() || 'Your area';
   const vendors = vendorsFromProducts(products);
   return vendors.slice(0, 8).map((vendor, index) => ({
     id: vendor.id,
@@ -51,7 +51,7 @@ function toStores(products: Product[], locationLabel: string): EnterpriseStore[]
 const initial: ChristmasHomeData = {
   products: [], categories: [], streams: [], announcements: [], vendors: [], stores: [],
   creators: [], services: [], banners: [], community: [], trendingSearches: [],
-  homepage: null, walletBalance: null, locationLabel: 'Abuja, Nigeria',
+  homepage: null, walletBalance: null, locationLabel: 'Your region',
 };
 
 /**
@@ -71,7 +71,7 @@ export function useChristmasHome() {
     async function load() {
       setLoading(true);
       const stored = loadCustomerLocation();
-      const locationLabel = stored?.city ? `${stored.city}${stored.country ? `, ${stored.country}` : ''}` : 'Abuja, Nigeria';
+      const locationLabel = stored?.city ? `${stored.city}${stored.country ? `, ${stored.country}` : ''}` : 'Your region';
 
       const requests: Promise<unknown>[] = [
         api.get('/storefront/feed', { params: { limit: 48, template: 'CHRISTMAS' } }),
@@ -137,7 +137,7 @@ export function useChristmasHome() {
       setData({
         products, categories, streams, announcements, vendors, stores,
         creators: DEMO_CREATORS.map(creator => {
-          const slugs: Record<string,string> = { aminastyles: 'elegant-holiday-party-dress', techbronaija: 'apple-watch-series-9', chefzee: 'christmas-cookie-baking-kit', homewithdami: 'handmade-christmas-wreath-premium' };
+          const slugs: Record<string,string> = { aminastyles: 'elegant-holiday-party-dress', techbroglobal: 'apple-watch-series-9', chefzee: 'christmas-cookie-baking-kit', homewithdami: 'handmade-christmas-wreath-premium' };
           const pick = products.find(p => p.slug === slugs[creator.handle]);
           return { ...creator, featuredProduct: pick ? { id: pick.id, name: pick.name, price: String(pick.price) } : undefined };
         }), services: products.filter(p => p.product_type === 'SERVICE').map(p => ({ id: p.id, name: p.name, icon: '🛠️', provider: p.vendor?.vendor_profile?.business_name || 'WMPC provider', rating: Number(p.average_rating) || 0, reviews: p.rating_count, category: p.category?.name || 'Service' })), banners, community: DEMO_COMMUNITY,

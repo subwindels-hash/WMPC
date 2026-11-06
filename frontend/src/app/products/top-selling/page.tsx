@@ -11,7 +11,7 @@ export const metadata: Metadata = buildMetadata({
     'Shop WMPC best sellers ranked by real sales — the most-ordered products across paid and delivered orders, with live prices, discounts and stock.',
   path: '/products/top-selling',
   type: 'website',
-  keywords: ['best sellers', 'top selling products', 'popular products Nigeria', 'WMPC best sellers', 'most ordered products'],
+  keywords: ['best sellers', 'top selling products', 'popular products worldwide', 'WMPC best sellers', 'most ordered products'],
 });
 
 export default function TopSellingProductsPage() {

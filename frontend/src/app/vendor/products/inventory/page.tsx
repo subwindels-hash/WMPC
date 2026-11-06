@@ -152,7 +152,7 @@ export default function InventoryPage() {
             {!warehouses.length && <li className="text-slate-500">No warehouses yet — create your first stock location.</li>}
           </ul>
           <div className="mt-3 grid gap-2">
-            <label className={lbl}>Name<input className={field} value={whForm.name} onChange={(e) => setWhForm({ ...whForm, name: e.target.value })} placeholder="Lagos main store" /></label>
+            <label className={lbl}>Name<input className={field} value={whForm.name} onChange={(e) => setWhForm({ ...whForm, name: e.target.value })} placeholder="Main fulfilment centre" /></label>
             <label className={lbl}>Code (unique)<input className={field} value={whForm.code} onChange={(e) => setWhForm({ ...whForm, code: e.target.value })} placeholder="LOS-01" /></label>
             <label className={lbl}>Region<input className={field} value={whForm.region} onChange={(e) => setWhForm({ ...whForm, region: e.target.value })} /></label>
             <button className={btn} disabled={!whForm.name || !whForm.code} onClick={createWarehouse}>Create warehouse</button>

@@ -26,9 +26,10 @@ const COUNTRY_NAMES: Record<string, string> = Object.fromEntries(
   REGISTRATION_COUNTRIES.map((country) => [country.code, country.name]),
 );
 
-/** Human-readable country name; falls back to the ISO code itself. */
+/** Human-readable country name; an unknown visitor location is global, not Nigerian. */
 export function countryName(code: string): string {
-  const upper = code.trim().toUpperCase();
+  const upper = (code ?? '').trim().toUpperCase();
+  if (!upper) return 'Global';
   return COUNTRY_NAMES[upper] ?? EXTRA_COUNTRY_NAMES[upper] ?? upper;
 }
 
@@ -120,6 +121,7 @@ const TIMEZONE_COUNTRY: ReadonlyArray<readonly [string, string]> = [
 export function detectCountryCode(
   languages: readonly (string | null | undefined)[],
   timeZone: string | null | undefined,
+  fallback = PLATFORM_COUNTRY,
 ): string {
   for (const tag of languages) {
     const region = regionFromTag(tag);
@@ -131,12 +133,12 @@ export function detectCountryCode(
       if (matches) return country;
     }
   }
-  return PLATFORM_COUNTRY;
+  return fallback;
 }
 
-/** Convenience wrapper reading the live browser signals (client only). */
-export function detectBrowserCountry(): string {
-  if (typeof navigator === 'undefined') return PLATFORM_COUNTRY;
+/** Convenience wrapper reading live browser signals (client only). */
+export function detectBrowserCountry(fallback = PLATFORM_COUNTRY): string {
+  if (typeof navigator === 'undefined') return fallback;
   let timeZone: string | null = null;
   try {
     timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? null;
@@ -144,5 +146,5 @@ export function detectBrowserCountry(): string {
     timeZone = null;
   }
   const languages = (navigator.languages?.length ? navigator.languages : [navigator.language]) ?? [];
-  return detectCountryCode(languages, timeZone);
+  return detectCountryCode(languages, timeZone, fallback);
 }

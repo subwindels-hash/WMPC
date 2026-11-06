@@ -6,7 +6,7 @@ const mockHome = vi.hoisted(() => ({
   data: {
     announcements: [],
     categories: [],
-    homepage: null,
+    homepage: null as null | { config: { sections: Array<{ key: string; enabled: boolean; order: number }> } },
     products: [],
     streams: [],
     vendors: [],
@@ -39,7 +39,7 @@ vi.mock('@/components/marketplace-home/PromotionsAndVendors', () => ({
   TopRatedVendors: () => null,
 }));
 vi.mock('@/components/food/FoodQuickOrder', () => ({ default: () => null }));
-vi.mock('@/components/marketplace-home/NigeriaServices', () => ({ default: () => null }));
+vi.mock('@/components/marketplace-home/OtherServices', () => ({ default: () => <section data-testid="other-services" /> }));
 vi.mock('@/components/marketplace-home/UpcomingEventsTickets', () => ({ default: () => null }));
 vi.mock('@/components/marketplace-home/RfqRequest', () => ({ default: () => null }));
 vi.mock('@/components/marketplace-home/ProfessionalServices', () => ({ default: () => null }));
@@ -61,5 +61,25 @@ describe('marketplace announcement sizing', () => {
     expect(layout).toHaveClass('md:grid-cols-[minmax(0,27fr)_minmax(0,13fr)]');
     expect(layout).toHaveClass('xl:grid-cols-1');
     expect(layout).toHaveTextContent('Vendor subscriptions');
+  });
+
+  it('keeps Other services pinned when both its layout switch and the hero are disabled', () => {
+    mockHome.data.homepage = {
+      config: {
+        sections: [
+          { key: 'hero', enabled: false, order: 10 },
+          { key: 'nigeriaServices', enabled: false, order: 20 },
+        ],
+      },
+    };
+
+    try {
+      render(<MarketplaceHome />);
+      const services = screen.getByTestId('other-services');
+      expect(services).toBeVisible();
+      expect(services.parentElement).toHaveStyle({ order: '11' });
+    } finally {
+      mockHome.data.homepage = null;
+    }
   });
 });
