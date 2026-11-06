@@ -8,6 +8,8 @@ export interface HomeCategory {
   slug: string;
   icon?: string;
   image?: string;
+  /** Subcategories from the category tree (`/products/categories` returns them under `children`). */
+  children?: HomeCategory[];
 }
 
 export interface HomeLiveStream {

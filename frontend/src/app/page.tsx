@@ -83,6 +83,16 @@ async function loadCategories(): Promise<HomeCategory[]> {
         name: String(row.name),
         slug: String(row.slug ?? ''),
         icon: categoryIcon(row.slug, row.name, row.icon),
+        // Subcategories ride along in the same response, so the Shop by
+        // Category sidebar can expand them without another request.
+        children: (Array.isArray(row.children) ? row.children : [])
+          .filter((child: any) => child && typeof child.id === 'number' && child.name)
+          .map((child: any) => ({
+            id: child.id,
+            name: String(child.name),
+            slug: String(child.slug ?? ''),
+            icon: categoryIcon(child.slug, child.name, child.icon),
+          })),
       }));
   } catch {
     // Same contract as the homepage fetch: no categories rather than a crash.
