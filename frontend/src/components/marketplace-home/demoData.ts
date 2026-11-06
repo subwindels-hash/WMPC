@@ -19,7 +19,7 @@ export const DEMO_CATEGORIES: HomeCategory[] = [
 // templates. Artwork ships in /public: hotlinked stock thumbnails broke whenever
 // the image optimizer could not reach the third-party host.
 export const DEMO_STREAMS: HomeLiveStream[] = [
-  { id: -1, title: 'New Arrivals in Fashion', status: 'LIVE', viewer_count: 1200, thumbnail_url: '/images/sourcing-hero-live.jpg', vendor: { vendor_profile: { business_name: 'StyleHub Lagos' } } },
+  { id: -1, title: 'New Arrivals in Fashion', status: 'LIVE', viewer_count: 1200, thumbnail_url: '/images/sourcing-hero-live.jpg', vendor: { vendor_profile: { business_name: 'StyleHub Studio' } } },
   { id: -2, title: 'Tech Reviews & Unboxing', status: 'LIVE', viewer_count: 850, thumbnail_url: '/images/marketplace-hero-live.jpg', vendor: { vendor_profile: { business_name: 'Gadget World' } } },
   { id: -3, title: 'Skincare Tips & Products', status: 'LIVE', viewer_count: 620, thumbnail_url: '/images/b2b-hero-live.jpg', vendor: { vendor_profile: { business_name: 'Glow Beauty' } } },
 ];

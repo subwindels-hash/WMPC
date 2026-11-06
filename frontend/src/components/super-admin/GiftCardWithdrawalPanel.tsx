@@ -104,7 +104,7 @@ interface QueueRow {
 const money = (value?: string | number | null) =>
   value == null
     ? '—'
-    : new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(value));
+    : new Intl.NumberFormat(undefined, { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(value));
 
 function errorMessage(error: unknown, fallback: string) {
   const e = error as {

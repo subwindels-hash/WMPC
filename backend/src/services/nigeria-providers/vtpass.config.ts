@@ -121,7 +121,7 @@ async function storeSecretIfProvided(key: string, value: string | undefined): Pr
   const { storeSecret } = await import('../secretsKeyManagement.service.js');
   await storeSecret(key, value.trim(), masterKey(), {
     category: 'api',
-    description: `VTPass Nigerian Services credential (${key})`,
+    description: `VTPass service credential (${key})`,
   });
 }
 

@@ -30,7 +30,7 @@ function money(amount: string | number, currency = 'NGN'): string {
   const value = Number(amount);
   if (!Number.isFinite(value)) return '';
   try {
-    return new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value);
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(value);
   } catch {
     return `${currency} ${value.toLocaleString()}`;
   }

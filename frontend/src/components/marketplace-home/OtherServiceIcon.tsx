@@ -28,6 +28,6 @@ const paths: Record<string, ReactNode> = {
   USAGE_MONITORING: <><path d="M3 3v18h19M7 17v-5h3v5M13 17V8h3v9M19 17V4h3v13" /></>,
 };
 
-export default function NigeriaServiceIcon({ type }: { type: string }) {
+export default function OtherServiceIcon({ type }: { type: string }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 text-emerald-800">{paths[type]}</svg>;
 }

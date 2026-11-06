@@ -7,6 +7,7 @@ import {
 } from '../services/browsingHistoryRecommendation.service.js';
 import { successResponse } from '../utils/response.js';
 import { enrichProductReactions } from '../services/productReaction.service.js';
+import { localizePricedItems, markPerVisitor } from '../localization/displayPayload.js';
 
 const idList = z.array(z.number().int().positive()).max(24);
 const locationSchema = z.object({
@@ -52,8 +53,11 @@ export async function getBrowsingHistoryRail(req: Request, res: Response, next: 
       // their explicit consent flag is present (for both guests and accounts).
       viewedProductIds: body.consent === true ? body.viewedProductIds : [],
     });
-    res.setHeader('Cache-Control', 'private, no-store');
-    successResponse(res, await enrichProductReactions(result.items, req.user?.userId ?? null), 200, result.meta);
+    const enriched = await enrichProductReactions(result.items, req.user?.userId ?? null);
+    const localized = await localizePricedItems(req, enriched as never);
+    if (localized.perVisitor) markPerVisitor(res);
+    else res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, localized.items, 200, result.meta);
   } catch (error) {
     next(error);
   }

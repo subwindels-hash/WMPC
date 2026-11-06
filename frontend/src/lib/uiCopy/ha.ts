@@ -470,7 +470,7 @@ Order managed social media growth services with transparent pricing and live ord
 Shop, track orders and manage your WMPC account inside the Telegram mini app.\tSayi, bin diddigin oda kuma sarrafa asusunka na WMPC a cikin ƙaramin manhajar Telegram.
 Browse gift cards from connected global brands with secure delivery and settlement.\tBincika katunan kyauta daga manyan alamu masu alaƙa tare da isarwa da biyan kuɗi amintacce.
 Buy gift cards from international brands and have them delivered instantly.\tSayi katunan kyauta daga alamu na duniya kuma a isar da su nan take.
-Open your storefront, list products and reach buyers across Nigeria and worldwide.\tBuɗe shagonka, lissafa kayayyaki kuma ka isa ga masu siye a Najeriya da duniya.
+Open your storefront, list products and services, and reach buyers in supported markets worldwide.\tBuɗe shagonka, lissafa kayayyaki da ayyuka, ka isa ga masu siye a kasuwanni da ake goyon baya a duniya.
 Manage your products, orders, payouts and storefront performance from one place.\tSarrafa kayayyakinka, oda, biyan kuɗi da aikin shago daga wuri ɗaya.
 Publish digital products, courses and content and earn from the WMPC creator economy.\tWallafa kayayyakin dijital, kwasa-kwasai da abun ciki kuma ka sami kuɗi daga tattalin arzikin masu ƙirƙira na WMPC.
 Earn commissions by recommending WMPC products, stores and services.\tSami kwamiti ta hanyar ba da shawarar kayayyaki, shaguna da ayyukan WMPC.

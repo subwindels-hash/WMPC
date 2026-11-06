@@ -183,7 +183,7 @@ function EventCard({
         )}
         <View style={styles.datePill}>
           <Text style={styles.datePillText}>
-            {new Date(event.start_at).toLocaleDateString("en-NG", {
+            {new Date(event.start_at).toLocaleDateString(undefined, {
               day: "2-digit",
               month: "short",
             })}
@@ -337,7 +337,7 @@ export function EventDetailScreen({ navigation, route }: DetailProps) {
               <ListRow
                 icon="calendar-outline"
                 title="Starts"
-                subtitle={new Date(data.start_at).toLocaleString("en-NG", {
+                subtitle={new Date(data.start_at).toLocaleString(undefined, {
                   dateStyle: "full",
                   timeStyle: "short",
                 })}
@@ -347,7 +347,7 @@ export function EventDetailScreen({ navigation, route }: DetailProps) {
                 <ListRow
                   icon="time-outline"
                   title="Ends"
-                  subtitle={new Date(data.end_at).toLocaleString("en-NG", {
+                  subtitle={new Date(data.end_at).toLocaleString(undefined, {
                     dateStyle: "medium",
                     timeStyle: "short",
                   })}

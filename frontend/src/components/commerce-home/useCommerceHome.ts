@@ -50,7 +50,7 @@ function simpleFromProduct(product: Product): SimpleProduct {
 const initial: CommerceHomeData = {
   products: [], categories: [], streams: [], announcements: [], vendors: [], stores: [], creators: [],
   services: [], stories: [], trendingSearches: [], recentlyViewed: [], buyAgain: [], banners: [],
-  homepage: null, walletBalance: null, locationLabel: 'Lagos, Nigeria',
+  homepage: null, walletBalance: null, locationLabel: 'Your region',
 };
 
 export function useCommerceHome() {
@@ -65,7 +65,7 @@ export function useCommerceHome() {
     async function load() {
       setLoading(true);
       const stored = loadCustomerLocation();
-      const locationLabel = stored?.city ? `${stored.city}${stored.country ? `, ${stored.country}` : ''}` : 'Lagos, Nigeria';
+      const locationLabel = stored?.city ? `${stored.city}${stored.country ? `, ${stored.country}` : ''}` : 'Your region';
 
       const requests: Promise<unknown>[] = [
         api.get('/storefront/feed', { params: { limit: 48, template: 'COMMERCE' } }),

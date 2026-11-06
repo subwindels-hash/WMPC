@@ -10,19 +10,19 @@ import type { Homepage } from '@/types/store.types';
 export const metadata: Metadata = buildMetadata({
   title: 'WINDELS Marketplace Community — Shop. Sell. Succeed.',
   description:
-    'Discover trusted vendors, live shopping, digital products, subscriptions and secure marketplace deals from vendors across Nigeria and worldwide on WINDELS Marketplace Community.',
+    'Discover trusted vendors, products, other services, live shopping, digital goods, subscriptions and secure marketplace deals from sellers in supported countries worldwide on WINDELS Marketplace Community.',
   path: '/',
   image: DEFAULT_OG_IMAGE,
   type: 'website',
   keywords: [
     'WMPC',
     'WINDELS marketplace',
-    'Nigeria online marketplace',
+    'global online marketplace',
     'shop and sell online',
     'secure e-commerce',
     'live shopping',
     'gift cards',
-    'vendors Nigeria',
+    'international vendors',
     'global marketplace',
   ],
 });

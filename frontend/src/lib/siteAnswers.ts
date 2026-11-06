@@ -10,7 +10,7 @@ export const WMPC_ANSWERS: FaqPair[] = [
   {
     question: 'What is WMPC?',
     answer:
-      'WMPC — WINDELS Marketplace Community — is a global e-commerce marketplace that connects verified vendors, creators and service providers with buyers across Nigeria and worldwide through a single secure platform.',
+      'WMPC — WINDELS Marketplace Community — is a global multi-vendor marketplace that connects verified vendors, creators and service providers with buyers in supported countries worldwide through a single secure platform.',
   },
   {
     question: 'Is shopping on WMPC safe?',

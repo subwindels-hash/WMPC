@@ -48,7 +48,7 @@ const TABS: Array<{ value: Tab; label: string }> = [
 function naira(value: number | string | null | undefined): string {
   const amount = Number(value ?? 0);
   if (!Number.isFinite(amount)) return '—';
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(amount);
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(amount);
 }
 
 function shortDate(value: string | null | undefined): string {

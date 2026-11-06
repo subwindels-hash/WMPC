@@ -61,7 +61,7 @@ export const FALLBACK_MONEY_SNAPSHOT: MoneySnapshot = {
   retrievedAt: null,
   precision: 2,
   estimated: false,
-  locale: 'en-NG',
+  locale: 'en-US',
   symbol: '₦',
 };
 

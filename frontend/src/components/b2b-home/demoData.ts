@@ -9,7 +9,7 @@ export {
 
 export const DEMO_INSPIRATION: InspirationCard[] = [
   { id: -1, icon: '🏠', title: 'Home Ideas', text: 'Furniture, decor and smart-home picks for every room.', href: '/search?q=home ideas', className: 'from-[#F1F5F9] to-[#E5E7EB] text-[#1F2937]' },
-  { id: -2, icon: '👗', title: 'Fashion Inspiration', text: 'Trending styles and seasonal looks from Nigerian designers.', href: '/search?q=fashion inspiration', className: 'from-[#E5E7EB] to-[#C0C0C0] text-[#1F2937]' },
+  { id: -2, icon: '👗', title: 'Fashion Inspiration', text: 'Trending styles and seasonal looks from designers and fashion vendors worldwide.', href: '/search?q=fashion inspiration', className: 'from-[#E5E7EB] to-[#C0C0C0] text-[#1F2937]' },
   { id: -3, icon: '💼', title: 'Business Ideas', text: 'Wholesale starter packs for resellers and retailers.', href: '/products?wholesale=1', className: 'from-[#E5E7EB] to-[#A8B0BA] text-[#1F2937]' },
 
   { id: -4, icon: '🎁', title: 'Gift Ideas', text: 'Curated gift collections for every occasion.', href: '/search?q=gifts', className: 'from-emerald-100 to-teal-50 text-emerald-900' },

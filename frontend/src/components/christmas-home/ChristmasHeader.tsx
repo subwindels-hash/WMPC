@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { formatPrice } from '@/lib/constants';
 import Link from 'next/link';
 import { useSignOut } from '@/hooks/useSignOut';
 import { useRouter } from 'next/navigation';
@@ -17,6 +16,9 @@ import type { HomeCategory } from '@/components/marketplace-home/types';
 import { DEMO_NOTIFICATIONS } from './demoData';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 import SmartImage from '@/components/ui/SmartImage';
+import useDetectedCountry from '@/hooks/useDetectedCountry';
+import { countryName } from '@/lib/countryDetection';
+import { REGISTRATION_COUNTRIES } from '@/lib/countries';
 
 /* ------------------------------------------------------------------ */
 /* §4 — WMPC brand                                                     */
@@ -34,7 +36,7 @@ export function ChristmasBrand({ compact = false }: { compact?: boolean }) {
 /* §5 — Delivery location selector                                     */
 /* ------------------------------------------------------------------ */
 
-const COUNTRIES = ['Nigeria', 'Ghana', 'Kenya', 'South Africa', 'United Kingdom', 'United States'];
+const COUNTRIES = REGISTRATION_COUNTRIES.map(country => country.name);
 const STATES: Record<string, string[]> = {
   Nigeria: ['FCT Abuja', 'Lagos', 'Rivers', 'Kano', 'Oyo', 'Enugu', 'Kaduna', 'Edo', 'Delta', 'Ogun'],
   Ghana: ['Greater Accra', 'Ashanti', 'Western'],
@@ -52,30 +54,39 @@ const CITIES: Record<string, string[]> = {
 };
 
 export function ChristmasLocation({ onChange, showLabel = false }: { onChange?: (label: string) => void; showLabel?: boolean }) {
-  const [label, setLabel] = useState('Abuja, Nigeria');
+  const detectedCountry = useDetectedCountry();
+  const [label, setLabel] = useState('Choose location');
   const [open, setOpen] = useState(false);
-  const [country, setCountry] = useState('Nigeria');
-  const [state, setState] = useState('FCT Abuja');
-  const [city, setCity] = useState('Abuja');
+  const [country, setCountry] = useState('');
+  const [state, setState] = useState('');
+  const [city, setCity] = useState('');
   const [address, setAddress] = useState('');
   const [saved, setSaved] = useState<string[]>([]);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const stored = loadCustomerLocation();
-    if (stored?.city) {
-      const next = `${stored.city}${stored.country ? `, ${stored.country}` : ''}`;
+    if (stored?.city || stored?.country) {
+      const next = [stored.city, stored.country].filter(Boolean).join(', ');
       setLabel(next);
-      setCity(stored.city);
-      if (stored.country) setCountry(stored.country);
+      setCity(stored.city ?? '');
+      setCountry(stored.country ?? '');
       onChange?.(next);
+    } else if (detectedCountry) {
+      const nextCountry = countryName(detectedCountry);
+      const nextState = STATES[nextCountry]?.[0] ?? '';
+      setCountry(nextCountry);
+      setState(nextState);
+      setCity(CITIES[nextState]?.[0] ?? '');
+      setLabel(nextCountry);
+      onChange?.(nextCountry);
     }
     try {
       const raw = window.localStorage.getItem('wmpc:saved-addresses');
       if (raw) setSaved(JSON.parse(raw));
     } catch { /* ignore */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [detectedCountry]);
 
   useEffect(() => {
     if (!open) return;
@@ -87,8 +98,9 @@ export function ChristmasLocation({ onChange, showLabel = false }: { onChange?: 
   }, [open]);
 
   const apply = useCallback((nextCity: string, nextCountry: string, nextAddress?: string) => {
-    const next = `${nextCity}, ${nextCountry}`;
-    saveCustomerLocation({ city: nextCity, country: nextCountry, address: nextAddress, source: 'manual' } as never);
+    if (!nextCountry.trim()) { window.alert('Choose your delivery country.'); return; }
+    const next = [nextCity.trim(), nextCountry.trim()].filter(Boolean).join(', ');
+    saveCustomerLocation({ city: nextCity.trim(), country: nextCountry.trim(), address: nextAddress, source: 'manual' } as never);
     setLabel(next);
     setOpen(false);
     onChange?.(next);
@@ -118,7 +130,7 @@ export function ChristmasLocation({ onChange, showLabel = false }: { onChange?: 
   }
 
   const stateOptions = STATES[country] ?? [];
-  const cityOptions = CITIES[state] ?? [state];
+  const cityOptions = CITIES[state] ?? [];
 
   return (
     <div className="relative" ref={ref}>
@@ -141,22 +153,37 @@ export function ChristmasLocation({ onChange, showLabel = false }: { onChange?: 
           <p className="mt-1 text-[10px] text-slate-500">Sets products, delivery estimates, vendors, local deals, restaurants and services near you.</p>
           <div className="mt-2.5 grid gap-2">
             <label className="text-[10px] font-bold text-slate-600">Country
-              <select value={country} onChange={event => { setCountry(event.target.value); setState(STATES[event.target.value]?.[0] ?? ''); }} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-[#c1121f]">
+              <select value={country} onChange={event => {
+                const nextCountry = event.target.value;
+                const nextState = STATES[nextCountry]?.[0] ?? '';
+                setCountry(nextCountry);
+                setState(nextState);
+                setCity(CITIES[nextState]?.[0] ?? '');
+              }} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-[#c1121f]">
+                {!country && <option value="">Select a country</option>}
                 {COUNTRIES.map(option => <option key={option}>{option}</option>)}
               </select>
             </label>
             <label className="text-[10px] font-bold text-slate-600">State / Region
-              <select value={state} onChange={event => { setState(event.target.value); setCity(CITIES[event.target.value]?.[0] ?? event.target.value); }} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-[#c1121f]">
-                {stateOptions.map(option => <option key={option}>{option}</option>)}
-              </select>
+              {stateOptions.length > 0 ? (
+                <select value={state} onChange={event => { setState(event.target.value); setCity(CITIES[event.target.value]?.[0] ?? ''); }} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-[#c1121f]">
+                  {stateOptions.map(option => <option key={option}>{option}</option>)}
+                </select>
+              ) : (
+                <input value={state} onChange={event => setState(event.target.value)} placeholder="State or region (optional)" className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-[#c1121f]" />
+              )}
             </label>
             <label className="text-[10px] font-bold text-slate-600">City
-              <select value={city} onChange={event => setCity(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-[#c1121f]">
-                {cityOptions.map(option => <option key={option}>{option}</option>)}
-              </select>
+              {cityOptions.length > 0 ? (
+                <select value={city} onChange={event => setCity(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-[#c1121f]">
+                  {cityOptions.map(option => <option key={option}>{option}</option>)}
+                </select>
+              ) : (
+                <input value={city} onChange={event => setCity(event.target.value)} placeholder="City (optional)" className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-[#c1121f]" />
+              )}
             </label>
             <label className="text-[10px] font-bold text-slate-600">Delivery address (optional)
-              <input value={address} onChange={event => setAddress(event.target.value)} placeholder="12 Festive Close, Wuse II" className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-[#c1121f]" />
+              <input value={address} onChange={event => setAddress(event.target.value)} placeholder="Street, area and postal code" className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-[#c1121f]" />
             </label>
           </div>
           {saved.length > 0 && (
@@ -299,7 +326,7 @@ export function useVoiceSearch() {
       return;
     }
     const recognition = new Recognition();
-    recognition.lang = 'en-NG';
+    recognition.lang = navigator.language || 'en-US';
     recognition.interimResults = false;
     recognition.onresult = (event: any) => {
       const transcript: string = event.results[0][0].transcript;
@@ -332,7 +359,7 @@ export function VoiceListeningOverlay({ onClose }: { onClose: () => void }) {
           <MarketplaceIcon name="mic" className="relative h-8 w-8 text-[#c1121f]" />
         </span>
         <p role="status" aria-live="assertive" className="mt-4 text-lg font-black text-slate-900">Listening…</p>
-        <p className="mt-1 text-[11px] text-slate-500">Try: “Find me Christmas gifts under {formatPrice(100000, 'NGN')}”, “Show me Christmas decorations near Abuja” or “Find the best Christmas deals”.</p>
+        <p className="mt-1 text-[11px] text-slate-500">Try: “Find me Christmas gifts within my budget”, “Show me Christmas decorations near me” or “Find the best Christmas deals”.</p>
         <button onClick={onClose} className="mt-5 rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Cancel</button>
       </div>
     </div>

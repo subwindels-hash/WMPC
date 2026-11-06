@@ -17,7 +17,7 @@ export default function WalletBalance() {
 
   const fmt = (val: string | number | undefined) => {
     if (!val) return '₦0.00';
-    return `₦${Number(val).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
+    return `₦${Number(val).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
   };
 
   return (

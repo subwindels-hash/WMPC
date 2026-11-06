@@ -13,7 +13,7 @@ export const metadata: Metadata = buildMetadata({
     'Buying guides, vendor stories, product explainers and platform news from the WINDELS Marketplace Community team.',
   path: '/blog',
   type: 'website',
-  keywords: ['WMPC blog', 'marketplace news', 'buying guides Nigeria', 'vendor stories', 'e-commerce tips'],
+  keywords: ['WMPC blog', 'marketplace news', 'global buying guides', 'vendor stories', 'e-commerce tips'],
 });
 
 export const revalidate = 300;

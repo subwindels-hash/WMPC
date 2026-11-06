@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import GlobalMarketLabel from '@/components/ui/GlobalMarketLabel';
+import CountryCurrencySelector from '@/components/localization/CountryCurrencySelector';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 
 const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
@@ -44,10 +46,8 @@ export default function SourcingFooter() {
         <div className="mx-auto flex max-w-[1600px] flex-col items-center justify-between gap-4 sm:flex-row">
           <p className="text-xs text-[#DDDDDD]">© {new Date().getFullYear()} Windels Marketplace Community. All rights reserved.</p>
           <div className="flex items-center gap-2">
-            <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">₦ NGN</span>
-            <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">$ USD</span>
-            <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">🌐 EN</span>
-            <span className="ml-1 text-xs text-[#999999]">Nigeria · Region: Lagos</span>
+            <CountryCurrencySelector tone="dark" />
+            <GlobalMarketLabel className="ml-1 text-xs text-[#999999]" />
           </div>
         </div>
       </div>

@@ -1,7 +1,8 @@
 'use client';
 
-import { formatOriginalAmount, rateDisclosure } from '@/lib/money';
+import { formatOriginalAmount, rateDisclosure, UNAVAILABLE_LABEL } from '@/lib/money';
 import { useMoney, useMoneySnapshot } from '@/lib/money/client';
+import { useLocalizedPrice } from '@/components/localization/LocalizationProvider';
 
 /**
  * Renders a price for the visitor — and only in the visitor's currency.
@@ -43,10 +44,23 @@ export default function LocalizedPrice({
   const snapshot = useMoneySnapshot();
   const sourceCurrency = (currency || 'NGN').toUpperCase();
   const converted = sourceCurrency !== snapshot.to;
-  const primary = money(amount, sourceCurrency);
-  const disclosure = converted ? rateDisclosure(snapshot) : null;
+  // The platform snapshot handles NGN ↔ visitor currency without another
+  // request. A third listing currency (for example USD → GBP) uses the
+  // server-batched arbitrary-pair conversion instead of becoming unavailable.
+  const needsPairConversion = sourceCurrency !== snapshot.from && sourceCurrency !== snapshot.to;
+  const pairPrice = useLocalizedPrice(amount ?? '', sourceCurrency, needsPairConversion);
+  const primary = needsPairConversion ? (pairPrice.converted ?? UNAVAILABLE_LABEL) : money(amount, sourceCurrency);
+  const disclosure = converted
+    ? needsPairConversion
+      ? pairPrice.status === 'UNAVAILABLE' || !pairPrice.converted
+        ? 'Converted price unavailable'
+        : pairPrice.approximate
+          ? 'Estimated conversion'
+          : null
+      : rateDisclosure(snapshot)
+    : null;
   const title = converted
-    ? `Converted from the listing price at ${snapshot.provider ?? 'the platform rate'}${disclosure ? ` (${disclosure.toLowerCase()})` : ''}`
+    ? `Converted from the listing price at ${(needsPairConversion ? pairPrice.rateProvider : snapshot.provider) ?? 'the platform rate'}${disclosure ? ` (${disclosure.toLowerCase()})` : ''}`
     : undefined;
 
   if (variant === 'full') {

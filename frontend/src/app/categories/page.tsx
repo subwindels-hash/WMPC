@@ -9,7 +9,7 @@ export const metadata: Metadata = buildMetadata({
     'Explore every WMPC marketplace category — electronics, fashion, home, beauty, agriculture, services, digital goods and more.',
   path: '/categories',
   type: 'website',
-  keywords: ['product categories', 'shop by category', 'WMPC departments', 'electronics Nigeria', 'fashion', 'home goods'],
+  keywords: ['product categories', 'shop by category', 'WMPC departments', 'electronics online', 'fashion', 'home goods'],
 });
 
 export default function CategoriesPage() {

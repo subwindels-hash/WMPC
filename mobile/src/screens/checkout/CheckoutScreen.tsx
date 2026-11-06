@@ -53,6 +53,8 @@ import { loadCheckoutAddress, saveCheckoutAddress } from "../../api/storage";
 import { formatMoney } from "../../theme/format";
 import { colors, radius, spacing, typography } from "../../theme/tokens";
 import type { RootStackParamList } from "../../navigation/types";
+import useDetectedCountry from "../../hooks/useDetectedCountry";
+import { countryName } from "../../lib/countryDetection";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Checkout">;
 
@@ -147,6 +149,8 @@ export function CheckoutScreen({ navigation }: Props) {
   const user = useAppSelector((s) => s.auth.user);
   const currency = useAppSelector((s) => s.prefs.currency);
   const location = useAppSelector((s) => s.location.location);
+  const detectedCode = useDetectedCountry();
+  const detectedName = detectedCode ? countryName(detectedCode) : "";
 
   const groups = useMemo(() => groupCartByVendor(items), [items]);
   const subtotal = useMemo(
@@ -158,8 +162,8 @@ export function CheckoutScreen({ navigation }: Props) {
     fullName: `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim(),
     address: "",
     city: location.city ?? "",
-    state: location.state ?? "FCT",
-    country: "Nigeria",
+    state: location.state ?? "",
+    country: location.country ?? "",
     phone: "",
   });
   const [notes, setNotes] = useState("");
@@ -217,6 +221,14 @@ export function CheckoutScreen({ navigation }: Props) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!location.country && detectedName) {
+      setAddress((current) => current.country
+        ? current
+        : { ...current, country: detectedName });
+    }
+  }, [detectedName, location.country]);
 
   const discount = couponState?.ok ? couponState.discount : 0;
   const total = Math.max(0, subtotal - discount);
@@ -520,6 +532,13 @@ export function CheckoutScreen({ navigation }: Props) {
                   value: country,
                   label: country,
                 }))}
+              />
+              <Input
+                label="Country (or enter another)"
+                value={address.country}
+                onChangeText={(value) => set("country", value)}
+                placeholder="Delivery country"
+                required
               />
               {address.country === "Nigeria" ? (
                 <OptionChips

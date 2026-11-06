@@ -49,6 +49,14 @@ export interface Product {
   /** Colour / size / weight options the vendor offers (see lib/variantOptions). */
   variant_options?: { colors: string[]; sizes: string[]; weights: { label: string; kg: number; priceAdjustment: number }[] } | null;
   animal_extension?: Record<string, any> | null;
+  service_extension?: {
+    country_id?: number | null;
+    country_name?: string | null;
+    state_name?: string | null;
+    city_name?: string | null;
+    delivery_mode?: 'REMOTE' | 'ONSITE' | 'HYBRID' | null;
+    pricing_unit?: 'HOUR' | 'DAY' | 'WEEK' | 'PROJECT' | 'SESSION' | null;
+  } | null;
   product_type?: string;
   category?: ProductCategory | null;
   vendor?: ProductVendor;

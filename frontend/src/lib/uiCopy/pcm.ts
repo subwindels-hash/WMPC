@@ -471,7 +471,7 @@ Order managed social media growth services with transparent pricing and live ord
 Shop, track orders and manage your WMPC account inside the Telegram mini app.\tShop, track order and manage your WMPC account inside the Telegram mini app.
 Browse gift cards from connected global brands with secure delivery and settlement.\tCheck gift cards from global brands wey connect with safe delivery and settlement.
 Buy gift cards from international brands and have them delivered instantly.\tBuy gift cards from international brands and make dem deliver am sharp sharp.
-Open your storefront, list products and reach buyers across Nigeria and worldwide.\tOpen your shop, list products and reach buyers for Nigeria and everywhere.
+Open your storefront, list products and services, and reach buyers in supported markets worldwide.\tOpen your shop, list products and services, and reach buyers for supported markets around the world.
 Manage your products, orders, payouts and storefront performance from one place.\tManage your products, orders, payout and shop performance for one place.
 Publish digital products, courses and content and earn from the WMPC creator economy.\tPublish digital products, courses and content and earn from the WMPC creator economy.
 Earn commissions by recommending WMPC products, stores and services.\tEarn commission by recommending WMPC products, shops and services.

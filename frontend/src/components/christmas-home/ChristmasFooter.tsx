@@ -64,7 +64,7 @@ export default function ChristmasFooter({ campaign }: { campaign?: ChristmasCamp
                 Download App · App Store &amp; Google Play
               </Link>
               <span className="rounded-[3px] border border-[#848688] px-3 py-1.5">
-                Nigeria · Season&apos;s Greetings
+                Global marketplace · Season&apos;s Greetings
               </span>
             </div>
           </div>

@@ -85,7 +85,7 @@ export function formatMoney(
         ? 2
         : 0
       : 2;
-  return `${currency.symbol}${converted.toLocaleString("en-NG", { maximumFractionDigits })}`;
+  return `${currency.symbol}${converted.toLocaleString(undefined, { maximumFractionDigits })}`;
 }
 
 /** Backwards-compatible alias used by older screens/tests. */
@@ -100,7 +100,7 @@ export function formatDate(iso?: string | null): string {
   if (!iso) return "—";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString("en-NG", {
+  return date.toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -110,7 +110,7 @@ export function formatDay(iso?: string | null): string {
   if (!iso) return "—";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("en-NG", { dateStyle: "medium" });
+  return date.toLocaleDateString(undefined, { dateStyle: "medium" });
 }
 
 export function timeAgo(iso?: string | null): string {

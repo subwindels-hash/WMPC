@@ -230,7 +230,7 @@ export const retailApi = {
 
 export const naira = (v: string | number | null | undefined): string => {
   const n = Number(v ?? 0);
-  return `₦${n.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `₦${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
 export const when = (v: string | null | undefined): string => (v ? new Date(v).toLocaleString() : '—');

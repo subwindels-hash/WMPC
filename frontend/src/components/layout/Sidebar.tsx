@@ -104,7 +104,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Inventory', href: '/vendor/products/inventory', icon: '📦' },
     { label: 'Product Reviews', href: '/vendor/products/reviews', icon: '⭐' },
     { label: 'Security Hire', href: '/dashboard/vendor/security', icon: '🛡️' },
-    { label: 'Professional Services', href: '/dashboard/vendor/services', icon: '🧰' },
+    { label: 'Other services', href: '/dashboard/vendor/services', icon: '🧰' },
     { label: 'Bulk SMS', href: '/dashboard/sms', icon: '💬' },
     { label: 'Analytics', href: '/vendor/analytics', icon: '📈' },
     { label: 'Orders', href: '/orders', icon: '📦' },

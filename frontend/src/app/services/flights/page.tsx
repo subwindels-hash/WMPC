@@ -50,7 +50,7 @@ interface Airline { id: number; code: string; name: string; country_code: string
 const AIRPORTS = ['LOS', 'ABV', 'PHC', 'KAN', 'ENU', 'LHR', 'DXB', 'DOH', 'AMS', 'CDG', 'IST', 'CAI', 'NBO', 'JFK', 'FRA', 'JNB', 'KGL', 'ADD', 'CMN', 'LFW'];
 
 function fmtNaira(n: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(n);
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'NGN' }).format(n);
 }
 
 function FlightsPage() {

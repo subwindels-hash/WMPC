@@ -112,6 +112,14 @@ export interface Product {
   rating_count?: number | null;
   sales_count?: number | null;
   product_type?: string | null;
+  service_extension?: {
+    country_id?: number | null;
+    country_name?: string | null;
+    state_name?: string | null;
+    city_name?: string | null;
+    delivery_mode?: "REMOTE" | "ONSITE" | "HYBRID" | null;
+    pricing_unit?: "HOUR" | "DAY" | "WEEK" | "PROJECT" | "SESSION" | null;
+  } | null;
   category?: ProductCategory | null;
   vendor?: ProductVendor | null;
   display_price?: number | string | null;

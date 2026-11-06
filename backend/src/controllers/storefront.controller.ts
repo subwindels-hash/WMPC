@@ -11,6 +11,7 @@ import { withTenantId, withTenantContext, getServiceContext } from '../config/da
 import { withPublicPromotionalCarousel } from '../services/promotionalCarousel.schema.js';
 import { DEPARTMENTS } from '../services/department.service.js';
 import { PUBLIC_CACHE_POLICIES, handleConditionalGet, setPublicCache, weakEtagFor } from '../middleware/httpCache.middleware.js';
+import { localizePricedItems, markPerVisitor } from '../localization/displayPayload.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
 
@@ -77,19 +78,24 @@ export async function getStorefrontFeed(req: Request, res: Response, next: NextF
     }
     const { items, shuffled } = await storefrontService.getStorefrontFeed({ limit, categoryId, template, department: queryDepartment(req), customerLocation });
     const enriched = await enrichProductReactions(items, req.user?.userId ?? null);
+    const localized = await localizePricedItems(req, enriched as never);
+    if (localized.perVisitor) {
+      markPerVisitor(res);
+      return successResponse(res, localized.items, 200, { shuffled, geoFiltered: Boolean(customerLocation) });
+    }
     // Geo-filtered and per-user enriched feeds must stay private, but static
     // anonymous feeds (no location, no auth) can be edge-cached. Conditional
     // policy keeps personalization correct while still accelerating the common
     // home feed seen by anonymous visitors.
     if (!req.user && !customerLocation) {
-      const body = { success: true, data: enriched, meta: { shuffled, geoFiltered: false } };
+      const body = { success: true, data: localized.items, meta: { shuffled, geoFiltered: false } };
       const etag = weakEtagFor(body);
       if (handleConditionalGet(req, res, etag)) return;
       setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.storefrontFeed, etag });
     } else {
       res.setHeader('Cache-Control', 'private, no-store');
     }
-    successResponse(res, enriched, 200, { shuffled, geoFiltered: Boolean(customerLocation) });
+    successResponse(res, localized.items, 200, { shuffled, geoFiltered: Boolean(customerLocation) });
   } catch (error) {
     next(error);
   }
@@ -112,15 +118,20 @@ export async function getTopSellingProducts(req: Request, res: Response, next: N
     }
     const { items, total } = await storefrontService.getTopSellingProducts({ limit, offset, department: queryDepartment(req) });
     const enriched = await enrichProductReactions(items, req.user?.userId ?? null);
+    const localized = await localizePricedItems(req, enriched as never);
+    if (localized.perVisitor) {
+      markPerVisitor(res);
+      return successResponse(res, localized.items, 200, { total });
+    }
     if (!req.user) {
-      const body = { success: true, data: enriched, meta: { total } };
+      const body = { success: true, data: localized.items, meta: { total } };
       const etag = weakEtagFor(body);
       if (handleConditionalGet(req, res, etag)) return;
       setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.productList, etag });
     } else {
       res.setHeader('Cache-Control', 'private, no-store');
     }
-    successResponse(res, enriched, 200, { total });
+    successResponse(res, localized.items, 200, { total });
   } catch (error) {
     next(error);
   }
@@ -135,15 +146,20 @@ export async function getRecommendations(req: Request, res: Response, next: Next
     const limit = req.query.limit ? Number(req.query.limit) : 6;
     const items = await storefrontService.getRecommendations(productId, limit, { department: queryDepartment(req) });
     const enriched = await enrichProductReactions(items, req.user?.userId ?? null);
+    const localized = await localizePricedItems(req, enriched as never);
+    if (localized.perVisitor) {
+      markPerVisitor(res);
+      return successResponse(res, localized.items);
+    }
     if (!req.user) {
-      const body = { success: true, data: enriched };
+      const body = { success: true, data: localized.items };
       const etag = weakEtagFor(body);
       if (handleConditionalGet(req, res, etag)) return;
       setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.productList, etag });
     } else {
       res.setHeader('Cache-Control', 'private, no-store');
     }
-    successResponse(res, enriched);
+    successResponse(res, localized.items);
   } catch (error) {
     next(error);
   }
@@ -221,15 +237,20 @@ export async function getFrequentlyBought(req: Request, res: Response, next: Nex
     if (!Number.isFinite(productId) || productId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
     const items = await storefrontService.getFrequentlyBoughtTogether(productId, req.query.limit ? Number(req.query.limit) : 4, { department: queryDepartment(req) });
     const enriched = await enrichProductReactions(items, req.user?.userId ?? null);
+    const localized = await localizePricedItems(req, enriched as never);
+    if (localized.perVisitor) {
+      markPerVisitor(res);
+      return successResponse(res, localized.items);
+    }
     if (!req.user) {
-      const body = { success: true, data: enriched };
+      const body = { success: true, data: localized.items };
       const etag = weakEtagFor(body);
       if (handleConditionalGet(req, res, etag)) return;
       setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.productList, etag });
     } else {
       res.setHeader('Cache-Control', 'private, no-store');
     }
-    successResponse(res, enriched);
+    successResponse(res, localized.items);
   } catch (error) {
     next(error);
   }
@@ -241,15 +262,20 @@ export async function getAlsoViewed(req: Request, res: Response, next: NextFunct
     if (!Number.isFinite(productId) || productId < 1) throw createError(400, 'INVALID_INPUT', 'Invalid product ID');
     const items = await storefrontService.getCustomersAlsoViewed(productId, req.query.limit ? Number(req.query.limit) : 6, { department: queryDepartment(req) });
     const enriched = await enrichProductReactions(items, req.user?.userId ?? null);
+    const localized = await localizePricedItems(req, enriched as never);
+    if (localized.perVisitor) {
+      markPerVisitor(res);
+      return successResponse(res, localized.items);
+    }
     if (!req.user) {
-      const body = { success: true, data: enriched };
+      const body = { success: true, data: localized.items };
       const etag = weakEtagFor(body);
       if (handleConditionalGet(req, res, etag)) return;
       setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.productList, etag });
     } else {
       res.setHeader('Cache-Control', 'private, no-store');
     }
-    successResponse(res, enriched);
+    successResponse(res, localized.items);
   } catch (error) {
     next(error);
   }
@@ -259,8 +285,11 @@ export async function getPersonalized(req: Request, res: Response, next: NextFun
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const items = await storefrontService.getPersonalizedRecommendations(req.user.userId, req.query.limit ? Number(req.query.limit) : 8, { department: queryDepartment(req) });
-    res.setHeader('Cache-Control', 'private, no-store');
-    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null));
+    const enriched = await enrichProductReactions(items, req.user.userId);
+    const localized = await localizePricedItems(req, enriched as never);
+    if (localized.perVisitor) markPerVisitor(res);
+    else res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, localized.items);
   } catch (error) {
     next(error);
   }
@@ -302,8 +331,11 @@ export async function getRecentlyViewed(req: Request, res: Response, next: NextF
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const items = await storefrontService.getRecentlyViewed(req.user.userId, req.query.limit ? Number(req.query.limit) : 10, { department: queryDepartment(req) });
-    res.setHeader('Cache-Control', 'private, no-store');
-    successResponse(res, await enrichProductReactions(items, req.user?.userId ?? null));
+    const enriched = await enrichProductReactions(items, req.user.userId);
+    const localized = await localizePricedItems(req, enriched as never);
+    if (localized.perVisitor) markPerVisitor(res);
+    else res.setHeader('Cache-Control', 'private, no-store');
+    successResponse(res, localized.items);
   } catch (error) {
     next(error);
   }

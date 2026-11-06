@@ -35,7 +35,7 @@ const FALLBACK_SLIDES: HeroSlide[] = [
     eyebrow: "WELCOME TO WMPC",
     heading: "Shop. Sell.\nSucceed.",
     description:
-      "Verified vendors, secure payments and tracked delivery across Nigeria and worldwide.",
+      "Verified vendors, secure payments and delivery options across supported countries worldwide.",
     ctaText: "Start shopping",
     ctaUrl: "/products",
   },

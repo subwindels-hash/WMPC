@@ -49,7 +49,7 @@ export default function VoiceSearchMode({ capability, onOpenResults }: {
   const abortRef = useRef<AbortController | null>(null);
   const recorderActiveRef = useRef(false);
 
-  const languages = capability?.languages?.length ? capability.languages : ['en-NG', 'en-US', 'en-GB', 'fr-FR', 'ar-SA'];
+  const languages = capability?.languages?.length ? capability.languages : ['en-US', 'en-GB', 'fr-FR', 'ar-SA'];
   const captureAvailable = browserSupported || canCaptureVoice();
 
   const fail = useCallback((code: VoiceErrorCode, message?: string) => {

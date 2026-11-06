@@ -6,10 +6,10 @@ import { aboutPageSchema, breadcrumbSchema, buildMetadata, organizationSchema } 
 export const metadata: Metadata = buildMetadata({
   title: 'About WMPC — Global Professional Marketplace',
   description:
-    'Learn about WMPC: a global e-commerce marketplace connecting verified vendors, creators and buyers with buyer protection and tracked delivery across Nigeria and worldwide.',
+    'Learn about WMPC: a global e-commerce marketplace connecting verified vendors, creators, service providers and buyers across supported countries, with secure checkout and destination-dependent delivery.',
   path: '/about',
   type: 'website',
-  keywords: ['about WMPC', 'WINDELS marketplace', 'Nigeria e-commerce', 'global marketplace'],
+  keywords: ['about WMPC', 'WINDELS marketplace', 'global e-commerce', 'global marketplace'],
 });
 
 export default function Page() {
@@ -22,7 +22,7 @@ export default function Page() {
       <ProfessionalPageShell
         eyebrow="About WMPC"
         title="A global marketplace built on trust"
-        intro="Windels Marketplace Community (WMPC) connects verified vendors, creators and service providers with buyers across Nigeria and worldwide — one professional marketplace for products, services, digital goods, events and live shopping."
+        intro="Windels Marketplace Community (WMPC) connects verified vendors, creators and service providers with buyers in supported countries worldwide — one professional marketplace for products, other services, digital goods, events and live shopping."
         path="/about"
         sections={[
           {
@@ -50,7 +50,7 @@ export default function Page() {
             heading: 'Global, with local roots',
             body: (
               <p>
-                Founded in Nigeria and built for the world, WMPC connects local commerce with international discovery. Product availability, supported payment methods, displayed currencies and delivery coverage vary by vendor and region.
+                Built for the world, WMPC connects local commerce with international discovery across supported markets. Product availability, supported payment methods, displayed currencies and delivery coverage vary by vendor and region.
               </p>
             ),
           },

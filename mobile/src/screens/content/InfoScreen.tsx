@@ -31,7 +31,7 @@ const PAGES: Record<InfoPageKey, PageContent> = {
   about: {
     title: "About WMPC",
     intro:
-      "WINDELS Marketplace Community (WMPC) is a multi-vendor marketplace for physical goods, digital products, services, food, events, courses, tickets and subscriptions — built for vendors and shoppers in Nigeria and worldwide.",
+      "WINDELS Marketplace Community (WMPC) is a global multi-vendor marketplace for physical goods, digital products, other services, food, events, courses, tickets and subscriptions — built for vendors and shoppers in supported countries worldwide.",
     sections: [
       {
         heading: "Shop. Sell. Succeed.",

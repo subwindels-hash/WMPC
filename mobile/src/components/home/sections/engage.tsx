@@ -537,7 +537,7 @@ function eventDate(value?: string) {
   if (!value) return "Date TBA";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Date TBA";
-  return date.toLocaleDateString("en-NG", {
+  return date.toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
     year: "numeric",

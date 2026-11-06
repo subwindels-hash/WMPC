@@ -470,7 +470,7 @@ Order managed social media growth services with transparent pricing and live ord
 Shop, track orders and manage your WMPC account inside the Telegram mini app.\tRa, tọpinpin àwọn àṣẹ kí o sì ṣàkóso àkọsílẹ̀ WMPC rẹ nínú áàpù kékeré Telegram.
 Browse gift cards from connected global brands with secure delivery and settlement.\tṢàwárí àwọn káàdì ẹ̀bùn láti àwọn àmì àgbáyé tí a sopọ̀ pẹ̀lú ìfijíṣẹ́ àti ìsanwó ààbò.
 Buy gift cards from international brands and have them delivered instantly.\tRa àwọn káàdì ẹ̀bùn láti àwọn àmí ilẹ̀ òkèèrè kí a sì fi wọ́n ránṣẹ́ lẹ́sẹ̀kẹsẹ̀.
-Open your storefront, list products and reach buyers across Nigeria and worldwide.\tṢí ṣọ́ọ̀bù rẹ, tẹ àwọn ọjà jáde kí o sì dé ọ̀dọ̀ àwọn olùrà ní Nàìjíríà àti kárí ayé.
+Open your storefront, list products and services, and reach buyers in supported markets worldwide.\tṢí ṣọ́ọ̀bù rẹ, tẹ àwọn ọjà àti iṣẹ́ jáde, kí o sì dé ọ̀dọ̀ àwọn olùrà ní àwọn ọjà tí a ṣe àtìlẹ́yìn fún kárí ayé.
 Manage your products, orders, payouts and storefront performance from one place.\tṢàkóso àwọn ọjà rẹ, àṣẹ, ìsanwó àti iṣẹ́ ṣọ́ọ̀bù rẹ ní ibi kan.
 Publish digital products, courses and content and earn from the WMPC creator economy.\tTẹ àwọn ọjà ẹ̀rọ, ẹ̀kọ́ àti àkóónú jáde kí o sì jèrè láti ọ̀dọ̀ ọrọ̀ ajé olùdá WMPC.
 Earn commissions by recommending WMPC products, stores and services.\tJèrè owó ìgbìmọ̀ nípasẹ̀ dídábà àwọn ọjà, ṣọ́ọ̀bù àti iṣẹ́ WMPC.

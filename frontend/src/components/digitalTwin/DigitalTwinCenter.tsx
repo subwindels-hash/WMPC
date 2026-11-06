@@ -33,7 +33,7 @@ export default function DigitalTwinCenter() {
       <div className="border rounded p-4">
         <h3 className="font-semibold">Digital Twin Assets — {assets.length} + events/metrics/simulations + real-time visualization + operational intelligence</h3>
         <form onSubmit={createAsset} className="mt-3 flex flex-wrap gap-2">
-          <input className="border rounded p-2 text-xs flex-1" placeholder="Twin asset name e.g. Lagos Fulfillment Hub" value={name} onChange={e => setName(e.target.value)} required />
+          <input className="border rounded p-2 text-xs flex-1" placeholder="Twin asset name, e.g. Main fulfilment hub" value={name} onChange={e => setName(e.target.value)} required />
           <select className="border rounded p-2 text-xs" value={assetType} onChange={e => setAssetType(e.target.value)}>
             {['marketplace', 'warehouse', 'logistics', 'infrastructure', 'financial'].map(t => <option key={t} value={t}>{t}</option>)}
           </select>

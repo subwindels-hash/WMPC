@@ -192,7 +192,7 @@ export default function VendorDeliveryPage() {
                         </span>
                         {row.dispatch_deadline_at && (
                           <p className="mt-1 text-[10px] text-slate-500">
-                            Dispatch by {new Date(row.dispatch_deadline_at).toLocaleString('en-NG')}
+                            Dispatch by {new Date(row.dispatch_deadline_at).toLocaleString(undefined)}
                           </p>
                         )}
                       </div>

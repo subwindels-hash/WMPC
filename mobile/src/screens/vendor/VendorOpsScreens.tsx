@@ -480,7 +480,7 @@ export function VendorAnalyticsScreen({ navigation }: AnalyticsProps) {
                   return (
                     <View key={point.date} style={styles.barRow}>
                       <Text style={styles.barLabel}>
-                        {new Date(point.date).toLocaleDateString("en-NG", {
+                        {new Date(point.date).toLocaleDateString(undefined, {
                           day: "2-digit",
                           month: "short",
                         })}

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-env node */
 /**
  * Generates `src/lib/footerCopy.generated.ts` from the WEB storefront copy
  * catalogue (`frontend/src/lib/uiCopy/*.ts`).
@@ -87,7 +88,7 @@ const FOOTER_COPY_KEYS = [
   'Live auctions',
   'Buy a Gift Card',
   // Services rows
-  'Professional services',
+  'Other services',
   'All services',
   'Vendor Stores',
   'Register as a service provider',

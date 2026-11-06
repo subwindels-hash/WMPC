@@ -60,7 +60,7 @@ interface CardHistory {
 }
 
 function fmt(n: number) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(n);
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'NGN' }).format(n);
 }
 
 function cryptoKey(): string {

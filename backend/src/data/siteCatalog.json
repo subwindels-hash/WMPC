@@ -248,9 +248,9 @@
   },
   {
     "href": "/professional-services",
-    "label": "Professional services",
+    "label": "Other services",
     "group": "Services & Experiences",
-    "description": "The dedicated professional services department: categories, providers, pricing, availability, ratings and booking for legal, accounting, IT, design, repair and more.",
+    "description": "Discover local and international providers for digital, professional, business, home, technical, consulting, educational, personal and specialised services.",
     "menu": true,
     "featured": true
   },
@@ -396,7 +396,7 @@
     "href": "/sell",
     "label": "Sell on WMPC",
     "group": "Sell & Grow",
-    "description": "Open your storefront, list products and reach buyers across Nigeria and worldwide.",
+    "description": "Open your storefront, list products and services, and reach buyers in supported markets worldwide.",
     "menu": true,
     "featured": true
   },

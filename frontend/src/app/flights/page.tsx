@@ -27,7 +27,7 @@ const CABINS: Array<{ value: CabinClass; label: string }> = [
 
 function money(amount: number, currency: string): string {
   try {
-    return new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount);
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount);
   } catch {
     return `${currency} ${amount.toFixed(2)}`;
   }
@@ -188,7 +188,7 @@ export default function FlightSearchPage() {
                   category === value ? 'bg-teal-700 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }`}
               >
-                {value === 'DOMESTIC' ? 'Nigerian domestic' : 'International'}
+                {value === 'DOMESTIC' ? 'Domestic (selected country)' : 'International'}
               </button>
             ))}
             <div className="ml-auto flex flex-wrap gap-2">

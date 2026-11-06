@@ -33,7 +33,7 @@ export interface LanguageOption {
  * table in `footerCopy.generated.ts`.
  */
 export const SUPPORTED_LANGUAGES: LanguageOption[] = [
-  { code: "en", tag: "en-NG", label: "English" },
+  { code: "en", tag: "en-US", label: "English" },
   { code: "fr", tag: "fr-FR", label: "Français" },
   { code: "es", tag: "es-ES", label: "Español" },
   { code: "pt", tag: "pt-PT", label: "Português" },

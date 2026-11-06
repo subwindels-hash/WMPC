@@ -32,6 +32,7 @@ describe('countryName', () => {
     expect(countryName('GA')).toBe('Gabon');
     expect(countryName('HK')).toBe('Hong Kong');
     expect(countryName('ZZ')).toBe('ZZ');
+    expect(countryName('')).toBe('Global');
   });
 });
 
@@ -54,6 +55,11 @@ describe('detectCountryCode', () => {
   it('falls back to the platform country with no signals or unknown zones', () => {
     expect(detectCountryCode([], null)).toBe(PLATFORM_COUNTRY);
     expect(detectCountryCode(['en'], 'Mars/Olympus')).toBe('NG');
+  });
+
+  it('supports a neutral global fallback for visitor presentation and discovery', () => {
+    expect(detectCountryCode(['en'], 'Mars/Olympus', '')).toBe('');
+    expect(detectCountryCode([], null, '')).toBe('');
   });
 });
 

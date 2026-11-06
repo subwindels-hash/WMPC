@@ -9,10 +9,10 @@ import { breadcrumbSchema, buildMetadata } from '@/lib/seo';
 export const metadata: Metadata = buildMetadata({
   title: 'Shop all products',
   description:
-    'Browse verified products from trusted vendors across every WMPC category, with buyer protection, secure checkout and tracked delivery across Nigeria and worldwide.',
+    'Browse verified products from trusted vendors across every WMPC category and supported country, with buyer protection, secure checkout and destination-dependent delivery.',
   path: '/products',
   type: 'website',
-  keywords: ['shop online', 'products Nigeria', 'WMPC products', 'buy electronics', 'fashion', 'home goods', 'verified vendors'],
+  keywords: ['shop online', 'global products', 'WMPC products', 'buy electronics', 'fashion', 'home goods', 'verified vendors'],
 });
 
 const PRODUCTS_FAQS = [

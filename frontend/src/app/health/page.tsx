@@ -38,7 +38,7 @@ export default function HealthHomePage() {
         ))}
       </div>
       <section className="rounded-2xl border border-red-200 bg-red-50 p-5 text-xs leading-5 text-red-900">
-        <strong>Emergency?</strong> WMPC Health is not an emergency service. Call your local emergency number (Nigeria 112 · UK 999 · US 911) or go to the nearest hospital immediately.
+        <strong>Emergency?</strong> WMPC Health is not an emergency service. Call the emergency number for your current location or go to the nearest hospital immediately.
       </section>
       <nav className="flex flex-wrap gap-2">
         {[['/health/how-it-works', 'How WMPC Health works'], ['/health/faq', 'Health FAQ'], ['/pharmacy/support', 'Report a safety concern']].map(([href, label]) => (

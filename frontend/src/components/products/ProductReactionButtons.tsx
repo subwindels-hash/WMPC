@@ -11,8 +11,8 @@ import { queueProductReactionLoad } from '@/lib/productReactionQueue';
 export type ReactableProduct = Pick<Product, 'id' | 'name' | 'reactions'>;
 // Fixed locale keeps SSR/hydration stable. Exact accessible totals accompany
 // compact visual counts, even on the narrowest two-column cards.
-const exactCount = new Intl.NumberFormat('en-NG');
-const shortCount = new Intl.NumberFormat('en-NG', { notation: 'compact', maximumFractionDigits: 0 });
+const exactCount = new Intl.NumberFormat(undefined);
+const shortCount = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 0 });
 const compactCount = (value: number) => (value >= 1000 ? shortCount : exactCount).format(value);
 
 /** Shared compact controls, outside product links/purchase buttons. Redux keeps

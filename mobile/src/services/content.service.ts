@@ -1,6 +1,6 @@
 /**
  * Public content and category-specific commerce: blog, events, auctions,
- * live streams, food, gift cards, Nigeria services and CMS FAQ.
+ * live streams, food, gift cards, other services and CMS FAQ.
  */
 import api, { getData, postData } from "../api/client";
 import type {
@@ -357,7 +357,7 @@ export async function listExternalGiftCardBrands(
   return Array.isArray(data) ? data : (data?.items ?? []);
 }
 
-/* ---------------- Nigeria services (airtime, data, bills…) ---------------- */
+/* ---------------- Other services (airtime, data, bills…) ---------------- */
 
 export async function listNigerianServices(): Promise<
   {

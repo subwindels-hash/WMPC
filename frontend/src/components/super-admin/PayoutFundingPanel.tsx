@@ -113,7 +113,7 @@ const BUCKET_LABEL: Record<string, string> = {
 };
 
 function money(value: number, currency = 'NGN'): string {
-  return `${currency} ${value.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `${currency} ${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function localTime(iso: string | null, timezone: string): string {

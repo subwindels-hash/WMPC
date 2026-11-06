@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import GlobalMarketLabel from '@/components/ui/GlobalMarketLabel';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 
 const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
@@ -46,7 +47,7 @@ export default function CommerceFooter() {
             <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">💳</span>
             <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">🏦</span>
             <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">🎁</span>
-            <span className="ml-1 text-xs text-[#999999]">Nigeria · Region: Abuja</span>
+            <GlobalMarketLabel className="ml-1 text-xs text-[#999999]" />
           </div>
         </div>
       </div>

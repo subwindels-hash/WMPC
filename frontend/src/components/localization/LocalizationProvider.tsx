@@ -369,6 +369,8 @@ export interface LocalizedPriceView {
 export function useLocalizedPrice(
   amount: number | string,
   fromCurrency = 'NGN',
+  /** Set false when the caller already has an identity/platform-rate path. */
+  enabled = true,
 ): LocalizedPriceView {
   const context = useLocalization();
   const version = useSyncExternalStore(
@@ -379,12 +381,12 @@ export function useLocalizedPrice(
   const key = amountKey(amount);
   const from = normalizeCurrency(fromCurrency) ?? 'NGN';
   const target = context.currency;
-  const needConversion = context.status === 'ready' && Boolean(key) && target !== from;
+  const needConversion = enabled && context.status === 'ready' && Boolean(key) && target !== from;
 
   useEffect(() => {
     if (!needConversion || !key) return;
     displayPriceStore.request(target, from, key);
-  }, [needConversion, key, target, from]);
+  }, [needConversion, key, target, from, enabled]);
 
   return useMemo(() => {
     // Listing amounts are entered at 2 decimal places (the marketplace's

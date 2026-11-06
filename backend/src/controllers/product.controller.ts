@@ -109,11 +109,13 @@ export async function getProduct(req: Request, res: Response, next: NextFunction
         }
       : null;
     const product = await productService.getProduct(Number(req.params.id), false, customerLocation);
-    const [withReactions] = await enrichProductReactions([product], req.user?.userId ?? null);
+    const enriched = await enrichProductReactions([product], req.user?.userId ?? null);
     // Currency isolation: a visitor priced in another currency gets a
     // `displayPrice` already converted server-side, and the response becomes
-    // private so a shared cache can never replay it to another country.
-    const localized = await localizePricedItems(req, withReactions as never);
+    // private so a shared cache can never replay it to another country. Keep
+    // the enriched collection intact here — localizePricedItems expects an
+    // array even though this endpoint returns one product.
+    const localized = await localizePricedItems(req, enriched as never);
     if (localized.perVisitor) {
       markPerVisitor(res);
       return successResponse(res, localized.items[0]);
@@ -123,14 +125,14 @@ export async function getProduct(req: Request, res: Response, next: NextFunction
     // views stay no-store so per-user enrichments (isLiked) never leak
     // across accounts.
     if (!req.user) {
-      const body = { success: true, data: withReactions };
+      const body = { success: true, data: localized.items[0] };
       const etag = weakEtagFor(body);
       if (handleConditionalGet(req, res, etag)) return;
       setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.productDetail, etag });
     } else {
       res.setHeader('Cache-Control', 'private, no-store');
     }
-    successResponse(res, withReactions);
+    successResponse(res, localized.items[0]);
   } catch (error) {
     next(error);
   }
@@ -150,14 +152,14 @@ export async function listProducts(req: Request, res: Response, next: NextFuncti
       return successResponse(res, localized.items, 200, result.meta);
     }
     if (!req.user) {
-      const body = { success: true, data: enriched, meta: result.meta };
+      const body = { success: true, data: localized.items, meta: result.meta };
       const etag = weakEtagFor(body);
       if (handleConditionalGet(req, res, etag)) return;
       setPublicCache(res, { ...PUBLIC_CACHE_POLICIES.productList, etag });
     } else {
       res.setHeader('Cache-Control', 'private, no-store');
     }
-    successResponse(res, enriched, 200, result.meta);
+    successResponse(res, localized.items, 200, result.meta);
   } catch (error) {
     next(error);
   }

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { Product } from '@/types/product.types';
-import { formatMoney } from './preferences';
+import LocalizedPrice from '@/components/localization/LocalizedPrice';
 import type { GlobalMarket, Manufacturer, WholesaleOffer } from './types';
 import SmartImage from '@/components/ui/SmartImage';
 
@@ -29,7 +29,7 @@ export function WholesaleDirect({ offers, loading }: { offers: WholesaleOffer[];
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="line-clamp-2 text-[11px] font-bold leading-4 text-slate-900">{offer.name}</h3>
-                  <p className="mt-1 text-sm font-extrabold text-primary-700">{formatMoney(offer.unitPrice)}<span className="ml-1 text-[9px] font-semibold text-slate-400">/unit</span></p>
+                  <p className="mt-1 text-sm font-extrabold text-primary-700"><LocalizedPrice amount={offer.unitPrice} currency={offer.currency ?? 'NGN'} /><span className="ml-1 text-[9px] font-semibold text-slate-400">/unit</span></p>
                   <p className="mt-0.5 text-[9px] font-bold text-slate-500">MOQ: {offer.minOrder} units {offer.moqDiscount > 0 && <span className="text-emerald-600">· bulk -{offer.moqDiscount}%</span>}</p>
                 </div>
               </div>

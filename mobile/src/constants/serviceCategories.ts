@@ -278,7 +278,7 @@ export function categoryForListing(listing: {
   return OTHER_SERVICES_CATEGORY;
 }
 
-/** Nigeria value-added services that keep their existing purchase screen. */
+/** Market-specific value-added services that keep their existing purchase screen. */
 const PROVIDER_ONLY_TILE_TYPES = new Set([
   "NIN",
   "BVN",

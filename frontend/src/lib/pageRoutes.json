@@ -9,6 +9,8 @@
   "/admin/delivery",
   "/admin/external-gift-cards",
   "/admin/flights",
+  "/admin/global-logistics",
+  "/admin/global-logistics/login",
   "/admin/login",
   "/admin/retail",
   "/admin/workflows",

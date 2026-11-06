@@ -14,7 +14,7 @@ export default function WalletTransactions() {
     dispatch(fetchTransactions() as any);
   }, [dispatch]);
 
-  const fmt = (val: string | number) => `₦${Number(val).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
+  const fmt = (val: string | number) => `₦${Number(val).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
 
   const categoryLabels: Record<string, string> = {
     DEPOSIT: 'Deposit',

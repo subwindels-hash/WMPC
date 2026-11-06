@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,6 +15,8 @@ import { useAppDispatch, useAppSelector } from "../../store";
 import { setLocation } from "../../store/locationSlice";
 import { colors, spacing, typography } from "../../theme/tokens";
 import type { RootStackParamList } from "../../navigation/types";
+import useDetectedCountry from "../../hooks/useDetectedCountry";
+import { countryName } from "../../lib/countryDetection";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Location">;
 
@@ -75,28 +77,46 @@ export function LocationScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
   const toast = useToast();
   const current = useAppSelector((s) => s.location.location);
-  const [city, setCity] = useState(current.city ?? "Abuja");
-  const [state, setState] = useState(current.state ?? "FCT");
+  const detectedCode = useDetectedCountry();
+  const detectedName = detectedCode ? countryName(detectedCode) : "";
+  const [city, setCity] = useState(current.city ?? "");
+  const [state, setState] = useState(current.state ?? "");
   const [address, setAddress] = useState(current.addressLine ?? "");
-  const [country, setCountry] = useState(current.country ?? "Nigeria");
+  const [country, setCountry] = useState(current.country ?? "");
+
+  useEffect(() => {
+    if (!current.country && detectedName && !country) setCountry(detectedName);
+  }, [current.country, detectedName, country]);
 
   function save() {
+    if (!country.trim()) {
+      toast.error("Choose or enter your delivery country");
+      return;
+    }
     if (!city.trim()) {
       toast.error("Choose or enter your city");
       return;
     }
     dispatch(
       setLocation({
-        country,
-        state,
+        country: country.trim(),
+        state: state.trim(),
         city: city.trim(),
         addressLine: address.trim() || undefined,
-        label: `${city.trim()}, ${country}`,
+        label: `${city.trim()}, ${country.trim()}`,
       }),
     );
-    toast.success(`Delivering to ${city.trim()}, ${state}`);
+    toast.success(`Delivering to ${city.trim()}, ${state.trim() || country.trim()}`);
     navigation.goBack();
   }
+
+  const countryOptions = Array.from(new Set([
+    detectedName,
+    current.country,
+    "Nigeria", "Ghana", "Kenya", "South Africa", "United Kingdom",
+    "United States", "Canada", "United Arab Emirates", "India",
+    "Germany", "France", "Brazil", "Australia",
+  ].filter(Boolean))).map((item) => ({ value: item, label: item }));
 
   return (
     <Screen edges={false}>
@@ -125,22 +145,21 @@ export function LocationScreen({ navigation }: Props) {
           >
             <Ionicons name="location" size={18} color={colors.primary[700]} />
             <Text style={styles.current}>
-              {current.city}
-              {current.state ? `, ${current.state}` : ""} · {current.country}
+              {current.label || "Global — choose a delivery country and city"}
             </Text>
           </View>
           <View style={{ gap: spacing.md }}>
             <OptionChips
               label="Country"
               value={country}
-              onChange={setCountry}
-              options={[
-                { value: "Nigeria", label: "Nigeria" },
-                { value: "Ghana", label: "Ghana" },
-                { value: "Kenya", label: "Kenya" },
-                { value: "United Kingdom", label: "United Kingdom" },
-                { value: "United States", label: "United States" },
-              ]}
+              onChange={(value) => { setCountry(value); setState(""); setCity(""); }}
+              options={countryOptions}
+            />
+            <Input
+              label="Country (or enter another)"
+              value={country}
+              onChangeText={setCountry}
+              placeholder="Delivery country"
             />
             {country === "Nigeria" ? (
               <OptionChips
@@ -156,12 +175,14 @@ export function LocationScreen({ navigation }: Props) {
                 onChangeText={setState}
               />
             )}
-            <OptionChips
-              label="City"
-              value={CITIES.includes(city) ? city : undefined}
-              onChange={setCity}
-              options={CITIES.map((item) => ({ value: item, label: item }))}
-            />
+            {country === "Nigeria" ? (
+              <OptionChips
+                label="City"
+                value={CITIES.includes(city) ? city : undefined}
+                onChange={setCity}
+                options={CITIES.map((item) => ({ value: item, label: item }))}
+              />
+            ) : null}
             <Input
               label="City (or enter another)"
               value={city}

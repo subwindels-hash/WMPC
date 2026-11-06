@@ -10,11 +10,12 @@ interface LocationState {
   hydrated: boolean;
 }
 
+// Device delivery location is unknown until detection or a shopper choice.
+// Do not invent a Lagos/Nigeria address for global visitors.
 const DEFAULT_LOCATION: DeliveryLocation = {
-  country: "Nigeria",
-  state: "Lagos",
-  city: "Lagos",
-  label: "Lagos, Nigeria",
+  country: "",
+  city: "",
+  label: "Global",
 };
 
 const initialState: LocationState = {

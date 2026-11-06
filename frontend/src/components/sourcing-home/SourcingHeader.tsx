@@ -73,7 +73,7 @@ export function SourcingSearch({ compact = false }: { compact?: boolean }) {
     const Recognition = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!Recognition) { window.alert('Voice search is not supported in this browser.'); return; }
     const recognition = new Recognition();
-    recognition.lang = 'en-NG';
+    recognition.lang = navigator.language || 'en-US';
     recognition.onresult = (event: any) => {
       const transcript: string = event.results[0][0].transcript;
       setListening(false);

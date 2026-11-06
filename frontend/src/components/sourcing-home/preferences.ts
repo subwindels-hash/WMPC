@@ -8,9 +8,9 @@ import {
 } from '@/lib/displayCurrency/preferences';
 
 function formattingLocale(): string {
-  if (typeof window === 'undefined') return 'en-NG';
+  if (typeof window === 'undefined') return 'en-US';
   const country = window.localStorage.getItem('wmpc:market-country') || 'NG';
-  try { return new Intl.Locale(loadLanguage(), { region: country }).toString(); } catch { return 'en-NG'; }
+  try { return new Intl.Locale(loadLanguage(), { region: country }).toString(); } catch { return 'en-US'; }
 }
 
 /**

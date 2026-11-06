@@ -219,7 +219,7 @@ export function AssistantScreen({ navigation, route, embedded = false }: Props) 
         ? turn.groups.content
         : [];
     const groups: Array<{ key: "services" | "providers" | "products" | "bookings"; kind: "SERVICE" | "PROVIDER" | "PRODUCT" | "SERVICE"; label: string }> = [
-      { key: "services", kind: "SERVICE", label: "Professional services" },
+      { key: "services", kind: "SERVICE", label: "Other services" },
       { key: "providers", kind: "PROVIDER", label: "Service providers" },
       { key: "products", kind: "PRODUCT", label: "Products" },
       { key: "bookings", kind: "SERVICE", label: "Your bookings" },

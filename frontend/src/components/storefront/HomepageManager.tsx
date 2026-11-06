@@ -30,7 +30,7 @@ interface HeroSlide {
 }
 
 const MARKETPLACE_SECTION_LABELS: Record<string, string> = {
-  hero: 'Hero / Live / Subscriptions', nigeriaServices: 'Other services (airtime & bills)', trust: 'Trust bar', foodVendors: 'Food vendors (quick order)',
+  hero: 'Hero / Live / Subscriptions', nigeriaServices: 'Other services (local & international)', trust: 'Trust bar', foodVendors: 'Food vendors (quick order)',
   popularCategories: 'Popular categories', topSellingProducts: 'Top selling products', discoverBestSellers: 'Discover best sellers', featuredProducts: 'Featured products',
   productPickForYou: 'Product pick for you', categoryShowcase: 'Product categories showcase', moreProducts: 'More products to explore', promoCarousel: 'Promotions in motion', promoShoppingCarousel: "Today's promotions (web)", giftCards: 'Gift cards (WMPC + external brands)', promotions: 'Promotional cards',
   upcomingEvents: 'Upcoming events & tickets', rfqRequest: 'Request for quotation (RFQ)', professionalServices: 'Professional services',
@@ -70,7 +70,7 @@ const B2B_SECTION_LABELS: Record<string, string> = {
   topDeals: 'Top deals', newArrivals: 'New arrivals', verifiedVendors: 'Verified WMPC vendors',
   manufacturers: 'Discover manufacturers', wholesale: 'Wholesale & bulk buying', events: 'Upcoming events & tickets (below bulk buying)', rfq: 'Request for quotation',
   shopWithPhoto: 'Shop with a photo', aiAssistant: 'AI shopping assistant', voiceShopping: 'Voice shopping',
-  shopNearYou: 'Shop near you', shopNigeria: 'Shop Nigeria', bestSellers: 'Best sellers',
+  shopNearYou: 'Shop near you', shopNigeria: 'Shop your region', bestSellers: 'Best sellers',
   inspiration: 'Product inspiration', liveNow: 'Live Now', services: 'Services marketplace',
   recommended: 'Recommended for you', frequentlySearched: 'Frequently searched',
   trust: 'Shop with confidence', appPromo: 'App download promo',

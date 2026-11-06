@@ -47,7 +47,7 @@ function Badge({ status }: { status: string }) {
   return <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLE[status] ?? 'bg-gray-100 text-gray-700'}`}>{status}</span>;
 }
 function fmt(n: number | string | null | undefined) {
-  return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(Number(n ?? 0));
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'NGN' }).format(Number(n ?? 0));
 }
 
 function NetworkConsole() {

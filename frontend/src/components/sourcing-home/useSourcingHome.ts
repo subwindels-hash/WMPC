@@ -18,7 +18,7 @@ import type { Manufacturer, SourcingHomeData, WholesaleOffer } from './types';
 import { categoryIcon } from '@/lib/categoryIcon';
 
 function deriveWholesale(products: Product[], vendors: ReturnType<typeof vendorsFromProducts>, locationLabel: string): WholesaleOffer[] {
-  const city = locationLabel.split(',')[0]?.trim() || 'Lagos';
+  const city = locationLabel.split(',')[0]?.trim() || 'Your area';
   const offers: WholesaleOffer[] = [];
   for (const product of products) {
     if (!product.wholesale_price || !product.min_order_qty) continue;
@@ -28,6 +28,7 @@ function deriveWholesale(products: Product[], vendors: ReturnType<typeof vendors
       name: product.name,
       image: (product.images as { images?: string[] } | null)?.images?.[0] || '',
       unitPrice: Number(product.wholesale_price),
+      currency: product.currency ?? 'NGN',
       minOrder: product.min_order_qty,
       supplier,
       supplierVerified: Boolean(product.vendor?.vendor_profile?.is_verified),
@@ -42,14 +43,14 @@ function deriveWholesale(products: Product[], vendors: ReturnType<typeof vendors
 }
 
 function deriveManufacturers(vendors: ReturnType<typeof vendorsFromProducts>, locationLabel: string): Manufacturer[] {
-  const city = locationLabel.split(',')[0]?.trim() || 'Lagos';
+  const city = locationLabel.split(',')[0]?.trim();
   return vendors.slice(0, 4).map((vendor, index) => ({
     id: vendor.id,
     name: vendor.name,
     initials: vendor.initials,
     logo: vendor.logo,
     verified: index % 3 !== 2,
-    location: city ? `${city} area` : 'Nigeria',
+    location: city && city !== 'Your region' ? `${city} area` : 'Regional availability',
     yearsActive: 3 + (index * 4) % 18,
     categories: [index % 2 ? 'Electronics' : 'Fashion', 'Wholesale'],
     capacity: index % 2 ? '20K units/month' : 'Custom orders',
@@ -61,7 +62,7 @@ function deriveManufacturers(vendors: ReturnType<typeof vendorsFromProducts>, lo
 const initial: SourcingHomeData = {
   products: [], categories: [], streams: [], announcements: [], vendors: [], manufacturers: [],
   wholesale: [], markets: DEMO_MARKETS, creators: [], services: [], banners: [],
-  trendingSearches: [], homepage: null, walletBalance: null, locationLabel: 'Lagos, Nigeria',
+  trendingSearches: [], homepage: null, walletBalance: null, locationLabel: 'Your region',
 };
 
 export function useSourcingHome() {
@@ -75,7 +76,7 @@ export function useSourcingHome() {
     async function load() {
       setLoading(true);
       const stored = loadCustomerLocation();
-      const locationLabel = stored?.city ? `${stored.city}${stored.country ? `, ${stored.country}` : ''}` : 'Lagos, Nigeria';
+      const locationLabel = stored?.city ? `${stored.city}${stored.country ? `, ${stored.country}` : ''}` : 'Your region';
 
       const requests: Promise<unknown>[] = [
         api.get('/storefront/feed', { params: { limit: 48, template: 'SOURCING' } }),

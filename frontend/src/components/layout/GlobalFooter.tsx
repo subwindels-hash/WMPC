@@ -55,8 +55,20 @@ export function GlobalFooter({ categories = [], shortLabels = false }: GlobalFoo
   const country = useDetectedCountry(); // visitor's country drives the flag pill
   // The pill must name the country prices were actually rendered for.
   const localization = useLocalization();
-  const shoppingCountry = localization.country || country;
-  const shoppingCountryName = localization.countryName || countryName(country);
+  // The provider's loading fallback is NG even for an already-detected visitor.
+  // Only a resolved localization snapshot may override that detected country.
+  const usableShoppingCountry = localization.countrySource !== 'default'
+    || localization.country === country;
+  const hasShoppingCountry = localization.status === 'ready'
+    && Boolean(localization.country)
+    && usableShoppingCountry;
+  const shoppingCountry = hasShoppingCountry ? localization.country : country;
+  const shoppingCountryName = hasShoppingCountry
+    ? localization.countryName
+    : countryName(country);
+  const shoppingCountryLabel = shoppingCountry
+    ? `${shoppingCountryName} · Global`
+    : 'Global marketplace';
   const [language, setLanguage] = useState('en');
   const [currency, setCurrency] = useState('NGN');
 
@@ -135,9 +147,9 @@ export function GlobalFooter({ categories = [], shortLabels = false }: GlobalFoo
                     free-floating currency list, so the footer can never offer
                     a currency the storefront would refuse to price in. */}
                 <CountryCurrencySelector tone="dark" />
-                <span className="inline-flex items-center gap-2 rounded-[3px] border border-[#848688] bg-[#232F3E] px-3 py-1.5 text-[12px] text-[#CCCCCC]">
+                <span data-testid="footer-shopping-country" className="inline-flex items-center gap-2 rounded-[3px] border border-[#848688] bg-[#232F3E] px-3 py-1.5 text-[12px] text-[#CCCCCC]">
                   <CountryFlag code={shoppingCountry} className="h-3 w-4 rounded-[1px] ring-1 ring-white/20" />
-                  <span>{shoppingCountryName}</span>
+                  <span>{shoppingCountryLabel}</span>
                 </span>
               </div>
             </div>

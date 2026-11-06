@@ -193,7 +193,7 @@ export function VoiceShopping() {
     const Recognition = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!Recognition) { window.alert('Voice search is not supported in this browser.'); return; }
     const recognition = new Recognition();
-    recognition.lang = 'en-NG';
+    recognition.lang = navigator.language || 'en-US';
     recognition.onresult = (event: any) => {
       const transcript: string = event.results[0][0].transcript;
       setListening(false);
@@ -279,28 +279,29 @@ export function FrequentlySearched({ searches, loading }: { searches: string[]; 
   );
 }
 
-/* ------------------------------ Shop Nigeria ----------------------------- */
+/* ----------------------- Shop your region ------------------------------- */
+/* The export name is retained for compatibility with existing homepage
+ * configuration. Customer-facing regional discovery is not Nigeria-only. */
 
-const NIGERIA_ITEMS: Array<[string, string, string]> = [
-  ['🇳🇬', 'Nigerian Vendors', '/store'], ['🏭', 'Made in Nigeria', '/search?q=made in nigeria'], ['🏗️', 'Local Manufacturers', '/store'],
-  ['👗', 'Nigerian Fashion', '/search?q=ankara'], ['🌾', 'Nigerian Agriculture', '/animal-livestock'], ['🍲', 'Nigerian Food Products', '/search?q=food'],
-  ['📱', 'Nigerian Electronics', '/search?q=electronics'], ['🧱', 'Building Materials', '/search?q=building materials'], ['💈', 'Local Services', '/services'],
+const REGIONAL_ITEMS: Array<[string, string, string]> = [
+  ['🌍', 'Global Vendors', '/store'], ['🏭', 'Manufacturers & Suppliers', '/store'], ['🏗️', 'Local Manufacturers', '/store'],
+  ['👗', 'Fashion & Textiles', '/search?q=fashion'], ['🌾', 'Agriculture & Livestock', '/animal-livestock'], ['🍲', 'Food & Pantry', '/search?q=food'],
+  ['📱', 'Electronics & Technology', '/search?q=electronics'], ['🧱', 'Building Materials', '/search?q=building materials'], ['💈', 'Other Services', '/services'],
 ];
 
 export function ShopNigeria({ locationLabel }: { locationLabel: string }) {
-  const isNigeria = /nigeria/i.test(locationLabel);
   return (
-    <section aria-label="Shop Nigeria" className="overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 p-5 text-white shadow-lg sm:p-6">
+    <section aria-label="Shop your region" className="overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 p-5 text-white shadow-lg sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-emerald-200">Local Marketplace</p>
-          <h2 className="mt-1 text-xl font-black tracking-tight sm:text-2xl">Shop Nigeria</h2>
-          <p className="mt-1 max-w-md text-[11px] text-emerald-100">{isNigeria ? `Discover Nigerian vendors, made-in-Nigeria brands and local services — tailored to ${locationLabel}.` : 'Nigerian vendors, brands, agriculture, fashion and building materials — delivered across the country.'}</p>
+          <p className="text-[9px] font-black uppercase tracking-[0.25em] text-emerald-200">Local and global marketplace</p>
+          <h2 className="mt-1 text-xl font-black tracking-tight sm:text-2xl">Shop your region</h2>
+          <p className="mt-1 max-w-md text-[11px] text-emerald-100">Discover vendors, products and Other Services relevant to {locationLabel || 'your market'}, with international browsing available whenever you want it.</p>
         </div>
-        <Link href="/store" className="shrink-0 rounded-xl bg-white px-5 py-2.5 text-xs font-extrabold text-emerald-900 transition hover:bg-emerald-50">Explore Nigerian Marketplace</Link>
+        <Link href="/store" className="shrink-0 rounded-xl bg-white px-5 py-2.5 text-xs font-extrabold text-emerald-900 transition hover:bg-emerald-50">Explore the global marketplace</Link>
       </div>
       <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
-        {NIGERIA_ITEMS.map(([icon, label, href]) => (
+        {REGIONAL_ITEMS.map(([icon, label, href]) => (
           <Link key={label} href={href} className="group rounded-xl bg-white/10 px-2 py-3 text-center ring-1 ring-white/15 backdrop-blur transition hover:bg-white/20">
             <span className="text-xl">{icon}</span>
             <span className="mt-1 block w-full truncate text-[9px] font-bold text-emerald-50">{label}</span>

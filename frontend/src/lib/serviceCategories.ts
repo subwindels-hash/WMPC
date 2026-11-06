@@ -1,27 +1,40 @@
 export const SERVICE_CATEGORIES = [
-  { slug: 'home-repairs', label: 'Home & Repairs', icon: '🛠️', description: 'Plumbing, electrical, appliance and installation work' },
-  { slug: 'cleaning', label: 'Cleaning', icon: '🧹', description: 'Home, office, laundry and specialist cleaning' },
+  { slug: 'repairs', label: 'Repairs & Maintenance', icon: '🛠️', description: 'Technical, appliance, equipment and installation work' },
+  { slug: 'home-services', label: 'Home & Property', icon: '🏠', description: 'Plumbing, electrical, cleaning, painting and property care' },
+  { slug: 'tech-digital', label: 'Tech & Digital', icon: '💻', description: 'Software, web, IT support, design and digital services' },
+  { slug: 'business-legal', label: 'Professional & Business', icon: '💼', description: 'Consulting, legal, finance and business support' },
   { slug: 'beauty-wellness', label: 'Beauty & Wellness', icon: '💆', description: 'Hair, makeup, grooming, fitness and wellness' },
-  { slug: 'professional-business', label: 'Professional & Business', icon: '💼', description: 'Consulting, legal, finance and business support' },
-  { slug: 'design-creative', label: 'Design & Creative', icon: '🎨', description: 'Graphic design, writing, video and creative work' },
-  { slug: 'education-coaching', label: 'Education & Coaching', icon: '📚', description: 'Tutoring, training, lessons and coaching' },
-  { slug: 'events-photography', label: 'Events & Photography', icon: '📷', description: 'Event planning, catering, photography and entertainment' },
-  { slug: 'transport-delivery', label: 'Transport & Delivery', icon: '🚚', description: 'Moving, local transport, logistics and delivery' },
-  { slug: 'other-services', label: 'Other Services', icon: '✨', description: 'Other professional services offered by providers' },
+  { slug: 'events-catering', label: 'Events & Catering', icon: '📷', description: 'Event planning, catering, photography and entertainment' },
+  { slug: 'education', label: 'Education & Coaching', icon: '📚', description: 'Tutoring, training, lessons and coaching' },
+  { slug: 'health-care', label: 'Health & Care', icon: '🩺', description: 'Care, therapy, wellbeing and personal support' },
+  { slug: 'logistics', label: 'Transport & Delivery', icon: '🚚', description: 'Moving, local transport, logistics and delivery' },
+  { slug: 'construction', label: 'Construction & Trades', icon: '🏗️', description: 'Building, architecture, surveying and skilled trades' },
+  { slug: 'private-security-hire', label: 'Private Security Hire', icon: '🛡️', description: 'Verified, licensed security personnel by quotation' },
+  { slug: 'other-services', label: 'Other Services', icon: '✨', description: 'Personal, specialised and other professional services' },
 ] as const;
 
 export type ServiceCategorySlug = (typeof SERVICE_CATEGORIES)[number]['slug'];
+
+/** Read legacy web tags without rewriting listings or their database IDs. */
+const LEGACY_CATEGORY_ALIASES: Record<string, ServiceCategorySlug> = {
+  'home-repairs': 'repairs',
+  cleaning: 'home-services',
+  'professional-business': 'business-legal',
+  'design-creative': 'tech-digital',
+  'education-coaching': 'education',
+  'events-photography': 'events-catering',
+  'transport-delivery': 'logistics',
+};
 
 export function serviceCategoryTag(slug: string): string {
   return `service-category:${slug}`;
 }
 
 export function serviceCategoryForTags(tags: string[] | null | undefined) {
-  const tag = tags?.find((value) => value.startsWith('service-category:'));
-  const byPrefixedTag = SERVICE_CATEGORIES.find((category) => serviceCategoryTag(category.slug) === tag);
-  if (byPrefixedTag) return byPrefixedTag;
-  // Backend service listings carry the raw category slug as a tag
-  // (professionalService.service appendCategoryTag; mobile accepts both).
-  const byRawSlug = SERVICE_CATEGORIES.find((category) => tags?.includes(category.slug));
-  return byRawSlug ?? SERVICE_CATEGORIES[SERVICE_CATEGORIES.length - 1];
+  const values = (tags ?? []).flatMap((tag) => {
+    const raw = tag.startsWith('service-category:') ? tag.slice('service-category:'.length) : tag;
+    return [raw, LEGACY_CATEGORY_ALIASES[raw]].filter(Boolean);
+  });
+  return SERVICE_CATEGORIES.find((category) => values.includes(category.slug))
+    ?? SERVICE_CATEGORIES[SERVICE_CATEGORIES.length - 1];
 }

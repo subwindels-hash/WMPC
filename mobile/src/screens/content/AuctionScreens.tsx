@@ -359,7 +359,7 @@ export function AuctionDetailScreen({ navigation, route }: DetailProps) {
           <ListRow
             icon="time-outline"
             title="Ends"
-            subtitle={new Date(data.ends_at).toLocaleString("en-NG", {
+            subtitle={new Date(data.ends_at).toLocaleString(undefined, {
               dateStyle: "full",
               timeStyle: "short",
             })}

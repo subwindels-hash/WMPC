@@ -484,7 +484,7 @@ export default function AdminDeliveryPage() {
                 <tbody>
                   {audit.map((entry, index) => (
                     <tr key={String(entry.id ?? index)} className="border-t border-slate-100">
-                      <td className="px-3 py-2">{entry.created_at ? new Date(String(entry.created_at)).toLocaleString('en-NG') : '—'}</td>
+                      <td className="px-3 py-2">{entry.created_at ? new Date(String(entry.created_at)).toLocaleString(undefined) : '—'}</td>
                       <td className="px-3 py-2 font-mono text-[11px]">{String(entry.action ?? '')}</td>
                       <td className="px-3 py-2">{String(entry.entity_type ?? '')} {String(entry.entity_id ?? '')}</td>
                       <td className="px-3 py-2">{String(entry.actor_role ?? '')} {String(entry.actor_id ?? '')}</td>
