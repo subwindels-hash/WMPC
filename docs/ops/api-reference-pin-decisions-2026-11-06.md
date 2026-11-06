@@ -48,7 +48,9 @@ What the reviewer needs to confirm, using the D-25 record (section 3, consumer a
 
 **Known residual, not closed by this pin:** the `realtime_events` policy still trusts `app.service_identity = 'realtime.outbox'`. AUTHZ-16 is closed on the HTTP path only. The database closure needs D-26 and a separately approved migration. Pin #2 must not be read as closing AUTHZ-16 in the database.
 
-**Independent verification sign-off: not yet provided.** This record does not claim it. The sign-off must come from a reviewer other than the implementer.
+**Independent verification sign-off: NOT OBTAINED, NOT APPROVED.** This record does not claim it. The full evidence package (exact before/after diff, caller audit, header-dependence search, test results, mutation check and gaps) is in `docs/ops/d25-pin2-independent-review-package-2026-11-06.md`. Its reviewer record is blank. The implementing agent cannot be the reviewer, and the owner has not yet named one.
+
+**Merge-order caveat (gap G1):** `origin/main` changes this file to `9fa8afde…` (F-02 access-token revocation, `auth_token_version`). The pinned and reviewed bytes on this branch are `8fe635b2…`. Merging main changes the reviewed bytes, so any approval must name the final bytes. The owner decides the merge order before the reviewer starts.
 
 ## Pin #4 (`src/services/auth.service.ts`): conditions met, final acceptance pending
 
