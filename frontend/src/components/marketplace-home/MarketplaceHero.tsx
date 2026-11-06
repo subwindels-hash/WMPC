@@ -22,9 +22,9 @@ import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 export function CategorySidebar({ categories, loading = false }: { categories: HomeCategory[]; loading?: boolean }) {
   const [openId, setOpenId] = useState<number | null>(null);
   const departments = useMemo(() => categories.filter(category => category.id > 0).slice(0, 10), [categories]);
-  return <aside aria-label="Shop by category" className="hidden min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:flex">
+  return <aside aria-label="Shop by category" className="hidden min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:flex md:h-0 md:min-h-full">
     <h2 className="shrink-0 border-b border-slate-200 px-4 py-3 text-sm font-extrabold text-slate-900">Shop by Category</h2>
-    <ul className="flex-1 space-y-0.5 overflow-y-auto p-2">
+    <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
       {departments.length === 0 && (
         <li role={loading ? 'status' : undefined} className="px-2 py-2 text-xs text-slate-500">{loading ? 'Loading categories…' : 'No categories available yet.'}</li>
       )}
@@ -107,7 +107,7 @@ function toSlides(config?: MarketplaceHomepageConfig['hero']): HeroSlide[] {
 }
 
 function HeroSkeleton() {
-  return <section aria-label="Loading marketplace promotions" className="relative flex flex-col overflow-hidden rounded-xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg sm:min-h-[clamp(240px,40vh,340px)]"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#F1F5F9] via-[#E5E7EB] to-[#A8B0BA]" /><div className="relative z-10 flex min-h-[240px] flex-1 flex-col justify-center gap-4 px-6 sm:px-10"><div className="h-3 w-24 animate-pulse rounded bg-white/20" /><div className="h-8 w-64 max-w-full animate-pulse rounded bg-white/20 sm:h-10 sm:w-80" /><div className="h-3 w-48 animate-pulse rounded bg-white/15" /><div className="h-9 w-28 animate-pulse rounded-lg bg-white/25" /></div><div className="relative z-10 flex items-center justify-center gap-4 border-t border-white/10 bg-black/30 px-4 py-2.5"><div className="h-9 w-9 animate-pulse rounded-full bg-white/15" /><div className="h-1.5 w-16 animate-pulse rounded-full bg-white/15" /><div className="h-9 w-9 animate-pulse rounded-full bg-white/15" /></div></section>;
+  return <section aria-label="Loading marketplace promotions" className="relative flex flex-col overflow-hidden rounded-xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg sm:min-h-[clamp(180px,30vh,260px)]"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#F1F5F9] via-[#E5E7EB] to-[#A8B0BA]" /><div className="relative z-10 flex min-h-[200px] flex-1 flex-col justify-center gap-3 px-5 py-4 sm:min-h-[180px] sm:gap-4 sm:px-10"><div className="h-3 w-24 animate-pulse rounded bg-white/20" /><div className="h-8 w-64 max-w-full animate-pulse rounded bg-white/20 sm:h-10 sm:w-80" /><div className="h-3 w-48 animate-pulse rounded bg-white/15" /><div className="h-9 w-28 animate-pulse rounded-lg bg-white/25" /></div><div className="relative z-10 flex items-center justify-center gap-4 border-t border-white/10 bg-black/30 px-4 py-2.5"><div className="h-9 w-9 animate-pulse rounded-full bg-white/15" /><div className="h-1.5 w-16 animate-pulse rounded-full bg-white/15" /><div className="h-9 w-9 animate-pulse rounded-full bg-white/15" /></div></section>;
 }
 
 export function HeroCarousel({ config, loading = false }: { config?: MarketplaceHomepageConfig['hero']; loading?: boolean }) {
@@ -125,7 +125,7 @@ export function HeroCarousel({ config, loading = false }: { config?: Marketplace
   const previous = () => setIndex(value => (value - 1 + slides.length) % slides.length);
   const next = () => setIndex(value => (value + 1) % slides.length);
 
-  return <section className="relative flex min-h-[312px] flex-col overflow-hidden rounded-xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg sm:min-h-[clamp(240px,40vh,340px)] md:h-full" aria-roledescription="carousel" aria-label="Marketplace promotions">
+  return <section className="relative flex min-h-[200px] flex-col overflow-hidden rounded-xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg sm:min-h-[clamp(180px,30vh,260px)] md:h-full" aria-roledescription="carousel" aria-label="Marketplace promotions">
     <Image src={slide.image} alt={`${slide.heading.replace('\n', ' ')} — featured products on purple illuminated platforms`} fill priority sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 48vw" className="object-cover object-center"/>
     <div className="absolute inset-0 bg-gradient-to-r from-[#E5E7EB]/95 via-[#C0C0C0]/80 to-[#C0C0C0]/25 sm:to-transparent"/>
     <div className="relative z-10 flex flex-1 flex-col sm:flex-row">
@@ -135,11 +135,11 @@ export function HeroCarousel({ config, loading = false }: { config?: Marketplace
           absolutely positioned), so it always sits below the wrapping
           description with the stack gap — however long the copy gets, the
           banner grows instead of the button colliding with the text. */}
-      <div className="flex min-w-0 w-full flex-col justify-center gap-3 px-5 pb-6 pr-14 pt-6 sm:w-[58%] sm:gap-4 sm:px-10 sm:py-8">
+      <div className="flex min-w-0 w-full flex-col justify-center gap-2 px-4 pb-4 pr-12 pt-4 sm:w-[58%] sm:gap-4 sm:px-10 sm:py-8">
         <p className="break-words text-[10px] font-extrabold tracking-[0.2em] text-[#374151] sm:text-xs">{slide.eyebrow}</p>
-        <h1 className="whitespace-pre-line break-words text-xl font-black leading-[1.15] tracking-tight text-[#1F2937] sm:text-3xl xl:text-4xl">{slide.heading}</h1>
-        <p className="max-w-md break-words text-xs leading-5 text-[#4B5563] sm:text-sm sm:leading-6">{slide.description}</p>
-        <Link href={slide.ctaUrl} className="mt-2 inline-flex w-fit max-w-full items-center self-start rounded-lg bg-white px-6 py-3 text-xs font-extrabold text-primary-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-[#E5E7EB] sm:mt-3">{slide.ctaText}</Link>
+        <h1 className="whitespace-pre-line break-words text-lg font-black leading-[1.15] tracking-tight text-[#1F2937] min-[400px]:text-xl sm:text-3xl xl:text-4xl">{slide.heading}</h1>
+        <p className="max-w-md break-words text-[11px] leading-5 text-[#4B5563] sm:text-sm sm:leading-6">{slide.description}</p>
+        <Link href={slide.ctaUrl} className="mt-1 inline-flex w-fit max-w-full items-center self-start rounded-lg bg-white px-5 py-2.5 text-xs font-extrabold sm:mt-3 sm:px-6 sm:py-3 text-primary-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-[#E5E7EB]">{slide.ctaText}</Link>
       </div>
     </div>
     {/* Arrows sit over the artwork's right edge, vertically centred; the copy keeps
@@ -148,7 +148,7 @@ export function HeroCarousel({ config, loading = false }: { config?: Marketplace
       <button onClick={previous} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white" aria-label="Previous promotion"><MarketplaceIcon name="chevronLeft" className="h-4 w-4"/></button>
       <button onClick={next} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white" aria-label="Next promotion"><MarketplaceIcon name="chevronRight" className="h-4 w-4"/></button>
     </div>
-    <div className="relative z-10 flex items-center justify-center gap-2 px-4 pb-4 pt-1">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show promotion ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-5 bg-[#232F3E]' : 'w-1.5 bg-slate-500/45'}`}/>)}</div>
+    <div className="relative z-10 flex items-center justify-center gap-2 px-4 pb-2 pt-0.5 sm:pb-3">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show promotion ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-5 bg-[#232F3E]' : 'w-1.5 bg-slate-500/45'}`}/>)}</div>
   </section>;
 }
 
