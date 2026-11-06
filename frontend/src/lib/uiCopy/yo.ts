@@ -218,6 +218,9 @@ Private Security Hire\tÌgbàṣẹ́ ààbò aládàáni
 Request security personnel\tBéèrè fún òṣìṣẹ́ ààbò
 My security hires\tÌgbàṣẹ́ ààbò mi
 Flights & travel\tỌkọ̀ òfúrufú àti ìrìnàjò
+Search flights\tWá ọkọ̀ òfúrufú
+Flight checkout\tÌsanwó ọkọ̀ òfúrufú
+My flight bookings\tÀwọn ìwé ìfiṣura ọkọ̀ òfúrufú mi
 B2B sourcing\tRírà ọjà B2B
 Delivery & fulfilment\tÌfijíṣẹ́ àti ìmúṣẹ
 Learning & certification\tẸ̀kọ́ àti ìjẹ́rìí

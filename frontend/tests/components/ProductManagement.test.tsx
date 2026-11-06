@@ -17,8 +17,11 @@ function editor() {
   const store = configureStore({ reducer: { auth: () => ({ user: { id: 7, roleName: 'VENDOR' }, isAuthenticated: true, isLoading: false, hasInitialized: true }) } });
   return render(<Provider store={store}><EditProductPage /></Provider>);
 }
+// PHYSICAL/DIGITAL products open the ProductWizard by default (docs/product-management-engine-report.md).
+// These assertions cover the classic editor, reachable via ?classic=1 (the page's "Open classic editor" link).
 beforeEach(() => {
   mocks.id = '9'; mocks.get.mockReset(); mocks.put.mockReset(); mocks.post.mockReset();
+  window.history.replaceState({}, '', '/vendor/products/9/edit?classic=1');
   mocks.get.mockImplementation((url: string) => Promise.resolve({ data: { data: url.startsWith('/unified-products') ? product : url.startsWith('/catalog/inventory') ? inventory : url.startsWith('/catalog/media') ? [] : null } }));
 });
 

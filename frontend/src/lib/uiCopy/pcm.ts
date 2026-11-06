@@ -219,6 +219,9 @@ Private Security Hire\tHire private security
 Request security personnel\tRequest security people
 My security hires\tMy security hire dem
 Flights & travel\tFlights and travel
+Search flights\tFind flight tickets
+Flight checkout\tPay for flight
+My flight bookings\tMy flight booking dem
 B2B sourcing\tB2B sourcing
 Delivery & fulfilment\tDelivery and fulfilment
 Learning & certification\tLearning and certification

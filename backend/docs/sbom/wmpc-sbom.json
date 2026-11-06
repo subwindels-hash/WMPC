@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:e6292ad50c74",
+  "serialNumber": "urn:uuid:d9018f4911e7",
   "metadata": {
     "component": {
       "type": "application",
@@ -12741,8 +12741,8 @@
     {
       "type": "library",
       "name": "follow-redirects",
-      "version": "1.16.1",
-      "purl": "pkg:npm/follow-redirects@1.16.1",
+      "version": "1.16.2",
+      "purl": "pkg:npm/follow-redirects@1.16.2",
       "licenses": [
         {
           "license": "MIT"
@@ -27594,8 +27594,8 @@
     {
       "type": "library",
       "name": "joi",
-      "version": "17.13.8",
-      "purl": "pkg:npm/joi@17.13.8",
+      "version": "17.13.9",
+      "purl": "pkg:npm/joi@17.13.9",
       "licenses": [
         {
           "license": "BSD-3-Clause"

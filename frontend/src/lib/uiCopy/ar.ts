@@ -218,6 +218,9 @@ Private Security Hire\tتوظيف أمن خاص
 Request security personnel\tطلب أفراد أمن
 My security hires\tتعاقداتي الأمنية
 Flights & travel\tالرحلات والسفر
+Search flights\tابحث عن الرحلات
+Flight checkout\tالدفع للرحلة
+My flight bookings\tحجوزات رحلاتي
 B2B sourcing\tالتوريد بين الشركات
 Delivery & fulfilment\tالتوصيل والتنفيذ
 Learning & certification\tالتعلم والاعتماد

@@ -23,7 +23,7 @@ export function ServicesSection({ services, loading }: { services: EnterpriseSer
       ) : services.length ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {services.slice(0, 6).map(service => (
-            <Link key={service.id} href={`/products/${service.id}`} className="group rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-center transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-[#E5E7EB]/70">
+            <Link key={service.id} href="/services" className="group rounded-xl border border-slate-100 bg-slate-50/60 p-3 text-center transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-[#E5E7EB]/70">
               <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl shadow-sm ring-1 ring-slate-100">{service.icon}</span>
               <strong className="mt-2 block truncate text-[11px] text-slate-900">{service.name}</strong>
               <span className="mt-0.5 block truncate text-[9px] text-slate-500">{service.provider}{service.location ? ` · ${service.location}` : ''}</span>

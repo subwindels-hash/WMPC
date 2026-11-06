@@ -10,10 +10,19 @@ const listings = [
   { id: 19, product_type: 'BOOKING', name: 'Math tutoring', description: 'One-to-one lesson', price: '8000', tags: ['service-category:education-coaching'], vendor: { vendor_profile: { business_name: 'Learning Hub' } } },
 ];
 
+// Current contract (department separation): listings are requested with department=services,
+// provider vendors come from /search/unified and the category tree from /products/categories.
+function respond(path: string) {
+  if (path === '/products') return Promise.resolve({ data: { data: listings } });
+  if (path === '/search/unified') return Promise.resolve({ data: { data: { vendors: [] } } });
+  if (path === '/products/categories') return Promise.resolve({ data: { data: [] } });
+  return Promise.reject(new Error(`unexpected request: ${path}`));
+}
+
 describe('professional services directory', () => {
   beforeEach(() => {
     apiMock.get.mockReset();
-    apiMock.get.mockImplementation((_path: string, { params }: { params: { productType: string } }) => Promise.resolve({ data: { data: listings.filter((item) => item.product_type === params.productType) } }));
+    apiMock.get.mockImplementation((path: string) => respond(path));
   });
 
   it('shows service categories and provider posting routes', async () => {
@@ -26,11 +35,13 @@ describe('professional services directory', () => {
   });
 
   it('stops the branded loader on failure and retries the request', async () => {
-    let calls = 0;
-    apiMock.get.mockImplementation((_path: string, { params }: { params: { productType: string } }) => {
-      calls += 1;
-      if (calls <= 2) return Promise.reject(new Error('offline'));
-      return Promise.resolve({ data: { data: listings.filter((item) => item.product_type === params.productType) } });
+    let listingCalls = 0;
+    apiMock.get.mockImplementation((path: string) => {
+      if (path === '/products') {
+        listingCalls += 1;
+        if (listingCalls === 1) return Promise.reject(new Error('offline'));
+      }
+      return respond(path);
     });
     render(<ProfessionalServicesDirectory />);
 
@@ -39,7 +50,7 @@ describe('professional services directory', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByText('AC repair')).toBeInTheDocument();
-    expect(calls).toBe(4);
+    expect(listingCalls).toBe(2);
     expect(screen.queryByRole('status', { name: 'Loading professional services…' })).not.toBeInTheDocument();
   });
 
