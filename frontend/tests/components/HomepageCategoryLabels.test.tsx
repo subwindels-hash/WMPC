@@ -20,7 +20,18 @@ describe('homepage category presentation', () => {
     expect(watch).toHaveAttribute('title', 'Watches & Jewellery');
     expect(within(watch).getByText('⌚')).toBeInTheDocument();
     expect(within(mobile).getByRole('link', { name: /Beauty/ })).toHaveAttribute('href', '/search?q=Beauty%20%26%20Personal%20Care');
+    // The scroller, the popular-category tiles and the sidebar's phone label
+    // all shorten. The sidebar additionally carries the full name for md+ in a
+    // `hidden md:inline` span, so both exist in the DOM but only one is
+    // displayed at a time.
     expect(screen.getAllByText('Watches')).toHaveLength(3);
+    const sidebar = screen.getByRole('navigation', { name: 'Shop by category' });
+    const short = within(sidebar).getByText('Watches');
+    const full = within(sidebar).getByText('Watches & Jewellery');
+    expect(short).toHaveClass('md:hidden');
+    expect(full).toHaveClass('hidden', 'md:inline');
+    // The pointer tooltip always carries the full catalog name.
+    expect(within(sidebar).getByRole('link', { name: /Watches/ })).toHaveAttribute('title', 'Watches & Jewellery');
     expect(categories[0].name).toBe('Watches & Jewellery');
   });
 

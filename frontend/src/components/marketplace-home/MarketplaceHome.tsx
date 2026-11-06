@@ -5,7 +5,7 @@ import Link from 'next/link';
 import AnnouncementBar from '@/components/notifications/AnnouncementBar';
 import MarketplaceHeader from './MarketplaceHeader';
 import MarketplaceHero from './MarketplaceHero';
-import { MobileCategoryScroller } from './MobileMarketplaceNav';
+
 import { PopularCategories, TrustServiceBar } from './TrustAndCategories';
 import { AnnouncementsPanel, FeaturedProducts } from './FeaturedMarketplace';
 import { PromotionalCards, TopRatedVendors } from './PromotionsAndVendors';
@@ -33,7 +33,7 @@ function MobileSubscriptionPromo() {
 }
 
 export default function MarketplaceHome({ initialCategories = [] }: { initialCategories?: HomeCategory[] }) {
-  const { data, loading } = useMarketplaceHome(initialCategories);
+  const { data, loading, retryCategories } = useMarketplaceHome(initialCategories);
 
   const config = (data.homepage?.config ?? {}) as MarketplaceHomepageConfig;
   const sections = useMemo(() => new Map((config.sections ?? []).map(section => [section.key, section])), [config.sections]);
@@ -43,9 +43,8 @@ export default function MarketplaceHome({ initialCategories = [] }: { initialCat
   return <div className="min-h-screen overflow-x-hidden bg-[#f7f7fb] text-slate-900">
     <AnnouncementBar/>
     <MarketplaceHeader categories={data.categories} walletBalance={data.walletBalance}/>
-    <MobileCategoryScroller categories={data.categories}/>
-    <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:pb-10 xl:px-8">
-      {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} streamsUnavailable={data.streamsUnavailable} vendors={data.vendors} config={config.hero} loading={loading} between={enabled('nigeriaServices') ? <NigeriaServices/> : null}/>{/* 13/40 is 65% of the former half-width; xl restores a full-width stack. */}<div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,27fr)_minmax(0,13fr)] xl:grid-cols-1"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div>}
+    <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-2.5 sm:px-5 sm:pt-3 xl:pb-10 xl:px-8">
+      {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} categoriesUnavailable={data.categoriesUnavailable} onRetryCategories={retryCategories} streams={data.streams} streamsUnavailable={data.streamsUnavailable} vendors={data.vendors} config={config.hero} loading={loading} between={enabled('nigeriaServices') ? <NigeriaServices/> : null}/>{/* 13/40 is 65% of the former half-width; xl restores a full-width stack. */}<div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,27fr)_minmax(0,13fr)] xl:grid-cols-1"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div>}
       {/* Department separation (2026-10-31): the homepage product sections show
           general marketplace products only. Food listings live on the Food
           Vendors page — the quick order rail below lists food vendors (not food

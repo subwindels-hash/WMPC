@@ -1,7 +1,5 @@
 'use client';
 
-import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
-
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -10,12 +8,10 @@ import VendorAvatar from '@/components/ui/VendorAvatar';
 import { IMAGE_FALLBACKS } from '@/lib/imageUrl';
 import MarketplaceIcon from './MarketplaceIcon';
 import HeroAdBanners from './HeroAdBanners';
+import CategorySidebar from './CategorySidebar';
 import type { HomeCategory, HomeLiveStream, HomeVendor, MarketplaceHomepageConfig } from './types';
-import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 
-export function CategorySidebar({ categories }: { categories: HomeCategory[] }) {
-  return <aside className="hidden min-h-[322px] overflow-hidden rounded-xl border border-[#3a4553] bg-[#232F3E] text-[#DDDDDD] shadow-sm lg:flex lg:flex-col" aria-label="Shop by category"><h2 className="border-b border-[#3a4553] bg-[#37475A] px-4 py-3 text-xs font-bold text-white">Shop by Category</h2><ul className="flex-1 space-y-0.5 p-2.5">{categories.slice(0, 10).map(category => <li key={category.id}><Link title={category.name} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[11px] font-medium text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white"><span className="flex h-5 w-5 items-center justify-center text-sm">{category.icon || DEFAULT_CATEGORY_ICON}</span><span className="min-w-0 flex-1 truncate">{homepageCategoryLabel(category.name)}</span><MarketplaceIcon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-[#CCCCCC]"/></Link></li>)}</ul><Link href="/categories" className="flex items-center gap-2 border-t border-[#3a4553] bg-[#131A22] px-4 py-2.5 text-[11px] font-bold text-white transition-colors hover:bg-[#37475A]"><MarketplaceIcon name="grid" className="h-4 w-4"/>View All Categories</Link></aside>;
-}
+export { default as CategorySidebar } from './CategorySidebar';
 
 export interface HeroSlide {
   eyebrow: string;
@@ -70,7 +66,7 @@ function toSlides(config?: MarketplaceHomepageConfig['hero']): HeroSlide[] {
 }
 
 function HeroSkeleton() {
-  return <section aria-label="Loading marketplace promotions" className="relative flex flex-col overflow-hidden rounded-xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg sm:min-h-[clamp(240px,40vh,340px)]"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#F1F5F9] via-[#E5E7EB] to-[#A8B0BA]" /><div className="relative z-10 flex min-h-[240px] flex-1 flex-col justify-center gap-4 px-6 sm:px-10"><div className="h-3 w-24 animate-pulse rounded bg-white/20" /><div className="h-8 w-64 max-w-full animate-pulse rounded bg-white/20 sm:h-10 sm:w-80" /><div className="h-3 w-48 animate-pulse rounded bg-white/15" /><div className="h-9 w-28 animate-pulse rounded-lg bg-white/25" /></div><div className="relative z-10 flex items-center justify-center gap-4 border-t border-white/10 bg-black/30 px-4 py-2.5"><div className="h-9 w-9 animate-pulse rounded-full bg-white/15" /><div className="h-1.5 w-16 animate-pulse rounded-full bg-white/15" /><div className="h-9 w-9 animate-pulse rounded-full bg-white/15" /></div></section>;
+  return <section aria-label="Loading marketplace promotions" className="relative flex min-h-[260px] flex-col overflow-hidden rounded-xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg sm:min-h-[280px] md:h-full md:min-h-[340px] xl:min-h-[380px]"><div className="absolute inset-0 animate-pulse bg-gradient-to-r from-[#F1F5F9] via-[#E5E7EB] to-[#A8B0BA] motion-reduce:animate-none" /><div className="relative z-10 flex flex-1 flex-col justify-center gap-1.5 px-3 py-3 pr-9 sm:gap-2.5 sm:px-6 sm:py-5 sm:pr-14"><div className="h-2.5 w-16 max-w-full animate-pulse rounded bg-white/20 motion-reduce:animate-none sm:w-20" /><div className="h-6 w-full max-w-[14rem] animate-pulse rounded bg-white/20 motion-reduce:animate-none sm:h-8 sm:max-w-[18rem]" /><div className="h-3 w-full max-w-[11rem] animate-pulse rounded bg-white/15 motion-reduce:animate-none" /><div className="mt-1 h-7 w-20 animate-pulse rounded-lg bg-white/25 motion-reduce:animate-none sm:h-8 sm:w-24" /></div><div className="relative z-10 flex items-center justify-center gap-1.5 px-3 pb-1.5 pt-0.5"><div className="h-1.5 w-5 animate-pulse rounded-full bg-white/20 motion-reduce:animate-none" /><div className="h-1.5 w-1.5 animate-pulse rounded-full bg-white/15 motion-reduce:animate-none" /><div className="h-1.5 w-1.5 animate-pulse rounded-full bg-white/15 motion-reduce:animate-none" /></div></section>;
 }
 
 export function HeroCarousel({ config, loading = false }: { config?: MarketplaceHomepageConfig['hero']; loading?: boolean }) {
@@ -88,8 +84,8 @@ export function HeroCarousel({ config, loading = false }: { config?: Marketplace
   const previous = () => setIndex(value => (value - 1 + slides.length) % slides.length);
   const next = () => setIndex(value => (value + 1) % slides.length);
 
-  return <section className="relative flex min-h-[312px] flex-col overflow-hidden rounded-xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg sm:min-h-[clamp(240px,40vh,340px)] md:h-full" aria-roledescription="carousel" aria-label="Marketplace promotions">
-    <Image src={slide.image} alt={`${slide.heading.replace('\n', ' ')} — featured products on purple illuminated platforms`} fill priority sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 48vw" className="object-cover object-center"/>
+  return <section className="relative flex min-h-[260px] flex-col overflow-hidden rounded-xl border border-[#9CA3AF] wmpc-metallic-silver shadow-lg sm:min-h-[280px] md:h-full md:min-h-[340px] xl:min-h-[380px]" aria-roledescription="carousel" aria-label="Marketplace promotions">
+    <Image src={slide.image} alt={`${slide.heading.replace('\n', ' ')} — featured products on purple illuminated platforms`} fill priority sizes="(max-width: 639px) 62vw, (max-width: 767px) 74vw, (max-width: 1023px) 74vw, (max-width: 1279px) 79vw, 80vw" className="object-cover object-[70%_center]"/>
     <div className="absolute inset-0 bg-gradient-to-r from-[#E5E7EB]/95 via-[#C0C0C0]/80 to-[#C0C0C0]/25 sm:to-transparent"/>
     <div className="relative z-10 flex flex-1 flex-col sm:flex-row">
       {/* Copy is a vertical flex stack at every width and the section only
@@ -98,20 +94,20 @@ export function HeroCarousel({ config, loading = false }: { config?: Marketplace
           absolutely positioned), so it always sits below the wrapping
           description with the stack gap — however long the copy gets, the
           banner grows instead of the button colliding with the text. */}
-      <div className="flex min-w-0 w-full flex-col justify-center gap-3 px-5 pb-6 pr-14 pt-6 sm:w-[58%] sm:gap-4 sm:px-10 sm:py-8">
-        <p className="break-words text-[10px] font-extrabold tracking-[0.2em] text-[#374151] sm:text-xs">{slide.eyebrow}</p>
-        <h1 className="whitespace-pre-line break-words text-xl font-black leading-[1.15] tracking-tight text-[#1F2937] sm:text-3xl xl:text-4xl">{slide.heading}</h1>
-        <p className="max-w-md break-words text-xs leading-5 text-[#4B5563] sm:text-sm sm:leading-6">{slide.description}</p>
-        <Link href={slide.ctaUrl} className="mt-2 inline-flex w-fit max-w-full items-center self-start rounded-lg bg-white px-6 py-3 text-xs font-extrabold text-primary-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-[#E5E7EB] sm:mt-3">{slide.ctaText}</Link>
+      <div className="flex min-w-0 w-full flex-col justify-center gap-1.5 px-3 py-3 pr-9 min-[420px]:w-[78%] min-[420px]:gap-2 min-[420px]:px-4 min-[420px]:pr-10 sm:w-[68%] sm:py-4 sm:pr-12 md:w-[56%] md:gap-2.5 md:px-6 md:py-5 md:pr-14 xl:px-7">
+        <p className="break-words text-[8px] font-extrabold tracking-[0.16em] text-[#374151] min-[420px]:text-[9px] md:text-[10px] md:tracking-[0.18em]">{slide.eyebrow}</p>
+        <h1 className="whitespace-pre-line break-words text-sm font-black leading-[1.15] tracking-tight text-[#1F2937] min-[420px]:text-lg sm:text-xl md:text-2xl xl:text-[28px]">{slide.heading}</h1>
+        <p className="max-w-sm break-words text-[10px] leading-[1.35] text-[#4B5563] min-[420px]:text-[11px] min-[420px]:leading-4 md:text-xs md:leading-5">{slide.description}</p>
+        <Link href={slide.ctaUrl} className="mt-0.5 inline-flex w-fit max-w-full items-center self-start rounded-lg bg-white px-3 py-1.5 text-[10px] font-extrabold text-primary-900 shadow-md transition hover:-translate-y-0.5 hover:bg-[#E5E7EB] min-[420px]:text-[11px] md:mt-1 md:px-4 md:py-2 md:text-xs">{slide.ctaText}</Link>
       </div>
     </div>
     {/* Arrows sit over the artwork's right edge, vertically centred; the copy keeps
       clear of them so no wording is ever covered. */}
-    <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2">
-      <button onClick={previous} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white" aria-label="Previous promotion"><MarketplaceIcon name="chevronLeft" className="h-4 w-4"/></button>
-      <button onClick={next} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white" aria-label="Next promotion"><MarketplaceIcon name="chevronRight" className="h-4 w-4"/></button>
+    <div className="absolute right-1 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-1 sm:right-1.5 sm:gap-1.5">
+      <button onClick={previous} className="flex h-6 w-6 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white sm:h-8 sm:w-8" aria-label="Previous promotion"><MarketplaceIcon name="chevronLeft" className="h-3 w-3 sm:h-3.5 sm:w-3.5"/></button>
+      <button onClick={next} className="flex h-6 w-6 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white sm:h-8 sm:w-8" aria-label="Next promotion"><MarketplaceIcon name="chevronRight" className="h-3 w-3 sm:h-3.5 sm:w-3.5"/></button>
     </div>
-    <div className="relative z-10 flex items-center justify-center gap-2 px-4 pb-4 pt-1">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show promotion ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-5 bg-[#232F3E]' : 'w-1.5 bg-slate-500/45'}`}/>)}</div>
+    <div className="relative z-10 flex items-center justify-center gap-1.5 px-3 pb-2 pt-0.5">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show promotion ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className="flex h-5 w-5 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"><span className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${dot === index ? 'w-5 bg-[#232F3E]' : 'w-1.5 bg-slate-500/45'}`}/></button>)}</div>
   </section>;
 }
 
@@ -164,17 +160,49 @@ export function VendorSubscriptions({ vendors }: { vendors: HomeVendor[] }) {
   return <section style={{ background: "linear-gradient(135deg,#8c6908 0%,#b8860b 14%,#d4af37 32%,#f7e084 52%,#d4af37 74%,#b8860b 88%,#7a5a06 100%)" }} className="hidden min-h-[322px] overflow-hidden rounded-xl border border-[#b8860b]/60 p-4 shadow-lg shadow-amber-900/20 xl:flex xl:flex-col"><p className="text-[10px] font-black uppercase tracking-[0.22em] text-[#3b2a05]">Top Vendor Subscriptions</p><h2 className="mt-2 text-2xl font-black leading-tight text-[#2b1f06]">Support. Save.<br/>Succeed.</h2><p className="mt-2 text-[10px] leading-4 text-[#3b2a05]">Subscribe to your favorite vendors and enjoy exclusive perks.</p><Link href="/subscriptions" className="mt-4 w-fit rounded-lg bg-[#2b1f06] px-4 py-2 text-[10px] font-bold text-[#f7e084] hover:bg-[#3b2a05]">Explore Subscriptions</Link><div className="relative mt-auto flex flex-1 items-center justify-center"><div className="absolute h-20 w-20 rotate-6 rounded-2xl bg-[#2b1f06] shadow-xl shadow-amber-900/50"><div className="absolute -left-3 -top-3 h-7 w-7 rounded-lg bg-[#b8860b]"/><div className="absolute -right-3 bottom-0 h-7 w-7 rounded-lg bg-[#b8860b]"/></div><span className="relative -mt-8 text-6xl drop-shadow-[0_2px_4px_rgba(139,105,8,0.6)]">♛</span></div><div className="flex items-center gap-2 overflow-hidden">{vendors.slice(0, 4).map(vendor => <Link key={vendor.id} href={vendor.id > 0 ? `/stores/${vendor.id}` : '/store'} className="min-w-0 flex-1 text-center"><VendorAvatar name={vendor.name} logoUrl={vendor.logo} size={32} className="mx-auto h-8 w-8 border-2 border-white bg-[#2b1f06] text-[9px] font-bold text-[#f7e084] shadow"/><span className="mt-1 block truncate text-[8px] font-semibold text-[#2b1f06]">{vendor.name}</span></Link>)}</div></section>;
 }
 
-export default function MarketplaceHero({ categories, streams, streamsUnavailable = false, vendors, config, loading = false, between }: { categories: HomeCategory[]; streams: HomeLiveStream[]; streamsUnavailable?: boolean; vendors: HomeVendor[]; config?: MarketplaceHomepageConfig['hero']; loading?: boolean; between?: ReactNode }) {
-  // Row 1: categories beside the slider. `between` (full width) sits under the slider,
-  // before Live Now and Vendor subscriptions in row 3.
-  return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
-    {/* Columns: phones stack. The tablet band (md) is proportional — 2fr of
-        slider to 1fr of sponsored ads — because a fixed 280px column claimed
-        38% of a 768px row and left the hero cramped and the ads oversized.
-        lg/xl keep the previous fixed 320px / 360px columns, so the desktop
-        arrangement is unchanged. `minmax(0, …)` on both tracks stops the
-        cards' intrinsic width from forcing the row wider than its container. */}
-    <div className="grid w-full min-w-0 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-stretch lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]"><HeroCarousel config={config} loading={loading}/><HeroAdBanners/></div>
+/** Shared sidebar/slider track — see the inline-style note in the render. */
+const HERO_ROW_COLUMNS = 'clamp(112px, 23%, 320px) minmax(0, 1fr)';
+
+export default function MarketplaceHero({ categories, categoriesUnavailable = false, onRetryCategories, streams, streamsUnavailable = false, vendors, config, loading = false, between }: {
+  categories: HomeCategory[];
+  categoriesUnavailable?: boolean;
+  onRetryCategories?: () => void;
+  streams: HomeLiveStream[];
+  streamsUnavailable?: boolean;
+  vendors: HomeVendor[];
+  config?: MarketplaceHomepageConfig['hero'];
+  loading?: boolean;
+  between?: ReactNode;
+}) {
+  return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5">
+    {/* One row at every width: categories on the left, slider on the right.
+        The slider determines the shared row height and the absolutely
+        positioned sidebar fills it, so a long catalog scrolls its own list
+        instead of stretching the row.
+
+        The column track is an INLINE style on purpose. A Tailwind
+        `grid-cols-[...]` utility only exists once the matching stylesheet
+        loads; a stale cached CSS bundle (the service worker serves static
+        assets stale-while-revalidate) left the markup with a class the sheet
+        did not define, so the row fell back to one column and the catalog
+        stacked above the slider. An inline track ships with the HTML and
+        cannot drift from the stylesheet.
+
+        One fluid clamp replaces the old per-breakpoint widths: ~23% of the
+        row, never below 112px (phones) or above 320px (ultra-wide). */}
+    <div
+      data-testid="homepage-hero-row"
+      className="grid w-full min-w-0 items-stretch gap-2 sm:gap-2.5"
+      style={{ display: 'grid', gridTemplateColumns: HERO_ROW_COLUMNS }}
+    >
+      <div className="relative min-w-0">
+        <CategorySidebar categories={categories} loading={loading && categories.length === 0} unavailable={categoriesUnavailable} onRetry={onRetryCategories}/>
+      </div>
+      <div className="min-w-0"><HeroCarousel config={config} loading={loading}/></div>
+    </div>
+    {/* Keep both existing sponsored banners, below the reference-style category
+        + slider row rather than stealing width from either of them. */}
+    <HeroAdBanners layout="row"/>
     {between}
     <LiveNow streams={streams} loading={loading} unavailable={streamsUnavailable}/>
     <VendorSubscriptions vendors={vendors}/>

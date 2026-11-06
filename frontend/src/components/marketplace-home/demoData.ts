@@ -2,10 +2,9 @@ import type { Product } from '@/types/product.types';
 import type { HomeAnnouncement, HomeCategory, HomeLiveStream } from './types';
 
 /**
- * Offline/preview demo content shared by the marketplace homepage and the
- * classic storefront renderer. Used only when the WMPC APIs are unreachable
- * (e.g. fresh install or local preview without a backend); a valid empty API
- * response still produces the designed empty states.
+ * Offline/preview content for the classic/alternative storefront renderers.
+ * The premium marketplace uses only announcements from this module; its
+ * category navigation is always catalog-backed and never pads with these rows.
  */
 
 export const DEMO_CATEGORIES: HomeCategory[] = [

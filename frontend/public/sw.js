@@ -7,7 +7,14 @@
 // v2: v1 cached API responses too. A dashboard list read straight after a save
 // was served from cache, so a committed write looked unsaved until a reload.
 // Bumping the name deletes the old cache (and its API entries) on activation.
-const CACHE = 'wmpc-shell-v2';
+//
+// v3: stale-while-revalidate returned an OLD stylesheet for a NEW document. The
+// homepage category row referenced Tailwind track utilities the cached sheet
+// did not define, so the grid fell back to one column and the catalog stacked
+// above the slider instead of sitting beside it. The row now carries an inline
+// track (see MarketplaceHero) so it cannot drift; bumping the cache also evicts
+// every asset cached under v2 so existing clients pick up the current sheet.
+const CACHE = 'wmpc-shell-v3';
 const OFFLINE_URL = '/offline';
 
 self.addEventListener('install', (event) => {

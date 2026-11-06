@@ -5,7 +5,7 @@
 // whose hotlinked stock thumbnails broke and whose cards linked to no real
 // storefront. The hook now reports the section as unavailable instead.
 // ============================================================
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), cachedGet: vi.fn() }));
@@ -74,5 +74,53 @@ describe('useMarketplaceHome — category rail data', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.data.categories).toHaveLength(31);
     expect(result.current.data.categories[30]).toMatchObject({ id: 31, icon: '🎁' });
+  });
+
+  it('preserves nested subcategories and custom icons from the API', async () => {
+    respond(() => Promise.resolve({ data: { data: [] } }));
+    const child = { id: 2, name: 'Cameras', slug: 'cameras', parent_id: 1, icon: '📷' };
+    mocks.cachedGet.mockImplementation((url: string) => Promise.resolve({
+      data: { data: url === '/products/categories' ? [{ id: 1, name: 'Electronics', slug: 'electronics', parent_id: null, children: [child] }, child] : null },
+    }));
+    const { result } = renderHook(() => useMarketplaceHome());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.data.categories).toHaveLength(1);
+    expect(result.current.data.categories[0].children).toEqual([expect.objectContaining({ id: 2, icon: '📷' })]);
+  });
+
+  it('treats a valid empty catalog as empty, never padding it with demo categories', async () => {
+    respond(() => Promise.resolve({ data: { data: [] } }));
+    mocks.cachedGet.mockImplementation((url: string) => Promise.resolve({
+      data: { data: url === '/products/categories' ? [] : null },
+    }));
+    const { result } = renderHook(() => useMarketplaceHome());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.data.categories).toEqual([]);
+    expect(result.current.data.categoriesUnavailable).toBe(false);
+  });
+
+  it('retains server-seeded categories on a failed refresh', async () => {
+    respond(() => Promise.resolve({ data: { data: [] } }));
+    mocks.cachedGet.mockRejectedValue(new Error('offline'));
+    const initial = [{ id: 7, name: 'Real department', slug: 'real', icon: '🏠' }];
+    const { result } = renderHook(() => useMarketplaceHome(initial));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.data.categories).toEqual(initial);
+    expect(result.current.data.categoriesUnavailable).toBe(false);
+  });
+
+  it('reports an unavailable catalog and refreshes it on retry without demo rows', async () => {
+    respond(() => Promise.resolve({ data: { data: [] } }));
+    mocks.cachedGet.mockRejectedValue(new Error('offline'));
+    const { result } = renderHook(() => useMarketplaceHome());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.data.categories).toEqual([]);
+    expect(result.current.data.categoriesUnavailable).toBe(true);
+    mocks.cachedGet.mockImplementation((url: string) => Promise.resolve({
+      data: { data: url === '/products/categories' ? [{ id: 8, name: 'Published department', slug: 'published', parent_id: null }] : null },
+    }));
+    act(() => result.current.retryCategories());
+    await waitFor(() => expect(result.current.data.categoriesUnavailable).toBe(false));
+    expect(result.current.data.categories[0]).toMatchObject({ id: 8, name: 'Published department' });
   });
 });

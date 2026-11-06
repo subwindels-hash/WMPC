@@ -8,6 +8,9 @@ export interface HomeCategory {
   slug: string;
   icon?: string;
   image?: string;
+  parent_id?: number | null;
+  /** Active immediate subcategories from the public category tree. */
+  children?: HomeCategory[];
 }
 
 export interface HomeLiveStream {
@@ -45,6 +48,8 @@ export interface HomeVendor {
 export interface MarketplaceHomeData {
   products: Product[];
   categories: HomeCategory[];
+  /** No server-seeded or refreshed category catalog is available. */
+  categoriesUnavailable?: boolean;
   streams: HomeLiveStream[];
   /** True when the live catalogue request failed (the section says so instead of showing sample vendors). */
   streamsUnavailable?: boolean;

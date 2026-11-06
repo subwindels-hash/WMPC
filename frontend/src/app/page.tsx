@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import HomepageRenderer from '@/components/homepage-renderer/HomepageRenderer';
 import JsonLd from '@/components/seo/JsonLd';
 import { serverApiUrl } from '@/lib/serverApi';
-import { categoryIcon } from '@/lib/categoryIcon';
+import { normalizeHomeCategories } from '@/lib/homeCategories';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import { DEFAULT_OG_IMAGE, SITE_URL, buildMetadata, organizationSchema, websiteSchema } from '@/lib/seo';
 import type { Homepage } from '@/types/store.types';
@@ -76,14 +76,7 @@ async function loadCategories(): Promise<HomeCategory[]> {
     const payload = await response.json();
     const rows = payload?.data;
     if (!Array.isArray(rows)) return [];
-    return rows
-      .filter((row: any) => row && typeof row.id === 'number' && row.name && !row.parent_id)
-      .map((row: any) => ({
-        id: row.id,
-        name: String(row.name),
-        slug: String(row.slug ?? ''),
-        icon: categoryIcon(row.slug, row.name, row.icon),
-      }));
+    return normalizeHomeCategories(rows);
   } catch {
     // Same contract as the homepage fetch: no categories rather than a crash.
     return [];

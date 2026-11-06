@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import HeroAdBanners, { DEFAULT_HERO_ADS } from '@/components/marketplace-home/HeroAdBanners';
 import { HeroCarousel } from '@/components/marketplace-home/MarketplaceHero';
 
-/** Stacked phone banners: two 150px cards + the 12px (gap-3) between them. */
-const STACKED_BANNER_HEIGHT = 150 * 2 + 12;
+/** Compact phone hero height; the sponsored row below no longer forces 312px. */
+const COMPACT_PHONE_HERO_HEIGHT = 260;
 
 function tokens(className: string) {
   return className.split(/\s+/).filter(Boolean);
@@ -45,19 +45,26 @@ describe('HeroAdBanners', () => {
     }
   });
 
-  it('matches the slider on phones: two stacked banners are 312px tall', () => {
+  it('keeps the homepage slider and sponsored row compact on phones', () => {
     render(
       <div>
         <HeroCarousel config={{ heading: 'Big Deals. Bigger Savings.', description: 'Shop top products.' }} />
-        <HeroAdBanners />
+        <HeroAdBanners layout="row" />
       </div>,
     );
     const slider = screen.getByRole('region', { name: 'Marketplace promotions', hidden: false });
     const sliderTokens = tokens(slider.className);
-    // Same footprint as the stacked banner pair on a phone...
-    expect(sliderTokens).toContain(`min-h-[${STACKED_BANNER_HEIGHT}px]`);
-    // ...and the shared row height from md up.
+    expect(sliderTokens).toContain(`min-h-[${COMPACT_PHONE_HERO_HEIGHT}px]`);
     expect(sliderTokens).toContain('md:h-full');
     expect(sliderTokens.some(token => /^md:h-\[/.test(token))).toBe(false);
+
+    const aside = screen.getByRole('complementary', { name: 'Advertisements' });
+    expect(tokens(aside.className)).toContain('sm:grid-cols-2');
+    for (const link of within(aside).getAllByRole('link')) {
+      const linkTokens = tokens(link.className);
+      expect(linkTokens).toContain('min-h-[120px]');
+      expect(linkTokens).toContain('sm:min-h-[132px]');
+      expect(linkTokens).not.toContain('min-h-[150px]');
+    }
   });
 });

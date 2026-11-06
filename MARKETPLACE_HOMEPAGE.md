@@ -33,10 +33,10 @@ HomepageRenderer
 │   │   ├── Voice search
 │   │   ├── Wishlist / cart / notifications
 │   │   └── MarketplaceNavigation
-│   ├── MobileCategoryScroller
 │   ├── MarketplaceHero
-│   │   ├── CategorySidebar
-│   │   ├── HeroCarousel
+│   │   ├── CategorySidebar (always beside the slider, from 320px up)
+│   │   ├── HeroCarousel (compact shared-height slider)
+│   │   ├── HeroAdBanners (two sponsored cards below the row)
 │   │   ├── LiveNow
 │   │   └── VendorSubscriptions
 │   ├── TrustServiceBar
@@ -71,7 +71,7 @@ and tests are documented in [PROMOTIONAL_CAROUSEL.md](docs/modules/PROMOTIONAL_C
 - Existing Redux authentication, cart, notifications and wishlist/vendor-follow mutations
 - Existing `/search`, `/search/image`, browser voice search and location storage
 
-Demo content is used only when an API is unreachable. A valid empty API response produces a designed empty state.
+Demo content is used only for non-category sections when an API is unreachable. Category navigation never uses demo rows: a valid empty catalog produces an empty state, and a failed request retains server-seeded data or offers retry.
 
 ## Default theme
 
@@ -94,20 +94,24 @@ Config writes use `PUT /api/v1/storefront/homepages/:id/config` and create an au
 
 ### Desktop
 
-- Four-area hero composition: category sidebar, hero, Live Now, subscriptions.
-- Dense marketplace header/navigation and wallet/account actions; unread notification badge.
-- Six-column trust bar and product rail; Popular Categories render as a compact sidebar grid.
-- Popular Categories and Announcements flank Featured Products.
-- Four promotional cards and horizontally scrollable vendor list with desktop scroll arrows.
+- White, rounded **Shop by Category** sidebar beside the existing hero slider in one compact row at every width, including phones. The slider owns the shared row height (340px at md/lg, 380px at xl); the category list scrolls independently so expanding subcategories never stretches or covers the hero. Both existing sponsored banners remain below this row in a shorter 132px desktop band.
+- Category names, saved icons and active subcategories come from the server-seeded and client-refreshed `/products/categories` tree. Department names navigate to filtered products; chevrons expand real subcategories; **View All Categories** opens `/categories`. Empty, loading and failed catalog requests have explicit states, with retry and no demo-category padding.
+- Dense marketplace header/navigation and wallet/account actions; unread notification badge. Live Now and subscriptions remain below the hero composition.
+- Six-column trust bar and full-width product discovery rails remain below the hero.
+- Popular Categories remains a separate discovery section; it is not a second hero sidebar.
+- Promotional cards and the horizontally scrollable vendor list retain their existing section ordering.
 
 ### Mobile
 
 - Compact location/action row and separate brand/account row.
 - Stacked marketplace search plus equal image/voice controls.
-- Horizontal category and live-stream scrollers.
-- Hero stacks its text block and product artwork without overlap; touch-sized carousel arrows.
-- Touch-sized controls and fixed five-item bottom navigation with safe-area padding and a real Menu sheet (categories, live, subscriptions, wallet, orders, messages, notifications, wishlist, account).
-- Desktop category sidebar and navigation are removed rather than shrunk.
+- Below 768px the catalog stays in the same left-hand column beside the slider — it never stacks above it and is never hidden behind a tap. The column floors at 112px with tighter rows, smaller type and icons; every department, subcategory chevron and **View All Categories** remain reachable in the column's own scroll area, and the slider takes all remaining width. No category content is dropped on small screens.
+- Column width is one fluid track, `clamp(112px, 23%, 320px)`: ~23% of the row, floored at 112px on phones and capped at 320px on ultra-wide screens (112px at 320–430px, 167px at 768px, 226px at 1024px, 316px at 1440px). The slider always takes the remaining width in the same row.
+- The track is an **inline style**, not a Tailwind `grid-cols-[...]` utility. A stale service-worker-cached stylesheet previously left the markup referencing a track class the sheet did not define, so the grid fell back to one column and the catalog stacked above the slider. An inline track ships with the HTML and cannot drift from the stylesheet; the shell cache was bumped to `wmpc-shell-v3` to evict assets cached under v2.
+- Departments render stroked **line icons** (`CategoryLineIcon` + `categoryLineIcon`, resolved by slug → slugified name → keyword) instead of emoji glyphs, which rendered inconsistently and not at all in some font stacks. Every one of the 31 published departments resolves to a distinct icon; only unrecognisable names get the neutral tag.
+- Labels are responsive: phones show the curated short label so it fits the 112px column, md+ shows the full catalog name, and `title` always carries the full name. Names, slugs and destinations are never rewritten.
+- Hero retains its scheduled campaigns, autoplay, previous/next arrows and indicators; touch-sized controls and fixed five-item bottom navigation with safe-area padding and a real Menu sheet (categories, live, subscriptions, wallet, orders, messages, notifications, wishlist, account).
+- Phone slider height starts at 260px (280px at sm), with proportionally smaller copy, CTA, arrows and indicators sized for the narrower phone slider. Long admin campaign copy still wraps and grows the card instead of clipping. The dense desktop navigation is hidden on phones.
 
 ## Accessibility and performance
 
@@ -119,9 +123,8 @@ Config writes use `PUT /api/v1/storefront/homepages/:id/config` and create an au
 
 ## Validation
 
-- Frontend TypeScript: pass.
-- Changed-file ESLint: pass.
-- Production Next.js build: pass (165 routes).
-- Marketplace homepage contracts: 8/8 tests pass (template resolution, sections, real APIs, mobile nav + Menu sheet, scheduled hero campaigns, admin registration, hero artwork).
-- Storefront + announcement contract suites: 15/15 pass.
-- Live dev preview: Next.js compiles `/` and responds HTTP 200.
+- Frontend TypeScript, changed-file ESLint and production Next.js build (340 pages): pass.
+- Category/sidebar, category read-model, homepage hook and existing hero regression suites: 83 tests pass.
+- `e2e/homepage-category-sidebar.spec.ts`: 4 browser tests pass, covering 320/375/430/640/768/1024/1280/1440px layouts, one category column beside the slider at every width (side-by-side, top-aligned, equal height, fluid 23% column within its 112–320px bounds), compact shared heights, no horizontal overflow or clipped hero copy, real link navigation, chevron expansion at 320px without moving or resizing the slider, View All Categories, arrows, indicators, autoplay and both banners.
+- `tests/lib/categoryLineIcon.test.ts`: 6 tests cover distinct icons for all 31 departments, slugified-name and keyword fallbacks, the neutral last resort, and prototype-key safety.
+- Live preview checked against the local reference category database (31 departments, 594 public category rows): `/` returns HTTP 200 and server-renders the catalog sidebar.

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
@@ -8,13 +8,9 @@ import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import { shuffleProducts } from '@/lib/shuffleProducts';
 import type { Product } from '@/types/product.types';
 import type { HomeAnnouncement, HomeCategory, HomeLiveStream, MarketplaceHomeData } from './types';
-import { DEMO_ANNOUNCEMENTS, DEMO_CATEGORIES } from './demoData';
+import { DEMO_ANNOUNCEMENTS } from './demoData';
 import { vendorsFromProducts } from './vendorDerivation';
-import { categoryIcon } from '@/lib/categoryIcon';
-
-// Category glyphs come from the shared resolver so "Home & Living" (and any
-// category seeded after this template shipped) never renders as `◈`.
-
+import { normalizeHomeCategories } from '@/lib/homeCategories';
 
 const initial: MarketplaceHomeData = { products: [], categories: [], streams: [], announcements: [], vendors: [], homepage: null, walletBalance: null };
 
@@ -27,6 +23,8 @@ export function useMarketplaceHome(initialCategories: HomeCategory[] = []) {
     initialCategories.length ? { ...initial, categories: initialCategories } : initial
   ));
   const [loading, setLoading] = useState(true);
+  const [categoryRevision, setCategoryRevision] = useState(0);
+  const retryCategories = useCallback(() => setCategoryRevision(value => value + 1), []);
   const [, setPrefsTick] = useState(0);
   const walletBalance = useWalletBalance();
   const realtimeRevision = useRealtimeRevision('product.', 'inventory.', 'announcement.');
@@ -57,15 +55,10 @@ export function useMarketplaceHome(initialCategories: HomeCategory[] = []) {
       const streamResponse = responseData(2);
       const announcementResponse = responseData(3);
       const products = shuffleProducts(Array.isArray(productResponse) ? productResponse as Product[] : []);
-      const categories: HomeCategory[] = Array.isArray(categoryResponse) && categoryResponse.length
-        ? (() => {
-            const real = categoryResponse.filter((category: any) => !category.parent_id).map((category: any) => ({ ...category, icon: categoryIcon(category.slug, category.name, category.icon) }));
-            const names = new Set(real.map((category: HomeCategory) => category.name.toLowerCase()));
-            // Keep every real department for the mobile category rail. Only pad
-            // short catalogs with the existing demo entries, never after a full catalog.
-            return [...real, ...DEMO_CATEGORIES.filter(category => !names.has(category.name.toLowerCase())).slice(0, Math.max(0, 12 - real.length))];
-          })()
-        : DEMO_CATEGORIES;
+      // Departments, their icons and their subcategories belong to the catalog.
+      // Never pad a short catalog or replace a failed request with demo rows.
+      const categoriesLoaded = Array.isArray(categoryResponse);
+      const categories = categoriesLoaded ? normalizeHomeCategories(categoryResponse) : null;
       // Live vendors are never substituted: a failed request used to fill the
       // section with sample vendors (hotlinked stock thumbnails that broke
       // whenever the optimizer could not reach the host, linking to no real
@@ -73,18 +66,27 @@ export function useMarketplaceHome(initialCategories: HomeCategory[] = []) {
       const streamsUnavailable = !Array.isArray(streamResponse);
       const streams = streamsUnavailable ? [] : streamResponse as HomeLiveStream[];
       const announcements = Array.isArray(announcementResponse) ? announcementResponse as HomeAnnouncement[] : DEMO_ANNOUNCEMENTS;
-      setData({ products, categories, streams, streamsUnavailable, announcements, vendors: vendorsFromProducts(products), homepage: responseData(4) ?? null, walletBalance: null });
+      setData(previous => ({
+        products, streams, streamsUnavailable, announcements,
+        categories: categories ?? previous.categories,
+        categoriesUnavailable: !categoriesLoaded && previous.categories.length === 0,
+        vendors: vendorsFromProducts(products), homepage: responseData(4) ?? null, walletBalance: null,
+      }));
       setLoading(false);
     }
     load().catch(() => {
       if (!cancelled) {
-        const fallbackProducts: Product[] = [];
-        setData({ ...initial, products: fallbackProducts, categories: DEMO_CATEGORIES, streams: [], streamsUnavailable: true, announcements: DEMO_ANNOUNCEMENTS, vendors: vendorsFromProducts(fallbackProducts) });
+        setData(previous => ({
+          ...initial, products: [], categories: previous.categories,
+          categoriesUnavailable: previous.categories.length === 0,
+          streams: [], streamsUnavailable: true, announcements: DEMO_ANNOUNCEMENTS,
+          vendors: [],
+        }));
         setLoading(false);
       }
     });
     return () => { cancelled = true; };
-  }, [realtimeRevision]);
+  }, [realtimeRevision, categoryRevision]);
 
-  return { data: { ...data, walletBalance }, loading };
+  return { data: { ...data, walletBalance }, loading, retryCategories };
 }
