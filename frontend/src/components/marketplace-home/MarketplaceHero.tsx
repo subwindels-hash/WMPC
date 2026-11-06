@@ -13,8 +13,45 @@ import HeroAdBanners from './HeroAdBanners';
 import type { HomeCategory, HomeLiveStream, HomeVendor, MarketplaceHomepageConfig } from './types';
 import { DEFAULT_CATEGORY_ICON } from '@/lib/categoryIcon';
 
-export function CategorySidebar({ categories }: { categories: HomeCategory[] }) {
-  return <aside className="hidden min-h-[322px] overflow-hidden rounded-xl border border-[#3a4553] bg-[#232F3E] text-[#DDDDDD] shadow-sm lg:flex lg:flex-col" aria-label="Shop by category"><h2 className="border-b border-[#3a4553] bg-[#37475A] px-4 py-3 text-xs font-bold text-white">Shop by Category</h2><ul className="flex-1 space-y-0.5 p-2.5">{categories.slice(0, 10).map(category => <li key={category.id}><Link title={category.name} href={category.id > 0 ? `/products?categoryId=${category.id}` : `/search?q=${encodeURIComponent(category.name)}`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-[11px] font-medium text-[#DDDDDD] transition hover:bg-[#37475A] hover:text-white"><span className="flex h-5 w-5 items-center justify-center text-sm">{category.icon || DEFAULT_CATEGORY_ICON}</span><span className="min-w-0 flex-1 truncate">{homepageCategoryLabel(category.name)}</span><MarketplaceIcon name="chevronRight" className="h-3.5 w-3.5 shrink-0 text-[#CCCCCC]"/></Link></li>)}</ul><Link href="/categories" className="flex items-center gap-2 border-t border-[#3a4553] bg-[#131A22] px-4 py-2.5 text-[11px] font-bold text-white transition-colors hover:bg-[#37475A]"><MarketplaceIcon name="grid" className="h-4 w-4"/>View All Categories</Link></aside>;
+/**
+ * "Shop by Category" rail beside the hero slider (desktop and tablet).
+ * Every name, icon and subcategory comes from the live category tree that the
+ * page loads from `/products/categories`; nothing is hardcoded here. Demo
+ * placeholders (negative ids) are not catalogue departments and are skipped.
+ */
+export function CategorySidebar({ categories, loading = false }: { categories: HomeCategory[]; loading?: boolean }) {
+  const [openId, setOpenId] = useState<number | null>(null);
+  const departments = useMemo(() => categories.filter(category => category.id > 0).slice(0, 10), [categories]);
+  return <aside aria-label="Shop by category" className="hidden min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:flex">
+    <h2 className="shrink-0 border-b border-slate-200 px-4 py-3 text-sm font-extrabold text-slate-900">Shop by Category</h2>
+    <ul className="flex-1 space-y-0.5 overflow-y-auto p-2">
+      {departments.length === 0 && (
+        <li role={loading ? 'status' : undefined} className="px-2 py-2 text-xs text-slate-500">{loading ? 'Loading categories…' : 'No categories available yet.'}</li>
+      )}
+      {departments.map(category => {
+        const expanded = openId === category.id;
+        const panelId = `shop-category-${category.id}-subcategories`;
+        const label = homepageCategoryLabel(category.name);
+        const children = category.children ?? [];
+        return <li key={category.id}>
+          <div className="flex items-center gap-1 rounded-lg transition hover:bg-slate-50">
+            <Link href={`/products?categoryId=${category.id}`} title={category.name} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 text-[12px] font-semibold text-slate-800 transition hover:text-primary-700">
+              <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm">{category.icon || DEFAULT_CATEGORY_ICON}</span>
+              <span className="min-w-0 flex-1 truncate">{label}</span>
+            </Link>
+            <button type="button" onClick={() => setOpenId(expanded ? null : category.id)} aria-expanded={expanded} aria-controls={expanded ? panelId : undefined} aria-label={`${expanded ? 'Hide' : 'Show'} subcategories of ${category.name}`} className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-white hover:text-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500">
+              <MarketplaceIcon name="chevronRight" className={`h-3.5 w-3.5 transition-transform ${expanded ? 'rotate-90' : ''}`}/>
+            </button>
+          </div>
+          {expanded && <ul id={panelId} className="mb-1 ml-8 max-h-48 space-y-0.5 overflow-y-auto border-l border-slate-200 pl-2.5">
+            {children.map(child => <li key={child.id}><Link href={`/products?categoryId=${child.id}`} title={child.name} className="block truncate rounded px-2 py-1 text-[11px] text-slate-600 transition hover:bg-slate-50 hover:text-primary-700">{child.name}</Link></li>)}
+            <li><Link href={`/products?categoryId=${category.id}`} className="block rounded px-2 py-1 text-[11px] font-bold text-primary-700 transition hover:bg-slate-50">{children.length ? `All ${label}` : `Browse ${label}`}</Link></li>
+          </ul>}
+        </li>;
+      })}
+    </ul>
+    <Link href="/categories" className="flex shrink-0 items-center gap-2 border-t border-slate-200 px-4 py-3 text-xs font-bold text-primary-700 transition hover:bg-slate-50"><MarketplaceIcon name="grid" className="h-4 w-4"/>View All Categories</Link>
+  </aside>;
 }
 
 export interface HeroSlide {
@@ -174,7 +211,7 @@ export default function MarketplaceHero({ categories, streams, streamsUnavailabl
         lg/xl keep the previous fixed 320px / 360px columns, so the desktop
         arrangement is unchanged. `minmax(0, …)` on both tracks stops the
         cards' intrinsic width from forcing the row wider than its container. */}
-    <div className="grid w-full min-w-0 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-stretch lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]"><HeroCarousel config={config} loading={loading}/><HeroAdBanners/></div>
+    <div className="grid w-full min-w-0 gap-3 md:grid-cols-[176px_minmax(0,1fr)] md:items-stretch xl:grid-cols-[248px_minmax(0,1fr)]"><CategorySidebar categories={categories} loading={loading}/><div className="grid w-full min-w-0 gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:items-stretch lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]"><HeroCarousel config={config} loading={loading}/><HeroAdBanners/></div></div>
     {between}
     <LiveNow streams={streams} loading={loading} unavailable={streamsUnavailable}/>
     <VendorSubscriptions vendors={vendors}/>
