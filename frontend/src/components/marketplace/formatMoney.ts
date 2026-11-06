@@ -20,7 +20,7 @@ export function formatMoney(value: number | string, currency = 'NGN'): string {
  * Display label for listing/order prices: the seller's original amount is
  * ALWAYS shown in its own currency, with a converted equivalent in the
  * viewer's display currency appended as a hint (server-recorded conversion
- * when available, else the shared display-only rate table). Converted values
+ * when available). Converted values
  * are display-only — checkout and payments never read them.
  */
 export function formatMoneyDisplay(value: number | string, currency = 'NGN'): string {

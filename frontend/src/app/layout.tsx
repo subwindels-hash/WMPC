@@ -29,14 +29,12 @@ export const metadata: Metadata = {
     'WINDELS',
     'WMPC',
     'marketplace',
-    'Nigeria marketplace',
     'global marketplace',
     'online shopping',
     'e-commerce',
     'vendors',
     'services',
     'secure commerce',
-    'gift cards Nigeria',
     'live shopping',
     'buy and sell online',
   ],
@@ -68,9 +66,6 @@ export const metadata: Metadata = {
   manifest: '/manifest.webmanifest',
   alternates: {
     canonical: '/',
-    languages: {
-      'en-NG': '/',
-    },
   },
   robots: {
     index: true,
@@ -85,7 +80,7 @@ export const metadata: Metadata = {
   other: {
     'ai-content-declaration': 'human-authored-with-ai-assistance',
     'dc.publisher': SITE_NAME,
-    'dc.language': 'en-NG',
+    'dc.language': 'en',
     'dc.rights': 'Copyright (c) WINDELS Group',
   },
 };
@@ -99,7 +94,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-NG" className={inter.className}>
+    <html lang="en" className={inter.className}>
       <head>
         <link rel="preconnect" href={process.env.NEXT_PUBLIC_API_URL?.startsWith('http') ? new URL(process.env.NEXT_PUBLIC_API_URL).origin : SITE_URL} crossOrigin="anonymous" />
       </head>

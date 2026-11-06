@@ -10,6 +10,7 @@ import AuthSession from '@/components/auth/AuthSession';
 import CartSession from '@/components/cart/CartSession';
 import { applyDetectedPreferences, initCurrencyRates, loadLanguage } from '@/components/sourcing-home/preferences';
 import LocalePreferences from '@/components/i18n/LocalePreferences';
+import { detectMarketCountry } from '@/lib/marketPreferences';
 import { ensurePlatformTranslations, observePreferenceMutations, syncPlatformDomPreferences } from '@/lib/platformTranslations';
 import RealtimeSync from '@/components/realtime/RealtimeSync';
 import AppStartup from '@/components/layout/AppStartup';
@@ -37,6 +38,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     if (process.env.NODE_ENV === 'test') return;
     applyDetectedPreferences();
     initCurrencyRates();
+    void detectMarketCountry();
   }, []);
 
   useEffect(() => {

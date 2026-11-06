@@ -2,13 +2,16 @@
 
 import { detectBrowserLocale } from '@/lib/localeDetection';
 
+function formattingLocale(): string {
+  if (typeof window === 'undefined') return 'en-NG';
+  const country = window.localStorage.getItem('wmpc:market-country') || 'NG';
+  try { return new Intl.Locale(loadLanguage(), { region: country }).toString(); } catch { return 'en-NG'; }
+}
+
 /**
  * Lightweight user marketplace preferences (currency + language) stored in
- * localStorage. Prices display via `formatMoney`, which reads a LIVE rate
- * table: on first use the app fetches WMPC's reference rates from
- * GET /currency/rates (cached in localStorage for an hour) and falls back to
- * the static demo table when the API is unreachable. Money movement always
- * stays in NGN on the authoritative backend — these rates are display-only.
+ * localStorage. The existing rate feed is reference-only and is not used to
+ * produce prices. Money movement stays on the authoritative backend.
  */
 
 export interface CurrencyDef {
@@ -236,16 +239,10 @@ export function applyDetectedPreferences(options: { force?: boolean } = {}): {
   };
 }
 
-/** Format a NGN amount in the selected currency using the LIVE rate table. */
-export function formatMoney(ngnAmount: number, currencyCode: string = loadCurrency()): string {
-  const rate = LIVE_RATES[currencyCode] ?? FX_RATES.NGN;
-  const value = ngnAmount * rate;
-  const def = CURRENCIES.find(currency => currency.code === currencyCode) ?? CURRENCIES[0];
-  try {
-    return `${def.symbol}${new Intl.NumberFormat('en-NG', { maximumFractionDigits: value < 100 ? 2 : 0 }).format(value)}`;
-  } catch {
-    return `${def.symbol}${value.toLocaleString()}`;
-  }
+/** Format the authoritative NGN amount. The existing rate feed is a static
+ * reference table, not a fresh FX quote, so it must not produce a price. */
+export function formatMoney(ngnAmount: number, _currencyCode: string = loadCurrency()): string {
+  return formatAmountIn(ngnAmount, 'NGN');
 }
 
 // ---------------------------------------------------------------------------
@@ -274,8 +271,8 @@ export interface ListingPriceDisplay {
   original: string;
   /**
    * Converted equivalent in the viewer's currency when it differs from the
-   * original — either the server-recorded conversion (audited, exact) or the
-   * display-only table conversion. Null when unavailable or unnecessary.
+   * original — only a server-recorded conversion. Null when unavailable or
+   * unnecessary.
    */
   converted: string | null;
   /** 'original' | 'converted' | 'approx' | 'unavailable' — for the UI badge. */
@@ -293,7 +290,7 @@ export function formatAmountIn(
   const symbol = def?.symbol ?? code;
   if (!Number.isFinite(numeric)) return `${symbol}${amount}`;
   try {
-    return `${symbol}${numeric.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
+    return new Intl.NumberFormat(formattingLocale(), { style: 'currency', currency: code }).format(numeric);
   } catch {
     return `${symbol}${numeric.toLocaleString()}`;
   }
@@ -302,9 +299,7 @@ export function formatAmountIn(
 /**
  * Display a listing price for the viewer's display-currency preference
  * without ever losing the original. Uses the SERVER-recorded conversion when
- * it matches the viewer's currency; otherwise converts with the shared
- * display-only rate table (the same one `formatMoney` uses — consistent
- * across every screen). Missing/stale conversions report "unavailable" —
+ * it matches the viewer's currency. Missing conversions report "unavailable" —
  * never an invented rate.
  */
 export function formatListingPrice(
@@ -331,18 +326,7 @@ export function formatListingPrice(
   if (price.conversionStatus === 'UNAVAILABLE' && price.convertedCurrency === displayCurrency) {
     return { original, converted: null, indicator: 'unavailable', originalCurrency };
   }
-  // Viewer wants a currency the record didn't convert to: display-only table.
-  const fromRate = LIVE_RATES[originalCurrency];
-  const toRate = LIVE_RATES[displayCurrency];
-  if (fromRate && toRate && fromRate > 0) {
-    const value = (Number(price.originalAmount) / fromRate) * toRate;
-    return {
-      original,
-      converted: formatAmountIn(value.toFixed(2), displayCurrency),
-      indicator: 'approx',
-      originalCurrency,
-    };
-  }
+  // A reference table has no trustworthy market timestamp. Do not invent a conversion.
   return { original, converted: null, indicator: 'unavailable', originalCurrency };
 }
 

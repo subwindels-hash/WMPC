@@ -4,6 +4,7 @@ import { useContext, useEffect, useState } from 'react';
 import { ReactReduxContext } from 'react-redux';
 import { detectBrowserCountry, PLATFORM_COUNTRY } from '@/lib/countryDetection';
 import type { RootState } from '@/store';
+import { loadMarketCountry } from '@/lib/marketPreferences';
 
 /** `true` for a plausible ISO 3166-1 alpha-2 code. */
 function isCountryCode(value: unknown): value is string {
@@ -41,16 +42,18 @@ export default function useDetectedCountry(): string {
       } catch {
         accountCountry = undefined;
       }
+      const marketSelected = Boolean(window.localStorage.getItem('wmpc:market-country'));
       setCountry(
-        isCountryCode(accountCountry)
+        marketSelected ? loadMarketCountry() : isCountryCode(accountCountry)
           ? accountCountry.trim().toUpperCase()
           : detectBrowserCountry(),
       );
     };
     resolve();
-    if (!reduxContext) return;
+    window.addEventListener('wmpc:prefs-changed', resolve);
+    if (!reduxContext) return () => window.removeEventListener('wmpc:prefs-changed', resolve);
     const unsubscribe = reduxContext.store.subscribe(resolve);
-    return unsubscribe;
+    return () => { unsubscribe(); window.removeEventListener('wmpc:prefs-changed', resolve); };
   }, [reduxContext]);
 
   return country;

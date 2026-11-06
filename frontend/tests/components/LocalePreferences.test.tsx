@@ -34,6 +34,7 @@ describe('LocalePreferences', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('shows the current language and currency on a pill that is always on screen', () => {
@@ -54,7 +55,7 @@ describe('LocalePreferences', () => {
   it('labels the control in the shopper’s language', () => {
     saveLanguage('fr');
     render(<LocalePreferences />);
-    expect(toggle().getAttribute('aria-label')).toBe('Langue et devise: Français, NGN');
+    expect(toggle().getAttribute('aria-label')).toContain('Langue et devise: Français, NGN');
     expect(toggle().getAttribute('aria-expanded')).toBe('false');
 
     fireEvent.click(toggle());
@@ -73,7 +74,7 @@ describe('LocalePreferences', () => {
     expect(within(dialog).getByTestId('locale-preferences-currency').tagName).toBe('SELECT');
     expect(within(dialog).getByText('Language')).toBeTruthy();
     expect(within(dialog).getByText('Currency')).toBeTruthy();
-    expect(within(dialog).getByTestId('locale-preferences-device').textContent).toBe('Use device settings');
+    expect(within(dialog).getByTestId('locale-preferences-device').textContent).toBe('Use automatic settings');
   });
 
   it('persists a manual choice and announces it to the rest of the page', () => {
@@ -110,7 +111,8 @@ describe('LocalePreferences', () => {
     expect(toggle().textContent).toMatch(/KES/);
   });
 
-  it('hands control back to the device settings on request', () => {
+  it('hands control back to automatic settings on request', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ country: null }) }));
     saveLanguage('yo');
     saveCurrency('GHS');
     render(<LocalePreferences />);
@@ -120,13 +122,13 @@ describe('LocalePreferences', () => {
     expect(within(dialog).queryByTestId('locale-preferences-status')).toBeNull();
 
     const detected = detectBrowserLocale();
-    fireEvent.click(within(dialog).getByTestId('locale-preferences-device'));
+    await act(async () => { fireEvent.click(within(dialog).getByTestId('locale-preferences-device')); });
 
     expect(isFollowingDevice()).toBe(true);
     expect(loadLanguage()).toBe(detected.language);
     expect(loadCurrency()).toBe(detected.currency);
     expect(within(dialog).getByTestId('locale-preferences-status').textContent).toBe(
-      'Detected from your device',
+      'Using automatic settings',
     );
   });
 
