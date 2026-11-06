@@ -96,6 +96,13 @@ beforeAll(async () => {
       guc: Object.fromEntries(buildGucBindings(ctx ?? { tenantId: null, userId: null, platformRole: null, tenantRole: null, serviceIdentity: null }).map((b) => [b.params[0], b.params[1]])),
     });
   });
+  // Public route with NO authentication: observes the context that
+  // databaseContextMiddleware alone builds. This is the AUTHZ-16 vector
+  // (an unauthenticated request setting app.service_identity).
+  app.get('/probe/public', (_req: Request, res: Response) => {
+    const ctx = getTenantContext() ?? null;
+    res.json({ ctx, guc: Object.fromEntries(buildGucBindings(ctx ?? { tenantId: null, userId: null, platformRole: null, tenantRole: null, serviceIdentity: null }).map((b) => [b.params[0], b.params[1]])) });
+  });
   app.use(globalErrorHandler);
 
   server = app.listen(0, '127.0.0.1');
@@ -112,6 +119,17 @@ describe('D-25 header containment (AUTHZ-16, AUTHZ-18)', () => {
     const result = await call('GET', '/probe/context', { headers: FORGED_HEADERS, token: false });
     // Without a token, authenticate rejects the request before any context is re-entered.
     expect(result.status).toBe(401);
+  });
+
+  it('unauthenticated public route: forged headers never reach the DB context (AUTHZ-16 vector)', async () => {
+    // Added after a mutation check showed the 401 test above cannot fail:
+    // reintroducing the header reads in databaseContextMiddleware left it green.
+    const result = await call('GET', '/probe/public', { headers: FORGED_HEADERS, token: false });
+    expect(result.status).toBe(200);
+    expect(result.body.ctx.serviceIdentity).toBeNull();
+    expect(result.body.ctx.tenantRole).toBeNull();
+    expect(result.body.guc['app.service_identity']).toBe('');
+    expect(result.body.guc['app.tenant_role']).toBe('');
   });
 
   it('authenticated request: forged headers are ignored; serviceIdentity and tenantRole stay null', async () => {
