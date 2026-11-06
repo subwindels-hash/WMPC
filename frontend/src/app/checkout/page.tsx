@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -14,6 +14,8 @@ import { RootState } from '@/store';
 import { groupCartByVendor, selectCartTotal, clearCart } from '@/store/cartSlice';
 import { fetchWallet } from '@/store/walletSlice';
 import { formatNaira } from '@/lib/constants';
+import { loadMarketCountry } from '@/lib/marketPreferences';
+import { getMarketProfile } from '@/lib/marketLocalization';
 import { formatOptions } from '@/lib/variantOptions';
 import styles from '@/components/marketplace/marketplace.module.css';
 import PurchaseProgress from '@/components/marketplace/PurchaseProgress';
@@ -67,6 +69,15 @@ function Checkout() {
     country: 'NG',
     phone: '',
   });
+  const countryTouched = useRef(false);
+  useEffect(() => {
+    const updateCountry = () => {
+      if (!countryTouched.current) setShipping(current => current.address || current.city || current.state ? current : { ...current, country: loadMarketCountry() });
+    };
+    updateCountry();
+    window.addEventListener('wmpc:prefs-changed', updateCountry);
+    return () => window.removeEventListener('wmpc:prefs-changed', updateCountry);
+  }, []);
   const [placing, setPlacing] = useState(false);
   // ---- Delivery (2026-10-29) -------------------------------------------
   // Every fee and delivery window shown here is the SERVER's: we only render
@@ -246,6 +257,7 @@ function Checkout() {
   }
 
   function applySavedAddress(address: DeliveryAddress) {
+    countryTouched.current = true;
     setSelectedAddressId(address.id);
     setShipping({
       fullName: address.recipient_name,
@@ -456,8 +468,8 @@ function Checkout() {
                 <Input id="shipping-address" label="Street address" value={shipping.address} onChange={(e: any) => { setSelectedAddressId(null); setShipping({ ...shipping, address: e.target.value }); }} />
               </div>
               <Input id="shipping-city" label="City" value={shipping.city} onChange={(e: any) => { setSelectedAddressId(null); setShipping({ ...shipping, city: e.target.value }); }} />
-              <Input id="shipping-state" label="State / Region" value={shipping.state} onChange={(e: any) => { setSelectedAddressId(null); setShipping({ ...shipping, state: e.target.value }); }} />
-              <Input id="shipping-country" label="Country" value={shipping.country} onChange={(e: any) => setShipping({ ...shipping, country: e.target.value })} />
+              <Input id="shipping-state" label={getMarketProfile(shipping.country)?.regionLabel ?? 'State / Region'} value={shipping.state} onChange={(e: any) => { setSelectedAddressId(null); setShipping({ ...shipping, state: e.target.value }); }} />
+              <Input id="shipping-country" label="Country" value={shipping.country} onChange={(e: any) => { countryTouched.current = true; setSelectedAddressId(null); setShipping({ ...shipping, country: e.target.value.toUpperCase() }); }} />
             </div>
             <label htmlFor="delivery-instructions" className="mt-4 block text-sm font-medium text-gray-700">
               Delivery instructions (optional)
@@ -544,11 +556,10 @@ function Checkout() {
           </Card>
 
           <Card title="Payment method">
+            <p className="mb-3 text-xs text-slate-600">External card payments are not shown until availability for this market has been verified. Checkout amounts are shown in NGN.</p>
             <div className="space-y-3">
               {([
                 { value: 'WALLET', label: 'Wallet', icon: '💰', desc: `Balance: ${formatNaira(walletBalance)}` },
-                { value: 'PAYSTACK', label: 'Paystack', icon: '💳', desc: 'Card payment via Paystack' },
-                { value: 'FLUTTERWAVE', label: 'Flutterwave', icon: '🏦', desc: 'Card/bank via Flutterwave' },
                 { value: 'GIFT_CARD', label: 'Gift Card', icon: '🎁', desc: 'Redeem WMPC gift card' },
               ] as { value: PaymentMethod; label: string; icon: string; desc: string }[]).map((pm) => (
                 <button

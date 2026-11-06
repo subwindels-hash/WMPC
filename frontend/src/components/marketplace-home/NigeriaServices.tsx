@@ -61,13 +61,16 @@ export default function NigeriaServices() {
     if (railRef.current) observer?.observe(railRef.current);
     window.addEventListener('resize', updateScroll);
     return () => { observer?.disconnect(); window.removeEventListener('resize', updateScroll); };
-  }, [updateScroll]);
+  }, [updateScroll, country]);
   function move(direction: -1 | 1) {
     const rail = railRef.current;
     if (!rail) return;
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     rail.scrollBy({ left: direction * Math.max(160, rail.clientWidth * 0.75), behavior: reducedMotion ? 'auto' : 'smooth' });
   }
+  // These links include Nigerian-only services; do not market them as local
+  // offerings elsewhere without country-specific availability data.
+  if (country !== 'NG') return null;
   return (
     <section
       aria-labelledby={`${id}-heading`}

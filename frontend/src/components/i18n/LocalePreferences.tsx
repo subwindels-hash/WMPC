@@ -14,6 +14,8 @@ import {
   saveLanguage,
 } from '@/components/sourcing-home/preferences';
 import { translateText } from '@/lib/platformTranslations';
+import { MARKET_COUNTRIES, getMarketProfile } from '@/lib/marketLocalization';
+import { detectMarketCountry, loadMarketCountry, selectMarketCountry } from '@/lib/marketPreferences';
 
 /**
  * Always-available language + currency control.
@@ -35,6 +37,7 @@ const CURRENCY_SYMBOLS: Record<string, string> = Object.fromEntries(
 );
 
 export default function LocalePreferences() {
+  const [country, setCountry] = useState('NG');
   const [language, setLanguage] = useState('en');
   const [currency, setCurrency] = useState('NGN');
   const [open, setOpen] = useState(false);
@@ -43,6 +46,7 @@ export default function LocalePreferences() {
   const panelId = useId();
 
   const sync = useCallback(() => {
+    setCountry(loadMarketCountry());
     setLanguage(loadLanguage());
     setCurrency(loadCurrency());
     setAutoDetected(isFollowingDevice());
@@ -84,10 +88,11 @@ export default function LocalePreferences() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`${translateText('Language and currency', language)}: ${languageLabel}, ${currency}`}
+        aria-label={`${translateText('Country', language)}: ${getMarketProfile(country)?.name ?? country}; ${translateText('Language and currency', language)}: ${languageLabel}, ${currency}`}
         className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3 py-2 text-[11px] font-bold text-slate-700 shadow-lg backdrop-blur transition hover:border-primary-300 hover:text-primary-700"
       >
         <span aria-hidden="true">🌐</span>
+        <span>{country}</span>
         <span className="uppercase">{language}</span>
         <span aria-hidden="true" className="text-slate-300">·</span>
         <span>{currencySymbol ? `${currencySymbol} ${currency}` : currency}</span>
@@ -112,6 +117,15 @@ export default function LocalePreferences() {
           />
           <div className="p-3">
           <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500">
+            {translateText('Country', language)} / region
+            <select data-testid="locale-preferences-country" value={country}
+              onChange={(event) => { selectMarketCountry(event.target.value); sync(); }}
+              className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800">
+              {MARKET_COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+            </select>
+          </label>
+          {!getMarketProfile(country)?.currency && <p className="mt-1 text-[10px] text-slate-500">Local currency is not configured for this market.</p>}
+          <label className="mt-3 block text-[10px] font-black uppercase tracking-wider text-slate-500">
             {translateText('Language', language)}
             <select
               data-testid="locale-preferences-language"
@@ -149,20 +163,22 @@ export default function LocalePreferences() {
             </select>
           </label>
 
+          <p className="mt-3 text-[10px] text-slate-500">Local currency display may be unavailable; the final charge is shown at checkout. Delivery and payment availability depend on your address.</p>
           <button
             type="button"
             data-testid="locale-preferences-device"
             onClick={() => {
               applyDetectedPreferences({ force: true });
+              void detectMarketCountry(true).then(sync);
               sync();
             }}
             className="mt-3 w-full rounded-lg bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-primary-50 hover:text-primary-700"
           >
-            {translateText('Use device settings', language)}
+            {translateText('Use automatic settings', language)}
           </button>
           {autoDetected && (
             <p className="mt-2 text-[10px] text-slate-400" role="status" data-testid="locale-preferences-status">
-              {translateText('Detected from your device', language)}
+              {translateText('Using automatic settings', language)}
             </p>
           )}
           </div>
