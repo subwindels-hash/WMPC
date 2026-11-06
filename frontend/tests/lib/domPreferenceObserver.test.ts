@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { observePreferenceMutations } from '@/lib/platformTranslations';
-import { saveLanguage } from '@/components/sourcing-home/preferences';
+import { saveCurrency, saveLanguage } from '@/components/sourcing-home/preferences';
 
 /**
  * Incremental DOM translation must keep up with client-side renders while
@@ -62,5 +62,24 @@ describe('observePreferenceMutations', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 80));
     expect(paragraph.textContent).toBe('Track order');
+  });
+
+  it('never rewrites money, whatever display currency is selected', async () => {
+    // Switching currency is the localization provider's job (server-resolved,
+    // server-converted). A translation pass must leave every amount, symbol and
+    // converted price exactly as React rendered it.
+    saveLanguage('fr');
+    saveCurrency('GBP');
+    document.body.innerHTML = '<main><p id="original">₦15,500</p><p id="converted">£1.02</p></main>';
+    stop = observePreferenceMutations(document.body);
+
+    // Force a mutation batch so a full sync runs over the whole subtree.
+    const paragraph = document.createElement('p');
+    paragraph.textContent = 'Track order';
+    document.querySelector('main')!.appendChild(paragraph);
+
+    await vi.waitFor(() => expect(paragraph.textContent).toBe('Suivre la commande'));
+    expect(document.querySelector('#original')!.textContent).toBe('₦15,500');
+    expect(document.querySelector('#converted')!.textContent).toBe('£1.02');
   });
 });

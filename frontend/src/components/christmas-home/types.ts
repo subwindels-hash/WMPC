@@ -89,6 +89,8 @@ export interface ChristmasHomepageConfig {
 export interface ChristmasGiftCategory {
   id: number;
   title: string;
+  /** Budget ceiling in the platform price index — rendered in the visitor's currency. */
+  budget?: number;
   emoji: string;
   blurb: string;
   href: string;
@@ -97,7 +99,8 @@ export interface ChristmasGiftCategory {
 
 export interface ChristmasBudgetTier {
   id: number;
-  label: string;
+  /** Optional static label; budget tiers derive theirs from `max` instead. */
+  label?: string;
   max: number | null;
   blurb: string;
   href: string;

@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { formatPrice } from '@/lib/constants';
 import { discoverPages, type PageFeature } from '@/lib/pageDiscovery';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -393,7 +394,7 @@ export default function GlobalAiAgentChat() {
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Published services</p>
                   {message.services.map((service) => (
                     <Link key={service.product_id} href={service.url || `/services/listings/${service.product_id}`} onClick={() => setOpen(false)} className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 hover:border-slate-400 hover:bg-slate-100">
-                      <span className="min-w-0 truncate">🛠️ {service.name} · {service.vendor_name}{service.price != null ? ` · ₦${Number(service.price).toLocaleString()}` : ''}{service.is_verified_vendor ? ' · ✓ Verified' : ''}</span>
+                      <span className="min-w-0 truncate">🛠️ {service.name} · {service.vendor_name}{service.price != null ? ` · ${formatPrice(service.price, 'NGN')}` : ''}{service.is_verified_vendor ? ' · ✓ Verified' : ''}</span>
                       <span className="shrink-0 text-[10px] font-bold text-[#232F3E]">View →</span>
                     </Link>
                   ))}

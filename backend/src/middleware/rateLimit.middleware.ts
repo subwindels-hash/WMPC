@@ -95,6 +95,24 @@ export const publicCatalogLimiter = rateLimit({
 // General API rate limiter
 // RATE_LIMIT_MAX allows environments (CI, sandboxes, load tests) to raise the
 // per-window cap without code changes; defaults to 200 req / 15 min.
+/**
+ * Requests that originate inside this deployment (the Next.js server rendering a
+ * page, or another local worker) arrive from loopback. They are exempt from the
+ * generic per-IP budget: every server-rendered page makes one localization call,
+ * so counting them would throttle the whole storefront under its own traffic.
+ * External clients cannot present as loopback — the socket address is the
+ * kernel's, not a header.
+ */
+function isInternalRequest(req: { ip?: string; socket?: { remoteAddress?: string } }): boolean {
+  const address = req.ip || req.socket?.remoteAddress || '';
+  return (
+    address === '127.0.0.1' ||
+    address === '::1' ||
+    address === '::ffff:127.0.0.1' ||
+    address.startsWith('::ffff:127.')
+  );
+}
+
 export const rateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: Number(process.env.RATE_LIMIT_MAX) || 200, // 200 requests per window
@@ -103,7 +121,7 @@ export const rateLimiter = rateLimit({
   // Assistant turns and public catalog reads have their own budgets above;
   // counting them twice starves them as soon as the page-traffic bucket is
   // spent (which is exactly what broke the category tree).
-  skip: (req) => ASSISTANT_TURN_PATHS.test(req.path) || isPublicCatalogRead(req),
+  skip: (req) => ASSISTANT_TURN_PATHS.test(req.path) || isPublicCatalogRead(req) || isInternalRequest(req),
   message: {
     success: false,
     error: {
@@ -250,4 +268,25 @@ export const searchUploadLimiter = rateLimit({
     const user = (req as unknown as { user?: { userId?: number } }).user;
     return `search-upload:${user?.userId ?? 'anon'}:${req.ip || 'unknown'}`;
   },
+});
+
+// Display-localization limiter — TRANSPORT-layer cap for the batched price
+// conversion endpoint. Every storefront page calls it once per render batch
+// (cards, cart, checkout summary), so the budget is generous for real
+// browsing; what it stops is a script using the endpoint as an oracle to
+// enumerate conversions or to amplify DB reads on the FX table.
+export const localizationPriceLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: Number(process.env.LOCALIZATION_PRICE_RATE_MAX) || 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'LOCALIZATION_RATE_LIMIT',
+      message: 'Too many price-conversion requests. Prices still show in their listed currency until this clears.',
+    },
+  },
+  skip: (req) => isInternalRequest(req),
+  keyGenerator: (req) => `localization:${req.ip || 'unknown'}`,
 });

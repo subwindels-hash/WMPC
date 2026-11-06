@@ -9,7 +9,7 @@ import type { ChristmasAnnouncement, ChristmasAnnouncementConfig } from './types
 import { liveAnnouncements } from './campaign';
 
 const DEFAULT_MESSAGES: ChristmasAnnouncement[] = [
-  { icon: '🎁', text: 'Merry Christmas from WMPC! Enjoy up to 50% OFF across all categories. Free delivery on orders over ₦25,000!', ctaText: 'Shop Now', ctaUrl: '/products?deals=1' },
+  { icon: '🎁', text: 'Merry Christmas from WMPC! Enjoy up to 50% OFF across all categories. Free delivery on qualifying orders!', ctaText: 'Shop Now', ctaUrl: '/products?deals=1' },
   { icon: '🎄', text: 'Christmas Mega Sale — Up to 50% Off', ctaText: 'Shop the Sale', ctaUrl: '/products?deals=1' },
   { icon: '🎁', text: 'Free Christmas Delivery This Week', ctaText: 'See Details', ctaUrl: '/delivery' },
   { icon: '✨', text: 'New Year Deals Are Here', ctaText: 'Explore Deals', ctaUrl: '/products?deals=1' },

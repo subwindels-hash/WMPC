@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { formatPrice } from '@/lib/constants';
 import Link from 'next/link';
 import { useSignOut } from '@/hooks/useSignOut';
 import { useRouter } from 'next/navigation';
@@ -331,7 +332,7 @@ export function VoiceListeningOverlay({ onClose }: { onClose: () => void }) {
           <MarketplaceIcon name="mic" className="relative h-8 w-8 text-[#c1121f]" />
         </span>
         <p role="status" aria-live="assertive" className="mt-4 text-lg font-black text-slate-900">Listening…</p>
-        <p className="mt-1 text-[11px] text-slate-500">Try: “Find me Christmas gifts under ₦100,000”, “Show me Christmas decorations near Abuja” or “Find the best Christmas deals”.</p>
+        <p className="mt-1 text-[11px] text-slate-500">Try: “Find me Christmas gifts under {formatPrice(100000, 'NGN')}”, “Show me Christmas decorations near Abuja” or “Find the best Christmas deals”.</p>
         <button onClick={onClose} className="mt-5 rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Cancel</button>
       </div>
     </div>

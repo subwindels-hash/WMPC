@@ -9,7 +9,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/store';
 import { addToCart } from '@/store/cartSlice';
 import api from '@/lib/api';
-import { formatNaira } from '@/lib/constants';
+import { formatNaira, formatPrice } from '@/lib/constants';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { Product } from '@/types/product.types';
 
@@ -104,7 +104,7 @@ export function ChristmasQuickView({ product, onClose }: { product: Product; onC
             {formatNaira(price)}
             {discount > 0 && <span className="ml-2 align-middle text-sm font-semibold text-slate-400 line-through">{formatNaira(Number(product.price))}</span>}
           </p>
-          <p className="mt-1 text-[11px] font-bold text-emerald-700">🚚 Free Christmas delivery on orders over ₦25,000</p>
+          <p className="mt-1 text-[11px] font-bold text-emerald-700">🚚 Free Christmas delivery on qualifying orders</p>
           <p className="mt-0.5 text-[11px] font-semibold text-slate-600">{Number(product.stock) > 0 ? `In stock · ${percentSold(product)}% sold` : 'Out of stock'}</p>
           <div className="mt-4 flex gap-2">
             <button onClick={add} disabled={Number(product.stock) <= 0} className="flex-1 rounded-xl bg-[#c1121f] px-4 py-3 text-xs font-black text-white transition hover:bg-[#9b0f1c] disabled:bg-slate-300">Add to Cart</button>
@@ -204,7 +204,7 @@ export default function ChristmasProductCard({ product, badge, rank, variant = '
           {formatNaira(price)}
           {discount > 0 && <span className="ml-1.5 text-[10px] font-semibold text-slate-400 line-through">{formatNaira(Number(product.price))}</span>}
         </p>
-        <p className="mt-0.5 text-[9px] font-bold text-emerald-700">🚚 {price >= 25000 ? 'Free Christmas delivery' : 'Delivery from ₦1,500'}</p>
+        <p className="mt-0.5 text-[9px] font-bold text-emerald-700">🚚 {price >= 25000 ? 'Free Christmas delivery' : `Delivery from ${formatPrice(1500, 'NGN')}`}</p>
         <p className="text-[9px] font-semibold text-slate-500">{inStock ? `${percentSold(product)}% sold` : 'Out of stock'}</p>
         <button onClick={add} disabled={!inStock} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#c1121f] py-2 text-[10px] font-black text-white transition hover:bg-[#9b0f1c] disabled:bg-slate-300" aria-label={`Add ${product.name} to cart`}>
           <MarketplaceIcon name="cart" className="h-3.5 w-3.5" />Add to Cart

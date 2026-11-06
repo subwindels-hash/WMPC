@@ -6,16 +6,40 @@ vi.mock('@/hooks/useIsAuthenticated', () => ({ useIsAuthenticated: () => false }
 vi.mock('@/components/brand/BrandLogo', () => ({ BrandLockup: () => <span>logo</span> }));
 vi.mock('@/lib/api', () => ({
   default: {
-    get: vi.fn((url: string) =>
-      url === '/products/categories' ? Promise.resolve({ data: { data: [] }, status: 200 }) : Promise.resolve({
+    get: vi.fn((url: string) => {
+      if (url === '/products/categories') return Promise.resolve({ data: { data: [] }, status: 200 });
+      // Country / currency selector data (automatic localization).
+      if (url === '/localization/countries') {
+        return Promise.resolve({
+          data: {
+            data: [
+              { code: 'NG', name: 'Nigeria', currency: 'NGN', symbol: '₦' },
+              { code: 'GB', name: 'United Kingdom', currency: 'GBP', symbol: '£' },
+              { code: 'US', name: 'United States', currency: 'USD', symbol: '$' },
+            ],
+          },
+        });
+      }
+      if (url === '/localization/display-currencies') {
+        return Promise.resolve({
+          data: {
+            data: [
+              { code: 'NGN', name: 'Nigerian Naira', symbol: '₦', minorUnits: 2 },
+              { code: 'GBP', name: 'British Pound', symbol: '£', minorUnits: 2 },
+              { code: 'USD', name: 'US Dollar', symbol: '$', minorUnits: 2 },
+            ],
+          },
+        });
+      }
+      return Promise.resolve({
         data: {
           data: [
             { id: 11, name: 'Ankara Bag', price: '5000', currency: 'NGN', product_type: 'PHYSICAL', tags: [], flash_sale: null, display_price: null },
             { id: 12, name: 'Gift Card 5K', price: '5000', currency: 'NGN', product_type: 'GIFT', tags: [], flash_sale: null, display_price: null },
           ],
         },
-      }),
-    ),
+      });
+    }),
   },
 }));
 
@@ -73,7 +97,7 @@ describe('GlobalMenu three-line mega menu', () => {
     expect(screen.getByRole('link', { name: 'Ankara Bag' }).getAttribute('href')).toBe('/products/11');
   });
 
-  it('places the Currency and Language dropdowns in the top menu before Help and updates the full site when selected', () => {
+  it('places the country/currency control and Language dropdown in the top menu before Help', async () => {
     render(
       <div>
         <GlobalMenu />
@@ -82,16 +106,31 @@ describe('GlobalMenu three-line mega menu', () => {
         <p data-testid="sample-price">₦15,500</p>
       </div>
     );
-    const currencySelect = screen.getByRole('combobox', { name: 'Currency' });
+    const currencyTrigger = screen.getByTestId('country-currency-trigger');
     const languageSelect = screen.getByRole('combobox', { name: 'Language' });
     const helpLink = screen.getByRole('link', { name: 'Help' });
-    expect(currencySelect.compareDocumentPosition(helpLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(currencyTrigger.compareDocumentPosition(helpLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(languageSelect.compareDocumentPosition(helpLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const ngnOption = Array.from((currencySelect as HTMLSelectElement).options).find((opt) => opt.value === 'NGN');
-    expect(ngnOption?.textContent).toBe('₦ NGN');
-    fireEvent.change(currencySelect, { target: { value: 'USD' } });
-    expect((currencySelect as HTMLSelectElement).value).toBe('USD');
-    expect(screen.getByTestId('sample-price').textContent).toBe('$10');
+
+    // The control is a disclosure: it opens the country + currency panel and
+    // the visitor's choice is stored for the server to pick up. No price is
+    // rewritten in the browser — conversion is server-side only.
+    fireEvent.click(currencyTrigger);
+    const countrySelect = await screen.findByTestId('country-select');
+    expect(countrySelect).toBeTruthy();
+    expect((countrySelect as HTMLSelectElement).value).toBe('NG');
+    // Strict currency isolation: the shopper picks the country; the server
+    // resolves its currency. There is no currency list to pick from.
+    expect(screen.queryByTestId('currency-select')).toBeNull();
+    fireEvent.change(countrySelect, { target: { value: 'GB' } });
+    expect(window.localStorage.getItem('wmpc:display-country')).toBe('GB');
+    expect(window.localStorage.getItem('wmpc:display-currency')).toBe('GBP');
+    expect(window.localStorage.getItem('wmpc:display-source')).toBe('manual');
+    // Display conversion never runs in the browser: the sample price keeps the
+    // amount and currency it was recorded in.
+    // The amount and its currency are untouched (rounding of the label is a
+    // formatting detail, the currency is not).
+    expect(screen.getByTestId('sample-price').textContent).toMatch(/^₦15,500(\.00)?$/);
     fireEvent.change(languageSelect, { target: { value: 'fr' } });
     expect((languageSelect as HTMLSelectElement).value).toBe('fr');
     expect(window.localStorage.getItem('wmpc:lang')).toBe('fr');

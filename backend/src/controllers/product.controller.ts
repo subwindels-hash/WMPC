@@ -1,3 +1,4 @@
+import { localizePricedItems, markPerVisitor } from '../localization/displayPayload.js';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as productService from '../services/product.service.js';
@@ -109,6 +110,14 @@ export async function getProduct(req: Request, res: Response, next: NextFunction
       : null;
     const product = await productService.getProduct(Number(req.params.id), false, customerLocation);
     const [withReactions] = await enrichProductReactions([product], req.user?.userId ?? null);
+    // Currency isolation: a visitor priced in another currency gets a
+    // `displayPrice` already converted server-side, and the response becomes
+    // private so a shared cache can never replay it to another country.
+    const localized = await localizePricedItems(req, withReactions as never);
+    if (localized.perVisitor) {
+      markPerVisitor(res);
+      return successResponse(res, localized.items[0]);
+    }
     // Anonymous product detail can be browser/CDN-cached (30s fresh, 90s
     // stale-while-revalidate) plus ETag conditional 304. Authenticated
     // views stay no-store so per-user enrichments (isLiked) never leak
@@ -135,6 +144,11 @@ export async function listProducts(req: Request, res: Response, next: NextFuncti
       tags: query.tags?.split(',').filter(Boolean),
     } as never);
     const enriched = await enrichProductReactions(result.items, req.user?.userId ?? null);
+    const localized = await localizePricedItems(req, enriched as never);
+    if (localized.perVisitor) {
+      markPerVisitor(res);
+      return successResponse(res, localized.items, 200, result.meta);
+    }
     if (!req.user) {
       const body = { success: true, data: enriched, meta: result.meta };
       const etag = weakEtagFor(body);

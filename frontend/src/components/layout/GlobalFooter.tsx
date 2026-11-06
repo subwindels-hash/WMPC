@@ -1,5 +1,7 @@
 'use client';
 
+import CountryCurrencySelector from '@/components/localization/CountryCurrencySelector';
+import { useLocalization } from '@/components/localization/LocalizationProvider';
 import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
 
 import { useEffect, useState } from 'react';
@@ -51,6 +53,10 @@ const LEGAL_LINKS = [
 export function GlobalFooter({ categories = [], shortLabels = false }: GlobalFooterProps) {
   const isAuthenticated = useIsAuthenticated();
   const country = useDetectedCountry(); // visitor's country drives the flag pill
+  // The pill must name the country prices were actually rendered for.
+  const localization = useLocalization();
+  const shoppingCountry = localization.country || country;
+  const shoppingCountryName = localization.countryName || countryName(country);
   const [language, setLanguage] = useState('en');
   const [currency, setCurrency] = useState('NGN');
 
@@ -125,63 +131,13 @@ export function GlobalFooter({ categories = [], shortLabels = false }: GlobalFoo
               </Link>
 
               <div className="flex flex-wrap items-center justify-center gap-2.5">
-                <div className="inline-flex items-center rounded-[3px] border border-[#848688] bg-[#232F3E] px-2.5 py-1.5 text-[12px] text-[#CCCCCC] hover:border-white">
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 16 16"
-                    className="mr-1.5 h-3.5 w-3.5 shrink-0 text-[#CCCCCC]"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.25"
-                  >
-                    <circle cx="8" cy="8" r="6.25" />
-                    <ellipse cx="8" cy="8" rx="2.75" ry="6.25" />
-                    <path d="M1.9 6h12.2M1.9 10h12.2" />
-                  </svg>
-                  <select
-                    aria-label="Footer language"
-                    value={language}
-                    onChange={(event) => {
-                      const next = event.target.value;
-                      setLanguage(next);
-                      saveLanguage(next);
-                      setDisplayLanguage(next);
-                      syncPlatformDomPreferences();
-                    }}
-                    className="cursor-pointer bg-[#232F3E] text-[12px] text-[#CCCCCC] outline-none hover:text-white"
-                  >
-                    {LANGUAGES.map((item) => (
-                      <option key={item.code} value={item.code} className="bg-[#232F3E] text-white">
-                        {item.label} ({item.code.toUpperCase()})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="inline-flex items-center rounded-[3px] border border-[#848688] bg-[#232F3E] px-2.5 py-1.5 text-[12px] text-[#CCCCCC] hover:border-white">
-                  <select
-                    aria-label="Footer currency"
-                    value={currency}
-                    onChange={(event) => {
-                      const next = event.target.value;
-                      setCurrency(next);
-                      saveCurrency(next);
-                      setDisplayCurrency(next);
-                      syncPlatformDomPreferences();
-                    }}
-                    className="cursor-pointer bg-[#232F3E] text-[12px] text-[#CCCCCC] outline-none hover:text-white"
-                  >
-                    {CURRENCIES.map((item) => (
-                      <option key={item.code} value={item.code} className="bg-[#232F3E] text-white">
-                        {item.symbol} {item.code}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
+                {/* Currency follows the shopping country — there is no
+                    free-floating currency list, so the footer can never offer
+                    a currency the storefront would refuse to price in. */}
+                <CountryCurrencySelector tone="dark" />
                 <span className="inline-flex items-center gap-2 rounded-[3px] border border-[#848688] bg-[#232F3E] px-3 py-1.5 text-[12px] text-[#CCCCCC]">
-                  <CountryFlag code={country} className="h-3 w-4 rounded-[1px] ring-1 ring-white/20" />
-                  <span>{`${countryName(country)} · Global`}</span>
+                  <CountryFlag code={shoppingCountry} className="h-3 w-4 rounded-[1px] ring-1 ring-white/20" />
+                  <span>{shoppingCountryName}</span>
                 </span>
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { displayRateSnapshot, resolveLocalizationContext } from '../localization/displayCurrency.service.js';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as orderService from '../services/order.service.js';
@@ -57,6 +58,11 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
     const data = createOrderSchema.parse(req.body);
 
     const idempotencyKey = (req.headers['idempotency-key'] as string | undefined) ?? data.idempotencyKey;
+    // Currency isolation: snapshot the display currency and the exact rate the
+    // shopper was quoted with, so the order can always reproduce what they saw.
+    // The charge itself stays `currency`/`total_amount` (server-computed).
+    const visitor = await resolveLocalizationContext(req);
+    const fx = await displayRateSnapshot(visitor.currency);
     const order = await orderService.createOrder({
       customerId: req.user.userId,
       vendorId: data.vendorId,
@@ -76,6 +82,15 @@ export async function createOrder(req: Request, res: Response, next: NextFunctio
       deliveryMethod: data.deliveryMethod ?? null,
       deliveryProviderCode: data.deliveryProviderCode ?? null,
       deliveryInstructions: data.deliveryInstructions ?? null,
+      fxSnapshot: {
+        displayCurrency: fx.to,
+        fromCurrency: fx.from,
+        rate: fx.rate,
+        provider: fx.provider,
+        retrievedAt: fx.retrievedAt,
+        status: fx.status,
+        estimated: fx.estimated,
+      },
     });
 
     // Session 6 Deep Batch 2 — coupon redemption moved INSIDE createOrder's

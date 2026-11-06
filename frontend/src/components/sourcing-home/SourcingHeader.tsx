@@ -12,7 +12,7 @@ import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { HomeCategory } from '@/components/marketplace-home/types';
 import { parseNaturalLanguage } from '@/components/enterprise-home/EnterpriseHeader';
-import { CURRENCIES, LANGUAGES, initCurrencyRates, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from './preferences';
+import { LANGUAGES, loadLanguage, saveLanguage } from './preferences';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 import SmartImage from '@/components/ui/SmartImage';
 
@@ -24,37 +24,7 @@ export function SourcingBrand() {
   );
 }
 
-function CurrencySelector() {
-  const [code, setCode] = useState(loadCurrency());
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function onOutside(event: MouseEvent) { if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false); }
-    function onPrefs() { setCode(loadCurrency()); }
-    document.addEventListener('mousedown', onOutside);
-    window.addEventListener('wmpc:prefs-changed', onPrefs);
-    return () => { document.removeEventListener('mousedown', onOutside); window.removeEventListener('wmpc:prefs-changed', onPrefs); };
-  }, []);
-
-  return (
-    <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-label={`Currency: ${code}`} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
-        {code}<MarketplaceIcon name="chevronDown" className="h-3.5 w-3.5 text-slate-400" />
-      </button>
-      {open && (
-        <div className="absolute right-0 top-full z-[80] mt-1 max-h-72 w-36 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl">
-          {CURRENCIES.map(currency => (
-            <button key={currency.code} onClick={() => { saveCurrency(currency.code); setOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold ${currency.code === code ? 'bg-[#E5E7EB] text-slate-800 ring-1 ring-slate-300' : 'text-slate-700 hover:bg-slate-50'}`}>
-              <span>{currency.symbol}</span>
-              <span>{currency.code}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+import CountryCurrencySelector from '@/components/localization/CountryCurrencySelector';
 
 function LanguageSelector() {
   const [code, setCode] = useState(loadLanguage());
@@ -158,8 +128,7 @@ export function SourcingSearch({ compact = false }: { compact?: boolean }) {
 
 export default function SourcingHeader({ onMenuOpen }: { onMenuOpen?: () => void }) {
   const signOut = useSignOut();
-  useEffect(() => { initCurrencyRates(); }, []);
-  const dispatch = useDispatch();
+    const dispatch = useDispatch();
   const { user, isAuthenticated } = useSelector((state: RootState) => state.auth);
   const count = useSelector((state: RootState) => selectCartCount(state.cart.items));
   const [accountOpen, setAccountOpen] = useState(false);
@@ -184,7 +153,7 @@ export default function SourcingHeader({ onMenuOpen }: { onMenuOpen?: () => void
         <div className="order-3 w-full min-w-0 md:order-none md:flex-1"><SourcingSearch /></div>
         <div className="ml-auto flex shrink-0 items-center gap-0.5 md:ml-0">
           <span className="hidden xl:block"><LanguageSelector /></span>
-          <span className="hidden xl:block"><CurrencySelector /></span>
+          <span className="hidden xl:block"><CountryCurrencySelector tone="light" /></span>
           <Link href="/customer-care" className="hidden rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:block">Help</Link>
           <Link href="/vendor" className="hidden rounded-lg px-2 py-1.5 text-xs font-bold text-primary-700 hover:bg-[#E5E7EB] lg:block">Become a Seller</Link>
           <div className="hidden sm:block"><NotificationBell /></div>

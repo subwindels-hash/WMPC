@@ -14,6 +14,7 @@ import { RootState } from '@/store';
 import { groupCartByVendor, selectCartTotal, clearCart } from '@/store/cartSlice';
 import { fetchWallet } from '@/store/walletSlice';
 import { formatNaira } from '@/lib/constants';
+import ChargeCurrencyNotice from '@/components/localization/ChargeCurrencyNotice';
 import { loadMarketCountry } from '@/lib/marketPreferences';
 import { getMarketProfile } from '@/lib/marketLocalization';
 import { formatOptions } from '@/lib/variantOptions';
@@ -660,6 +661,12 @@ function Checkout() {
               <span className="font-bold text-primary-700">{formatNaira(grandTotal)}</span>
             </div>
           )}
+          {/*
+            The charge currency is disclosed next to the converted estimate,
+            before the payment method is chosen: display conversion never
+            changes what is billed, and the shopper can see both numbers here.
+          */}
+          <ChargeCurrencyNotice amount={grandTotal} currency="NGN" className="mt-3" />
 
           <p className="mt-3 text-[11px] leading-5 text-neutral-500">
             Product prices are confirmed server-side. Delivery fees come from the network quote shown above; the order service

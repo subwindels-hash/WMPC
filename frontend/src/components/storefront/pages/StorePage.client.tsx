@@ -10,6 +10,7 @@ import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import api from '@/lib/api';
 import { cachedGet, PUBLIC_CACHE_TTL_MS } from '@/lib/publicDataCache';
 import { formatNaira } from '@/lib/constants';
+import LocalizedPrice from '@/components/localization/LocalizedPrice';
 import type { Homepage, HomepageTemplate } from '@/types/store.types';
 import type { Product } from '@/types/product.types';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
@@ -131,7 +132,7 @@ function Storefront() {
             >
               <p className="text-[10px] font-black uppercase tracking-wider text-rose-600">⚡ Flash deal</p>
               <p className="mt-1 line-clamp-1 text-sm font-semibold text-slate-900">{p.name}</p>
-              <p className="text-lg font-black text-rose-700">{formatNaira(Number(p.price))}</p>
+              <p className="text-lg font-black text-rose-700"><LocalizedPrice amount={Number(p.price)} /></p>
             </button>
           ))}
         </section>

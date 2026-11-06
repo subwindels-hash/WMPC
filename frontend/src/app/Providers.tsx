@@ -10,6 +10,7 @@ import AuthSession from '@/components/auth/AuthSession';
 import CartSession from '@/components/cart/CartSession';
 import { applyDetectedPreferences, initCurrencyRates, loadLanguage } from '@/components/sourcing-home/preferences';
 import LocalePreferences from '@/components/i18n/LocalePreferences';
+import LocalizationProvider, { type ServerContextPayload } from '@/components/localization/LocalizationProvider';
 import { detectMarketCountry } from '@/lib/marketPreferences';
 import { ensurePlatformTranslations, observePreferenceMutations, syncPlatformDomPreferences } from '@/lib/platformTranslations';
 import RealtimeSync from '@/components/realtime/RealtimeSync';
@@ -21,7 +22,14 @@ import AppStartup from '@/components/layout/AppStartup';
  * root layout so the root layout can be a Server Component and export the
  * Next.js Metadata API (SEO, Step 46). Also registers the PWA service worker.
  */
-export default function Providers({ children }: { children: React.ReactNode }) {
+export default function Providers({
+  children,
+  initialLocalization = null,
+}: {
+  children: React.ReactNode;
+  /** Localization context resolved on the server for this request. */
+  initialLocalization?: ServerContextPayload | null;
+}) {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') return;
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
@@ -82,24 +90,31 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <Provider store={store}>
-      <RealtimeSync />
-      <AuthSession />
-      <CartSession />
-      <AppStartup>
-        <SiteChrome>{children}</SiteChrome>
-      </AppStartup>
-      <LocalePreferences />
-      <GlobalAiAgentChat />
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          duration: 4000,
-          style: {
-            borderRadius: '8px',
-            padding: '12px 16px',
-          },
-        }}
-      />
+      {/*
+        Automatic country/currency localization. Wraps the whole tree so every
+        price on every surface (cards, detail, cart, checkout) resolves through
+        one batched server conversion and one rate snapshot.
+      */}
+      <LocalizationProvider initialContext={initialLocalization}>
+        <RealtimeSync />
+        <AuthSession />
+        <CartSession />
+        <AppStartup>
+          <SiteChrome>{children}</SiteChrome>
+        </AppStartup>
+        <LocalePreferences />
+        <GlobalAiAgentChat />
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 4000,
+            style: {
+              borderRadius: '8px',
+              padding: '12px 16px',
+            },
+          }}
+        />
+      </LocalizationProvider>
     </Provider>
   );
 }

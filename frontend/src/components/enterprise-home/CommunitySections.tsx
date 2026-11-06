@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { formatPrice } from '@/lib/constants';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { EnterpriseBanner, EnterpriseCreator, EnterpriseService } from './types';
 import SmartImage from '@/components/ui/SmartImage';
@@ -57,7 +58,7 @@ export function CreatorSection({ creators, loading }: { creators: EnterpriseCrea
               <h3 className="mt-2 truncate text-xs font-extrabold text-slate-900">{creator.name}{creator.id < 0 && <span className="ml-1 rounded bg-amber-100 px-1 text-[8px] text-amber-800">DEMO</span>}{creator.verified && <span className="ml-1 text-emerald-600" title="Verified creator">✓</span>}</h3>
               <p className="truncate text-[9px] text-slate-400">@{creator.handle}</p>
               <p className="mt-1 line-clamp-2 min-h-7 text-[9px] leading-3.5 text-slate-500">{creator.bio || 'WMPC creator'}</p>
-              {creator.featuredProduct && <p className="mt-1.5 truncate text-[9px] font-bold text-primary-700">{creator.featuredProduct.name} · ₦{Number(creator.featuredProduct.price).toLocaleString()}</p>}
+              {creator.featuredProduct && <p className="mt-1.5 truncate text-[9px] font-bold text-primary-700">{creator.featuredProduct.name} · {formatPrice(creator.featuredProduct.price, 'NGN')}</p>}
               <p className="mt-1 text-[9px] font-semibold text-slate-500">{creator.followers >= 1000 ? `${(creator.followers / 1000).toFixed(1)}K` : creator.followers} followers</p>
               <Link href={creator.featuredProduct?.id ? `/products/${creator.featuredProduct.id}` : '/creator'} className="mt-2.5 block rounded-lg bg-primary-700 py-1.5 text-[9px] font-extrabold text-white transition hover:bg-primary-900">Follow</Link>
             </div>
@@ -143,7 +144,7 @@ export function GiftCardSection() {
       <div className="pointer-events-none absolute -right-8 -top-10 rotate-12 rounded-2xl bg-white/10 p-4 backdrop-blur-sm sm:right-10 sm:top-6">
         <div className="flex h-32 w-52 flex-col justify-between rounded-xl bg-gradient-to-br from-amber-300 via-primary-400 to-primary-500 p-3 shadow-2xl sm:h-36 sm:w-56">
           <span className="text-[10px] font-black uppercase tracking-widest text-white/90">WMPC Gift Card</span>
-          <span className="text-xl font-black text-white drop-shadow">₦25,000</span>
+          <span className="text-xl font-black text-white drop-shadow">{formatPrice(25000, 'NGN')}</span>
           <span className="text-[8px] font-bold uppercase tracking-widest text-white/80">Windels Marketplace Community</span>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useLocalization } from '@/components/localization/LocalizationProvider';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 
 const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
@@ -11,6 +12,7 @@ const COLUMNS: Array<{ title: string; links: Array<[string, string]> }> = [
 ];
 
 export default function B2BFooter() {
+  const localization = useLocalization();
   return (
     <footer className="mt-4 bg-[#232F3E] text-[#DDDDDD]" aria-label="Footer">
       <div className="bg-[#37475A] px-4 py-3 text-center text-xs font-medium text-white">Back to top</div>
@@ -45,7 +47,7 @@ export default function B2BFooter() {
           <p className="text-xs text-[#DDDDDD]">© {new Date().getFullYear()} Windels Marketplace Community. All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">🔒 SECURE</span>
-            <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">₦ NGN</span>
+            <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">{localization.currency}</span>
             <span className="rounded border border-[#848688] px-2 py-1 text-[9px] font-semibold text-[#CCCCCC]">🌐 EN</span>
             <span className="ml-1 text-xs text-[#999999]">Nigeria · Region: Lagos</span>
           </div>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import api from '@/lib/api';
 import { Product } from '@/types/product.types';
 import { formatNaira } from '@/lib/constants';
+import LocalizedPrice from '@/components/localization/LocalizedPrice';
 import SmartImage from '@/components/ui/SmartImage';
 import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 
@@ -30,7 +31,7 @@ function MiniCard({ product }: { product: Product }) {
         <p className="text-xs font-medium text-gray-900 line-clamp-1">
           <Link href={`/products/${product.id}`}>{product.name}</Link>
         </p>
-        <p className="text-sm font-semibold text-primary-700">{formatNaira(Number(product.price))}</p>
+        <p className="text-sm font-semibold text-primary-700"><LocalizedPrice amount={Number(product.price)} /></p>
         <ProductReactionButtons product={product} className="mt-1" />
       </div>
     </div>

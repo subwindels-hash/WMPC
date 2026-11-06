@@ -14,7 +14,7 @@ import api from '@/lib/api';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { HomeCategory, HomeLiveStream, HomeVendor } from '@/components/marketplace-home/types';
-import { formatNaira } from '@/lib/constants';
+import { formatNaira, formatPrice } from '@/lib/constants';
 import type { EnterpriseService, EnterpriseStore } from './types';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 import SmartImage from '@/components/ui/SmartImage';
@@ -261,7 +261,7 @@ export function GlobalSearch({ categories, streams, vendors, services, compact =
           )}
           <section className="mt-1 border-t border-slate-100 pt-2">
             <p className="px-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400">Suggestions</p>
-            {suggestPrice(`${query.trim()} under ₦500,000`)}
+            {suggestPrice(`${query.trim()} under ${formatPrice(500000, 'NGN')}`)}
             {suggestPrice(`highly rated ${query.trim()}`)}
           </section>
         </div>

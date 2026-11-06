@@ -8,7 +8,7 @@ import { ROLE_LABELS } from '@/lib/constants';
 import SearchBar from '@/components/search/SearchBar';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import CartButton from '@/components/cart/CartButton';
-import CurrencySwitcher from '@/components/i18n/CurrencySwitcher';
+import CountryCurrencySelector from '@/components/localization/CountryCurrencySelector';
 import LanguageSwitcher from '@/components/i18n/LanguageSwitcher';
 import BrandLogo from '@/components/brand/BrandLogo';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
@@ -67,7 +67,7 @@ export default function Navbar() {
 
             <div className="hidden items-center gap-2 md:flex">
               <LanguageSwitcher />
-              <CurrencySwitcher />
+              <CountryCurrencySelector tone="light" />
             </div>
 
             <div className="hidden h-6 w-px bg-slate-200 md:block" aria-hidden="true" />

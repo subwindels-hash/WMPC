@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { formatPrice } from '@/lib/constants';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSelector } from 'react-redux';
@@ -109,7 +110,7 @@ export function RfqSection({ locationLabel }: { locationLabel: string }) {
             </label>
             <label>
               <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">Target price</span>
-              <input value={targetPrice} onChange={event => setTargetPrice(event.target.value)} placeholder="e.g. ₦150,000 total" className={`${inputClass} mt-1`} />
+              <input value={targetPrice} onChange={event => setTargetPrice(event.target.value)} placeholder="e.g. 150,000 total" className={`${inputClass} mt-1`} />
             </label>
             <label>
               <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">Delivery location</span>
@@ -212,7 +213,7 @@ export function VoiceShopping() {
           <div>
             <p className="text-[9px] font-black uppercase tracking-[0.25em] text-[#232F3E]">Voice Shopping</p>
             <h2 className="mt-1 text-xl font-black tracking-tight text-[#131A22]">Just Ask WMPC</h2>
-            <p className="mt-1 text-xs text-slate-700">“Find me a black leather office chair under ₦150,000.”</p>
+            <p className="mt-1 text-xs text-slate-700">“Find me a black leather office chair under {formatPrice(150000, 'NGN')}.”</p>
           </div>
         </div>
         <button onClick={voice} className={`rounded-xl px-6 py-3 text-xs font-extrabold shadow-lg transition ${listening ? 'animate-pulse bg-rose-600 text-white' : 'border border-[#8E95A0] bg-[#232F3E] text-white hover:-translate-y-0.5 hover:bg-[#37475A]'}`}>

@@ -8,7 +8,7 @@ import Image from 'next/image';
 import SmartImage from '@/components/ui/SmartImage';
 import { useDispatch } from 'react-redux';
 import { addToCart } from '@/store/cartSlice';
-import { formatNaira } from '@/lib/constants';
+import { formatNaira, formatPrice } from '@/lib/constants';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { HomeCategory, HomeLiveStream } from '@/components/marketplace-home/types';
 import type { Product } from '@/types/product.types';
@@ -314,7 +314,9 @@ export function ChristmasGiftGuide() {
             className={`group flex flex-col rounded-2xl bg-gradient-to-br ${category.tone} p-4 ring-1 ring-white/60 transition hover:-translate-y-1 hover:shadow-xl`}
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/85 text-xl shadow-sm transition group-hover:scale-110" aria-hidden="true">{category.emoji}</span>
-            <strong className="mt-2.5 text-[12px] font-black leading-tight">{category.title}</strong>
+            <strong className="mt-2.5 text-[12px] font-black leading-tight">
+              {category.budget ? <>{category.title} {formatPrice(category.budget, 'NGN')}</> : category.title}
+            </strong>
             <span className="mt-1 text-[10px] leading-4 opacity-80">{category.blurb}</span>
             <span className="mt-2.5 inline-flex items-center gap-1 text-[10px] font-black underline-offset-2 group-hover:underline">Shop now<MarketplaceIcon name="arrowRight" className="h-3 w-3" /></span>
           </Link>
@@ -391,7 +393,7 @@ export function ChristmasGiftCards() {
               <span className="text-[9px] font-black uppercase tracking-[0.18em] text-amber-200">WMPC Christmas Gift Card</span>
               <span className="text-xl" aria-hidden="true">🎄</span>
             </div>
-            <span className="text-3xl font-black text-amber-200 drop-shadow">₦25,000</span>
+            <span className="text-3xl font-black text-amber-200 drop-shadow">{formatPrice(25000, 'NGN')}</span>
             <span className="text-[8px] font-bold uppercase tracking-[0.15em] text-red-100/80">Windels Marketplace Community</span>
           </div>
         </div>
@@ -431,12 +433,12 @@ export function ChristmasAIGiftFinder({ products }: { products: Product[] }) {
           <p className="mt-2 max-w-md text-xs leading-5 text-emerald-100/85">Tell Windels who you&apos;re shopping for and your budget. We&apos;ll help you find the perfect gift — with prices, ratings, sellers, delivery and similar options.</p>
           <form onSubmit={find} className="mt-5 space-y-2.5">
             <label className="block text-[10px] font-black uppercase tracking-widest text-amber-300/90">Who are you shopping for?
-              <input value={recipient} onChange={event => setRecipient(event.target.value)} placeholder="Find a Christmas gift for my wife under ₦100,000." className="mt-1.5 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white outline-none backdrop-blur placeholder:text-emerald-200/50 focus:border-amber-300" />
+              <input value={recipient} onChange={event => setRecipient(event.target.value)} placeholder={`Find a Christmas gift for my wife under ${formatPrice(100000, 'NGN')}.`} className="mt-1.5 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white outline-none backdrop-blur placeholder:text-emerald-200/50 focus:border-amber-300" />
             </label>
-            <label className="block text-[10px] font-black uppercase tracking-widest text-amber-300/90">Budget (₦)
+            <label className="block text-[10px] font-black uppercase tracking-widest text-amber-300/90">Budget
               <select value={budget} onChange={event => setBudget(event.target.value)} className="mt-1.5 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white outline-none backdrop-blur focus:border-amber-300">
                 {['10000', '25000', '50000', '100000', '250000', '1000000'].map(value => (
-                  <option key={value} value={value} className="text-slate-900">Up to ₦{Number(value).toLocaleString()}</option>
+                  <option key={value} value={value} className="text-slate-900">Up to {formatPrice(Number(value), 'NGN')}</option>
                 ))}
               </select>
             </label>
@@ -497,7 +499,9 @@ export function ChristmasBudgets() {
             className={`group relative flex min-h-28 flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br ${tier.tone} p-4 text-white shadow-lg ring-1 ring-amber-300/20 transition hover:-translate-y-1 hover:shadow-xl`}
           >
             <span className="pointer-events-none absolute -right-3 -top-4 text-5xl text-white/10" aria-hidden="true">🎁</span>
-            <strong className="relative text-sm font-black leading-tight">{tier.label}</strong>
+            <strong className="relative text-sm font-black leading-tight">
+              {tier.max !== null ? `Under ${formatPrice(tier.max, 'NGN')}` : (tier.label ?? 'Luxury Gifts')}
+            </strong>
             <span className="relative mt-1 text-[10px] leading-4 text-white/80">{tier.blurb}</span>
             <span className="relative mt-2 inline-flex items-center gap-1 text-[10px] font-black text-amber-200 underline-offset-2 group-hover:underline">Shop<MarketplaceIcon name="arrowRight" className="h-3 w-3" /></span>
           </Link>

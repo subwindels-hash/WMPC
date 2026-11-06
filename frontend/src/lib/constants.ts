@@ -44,19 +44,39 @@ export const PAYMENT_METHODS = [
   { value: 'STRIPE', label: 'Stripe', icon: '💜' },
 ] as const;
 
-import { formatMoney as formatSelectedCurrency, loadCurrency } from '@/components/sourcing-home/preferences';
+import { formatMoney as formatLocalizedMoney } from '@/lib/money';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
+/**
+ * Formats an amount recorded in NGN **for the visitor's own currency**.
+ *
+ * This is the single funnel the storefront uses for money, so strict currency
+ * isolation holds everywhere: a UK shopper sees `£…`, a US shopper `$…`, a
+ * Nigerian shopper `₦…`, and the listing currency never leaks into a customer
+ * surface. The conversion itself happens in the central engine
+ * (`lib/money`), which renders from a server-resolved rate snapshot — there is
+ * no rate table and no arithmetic in the components.
+ *
+ * The name is kept for the ~70 existing call sites; treat it as
+ * "format this NGN amount for the visitor".
+ */
 export function formatNaira(amount: number): string {
   // API-backed optional fields can be absent even where the static contract
   // says `number`; never throw during rendering or turn missing money into 0.
   if (!Number.isFinite(amount)) return 'Price unavailable';
-  const selected = loadCurrency();
-  if (selected && selected !== 'NGN') {
-    return formatSelectedCurrency(amount, selected);
-  }
-  return `₦${amount.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
+  return formatLocalizedMoney(amount, { sourceCurrency: 'NGN' }) as string;
+}
+
+/**
+ * Render an amount that is recorded in a given currency for the visitor.
+ * `formatNaira` is the NGN shorthand; use this when the stored currency is
+ * dynamic (order rows, gift cards, vendor payouts).
+ */
+export function formatPrice(amount: unknown, sourceCurrency: string | null | undefined): string {
+  const numeric = typeof amount === 'number' ? amount : Number(amount);
+  if (!Number.isFinite(numeric)) return 'Price unavailable';
+  return formatLocalizedMoney(numeric, { sourceCurrency: (sourceCurrency ?? 'NGN').toUpperCase() }) as string;
 }
 
 export function formatDate(iso: string): string {

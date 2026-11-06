@@ -457,6 +457,21 @@ interface CreateOrderInput {
   shippingAddress?: any;
   notes?: string;
   currency?: string;
+  /**
+   * Currency isolation: the visitor's display currency and the exact rate
+   * snapshot the page was priced with. Stored on the order so an invoice,
+   * refund or dispute can reproduce what the shopper was told — never today's
+   * rate. Display-only: `total_amount` and `currency` remain the charge.
+   */
+  fxSnapshot?: {
+    displayCurrency: string;
+    fromCurrency: string;
+    rate: string | null;
+    provider: string | null;
+    retrievedAt: string | null;
+    status: string;
+    estimated: boolean;
+  } | null;
   // Gift Card Platform: code is validated before order creation and redeemed
   // inside the wallet/payment transaction when wallet payment is used.
   giftCardCode?: string;
@@ -838,6 +853,13 @@ export async function createOrder(input: CreateOrderInput) {
           gift_card_id: giftCardId,
           gift_card_amount: giftCardAmount,
           currency: input.currency || 'NGN',
+          fx_display_currency: input.fxSnapshot?.displayCurrency ?? null,
+          fx_rate_snapshot: input.fxSnapshot
+            ? {
+                ...input.fxSnapshot,
+                recordedAt: new Date().toISOString(),
+              }
+            : undefined,
           is_demo: products.some(p => p.is_demo),
           payment_method: input.paymentMethod as any,
           shipping_address: input.shippingAddress || null,

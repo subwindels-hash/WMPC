@@ -1,4 +1,5 @@
 'use client';
+import { formatPrice } from '@/lib/money';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -6,7 +7,8 @@ import type { Product } from '@/types/product.types';
 import ProductActions from './ProductActions';
 import ProductReactionButtons from './ProductReactionButtons';
 import { SupplierVerificationBadge } from '@/components/marketplace/SupplierCard';
-import { formatMoney, formatMoneyDisplay } from '@/components/marketplace/formatMoney';
+import { formatMoney } from '@/components/marketplace/formatMoney';
+import LocalizedPrice from '@/components/localization/LocalizedPrice';
 import styles from '@/components/marketplace/marketplace.module.css';
 
 /** Shared catalog/search/store card. Purchasing still goes through ProductActions. */
@@ -34,8 +36,8 @@ export default function ProductCard({ product, onClick, catalogDetails = true, s
       <div className={styles.cardBody}>
         <h3 className={`${styles.cardTitle} line-clamp-2`}>{product.name}</h3>
         {product.is_demo && <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">DEMO · sample offer</span>}
-        <p className={styles.price}>{formatMoneyDisplay(price, product.currency)}</p>
-        {discounted && <p className="text-[11px] text-neutral-400 line-through">{formatMoney(product.price, product.currency)}</p>}
+        <p className={styles.price}><LocalizedPrice amount={price} currency={product.currency} /></p>
+        {discounted && <p className="text-[11px] text-neutral-400 line-through">{formatPrice(product.price, product.currency)}</p>}
         <p className="mt-1 text-[11px] text-neutral-500">{serviceListing ? 'Provider confirms service availability' : catalogDetails ? Number(product.stock) > 0 ? `${product.stock.toLocaleString()} available` : 'Currently unavailable' : 'Check listing for availability'}{product.sales_count > 0 ? ` · ${product.sales_count.toLocaleString()} sold` : ''}</p>
         {product.rating_count > 0 && <p className="mt-1 text-[11px] text-neutral-600">★ {product.average_rating} <span className="text-neutral-400">({product.rating_count} reviews)</span></p>}
       </div>

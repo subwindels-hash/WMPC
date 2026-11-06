@@ -1,5 +1,6 @@
 'use client';
 
+import CountryCurrencySelector from '@/components/localization/CountryCurrencySelector';
 import { homepageCategoryLabel } from '@/lib/homepageCategoryLabel';
 
 import { useEffect, useState } from 'react';
@@ -150,26 +151,7 @@ export function MarketplaceFooter({ categories = [], shortLabels = false }: Mark
                   </select>
                 </div>
 
-                <div className="inline-flex items-center rounded-[3px] border border-[#848688] bg-[#232F3E] px-2.5 py-1.5 text-[12px] text-[#CCCCCC] hover:border-white">
-                  <select
-                    aria-label="Footer currency"
-                    value={currency}
-                    onChange={(event) => {
-                      const next = event.target.value;
-                      setCurrency(next);
-                      saveCurrency(next);
-                      setDisplayCurrency(next);
-                      syncPlatformDomPreferences();
-                    }}
-                    className="cursor-pointer bg-[#232F3E] text-[12px] text-[#CCCCCC] outline-none hover:text-white"
-                  >
-                    {CURRENCIES.map((item) => (
-                      <option key={item.code} value={item.code} className="bg-[#232F3E] text-white">
-                        {item.symbol} {item.code}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <CountryCurrencySelector tone="dark" />
 
                 <span className="inline-flex items-center gap-2 rounded-[3px] border border-[#848688] bg-[#232F3E] px-3 py-1.5 text-[12px] text-[#CCCCCC]">
                   <CountryFlag code={country} className="h-3 w-4 rounded-[1px] ring-1 ring-white/20" />

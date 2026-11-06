@@ -480,6 +480,11 @@ model Order {
   gift_card_amount Decimal      @default("0.00") @db.Decimal(12, 2) @map("gift_card_amount")
   promotion_id    Int?         @map("promotion_id")
   currency        String       @default("NGN") @db.Char(3)
+  // Currency isolation — the display currency the shopper was quoted in and the
+  // exact rate snapshot used at checkout, preserved for the life of the order
+  // (invoices, refunds and disputes re-read this, never today's rate).
+  fx_display_currency String?  @db.Char(3) @map("fx_display_currency")
+  fx_rate_snapshot    Json?    @map("fx_rate_snapshot")
   is_demo         Boolean      @default(false) @map("is_demo")
   payment_method  PaymentMethod @map("payment_method")
   payment_reference String?    @map("payment_reference") // External gateway ref

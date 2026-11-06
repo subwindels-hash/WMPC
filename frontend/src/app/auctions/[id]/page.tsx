@@ -10,6 +10,7 @@ import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { getSocket } from '@/lib/socket';
 import { formatNaira } from '@/lib/constants';
+import { useCurrency } from '@/lib/money/client';
 import {
   AUCTION_POLL_MS,
   AUCTION_STATUS_LABEL,
@@ -31,6 +32,9 @@ import {
  * is re-validated server-side before it can be accepted.
  */
 export default function AuctionDetailPage() {
+  // The bid field is labelled with the visitor's own currency. The amount is
+  // still submitted and settled in the auction's listing currency.
+  const displayCurrency = useCurrency();
   const params = useParams();
   const auctionId = Number(params.id);
   const { user } = useSelector((state: RootState) => state.auth);
@@ -398,7 +402,7 @@ export default function AuctionDetailPage() {
               ) : (
                 <form onSubmit={placeBid} className="mt-3 space-y-3">
                   <label className="block text-xs font-medium text-neutral-600" htmlFor="bid-amount">
-                    Your bid (₦)
+                    Your bid ({displayCurrency})
                   </label>
                   <div className="flex gap-2">
                     <input

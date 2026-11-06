@@ -72,7 +72,7 @@ export function CommerceDelivery() {
 }
 
 const PAYMENTS: Array<{ label: string; mark: string }> = [
-  { label: 'Cards', mark: '💳' }, { label: 'Bank Transfer', mark: '🏦' }, { label: 'WMPC Wallet', mark: '₦' },
+  { label: 'Cards', mark: '💳' }, { label: 'Bank Transfer', mark: '🏦' }, { label: 'WMPC Wallet', mark: 'W' },
   { label: 'Gift Cards', mark: '🎁' }, { label: 'Paystack', mark: 'PS' }, { label: 'Flutterwave', mark: 'FW' },
 ];
 

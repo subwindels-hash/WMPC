@@ -48,7 +48,8 @@ async function sendSms(phone: string, message: string): Promise<boolean> {
     return true;
   }
   try {
-    const res = await fetch(env.SMS_API_URL, {
+
+const res = await fetch(env.SMS_API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -96,6 +97,18 @@ async function getChannelPrefs(userId: number): Promise<ChannelPrefs> {
 // ---- Worker ----
 // Retry with exponential backoff is configured on the queue (attempts: 5);
 // on final failure the job is retained (removeOnFail) as a dead-letter record.
+
+/** Format an order amount in the currency the order was placed in. */
+function formatOrderAmount(amount: unknown, currency: string | null | undefined): string {
+  const numeric = Number(amount);
+  const code = (currency || 'NGN').toUpperCase();
+  if (!Number.isFinite(numeric)) return '—';
+  try {
+    return new Intl.NumberFormat('en', { style: 'currency', currency: code, minimumFractionDigits: 2 }).format(numeric);
+  } catch {
+    return `${code} ${numeric.toFixed(2)}`;
+  }
+}
 
 export function startNotificationWorker(): Worker<NotificationJobPayload> {
   return tenantContextStorage.run(undefined as unknown as RequestContext, () => {
@@ -205,14 +218,17 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
               async (dbtx) =>
                 dbtx.order.findUnique({
                   where: { id: payload.orderId as number },
-                  select: { order_number: true, total_amount: true },
+                  select: { order_number: true, total_amount: true, currency: true },
                 }),
             );
             if (order) {
               const rendered = await renderNamedTemplate('order_confirmation', {
                 first_name: user.first_name ?? 'Customer',
                 order_number: order.order_number,
-                total: `₦${Number(order.total_amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`,
+                // The order's own (transaction) currency — never a hardcoded
+                // one, so a receipt can never claim a currency the charge was
+                // not made in.
+                total: formatOrderAmount(order.total_amount, order.currency),
               });
               subject = rendered.subject;
               text = rendered.body;

@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMoney, loadCurrency, loadLanguage } from '@/components/sourcing-home/preferences';
+import { loadLanguage } from '@/components/sourcing-home/preferences';
 import {
   FAMILY_FALLBACK,
   normalizeCopyKey,
@@ -286,11 +286,9 @@ export function translateText(text: string, lang: string = loadLanguage()): stri
 }
 
 const textNodeState = new WeakMap<Text, { original: string; lastTranslated: string }>();
-const originalNgnAmounts = new WeakMap<Text, { prefix: string; amount: number; suffix: string }>();
 const originalPlaceholders = new WeakMap<Element, string>();
 const originalAttributes = new WeakMap<Element, Record<string, string>>();
 
-const NGN_PRICE_REGEX = /^(.*?)₦\s*([0-9][0-9,]*(?:\.[0-9]+)?)(.*)$/;
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'SELECT', 'OPTION', 'TEXTAREA', 'CODE', 'PRE', 'NOSCRIPT']);
 
 /** Elements marked with any of these opt out of DOM translation entirely. */
@@ -304,15 +302,18 @@ function isTranslationExcluded(element: Element | null): boolean {
 }
 
 /**
- * Synchronize the rendered DOM with the active language and currency preferences.
- * Preserves original English text and original NGN amounts in WeakMaps so
- * switching between any number of languages/currencies is reversible and exact,
- * while also detecting when React writes new English text into an existing node.
+ * Synchronize the rendered DOM with the active language preference.
+ *
+ * Only copy is touched. Prices are formatted at render time (server-approved
+ * amounts for conversions), so switching language never changes a number —
+ * switching currency goes through the localization provider instead.
+ * Original English text is preserved in a WeakMap so switching between any
+ * number of languages is reversible and exact, while new English text React
+ * writes into an existing node is detected and re-translated.
  */
 export function syncPlatformDomPreferences(root?: ParentNode | null): void {
   if (typeof document === 'undefined') return;
   const lang = loadLanguage();
-  const currency = loadCurrency();
   applyDocumentLanguage(lang);
 
   const scope = root ?? document.body;
@@ -326,28 +327,12 @@ export function syncPlatformDomPreferences(root?: ParentNode | null): void {
     if (parent && !SKIP_TAGS.has(parent.tagName) && !isTranslationExcluded(parent)) {
       const val = current.nodeValue ?? '';
 
-      // 1. Track & convert NGN price nodes across any page when currency changes
-      if (!originalNgnAmounts.has(current)) {
-        const match = val.match(NGN_PRICE_REGEX);
-        if (match) {
-          const numeric = Number(match[2].replace(/,/g, ''));
-          if (Number.isFinite(numeric)) {
-            originalNgnAmounts.set(current, { prefix: match[1], amount: numeric, suffix: match[3] });
-          }
-        }
-      }
-      const ngnEntry = originalNgnAmounts.get(current);
-      if (ngnEntry) {
-        const formatted =
-          currency === 'NGN'
-            ? `₦${ngnEntry.amount.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`
-            : formatMoney(ngnEntry.amount, currency);
-        const nextPriceText = `${ngnEntry.prefix}${formatted}${ngnEntry.suffix}`;
-        if (current.nodeValue !== nextPriceText) {
-          current.nodeValue = nextPriceText;
-        }
-      } else if (val.trim().length > 0) {
-        // 2. Track & translate UI text nodes when language changes
+      // Money is never rewritten here. Prices are rendered by React —
+      // `formatNaira` for NGN amounts and `<LocalizedPrice />` for converted
+      // ones — so no DOM pass can drift a total, reformat a currency, or
+      // overwrite a converted price the server produced.
+      if (val.trim().length > 0) {
+        // Track & translate UI text nodes when language changes
         const existing = textNodeState.get(current);
         let original = val;
         if (!existing) {
@@ -482,7 +467,8 @@ export function observePreferenceMutations(root: Node): () => void {
   };
 
   const observer = new MutationObserver((records) => {
-    if (loadLanguage() === 'en' && loadCurrency() === 'NGN') return;
+    // Nothing to translate in English; prices never need a DOM pass.
+    if (loadLanguage() === 'en') return;
     for (const record of records) {
       if (record.type === 'characterData') {
         const parent = (record.target as CharacterData).parentElement;

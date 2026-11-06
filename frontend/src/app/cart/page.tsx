@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button';
 import { RootState } from '@/store';
 import { incrementItem, decrementItem, removeItem, groupCartByVendor, selectCartTotal } from '@/store/cartSlice';
 import { formatNaira } from '@/lib/constants';
+import ChargeCurrencyNotice from '@/components/localization/ChargeCurrencyNotice';
 import { formatOptions } from '@/lib/variantOptions';
 import styles from '@/components/marketplace/marketplace.module.css';
 import PurchaseProgress from '@/components/marketplace/PurchaseProgress';
@@ -140,8 +141,11 @@ export default function CartPage() {
             </dl>
             <div className="mt-4 flex justify-between border-t border-slate-100 pt-4">
               <span className="text-sm font-extrabold text-slate-900">Total</span>
-              <span className="text-base font-black text-primary-700">{formatNaira(total)}</span>
+              <span className="text-right text-base font-black text-primary-700">
+                {formatNaira(total)}
+              </span>
             </div>
+            <ChargeCurrencyNotice amount={total} currency="NGN" className="mt-3" compact />
             <Button className="mt-5 w-full" size="lg" onClick={() => router.push('/checkout')}>
               Proceed to checkout
             </Button>
