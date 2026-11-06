@@ -94,7 +94,7 @@ Config writes use `PUT /api/v1/storefront/homepages/:id/config` and create an au
 
 ### Desktop
 
-- White, rounded **Shop by Category** sidebar beside the existing hero slider in one compact row at every width, including phones. The slider owns the shared row height (340px at md/lg, 380px at xl); the category list scrolls independently so expanding subcategories never stretches or covers the hero. Both existing sponsored banners remain below this row in a shorter 132px desktop band.
+- White, rounded **Shop by Category** sidebar beside the existing hero slider in one compact row at every width, including phones. The slider owns the shared row height (200px base, 220px at sm, 270px at md/lg, 300px at xl); the category list scrolls independently so expanding subcategories never stretches or covers the hero. Both existing sponsored banners remain below this row in a 96px phone / 108px sm+ band, side by side at every width.
 - Category names, saved icons and active subcategories come from the server-seeded and client-refreshed `/products/categories` tree. Department names navigate to filtered products; chevrons expand real subcategories; **View All Categories** opens `/categories`. Empty, loading and failed catalog requests have explicit states, with retry and no demo-category padding.
 - Dense marketplace header/navigation and wallet/account actions; unread notification badge. Live Now and subscriptions remain below the hero composition.
 - Six-column trust bar and full-width product discovery rails remain below the hero.
@@ -111,7 +111,9 @@ Config writes use `PUT /api/v1/storefront/homepages/:id/config` and create an au
 - Departments render stroked **line icons** (`CategoryLineIcon` + `categoryLineIcon`, resolved by slug → slugified name → keyword) instead of emoji glyphs, which rendered inconsistently and not at all in some font stacks. Every one of the 31 published departments resolves to a distinct icon; only unrecognisable names get the neutral tag.
 - Labels are responsive: phones show the curated short label so it fits the 112px column, md+ shows the full catalog name, and `title` always carries the full name. Names, slugs and destinations are never rewritten.
 - Hero retains its scheduled campaigns, autoplay, previous/next arrows and indicators; touch-sized controls and fixed five-item bottom navigation with safe-area padding and a real Menu sheet (categories, live, subscriptions, wallet, orders, messages, notifications, wishlist, account).
-- Phone slider height starts at 260px (280px at sm), with proportionally smaller copy, CTA, arrows and indicators sized for the narrower phone slider. Long admin campaign copy still wraps and grows the card instead of clipping. The dense desktop navigation is hidden on phones.
+- Phone slider height starts at 200px (220px at sm), with proportionally smaller copy, CTA, arrows and indicators sized for the narrower phone slider. Long admin campaign copy still wraps and grows the card instead of clipping. The dense desktop navigation is hidden on phones.
+- The whole section is monotonic in width: 306px tall on phones (320–430), 338px at sm, 388px at md/lg and 418px at xl. The sponsored pair sits **two-across at every width** — stacking it on phones made the band alone 204px, taller than the 200px hero, which left the phone section taller than tablet.
+- Height reductions are matched by tighter internals rather than clipping: copy padding/gaps, one-step-smaller md/xl heading, tighter description leading, a thinner indicator strip, 26px phone / 28px md category rows, and smaller sponsored-card eyebrow/heading/CTA. Touch targets on arrows and indicators are unchanged.
 
 ## Accessibility and performance
 

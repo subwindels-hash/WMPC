@@ -65,7 +65,7 @@ export default function CategorySidebar({ categories, loading = false, unavailab
       data-testid="homepage-category-sidebar"
       className="absolute inset-0 flex min-h-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-sm"
     >
-      <h2 className="shrink-0 border-b border-slate-200 px-2 py-2 text-[11px] font-extrabold leading-tight tracking-tight sm:px-2.5 sm:text-xs md:px-3 md:py-2.5 md:text-sm xl:text-[15px]">
+      <h2 className="shrink-0 border-b border-slate-200 px-2 py-1.5 text-[11px] font-extrabold leading-tight tracking-tight sm:px-2.5 sm:text-xs md:px-3 md:py-2 md:text-sm xl:text-[15px]">
         Shop by Category
       </h2>
       <div className="flex min-h-0 flex-1 flex-col">
@@ -105,7 +105,7 @@ export default function CategorySidebar({ categories, loading = false, unavailab
                     <Link
                       href={categoryHref(category)}
                       title={category.name}
-                      className="flex min-h-7 min-w-0 flex-1 items-center gap-0.5 rounded-md px-0.5 py-1 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600 md:min-h-8 md:gap-2 md:px-2 md:py-1.5 md:text-xs"
+                      className="flex min-h-[26px] min-w-0 flex-1 items-center gap-0.5 rounded-md px-0.5 py-0.5 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600 md:min-h-7 md:gap-2 md:px-2 md:py-1 md:text-xs"
                     >
                       <CategoryLineIcon
                         name={categoryLineIcon(category.slug, category.name)}
@@ -134,7 +134,7 @@ export default function CategorySidebar({ categories, loading = false, unavailab
                         aria-expanded={open}
                         aria-controls={open ? childrenId : undefined}
                         onClick={() => setExpandedId(open ? null : category.id)}
-                        className="flex h-7 w-5 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-white hover:text-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 md:mr-0.5 md:h-8 md:w-7"
+                        className="flex h-[26px] w-5 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-white hover:text-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 md:mr-0.5 md:h-7 md:w-7"
                       >
                         <MarketplaceIcon name="chevronRight" className={`h-3 w-3 transition-transform motion-reduce:transition-none md:h-3.5 md:w-3.5 ${open ? 'rotate-90' : ''}`} />
                       </button>
@@ -149,7 +149,7 @@ export default function CategorySidebar({ categories, loading = false, unavailab
                       </li>
                       {children.map(child => (
                         <li key={child.id}>
-                          <Link href={categoryHref(child)} title={child.name} className="flex min-h-6 items-center gap-1 rounded-md px-1 py-1 text-[10px] text-slate-600 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 md:min-h-7 md:gap-1.5 md:px-2 md:text-[11px]">
+                          <Link href={categoryHref(child)} title={child.name} className="flex min-h-[22px] items-center gap-1 rounded-md px-1 py-0.5 text-[10px] text-slate-600 hover:bg-slate-50 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 md:min-h-6 md:gap-1.5 md:px-2 md:text-[11px]">
                             <CategoryLineIcon
                               name={categoryLineIcon(child.slug, child.name) ?? DEFAULT_CATEGORY_LINE_ICON}
                               className="h-3 w-3 shrink-0 text-slate-500 md:h-3.5 md:w-3.5"
@@ -167,7 +167,7 @@ export default function CategorySidebar({ categories, loading = false, unavailab
         )}
         <Link
           href="/categories"
-          className="flex min-h-8 shrink-0 items-center gap-1 border-t border-slate-200 px-2 py-1.5 text-[10px] font-extrabold leading-tight text-indigo-800 transition-colors hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600 md:min-h-9 md:gap-2 md:px-3 md:py-2 md:text-xs"
+          className="flex min-h-7 shrink-0 items-center gap-1 border-t border-slate-200 px-2 py-1 text-[10px] font-extrabold leading-tight text-indigo-800 transition-colors hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600 md:min-h-8 md:gap-2 md:px-3 md:py-1.5 md:text-xs"
         >
           <MarketplaceIcon name="menu" className="hidden h-3.5 w-3.5 shrink-0 md:block" />
           View All Categories

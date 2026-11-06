@@ -3,8 +3,8 @@ import { render, screen, within } from '@testing-library/react';
 import HeroAdBanners, { DEFAULT_HERO_ADS } from '@/components/marketplace-home/HeroAdBanners';
 import { HeroCarousel } from '@/components/marketplace-home/MarketplaceHero';
 
-/** Compact phone hero height; the sponsored row below no longer forces 312px. */
-const COMPACT_PHONE_HERO_HEIGHT = 260;
+/** Compact phone hero height; reduced again so the whole section is shorter. */
+const COMPACT_PHONE_HERO_HEIGHT = 200;
 
 function tokens(className: string) {
   return className.split(/\s+/).filter(Boolean);
@@ -59,11 +59,17 @@ describe('HeroAdBanners', () => {
     expect(sliderTokens.some(token => /^md:h-\[/.test(token))).toBe(false);
 
     const aside = screen.getByRole('complementary', { name: 'Advertisements' });
-    expect(tokens(aside.className)).toContain('sm:grid-cols-2');
+    // Two cards across at EVERY width. Stacking them on phones made the band
+    // (2 x 96px + gap) taller than the 200px hero, so the phone section ended
+    // up taller than tablet — the opposite of compact.
+    const asideTokens = tokens(aside.className);
+    expect(asideTokens).toContain('grid-cols-2');
+    expect(asideTokens).not.toContain('grid-cols-1');
+    expect(asideTokens.some(token => /^sm:grid-cols-1$/.test(token))).toBe(false);
     for (const link of within(aside).getAllByRole('link')) {
       const linkTokens = tokens(link.className);
-      expect(linkTokens).toContain('min-h-[120px]');
-      expect(linkTokens).toContain('sm:min-h-[132px]');
+      expect(linkTokens).toContain('min-h-[96px]');
+      expect(linkTokens).toContain('sm:min-h-[108px]');
       expect(linkTokens).not.toContain('min-h-[150px]');
     }
   });

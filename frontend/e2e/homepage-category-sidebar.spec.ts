@@ -59,7 +59,7 @@ test('categories sit beside the slider in one row at every width', async ({ page
     expect(side!.width).toBeCloseTo(expectedColumn, 0);
     expect(side!.width).toBeGreaterThanOrEqual(112);
     expect(side!.width).toBeLessThanOrEqual(320);
-    expect(hero!.height).toBeLessThanOrEqual(width >= 1280 ? 380 : width >= 768 ? 340 : width >= 640 ? 280 : 260);
+    expect(hero!.height).toBeLessThanOrEqual(width >= 1280 ? 300 : width >= 768 ? 270 : width >= 640 ? 220 : 200);
 
     // Nothing overflows the viewport, including the narrowed slider copy.
     const overflow = await page.evaluate(() => {
