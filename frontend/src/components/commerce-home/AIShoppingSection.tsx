@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
-import { formatNaira } from '@/lib/constants';
+import { formatNaira, formatPrice } from '@/lib/constants';
 import type { Product } from '@/types/product.types';
 import { parseNaturalLanguage } from '@/components/enterprise-home/EnterpriseHeader';
 
@@ -54,7 +54,7 @@ export function AIShoppingSection({ products }: { products: Product[] }) {
           <h2 className="mt-3 text-2xl font-black leading-tight tracking-tight sm:text-3xl">Shop Smarter With Windels AI</h2>
           <p className="mt-2 max-w-md text-xs leading-5 text-[#4B5563]">Tell Windels what you&apos;re looking for in plain language — budgets, locations and preferences included.</p>
           <form onSubmit={event => { event.preventDefault(); run('products'); }} className="mt-5 flex h-13 overflow-hidden rounded-xl border border-slate-400/70 bg-white/75 backdrop-blur focus-within:border-[#232F3E]">
-            <input value={prompt} onChange={event => setPrompt(event.target.value)} placeholder="I need a laptop for university under ₦500,000" aria-label="Tell Windels AI what you're looking for" className="h-13 min-w-0 flex-1 bg-transparent px-4 text-sm text-[#1F2937] placeholder:text-slate-500 outline-none" />
+            <input value={prompt} onChange={event => setPrompt(event.target.value)} placeholder={`I need a laptop for university under ${formatPrice(500000, 'NGN')}`} aria-label="Tell Windels AI what you're looking for" className="h-13 min-w-0 flex-1 bg-transparent px-4 text-sm text-[#1F2937] placeholder:text-slate-500 outline-none" />
             <button type="submit" className="flex items-center gap-2 bg-[#232F3E] px-5 text-xs font-extrabold text-white transition hover:bg-[#37475A]">Find<MarketplaceIcon name="arrowRight" className="h-4 w-4" /></button>
           </form>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -98,7 +98,7 @@ export function AIShoppingSection({ products }: { products: Product[] }) {
           <p className="mt-3 text-[9px] text-[#4B5563]">Ask Windels AI to explain the differences between any products.</p>
         </div>
       </div>
-      <p className="mt-4 text-center text-[9px] text-[#4B5563]">Examples: “Find me a good phone under ₦300,000 near Abuja” · “Best laptop for programming” · “Compare these products”</p>
+      <p className="mt-4 text-center text-[9px] text-[#4B5563]">Examples: “Find me a good phone under {formatPrice(300000, 'NGN')} near Abuja” · “Best laptop for programming” · “Compare these products”</p>
       <Link href="/search?ai=1" className="sr-only">Open AI search</Link>
     </section>
   );

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import { formatPrice } from '@/lib/constants';
 import api from '@/lib/api';
 
 interface Schedule {
@@ -21,6 +22,8 @@ interface Plan {
   total_amount: number;
   deposit_amount: number;
   installments: number;
+  /** Currency the plan was recorded in; defaults to the platform currency. */
+  currency?: string;
   product?: { name?: string } | null;
   schedules?: Schedule[];
 }
@@ -140,7 +143,7 @@ export default function InstallmentsPage() {
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900">{plan.product?.name ?? `Plan #${plan.id}`}</h3>
                     <p className="text-[11px] text-slate-500">
-                      ₦{plan.total_amount.toLocaleString()} total · ₦{plan.deposit_amount.toLocaleString()} deposit · {plan.installments} installments
+                      {formatPrice(plan.total_amount, plan.currency ?? 'NGN')} total · {formatPrice(plan.deposit_amount, plan.currency ?? 'NGN')} deposit · {plan.installments} installments
                     </p>
                   </div>
                   <span className="rounded-full bg-white px-2.5 py-1 text-[9px] font-black uppercase tracking-wide text-primary-800 ring-1 ring-primary-200">
@@ -151,7 +154,7 @@ export default function InstallmentsPage() {
                   {(plan.schedules ?? []).map((schedule) => (
                     <li key={schedule.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                       <span className="text-xs text-slate-600">
-                        Due {new Date(schedule.due_date).toLocaleDateString()} · <strong className="text-slate-900">₦{schedule.amount.toLocaleString()}</strong>
+                        Due {new Date(schedule.due_date).toLocaleDateString()} · <strong className="text-slate-900">{formatPrice(schedule.amount, plan.currency ?? 'NGN')}</strong>
                         {schedule.wallet_ref ? <span className="ml-2 text-[10px] text-slate-400">Ref {schedule.wallet_ref.slice(0, 12)}</span> : null}
                       </span>
                       {schedule.is_paid ? (

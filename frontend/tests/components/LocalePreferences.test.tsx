@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import LocalePreferences from '@/components/i18n/LocalePreferences';
 import { detectBrowserLocale } from '@/lib/localeDetection';
+import { loadManualSelection } from '@/lib/displayCurrency/preferences';
 import {
   applyDetectedPreferences,
   isFollowingDevice,
@@ -65,15 +66,19 @@ describe('LocalePreferences', () => {
     expect(dialog.id).toBe(toggle().getAttribute('aria-controls'));
   });
 
-  it('opens a panel with a language and a currency selector', () => {
+  it('opens a panel with a language selector and the currency that follows the country', () => {
     render(<LocalePreferences />);
     expect(screen.queryByTestId('locale-preferences-panel')).toBeNull();
 
     const dialog = openPanel();
     expect(within(dialog).getByTestId('locale-preferences-language').tagName).toBe('SELECT');
-    expect(within(dialog).getByTestId('locale-preferences-currency').tagName).toBe('SELECT');
+    // Strict currency isolation: the currency is not a free choice — it is the
+    // one the selected country uses, so the panel states it instead of listing
+    // every currency in the world.
+    const currency = within(dialog).getByTestId('locale-preferences-currency');
+    expect(currency.tagName).toBe('P');
+    expect(currency.textContent).toContain('NGN');
     expect(within(dialog).getByText('Language')).toBeTruthy();
-    expect(within(dialog).getByText('Currency')).toBeTruthy();
     expect(within(dialog).getByTestId('locale-preferences-device').textContent).toBe('Use automatic settings');
   });
 
@@ -84,18 +89,22 @@ describe('LocalePreferences', () => {
 
     const dialog = openPanel();
     const language = within(dialog).getByTestId('locale-preferences-language') as HTMLSelectElement;
-    const currency = within(dialog).getByTestId('locale-preferences-currency') as HTMLSelectElement;
+    const country = within(dialog).getByTestId('locale-preferences-country') as HTMLSelectElement;
 
     fireEvent.change(language, { target: { value: 'yo' } });
-    fireEvent.change(currency, { target: { value: 'GHS' } });
+    // Choosing a country carries its currency with it.
+    fireEvent.change(country, { target: { value: 'GH' } });
 
     expect(loadLanguage()).toBe('yo');
-    expect(loadCurrency()).toBe('GHS');
+    // The client records the COUNTRY; the server resolves its currency (an
+    // authoritative country→currency mapping, not a client guess).
+    expect(loadManualSelection()?.country).toBe('GH');
     expect(document.documentElement.lang).toBe('yo');
     expect(onPrefsChanged).toHaveBeenCalledTimes(2);
     expect(isFollowingDevice()).toBe(false);
     expect(toggle().textContent).toMatch(/yo/i);
-    expect(toggle().textContent).toMatch(/GHS/);
+    // The currency shown in the pill comes from the server-resolved context
+    // (absent in this isolated render), never from a client-side guess.
 
     window.removeEventListener('wmpc:prefs-changed', onPrefsChanged);
   });

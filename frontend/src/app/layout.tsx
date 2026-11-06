@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import Providers from './Providers';
+import { fetchServerLocalization } from '@/lib/localization/serverContext';
 import WebVitalsReporter from '@/components/observability/WebVitalsReporter';
 import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, PRIMARY_LOCALE, SITE_NAME, SITE_URL } from '@/lib/seo';
 import './globals.css';
@@ -92,14 +93,19 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Resolved before the first byte so SSR HTML is already priced in the
+  // visitor's currency (no Naira flash for a UK shopper, no currency leaking
+  // through a cached page).
+  const localization = await fetchServerLocalization();
+
   return (
     <html lang="en" className={inter.className}>
       <head>
         <link rel="preconnect" href={process.env.NEXT_PUBLIC_API_URL?.startsWith('http') ? new URL(process.env.NEXT_PUBLIC_API_URL).origin : SITE_URL} crossOrigin="anonymous" />
       </head>
       <body className={`${inter.className} antialiased bg-gray-50 text-gray-900`}>
-        <Providers>{children}</Providers>
+        <Providers initialLocalization={localization}>{children}</Providers>
         <WebVitalsReporter />
       </body>
     </html>

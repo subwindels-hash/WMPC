@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { createError } from '../middleware/errorHandler.js';
 import { successResponse } from '../utils/response.js';
+import { resolveLocalizationContext } from '../localization/displayCurrency.service.js';
 import * as store from '../services/giftCardStore.service.js';
 import * as catalogue from '../services/giftCardCatalog.service.js';
 import * as fx from '../services/giftCardFx.service.js';
@@ -47,7 +48,21 @@ export async function getCatalogue(req: Request, res: Response, next: NextFuncti
     // Presentation only: the currency the buyer wants values SHOWN in. It never
     // changes the card's issuing currency or the amount charged.
     const displayCurrency = optionalString(req.query.displayCurrency ?? req.query.display_currency);
-    successResponse(res, await catalogue.getStoreCatalogue({ country, currency, displayCurrency, profileCountry }));
+    // No explicit choice and no country on file? Price the catalogue for the
+    // country this visitor is actually shopping from (IP / CDN header /
+    // Accept-Language), not a hardcoded US default.
+    const localeCountry = !country && !profileCountry
+      ? (await resolveLocalizationContext(req)).country
+      : null;
+    successResponse(
+      res,
+      await catalogue.getStoreCatalogue({
+        country: country ?? localeCountry,
+        currency,
+        displayCurrency,
+        profileCountry,
+      }),
+    );
   } catch (e) { next(e); }
 }
 

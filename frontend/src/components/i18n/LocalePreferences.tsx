@@ -4,7 +4,6 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import MenuHeader from '@/components/layout/MenuHeader';
 import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import {
-  CURRENCIES,
   LANGUAGES,
   applyDetectedPreferences,
   isFollowingDevice,
@@ -16,6 +15,8 @@ import {
 import { translateText } from '@/lib/platformTranslations';
 import { MARKET_COUNTRIES, getMarketProfile } from '@/lib/marketLocalization';
 import { detectMarketCountry, loadMarketCountry, selectMarketCountry } from '@/lib/marketPreferences';
+import { useLocalization } from '@/components/localization/LocalizationProvider';
+import { saveManualSelection } from '@/lib/displayCurrency/preferences';
 
 /**
  * Always-available language + currency control.
@@ -32,14 +33,18 @@ import { detectMarketCountry, loadMarketCountry, selectMarketCountry } from '@/l
  * localises itself — that keeps the language names in their own language.
  */
 
-const CURRENCY_SYMBOLS: Record<string, string> = Object.fromEntries(
-  CURRENCIES.map((currency) => [currency.code, currency.symbol]),
-);
-
 export default function LocalePreferences() {
+  const localization = useLocalization();
   const [country, setCountry] = useState('NG');
   const [language, setLanguage] = useState('en');
   const [currency, setCurrency] = useState('NGN');
+  // The priced truth: whatever the localization provider resolved for this
+  // visitor. The country/currency the shopper *sees* must be the ones their
+  // prices were rendered in, never a second, legacy source.
+  const displayCountry = localization.status === 'ready' ? localization.country : country;
+  const displayCurrency = localization.status === 'ready' ? localization.currency : currency;
+  const displaySymbol = localization.status === 'ready' ? localization.symbol : '';
+  const countryLabel = getMarketProfile(displayCountry)?.name ?? localization.countryName ?? displayCountry;
   const [open, setOpen] = useState(false);
   const [autoDetected, setAutoDetected] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -78,7 +83,6 @@ export default function LocalePreferences() {
   useExclusiveMenu('locale-preferences', open, () => setOpen(false));
 
   const languageLabel = LANGUAGES.find((item) => item.code === language)?.label ?? 'English';
-  const currencySymbol = CURRENCY_SYMBOLS[currency] ?? '';
 
   return (
     <div ref={rootRef} data-no-translate className="fixed bottom-20 left-3 z-[60] print:hidden rtl:left-auto rtl:right-3 lg:bottom-4">
@@ -88,14 +92,14 @@ export default function LocalePreferences() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`${translateText('Country', language)}: ${getMarketProfile(country)?.name ?? country}; ${translateText('Language and currency', language)}: ${languageLabel}, ${currency}`}
+        aria-label={`${translateText('Country', language)}: ${countryLabel}; ${translateText('Language and currency', language)}: ${languageLabel}, ${displayCurrency}`}
         className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3 py-2 text-[11px] font-bold text-slate-700 shadow-lg backdrop-blur transition hover:border-primary-300 hover:text-primary-700"
       >
         <span aria-hidden="true">🌐</span>
-        <span>{country}</span>
+        <span>{displayCountry}</span>
         <span className="uppercase">{language}</span>
         <span aria-hidden="true" className="text-slate-300">·</span>
-        <span>{currencySymbol ? `${currencySymbol} ${currency}` : currency}</span>
+        <span>{displaySymbol ? `${displaySymbol} ${displayCurrency}` : displayCurrency}</span>
       </button>
 
       {open && (
@@ -118,8 +122,14 @@ export default function LocalePreferences() {
           <div className="p-3">
           <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500">
             {translateText('Country', language)} / region
-            <select data-testid="locale-preferences-country" value={country}
-              onChange={(event) => { selectMarketCountry(event.target.value); sync(); }}
+            <select data-testid="locale-preferences-country" value={displayCountry}
+              onChange={(event) => {
+                // Country and currency move together; the provider re-resolves
+                // and re-prices the page from the persisted choice.
+                const code = event.target.value;
+                saveManualSelection({ country: code, currency: getMarketProfile(code)?.currency ?? null });
+                sync();
+              }}
               className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800">
               {MARKET_COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
             </select>
@@ -144,24 +154,10 @@ export default function LocalePreferences() {
             </select>
           </label>
 
-          <label className="mt-3 block text-[10px] font-black uppercase tracking-wider text-slate-500">
-            {translateText('Currency', language)}
-            <select
-              data-testid="locale-preferences-currency"
-              value={currency}
-              onChange={(event) => {
-                saveCurrency(event.target.value);
-                sync();
-              }}
-              className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800"
-            >
-              {CURRENCIES.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {item.symbol} {item.code} — {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <p className="mt-3 text-[10px] text-slate-500" data-testid="locale-preferences-currency">
+            {translateText('Prices are shown in', language)} <strong>{displayCurrency}</strong>
+            {displaySymbol ? ` (${displaySymbol})` : ''} — {translateText('the currency of the country you are shopping from', language)}.
+          </p>
 
           <p className="mt-3 text-[10px] text-slate-500">Local currency display may be unavailable; the final charge is shown at checkout. Delivery and payment availability depend on your address.</p>
           <button
@@ -170,6 +166,8 @@ export default function LocalePreferences() {
             onClick={() => {
               applyDetectedPreferences({ force: true });
               void detectMarketCountry(true).then(sync);
+              // Drop the manual country/currency so the next request re-detects.
+              localization.useAutomaticDetection();
               sync();
             }}
             className="mt-3 w-full rounded-lg bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-700 transition hover:bg-primary-50 hover:text-primary-700"

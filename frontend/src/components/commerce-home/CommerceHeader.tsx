@@ -156,7 +156,7 @@ export function MobileSearchOverlay({ categories, onClose }: { categories: HomeC
       <div className="px-4">
         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Popular searches</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {['phones under ₦300,000', 'office chair', 'solar inverter', 'sneakers', 'wedding photographer'].map(search => (
+          {['phones', 'office chair', 'solar inverter', 'sneakers', 'wedding photographer'].map(search => (
             <button key={search} onClick={() => { setQuery(search); }} className="rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-[#E5E7EB] hover:text-primary-800">{search}</button>
           ))}
         </div>

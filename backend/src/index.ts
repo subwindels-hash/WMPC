@@ -213,6 +213,17 @@ if (env.NODE_ENV !== 'test') {
   setInterval(() => { void productScheduleSweep(); }, 60_000).unref();
 }
 
+// ---- Scheduled exchange-rate refresh (automatic country/currency) ----
+// Populates fx_rates from a real provider so visitor-currency display
+// conversion never has to fall back to the bundled estimate table. Only the
+// API/worker roles own the schedule; `startFxSyncScheduler` also guards
+// against overlapping cycles.
+if (env.NODE_ENV !== 'test') {
+  void import('./jobs/fxSync.job.js')
+    .then((m) => m.startFxSyncScheduler())
+    .catch((err) => console.error('[fx-sync] scheduler failed to start:', (err as Error).message));
+}
+
 // ---- Security PIN automatic rotation sweep (24h) ----
 // Also rotates on-demand via rotatePinIfDue() at every verification surface,
 // but this background job ensures expired PINs are invalidated even for

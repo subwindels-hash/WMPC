@@ -57,7 +57,7 @@ export function ChristmasMegaSaleCard({ config }: { config?: ChristmasHeroConfig
         {mega?.ctaText || 'Shop Now'}<MarketplaceIcon name="arrowRight" className="h-4 w-4" />
       </Link>
       <div className="relative mt-3 flex items-center justify-center gap-3 text-[9px] font-bold text-red-100" aria-hidden="true">
-        <span>🎅 Verified vendors</span><span>·</span><span>🚚 Free delivery ₦25k+</span>
+        <span>🎅 Verified vendors</span><span>·</span><span>🚚 Free delivery on bigger orders</span>
       </div>
     </aside>
   );
@@ -244,7 +244,7 @@ export function ChristmasCountdown({ campaign }: { campaign?: ChristmasCampaignC
 /* ------------------------------------------------------------------ */
 
 const BENEFITS: Array<{ icon: string; title: string; text: string }> = [
-  { icon: '🚚', title: 'Free Delivery', text: 'On orders over ₦25,000' },
+  { icon: '🚚', title: 'Free Delivery', text: 'On qualifying orders' },
   { icon: '🔒', title: 'Secure Payments', text: '100% safe & secure' },
   { icon: '🛡️', title: 'Buyer Protection', text: 'Shop with confidence' },
   { icon: '🎁', title: 'Easy Returns', text: '7-day return policy' },

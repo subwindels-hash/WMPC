@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useSelector } from 'react-redux';
 import MarketplaceIcon, { type MarketplaceIconName } from '@/components/marketplace-home/MarketplaceIcon';
 import MenuHeader from '@/components/layout/MenuHeader';
+import CountryCurrencySelector from '@/components/localization/CountryCurrencySelector';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import {
   ALL_PAGES,
@@ -157,6 +158,13 @@ export default function MobileBottomNavigation() {
               <MenuHeader title="Menu" onClose={() => setMenuOpen(false)} closeRef={closeButtonRef} />
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4">
+              {/* Country + display currency: detectable automatically, changeable here. */}
+              <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-[#3a4553] bg-[#131A22] px-3 py-2">
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#CCCCCC]">
+                  Deliver to
+                </span>
+                <CountryCurrencySelector tone="dark" />
+              </div>
               <div className="space-y-5">
                 {menuSections.map((section) => (
                   <nav key={section.title} aria-label={section.title}>

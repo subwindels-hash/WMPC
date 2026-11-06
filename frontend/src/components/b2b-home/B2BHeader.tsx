@@ -11,39 +11,11 @@ import api from '@/lib/api';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import { parseNaturalLanguage } from '@/components/enterprise-home/EnterpriseHeader';
-import { CURRENCIES, LANGUAGES, initCurrencyRates, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from '@/components/sourcing-home/preferences';
+import { LANGUAGES, loadLanguage, saveLanguage } from '@/components/sourcing-home/preferences';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 import SmartImage from '@/components/ui/SmartImage';
 
-function CurrencySelector() {
-  const [code, setCode] = useState(loadCurrency());
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    function onOutside(event: MouseEvent) { if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false); }
-    function onPrefs() { setCode(loadCurrency()); }
-    document.addEventListener('mousedown', onOutside);
-    window.addEventListener('wmpc:prefs-changed', onPrefs);
-    return () => { document.removeEventListener('mousedown', onOutside); window.removeEventListener('wmpc:prefs-changed', onPrefs); };
-  }, []);
-  return (
-    <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(value => !value)} aria-expanded={open} aria-label={`Currency: ${code}`} className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#DDDDDD] hover:bg-[#37475A] hover:text-white">
-        {code}<MarketplaceIcon name="chevronDown" className="h-3 w-3" />
-      </button>
-      {open && (
-        <div className="absolute right-0 top-full z-[90] mt-1 max-h-64 w-36 overflow-y-auto rounded-xl border border-[#3a4553] bg-[#232F3E] p-1.5 shadow-2xl">
-          {CURRENCIES.map(currency => (
-            <button key={currency.code} onClick={() => { saveCurrency(currency.code); setOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-[11px] font-semibold ${currency.code === code ? 'bg-[#37475A] text-white' : 'text-[#DDDDDD] hover:bg-[#37475A]/70 hover:text-white'}`}>
-              <span>{currency.symbol}</span>
-              <span>{currency.code}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+import CountryCurrencySelector from '@/components/localization/CountryCurrencySelector';
 
 function LanguageSelector() {
   const [code, setCode] = useState(loadLanguage());
@@ -75,8 +47,7 @@ function LanguageSelector() {
 }
 
 export function UtilityBar() {
-  useEffect(() => { initCurrencyRates(); }, []);
-  return (
+    return (
     <div className="hidden border-b border-[#3a4553] bg-[#131A22] text-[11px] font-semibold text-[#DDDDDD] lg:block">
       <div className="mx-auto flex h-8 max-w-[1360px] items-center justify-between px-5 xl:px-8">
         <div className="flex items-center gap-4">
@@ -90,7 +61,7 @@ export function UtilityBar() {
           <Link href="/customer-care" className="transition hover:text-white hover:underline">Help Center</Link>
           <Link href="/orders" className="transition hover:text-white hover:underline">Track Order</Link>
           <LanguageSelector />
-          <CurrencySelector />
+          <CountryCurrencySelector tone="light" />
           <Link href="/profile" className="flex items-center gap-1 transition hover:text-white hover:underline"><MarketplaceIcon name="pin" className="h-3.5 w-3.5" />Delivery preferences</Link>
           <Link href="/app-store" className="transition hover:text-white hover:underline">Download App</Link>
         </div>

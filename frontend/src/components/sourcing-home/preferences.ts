@@ -1,6 +1,11 @@
 'use client';
 
 import { detectBrowserLocale } from '@/lib/localeDetection';
+import {
+  clearManualSelection,
+  loadManualSelection,
+  saveManualSelection,
+} from '@/lib/displayCurrency/preferences';
 
 function formattingLocale(): string {
   if (typeof window === 'undefined') return 'en-NG';
@@ -49,59 +54,19 @@ export const CURRENCIES: CurrencyDef[] = [
   { code: 'SGD', symbol: 'S$', label: 'Singapore Dollar' },
 ];
 
-/** Demo FX fallback: value of 1 NGN expressed in each currency. */
-const FX_RATES: Record<string, number> = {
-  NGN: 1, USD: 1 / 1550, GBP: 1 / 1980, EUR: 1 / 1700, CAD: 1 / 1120,
-  AUD: 1 / 1010, CHF: 1 / 1760, GHS: 1 / 108, KES: 1 / 12, ZAR: 1 / 82,
-  EGP: 1 / 32, XOF: 1 / 2.6, XAF: 1 / 2.6, MAD: 1 / 156, TZS: 1 / 0.6,
-  UGX: 1 / 0.42, RWF: 1 / 1.15, ETB: 1 / 13, AED: 1 / 422, SAR: 1 / 413,
-  CNY: 1 / 215, JPY: 1 / 10.3, INR: 1 / 18.5, BRL: 1 / 275, TRY: 1 / 45,
-  SGD: 1 / 1150,
-};
-
-/** Live rate table (seeded with the fallback; replaced by the backend fetch). */
-const LIVE_RATES: Record<string, number> = { ...FX_RATES };
-
-const RATES_CACHE_KEY = 'wmpc:currency-rates';
-const RATES_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
-let ratesPromise: Promise<void> | null = null;
-
 /**
- * Load WMPC's reference rates from GET /currency/rates (cached 1h, falls back
- * to the static table). Called once from the sourcing/B2B headers; safe to
- * call repeatedly. After the fetch, consumers re-render via the
- * `wmpc:prefs-changed` event.
+ * Historically this module kept a client-side NGN -> foreign table (seeded with
+ * hardcoded demo rates and refreshed from `GET /currency/rates`) and
+ * `formatNaira` multiplied prices by it. That was a frontend-only conversion
+ * backed by a stale table, so it is gone: display prices now come from the
+ * server (`POST /api/v1/localization/prices`) and are rendered by
+ * `<LocalizedPrice />`, which always shows the seller's original amount next
+ * to the converted one.
+ *
+ * The hook stays so existing call sites keep compiling; it does nothing.
  */
 export function initCurrencyRates(): Promise<void> {
-  if (typeof window === 'undefined') return Promise.resolve();
-  if (ratesPromise) return ratesPromise;
-  ratesPromise = (async () => {
-    try {
-      const cachedRaw = window.localStorage.getItem(RATES_CACHE_KEY);
-      if (cachedRaw) {
-        const cached = JSON.parse(cachedRaw) as { fetchedAt: string; rates: Array<{ code: string; perNgn: number }> };
-        if (Date.now() - new Date(cached.fetchedAt).getTime() < RATES_CACHE_TTL_MS) {
-          for (const entry of cached.rates) LIVE_RATES[entry.code] = entry.perNgn;
-          return;
-        }
-      }
-      const { default: api } = await import('@/lib/api');
-      const res = await api.get('/currency/rates');
-      const rates: Array<{ code: string; perNgn: number }> = res.data?.data?.rates ?? [];
-      if (rates.length) {
-        for (const entry of rates) {
-          if (typeof entry.code === 'string' && typeof entry.perNgn === 'number' && entry.perNgn > 0) {
-            LIVE_RATES[entry.code] = entry.perNgn;
-          }
-        }
-        window.localStorage.setItem(RATES_CACHE_KEY, JSON.stringify({ fetchedAt: new Date().toISOString(), rates }));
-        window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
-      }
-    } catch {
-      /* keep the fallback table */
-    }
-  })();
-  return ratesPromise;
+  return Promise.resolve();
 }
 
 export const LANGUAGES: Array<{ code: string; label: string }> = [
@@ -142,7 +107,12 @@ export const LANGUAGES: Array<{ code: string; label: string }> = [
 
 export function loadCurrency(): string {
   if (typeof window === 'undefined') return 'NGN';
-  return window.localStorage.getItem('wmpc:currency') || window.localStorage.getItem('wmpc_display_currency') || 'NGN';
+  return (
+    window.localStorage.getItem('wmpc:display-currency') ||
+    window.localStorage.getItem('wmpc:currency') ||
+    window.localStorage.getItem('wmpc_display_currency') ||
+    'NGN'
+  );
 }
 
 /** True once the shopper has chosen a currency (a manual choice always wins). */
@@ -173,6 +143,16 @@ export function saveCurrency(code: string) {
   markManualChoice();
   window.localStorage.setItem('wmpc:currency', code);
   window.localStorage.setItem('wmpc_display_currency', code);
+  // An explicit pick by the visitor is a manual display-currency choice; the
+  // localization layer records it (and keeps the country they are shopping
+  // from) so the server resolves the rate. Automatic detection never lands
+  // here, so it can never masquerade as a manual override.
+  if (!applyingDetectedPreferences) {
+    // `saveManualSelection` emits `wmpc:prefs-changed` itself, so listeners
+    // still hear one announcement per change.
+    saveManualSelection({ country: loadManualSelection()?.country ?? null, currency: code });
+    return;
+  }
   window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
 }
 
@@ -224,7 +204,14 @@ export function applyDetectedPreferences(options: { force?: boolean } = {}): {
   applyingDetectedPreferences = true;
   try {
     if (languageApplied) saveLanguage(detected.language);
-    if (currencyApplied) saveCurrency(detected.currency);
+    if (currencyApplied) {
+      saveCurrency(detected.currency);
+      // The server detects the visitor's country from the request (IP, CDN geo
+      // header, Accept-Language) and is more accurate than the browser locale.
+      // Detecting automatically therefore clears any pinned choice instead of
+      // writing one.
+      clearManualSelection();
+    }
   } finally {
     applyingDetectedPreferences = false;
   }

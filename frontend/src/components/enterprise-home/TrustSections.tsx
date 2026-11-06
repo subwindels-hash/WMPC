@@ -64,7 +64,7 @@ export function ShopSafely() {
 
 const PAYMENTS: Array<{ label: string; mark: string }> = [
   { label: 'Paystack', mark: 'PS' }, { label: 'Flutterwave', mark: 'FW' }, { label: 'Stripe', mark: 'ST' },
-  { label: 'WMPC Wallet', mark: '₦' }, { label: 'Bank Transfer', mark: 'BT' }, { label: 'USSD', mark: 'US' },
+  { label: 'WMPC Wallet', mark: 'W' }, { label: 'Bank Transfer', mark: 'BT' }, { label: 'USSD', mark: 'US' },
 ];
 
 export function PaymentOptions() {

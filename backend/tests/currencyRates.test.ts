@@ -57,11 +57,25 @@ describe('currency rates — API surface contract', () => {
     expect(svc).toContain('authoritative money movement still runs in NGN');
   });
 
-  it('frontend preferences fetch the backend rates with a static fallback', () => {
-    const prefs = fs.readFileSync(path.resolve(__dirname, '../../frontend/src/components/sourcing-home/preferences.ts'), 'utf8');
-    expect(prefs).toContain('/currency/rates');
+  it('the storefront keeps no rate table of its own — conversion is server-side', () => {
+    const frontend = (relative: string) => fs.readFileSync(path.resolve(__dirname, '../../frontend/src', relative), 'utf8');
+    const prefs = frontend('components/sourcing-home/preferences.ts');
+
+    // The old client-side table (FX_RATES/LIVE_RATES) is what used to convert
+    // prices in the browser; it must not come back. `initCurrencyRates` stays
+    // only as a documented no-op for existing call sites.
+    expect(prefs).not.toContain('FX_RATES');
+    expect(prefs).not.toContain('LIVE_RATES');
     expect(prefs).toContain('initCurrencyRates');
-    expect(prefs).toContain('FX_RATES'); // offline fallback retained
-    expect(prefs).toContain('formatMoney');
+    expect(prefs).toContain('saveManualSelection');
+
+    // `formatNaira` is a formatter, not a converter.
+    const constants = frontend('lib/constants.ts');
+    expect(constants).not.toContain('loadCurrency');
+    expect(constants).not.toContain('formatSelectedCurrency');
+
+    // The browser asks the server for converted amounts, per batch.
+    const provider = frontend('components/localization/LocalizationProvider.tsx');
+    expect(provider).toContain("api.post('/localization/prices'");
   });
 });

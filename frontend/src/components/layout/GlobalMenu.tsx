@@ -8,8 +8,9 @@ import { useExclusiveMenu } from '@/lib/useExclusiveMenu';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 import MenuHeader from '@/components/layout/MenuHeader';
 import MegaMenuCategories from '@/components/layout/MegaMenuCategories';
-import { CURRENCIES, LANGUAGES, loadCurrency, loadLanguage, saveCurrency, saveLanguage } from '@/components/sourcing-home/preferences';
-import { setDisplayCurrency, setDisplayLanguage } from '@/lib/i18n';
+import CountryCurrencySelector from '@/components/localization/CountryCurrencySelector';
+import { LANGUAGES, loadLanguage, saveLanguage } from '@/components/sourcing-home/preferences';
+import { setDisplayLanguage } from '@/lib/i18n';
 import { syncPlatformDomPreferences, translateText } from '@/lib/platformTranslations';
 import api from '@/lib/api';
 import type { Product } from '@/types/product.types';
@@ -102,15 +103,12 @@ export default function GlobalMenu() {
   useExclusiveMenu('site-menu', open, () => setOpen(false));
   const [catalog, setCatalog] = useState<Product[] | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [currency, setCurrency] = useState('NGN');
   const [language, setLanguage] = useState('en');
 
   useEffect(() => {
-    setCurrency(loadCurrency());
     setLanguage(loadLanguage());
     syncPlatformDomPreferences();
     function onPrefs() {
-      setCurrency(loadCurrency());
       setLanguage(loadLanguage());
       syncPlatformDomPreferences();
     }
@@ -191,24 +189,9 @@ export default function GlobalMenu() {
                 </option>
               ))}
             </select>
-            <select
-              aria-label="Currency"
-              value={currency}
-              onChange={(event) => {
-                const next = event.target.value;
-                setCurrency(next);
-                saveCurrency(next);
-                setDisplayCurrency(next);
-                syncPlatformDomPreferences();
-              }}
-              className="cursor-pointer rounded border border-[#848688] bg-[#232F3E] px-1.5 py-0.5 text-[10px] font-semibold text-white outline-none hover:border-white focus:border-white"
-            >
-              {CURRENCIES.map((item) => (
-                <option key={item.code} value={item.code} className="bg-[#232F3E] text-white">
-                  {item.symbol} {item.code}
-                </option>
-              ))}
-            </select>
+            {/* Country + display currency. The detected country is shown by
+                default; a manual pick wins until the visitor resets it. */}
+            <CountryCurrencySelector tone="dark" />
             <span aria-hidden="true" className="hidden text-[#848688] sm:inline">|</span>
             <Link href="/help" className="hidden whitespace-nowrap px-1 py-0.5 text-[#DDDDDD] hover:text-white hover:underline sm:inline">{translateText('Help', language)}</Link>
             <span aria-hidden="true" className="hidden text-[#848688] md:inline">|</span>

@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPrice } from '@/lib/money';
 import { formatMoney } from '@/components/marketplace/formatMoney';
 import type { SelectedOptions } from '@/types/store.types';
 import { hasVariantOptions, type VariantOptionsDef } from '@/lib/variantOptions';
@@ -50,7 +51,7 @@ export default function VariantOptionsPicker({ definition, value, onChange, curr
               {item.value}
               {item.hint ? <span className="ml-1.5 text-xs opacity-80">{item.hint}</span> : null}
               {item.extra && item.extra > 0 ? (
-                <span className="ml-1.5 text-xs opacity-80">+{formatMoney(item.extra, currency)}</span>
+                <span className="ml-1.5 text-xs opacity-80">+{formatPrice(item.extra, currency ?? 'NGN')}</span>
               ) : null}
             </button>
           );

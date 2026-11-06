@@ -70,26 +70,26 @@ export const DEMO_GIFT_GUIDE: ChristmasGiftCategory[] = [
   { id: 2, title: 'Gifts for Him', emoji: '🎩', blurb: 'Tech, watches, grooming and gadgets.', href: '/search?q=gifts for him', tone: 'from-emerald-100 to-green-50 text-emerald-900' },
   { id: 3, title: 'Gifts for Kids', emoji: '🧸', blurb: 'Toys, games, books and learning kits.', href: '/search?q=gifts for kids', tone: 'from-amber-100 to-yellow-50 text-amber-900' },
   { id: 4, title: 'Gifts for Parents', emoji: '🏡', blurb: 'Home comfort, wellness and appliances.', href: '/search?q=gifts for parents', tone: 'from-red-100 to-rose-50 text-red-900' },
-  { id: 5, title: 'Gifts Under ₦25,000', emoji: '🎁', blurb: 'Thoughtful gifts that stay on budget.', href: '/search?q=gifts&maxPrice=25000', tone: 'from-green-100 to-emerald-50 text-emerald-900' },
-  { id: 6, title: 'Gifts Under ₦50,000', emoji: '✨', blurb: 'Standout picks under fifty thousand.', href: '/search?q=gifts&maxPrice=50000', tone: 'from-yellow-100 to-amber-50 text-amber-900' },
+  { id: 5, title: 'Gifts Under', budget: 25000, emoji: '🎁', blurb: 'Thoughtful gifts that stay on budget.', href: '/search?q=gifts&maxPrice=25000', tone: 'from-green-100 to-emerald-50 text-emerald-900' },
+  { id: 6, title: 'Gifts Under', budget: 50000, emoji: '✨', blurb: 'Standout picks under fifty thousand.', href: '/search?q=gifts&maxPrice=50000', tone: 'from-yellow-100 to-amber-50 text-amber-900' },
   { id: 7, title: 'Luxury Gifts', emoji: '👑', blurb: 'Premium, unforgettable statement gifts.', href: '/search?q=luxury gifts&minPrice=250000', tone: 'from-amber-200 to-yellow-100 text-amber-950' },
   { id: 8, title: 'Tech Gifts', emoji: '🎧', blurb: 'Phones, audio, wearables and consoles.', href: '/search?q=tech gifts', tone: 'from-emerald-100 to-teal-50 text-emerald-900' },
   { id: 9, title: 'Last-Minute Gifts', emoji: '⏰', blurb: 'Same-day and next-day delivery ready.', href: '/search?q=gifts&delivery=same-day', tone: 'from-rose-100 to-orange-50 text-rose-900' },
 ];
 
 export const DEMO_BUDGETS: ChristmasBudgetTier[] = [
-  { id: 1, label: 'Under ₦10,000', max: 10000, blurb: 'Stocking fillers & small joys', href: '/search?q=gifts&maxPrice=10000', tone: 'from-emerald-700 to-emerald-900' },
-  { id: 2, label: 'Under ₦25,000', max: 25000, blurb: 'Thoughtful everyday gifts', href: '/search?q=gifts&maxPrice=25000', tone: 'from-red-700 to-red-900' },
-  { id: 3, label: 'Under ₦50,000', max: 50000, blurb: 'Gifts that really impress', href: '/search?q=gifts&maxPrice=50000', tone: 'from-amber-600 to-amber-800' },
-  { id: 4, label: 'Under ₦100,000', max: 100000, blurb: 'Premium picks for loved ones', href: '/search?q=gifts&maxPrice=100000', tone: 'from-emerald-800 to-teal-900' },
-  { id: 5, label: 'Under ₦250,000', max: 250000, blurb: 'Big-moment Christmas gifts', href: '/search?q=gifts&maxPrice=250000', tone: 'from-rose-800 to-red-950' },
+  { id: 1, max: 10000, blurb: 'Stocking fillers & small joys', href: '/search?q=gifts&maxPrice=10000', tone: 'from-emerald-700 to-emerald-900' },
+  { id: 2, max: 25000, blurb: 'Thoughtful everyday gifts', href: '/search?q=gifts&maxPrice=25000', tone: 'from-red-700 to-red-900' },
+  { id: 3, max: 50000, blurb: 'Gifts that really impress', href: '/search?q=gifts&maxPrice=50000', tone: 'from-amber-600 to-amber-800' },
+  { id: 4, max: 100000, blurb: 'Premium picks for loved ones', href: '/search?q=gifts&maxPrice=100000', tone: 'from-emerald-800 to-teal-900' },
+  { id: 5, max: 250000, blurb: 'Big-moment Christmas gifts', href: '/search?q=gifts&maxPrice=250000', tone: 'from-rose-800 to-red-950' },
   { id: 6, label: 'Luxury Gifts', max: null, blurb: 'Unforgettable & exclusive', href: '/search?q=luxury gifts&minPrice=250000', tone: 'from-yellow-600 to-amber-800' },
 ];
 
 export const DEMO_COMMUNITY: ChristmasCommunityPost[] = [
   { id: -1, author: 'Ngozi A.', initials: 'NA', handle: 'ngozicooks', body: 'Our Christmas table is finally ready 🎄 Everything from the runner to the ornaments came from WMPC vendors.', image: IMG('photo-1481833761820-0509d3217039'), likes: 842, comments: 96, tag: 'Christmas Photos' },
   { id: -2, author: 'Decor Palace', initials: 'DP', handle: 'decorpalace', body: 'Behind the scenes of our 7ft pre-lit tree build. Free setup on all Abuja orders this week! 🎁', image: IMG('photo-1512389142860-9c449e58a543'), likes: 1204, comments: 178, tag: 'Vendor Story' },
-  { id: -3, author: 'TechBro Naija', initials: 'TN', handle: 'techbronaija', body: 'My top 5 Christmas tech gifts under ₦100,000 — full breakdown live tonight at 7pm.', image: IMG('photo-1546868871-7041f2a55e12'), likes: 2310, comments: 265, tag: 'Creator Content' },
+  { id: -3, author: 'TechBro Naija', initials: 'TN', handle: 'techbronaija', body: 'My top 5 Christmas tech gifts under 100k — full breakdown live tonight at 7pm.', image: IMG('photo-1546868871-7041f2a55e12'), likes: 2310, comments: 265, tag: 'Creator Content' },
   { id: -4, author: 'WMPC Events', initials: 'WE', handle: 'wmpcevents', body: '🎉 The WMPC Christmas Community Market opens this Saturday. 120+ local vendors, live music and gift wrapping.', image: IMG('photo-1513885535751-8b9238bd345a'), likes: 1650, comments: 312, tag: 'Community Event' },
 ];
 

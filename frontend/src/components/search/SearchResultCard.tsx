@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { formatMoneyDisplay } from '@/components/marketplace/formatMoney';
+import LocalizedPrice from '@/components/localization/LocalizedPrice';
 import type { Product } from '@/types/product.types';
 
 /**
@@ -56,7 +56,7 @@ export default function SearchResultCard({ product, service = false, position, o
             <span className="min-w-0 truncate text-xs text-slate-500">
               {vendor?.business_name || 'WMPC vendor'}{vendor?.is_verified ? ' · ✓ Verified' : ''}
             </span>
-            <strong className="shrink-0 text-sm text-slate-900">{formatMoneyDisplay(Number(product.price), product.currency)}</strong>
+            <strong className="shrink-0 text-sm text-slate-900"><LocalizedPrice amount={Number(product.price)} currency={product.currency} /></strong>
           </div>
           {Number(product.rating_count) > 0 && (
             <p className="mt-1 text-xs text-amber-800">

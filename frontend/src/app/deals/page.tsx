@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
+import LocalizedPrice from '@/components/localization/LocalizedPrice';
 import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 
 type DealApiItem = {
@@ -47,6 +48,9 @@ type DealCard = {
   preview?: boolean;
 };
 
+/** Budget filter, recorded in the platform currency like every other price. */
+const DEAL_BUDGET_NGN = 50000;
+
 const DEAL_TABS = [
   'All Deals',
   'Lightning Deals',
@@ -54,8 +58,13 @@ const DEAL_TABS = [
   'Electronics',
   'Fashion',
   'Home & Kitchen',
-  'Under ₦50,000',
+  'under-budget',
 ] as const;
+
+/** Tab label; the budget tab is priced in the visitor's currency. */
+function tabLabel(tab: (typeof DEAL_TABS)[number]): string {
+  return tab === 'under-budget' ? `Under ${formatNaira(DEAL_BUDGET_NGN)}` : tab;
+}
 
 const PREVIEW_DEALS: DealCard[] = [
   {
@@ -260,8 +269,8 @@ function DealProductCard({ deal, priority = false }: { deal: DealCard; priority?
           <span className="text-slate-400">({deal.reviews})</span>
         </div>
         <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-xl font-black tracking-tight text-slate-950">{formatNaira(deal.price)}</span>
-          <span className="text-[11px] text-slate-400 line-through">{formatNaira(deal.originalPrice)}</span>
+          <span className="text-xl font-black tracking-tight text-slate-950"><LocalizedPrice amount={deal.price} /></span>
+          <span className="text-[11px] text-slate-400 line-through"><LocalizedPrice amount={deal.originalPrice} /></span>
         </div>
         <p className="mt-1 text-[10px] font-semibold text-rose-600">{deal.claimed}% claimed</p>
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200" aria-label={`${deal.claimed}% claimed`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={deal.claimed}>
@@ -330,7 +339,7 @@ export default function DealsPage() {
   const filteredDeals = useMemo(() => {
     let result = deals;
     if (activeTab === 'Electronics' || activeTab === 'Fashion' || activeTab === 'Home & Kitchen') result = result.filter(deal => deal.category === activeTab);
-    if (activeTab === 'Under ₦50,000') result = result.filter(deal => deal.price < 50000);
+    if (activeTab === 'under-budget') result = result.filter((deal) => deal.price < DEAL_BUDGET_NGN);
     if (sort === 'price-low') result = [...result].sort((a, b) => a.price - b.price);
     if (sort === 'price-high') result = [...result].sort((a, b) => b.price - a.price);
     if (sort === 'discount') result = [...result].sort((a, b) => b.discount - a.discount);
@@ -359,14 +368,14 @@ export default function DealsPage() {
 
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-[1440px] gap-2 overflow-x-auto px-4 py-3 sm:px-6 lg:px-8">
-          {DEAL_TABS.map(tab => <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${activeTab === tab ? 'bg-[#232F3E] text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-400 hover:bg-[#E5E7EB]'}`}>{tab}</button>)}
+          {DEAL_TABS.map(tab => <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${activeTab === tab ? 'bg-[#232F3E] text-white shadow-sm' : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-400 hover:bg-[#E5E7EB]'}`}>{tabLabel(tab)}</button>)}
         </div>
       </div>
 
       <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
           <div>
-            <h2 className="text-sm font-extrabold text-slate-900">{activeTab}</h2>
+            <h2 className="text-sm font-extrabold text-slate-900">{tabLabel(activeTab)}</h2>
             <p className="mt-0.5 text-[11px] text-slate-500">{syncing ? 'Checking the live deal feed · preview products are ready to browse' : liveDeals.length ? 'Live flash-sale inventory plus WMPC previews' : 'Preview products shown while the live deal feed is unavailable'}</p>
           </div>
           <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">Sort by <select value={sort} onChange={event => setSort(event.target.value)} className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs"><option value="featured">Featured</option><option value="discount">Biggest discount</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>

@@ -81,7 +81,7 @@ export function MobileChristmasSearch({ categories, onClose }: { categories: Hom
       <div className="px-5 pt-6">
         <p className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-300">Popular this Christmas</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {['christmas tree', 'gifts under ₦25,000', 'fairy lights', 'christmas hamper', 'party dress', 'toys for kids'].map(term => (
+          {['christmas tree', 'christmas gifts', 'fairy lights', 'christmas hamper', 'party dress', 'toys for kids'].map(term => (
             <button key={term} onClick={() => { setQuery(term); inputRef.current?.focus(); }} className="rounded-full bg-white/12 px-3 py-1.5 text-[11px] font-bold text-red-50 ring-1 ring-white/15">{term}</button>
           ))}
         </div>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import GiftCardVisual from './GiftCardVisual';
+import { useLocalization } from '@/components/localization/LocalizationProvider';
 import ProductImageLightbox from '@/components/products/ProductImageLightbox';
 import MyGiftCards from './MyGiftCards';
 import {
@@ -282,8 +283,11 @@ function AuthedImage({ src, alt, className }: { src: string; alt: string; classN
 export default function GiftCardStore() {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [themes, setThemes] = useState<StoreTheme[]>(FALLBACK_THEMES);
-  const [country, setCountry] = useState<string>('');
-  const [currency, setCurrency] = useState<string>('');
+  // Seed from the visitor's shopping country so the page is never rendered
+  // (server-side included) with someone else's regional currency.
+  const localization = useLocalization();
+  const [country, setCountry] = useState<string>(localization.country);
+  const [currency, setCurrency] = useState<string>(localization.currency);
   /**
    * Presentation only. Values are SHOWN in this currency; the card is still
    * issued, charged and redeemed in its own currency, and the server says so
@@ -539,8 +543,8 @@ export default function GiftCardStore() {
           <div className="mx-auto w-full max-w-sm">
             <GiftCardVisual
               theme={selected ? selectedTheme : findTheme(themes, 'BLACK_GOLD_VIP')}
-              amount={selected?.value.amount ?? '5'}
-              currency={selected?.currency ?? 'USD'}
+              amount={selected?.value.amount ?? ''}
+              currency={selected?.currency ?? (localization.currency || '')}
               recipientName={recipientName || null}
               serial={null}
               status="PREVIEW"

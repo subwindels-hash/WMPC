@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useDispatch } from 'react-redux';
+import { formatPrice } from '@/lib/constants';
 import api from '@/lib/api';
 import { addToCart as addItemToCart } from '@/store/cartSlice';
 import SmartImage from '@/components/ui/SmartImage';
@@ -284,7 +285,7 @@ export default function TelegramMiniAppPage() {
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium truncate">{p.name}</div>
                       <div className="text-sm text-sky-700 font-semibold">
-                        ₦{Number(p.price).toLocaleString('en-NG')}
+                        {formatPrice(p.price, p.currency ?? 'NGN')}
                       </div>
                       <div className="text-[11px] text-gray-500">{p.vendorName ?? 'WMPC Store'}</div>
                       <div className="mt-1 flex gap-2">

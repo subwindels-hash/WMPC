@@ -185,8 +185,13 @@ export default function CartDrawer() {
           <footer className="shrink-0 space-y-3 border-t border-slate-200 bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-5">
             <div className="flex items-center justify-between gap-4">
               <span className="text-sm text-slate-500">Subtotal</span>
-              <span className="text-lg font-extrabold text-slate-900">{formatNaira(total)}</span>
+              <span className="text-right text-lg font-extrabold text-slate-900">
+                {formatNaira(total)}
+              </span>
             </div>
+            <p className="text-[10px] text-slate-500">
+              Prices are shown in your local currency. The payment currency is confirmed at checkout.
+            </p>
             <div className="flex gap-2">
               <Button
                 variant="secondary"

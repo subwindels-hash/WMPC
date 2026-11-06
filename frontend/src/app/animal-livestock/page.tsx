@@ -9,6 +9,7 @@ import ProductActions from '@/components/products/ProductActions';
 import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
+import LocalizedPrice from '@/components/localization/LocalizedPrice';
 import PublicFeaturePage from '@/components/layout/PublicFeaturePage';
 import SmartImage from '@/components/ui/SmartImage';
 
@@ -99,7 +100,7 @@ export default function AnimalLivestockPage() {
                     <div className="text-xs text-emerald-700 font-semibold">{a.animal_category?.replace(/_/g, ' ')} • {a.species || 'Species unavailable'}</div>
                     <h3 className="font-bold text-gray-950">{p.name}</h3>
                     <p className="text-sm text-gray-500">{a.breed ? `${a.breed} • ` : ''}{a.sex || 'Sex unavailable'} • {a.age_value != null ? `${a.age_value} ${a.age_unit}` : 'Age unavailable'}</p>
-                    <p className="mt-2 text-lg font-bold text-emerald-800">{formatNaira(Number(p.price))} <span className="text-xs font-normal text-gray-500">per {a.pricing_unit || 'HEAD'}</span></p>
+                    <p className="mt-2 text-lg font-bold text-emerald-800"><LocalizedPrice amount={Number(p.price)} /> <span className="text-xs font-normal text-gray-500">per {a.pricing_unit || 'HEAD'}</span></p>
                     <div className="mt-2 flex flex-wrap gap-1 text-[10px]">
                       {a.fulfillment_options?.map((f: string) => <span key={f} className="rounded-full bg-gray-100 px-2 py-0.5">{f.replace(/_/g, ' ')}</span>)}
                       {a.documents_provided?.length ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-800">Vendor documents</span> : null}
