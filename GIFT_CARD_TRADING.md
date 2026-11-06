@@ -163,3 +163,31 @@ in `docs/ops/gift-card-instant-withdrawal.md`:
 - The legacy `POST /wallet/withdraw` endpoint (immediate debit, `COMPLETED` with no
   provider transfer) is retired and returns `410 LEGACY_WALLET_WITHDRAW_RETIRED`
   unless `WMPC_LEGACY_WALLET_WITHDRAW_ENABLED=true`.
+
+## 10. Buyback provider selection — outstanding item (2026-11-06)
+
+**Status: BLOCKED — no live provider selected or approved.** Candidate providers
+identified for evaluation only — **Prestmit** (priority candidate), **Sogo Africa**,
+**NPay Africa**, **Ravex** — in that recommended evaluation order. Their advertised
+capabilities (rate calculation, webhooks, NGN payout, transaction lifecycle) are
+**not** verified WMPC integrations and must not be treated as confirmed partners.
+
+Before any provider is selected, the ten-step evaluation applies: official API docs
+and developer access; auth/permissions/credential management; supported
+brands/countries/currencies/card formats; real-time quotation and rate-expiry
+handling; submission/verification/status endpoints; webhook signatures, replay
+protection and idempotency; NGN settlement, payout and reconciliation; fees, limits
+and commercial terms; sandbox end-to-end testing; explicit approval before live
+transactions. The architecture above stays provider-neutral with individual
+adapters, and no provider receives direct unrestricted access to WMPC customer
+wallets or financial records.
+
+Activation restrictions (unchanged): provider selection **PENDING**, provider API
+verification **NOT VERIFIED**, sandbox integration **PENDING**, live provider
+connection **NOT APPROVED**, live gift-card trading / automatic wallet crediting /
+automated payouts **DISABLED**. No provider credentials may be invented, no API
+access assumed, and no customer wallet credited from unverified provider responses.
+Production activation requires a selected provider, verified API access, sandbox
+certification, reconciliation evidence and explicit authorization.
+
+**Final status: `GIFT_CARD_PROVIDER_SELECTION = PENDING`; `LIVE_PROVIDER_INTEGRATION = NOT_APPROVED`; `LIVE_TRADING = DISABLED`.**
