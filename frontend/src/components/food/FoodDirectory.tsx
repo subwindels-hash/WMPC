@@ -8,6 +8,7 @@ import ProductCard from '@/components/products/ProductCard';
 import { useFoodVendors } from './useFoodVendors';
 import api from '@/lib/api';
 import type { Product, ProductCategory } from '@/types/product.types';
+import styles from '@/components/marketplace/marketplace.module.css';
 
 type FlashSaleRow = { id: number; product_id: number; price: number; ends_at: string; product?: { id: number; name: string; price: number } };
 
@@ -197,12 +198,12 @@ export default function FoodDirectory() {
             <Link href="/search?entityType=food" className="text-[11px] font-bold text-amber-700 hover:underline">Search all food →</Link>
           </div>
           {catalog.loading ? (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-hidden="true">
-              {Array.from({ length: 8 }).map((_, index) => (<div key={index} className="h-64 animate-pulse rounded-2xl bg-white" />))}
+            <div className={`mt-4 ${styles.gridCatalog}`} aria-hidden="true">
+              {Array.from({ length: 10 }).map((_, index) => (<div key={index} className="aspect-[3/4] animate-pulse rounded-2xl bg-white" />))}
             </div>
           ) : catalog.products.length ? (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {catalog.products.map((product) => <ProductCard key={product.id} product={product} />)}
+            <div className={`mt-4 ${styles.gridCatalog}`}>
+              {catalog.products.map((product) => <ProductCard key={product.id} product={product} compact />)}
             </div>
           ) : (
             <p className="mt-4 rounded-xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500">No food products are published yet — vendors add them from their dashboard.</p>
