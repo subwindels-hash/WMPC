@@ -10,7 +10,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 /**
  * Quick-services strip (airtime, data, bills, travel and more).
  *
- * Sits directly below the hero (Live Now) on the marketplace homepage. It is a
+ * Sits below the homepage slider and above Live Now. It is a
  * single swipeable rail — on every screen size — so the full service catalogue
  * (airtime, data, utilities, identity, business, messaging and social media
  * marketing) stays one short strip instead of a tall grid. Each tile deep

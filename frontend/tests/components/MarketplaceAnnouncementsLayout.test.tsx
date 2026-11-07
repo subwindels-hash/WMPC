@@ -21,7 +21,7 @@ vi.mock('@/components/marketplace-home/useMarketplaceHome', () => ({
   useMarketplaceHome: () => ({ data: mockHome.data, loading: false }),
 }));
 vi.mock('@/components/marketplace-home/MarketplaceHeader', () => ({ default: () => null }));
-vi.mock('@/components/marketplace-home/MarketplaceHero', () => ({ default: () => null }));
+vi.mock('@/components/marketplace-home/MarketplaceHero', () => ({ default: ({ between }: { between?: React.ReactNode }) => <div data-testid="marketplace-hero"><span data-testid="hero-slider" />{between}<span data-testid="live-now" /></div> }));
 vi.mock('@/components/marketplace-home/MobileMarketplaceNav', () => ({
   default: () => null,
   MobileCategoryScroller: () => null,
@@ -51,6 +51,16 @@ vi.mock('@/components/marketplace-home/BrowsingHistoryRecommendations', () => ({
 vi.mock('@/components/marketplace-home/ProductPickForYou', () => ({ default: () => null }));
 
 describe('marketplace announcement sizing', () => {
+  it('places Other services between the homepage slider and Live Now', () => {
+    render(<MarketplaceHome />);
+
+    const hero = screen.getByTestId('marketplace-hero');
+    const order = Array.from(hero.querySelectorAll('[data-testid="hero-slider"], [data-testid="other-services"], [data-testid="live-now"]'))
+      .map(element => element.getAttribute('data-testid'));
+
+    expect(order).toEqual(['hero-slider', 'other-services', 'live-now']);
+  });
+
   it('uses a 35%-narrower announcement track beside subscriptions on tablet and restores full width at xl', () => {
     render(<MarketplaceHome />);
 
