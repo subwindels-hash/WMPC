@@ -15,6 +15,7 @@ import type { Homepage, HomepageTemplate } from '@/types/store.types';
 import type { Product } from '@/types/product.types';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import SmartImage from '@/components/ui/SmartImage';
+import styles from '@/components/marketplace/marketplace.module.css';
 
 function Storefront() {
   const router = useRouter();
@@ -55,8 +56,8 @@ function Storefront() {
     return (
       <div className="space-y-6">
         <div className="h-20 animate-pulse rounded-2xl bg-slate-200/70" />
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => (
+        <div className={styles.gridCatalog}>
+          {Array.from({ length: 10 }).map((_, i) => (
             <div key={i} className="aspect-square animate-pulse rounded-2xl bg-slate-200/70" />
           ))}
         </div>
@@ -146,7 +147,7 @@ function Storefront() {
           </h2>
           <span className="text-[11px] font-semibold text-slate-500">A new selection on every visit</span>
         </div>
-        <StorefrontGrid products={feed} emptyMessage="Be the first to list a product!" />
+        <StorefrontGrid products={feed} compact emptyMessage="Be the first to list a product!" />
       </section>
 
       {/* Recently viewed (reuses ProductView) */}

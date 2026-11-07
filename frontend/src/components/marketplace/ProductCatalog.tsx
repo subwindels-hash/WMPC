@@ -264,12 +264,12 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
             </div>
           </section>
         )}
-        {error ? <div role="alert" className={styles.panel}><p>{error}</p><button className={`${styles.secondary} mt-4`} onClick={() => setRevision(value => value + 1)}>Retry catalog</button></div> : loading ? <div className={styles.grid} role="status" aria-label="Loading products">{Array.from({ length: 10 }, (_, index) => <div key={index} className="aspect-[3/4] animate-pulse rounded-lg border border-neutral-200 bg-white" />)}</div> : <ProductGrid products={items} onProductClick={track} emptyMessage={imageMode ? 'No similar products found. Try another photo.' : 'No products match these filters'} />}
+        {error ? <div role="alert" className={styles.panel}><p>{error}</p><button className={`${styles.secondary} mt-4`} onClick={() => setRevision(value => value + 1)}>Retry catalog</button></div> : loading ? <div className={styles.gridCatalog} role="status" aria-label="Loading products">{Array.from({ length: 10 }, (_, index) => <div key={index} className="aspect-[3/4] animate-pulse rounded-lg border border-neutral-200 bg-white" />)}</div> : <ProductGrid products={items} onProductClick={track} compact gridClassName={styles.gridCatalog} emptyMessage={imageMode ? 'No similar products found. Try another photo.' : 'No products match these filters'} />}
         {!loading && !error && !imageMode && (
           <>
             {loadingMore && (
               <div className="mt-4" role="status" aria-live="polite" aria-label="Loading more products">
-                <div className={styles.grid}>
+                <div className={styles.gridCatalog}>
                   {Array.from({ length: 4 }, (_, index) => (
                     <div key={index} className="aspect-[3/4] animate-pulse rounded-lg border border-neutral-200 bg-white" />
                   ))}
