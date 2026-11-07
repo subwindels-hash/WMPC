@@ -165,7 +165,7 @@ export default function ProductDetailPageClient() {
   if (isFetching || !detail || detail.id !== productId) {
     return (
       <main className="mx-auto max-w-[1360px] px-4 py-8 sm:px-6 lg:px-8" aria-busy="true" aria-label="Loading product">
-        <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)_340px]">
+        <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)_340px]">
           <div className="flex gap-3">
             <div className="hidden w-14 shrink-0 flex-col gap-2 sm:flex">{[0, 1, 2].map((i) => <div key={i} className="h-12 w-14 animate-pulse rounded border border-slate-200 bg-slate-100" />)}</div>
             <div className="aspect-square min-w-0 flex-1 animate-pulse rounded-lg bg-slate-200" />
@@ -266,7 +266,7 @@ export default function ProductDetailPageClient() {
         }}
       />
 
-      <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)_340px]">
         {/* Gallery — thumbnail rail beside the main image, like the reference page */}
         <div className="min-w-0 lg:sticky lg:top-4 lg:col-start-1 lg:row-span-3 lg:row-start-1 xl:row-span-2">
           {/* One shared gallery for every product: thumbnail rail, hover to
@@ -278,6 +278,7 @@ export default function ProductDetailPageClient() {
             images={product.media?.length ? product.media.map(m => m.url) : ((product.images as { images?: string[] } | null)?.images ?? [])}
             alt={product.name}
             priority
+            sizes="(max-width: 1024px) 100vw, 360px"
             overlay={<ApplauseButton targetType="PRODUCT" targetId={product.id} />}
           />
         </div>

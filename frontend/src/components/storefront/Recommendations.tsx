@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { Product } from '@/types/product.types';
 import ProductCard from '@/components/products/ProductCard';
+import styles from '@/components/marketplace/marketplace.module.css';
 
 interface RecommendationsProps {
   productId: number;
@@ -38,9 +39,9 @@ export default function Recommendations({ productId }: RecommendationsProps) {
 
   if (loading) {
     return (
-      <div className="mt-10">
-        <h2 className="text-xl font-bold text-gray-900 mb-4">You may also like</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+      <div className="mt-6">
+        <h2 className="mb-3 text-base font-bold text-gray-900">You may also like</h2>
+        <div className={styles.gridCompact}>
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="aspect-square rounded-xl bg-gray-100 animate-pulse" />
           ))}
@@ -52,11 +53,11 @@ export default function Recommendations({ productId }: RecommendationsProps) {
   if (items.length === 0) return null;
 
   return (
-    <div className="mt-10">
-      <h2 className="text-xl font-bold text-gray-900 mb-4">You may also like</h2>
-      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+    <div className="mt-6">
+      <h2 className="mb-3 text-base font-bold text-gray-900">You may also like</h2>
+      <div className={styles.gridCompact}>
         {items.map((product) => (
-          <ProductCard key={product.id} product={product} />
+          <ProductCard key={product.id} product={product} compact />
         ))}
       </div>
     </div>
