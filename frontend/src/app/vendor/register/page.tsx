@@ -8,12 +8,14 @@ import Alert from '@/components/ui/Alert';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { vendorSellingPrompt, hasSellingAnswer, composeSellingAnswer, SERVICE_CATALOG, VendorType } from '@/lib/vendorSellingPrompt';
-import { REGISTRATION_COUNTRIES, DEFAULT_REGISTRATION_COUNTRY, dialCodeFor, swapPhoneDialCode } from '@/lib/countries';
+import { REGISTRATION_COUNTRIES, dialCodeFor, swapPhoneDialCode } from '@/lib/countries';
 import api from '@/lib/api';
 import { BrandLockup } from '@/components/brand/BrandLogo';
+import useRegistrationCountry from '@/hooks/useRegistrationCountry';
 
 export default function VendorRegisterPage() {
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', businessName: '', whatAreYouSelling: '', vendorType: 'GENERAL', countryCode: DEFAULT_REGISTRATION_COUNTRY, phone: '' });
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', businessName: '', whatAreYouSelling: '', vendorType: 'GENERAL', phone: '' });
+  const { countryCode, chooseCountry } = useRegistrationCountry();
   // Service vendors answer "What services do you render?" by picking from the
   // platform's service catalogue (chips) plus optional free-text detail.
   const [serviceCategories, setServiceCategories] = useState<string[]>([]);
@@ -53,7 +55,7 @@ export default function VendorRegisterPage() {
         password: form.password,
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
-        countryCode: form.countryCode,
+        countryCode,
         phone: form.phone.trim(),
         roleName: 'VENDOR',
         businessName: form.businessName.trim(),
@@ -96,11 +98,13 @@ export default function VendorRegisterPage() {
             </div>
             <div>
               <label htmlFor="country" className="block text-sm font-medium text-gray-700 mb-1">Country</label>
-              <select id="country" value={form.countryCode} onChange={(e) => setForm(p => { const dial = dialCodeFor(e.target.value); return { ...p, countryCode: e.target.value, phone: dial ? swapPhoneDialCode(p.phone, dial) : p.phone }; })} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+              <select id="country" value={countryCode} required aria-describedby="country-hint" onChange={(e) => { const value = e.target.value; chooseCountry(value); setForm(p => { const dial = dialCodeFor(value); return { ...p, phone: dial ? swapPhoneDialCode(p.phone, dial) : p.phone }; }); }} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                <option value="">Select your country</option>
                 {REGISTRATION_COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
               </select>
+              <p id="country-hint" className="mt-1 text-xs text-gray-500">Suggested from your location or browser settings when available. Please check or change it.</p>
             </div>
-            <Input id="phone" label="Phone number" type="tel" placeholder="+234 ..." value={form.phone} onChange={(e) => setForm(p => ({ ...p, phone: e.target.value }))} required />
+            <Input id="phone" label="Phone number" type="tel" placeholder={dialCodeFor(countryCode) ? `${dialCodeFor(countryCode)} ...` : "International phone number"} value={form.phone} onChange={(e) => setForm(p => ({ ...p, phone: e.target.value }))} required />
             <Input id="biz" label="Business name" value={form.businessName} onChange={(e) => setForm(p => ({ ...p, businessName: e.target.value }))} required />
             <div>
               <label htmlFor="vendor-type" className="block text-sm font-medium text-gray-700 mb-1">Vendor type</label>

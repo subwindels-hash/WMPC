@@ -7,9 +7,12 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Alert from '@/components/ui/Alert';
 import Link from 'next/link';
+import useRegistrationCountry from '@/hooks/useRegistrationCountry';
+import { REGISTRATION_COUNTRIES } from '@/lib/countries';
 
 export default function CustomerRegisterPage() {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' });
+  const { countryCode, chooseCountry } = useRegistrationCountry();
   const { login, isLoading, error, clearError } = useAuth();
   const router = useRouter();
 
@@ -20,7 +23,7 @@ export default function CustomerRegisterPage() {
       const res = await fetch('/api/v1/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, roleName: 'CUSTOMER' }),
+        body: JSON.stringify({ ...form, countryCode, roleName: 'CUSTOMER' }),
       });
       const data = await res.json();
       if (data.success) {
@@ -56,6 +59,14 @@ export default function CustomerRegisterPage() {
             <div className="grid grid-cols-2 gap-3">
               <Input id="first" label="First name" value={form.firstName} onChange={(e) => setForm(p => ({ ...p, firstName: e.target.value }))} required />
               <Input id="last" label="Last name" value={form.lastName} onChange={(e) => setForm(p => ({ ...p, lastName: e.target.value }))} required />
+            </div>
+            <div>
+              <label htmlFor="country" className="block text-sm font-medium text-gray-700 mb-1">Country</label>
+              <select id="country" value={countryCode} onChange={(e) => chooseCountry(e.target.value)} required aria-describedby="country-hint" className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                <option value="">Select your country</option>
+                {REGISTRATION_COUNTRIES.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
+              </select>
+              <p id="country-hint" className="mt-1 text-xs text-gray-500">Suggested from your location or browser settings when available. Please check or change it.</p>
             </div>
             <Input id="email" label="Email" type="email" value={form.email} onChange={(e) => setForm(p => ({ ...p, email: e.target.value }))} required />
             <Input id="password" label="Password" type="password" value={form.password} onChange={(e) => setForm(p => ({ ...p, password: e.target.value }))} required minLength={8} />
