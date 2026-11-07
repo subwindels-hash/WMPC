@@ -7,7 +7,6 @@ import api from '@/lib/api';
 import { formatNaira } from '@/lib/constants';
 import LocalizedPrice from '@/components/localization/LocalizedPrice';
 import ProductReactionButtons from '@/components/products/ProductReactionButtons';
-import styles from './deals.module.css';
 
 type DealApiItem = {
   [key: string]: unknown;
@@ -247,15 +246,15 @@ function normalizeDeal(item: DealApiItem, index: number): DealCard {
 function DealProductCard({ deal, priority = false }: { deal: DealCard; priority?: boolean }) {
   const [saved, setSaved] = useState(false);
   return (
-    <article className={`group flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-lg ${styles.card}`}>
-      <div className="relative aspect-[4/3] overflow-hidden bg-slate-50">
+    <article className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-lg">
+      <div className="relative aspect-square overflow-hidden bg-slate-50">
         <span className="absolute left-2 top-2 z-10 rounded-sm bg-rose-600 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-white">{deal.discount}% off</span>
         {deal.preview && <span className="absolute right-2 top-2 z-10 rounded-sm bg-white/90 px-1.5 py-0.5 text-[8px] font-bold text-slate-700 ring-1 ring-slate-200">Preview</span>}
         <button type="button" aria-label={saved ? `Remove ${deal.title} from saved deals` : `Save ${deal.title}`} onClick={() => setSaved(value => !value)} className={`absolute bottom-2 right-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-sm shadow-sm transition hover:scale-105 ${saved ? 'text-rose-600' : 'text-slate-500'}`}>
           {saved ? '♥' : '♡'}
         </button>
         <Link href={deal.href} aria-label={`View ${deal.title}`} className="block h-full">
-          <Image src={deal.image} alt="" fill priority={priority} sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 190px" className="object-contain p-2 transition duration-300 group-hover:scale-105" />
+          <Image src={deal.image} alt="" fill priority={priority} sizes="(max-width: 640px) 46vw, (max-width: 1024px) 24vw, 200px" className="object-contain p-3 transition duration-300 group-hover:scale-105" />
         </Link>
       </div>
       <div className="flex flex-1 flex-col p-2.5">
@@ -264,7 +263,7 @@ function DealProductCard({ deal, priority = false }: { deal: DealCard; priority?
           <h2 className="line-clamp-2 min-h-8 text-xs font-semibold leading-4 text-slate-900 group-hover:text-primary-700">{deal.title}</h2>
         </Link>
         <p className="mt-1 truncate text-[9px] text-slate-500">{deal.vendor}</p>
-        <div className="mt-1 flex items-center gap-1 text-[10px]">
+        <div className="mt-1 flex items-center gap-1.5 text-[10px]">
           <span className="tracking-tight text-amber-500" aria-label={`${deal.rating} out of 5 stars`}>★★★★★</span>
           <span className="font-semibold text-slate-700">{deal.rating.toFixed(1)}</span>
           <span className="text-slate-400">({deal.reviews})</span>
@@ -277,9 +276,9 @@ function DealProductCard({ deal, priority = false }: { deal: DealCard; priority?
         <div className="mt-1 h-1 overflow-hidden rounded-full bg-slate-200" aria-label={`${deal.claimed}% claimed`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={deal.claimed}>
           <div className="h-full rounded-full bg-rose-600 transition-all" style={{ width: `${deal.claimed}%` }} />
         </div>
-        <p className="mt-1.5 min-h-6 text-[9px] leading-3 text-slate-600">{deal.delivery}</p>
+        <p className="mt-1.5 text-[9px] leading-3.5 text-slate-600">{deal.delivery}</p>
         {!deal.preview && <ProductReactionButtons product={{ id: deal.id, name: deal.title }} className="mt-1.5" />}
-        <Link href={deal.href} className="mt-2 inline-flex min-h-8 items-center justify-center rounded-lg bg-[#232F3E] px-2 py-1.5 text-[10px] font-extrabold text-white transition hover:bg-[#37475A]">View deal</Link>
+        <Link href={deal.href} className="mt-2 inline-flex min-h-8 items-center justify-center rounded-lg bg-[#232F3E] px-2.5 py-1.5 text-[10px] font-extrabold text-white transition hover:bg-[#37475A]">View deal</Link>
       </div>
     </article>
   );
@@ -385,7 +384,7 @@ export default function DealsPage() {
         <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
           <DealFilters />
           <section aria-label="Deal products">
-            {filteredDeals.length ? <div className={styles.grid}>{filteredDeals.map((deal, index) => <DealProductCard key={`${deal.id}-${deal.title}`} deal={deal} priority={index < 6} />)}</div> : <div className="rounded-xl border border-slate-200 bg-white p-10 text-center"><p className="text-3xl">🛍️</p><h2 className="mt-3 text-base font-extrabold">No deals in this department yet</h2><p className="mt-1 text-sm text-slate-500">Try another tab to keep exploring WMPC savings.</p><button type="button" onClick={() => setActiveTab('All Deals')} className="mt-4 rounded-lg bg-[#232F3E] px-4 py-2 text-xs font-bold text-white">Show all deals</button></div>}
+            {filteredDeals.length ? <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">{filteredDeals.map((deal, index) => <DealProductCard key={`${deal.id}-${deal.title}`} deal={deal} priority={index < 4} />)}</div> : <div className="rounded-xl border border-slate-200 bg-white p-10 text-center"><p className="text-3xl">🛍️</p><h2 className="mt-3 text-base font-extrabold">No deals in this department yet</h2><p className="mt-1 text-sm text-slate-500">Try another tab to keep exploring WMPC savings.</p><button type="button" onClick={() => setActiveTab('All Deals')} className="mt-4 rounded-lg bg-[#232F3E] px-4 py-2 text-xs font-bold text-white">Show all deals</button></div>}
           </section>
         </div>
       </div>

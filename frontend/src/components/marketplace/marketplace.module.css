@@ -92,28 +92,13 @@
 .compactCard .price { font-size: 15px; }
 .compactCard .cardActions { padding: 0 8px 8px; }
 
-/* Denser grid for the "Shop / Shop all products / Published products" catalog.
-   A 170px minimum keeps price, availability, supplier, reactions and the two
-   purchase buttons legible while fitting more products per row. This variant is
-   opt-in so recommendation rails and storefront grids keep their own density. */
-.gridDense {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 10px;
-}
-.denseCard .cardImage { aspect-ratio: 4 / 3; }
-.denseCard .cardImage img { padding: 6px; }
-.denseCard .cardBody { padding: 8px; }
-.denseCard .cardTitle { font-size: 12px; min-height: 32px; line-height: 1.35; margin-block: 2px 5px; }
-.denseCard .price { font-size: 16px; }
-.denseCard .cardActions { padding: 0 8px 8px; }
-/* The shared button classes have a 40px floor; the catalog cards need a shorter
-   control row without touching the product detail page's buy box. */
-.denseCard .button, .denseCard .secondary { min-height: 32px; padding: 6px 8px; font-size: 11px; }
-.denseCard :global([role="group"][aria-label^="Product reactions"]) button { min-height: 28px; padding: 2px 4px; font-size: 10px; }
-@media (max-width: 480px) {
-  .gridDense { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  /* Keep tap targets comfortable on the narrowest two-column layout. */
-  .denseCard .button, .denseCard .secondary { min-height: 36px; }
-  .denseCard :global([role="group"][aria-label^="Product reactions"]) button { min-height: 32px; }
-}
+/* Shop-all-products / supplier catalog track. Denser than the default
+   `.grid` (which jumps straight from 3 to 5 columns at 1200px) so catalog
+   cards stay product-sized rather than showcase-sized on tablets and
+   mid-range desktops; used together with the compact card variant. */
+.gridCatalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 640px) { .gridCatalog { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .gridCatalog { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .gridCatalog { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .gridCatalog { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 1536px) { .gridCatalog { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
