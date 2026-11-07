@@ -45,11 +45,10 @@ export default function MarketplaceHome({ initialCategories = [] }: { initialCat
     <MarketplaceHeader categories={data.categories} walletBalance={data.walletBalance}/>
     <MobileCategoryScroller categories={data.categories}/>
     <main className="mx-auto flex max-w-[1540px] flex-col gap-3 px-3 pb-24 pt-3 sm:px-5 xl:pb-10 xl:px-8">
-      {enabled('hero') && <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} streamsUnavailable={data.streamsUnavailable} vendors={data.vendors} config={config.hero} loading={loading}/>{/* 13/40 is 65% of the former half-width; xl restores a full-width stack. */}<div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,27fr)_minmax(0,13fr)] xl:grid-cols-1"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div>}
-      {/* Other services is pinned immediately below the hero's default slot.
-          It is core navigation, not an optional promotion: neither the hero
-          switch nor a saved nigeriaServices.enabled=false may remove it. */}
-      <div style={{ order: 11 }}><OtherServices/></div>
+      {enabled('hero') ? <div style={{ order: order('hero', 10) }}><MarketplaceHero categories={data.categories} streams={data.streams} streamsUnavailable={data.streamsUnavailable} vendors={data.vendors} config={config.hero} loading={loading} between={<OtherServices/>}/>{/* 13/40 is 65% of the former half-width; xl restores a full-width stack. */}<div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,27fr)_minmax(0,13fr)] xl:grid-cols-1"><MobileSubscriptionPromo/>{enabled('announcements') && <AnnouncementsPanel announcements={data.announcements} loading={loading}/>}</div></div> : (
+        /* Keep this core navigation visible even when the hero is disabled. */
+        <div style={{ order: 11 }}><OtherServices/></div>
+      )}
       {/* Department separation (2026-10-31): the homepage product sections show
           general marketplace products only. Food listings live on the Food
           Vendors page — the quick order rail below lists food vendors (not food
