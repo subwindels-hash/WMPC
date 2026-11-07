@@ -14,7 +14,10 @@ function chooseRole(label: string) {
 }
 
 describe('Create your account page asks the selling question', () => {
-  beforeEach(() => register.mockClear());
+  beforeEach(() => {
+    register.mockClear();
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-NG']);
+  });
 
   it('does not ask it for customers', () => {
     render(<RegisterForm />);
@@ -35,7 +38,7 @@ describe('Create your account page asks the selling question', () => {
     expect(screen.getByLabelText(/What services do you render/)).toBeTruthy();
   });
 
-  it('lets every role choose a country, defaulting to Nigeria', () => {
+  it('lets every role change the detected country', () => {
     render(<RegisterForm />);
     const country = document.getElementById('countryCode') as HTMLSelectElement;
     expect(country.value).toBe('NG');
@@ -43,6 +46,32 @@ describe('Create your account page asks the selling question', () => {
     expect(country.value).toBe('GH');
     chooseRole('Vendor');
     expect((document.getElementById('countryCode') as HTMLSelectElement).value).toBe('GH');
+  });
+
+  it('suggests the browser country and submits a manual choice', async () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-GB']);
+    render(<RegisterForm />);
+    const country = screen.getByLabelText('Country') as HTMLSelectElement;
+    expect(country.value).toBe('GB');
+    expect(screen.getByLabelText('Phone number (optional)')).toHaveAttribute('placeholder', '+44 ...');
+    fireEvent.change(country, { target: { value: 'GH' } });
+    expect(screen.getByLabelText('Phone number (optional)')).toHaveValue('');
+    chooseRole('Delivery');
+    fireEvent.change(screen.getByLabelText('First name'), { target: { name: 'firstName', value: 'Ada' } });
+    fireEvent.change(screen.getByLabelText('Last name'), { target: { name: 'lastName', value: 'Obi' } });
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { name: 'email', value: 'ada@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { name: 'password', value: 'Password123!' } });
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { name: 'confirmPassword', value: 'Password123!' } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Create account' }).closest('form')!);
+    await vi.waitFor(() => expect(register).toHaveBeenCalledWith(expect.objectContaining({ countryCode: 'GH', roleName: 'DELIVERY' })));
+  });
+
+  it('requires a selection when detection is unsupported or unavailable', () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-HK']);
+    render(<RegisterForm />);
+    const country = screen.getByLabelText('Country') as HTMLSelectElement;
+    expect(country.value).toBe('');
+    expect(country.required).toBe(true);
   });
 
   it('changes the phone calling code to the vendor country', () => {

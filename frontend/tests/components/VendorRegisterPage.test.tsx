@@ -32,6 +32,16 @@ describe('Register Your Business page branding', () => {
 });
 
 describe('Register Your Business page phone number', () => {
+  it('detects the country and allows changing it', () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-GB']);
+    render(<VendorRegisterPage />);
+    const country = screen.getByLabelText('Country') as HTMLSelectElement;
+    expect(country.value).toBe('GB');
+    expect(screen.getByLabelText('Phone number')).toHaveAttribute('placeholder', '+44 ...');
+    fireEvent.change(country, { target: { value: 'KE' } });
+    expect(country.value).toBe('KE');
+  });
+
   it('asks for a phone number', () => {
     render(<VendorRegisterPage />);
     const phone = document.getElementById('phone') as HTMLInputElement;
@@ -83,6 +93,7 @@ describe('Register Your Business page selling question', () => {
     const [url, body] = mocks.post.mock.calls[0];
     expect(url).toBe('/auth/register');
     expect(body.roleName).toBe('VENDOR');
+    expect(body.countryCode).toBe((screen.getByLabelText('Country') as HTMLSelectElement).value);
     expect(body.vendorType).toBe('SERVICE');
     expect(body.whatAreYouSelling).toBe('Repairs & maintenance, Tech & digital — AC and laptop repair');
     await vi.waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/vendor/login'));

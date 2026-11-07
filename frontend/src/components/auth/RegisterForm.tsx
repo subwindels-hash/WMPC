@@ -1,9 +1,10 @@
 'use client';
 
 import { vendorSellingPrompt, hasSellingAnswer } from '@/lib/vendorSellingPrompt';
-import { REGISTRATION_COUNTRIES, DEFAULT_REGISTRATION_COUNTRY, dialCodeFor, swapPhoneDialCode } from '@/lib/countries';
+import { REGISTRATION_COUNTRIES, dialCodeFor, swapPhoneDialCode } from '@/lib/countries';
 import { useState, FormEvent } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import useRegistrationCountry from '@/hooks/useRegistrationCountry';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -21,12 +22,12 @@ export default function RegisterForm() {
     firstName: '',
     lastName: '',
     phone: '',
-    countryCode: DEFAULT_REGISTRATION_COUNTRY,
     roleName: 'CUSTOMER' as 'CUSTOMER' | 'VENDOR' | 'DELIVERY',
     vendorType: 'GENERAL' as 'GENERAL' | 'FOOD' | 'DIGITAL' | 'SERVICE',
     businessName: '',
     whatAreYouSelling: '',
   });
+  const { countryCode, chooseCountry } = useRegistrationCountry();
   const [localError, setLocalError] = useState('');
   const { register, isLoading, error, clearError } = useAuth();
   const bot = useBotChallenge('register');
@@ -34,12 +35,13 @@ export default function RegisterForm() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    if (name === 'countryCode') chooseCountry(value);
     setForm((prev) => {
-      const next = { ...prev, [name]: value };
+      const next = name === 'countryCode' ? { ...prev } : { ...prev, [name]: value };
       // Every role: picking a country also switches the phone number to that country's calling code.
       if (name === 'countryCode') {
         const dial = dialCodeFor(value);
-        if (dial) next.phone = swapPhoneDialCode(prev.phone, dial);
+        if (dial && prev.phone.trim()) next.phone = swapPhoneDialCode(prev.phone, dial);
       }
       return next;
     });
@@ -77,7 +79,7 @@ export default function RegisterForm() {
       firstName: form.firstName,
       lastName: form.lastName,
       phone: form.phone || undefined,
-      countryCode: form.countryCode,
+      countryCode,
       roleName: form.roleName,
       vendorType: form.roleName === 'VENDOR' ? form.vendorType : undefined,
       businessName: form.roleName === 'VENDOR' ? form.businessName : undefined,
@@ -166,14 +168,18 @@ export default function RegisterForm() {
                   <select
                     id="countryCode"
                     name="countryCode"
-                    value={form.countryCode}
+                    value={countryCode}
                     onChange={handleChange}
+                    required
+                    aria-describedby="country-hint"
                     className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                   >
+                    <option value="">Select your country</option>
                     {REGISTRATION_COUNTRIES.map((c) => (
                       <option key={c.code} value={c.code}>{c.name}</option>
                     ))}
                   </select>
+                  <p id="country-hint" className="mt-1 text-xs text-gray-500">Suggested from your location or browser settings when available. Please check or change it.</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -213,7 +219,7 @@ export default function RegisterForm() {
                   name="phone"
                   value={form.phone}
                   onChange={handleChange}
-                  placeholder="+234 ..."
+                  placeholder={dialCodeFor(countryCode) ? `${dialCodeFor(countryCode)} ...` : "International phone number"}
                 />
 
                 <Input
