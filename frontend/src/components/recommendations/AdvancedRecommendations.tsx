@@ -27,12 +27,12 @@ function MiniCard({ product }: { product: Product }) {
           )}
         </div>
       </Link>
-      <div className="p-2">
-        <p className="text-xs font-medium text-gray-900 line-clamp-1">
+      <div className="p-1.5">
+        <p className="text-[11px] font-medium text-gray-900 line-clamp-1">
           <Link href={`/products/${product.id}`}>{product.name}</Link>
         </p>
-        <p className="text-sm font-semibold text-primary-700"><LocalizedPrice amount={Number(product.price)} /></p>
-        <ProductReactionButtons product={product} className="mt-1" />
+        <p className="text-xs font-semibold text-primary-700"><LocalizedPrice amount={Number(product.price)} /></p>
+        <ProductReactionButtons product={product} className="mt-0.5" />
       </div>
     </div>
   );
@@ -60,11 +60,11 @@ export default function AdvancedRecommendations({ productId }: { productId: numb
   if (fbt.length === 0 && alsoViewed.length === 0) return null;
 
   return (
-    <div className="mt-10 space-y-8">
+    <div className="mt-6 space-y-6">
       {fbt.length > 0 && (
         <section>
-          <h2 className="text-xl font-bold text-gray-900 mb-3">Frequently bought together</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <h2 className="mb-2 text-base font-bold text-gray-900">Frequently bought together</h2>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {fbt.map((p) => (
               <MiniCard key={`fbt-${p.id}`} product={p} />
             ))}
@@ -73,8 +73,8 @@ export default function AdvancedRecommendations({ productId }: { productId: numb
       )}
       {alsoViewed.length > 0 && (
         <section>
-          <h2 className="text-xl font-bold text-gray-900 mb-3">Customers also viewed</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+          <h2 className="mb-2 text-base font-bold text-gray-900">Customers also viewed</h2>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
             {alsoViewed.map((p) => (
               <MiniCard key={`av-${p.id}`} product={p} />
             ))}

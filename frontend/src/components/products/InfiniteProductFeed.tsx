@@ -147,23 +147,23 @@ export default function InfiniteProductFeed({
   if (!loading && items.length === 0) return null;
 
   return (
-    <section aria-label={title} className="mt-10">
-      <div className="mb-4">
-        <h2 className="text-xl font-bold text-gray-900">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+    <section aria-label={title} className="mt-6">
+      <div className="mb-3">
+        <h2 className="text-base font-bold text-gray-900">{title}</h2>
+        {subtitle && <p className="mt-0.5 text-[11px] text-slate-500">{subtitle}</p>}
       </div>
       {loading ? (
-        <div className={styles.grid} role="status" aria-label="Loading more products">
+        <div className={styles.gridCompact} role="status" aria-label="Loading more products">
           {Array.from({ length: 6 }, (_, index) => (
             <div key={index} className="aspect-[3/4] animate-pulse rounded-lg border border-neutral-200 bg-white" />
           ))}
         </div>
       ) : (
         <>
-          <ProductGrid products={items} />
+          <ProductGrid products={items} compact />
           {loadingMore && (
             <div className="mt-4" role="status" aria-live="polite" aria-label="Loading more products">
-              <div className={styles.grid}>
+              <div className={styles.gridCompact}>
                 {Array.from({ length: 4 }, (_, index) => (
                   <div key={index} className="aspect-[3/4] animate-pulse rounded-lg border border-neutral-200 bg-white" />
                 ))}

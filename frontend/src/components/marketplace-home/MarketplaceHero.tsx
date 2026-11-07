@@ -144,9 +144,13 @@ export function HeroCarousel({ config, loading = false }: { config?: Marketplace
     </div>
     {/* Arrows sit over the artwork's right edge, vertically centred; the copy keeps
       clear of them so no wording is ever covered. */}
-    <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2">
-      <button onClick={previous} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white" aria-label="Previous promotion"><MarketplaceIcon name="chevronLeft" className="h-4 w-4"/></button>
-      <button onClick={next} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1F2937] shadow-sm backdrop-blur transition hover:bg-white" aria-label="Next promotion"><MarketplaceIcon name="chevronRight" className="h-4 w-4"/></button>
+    <div className="absolute right-1 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-1">
+      {/* No disc: bare chevrons over the artwork. The button keeps a 24px hit
+          area (WCAG 2.5.8 minimum) while the icon itself stays small; a soft
+          drop shadow is what keeps the glyph legible on both the pale left
+          half of the banner and the artwork on the right. */}
+      <button onClick={previous} className="flex h-6 w-6 items-center justify-center text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)] transition hover:scale-110 hover:text-white motion-reduce:transition-none" aria-label="Previous promotion"><MarketplaceIcon name="chevronLeft" className="h-3.5 w-3.5"/></button>
+      <button onClick={next} className="flex h-6 w-6 items-center justify-center text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)] transition hover:scale-110 hover:text-white motion-reduce:transition-none" aria-label="Next promotion"><MarketplaceIcon name="chevronRight" className="h-3.5 w-3.5"/></button>
     </div>
     <div className="relative z-10 flex items-center justify-center gap-2 px-4 pb-2 pt-0.5 sm:pb-3">{slides.map((_, dot) => <button key={dot} onClick={() => setIndex(dot)} aria-label={`Show promotion ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${dot === index ? 'w-5 bg-[#232F3E]' : 'w-1.5 bg-slate-500/45'}`}/>)}</div>
   </section>;
