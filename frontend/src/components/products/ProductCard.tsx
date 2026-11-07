@@ -12,7 +12,7 @@ import LocalizedPrice from '@/components/localization/LocalizedPrice';
 import styles from '@/components/marketplace/marketplace.module.css';
 
 /** Shared catalog/search/store card. Purchasing still goes through ProductActions. */
-export default function ProductCard({ product, onClick, catalogDetails = true, showDiscountPercentage = false, className = '', compact = false }: { product: Product; onClick?: () => void; catalogDetails?: boolean; showDiscountPercentage?: boolean; className?: string; compact?: boolean }) {
+export default function ProductCard({ product, onClick, catalogDetails = true, showDiscountPercentage = false, className = '', compact = false, dense = false }: { product: Product; onClick?: () => void; catalogDetails?: boolean; showDiscountPercentage?: boolean; className?: string; compact?: boolean; dense?: boolean }) {
   const [, setPrefsTick] = useState(0);
   useEffect(() => {
     const onPrefs = () => setPrefsTick((t) => t + 1);
@@ -27,10 +27,10 @@ export default function ProductCard({ product, onClick, catalogDetails = true, s
   const discounted = basePrice > 0 && price < basePrice;
   const discountPercentage = discounted ? Math.round(((basePrice - price) / basePrice) * 100) : 0;
   const metaClass = compact ? 'mx-2 mb-2' : 'mx-3 mb-3';
-  return <article className={`${styles.card} ${compact ? styles.compactCard : ''} ${className}`.replace(/\s+/g, ' ').trim()}>
+  return <article className={`${styles.card} ${compact ? styles.compactCard : ''} ${dense ? styles.denseCard : ''} ${className}`.replace(/\s+/g, ' ').trim()}>
     <Link href={listingHref} onClick={onClick} className="block">
       <div className={styles.cardImage}>
-        <Image src={image || '/images/marketplace-fallback.png'} alt={image ? product.name : `${product.name} image coming soon`} fill sizes="(max-width: 640px) 45vw, (max-width: 1200px) 30vw, 240px" />
+        <Image src={image || '/images/marketplace-fallback.png'} alt={image ? product.name : `${product.name} image coming soon`} fill sizes={dense ? '(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 190px' : '(max-width: 640px) 45vw, (max-width: 1200px) 30vw, 240px'} />
         {discounted && <span className="absolute left-2 top-2 rounded bg-orange-800 px-2 py-1 text-[10px] font-semibold text-white">{showDiscountPercentage ? `-${discountPercentage}%` : 'Price offer'}</span>}
         {catalogDetails && !serviceListing && Number(product.stock) <= 0 && <span className="absolute right-2 top-2 rounded bg-neutral-800 px-2 py-1 text-[10px] text-white">Out of stock</span>}
       </div>

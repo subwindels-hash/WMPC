@@ -264,14 +264,14 @@ export default function ProductCatalog({ vendorId }: { vendorId?: number }) {
             </div>
           </section>
         )}
-        {error ? <div role="alert" className={styles.panel}><p>{error}</p><button className={`${styles.secondary} mt-4`} onClick={() => setRevision(value => value + 1)}>Retry catalog</button></div> : loading ? <div className={styles.grid} role="status" aria-label="Loading products">{Array.from({ length: 10 }, (_, index) => <div key={index} className="aspect-[3/4] animate-pulse rounded-lg border border-neutral-200 bg-white" />)}</div> : <ProductGrid products={items} onProductClick={track} emptyMessage={imageMode ? 'No similar products found. Try another photo.' : 'No products match these filters'} />}
+        {error ? <div role="alert" className={styles.panel}><p>{error}</p><button className={`${styles.secondary} mt-4`} onClick={() => setRevision(value => value + 1)}>Retry catalog</button></div> : loading ? <div className={styles.gridDense} role="status" aria-label="Loading products">{Array.from({ length: 12 }, (_, index) => <div key={index} className="aspect-[3/5] animate-pulse rounded-lg border border-neutral-200 bg-white" />)}</div> : <ProductGrid products={items} dense onProductClick={track} emptyMessage={imageMode ? 'No similar products found. Try another photo.' : 'No products match these filters'} />}
         {!loading && !error && !imageMode && (
           <>
             {loadingMore && (
               <div className="mt-4" role="status" aria-live="polite" aria-label="Loading more products">
-                <div className={styles.grid}>
-                  {Array.from({ length: 4 }, (_, index) => (
-                    <div key={index} className="aspect-[3/4] animate-pulse rounded-lg border border-neutral-200 bg-white" />
+                <div className={styles.gridDense}>
+                  {Array.from({ length: 6 }, (_, index) => (
+                    <div key={index} className="aspect-[3/5] animate-pulse rounded-lg border border-neutral-200 bg-white" />
                   ))}
                 </div>
                 <p className="mt-2 text-center text-xs text-neutral-500">Loading more products…</p>

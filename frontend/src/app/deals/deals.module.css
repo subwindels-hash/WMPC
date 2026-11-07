@@ -1,0 +1,27 @@
+/* Compact deal grid for /deals ("All Deals" and every other tab).
+   A 170px minimum keeps the discount, price, rating, claimed bar and View deal
+   button readable while fitting more deals per row on wide screens. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+/* Live deals render the shared reaction controls. Shorten that row to match
+   the tighter card without hiding either control. */
+.card :global([role="group"][aria-label^="Product reactions"]) button {
+  min-height: 28px;
+  padding: 2px 4px;
+  font-size: 10px;
+}
+
+@media (max-width: 480px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  /* Keep tap targets comfortable on the narrowest two-column layout. */
+  .card :global([role="group"][aria-label^="Product reactions"]) button {
+    min-height: 32px;
+  }
+}
