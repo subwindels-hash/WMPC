@@ -8,6 +8,13 @@ const router = Router();
 // Public tracking endpoint (anonymous sessions allowed)
 router.post('/track', optionalAuthenticate, analyticsController.trackEvent);
 
+// Meta Pixel — public, read-only configuration ({ enabled: false } unless an
+// admin has switched it on), and the signed-in user's own unreported
+// conversions. The server decides what a conversion is; the client cannot
+// submit one. See services/metaPixel.service.ts.
+router.get('/meta-pixel/config', analyticsController.metaPixelConfig);
+router.post('/meta-pixel/conversions/claim', authenticate, analyticsController.claimMetaPixelConversions);
+
 // Vendor analytics
 router.get('/vendor/dashboard', authenticate, requirePermission('products', 'read'), analyticsController.vendorDashboard);
 router.get('/vendor/products/:productId', authenticate, requirePermission('products', 'read'), analyticsController.productPerformance);

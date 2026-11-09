@@ -18,8 +18,10 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
       expect.objectContaining({
         prismaModels: 864,
         prismaEnums: 114,
-        openApiPaths: 1929,
-        openApiOperations: 2391,
+        // 2026-11-09 (FF-2026-11-09, Meta Pixel): 1929 -> 1932 paths and
+        // 2391 -> 2395 operations, registered in approvedExceptions.
+        openApiPaths: 1932,
+        openApiOperations: 2395,
       }),
     );
   });

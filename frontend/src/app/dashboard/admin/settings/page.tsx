@@ -7,6 +7,10 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
+import MetaPixelSettingsCard from '@/components/admin/MetaPixelSettingsCard';
+
+/** Settings with their own validated form; hidden from the raw JSON editor. */
+const DEDICATED_SETTING_KEYS = new Set(['meta_pixel']);
 
 interface Setting {
   id: number;
@@ -87,7 +91,10 @@ function Settings() {
       api.get('/admin/settings'),
       api.get('/admin/email-templates'),
     ]);
-    if (s.status === 'fulfilled') setSettings(s.value.data?.data ?? []);
+    if (s.status === 'fulfilled') {
+      const rows: Setting[] = s.value.data?.data ?? [];
+      setSettings(rows.filter((row) => !DEDICATED_SETTING_KEYS.has(row.key)));
+    }
     if (tpl.status === 'fulfilled') setTemplates(tpl.value.data?.data ?? []);
     if (s.status === 'rejected' || tpl.status === 'rejected') {
       setLoadError('Some settings could not be loaded. Lists below may be incomplete.');
@@ -145,6 +152,8 @@ function Settings() {
           </div>
         )}
       </Card>
+
+      <MetaPixelSettingsCard />
 
       <Card title="Email templates" subtitle="Subject + body with {{token}} placeholders">
         {templates.length === 0 && <p className="text-sm text-gray-500">No email templates found.</p>}

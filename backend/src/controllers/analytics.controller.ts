@@ -77,3 +77,32 @@ export async function listEvents(req: Request, res: Response, next: NextFunction
     next(error);
   }
 }
+
+// ---- Meta Pixel ----
+// The browser side of the Meta Pixel integration. Neither handler accepts an
+// event from the client: the configuration is read-only, and conversions are
+// derived on the server from the caller's own stored records.
+
+export async function metaPixelConfig(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const { getPublicMetaPixelConfig } = await import('../services/metaPixel.service.js');
+    res.set('Cache-Control', 'public, max-age=30');
+    successResponse(res, await getPublicMetaPixelConfig());
+  } catch (error) {
+    next(error);
+  }
+}
+
+const metaPixelClaimSchema = z.object({ pixelId: z.string().regex(/^\d{10,20}$/) }).strict();
+
+export async function claimMetaPixelConversions(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const { pixelId } = metaPixelClaimSchema.parse(req.body);
+    const { claimMetaPixelConversions: claim } = await import('../services/metaPixel.service.js');
+    res.set('Cache-Control', 'no-store');
+    successResponse(res, await claim(req.user.userId, { pixelId }));
+  } catch (error) {
+    next(error);
+  }
+}

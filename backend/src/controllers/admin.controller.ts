@@ -110,9 +110,22 @@ export async function getSettings(req: Request, res: Response, next: NextFunctio
   } catch (e) { next(e); }
 }
 
+/**
+ * Settings that have a dedicated, validated endpoint. The generic key-value
+ * route accepts any JSON object, so letting it write these would bypass their
+ * validation (for example, enabling the Meta Pixel with an arbitrary ID).
+ */
+const DEDICATED_SETTING_ROUTES: ReadonlyMap<string, string> = new Map([
+  ['meta_pixel', 'PUT /api/v1/admin/meta-pixel'],
+]);
+
 export async function upsertSetting(req: Request, res: Response, next: NextFunction) {
   try {
     requireAdmin(req);
+    const dedicatedRoute = DEDICATED_SETTING_ROUTES.get(String(req.params.key).trim().toLowerCase());
+    if (dedicatedRoute) {
+      throw createError(400, 'RESERVED_SETTING_KEY', `This setting is managed through ${dedicatedRoute}`);
+    }
     const data = settingSchema.parse(req.body);
     // Step 61 audit: capture the previous value so the change is reviewable.
     const previous = await platformSettingService.getSetting(req.params.key);
@@ -124,6 +137,28 @@ export async function upsertSetting(req: Request, res: Response, next: NextFunct
       category: data.category,
     });
     successResponse(res, setting, 201);
+  } catch (e) { next(e); }
+}
+
+// ---- Meta Pixel (marketing) ----
+// Admin-controlled configuration for the four supported conversions. The
+// request shape is strict and the service re-validates the Pixel ID; see
+// services/metaPixel.service.ts for the full design.
+
+export async function getMetaPixelSettings(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { getMetaPixelAdminView } = await import('../services/metaPixel.service.js');
+    successResponse(res, await getMetaPixelAdminView());
+  } catch (e) { next(e); }
+}
+
+export async function updateMetaPixelSettings(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { metaPixelSettingsInputSchema, updateMetaPixelSettings: update } = await import('../services/metaPixel.service.js');
+    const input = metaPixelSettingsInputSchema.parse(req.body);
+    successResponse(res, await update(req.user!.userId, input));
   } catch (e) { next(e); }
 }
 

@@ -18,6 +18,24 @@
       "delta": -1,
       "reason": "Security hardening: DELETE /api/v1/audit-logs/{id} removed and audit-log API now requires ADMIN/SUPER_ADMIN. Audit entries must not be deleted. Owner sign-off pending.",
       "ticket": "FF-2026-11-05 (docs/ops/owner-tickets/FF-2026-11-05-audit-log-delete.md; commits 2ebfca0, f884a9c; owner sign-off pending)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 1,
+      "reason": "Product-owner request: admin-controlled Meta Pixel integration (Sign Up, Lead, Purchase, Booking). Adds backend/src/services/metaPixel.service.ts only; no Prisma model, enum, route module or frontend page. Does not cover the unregistered drift already present on main. Owner sign-off pending.",
+      "ticket": "FF-2026-11-09 (docs/ops/owner-tickets/FF-2026-11-09-meta-pixel.md; branch arena/492783ee-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 3,
+      "reason": "Meta Pixel integration: /api/v1/admin/meta-pixel, /api/v1/analytics/meta-pixel/config and /api/v1/analytics/meta-pixel/conversions/claim added to the OpenAPI document so the admin screen's calls resolve to documented endpoints and the SDKs stay in sync. Owner sign-off pending.",
+      "ticket": "FF-2026-11-09 (docs/ops/owner-tickets/FF-2026-11-09-meta-pixel.md; branch arena/492783ee-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 4,
+      "reason": "Meta Pixel integration: GET and PUT /api/v1/admin/meta-pixel, GET /api/v1/analytics/meta-pixel/config, POST /api/v1/analytics/meta-pixel/conversions/claim. Owner sign-off pending.",
+      "ticket": "FF-2026-11-09 (docs/ops/owner-tickets/FF-2026-11-09-meta-pixel.md; branch arena/492783ee-wmpc; owner sign-off pending)"
     }
   ]
 }

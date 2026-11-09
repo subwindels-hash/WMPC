@@ -101,7 +101,16 @@ describe('batch auditLog stamps', () => {
     // tenant-scoped transaction and write service/key names, never payloads.
     // The property this test protects is unchanged: 0 unattributed sites and the
     // same 3 out-of-request writers.
-    expect(sites.length).toBe(66);
+    // Re-pinned 2026-11-09 (Meta Pixel integration): 66 -> 69. Pristine HEAD
+    // (60964a5) already measured 68 — the pin was stale by two sites that
+    // predate this work — and services/metaPixel.service.ts adds one: the
+    // `meta_pixel_conversion_released` marker (createMany) that makes each
+    // conversion releasable exactly once. It stamps withTenantId() inside the
+    // signed-in user's tenant-scoped transaction and writes the event name,
+    // the opaque event id, the Pixel ID and, for a purchase, value and
+    // currency — no personal data. The property is unchanged: 0 unattributed
+    // sites and the same 3 out-of-request writers (all 69/69 attributed).
+    expect(sites.length).toBe(69);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

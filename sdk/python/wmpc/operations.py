@@ -549,6 +549,14 @@ class WmpcOperations:
         """GET /api/v1/admin/launch-readiness · operationId: admin_getLaunchReadiness · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/launch-readiness")
 
+    def admin_getMetaPixelSettings(self) -> object:
+        """GET /api/v1/admin/meta-pixel · operationId: admin_getMetaPixelSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/meta-pixel")
+
+    def admin_updateMetaPixelSettings(self, body: object) -> object:
+        """PUT /api/v1/admin/meta-pixel · operationId: admin_updateMetaPixelSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/admin/meta-pixel", body=body)
+
     def admin_moderationQueueHandler(self) -> object:
         """GET /api/v1/admin/moderation · operationId: admin_moderationQueueHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/moderation")
@@ -1236,6 +1244,14 @@ class WmpcOperations:
     def analytics_adminPlatformStats(self) -> object:
         """GET /api/v1/analytics/admin/stats · operationId: analytics_adminPlatformStats · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/analytics/admin/stats")
+
+    def analytics_metaPixelConfig(self) -> object:
+        """GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/analytics/meta-pixel/config")
+
+    def analytics_claimMetaPixelConversions(self, body: object) -> object:
+        """POST /api/v1/analytics/meta-pixel/conversions/claim · operationId: analytics_claimMetaPixelConversions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/analytics/meta-pixel/conversions/claim", body=body)
 
     def analytics_trackEvent(self, body: object) -> object:
         """POST /api/v1/analytics/track · operationId: analytics_trackEvent · public endpoint (no bearer token required)"""

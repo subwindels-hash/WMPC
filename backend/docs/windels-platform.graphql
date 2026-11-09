@@ -16265,6 +16265,8 @@ type Query {
   adminKnowledge_get_status: JSON
   """GET /api/v1/admin/launch-readiness · operationId `admin_getLaunchReadiness` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getLaunchReadiness: JSON
+  """GET /api/v1/admin/meta-pixel · operationId `admin_getMetaPixelSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_getMetaPixelSettings: JSON
   """GET /api/v1/admin/moderation · operationId `admin_moderationQueueHandler` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_moderationQueueHandler: JSON
   """GET /api/v1/admin/operations-overview · operationId `admin_getOperationsOverview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16427,6 +16429,8 @@ type Query {
   analytics_listEvents: JSON
   """GET /api/v1/analytics/admin/stats · operationId `analytics_adminPlatformStats` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   analytics_adminPlatformStats: JSON
+  """GET /api/v1/analytics/meta-pixel/config · operationId `analytics_metaPixelConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  analytics_metaPixelConfig: JSON
   """GET /api/v1/analytics/vendor/dashboard · operationId `analytics_vendorDashboard` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   analytics_vendorDashboard: JSON
   """GET /api/v1/analytics/vendor/products/{productId} · operationId `analytics_productPerformance` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18420,6 +18424,8 @@ type Mutation {
   adminKnowledge_post_sync_entity(input: JSON!): JSON
   """POST /api/v1/admin/knowledge/sync/type · operationId `adminKnowledge_post_sync_type` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminKnowledge_post_sync_type(input: JSON!): JSON
+  """PUT /api/v1/admin/meta-pixel · operationId `admin_updateMetaPixelSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_updateMetaPixelSettings(input: JSON!): JSON
   """PUT /api/v1/admin/moderation/messages/{messageId} · operationId `admin_adminModerateMessage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_adminModerateMessage(messageId: String!, input: JSON!): JSON
   """PUT /api/v1/admin/moderation/reviews/{reviewId} · operationId `admin_adminModerateReview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18602,6 +18608,8 @@ type Mutation {
   amlTransactionMonitoring_patch_id(id: String!, input: JSON!): JSON
   """DELETE /api/v1/aml-monitoring/{id} · operationId `amlTransactionMonitoring_delete_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   amlTransactionMonitoring_delete_id(id: String!): JSON
+  """POST /api/v1/analytics/meta-pixel/conversions/claim · operationId `analytics_claimMetaPixelConversions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  analytics_claimMetaPixelConversions(input: JSON!): JSON
   """POST /api/v1/analytics/track · operationId `analytics_trackEvent` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   analytics_trackEvent(input: JSON!): JSON
   """POST /api/v1/animal-marketplace/assistant/search · operationId `animalMarketplace_searchAssistant` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
