@@ -3181,6 +3181,44 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/meta-pixel:
+    get:
+      operationId: admin_getMetaPixelSettings
+      summary: Get meta pixel settings
+      tags: [Admin]
+      description: Handled by admin.controller.getMetaPixelSettings
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: admin_updateMetaPixelSettings
+      summary: Update meta pixel settings
+      tags: [Admin]
+      description: Handled by admin.controller.updateMetaPixelSettings
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/moderation:
     get:
       operationId: admin_moderationQueueHandler
@@ -6572,6 +6610,41 @@ paths:
       x-schema-derived: false
       responses:
         '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/analytics/meta-pixel/config:
+    get:
+      operationId: analytics_metaPixelConfig
+      summary: Meta pixel config
+      tags: [Analytics]
+      description: Handled by analytics.controller.metaPixelConfig
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/analytics/meta-pixel/conversions/claim:
+    post:
+      operationId: analytics_claimMetaPixelConversions
+      summary: Claim meta pixel conversions
+      tags: [Analytics]
+      description: Handled by analytics.controller.claimMetaPixelConversions
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
           description: Successful response
           content:
             application/json:

@@ -15,6 +15,7 @@ import { detectMarketCountry } from '@/lib/marketPreferences';
 import { ensurePlatformTranslations, observePreferenceMutations, syncPlatformDomPreferences } from '@/lib/platformTranslations';
 import RealtimeSync from '@/components/realtime/RealtimeSync';
 import AppStartup from '@/components/layout/AppStartup';
+import MetaPixel from '@/components/marketing/MetaPixel';
 
 /**
  * Session 5 — client providers wrapper.
@@ -104,6 +105,8 @@ export default function Providers({
         </AppStartup>
         <LocalePreferences />
         <GlobalAiAgentChat />
+        {/* Inert until an admin enables the Meta Pixel; then consent-gated. */}
+        <MetaPixel />
         <Toaster
           position="top-right"
           toastOptions={{

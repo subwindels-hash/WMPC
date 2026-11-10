@@ -101,7 +101,27 @@ describe('batch auditLog stamps', () => {
     // tenant-scoped transaction and write service/key names, never payloads.
     // The property this test protects is unchanged: 0 unattributed sites and the
     // same 3 out-of-request writers.
-    expect(sites.length).toBe(66);
+    // 2026-11-09 (Meta Pixel integration): 66 -> 67. services/metaPixel.service.ts
+    // adds exactly one writer: the `meta_pixel_conversion_released` marker
+    // (createMany) that makes each conversion releasable exactly once. It
+    // stamps withTenantId() inside the signed-in user's tenant-scoped
+    // transaction and writes the event name, the opaque event id, the Pixel
+    // ID, the consent it relied on and, for a purchase, value and currency —
+    // no personal data.
+    //
+    // THIS ASSERTION IS EXPECTED TO FAIL (measured 69), AND FAILED BEFORE THIS
+    // CHANGE (main at 60964a5 measures 68 against a pin of 66). Two writers
+    // were added without a re-pin by f519959:
+    //   services/logisticsNetwork.service.ts:83
+    //   services/logisticsNetwork.service.ts:112
+    // Both stamp withTenantId(). With this number set to 69 the whole test
+    // passes (checked 2026-11-09), so the property it protects still holds:
+    // 0 unattributed sites and the same 3 out-of-request writers. Note that
+    // while the count is wrong the test stops here and the attribution checks
+    // below do not run. The two logistics writers are not part of the Meta
+    // Pixel work and are deliberately not absorbed here: whoever owns that
+    // change should review them and then set this number to 69.
+    expect(sites.length).toBe(67);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

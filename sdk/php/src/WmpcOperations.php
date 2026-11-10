@@ -811,6 +811,18 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/admin/launch-readiness');
     }
 
+    /** GET /api/v1/admin/meta-pixel · operationId: admin_getMetaPixelSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_getMetaPixelSettings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/meta-pixel');
+    }
+
+    /** PUT /api/v1/admin/meta-pixel · operationId: admin_updateMetaPixelSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_updateMetaPixelSettings(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/admin/meta-pixel', body: $body);
+    }
+
     /** GET /api/v1/admin/moderation · operationId: admin_moderationQueueHandler · requires bearer JWT (tenant scoping server-side via RLS) */
     public function admin_moderationQueueHandler(): mixed
     {
@@ -1841,6 +1853,18 @@ final class WmpcOperations
     public function analytics_adminPlatformStats(): mixed
     {
         return $this->client->request('GET', '/api/v1/analytics/admin/stats');
+    }
+
+    /** GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required) */
+    public function analytics_metaPixelConfig(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/analytics/meta-pixel/config');
+    }
+
+    /** POST /api/v1/analytics/meta-pixel/conversions/claim · operationId: analytics_claimMetaPixelConversions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function analytics_claimMetaPixelConversions(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/analytics/meta-pixel/conversions/claim', body: $body);
     }
 
     /** POST /api/v1/analytics/track · operationId: analytics_trackEvent · public endpoint (no bearer token required) */

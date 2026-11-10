@@ -818,6 +818,18 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/admin/launch-readiness", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/admin/meta-pixel · operationId: admin_getMetaPixelSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_getMetaPixelSettings()
+    {
+        return client.request("GET", "/api/v1/admin/meta-pixel", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/admin/meta-pixel · operationId: admin_updateMetaPixelSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_updateMetaPixelSettings(String body)
+    {
+        return client.request("PUT", "/api/v1/admin/meta-pixel", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/admin/moderation · operationId: admin_moderationQueueHandler · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object admin_moderationQueueHandler()
     {
@@ -1848,6 +1860,18 @@ public final class WmpcOperations
     public Object analytics_adminPlatformStats()
     {
         return client.request("GET", "/api/v1/analytics/admin/stats", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required) */
+    public Object analytics_metaPixelConfig()
+    {
+        return client.request("GET", "/api/v1/analytics/meta-pixel/config", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/analytics/meta-pixel/conversions/claim · operationId: analytics_claimMetaPixelConversions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object analytics_claimMetaPixelConversions(String body)
+    {
+        return client.request("POST", "/api/v1/analytics/meta-pixel/conversions/claim", Map.of(), Map.of(), body);
     }
 
     /** POST /api/v1/analytics/track · operationId: analytics_trackEvent · public endpoint (no bearer token required) */
