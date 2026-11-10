@@ -100,6 +100,30 @@ describe('<MetaPixelSettingsCard /> loading', () => {
     }
   });
 
+  it('states that consent is prospective only, and offers no switch that changes it', async () => {
+    await renderLoaded();
+
+    const card = screen.getByText(/A conversion is reported only if it happens after the event is switched on/);
+    expect(card).toHaveTextContent('after the customer has allowed marketing measurement');
+    expect(card).toHaveTextContent('Nothing from before either moment is ever sent, and there is no setting that changes this.');
+    // Five switches, as before: nothing for a look-back, a window or a backfill.
+    expect(screen.getAllByRole('switch')).toHaveLength(5);
+    expect(document.body.textContent).not.toMatch(/backfill|look-?back|last 3 days|72 hours/i);
+  });
+
+  it('tells the administrator that Sign Up is currently never sent, and why — on that event only', async () => {
+    await renderLoaded();
+
+    const note = screen.getByTestId('meta-pixel-event-limitation-sign_up');
+    expect(note).toHaveTextContent('Currently never sent.');
+    expect(note).toHaveTextContent('A customer can only allow marketing measurement after their account exists, and nothing from before that permission is reported.');
+    for (const key of ['lead', 'purchase', 'booking']) {
+      expect(screen.queryByTestId(`meta-pixel-event-limitation-${key}`)).not.toBeInTheDocument();
+    }
+    // The switch itself is unchanged: the setting is still stored if chosen.
+    expect(eventSwitch('Sign Up')).toBeEnabled();
+  });
+
   it('shows the stored settings and the live status reported by the server', async () => {
     await renderLoaded(settings({ enabled: true, pixelId: PIXEL_ID, events: { ...NO_EVENTS, purchase: true }, active: true }));
 

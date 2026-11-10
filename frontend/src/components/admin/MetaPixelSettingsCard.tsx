@@ -189,6 +189,11 @@ export default function MetaPixelSettingsCard() {
                     <span className="text-xs font-normal text-gray-400">· Meta event <code>{META_PIXEL_STANDARD_EVENTS[key]}</code></span>
                   </p>
                   <p className="text-xs text-gray-500">{META_PIXEL_EVENT_COPY[key].description}</p>
+                  {META_PIXEL_EVENT_COPY[key].limitation && (
+                    <p className="mt-1 text-xs text-amber-700" data-testid={`meta-pixel-event-limitation-${key}`}>
+                      {META_PIXEL_EVENT_COPY[key].limitation}
+                    </p>
+                  )}
                 </div>
                 <Switch
                   id={`meta-pixel-event-${key}`}
@@ -207,8 +212,9 @@ export default function MetaPixelSettingsCard() {
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
           <p className="text-xs text-gray-500">
-            Only conversions that happen after an event is switched on are reported, and only for visitors who allow
-            marketing measurement. Page views and other events are not sent.
+            A conversion is reported only if it happens after the event is switched on and after the customer has
+            allowed marketing measurement. Nothing from before either moment is ever sent, and there is no setting
+            that changes this. Page views and other events are not sent.
           </p>
 
           <Button size="sm" onClick={() => void save()} disabled={loading || saving} isLoading={saving}>

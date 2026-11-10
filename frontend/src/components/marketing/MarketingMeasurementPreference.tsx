@@ -88,7 +88,7 @@ export default function MarketingMeasurementPreference() {
       <h2 className="text-base font-bold text-gray-900">Marketing measurement (Meta Pixel)</h2>
       <p className="mt-1">
         If you allow it, we tell Meta when you sign up, send a sourcing request, pay for an order or confirm a booking.
-        Allowing it applies to this device only; each device you use asks separately. Turning it off stops this on
+        Only what you do after allowing it is shared; nothing from before is. Allowing it applies to this device only; each device you use asks separately. Turning it off stops this on
         this device straight away{isAuthenticated ? ', and withdraws the permission stored with your account so that it stops on your other devices too' : ''}.
       </p>
       <p className="mt-2 font-semibold text-gray-900" role="status">{STATUS_COPY[consent]}</p>

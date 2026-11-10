@@ -171,10 +171,15 @@ function paidOrder(overrides: Row = {}): Row {
   return { id: 900, customer_id: USER_ID, status: 'PAID', paid_at: hoursAgo(1), is_demo: false, total_amount: '15000.50', currency: 'NGN', ...overrides };
 }
 
-/** The opt-in this browser holds for itself: this account said yes here, two hours ago, under the current notice. */
-const DEVICE_CONSENT = { userId: USER_ID, grantedAt: hoursAgo(2).toISOString(), policyVersion: 1 };
+// The default customer of this suite: account created 500 hours ago, allowed
+// advertising measurement 400 hours ago, and on this browser an hour after
+// that. Consent is prospective only, so everything the suite expects to be
+// released dates from after both. The suite `consent is prospective only`
+// moves these moments around.
+/** The opt-in this browser holds for itself: this account said yes here, under the current notice. */
+const DEVICE_CONSENT = { userId: USER_ID, grantedAt: hoursAgo(399).toISOString(), policyVersion: 1 };
 /** The account's Consent Center record. */
-const ACCOUNT_CONSENT = { id: 55, status: 'GRANTED', expires_at: null, version: 1, granted_at: hoursAgo(3) };
+const ACCOUNT_CONSENT = { id: 55, status: 'GRANTED', expires_at: null, version: 1, granted_at: hoursAgo(400) };
 
 /** `claim()` presents the valid opt-in; `claim(x)` presents exactly `x` — including `undefined`. */
 const claim = (...presented: [unknown?]) =>
@@ -432,9 +437,8 @@ describe('consent', () => {
   it('a marketing-messages opt-in (email, SMS, push, WhatsApp) is not consent to advertising measurement', async () => {
     store.consent = null;
     store.otherConsents = [
-      { id: 60, consent_type: 'marketing', status: 'GRANTED', expires_at: null, version: 1, granted_at: hoursAgo(3) },
-      { id: 61, consent_type: 'email', status: 'GRANTED', expires_at: null, version: 1, granted_at: hoursAgo(3) },
-      { id: 62, consent_type: 'analytics', status: 'GRANTED', expires_at: null, version: 1, granted_at: hoursAgo(3) },
+      ...['marketing', 'email', 'sms', 'push', 'whatsapp', 'cookie', 'data_sharing', 'ai_personalization', 'analytics']
+        .map((consent_type, index) => ({ id: 60 + index, consent_type, status: 'GRANTED', expires_at: null, version: 1, granted_at: hoursAgo(400) })),
     ];
     expect(await claim()).toEqual({ status: 'consent_required', consent: 'none', events: [] });
     expect(store.auditLog).toHaveLength(0);
@@ -552,8 +556,10 @@ describe('consent', () => {
     expect(store.auditLog[0].metadata.consent).toEqual({
       type: 'advertising_measurement',
       policyVersion: 1,
-      account: { recordId: 55, version: 1, grantedAt: hoursAgo(3).toISOString() },
+      account: { recordId: 55, version: 1, grantedAt: ACCOUNT_CONSENT.granted_at.toISOString() },
       device: { grantedAt: DEVICE_CONSENT.grantedAt, policyVersion: 1 },
+      // The later of the two: nothing dated before it was reportable.
+      effectiveFrom: DEVICE_CONSENT.grantedAt,
     });
   });
 });
@@ -561,18 +567,25 @@ describe('consent', () => {
 describe('events are released only after the business operation has succeeded', () => {
   beforeEach(() => { store.setting = { value: activeSettings() }; });
 
-  it('Sign Up — once the account exists', async () => {
-    store.user = { ...store.user!, created_at: hoursAgo(1) };
-    const result = await claim();
-    expect(result.status).toBe('ok');
-    expect(result.events).toEqual([{ event: 'sign_up', eventId: service.conversionEventId('sign_up', USER_ID) }]);
+  // Sign Up is derived from the account row like the other three, but under
+  // prospective-only consent it is not released through a claim: see the
+  // suite `consent is prospective only`. The rule itself is checked here on
+  // the pure function, with a floor that precedes the account.
+  const signUpFloors = () => service.conversionFloors(service.normalizeMetaPixelSettings(activeSettings()), NOW, hoursAgo(2));
+  const newUser = (overrides: Row = {}) => ({ id: USER_ID, created_at: hoursAgo(1), account_status: 'ACTIVE', role: { name: 'CUSTOMER' }, ...overrides });
+  const select = (user: Row) => service.selectConversionCandidates({ user: user as never, rfqs: [], orders: [], appointments: [] }, signUpFloors());
+
+  it('Sign Up — the rule: an active, self-registered account dated on or after the floor', () => {
+    expect(select(newUser())).toEqual([
+      { event: 'sign_up', eventId: service.conversionEventId('sign_up', USER_ID), entityType: 'user', entityId: USER_ID },
+    ]);
+    // An account that already existed at the floor is not a new sign-up.
+    expect(select(newUser({ created_at: hoursAgo(3) }))).toEqual([]);
   });
 
-  it('Sign Up — not for an account that is not active, or a staff account created by an admin', async () => {
-    store.user = { ...store.user!, created_at: hoursAgo(1), account_status: 'SUSPENDED' };
-    expect((await claim()).events).toEqual([]);
-    store.user = { ...store.user!, account_status: 'ACTIVE', role: { name: 'ADMIN' } };
-    expect((await claim()).events).toEqual([]);
+  it('Sign Up — not for an account that is not active, or a staff account created by an admin', () => {
+    expect(select(newUser({ account_status: 'SUSPENDED' }))).toEqual([]);
+    expect(select(newUser({ role: { name: 'ADMIN' } }))).toEqual([]);
   });
 
   it('Lead — once the sourcing request is stored', async () => {
@@ -616,14 +629,14 @@ describe('events are released only after the business operation has succeeded', 
     expect(store.calls).not.toContain('appointment.findMany');
   });
 
-  it('never replays history: records from before activation or outside the window are ignored', async () => {
+  it('never replays history: records from before activation or past the maximum age are ignored', async () => {
     store.setting = { value: activeSettings({ activatedHoursAgo: 2 }) };
     store.orders = [paidOrder({ id: 1, paid_at: hoursAgo(3) }), paidOrder({ id: 2, paid_at: hoursAgo(1) })];
     expect((await claim()).events.map((event) => event.eventId)).toEqual([service.conversionEventId('purchase', 2)]);
 
     store.setting = { value: activeSettings({ activatedHoursAgo: 1000 }) };
     store.auditLog = [];
-    store.orders = [paidOrder({ id: 3, paid_at: hoursAgo(service.META_PIXEL_CONVERSION_WINDOW_HOURS + 1) })];
+    store.orders = [paidOrder({ id: 3, paid_at: hoursAgo(service.META_PIXEL_CONVERSION_MAX_AGE_HOURS + 1) })];
     expect((await claim()).events).toEqual([]);
   });
 
@@ -918,8 +931,9 @@ describe('duplicate-event prevention', () => {
         consent: {
           type: 'advertising_measurement',
           policyVersion: 1,
-          account: { recordId: 55, version: 1, grantedAt: hoursAgo(3).toISOString() },
+          account: { recordId: 55, version: 1, grantedAt: ACCOUNT_CONSENT.granted_at.toISOString() },
           device: { grantedAt: DEVICE_CONSENT.grantedAt, policyVersion: 1 },
+          effectiveFrom: DEVICE_CONSENT.grantedAt,
         },
       },
     }]);
@@ -1029,20 +1043,257 @@ describe('a tracking failure cannot affect core operations', () => {
   });
 });
 
-describe('the look-back the consent notice promises', () => {
-  it('is 72 hours — the notice and the Privacy Policy say "3 days"', () => {
-    // Changing this number changes what people were told. It needs new notice
-    // wording and a new META_PIXEL_CONSENT_POLICY_VERSION, not just a new pin.
-    expect(service.META_PIXEL_CONVERSION_WINDOW_HOURS).toBe(72);
+describe('consent is prospective only (owner decision of 2026-11-10)', () => {
+  // The Pixel has been on for a year, so activation never decides here.
+  const longActive = () => activeSettings({ activatedHoursAgo: 24 * 365 });
+  /** Account consent given `account` hours ago; this browser's opt-in `device` hours ago. */
+  const consentedHoursAgo = (account: number, device: number = account) => {
+    store.consent = { ...ACCOUNT_CONSENT, granted_at: hoursAgo(account) };
+    return { ...DEVICE_CONSENT, grantedAt: hoursAgo(device).toISOString() };
+  };
+  const ids = (events: Array<{ eventId: string }>) => events.map((event) => event.eventId);
+
+  beforeEach(() => { store.setting = { value: longActive() }; });
+
+  it('what the customer is told matches: only what happens after "Allow" is shared, and nothing says "3 days"', () => {
     const read = (file: string) => fs.readFileSync(path.resolve('..', file), 'utf8').replace(/\s+/g, ' ');
-    expect(read('frontend/src/components/marketing/MetaPixel.tsx')).toContain('any of these you did in the last 3 days.');
-    expect(read('frontend/src/app/privacy/page.tsx')).toContain('Actions from the three days before you allowed it are included.');
+    const prompt = read('frontend/src/components/marketing/MetaPixel.tsx');
+    const policy = read('frontend/src/app/privacy/page.tsx');
+    const preference = read('frontend/src/components/marketing/MarketingMeasurementPreference.tsx');
+    expect(prompt).toContain('Only what you do after you choose Allow is shared; nothing you did before is.');
+    expect(policy).toContain('Only actions you take after you allow it are shared. Nothing you did before is reported, and if you withdraw and later allow it again, nothing from before the new permission is reported.');
+    expect(preference).toContain('Only what you do after allowing it is shared; nothing from before is.');
+    for (const text of [prompt, policy, preference]) {
+      expect(text).not.toMatch(/last 3 days|three days|72 hours|days before you allowed/i);
+    }
   });
 
-  it('never releases a conversion older than that, however long ago the Pixel was switched on', async () => {
-    store.setting = { value: activeSettings({ activatedHoursAgo: 24 * 365 }) };
+  it('a purchase paid before consent is never released; one paid after is', async () => {
+    const device = consentedHoursAgo(2);
+    store.orders = [paidOrder({ id: 940, paid_at: hoursAgo(3) }), paidOrder({ id: 941, paid_at: hoursAgo(1) })];
+    expect(ids((await claim(device)).events)).toEqual([service.conversionEventId('purchase', 941)]);
+    // Not on a later request either: the earlier order stays unreported for good.
+    expect((await claim(device)).events).toEqual([]);
+    expect(store.auditLog.map((row) => row.entity_id)).toEqual([941]);
+  });
+
+  it('holds to the minute: one minute before consent is withheld, one minute after is released', async () => {
+    const device = consentedHoursAgo(2);
+    const minute = 1 / 60;
+    store.orders = [paidOrder({ id: 942, paid_at: hoursAgo(2 + minute) }), paidOrder({ id: 943, paid_at: hoursAgo(2 - minute) })];
+    expect(ids((await claim(device)).events)).toEqual([service.conversionEventId('purchase', 943)]);
+  });
+
+  it('the boundary is inclusive: a record stamped at the very moment of consent counts, a millisecond earlier does not', async () => {
+    const device = consentedHoursAgo(2);
+    const justBefore = new Date(hoursAgo(2).getTime() - 1);
+    store.orders = [paidOrder({ id: 958, paid_at: justBefore }), paidOrder({ id: 959, paid_at: hoursAgo(2) })];
+    expect(ids((await claim(device)).events)).toEqual([service.conversionEventId('purchase', 959)]);
+    // The pure re-check agrees with the query.
+    const floors = service.conversionFloors(service.normalizeMetaPixelSettings(longActive()), NOW, hoursAgo(2));
+    const select = (paid_at: Date) => service.selectConversionCandidates(
+      { user: null, rfqs: [], orders: [paidOrder({ paid_at }) as never], appointments: [] }, floors,
+    );
+    expect(select(hoursAgo(2))).toHaveLength(1);
+    expect(select(justBefore)).toHaveLength(0);
+  });
+
+  it('applies to every event: lead, purchase and booking from before consent are all withheld', async () => {
+    const device = consentedHoursAgo(2);
+    store.rfqs = [{ id: 11, user_id: USER_ID, created_at: hoursAgo(5) }, { id: 12, user_id: USER_ID, created_at: hoursAgo(1) }];
+    store.orders = [paidOrder({ id: 944, paid_at: hoursAgo(5) }), paidOrder({ id: 945, paid_at: hoursAgo(1) })];
+    store.appointments = [
+      { id: 21, customer_id: USER_ID, status: 'CONFIRMED', created_at: hoursAgo(5) },
+      { id: 22, customer_id: USER_ID, status: 'CONFIRMED', created_at: hoursAgo(1) },
+    ];
+    expect(ids((await claim(device)).events)).toEqual([
+      service.conversionEventId('lead', 12),
+      service.conversionEventId('purchase', 945),
+      service.conversionEventId('booking', 22),
+    ]);
+    expect(store.auditLog.map((row) => `${row.entity_type}:${row.entity_id}`)).toEqual(['marketplace_rfq:12', 'order:945', 'appointment:22']);
+  });
+
+  it('does not even read records from before consent: the query itself starts at the consent moment', async () => {
+    const device = consentedHoursAgo(2);
+    store.orders = [paidOrder({ id: 946, paid_at: hoursAgo(1) })];
+    await claim(device);
+    expect(store.orderQueries.at(-1)!.where.paid_at).toEqual({ gte: hoursAgo(2) });
+  });
+
+  it('still withholds an earlier record when the query that fetched it is leaky', async () => {
+    const device = consentedHoursAgo(2);
+    store.leakyOrderQuery = true;
+    store.orders = [paidOrder({ id: 947, paid_at: hoursAgo(3) })];
+    expect((await claim(device)).events).toEqual([]);
+    expect(store.auditLog).toHaveLength(0);
+  });
+
+  it('Sign Up is not released: an account can only consent after it exists, so its creation always precedes consent', async () => {
+    // Registered four hours ago, allowed advertising measurement two hours ago.
+    store.user = { ...store.user!, created_at: hoursAgo(4) };
+    const device = consentedHoursAgo(2);
+    expect(await claim(device)).toEqual({ status: 'ok', consent: 'granted', events: [] });
+    // Even a consent given in the same minute as registration comes after it.
+    store.user = { ...store.user!, created_at: hoursAgo(2 + 1 / 60) };
+    expect((await claim(device)).events).toEqual([]);
+    expect(store.auditLog).toHaveLength(0);
+  });
+
+  it('this browser\'s own opt-in counts too: an account consent given earlier elsewhere does not reach back for it', async () => {
+    // Account allowed (on another device) ten hours ago; THIS browser was asked two hours ago.
+    const device = consentedHoursAgo(10, 2);
+    store.orders = [paidOrder({ id: 948, paid_at: hoursAgo(5) }), paidOrder({ id: 949, paid_at: hoursAgo(1) })];
+    expect(ids((await claim(device)).events)).toEqual([service.conversionEventId('purchase', 949)]);
+    // The browser that was asked ten hours ago may still collect the earlier one.
+    const firstDevice = { ...DEVICE_CONSENT, grantedAt: hoursAgo(10).toISOString() };
+    expect(ids((await claim(firstDevice)).events)).toEqual([service.conversionEventId('purchase', 948)]);
+  });
+
+  it('a browser cannot reach back by stating an earlier time: the account record is the limit', async () => {
+    // The account record says two hours ago. The browser claims sixty.
+    const device = consentedHoursAgo(2, 60);
+    store.orders = [paidOrder({ id: 950, paid_at: hoursAgo(30) }), paidOrder({ id: 951, paid_at: hoursAgo(1) })];
+    expect(ids((await claim(device)).events)).toEqual([service.conversionEventId('purchase', 951)]);
+    expect(store.auditLog[0].metadata.consent.effectiveFrom).toBe(hoursAgo(2).toISOString());
+  });
+
+  it('consent withdrawn and given again starts over: nothing from before the new grant, including the gap', async () => {
+    // Allowed 40 h ago, withdrew 20 h ago, allowed again 2 h ago. The Consent
+    // Center moves `granted_at` to the new grant.
+    const device = consentedHoursAgo(2);
+    store.orders = [
+      paidOrder({ id: 952, paid_at: hoursAgo(30) }), // while the first consent stood, never collected
+      paidOrder({ id: 953, paid_at: hoursAgo(10) }), // while withdrawn
+      paidOrder({ id: 954, paid_at: hoursAgo(1) }),  // after the new grant
+    ];
+    expect(ids((await claim(device)).events)).toEqual([service.conversionEventId('purchase', 954)]);
+  });
+
+  it('the Consent Center records a new time on every grant, and none can be supplied by the caller', () => {
+    const source = fs.readFileSync(path.resolve('src/services/consentPrivacy.service.ts'), 'utf8');
+    // A re-grant stamps the server's clock; a revoke leaves the grant time alone.
+    expect(source).toContain("granted_at: status === 'GRANTED' ? new Date() : existing.granted_at");
+    // A first record takes the column default (the database clock): no granted_at is passed in.
+    expect(source).toContain('prisma.consentRecord.create({ data: withTenantId({ user_id: userId, consent_type: consentType, status, source, version }) })');
+    // Granting what is already granted is refused, so the time cannot be refreshed or moved while consent stands.
+    expect(source).toContain("if (status === 'GRANTED' && !canGrant(existing.status)) throw createError(400, 'CONSENT_STATE'");
+    const controller = fs.readFileSync(path.resolve('src/controllers/consentPrivacy.controller.ts'), 'utf8');
+    expect(controller).not.toMatch(/granted_at|grantedAt/);
+  });
+
+  it('the maximum age still applies after consent: an old conversion is dropped, not reported late', async () => {
+    expect(service.META_PIXEL_CONVERSION_MAX_AGE_HOURS).toBe(72);
+    // Default customer: consent 400 hours ago, so only the age limit decides.
     store.orders = [paidOrder({ id: 930, paid_at: hoursAgo(72.01) }), paidOrder({ id: 931, paid_at: hoursAgo(71.99) })];
-    expect((await claim()).events.map((event) => event.eventId)).toEqual([service.conversionEventId('purchase', 931)]);
+    expect(ids((await claim()).events)).toEqual([service.conversionEventId('purchase', 931)]);
+  });
+
+  it('the maximum age is not a look-back: consent given now releases nothing from the last 72 hours', async () => {
+    const device = consentedHoursAgo(0);
+    store.rfqs = [{ id: 13, user_id: USER_ID, created_at: hoursAgo(1) }];
+    store.orders = [paidOrder({ id: 955, paid_at: hoursAgo(0.1) }), paidOrder({ id: 956, paid_at: hoursAgo(60) })];
+    store.appointments = [{ id: 23, customer_id: USER_ID, status: 'CONFIRMED', created_at: hoursAgo(71) }];
+    expect(await claim(device)).toEqual({ status: 'ok', consent: 'granted', events: [] });
+    expect(store.auditLog).toHaveLength(0);
+  });
+
+  describe('consentEffectiveFrom', () => {
+    it('is the later of the account record and the device opt-in', () => {
+      expect(service.consentEffectiveFrom(hoursAgo(10), hoursAgo(2).toISOString())).toEqual(hoursAgo(2));
+      expect(service.consentEffectiveFrom(hoursAgo(2), hoursAgo(10).toISOString())).toEqual(hoursAgo(2));
+      expect(service.consentEffectiveFrom(hoursAgo(2), hoursAgo(2).toISOString())).toEqual(hoursAgo(2));
+    });
+
+    it.each([
+      ['no account time', null, hoursAgo(2).toISOString()],
+      ['an unreadable account time', new Date('nope'), hoursAgo(2).toISOString()],
+      ['an account time that is not a Date', hoursAgo(2).toISOString() as unknown as Date, hoursAgo(2).toISOString()],
+      ['no device time', hoursAgo(2), undefined],
+      ['an unreadable device time', hoursAgo(2), 'yesterday'],
+    ])('is null — which releases nothing — with %s', (_label, account, device) => {
+      expect(service.consentEffectiveFrom(account, device)).toBeNull();
+    });
+
+    it('a claim with an unreadable account consent time releases nothing', async () => {
+      store.consent = { ...ACCOUNT_CONSENT, granted_at: null };
+      store.orders = [paidOrder()];
+      expect(await claim()).toEqual({ status: 'ok', consent: 'granted', events: [] });
+      expect(store.auditLog).toHaveLength(0);
+      expect(store.calls).not.toContain('order.findMany');
+    });
+  });
+
+  describe('conversionFloors', () => {
+    const settings = () => service.normalizeMetaPixelSettings(longActive());
+
+    it('releases nothing when there is no consent moment to count from', () => {
+      expect(service.conversionFloors(settings(), NOW, null)).toEqual({ sign_up: null, lead: null, purchase: null, booking: null });
+      expect(service.conversionFloors(settings(), NOW, new Date('nope'))).toEqual({ sign_up: null, lead: null, purchase: null, booking: null });
+    });
+
+    it('requires the consent moment: it has no default', () => {
+      expect(service.conversionFloors.length).toBe(3);
+    });
+
+    it('is never earlier than consent, activation or the maximum age — for any combination', () => {
+      // Deterministic sweep over the three moments, in hours before now.
+      const hours = [0, 0.5, 1, 5, 24, 71.9, 72, 72.1, 100, 500, 24 * 400];
+      for (const activated of hours) for (const consented of hours) {
+        const floors = service.conversionFloors(
+          service.normalizeMetaPixelSettings(activeSettings({ activatedHoursAgo: activated })), NOW, hoursAgo(consented),
+        );
+        for (const key of service.META_PIXEL_EVENT_KEYS) {
+          const floor = floors[key]!.getTime();
+          expect(floor, `${key} activated=${activated} consented=${consented}`).toBeGreaterThanOrEqual(hoursAgo(consented).getTime());
+          expect(floor).toBeGreaterThanOrEqual(hoursAgo(activated).getTime());
+          expect(floor).toBeGreaterThanOrEqual(hoursAgo(72).getTime());
+          // …and it is exactly the latest of the three, not later.
+          expect(floor).toBe(Math.max(hoursAgo(consented).getTime(), hoursAgo(activated).getTime(), hoursAgo(72).getTime()));
+        }
+      }
+    });
+  });
+
+  describe('there is no backfill to switch on', () => {
+    const BACKFILL_KEYS = ['backfill', 'backfillEnabled', 'historicalBackfill', 'lookbackHours', 'lookBackHours', 'conversionWindowHours', 'conversionMaxAgeHours', 'reportSince', 'since', 'includeHistory', 'prospectiveConsentOnly'];
+
+    it('the settings form rejects every such field', () => {
+      for (const key of BACKFILL_KEYS) {
+        for (const value of [true, 72, 24 * 365, '2020-01-01T00:00:00.000Z', false]) {
+          const result = service.metaPixelSettingsInputSchema.safeParse({ enabled: true, pixelId: PIXEL_ID, events: ALL_ON, [key]: value });
+          expect(result.success, `${key}=${String(value)}`).toBe(false);
+        }
+      }
+    });
+
+    it('a value written straight into the settings row is dropped on read and changes nothing', async () => {
+      const tampered = Object.fromEntries(BACKFILL_KEYS.map((key) => [key, true]));
+      store.setting = { value: { ...longActive(), ...tampered, lookbackHours: 24 * 365, prospectiveConsentOnly: false } };
+      expect(Object.keys(await service.getMetaPixelSettings()).sort()).toEqual(['activatedAt', 'enabled', 'events', 'pixelId']);
+      const device = consentedHoursAgo(2);
+      store.orders = [paidOrder({ id: 957, paid_at: hoursAgo(3) })];
+      expect((await claim(device)).events).toEqual([]);
+    });
+
+    it('the admin view states the rule and offers nothing to change it', async () => {
+      store.setting = { value: { ...longActive(), prospectiveConsentOnly: false } };
+      const view = await service.getMetaPixelAdminView();
+      expect(view.prospectiveConsentOnly).toBe(true);
+      expect(view.conversionMaxAgeHours).toBe(72);
+      expect(Object.keys(view).sort()).toEqual(['activatedAt', 'active', 'conversionMaxAgeHours', 'enabled', 'events', 'pixelId', 'prospectiveConsentOnly', 'supportedEvents']);
+    });
+
+    it('the claim takes nothing but the Pixel ID, the device opt-in and (for tests) the clock', () => {
+      const source = fs.readFileSync(path.resolve('src/services/metaPixel.service.ts'), 'utf8');
+      expect(source).toContain('options: { pixelId: string; deviceConsent?: unknown; now?: Date },');
+      // The floor is built in one place, from the consent moment.
+      expect(source.match(/conversionFloors\(/g)).toHaveLength(2); // the definition and its single call
+      expect(source).toContain('const floors = conversionFloors(settings, now, consentFrom);');
+      // Outside comments, the words do not occur at all.
+      const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+      expect(code).not.toMatch(/backfill|look-?back|replay/i);
+    });
   });
 });
 

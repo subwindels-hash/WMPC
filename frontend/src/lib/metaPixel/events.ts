@@ -23,8 +23,20 @@ export const META_PIXEL_STANDARD_EVENTS: Readonly<Record<MetaPixelEventKey, Meta
   booking: 'Schedule',
 });
 
-export const META_PIXEL_EVENT_COPY: Readonly<Record<MetaPixelEventKey, { label: string; description: string }>> = Object.freeze({
-  sign_up: { label: 'Sign Up', description: 'After an account has been created.' },
+/**
+ * `limitation` is shown to the administrator under the switch. Sign Up carries
+ * one because consent is prospective only: the server reports nothing dated
+ * before the customer allowed marketing measurement, and an account can only
+ * allow it once it exists — so its own creation always falls before consent.
+ * Remove the note only together with an approved way of collecting consent at
+ * registration (docs/integrations/meta-pixel.md, "Sign Up").
+ */
+export const META_PIXEL_EVENT_COPY: Readonly<Record<MetaPixelEventKey, { label: string; description: string; limitation?: string }>> = Object.freeze({
+  sign_up: {
+    label: 'Sign Up',
+    description: 'After an account has been created.',
+    limitation: 'Currently never sent. A customer can only allow marketing measurement after their account exists, and nothing from before that permission is reported.',
+  },
   lead: { label: 'Lead', description: 'After a sourcing request (RFQ) has been submitted and accepted.' },
   purchase: { label: 'Purchase', description: 'Only after payment is verified on the server and the order is marked paid.' },
   booking: { label: 'Booking', description: 'Only after a booking has been confirmed and saved.' },

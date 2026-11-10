@@ -37,6 +37,18 @@
 //   2. the DEVICE's own opt-in, given by that same account in the browser
 //      that is asking, presented with every request. An account-level
 //      consent therefore never authorises a browser that has not been asked.
+//
+// PROSPECTIVE ONLY — consent covers what happens after it is given, never
+// what happened before. A record is reportable only if it dates from on or
+// after the moment BOTH consents were in place (`consentEffectiveFrom`): the
+// time on the account's Consent Center record, or the time the device states
+// for its own opt-in, whichever is LATER. The device's time can therefore only
+// shorten what is reportable. Consent that is withdrawn and given again
+// starts from the new grant; nothing from before it, or from the gap, is
+// released. There is NO backfill: no setting, request field or code path
+// makes earlier activity reportable. Adding one is a privacy/legal decision
+// (owner decision of 2026-11-10), not a configuration change.
+//
 // A released event carries an opaque event id and, for purchases only, the
 // order value and currency. No name, email, phone, address, password, PIN,
 // payment detail or internal id leaves.
@@ -113,11 +125,13 @@ export const META_PIXEL_CONSENT_POLICY_VERSION = 1;
 const DEVICE_CONSENT_CLOCK_SKEW_MS = 5 * 60_000;
 
 /**
- * A conversion is only reportable while it is recent. Older records are never
- * released, so enabling the Pixel cannot replay history and a customer who
- * consents months later does not report stale conversions.
+ * Upper limit on how old a reportable conversion may be. It can only withhold:
+ * a conversion that happened after consent but was not collected by a
+ * consenting browser within this time is dropped rather than reported late.
+ * It is NOT a look-back — nothing from before consent is ever reportable,
+ * however recent (see `consentEffectiveFrom`).
  */
-export const META_PIXEL_CONVERSION_WINDOW_HOURS = 72;
+export const META_PIXEL_CONVERSION_MAX_AGE_HOURS = 72;
 
 /** Upper bound on events handed out by one request. */
 export const META_PIXEL_MAX_EVENTS_PER_CLAIM = 20;
@@ -287,7 +301,10 @@ export interface MetaPixelAdminView extends MetaPixelSettings {
   active: boolean;
   /** The complete list of configurable events. Nothing else can be enabled. */
   supportedEvents: Array<{ key: MetaPixelEventKey; metaEvent: string }>;
-  conversionWindowHours: number;
+  /** Conversions older than this are dropped, not reported late. Never a look-back. */
+  conversionMaxAgeHours: number;
+  /** Always true: only activity after consent is reported. There is no backfill to switch on. */
+  prospectiveConsentOnly: true;
 }
 
 function toAdminView(settings: MetaPixelSettings): MetaPixelAdminView {
@@ -295,7 +312,8 @@ function toAdminView(settings: MetaPixelSettings): MetaPixelAdminView {
     ...settings,
     active: isMetaPixelActive(settings),
     supportedEvents: META_PIXEL_EVENT_KEYS.map((key) => ({ key, metaEvent: META_PIXEL_STANDARD_EVENTS[key] })),
-    conversionWindowHours: META_PIXEL_CONVERSION_WINDOW_HOURS,
+    conversionMaxAgeHours: META_PIXEL_CONVERSION_MAX_AGE_HOURS,
+    prospectiveConsentOnly: true,
   };
 }
 
@@ -389,15 +407,40 @@ export interface ConversionRecords {
 export type ConversionFloors = Record<MetaPixelEventKey, Date | null>;
 
 /**
- * Earliest moment a record may date from, per event: the later of "the event
- * was switched on" and "the reporting window". `null` means the event is off.
+ * The moment from which this account's activity is covered by consent on the
+ * device that is asking: the LATER of the account's Consent Center record
+ * (server clock) and the device's own opt-in (device clock). Pure.
+ *
+ * Taking the later of the two means the browser-stated time can only move the
+ * moment forward — it can never reach back before the account's recorded
+ * consent. Returns `null`, which releases nothing, if either time is missing
+ * or unreadable.
  */
-export function conversionFloors(settings: MetaPixelSettings, now: Date = new Date()): ConversionFloors {
-  const windowStart = now.getTime() - META_PIXEL_CONVERSION_WINDOW_HOURS * 3_600_000;
+export function consentEffectiveFrom(accountGrantedAt: Date | null | undefined, deviceGrantedAt: string | null | undefined): Date | null {
+  const account = accountGrantedAt instanceof Date ? accountGrantedAt.getTime() : Number.NaN;
+  const device = typeof deviceGrantedAt === 'string' ? Date.parse(deviceGrantedAt) : Number.NaN;
+  if (!Number.isFinite(account) || !Number.isFinite(device)) return null;
+  return new Date(Math.max(account, device));
+}
+
+/**
+ * Earliest moment a record may date from, per event: the LATEST of "the event
+ * was switched on", "consent was given" and "the maximum age". Every term can
+ * only move the floor later, so none of them can make activity from before
+ * consent reportable. `null` means nothing is reportable for that event: it is
+ * switched off, or there is no consent moment to count from.
+ *
+ * `consentFrom` is required on purpose: there is no default that would let a
+ * caller forget it.
+ */
+export function conversionFloors(settings: MetaPixelSettings, now: Date, consentFrom: Date | null): ConversionFloors {
+  const oldestAllowed = now.getTime() - META_PIXEL_CONVERSION_MAX_AGE_HOURS * 3_600_000;
   const active = isMetaPixelActive(settings);
+  const consentStart = consentFrom instanceof Date && Number.isFinite(consentFrom.getTime()) ? consentFrom.getTime() : null;
   return allEvents((key) => {
     const activated = active && settings.events[key] ? validTimestamp(settings.activatedAt[key]) : null;
-    return activated ? new Date(Math.max(windowStart, Date.parse(activated))) : null;
+    if (!activated || consentStart === null) return null;
+    return new Date(Math.max(oldestAllowed, Date.parse(activated), consentStart));
   });
 }
 
@@ -580,9 +623,11 @@ function toConversion(item: ConversionCandidate): MetaPixelConversion {
  * Order of checks: integration on → Pixel the browser loaded is still the
  * configured one → the browser presents its own opt-in for this account →
  * the account's consent is valid and current → then, under a per-user lock,
- * derive conversions from stored records, drop any already released, record
- * the release, and return the rest. Everything after the consent checks runs
- * in one transaction, so a failure releases nothing and records nothing.
+ * derive conversions from stored records dated on or after the moment both
+ * consents were in place, drop any already released, record the release, and
+ * return the rest. Nothing from before consent is ever released. Everything
+ * after the consent checks runs in one transaction, so a failure releases
+ * nothing and records nothing.
  */
 export async function claimMetaPixelConversions(
   userId: number,
@@ -600,7 +645,6 @@ export async function claimMetaPixelConversions(
   // customer record is read.
   if (!isValidDeviceConsent(options.deviceConsent, userId, now)) return claimResult('consent_required', 'device_required');
   const deviceConsent: MetaPixelDeviceConsent = options.deviceConsent;
-  const floors = conversionFloors(settings, now);
 
   const user = await withFreshTenantContext(authIdentityContext(), (tx) =>
     tx.user.findUnique({
@@ -620,6 +664,13 @@ export async function claimMetaPixelConversions(
     if (!consentValid(consent, now)) return claimResult('consent_required', 'withdrawn');
     // Agreed to an older notice: the account must be asked again.
     if (!(Number(consent.version) >= META_PIXEL_CONSENT_POLICY_VERSION)) return claimResult('consent_required', 'outdated');
+
+    // Prospective only: count from the moment both consents were in place.
+    // Whatever the customer did before that — a minute or a month before —
+    // stays unreported for good.
+    const consentFrom = consentEffectiveFrom(consent.granted_at, deviceConsent.grantedAt);
+    if (consentFrom === null) return claimResult('ok', 'granted');
+    const floors = conversionFloors(settings, now, consentFrom);
 
     // Two tabs or two devices asking at once must not both be handed the
     // same conversion: one waits here until the other has recorded its release.
@@ -693,8 +744,8 @@ export async function claimMetaPixelConversions(
         action_type: META_PIXEL_RELEASE_AUDIT_ACTION,
         entity_type: item.entityType,
         entity_id: item.entityId,
-        // Exactly what was disclosed, to which Pixel, and the two consents
-        // the disclosure relied on — nothing more.
+        // Exactly what was disclosed, to which Pixel, the two consents the
+        // disclosure relied on and the moment they took effect — nothing more.
         metadata: {
           event: item.event,
           metaEvent: META_PIXEL_STANDARD_EVENTS[item.event],
@@ -710,6 +761,8 @@ export async function claimMetaPixelConversions(
               grantedAt: consent.granted_at instanceof Date ? consent.granted_at.toISOString() : null,
             },
             device: { grantedAt: deviceConsent.grantedAt, policyVersion: deviceConsent.policyVersion },
+            // Activity before this moment was not reportable under this consent.
+            effectiveFrom: consentFrom.toISOString(),
           },
         } as Prisma.InputJsonValue,
       })),

@@ -179,6 +179,13 @@ describe('admin settings validation at the HTTP boundary', () => {
     ['a Conversions API token', { ...VALID_BODY, conversionsApiToken: 'EAAB-not-a-real-token' }],
     ['a test event code', { ...VALID_BODY, testEventCode: 'TEST12345' }],
     ['a client-supplied activation time', { ...VALID_BODY, activatedAt: { purchase: '2000-01-01T00:00:00.000Z' } }],
+    // Consent is prospective only: there is no backfill, look-back or reporting window to configure.
+    ['a backfill switch', { ...VALID_BODY, backfill: true }],
+    ['a historical-backfill switch', { ...VALID_BODY, historicalBackfill: true }],
+    ['a look-back period', { ...VALID_BODY, lookbackHours: 72 }],
+    ['a reporting window', { ...VALID_BODY, conversionWindowHours: 72 }],
+    ['a maximum age', { ...VALID_BODY, conversionMaxAgeHours: 8760 }],
+    ['an attempt to switch prospective-only consent off', { ...VALID_BODY, prospectiveConsentOnly: false }],
   ];
 
   it.each(invalidBodies)('rejects %s without calling the service', async (_label, body) => {
@@ -280,6 +287,13 @@ describe('public and customer endpoints', () => {
     ['a client-claimed purchase', { ...VALID_CLAIM, event: 'purchase', value: 999999, currency: 'NGN' }],
     ['a client-supplied order reference', { ...VALID_CLAIM, orderId: 1 }],
     ['a client-supplied event list', { ...VALID_CLAIM, events: [{ event: 'purchase', value: 1, currency: 'NGN' }] }],
+    // Nothing in a request can reach back before consent.
+    ['a backfill request', { ...VALID_CLAIM, backfill: true }],
+    ['a "since" time', { ...VALID_CLAIM, since: '2020-01-01T00:00:00.000Z' }],
+    ['a look-back period', { ...VALID_CLAIM, lookbackHours: 72 }],
+    ['a clock of its own', { ...VALID_CLAIM, now: '2020-01-01T00:00:00.000Z' }],
+    ['a consent time outside the device opt-in', { ...VALID_CLAIM, consentGrantedAt: '2020-01-01T00:00:00.000Z' }],
+    ['an account consent time inside the device opt-in', { pixelId: PIXEL_ID, deviceConsent: { ...DEVICE_CONSENT, accountGrantedAt: '2020-01-01T00:00:00.000Z' } }],
     // Account-level consent alone is not enough: the browser must present its own opt-in.
     ['no device opt-in', { pixelId: PIXEL_ID }],
     ['a device opt-in that is just "true"', { pixelId: PIXEL_ID, deviceConsent: true }],

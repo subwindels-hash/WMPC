@@ -280,9 +280,10 @@ describe('<MetaPixel /> consent prompt', () => {
     expect(text).toMatch(/booking/i);
     expect(text).toMatch(/order value and\s+currency/i);
     expect(text).toMatch(/Nothing is shared unless you choose Allow/);
-    // What a yes covers, stated before it is given: recent actions too, Meta's
-    // script loading in this browser, and this device only.
-    expect(text).toMatch(/any of these you did in the last\s+3 days/i);
+    // What a yes covers, stated before it is given: only what happens from now
+    // on, Meta's script loading in this browser, and this device only.
+    expect(text).toMatch(/Only what you do after you choose Allow is\s+shared; nothing you did before is\./);
+    expect(text).not.toMatch(/last\s+3 days|three days|72 hours/i);
     expect(text).toMatch(/Meta.s script loads in\s+this browser/i);
     expect(text).toMatch(/Your answer applies to this device only/);
   });
@@ -822,6 +823,15 @@ describe('<MarketingMeasurementPreference />', () => {
     expect(api.consentCalls()[0].body).toEqual({ consentType: 'advertising_measurement', status: 'REVOKED', version: 1, source: 'user' });
   });
 
+  it('says that only what happens after allowing is shared', async () => {
+    stubFetch({ config: ENABLED });
+    renderWithStore(<MarketingMeasurementPreference />, { signedIn: true });
+
+    const card = await screen.findByRole('region', { name: 'Marketing measurement preference' });
+    expect(card).toHaveTextContent('Only what you do after allowing it is shared; nothing from before is.');
+    expect(card.textContent).not.toMatch(/last\s+3 days|three days|72 hours/i);
+  });
+
   it('shows when the choice was made and under which consent notice', async () => {
     seedConsent({ [USER_ID]: 'granted' });
     stubFetch({ config: ENABLED });
@@ -886,5 +896,18 @@ describe('<MarketingMeasurementPreference />', () => {
     expect(screen.getByRole('button', { name: 'Allow' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Turn off' })).toBeInTheDocument();
     expect((await analyze(container)).map((violation) => violation.id)).toEqual([]);
+  });
+});
+
+describe('the Privacy Policy states the same rule as the prompt', () => {
+  it('says only actions after allowing are shared, and nothing about a look-back', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const policy = fs.readFileSync(path.resolve('src/app/privacy/page.tsx'), 'utf8').replace(/\s+/g, ' ');
+
+    expect(policy).toContain(
+      'Only actions you take after you allow it are shared. Nothing you did before is reported, and if you withdraw and later allow it again, nothing from before the new permission is reported.',
+    );
+    expect(policy).not.toMatch(/three days|3 days|72 hours|days before you allowed/i);
   });
 });

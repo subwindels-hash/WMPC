@@ -128,10 +128,10 @@ export default function MetaPixel() {
       */}
       <p className="mt-1">
         With your permission we use the Meta Pixel to tell Meta when you sign up, send a sourcing request, pay for an
-        order or confirm a booking, so we can measure our advertising. This includes any of these you did in the last
-        3 days. For a purchase we share the order value and currency. Once you allow it, Meta&apos;s script loads in
-        this browser, so Meta also receives standard browser information such as cookies, your IP address and the page
-        address.
+        order or confirm a booking, so we can measure our advertising. Only what you do after you choose Allow is
+        shared; nothing you did before is. For a purchase we share the order value and currency. Once you allow it,
+        Meta&apos;s script loads in this browser, so Meta also receives standard browser information such as cookies,
+        your IP address and the page address.
       </p>
       <p className="mt-1 text-xs text-gray-500">
         Nothing is shared unless you choose Allow. Your answer applies to this device only. You can change it at any
