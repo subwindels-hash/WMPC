@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:d9018f4911e7",
+  "serialNumber": "urn:uuid:700ba2ed205d",
   "metadata": {
     "component": {
       "type": "application",
@@ -10256,6 +10256,18 @@
     },
     {
       "type": "library",
+      "name": "@types/d3-geo",
+      "version": "3.1.1",
+      "purl": "pkg:npm/%40types/d3-geo@3.1.1",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "@types/d3-interpolate",
       "version": "3.0.4",
       "purl": "pkg:npm/%40types/d3-interpolate@3.0.4",
@@ -10352,6 +10364,18 @@
     },
     {
       "type": "library",
+      "name": "@types/geojson",
+      "version": "7946.0.16",
+      "purl": "pkg:npm/%40types/geojson@7946.0.16",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "@types/json5",
       "version": "0.0.29",
       "purl": "pkg:npm/%40types/json5@0.0.29",
@@ -10403,6 +10427,30 @@
       "name": "@types/react-dom",
       "version": "18.3.7",
       "purl": "pkg:npm/%40types/react-dom@18.3.7",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@types/topojson-client",
+      "version": "3.1.5",
+      "purl": "pkg:npm/%40types/topojson-client@3.1.5",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "@types/topojson-specification",
+      "version": "1.0.5",
+      "purl": "pkg:npm/%40types/topojson-specification@1.0.5",
       "licenses": [
         {
           "license": "MIT"
@@ -11516,6 +11564,18 @@
     },
     {
       "type": "library",
+      "name": "commander",
+      "version": "2.20.3",
+      "purl": "pkg:npm/commander@2.20.3",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "concat-map",
       "version": "0.0.1",
       "purl": "pkg:npm/concat-map@0.0.1",
@@ -11663,6 +11723,18 @@
       "name": "d3-format",
       "version": "3.1.2",
       "purl": "pkg:npm/d3-format@3.1.2",
+      "licenses": [
+        {
+          "license": "ISC"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "d3-geo",
+      "version": "3.1.2",
+      "purl": "pkg:npm/d3-geo@3.1.2",
       "licenses": [
         {
           "license": "ISC"
@@ -15752,6 +15824,18 @@
     },
     {
       "type": "library",
+      "name": "topojson-client",
+      "version": "3.1.0",
+      "purl": "pkg:npm/topojson-client@3.1.0",
+      "licenses": [
+        {
+          "license": "ISC"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
       "name": "tough-cookie",
       "version": "6.0.2",
       "purl": "pkg:npm/tough-cookie@6.0.2",
@@ -16178,6 +16262,18 @@
       "licenses": [
         {
           "license": "MIT"
+        }
+      ],
+      "group": "wmpc-frontend"
+    },
+    {
+      "type": "library",
+      "name": "world-atlas",
+      "version": "2.0.2",
+      "purl": "pkg:npm/world-atlas@2.0.2",
+      "licenses": [
+        {
+          "license": "ISC"
         }
       ],
       "group": "wmpc-frontend"

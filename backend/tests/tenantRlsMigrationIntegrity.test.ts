@@ -188,6 +188,10 @@ describe('tenant RLS migration integrity', () => {
     // Re-pinned 2026-11-01 after rebasing onto the flight-booking platform and
     // the TripGic control plane: their tables are in the regenerated baseline
     // too, so the census is 837 that must all be covered.
-    expect(tenantBoundTables.size).toBe(837);
+    // 837 -> 843 (2026-11-09): the six Visitor Intelligence tables each carry
+    // tenant_id + a literal tenant_isolation policy in
+    // 20261109120000_visitor_intelligence; the uncovered-list assertion above
+    // stays empty, so the completeness pin moves with the system.
+    expect(tenantBoundTables.size).toBe(843);
   });
 });

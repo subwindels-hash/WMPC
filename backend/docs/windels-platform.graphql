@@ -834,6 +834,7 @@ enum RoleName {
   SUPER_ADMIN
   ADMIN
   CONTROL_ADMIN
+  LOGISTICS_COUNTRY_ADMIN
   VENDOR
   CUSTOMER
   DELIVERY
@@ -7911,6 +7912,68 @@ type GiftCardWebhookEvent {
   created_at: DateTime!
   updated_at: DateTime!
 }
+"""Prisma model `GlobalLogisticsAgent` — see prisma/schema.prisma for constraints.
+Maps to table `global_logistics_agents`.
+"""
+type GlobalLogisticsAgent {
+  id: Int!
+  user_id: Int!
+  country: String!
+  region_ids: [String!]!
+  supported_levels: [String!]!
+  vehicle_type: String!
+  capacity_grams: Int!
+  max_active_deliveries: Int!
+  verified: Boolean!
+  vehicle_verified: Boolean!
+  payment_account_verified: Boolean!
+  available: Boolean!
+  created_at: DateTime!
+  updated_at: DateTime!
+  user: User!
+}
+"""Prisma model `GlobalLogisticsAgentRate` — see prisma/schema.prisma for constraints.
+Maps to table `global_logistics_agent_rates`.
+"""
+type GlobalLogisticsAgentRate {
+  id: Int!
+  country: String!
+  city_id: String
+  level: String!
+  currency: String!
+  min_distance_meters: Int!
+  max_distance_meters: Int
+  amount_minor: Int!
+  priority: Int!
+  active: Boolean!
+  effective_from: DateTime!
+  effective_to: DateTime
+  created_by: Int!
+  created_at: DateTime!
+}
+"""Prisma model `GlobalLogisticsAudit` — see prisma/schema.prisma for constraints.
+Maps to table `global_logistics_audit`.
+"""
+type GlobalLogisticsAudit {
+  id: Int!
+  country: String!
+  actor_id: Int!
+  action: String!
+  entity_id: Int!
+  created_at: DateTime!
+}
+"""Prisma model `GlobalLogisticsCountryGrant` — see prisma/schema.prisma for constraints.
+Maps to table `global_logistics_country_grants`.
+"""
+type GlobalLogisticsCountryGrant {
+  id: Int!
+  user_id: Int!
+  country: String!
+  active: Boolean!
+  created_at: DateTime!
+  updated_at: DateTime!
+  user: User!
+}
 """Prisma model `GlobalReadinessScore` — see prisma/schema.prisma for constraints.
 Maps to table `global_readiness_scores`.
 """
@@ -10056,6 +10119,8 @@ type Order {
   gift_card_amount: Decimal!
   promotion_id: Int
   currency: String!
+  fx_display_currency: String
+  fx_rate_snapshot: JSON
   is_demo: Boolean!
   payment_method: PaymentMethod!
   payment_reference: String
@@ -15195,11 +15260,15 @@ type User {
   two_factor_enabled: Boolean!
   two_factor_secret: String
   last_login_at: DateTime
+  auth_token_version: Int!
   customer_id: String
   username: String
   username_changed_at: DateTime
   created_at: DateTime!
   updated_at: DateTime!
+  global_logistics_grants: [GlobalLogisticsCountryGrant!]!
+  global_logistics_agents: [GlobalLogisticsAgent!]!
+  visitor_sessions: [VisitorSession!]!
   role: Role!
   vendor_profile: VendorProfile
   professional_service_profile: ProfessionalServiceProfile
@@ -15718,6 +15787,132 @@ type VideoCall {
   recorded: Boolean!
   group_call: Boolean!
   created_at: DateTime!
+}
+"""Prisma model `VisitorActivity` — see prisma/schema.prisma for constraints.
+Maps to table `visitor_activities`.
+"""
+type VisitorActivity {
+  id: Int!
+  tenant_id: Int
+  session_id: Int!
+  visitor_key: String!
+  user_id: Int
+  activity_type: String!
+  entity_type: String
+  entity_id: Int
+  path: String
+  created_at: DateTime!
+  session: VisitorSession!
+}
+"""Prisma model `VisitorAnalyticsDaily` — see prisma/schema.prisma for constraints.
+Maps to table `visitor_analytics_daily`.
+"""
+type VisitorAnalyticsDaily {
+  id: Int!
+  tenant_id: Int
+  day: DateTime!
+  day_key: String!
+  sessions: Int!
+  visitors: Int!
+  new_visitors: Int!
+  returning_visitors: Int!
+  guests: Int!
+  registered: Int!
+  page_views: Int!
+  checkout_sessions: Int!
+  by_country: JSON
+  by_device: JSON
+  by_source: JSON
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `VisitorLocation` — see prisma/schema.prisma for constraints.
+Maps to table `visitor_locations`.
+"""
+type VisitorLocation {
+  id: Int!
+  tenant_id: Int
+  session_id: Int!
+  visitor_key: String!
+  country_iso2: String!
+  region: String
+  city: String
+  source: String
+  first_seen_at: DateTime!
+  last_seen_at: DateTime!
+  session: VisitorSession!
+}
+"""Prisma model `VisitorPageView` — see prisma/schema.prisma for constraints.
+Maps to table `visitor_page_views`.
+"""
+type VisitorPageView {
+  id: Int!
+  tenant_id: Int
+  session_id: Int!
+  visitor_key: String!
+  user_id: Int
+  path: String!
+  referrer: String
+  device: String
+  created_at: DateTime!
+  session: VisitorSession!
+}
+"""Prisma model `VisitorSession` — see prisma/schema.prisma for constraints.
+Maps to table `visitor_sessions`.
+"""
+type VisitorSession {
+  id: Int!
+  tenant_id: Int
+  visitor_key: String!
+  session_key: String!
+  user_id: Int
+  role: String!
+  status: String!
+  started_at: DateTime!
+  last_seen_at: DateTime!
+  ended_at: DateTime
+  is_new_visitor: Boolean!
+  country_iso2: String
+  region: String
+  city: String
+  geo_source: String
+  device: String
+  browser: String
+  os: String
+  current_path: String
+  referrer: String
+  utm_source: String
+  page_views: Int!
+  ip_hash: String
+  consent: String
+  created_at: DateTime!
+  updated_at: DateTime!
+  user: User
+  activities: [VisitorActivity!]!
+  locations: [VisitorLocation!]!
+  views: [VisitorPageView!]!
+}
+"""Prisma model `VisitorTrackingConfiguration` — see prisma/schema.prisma for constraints.
+Maps to table `visitor_tracking_configurations`.
+"""
+type VisitorTrackingConfiguration {
+  id: Int!
+  tenant_id: Int
+  scope_key: String!
+  tracking_enabled: Boolean!
+  live_map_enabled: Boolean!
+  online_monitoring_enabled: Boolean!
+  session_timeout_seconds: Int!
+  heartbeat_interval_seconds: Int!
+  retention_days: Int!
+  excluded_ip_hashes: [String!]!
+  exclude_admin_traffic: Boolean!
+  consent_required: Boolean!
+  privacy_notice: String
+  export_role: String!
+  updated_by: Int
+  created_at: DateTime!
+  updated_at: DateTime!
 }
 """Prisma model `VoiceCall` — see prisma/schema.prisma for constraints.
 Maps to table `voice_calls`.
@@ -16247,6 +16442,12 @@ type Query {
   adminFlight_listSuppliers: JSON
   """GET /api/v1/admin/flights/transactions · operationId `adminFlight_listSupplierTransactions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminFlight_listSupplierTransactions: JSON
+  """GET /api/v1/admin/global-logistics/{country}/agents · operationId `globalLogistics_get_country_agents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  globalLogistics_get_country_agents(country: String!): JSON
+  """GET /api/v1/admin/global-logistics/{country}/grants · operationId `globalLogistics_get_country_grants` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  globalLogistics_get_country_grants(country: String!): JSON
+  """GET /api/v1/admin/global-logistics/{country}/rates · operationId `globalLogistics_get_country_rates` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  globalLogistics_get_country_rates(country: String!): JSON
   """GET /api/v1/admin/knowledge/history · operationId `adminKnowledge_get_history` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminKnowledge_get_history: JSON
   """GET /api/v1/admin/knowledge/ledger · operationId `adminKnowledge_get_ledger` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17413,14 +17614,22 @@ type Query {
   livestream_getStreamIngest(id: String!): JSON
   """GET /api/v1/livestreams/vendor/my · operationId `livestream_vendorStreams` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   livestream_vendorStreams: JSON
+  """GET /api/v1/localization/context · operationId `localization_context` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  localization_context: JSON
+  """GET /api/v1/localization/countries · operationId `localization_countries` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  localization_countries: JSON
   """GET /api/v1/localization/currencies · operationId `localization_listCurrencies` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   localization_listCurrencies: JSON
+  """GET /api/v1/localization/display-currencies · operationId `localization_displayCurrencies` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  localization_displayCurrencies: JSON
   """GET /api/v1/localization/fx/convert · operationId `localization_convert` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   localization_convert: JSON
   """GET /api/v1/localization/holidays · operationId `localization_holidays` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   localization_holidays: JSON
   """GET /api/v1/localization/languages · operationId `localization_listLanguages` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   localization_listLanguages: JSON
+  """GET /api/v1/localization/rates/health · operationId `localization_ratesHealth` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  localization_ratesHealth: JSON
   """GET /api/v1/localization/restrictions/{country}/{type} · operationId `localization_checkRestriction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   localization_checkRestriction(country: String!, type: String!): JSON
   """GET /api/v1/locations/admin/analytics · operationId `location_analytics` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -17819,7 +18028,7 @@ type Query {
   invoice_downloadInvoicePdfByToken(token: String!): JSON
   """GET /api/v1/realtime/events · operationId `realtime_listEvents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   realtime_listEvents: JSON
-  """GET /api/v1/recommendations/for-you/{userId} · operationId `aiRecommendation_forYou` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  """GET /api/v1/recommendations/for-you/{userId} · operationId `aiRecommendation_forYou` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiRecommendation_forYou(userId: String!): JSON
   """GET /api/v1/recommendations/frequently-bought/{productId} · operationId `aiRecommendation_frequentlyBought` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   aiRecommendation_frequentlyBought(productId: String!): JSON
@@ -17963,7 +18172,7 @@ type Query {
   seoIntelligence_getSeoSettings: JSON
   """GET /api/v1/seo-intelligence/sitemap · operationId `seoIntelligence_sitemap` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   seoIntelligence_sitemap: JSON
-  """GET /api/v1/shipments/{id} · operationId `shipment_getShipment` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  """GET /api/v1/shipments/{id} · operationId `shipment_getShipment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   shipment_getShipment(id: String!): JSON
   """GET /api/v1/shipments/driver/jobs · operationId `shipment_deliveryJobs` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   shipment_deliveryJobs: JSON
@@ -18237,6 +18446,20 @@ type Query {
   vendorDelivery_label(shipmentId: String!): JSON
   """GET /api/v1/vendor/delivery/track/{trackingNumber} · operationId `vendorDelivery_trackByNumber` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   vendorDelivery_trackByNumber(trackingNumber: String!): JSON
+  """GET /api/v1/visitor-intelligence/analytics · operationId `visitorIntelligence_analyticsSummary` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  visitorIntelligence_analyticsSummary: JSON
+  """GET /api/v1/visitor-intelligence/config · operationId `visitorIntelligence_getConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visitorIntelligence_getConfig: JSON
+  """GET /api/v1/visitor-intelligence/map · operationId `visitorIntelligence_liveMap` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  visitorIntelligence_liveMap: JSON
+  """GET /api/v1/visitor-intelligence/online · operationId `visitorIntelligence_online` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  visitorIntelligence_online: JSON
+  """GET /api/v1/visitor-intelligence/realtime/stream · operationId `visitorIntelligence_realtimeStream` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  visitorIntelligence_realtimeStream: JSON
+  """GET /api/v1/visitor-intelligence/reports · operationId `visitorIntelligence_reports` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  visitorIntelligence_reports: JSON
+  """GET /api/v1/visitor-intelligence/traffic-sources · operationId `visitorIntelligence_trafficSources` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  visitorIntelligence_trafficSources: JSON
   """GET /api/v1/voice/calls · operationId `voiceCall_listMyCalls` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   voiceCall_listMyCalls: JSON
   """GET /api/v1/voice/calls/{id} · operationId `voiceCall_getCall` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18410,6 +18633,14 @@ type Mutation {
   adminFlight_probeCoverage(code: String!, input: JSON!): JSON
   """POST /api/v1/admin/flights/transactions/{transactionId}/reconcile · operationId `adminFlight_reconcileTransaction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminFlight_reconcileTransaction(transactionId: String!, input: JSON!): JSON
+  """POST /api/v1/admin/global-logistics/{country}/agents · operationId `globalLogistics_post_country_agents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  globalLogistics_post_country_agents(country: String!, input: JSON!): JSON
+  """PUT /api/v1/admin/global-logistics/{country}/grants · operationId `globalLogistics_put_country_grants` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  globalLogistics_put_country_grants(country: String!, input: JSON!): JSON
+  """POST /api/v1/admin/global-logistics/{country}/rates · operationId `globalLogistics_post_country_rates` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  globalLogistics_post_country_rates(country: String!, input: JSON!): JSON
+  """POST /api/v1/admin/global-logistics/{country}/rates/{id}/deactivate · operationId `globalLogistics_post_country_rates_id_deactivate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  globalLogistics_post_country_rates_id_deactivate(country: String!, id: String!, input: JSON!): JSON
   """POST /api/v1/admin/knowledge/query-insights/synonym · operationId `adminKnowledge_post_query_insights_synonym` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminKnowledge_post_query_insights_synonym(input: JSON!): JSON
   """POST /api/v1/admin/knowledge/rebuild · operationId `adminKnowledge_post_rebuild` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -19842,6 +20073,8 @@ type Mutation {
   localization_upsertFx(input: JSON!): JSON
   """POST /api/v1/localization/languages · operationId `localization_createLanguage` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   localization_createLanguage(input: JSON!): JSON
+  """POST /api/v1/localization/prices · operationId `localization_prices` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  localization_prices(input: JSON!): JSON
   """POST /api/v1/locations/admin/countries · operationId `location_adminUpsertCountry` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   location_adminUpsertCountry(input: JSON!): JSON
   """PUT /api/v1/locations/admin/countries/{iso2}/{field} · operationId `location_adminToggleCountry` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20878,6 +21111,12 @@ type Mutation {
   vendorDelivery_raiseException(shipmentId: String!, input: JSON!): JSON
   """POST /api/v1/vendor/delivery/shipments/{shipmentId}/waybill · operationId `vendorDelivery_recordWaybill` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   vendorDelivery_recordWaybill(shipmentId: String!, input: JSON!): JSON
+  """PUT /api/v1/visitor-intelligence/config · operationId `visitorIntelligence_updateConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  visitorIntelligence_updateConfig(input: JSON!): JSON
+  """POST /api/v1/visitor-intelligence/session/end · operationId `visitorIntelligence_endSession` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  visitorIntelligence_endSession(input: JSON!): JSON
+  """POST /api/v1/visitor-intelligence/track · operationId `visitorIntelligence_track` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  visitorIntelligence_track(input: JSON!): JSON
   """POST /api/v1/voice/calls · operationId `voiceCall_initiateCall` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   voiceCall_initiateCall(input: JSON!): JSON
   """POST /api/v1/voice/calls/{id}/accept · operationId `voiceCall_acceptCall` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

@@ -208,6 +208,11 @@ const GROUPS: GroupSpec[] = [
       'developer_accounts', 'drivers', 'healthcare_provider_staff', 'professional_service_profiles',
       'retail_branches', 'retail_stores', 'retail_suppliers',
       'suppliers', 'users', 'vendor_profiles',
+      // Global logistics: a delivery agent's identity is attached to
+      // fulfilment history, so the person is severed and the agent row
+      // survives (same reasoning as drivers) rather than being deleted out
+      // from under records that still describe what happened.
+      'global_logistics_agents',
     ],
   },
   {
@@ -224,6 +229,16 @@ const GROUPS: GroupSpec[] = [
       // retention duty.
       'auction_watchers',
       'cart_sessions',
+      // Global logistics (2026-11-05): the country grant is an operational
+      // authorisation row keyed to the agent's user account; no retention
+      // duty, and the FK cascades with the account it belongs to.
+      'global_logistics_country_grants',
+      // Visitor Intelligence (2026-11-09): browsing history with no retention
+      // duty. Anonymous rows carry no user_id and are unreachable from a
+      // subject — they age out through the configured retention window
+      // instead. Erased for signed-in visitors under GDPR Art. 17 / NDPA
+      // 2023 s.34.
+      'visitor_sessions', 'visitor_activities', 'visitor_page_views',
       // Omnichannel POS: the cashier's employment profile is keyed to their
       // user account, but pos_transactions.cashier_id is FK RESTRICT — a
       // subject request must never cascade into financial sale history, so
@@ -338,6 +353,10 @@ export const SENSITIVE_EXPORT_COLUMNS: Record<string, string[]> = {
   gift_card_trade_redemptions: [
     'encrypted_credentials', 'code_fingerprint', 'active_code_fingerprint', 'ip_address',
   ],
+  // Visitor Intelligence: the hashed visitor/session/IP tokens are internal
+  // correlation identifiers, not the subject's data — a subject-access
+  // response must not hand out the platform's pseudonymous keys.
+  visitor_sessions: ['ip_hash', 'visitor_key', 'session_key'],
   customer_bank_accounts: [
     'encrypted_account_number', 'account_number_hash', 'masked_account_number', 'recipient_code',
   ],

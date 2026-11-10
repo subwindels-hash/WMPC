@@ -14,6 +14,13 @@ interface NavItem {
 const navItemsByRole: Record<string, NavItem[]> = {
   SUPER_ADMIN: [
     { label: 'Dashboard', href: '/dashboard/super-admin', icon: '📊' },
+    // ── Visitor Intelligence (six surfaces; Configuration is Super Admin only) ──
+    { label: 'Visitor Analytics', href: '/dashboard/super-admin/visitor-analytics', icon: '📈' },
+    { label: 'Live Visitor Map', href: '/dashboard/super-admin/visitor-map', icon: '🗺️' },
+    { label: "Who's Online", href: '/dashboard/super-admin/who-online', icon: '👁️' },
+    { label: 'Traffic Sources', href: '/dashboard/super-admin/traffic-sources', icon: '🚦' },
+    { label: 'Visitor Reports', href: '/dashboard/super-admin/visitor-reports', icon: '📋' },
+    { label: 'Analytics Configuration', href: '/dashboard/super-admin/analytics-configuration', icon: '📐' },
     { label: 'Operations', href: '/dashboard/admin/operations', icon: '🩺' },
     { label: 'Product Moderation', href: '/dashboard/admin/product-moderation', icon: '🏷️' },
     { label: 'Search Quality', href: '/dashboard/admin/search-quality', icon: '🔎' },
@@ -47,6 +54,12 @@ const navItemsByRole: Record<string, NavItem[]> = {
   ],
   ADMIN: [
     { label: 'Dashboard', href: '/dashboard/admin', icon: '📊' },
+    // ── Visitor Intelligence (five surfaces; configuration is Super Admin only) ──
+    { label: 'Visitor Analytics', href: '/dashboard/admin/visitor-analytics', icon: '📈' },
+    { label: 'Live Visitor Map', href: '/dashboard/admin/visitor-map', icon: '🗺️' },
+    { label: "Who's Online", href: '/dashboard/admin/who-online', icon: '👁️' },
+    { label: 'Traffic Sources', href: '/dashboard/admin/traffic-sources', icon: '🚦' },
+    { label: 'Visitor Reports', href: '/dashboard/admin/visitor-reports', icon: '📋' },
     { label: 'Operations', href: '/dashboard/admin/operations', icon: '🩺' },
     { label: 'Product Moderation', href: '/dashboard/admin/product-moderation', icon: '🏷️' },
     { label: 'Search Quality', href: '/dashboard/admin/search-quality', icon: '🔎' },

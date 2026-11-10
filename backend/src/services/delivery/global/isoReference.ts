@@ -23,7 +23,9 @@ export function isValidCountryCode(value: string): boolean {
   if (!/^[A-Z]{2}$/.test(value)) return false;
   try {
     const name = regionNames.of(value);
-    return name !== value && !/unknown/i.test(name);
+    // `of()` is typed `string | undefined` (TS 5.7 lib) — treat "no CLDR name"
+    // as an invalid region and fail closed, matching the currency guard below.
+    return name !== undefined && name !== value && !/unknown/i.test(name);
   } catch {
     return false;
   }

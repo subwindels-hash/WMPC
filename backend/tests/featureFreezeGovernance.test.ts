@@ -16,10 +16,13 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
     expect(result.ok).toBe(true);
     expect(result.actual).toEqual(
       expect.objectContaining({
-        prismaModels: 864,
+        // 864 frozen + 4 (PR #184 drift) + 6 (Visitor Intelligence models)
+        prismaModels: 874,
         prismaEnums: 114,
-        openApiPaths: 1929,
-        openApiOperations: 2391,
+        // 1929 + 9 (PR #184 spec drift) + 9 (Visitor Intelligence paths)
+        openApiPaths: 1947,
+        // 2392 - 1 (audit-log DELETE removal) + 12 (PR #184) + 10 (Visitor Intelligence)
+        openApiOperations: 2413,
       }),
     );
   });
@@ -57,7 +60,7 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
 
   it('measures non-zero surface across models, enums, services, routes, OpenAPI, and frontend pages', () => {
     const surface = measureSurface(repoRoot);
-    expect(surface.prismaModels).toBe(864);
+    expect(surface.prismaModels).toBe(874);
     expect(surface.prismaEnums).toBe(114);
     expect(surface.backendServices).toBeGreaterThanOrEqual(497);
     expect(surface.backendRoutes).toBeGreaterThanOrEqual(236);

@@ -198,7 +198,7 @@ describe.skipIf(!enabled)('country-admin authentication and session revocation',
     try {
       expect((await fetch(`${base}/global/NG/agents`, { headers })).status).toBe(200);
       await withTenantContext(superCtx, async (tx) => {
-        const customer = await tx.role.upsert({ where: { name: 'CUSTOMER' }, create: { name: 'CUSTOMER' }, update: {} });
+        const customer = await tx.role.upsert({ where: { name: 'CUSTOMER' }, create: { id: 9001, name: 'CUSTOMER' }, update: {} });
         await tx.user.update({ where: { id: adminId }, data: { role_id: customer.id } });
       });
       // Same token, demoted DB role: registry access must disappear.

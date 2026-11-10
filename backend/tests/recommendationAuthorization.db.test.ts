@@ -19,7 +19,7 @@ describe.skipIf(!enabled)('recommendation authorization (F-03)', () => {
   beforeAll(async () => {
     const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     await withTenantContext(superCtx, async (tx) => {
-      for (const name of ['CUSTOMER', 'ADMIN'] as const) await tx.role.upsert({ where: { name }, create: { name }, update: {} });
+      for (const name of ['CUSTOMER', 'ADMIN'] as const) await tx.role.upsert({ where: { name }, create: { name, ...(name === 'CUSTOMER' ? { id: 9001 } : { id: 9003 }) }, update: {} });
       const roles = await tx.role.findMany({ where: { name: { in: ['CUSTOMER', 'ADMIN'] } } });
       const mk = async (role: string, label: string) => (await tx.user.create({ data: { email: `rec-${label}-${tag}@example.test`, first_name: 'Rec', last_name: label, password_hash: 'x', role_id: roles.find((r) => r.name === role)!.id } })).id;
       userA = await mk('CUSTOMER', 'a');

@@ -727,6 +727,48 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/admin/flights/transactions/{transactionId}/reconcile', ['transactionId' => $transactionId], body: $body);
     }
 
+    /** GET /api/v1/admin/global-logistics/{country}/agents · operationId: globalLogistics_get_country_agents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function globalLogistics_get_country_agents(string $country): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/global-logistics/{country}/agents', ['country' => $country]);
+    }
+
+    /** POST /api/v1/admin/global-logistics/{country}/agents · operationId: globalLogistics_post_country_agents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function globalLogistics_post_country_agents(string $country, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/global-logistics/{country}/agents', ['country' => $country], body: $body);
+    }
+
+    /** GET /api/v1/admin/global-logistics/{country}/grants · operationId: globalLogistics_get_country_grants · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function globalLogistics_get_country_grants(string $country): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/global-logistics/{country}/grants', ['country' => $country]);
+    }
+
+    /** PUT /api/v1/admin/global-logistics/{country}/grants · operationId: globalLogistics_put_country_grants · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function globalLogistics_put_country_grants(string $country, array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/admin/global-logistics/{country}/grants', ['country' => $country], body: $body);
+    }
+
+    /** GET /api/v1/admin/global-logistics/{country}/rates · operationId: globalLogistics_get_country_rates · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function globalLogistics_get_country_rates(string $country): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/global-logistics/{country}/rates', ['country' => $country]);
+    }
+
+    /** POST /api/v1/admin/global-logistics/{country}/rates · operationId: globalLogistics_post_country_rates · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function globalLogistics_post_country_rates(string $country, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/global-logistics/{country}/rates', ['country' => $country], body: $body);
+    }
+
+    /** POST /api/v1/admin/global-logistics/{country}/rates/{id}/deactivate · operationId: globalLogistics_post_country_rates_id_deactivate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function globalLogistics_post_country_rates_id_deactivate(string $country, string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/global-logistics/{country}/rates/{id}/deactivate', ['country' => $country, 'id' => $id], body: $body);
+    }
+
     /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
     public function adminKnowledge_get_history(): mixed
     {
@@ -8509,10 +8551,28 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/livestreams/vendor/my');
     }
 
+    /** GET /api/v1/localization/context · operationId: localization_context · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function localization_context(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/localization/context');
+    }
+
+    /** GET /api/v1/localization/countries · operationId: localization_countries · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function localization_countries(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/localization/countries');
+    }
+
     /** GET /api/v1/localization/currencies · operationId: localization_listCurrencies · requires bearer JWT (tenant scoping server-side via RLS) */
     public function localization_listCurrencies(): mixed
     {
         return $this->client->request('GET', '/api/v1/localization/currencies');
+    }
+
+    /** GET /api/v1/localization/display-currencies · operationId: localization_displayCurrencies · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function localization_displayCurrencies(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/localization/display-currencies');
     }
 
     /** POST /api/v1/localization/fx · operationId: localization_upsertFx · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -8543,6 +8603,18 @@ final class WmpcOperations
     public function localization_createLanguage(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/localization/languages', body: $body);
+    }
+
+    /** POST /api/v1/localization/prices · operationId: localization_prices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function localization_prices(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/localization/prices', body: $body);
+    }
+
+    /** GET /api/v1/localization/rates/health · operationId: localization_ratesHealth · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function localization_ratesHealth(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/localization/rates/health');
     }
 
     /** GET /api/v1/localization/restrictions/{country}/{type} · operationId: localization_checkRestriction · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -11107,7 +11179,7 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/recommendations/assistant', body: $body);
     }
 
-    /** GET /api/v1/recommendations/for-you/{userId} · operationId: aiRecommendation_forYou · public endpoint (no bearer token required) */
+    /** GET /api/v1/recommendations/for-you/{userId} · operationId: aiRecommendation_forYou · requires bearer JWT (tenant scoping server-side via RLS) */
     public function aiRecommendation_forYou(string $userId): mixed
     {
         return $this->client->request('GET', '/api/v1/recommendations/for-you/{userId}', ['userId' => $userId]);
@@ -12145,7 +12217,7 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/shipments', body: $body);
     }
 
-    /** GET /api/v1/shipments/{id} · operationId: shipment_getShipment · public endpoint (no bearer token required) */
+    /** GET /api/v1/shipments/{id} · operationId: shipment_getShipment · requires bearer JWT (tenant scoping server-side via RLS) */
     public function shipment_getShipment(string $id): mixed
     {
         return $this->client->request('GET', '/api/v1/shipments/{id}', ['id' => $id]);
@@ -14099,6 +14171,66 @@ final class WmpcOperations
     public function vendorDelivery_trackByNumber(string $trackingNumber): mixed
     {
         return $this->client->request('GET', '/api/v1/vendor/delivery/track/{trackingNumber}', ['trackingNumber' => $trackingNumber]);
+    }
+
+    /** GET /api/v1/visitor-intelligence/analytics · operationId: visitorIntelligence_analyticsSummary · public endpoint (no bearer token required) */
+    public function visitorIntelligence_analyticsSummary(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/analytics');
+    }
+
+    /** GET /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_getConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visitorIntelligence_getConfig(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/config');
+    }
+
+    /** PUT /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_updateConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visitorIntelligence_updateConfig(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/visitor-intelligence/config', body: $body);
+    }
+
+    /** GET /api/v1/visitor-intelligence/map · operationId: visitorIntelligence_liveMap · public endpoint (no bearer token required) */
+    public function visitorIntelligence_liveMap(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/map');
+    }
+
+    /** GET /api/v1/visitor-intelligence/online · operationId: visitorIntelligence_online · public endpoint (no bearer token required) */
+    public function visitorIntelligence_online(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/online');
+    }
+
+    /** GET /api/v1/visitor-intelligence/realtime/stream · operationId: visitorIntelligence_realtimeStream · public endpoint (no bearer token required) */
+    public function visitorIntelligence_realtimeStream(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/realtime/stream');
+    }
+
+    /** GET /api/v1/visitor-intelligence/reports · operationId: visitorIntelligence_reports · public endpoint (no bearer token required) */
+    public function visitorIntelligence_reports(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/reports');
+    }
+
+    /** POST /api/v1/visitor-intelligence/session/end · operationId: visitorIntelligence_endSession · public endpoint (no bearer token required) */
+    public function visitorIntelligence_endSession(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/visitor-intelligence/session/end', body: $body);
+    }
+
+    /** POST /api/v1/visitor-intelligence/track · operationId: visitorIntelligence_track · public endpoint (no bearer token required) */
+    public function visitorIntelligence_track(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/visitor-intelligence/track', body: $body);
+    }
+
+    /** GET /api/v1/visitor-intelligence/traffic-sources · operationId: visitorIntelligence_trafficSources · public endpoint (no bearer token required) */
+    public function visitorIntelligence_trafficSources(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/traffic-sources');
     }
 
     /** GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS) */

@@ -96,19 +96,26 @@ await admin.query(`
   DO $$
   DECLARE
     r RECORD;
+    seq TEXT;
     max_id BIGINT;
   BEGIN
+    -- pg_get_serial_sequence must only run for relations that really have an
+    -- id column: the planner may evaluate WHERE quals before the pg_attribute
+    -- join, and the function raises instead of returning NULL for a missing
+    -- column (crashed on public.identity_sequences, which has no id).
     FOR r IN
-      SELECT c.relname AS tbl, pg_get_serial_sequence(format('%I.%I', n.nspname, c.relname), 'id') AS seq
+      SELECT c.relname AS tbl
         FROM pg_class c
         JOIN pg_namespace n ON n.oid = c.relnamespace
-        JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'id' AND NOT a.attisdropped
+        JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'id'
+             AND NOT a.attisdropped AND a.attnum > 0
        WHERE n.nspname = 'public' AND c.relkind = 'r'
-         AND pg_get_serial_sequence(format('%I.%I', n.nspname, c.relname), 'id') IS NOT NULL
     LOOP
+      seq := pg_get_serial_sequence(format('public.%I', r.tbl), 'id');
+      CONTINUE WHEN seq IS NULL;
       EXECUTE format('SELECT MAX(id)::bigint FROM public.%I', r.tbl) INTO max_id;
       IF max_id IS NOT NULL AND max_id >= 1 THEN
-        PERFORM setval(r.seq, max_id, true);
+        PERFORM setval(seq, max_id, true);
       END IF;
     END LOOP;
   END $$;
@@ -266,6 +273,21 @@ const KNOWN_PLATFORM_NULL_TENANT = new Map([
   ['gift_card_products', 'platform seed row (WMPC-GIFT-CARD store product, 20261024120000_gift_card_store) — platform-global catalog reference'],
   ['gift_card_regions', 'deterministic platform reference inventory (20 country/currency gift-card regions, 20261024120000_gift_card_store) — platform-global like countries/states'],
   ['gift_card_denominations', 'deterministic platform reference inventory (multi-currency gift-card denomination ladder, 20261024120000_gift_card_store + 20261026120000_gift_card_fx_pricing) — platform-global catalog reference'],
+  // NG-services reference inventory (20260815040000_ng_services_completion and
+  // the tripgic seed that follows it): airports, airline profiles, suppliers,
+  // supplier-airline links, markup rules and service configs are
+  // platform-global reference data seeded with tenant_id IS NULL — same
+  // classification as flight_airlines/flight_routes above.
+  ['flight_airline_profiles', 'deterministic platform reference inventory (airline profile seed, 20260815040000_ng_services_completion) — platform-global like countries/states'],
+  ['flight_airports', 'deterministic platform reference inventory (airport seed, 20260815040000_ng_services_completion) — platform-global like countries/states'],
+  ['flight_markup_rules', 'deterministic platform reference inventory (airline markup seed, 20260815040000_ng_services_completion) — platform-global like countries/states'],
+  ['flight_supplier_airlines', 'deterministic platform reference inventory (supplier-airline links, 20260815040000_ng_services_completion) — platform-global like countries/states'],
+  ['flight_suppliers', 'deterministic platform reference inventory (supplier seed, 20260815040000_ng_services_completion) — platform-global like countries/states'],
+  ['tripgic_service_configs', 'deterministic platform service-control configuration (20261101130000_tripgic_service_control) — platform-global service toggles'],
+  // Visitor Intelligence (20261109120000_visitor_intelligence): the single
+  // platform-scope tracking configuration row seeded with tenant_id IS NULL;
+  // per-tenant overrides are created with a tenant binding on first write.
+  ['visitor_tracking_configurations', 'platform-scope tracking configuration seed row (20261109120000_visitor_intelligence) — platform-global default config, tenant overrides carry tenant_id'],
 ]);
 const { rows: rlsTables } = await admin.query(
   `SELECT c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -274,6 +296,14 @@ const { rows: rlsTables } = await admin.query(
 const nullTenantByTable = [];
 let nullTenantRows = 0;
 for (const { t } of rlsTables) {
+  // Platform-global RLS tables (e.g. global_logistics_*) have no tenant_id
+  // column at all — pg_get_columns semantics: skip them rather than error.
+  const col = await admin.query(
+    `SELECT 1 FROM information_schema.columns
+      WHERE table_schema='public' AND table_name=$1 AND column_name='tenant_id'`,
+    [t],
+  );
+  if (col.rows.length === 0) continue;
   const q = await admin.query(`SELECT count(*)::int AS c FROM "${t}" WHERE tenant_id IS NULL`);
   if (q.rows[0].c > 0) {
     nullTenantByTable.push({ table: t, count: q.rows[0].c });

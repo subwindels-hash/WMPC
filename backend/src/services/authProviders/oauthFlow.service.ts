@@ -457,6 +457,8 @@ type UserWithRole = {
   country_code: string | null;
   account_status: string;
   tenant_id: number | null;
+  /** Same drift as `country_code`: `SessionUser` requires the token version, and `loadUser`'s `findUnique` selects every scalar column, so the alias must expose it too. */
+  auth_token_version: number;
   role_id: number;
   role: { name: string };
 };

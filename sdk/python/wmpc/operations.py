@@ -493,6 +493,34 @@ class WmpcOperations:
         """POST /api/v1/admin/flights/transactions/{transactionId}/reconcile · operationId: adminFlight_reconcileTransaction · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/admin/flights/transactions/{transactionId}/reconcile", path_params={"transactionId": transactionId}, body=body)
 
+    def globalLogistics_get_country_agents(self, country: str) -> object:
+        """GET /api/v1/admin/global-logistics/{country}/agents · operationId: globalLogistics_get_country_agents · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/global-logistics/{country}/agents", path_params={"country": country})
+
+    def globalLogistics_post_country_agents(self, country: str, body: object) -> object:
+        """POST /api/v1/admin/global-logistics/{country}/agents · operationId: globalLogistics_post_country_agents · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/global-logistics/{country}/agents", path_params={"country": country}, body=body)
+
+    def globalLogistics_get_country_grants(self, country: str) -> object:
+        """GET /api/v1/admin/global-logistics/{country}/grants · operationId: globalLogistics_get_country_grants · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/global-logistics/{country}/grants", path_params={"country": country})
+
+    def globalLogistics_put_country_grants(self, country: str, body: object) -> object:
+        """PUT /api/v1/admin/global-logistics/{country}/grants · operationId: globalLogistics_put_country_grants · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/admin/global-logistics/{country}/grants", path_params={"country": country}, body=body)
+
+    def globalLogistics_get_country_rates(self, country: str) -> object:
+        """GET /api/v1/admin/global-logistics/{country}/rates · operationId: globalLogistics_get_country_rates · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/global-logistics/{country}/rates", path_params={"country": country})
+
+    def globalLogistics_post_country_rates(self, country: str, body: object) -> object:
+        """POST /api/v1/admin/global-logistics/{country}/rates · operationId: globalLogistics_post_country_rates · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/global-logistics/{country}/rates", path_params={"country": country}, body=body)
+
+    def globalLogistics_post_country_rates_id_deactivate(self, country: str, id: str, body: object) -> object:
+        """POST /api/v1/admin/global-logistics/{country}/rates/{id}/deactivate · operationId: globalLogistics_post_country_rates_id_deactivate · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/global-logistics/{country}/rates/{id}/deactivate", path_params={"country": country, "id": id}, body=body)
+
     def adminKnowledge_get_history(self) -> object:
         """GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/knowledge/history")
@@ -5681,9 +5709,21 @@ class WmpcOperations:
         """GET /api/v1/livestreams/vendor/my · operationId: livestream_vendorStreams · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/livestreams/vendor/my")
 
+    def localization_context(self) -> object:
+        """GET /api/v1/localization/context · operationId: localization_context · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/localization/context")
+
+    def localization_countries(self) -> object:
+        """GET /api/v1/localization/countries · operationId: localization_countries · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/localization/countries")
+
     def localization_listCurrencies(self) -> object:
         """GET /api/v1/localization/currencies · operationId: localization_listCurrencies · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/localization/currencies")
+
+    def localization_displayCurrencies(self) -> object:
+        """GET /api/v1/localization/display-currencies · operationId: localization_displayCurrencies · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/localization/display-currencies")
 
     def localization_upsertFx(self, body: object) -> object:
         """POST /api/v1/localization/fx · operationId: localization_upsertFx · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -5704,6 +5744,14 @@ class WmpcOperations:
     def localization_createLanguage(self, body: object) -> object:
         """POST /api/v1/localization/languages · operationId: localization_createLanguage · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/localization/languages", body=body)
+
+    def localization_prices(self, body: object) -> object:
+        """POST /api/v1/localization/prices · operationId: localization_prices · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/localization/prices", body=body)
+
+    def localization_ratesHealth(self) -> object:
+        """GET /api/v1/localization/rates/health · operationId: localization_ratesHealth · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/localization/rates/health")
 
     def localization_checkRestriction(self, country: str, type: str) -> object:
         """GET /api/v1/localization/restrictions/{country}/{type} · operationId: localization_checkRestriction · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -7414,7 +7462,7 @@ class WmpcOperations:
         return self._client.request("POST", "/api/v1/recommendations/assistant", body=body)
 
     def aiRecommendation_forYou(self, userId: str) -> object:
-        """GET /api/v1/recommendations/for-you/{userId} · operationId: aiRecommendation_forYou · public endpoint (no bearer token required)"""
+        """GET /api/v1/recommendations/for-you/{userId} · operationId: aiRecommendation_forYou · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/recommendations/for-you/{userId}", path_params={"userId": userId})
 
     def aiRecommendation_frequentlyBought(self, productId: str) -> object:
@@ -8106,7 +8154,7 @@ class WmpcOperations:
         return self._client.request("POST", "/api/v1/shipments", body=body)
 
     def shipment_getShipment(self, id: str) -> object:
-        """GET /api/v1/shipments/{id} · operationId: shipment_getShipment · public endpoint (no bearer token required)"""
+        """GET /api/v1/shipments/{id} · operationId: shipment_getShipment · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/shipments/{id}", path_params={"id": id})
 
     def shipment_assignDriver(self, id: str, body: object) -> object:
@@ -9408,6 +9456,46 @@ class WmpcOperations:
     def vendorDelivery_trackByNumber(self, trackingNumber: str) -> object:
         """GET /api/v1/vendor/delivery/track/{trackingNumber} · operationId: vendorDelivery_trackByNumber · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/vendor/delivery/track/{trackingNumber}", path_params={"trackingNumber": trackingNumber})
+
+    def visitorIntelligence_analyticsSummary(self) -> object:
+        """GET /api/v1/visitor-intelligence/analytics · operationId: visitorIntelligence_analyticsSummary · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/analytics")
+
+    def visitorIntelligence_getConfig(self) -> object:
+        """GET /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_getConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/config")
+
+    def visitorIntelligence_updateConfig(self, body: object) -> object:
+        """PUT /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_updateConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/visitor-intelligence/config", body=body)
+
+    def visitorIntelligence_liveMap(self) -> object:
+        """GET /api/v1/visitor-intelligence/map · operationId: visitorIntelligence_liveMap · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/map")
+
+    def visitorIntelligence_online(self) -> object:
+        """GET /api/v1/visitor-intelligence/online · operationId: visitorIntelligence_online · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/online")
+
+    def visitorIntelligence_realtimeStream(self) -> object:
+        """GET /api/v1/visitor-intelligence/realtime/stream · operationId: visitorIntelligence_realtimeStream · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/realtime/stream")
+
+    def visitorIntelligence_reports(self) -> object:
+        """GET /api/v1/visitor-intelligence/reports · operationId: visitorIntelligence_reports · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/reports")
+
+    def visitorIntelligence_endSession(self, body: object) -> object:
+        """POST /api/v1/visitor-intelligence/session/end · operationId: visitorIntelligence_endSession · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/visitor-intelligence/session/end", body=body)
+
+    def visitorIntelligence_track(self, body: object) -> object:
+        """POST /api/v1/visitor-intelligence/track · operationId: visitorIntelligence_track · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/visitor-intelligence/track", body=body)
+
+    def visitorIntelligence_trafficSources(self) -> object:
+        """GET /api/v1/visitor-intelligence/traffic-sources · operationId: visitorIntelligence_trafficSources · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/traffic-sources")
 
     def voiceCall_listMyCalls(self) -> object:
         """GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS)"""

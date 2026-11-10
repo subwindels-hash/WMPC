@@ -20,13 +20,13 @@
     "scope": "Latest post-merge CI on merge commit 7e291d0: all seven substantive jobs failed before runner assignment with zero steps and the production release gate was skipped. The check annotation still cites the account billing/spending-limit restriction; this is not a test result or code-level failure."
   },
   "verifiedInventory": {
-    "prismaModels": 864,
+    "prismaModels": 874,
     "prismaEnums": 114,
-    "openApiPaths": 1929,
-    "openApiOperations": 2391,
-    "graphQlQueries": 1067,
-    "graphQlMutations": 1324,
-    "rlsTenantTables": 837
+    "openApiPaths": 1947,
+    "openApiOperations": 2413,
+    "graphQlQueries": 1081,
+    "graphQlMutations": 1332,
+    "rlsTenantTables": 847
   },
   "certifiedCapabilities": [],
   "phases": [

@@ -15,6 +15,8 @@ import { detectMarketCountry } from '@/lib/marketPreferences';
 import { ensurePlatformTranslations, observePreferenceMutations, syncPlatformDomPreferences } from '@/lib/platformTranslations';
 import RealtimeSync from '@/components/realtime/RealtimeSync';
 import AppStartup from '@/components/layout/AppStartup';
+import VisitorTracker from '@/components/visitorIntelligence/VisitorTracker';
+import VisitorConsentNotice from '@/components/visitorIntelligence/VisitorConsentNotice';
 
 /**
  * Session 5 — client providers wrapper.
@@ -102,6 +104,9 @@ export default function Providers({
         <AppStartup>
           <SiteChrome>{children}</SiteChrome>
         </AppStartup>
+        {/* Anonymous visitor intelligence: no-op when tracking/consent says no. */}
+        <VisitorTracker />
+        <VisitorConsentNotice />
         <LocalePreferences />
         <GlobalAiAgentChat />
         <Toaster

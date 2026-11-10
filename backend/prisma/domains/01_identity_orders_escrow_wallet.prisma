@@ -220,6 +220,11 @@ model User {
   // Relations
   global_logistics_grants GlobalLogisticsCountryGrant[] @relation("GlobalLogisticsGrantUser")
   global_logistics_agents GlobalLogisticsAgent[] @relation("GlobalLogisticsAgentUser")
+  // Visitor Intelligence — analytics attribution only. Optional relation, so
+  // Prisma's default SET NULL keeps visitor history when an account is
+  // erased (the identity row is anonymised, the browsing record survives
+  // with the person severed from it — see dataSubjectRights.service.ts).
+  visitor_sessions VisitorSession[]
   role                Role             @relation(fields: [role_id], references: [id])
   vendor_profile      VendorProfile?
   professional_service_profile ProfessionalServiceProfile?

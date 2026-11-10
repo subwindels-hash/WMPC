@@ -298,6 +298,8 @@ tags:
     description: Operations mounted at /api/v1/gift-cards/store
   - name: Gift Card Trading
     description: Operations mounted at /api/v1/gift-card-trading
+  - name: Global Logistics
+    description: Operations mounted at /api/v1/admin/global-logistics
   - name: Global Readiness
     description: Operations mounted at /api/v1/global-readiness
   - name: Governance Charter
@@ -486,6 +488,8 @@ tags:
     description: Operations mounted at /api/v1/vendor-sla
   - name: Vendor Success
     description: Operations mounted at /api/v1/vendor-success
+  - name: Visitor Intelligence
+    description: Operations mounted at /api/v1/visitor-intelligence
   - name: Visual Builder
     description: Operations mounted at /api/v1/builder
   - name: Voice Call
@@ -509,6 +513,7 @@ paths:
       summary: GET /api/v1/ab-tests
       tags: [Ab Test]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -516,12 +521,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: abTest_post_
       summary: POST /api/v1/ab-tests
       tags: [Ab Test]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -534,6 +541,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ab-tests/{id}:
     parameters:
@@ -546,6 +554,7 @@ paths:
       summary: GET /api/v1/ab-tests/{id}
       tags: [Ab Test]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -553,6 +562,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -560,6 +570,7 @@ paths:
       summary: PATCH /api/v1/ab-tests/{id}
       tags: [Ab Test]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -572,6 +583,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -579,6 +591,7 @@ paths:
       summary: DELETE /api/v1/ab-tests/{id}
       tags: [Ab Test]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -586,6 +599,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/accessibility-compliance:
@@ -594,6 +608,7 @@ paths:
       summary: GET /api/v1/accessibility-compliance
       tags: [Accessibility Compliance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -601,12 +616,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: accessibilityCompliance_post_
       summary: POST /api/v1/accessibility-compliance
       tags: [Accessibility Compliance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -619,6 +636,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/accessibility-compliance/{id}:
     parameters:
@@ -631,6 +649,7 @@ paths:
       summary: GET /api/v1/accessibility-compliance/{id}
       tags: [Accessibility Compliance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -638,6 +657,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -645,6 +665,7 @@ paths:
       summary: PATCH /api/v1/accessibility-compliance/{id}
       tags: [Accessibility Compliance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -657,6 +678,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -664,6 +686,7 @@ paths:
       summary: DELETE /api/v1/accessibility-compliance/{id}
       tags: [Accessibility Compliance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -671,6 +694,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/accessibility/audits:
@@ -2911,6 +2935,166 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/global-logistics/{country}/agents:
+    parameters:
+      - name: country
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: globalLogistics_get_country_agents
+      summary: GET /api/v1/admin/global-logistics/{country}/agents
+      tags: [Global Logistics]
+      x-schema-derived: false
+      x-required-roles: [LOGISTICS_COUNTRY_ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: globalLogistics_post_country_agents
+      summary: POST /api/v1/admin/global-logistics/{country}/agents
+      tags: [Global Logistics]
+      x-schema-derived: false
+      x-required-roles: [LOGISTICS_COUNTRY_ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/global-logistics/{country}/grants:
+    parameters:
+      - name: country
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: globalLogistics_get_country_grants
+      summary: GET /api/v1/admin/global-logistics/{country}/grants
+      tags: [Global Logistics]
+      x-schema-derived: false
+      x-required-roles: [LOGISTICS_COUNTRY_ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: globalLogistics_put_country_grants
+      summary: PUT /api/v1/admin/global-logistics/{country}/grants
+      tags: [Global Logistics]
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/global-logistics/{country}/rates:
+    parameters:
+      - name: country
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: globalLogistics_get_country_rates
+      summary: GET /api/v1/admin/global-logistics/{country}/rates
+      tags: [Global Logistics]
+      x-schema-derived: false
+      x-required-roles: [LOGISTICS_COUNTRY_ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: globalLogistics_post_country_rates
+      summary: POST /api/v1/admin/global-logistics/{country}/rates
+      tags: [Global Logistics]
+      x-schema-derived: false
+      x-required-roles: [LOGISTICS_COUNTRY_ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/global-logistics/{country}/rates/{id}/deactivate:
+    parameters:
+      - name: country
+        in: path
+        required: true
+        schema: { type: string }
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: globalLogistics_post_country_rates_id_deactivate
+      summary: POST /api/v1/admin/global-logistics/{country}/rates/{id}/deactivate
+      tags: [Global Logistics]
+      x-schema-derived: false
+      x-required-roles: [LOGISTICS_COUNTRY_ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/knowledge/history:
     get:
       operationId: adminKnowledge_get_history
@@ -3748,6 +3932,7 @@ paths:
       summary: GET /api/v1/adrs
       tags: [Adr]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -3755,12 +3940,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: adr_post_
       summary: POST /api/v1/adrs
       tags: [Adr]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -3773,6 +3960,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/adrs/search:
     get:
@@ -3780,6 +3968,7 @@ paths:
       summary: GET /api/v1/adrs/search
       tags: [Adr]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -3787,6 +3976,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/adrs/{id}:
     parameters:
@@ -3799,6 +3989,7 @@ paths:
       summary: GET /api/v1/adrs/{id}
       tags: [Adr]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -3806,6 +3997,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -3813,6 +4005,7 @@ paths:
       summary: PATCH /api/v1/adrs/{id}
       tags: [Adr]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -3825,6 +4018,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -3832,6 +4026,7 @@ paths:
       summary: DELETE /api/v1/adrs/{id}
       tags: [Adr]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -3839,6 +4034,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/affiliate/admin/accounts/{affiliateId}/status:
@@ -5007,6 +5203,7 @@ paths:
       summary: GET /api/v1/ai-community-assistants
       tags: [Ai Community Assistant]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5014,12 +5211,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: aiCommunityAssistant_post_
       summary: POST /api/v1/ai-community-assistants
       tags: [Ai Community Assistant]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -5032,6 +5231,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-community-assistants/{id}:
     parameters:
@@ -5044,6 +5244,7 @@ paths:
       summary: GET /api/v1/ai-community-assistants/{id}
       tags: [Ai Community Assistant]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5051,6 +5252,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -5058,6 +5260,7 @@ paths:
       summary: PATCH /api/v1/ai-community-assistants/{id}
       tags: [Ai Community Assistant]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -5070,6 +5273,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -5077,6 +5281,7 @@ paths:
       summary: DELETE /api/v1/ai-community-assistants/{id}
       tags: [Ai Community Assistant]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5084,6 +5289,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-community-assistants/{id}/toggle:
@@ -5097,6 +5303,7 @@ paths:
       summary: PATCH /api/v1/ai-community-assistants/{id}/toggle
       tags: [Ai Community Assistant]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -5109,6 +5316,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-learning-assistants:
@@ -5117,6 +5325,7 @@ paths:
       summary: GET /api/v1/ai-learning-assistants
       tags: [Ai Learning Assistant]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5124,12 +5333,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: aiLearningAssistant_post_
       summary: POST /api/v1/ai-learning-assistants
       tags: [Ai Learning Assistant]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -5142,6 +5353,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-learning-assistants/{id}:
     parameters:
@@ -5154,6 +5366,7 @@ paths:
       summary: GET /api/v1/ai-learning-assistants/{id}
       tags: [Ai Learning Assistant]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5161,6 +5374,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -5168,6 +5382,7 @@ paths:
       summary: PATCH /api/v1/ai-learning-assistants/{id}
       tags: [Ai Learning Assistant]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -5180,6 +5395,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -5187,6 +5403,7 @@ paths:
       summary: DELETE /api/v1/ai-learning-assistants/{id}
       tags: [Ai Learning Assistant]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5194,6 +5411,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-model-versions:
@@ -5202,6 +5420,7 @@ paths:
       summary: GET /api/v1/ai-model-versions
       tags: [Ai Model Version]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5209,12 +5428,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: aiModelVersion_post_
       summary: POST /api/v1/ai-model-versions
       tags: [Ai Model Version]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -5227,6 +5448,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-model-versions/latest/{modelId}:
     parameters:
@@ -5239,6 +5461,7 @@ paths:
       summary: GET /api/v1/ai-model-versions/latest/{modelId}
       tags: [Ai Model Version]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5246,6 +5469,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-model-versions/{id}:
@@ -5259,6 +5483,7 @@ paths:
       summary: GET /api/v1/ai-model-versions/{id}
       tags: [Ai Model Version]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5266,6 +5491,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -5273,6 +5499,7 @@ paths:
       summary: PATCH /api/v1/ai-model-versions/{id}
       tags: [Ai Model Version]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -5285,6 +5512,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -5292,6 +5520,7 @@ paths:
       summary: DELETE /api/v1/ai-model-versions/{id}
       tags: [Ai Model Version]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5299,6 +5528,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-soc/agents:
@@ -5737,6 +5967,7 @@ paths:
       summary: GET /api/v1/ai-training-datasets
       tags: [Ai Training Dataset]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5744,12 +5975,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: aiTrainingDataset_post_
       summary: POST /api/v1/ai-training-datasets
       tags: [Ai Training Dataset]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -5762,6 +5995,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-training-datasets/by-size:
     get:
@@ -5769,6 +6003,7 @@ paths:
       summary: GET /api/v1/ai-training-datasets/by-size
       tags: [Ai Training Dataset]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5776,6 +6011,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-training-datasets/statistics:
     get:
@@ -5783,6 +6019,7 @@ paths:
       summary: GET /api/v1/ai-training-datasets/statistics
       tags: [Ai Training Dataset]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5790,6 +6027,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-training-datasets/{id}:
     parameters:
@@ -5802,6 +6040,7 @@ paths:
       summary: GET /api/v1/ai-training-datasets/{id}
       tags: [Ai Training Dataset]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5809,6 +6048,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -5816,6 +6056,7 @@ paths:
       summary: PATCH /api/v1/ai-training-datasets/{id}
       tags: [Ai Training Dataset]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -5828,6 +6069,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -5835,6 +6077,7 @@ paths:
       summary: DELETE /api/v1/ai-training-datasets/{id}
       tags: [Ai Training Dataset]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -5842,6 +6085,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/agents/{agentType}:
@@ -7377,6 +7621,7 @@ paths:
       summary: GET /api/v1/api-gateways
       tags: [Api Gateway]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7384,12 +7629,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: apiGateway_post_
       summary: POST /api/v1/api-gateways
       tags: [Api Gateway]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -7402,6 +7649,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/api-gateways/{id}:
     parameters:
@@ -7414,6 +7662,7 @@ paths:
       summary: GET /api/v1/api-gateways/{id}
       tags: [Api Gateway]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7421,6 +7670,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -7428,6 +7678,7 @@ paths:
       summary: PATCH /api/v1/api-gateways/{id}
       tags: [Api Gateway]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -7440,6 +7691,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -7447,6 +7699,7 @@ paths:
       summary: DELETE /api/v1/api-gateways/{id}
       tags: [Api Gateway]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7454,6 +7707,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/api-keys:
@@ -7462,6 +7716,7 @@ paths:
       summary: GET /api/v1/api-keys
       tags: [Api Key]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7469,12 +7724,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: apiKey_post_
       summary: POST /api/v1/api-keys
       tags: [Api Key]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -7487,6 +7744,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/api-keys/prefix/{keyPrefix}:
     parameters:
@@ -7499,6 +7757,7 @@ paths:
       summary: GET /api/v1/api-keys/prefix/{keyPrefix}
       tags: [Api Key]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7506,6 +7765,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/api-keys/{id}:
@@ -7519,6 +7779,7 @@ paths:
       summary: GET /api/v1/api-keys/{id}
       tags: [Api Key]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7526,6 +7787,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -7533,6 +7795,7 @@ paths:
       summary: PATCH /api/v1/api-keys/{id}
       tags: [Api Key]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -7545,6 +7808,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -7552,6 +7816,7 @@ paths:
       summary: DELETE /api/v1/api-keys/{id}
       tags: [Api Key]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7559,6 +7824,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/api-lifecycles:
@@ -7567,6 +7833,7 @@ paths:
       summary: GET /api/v1/api-lifecycles
       tags: [Api Lifecycle]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7574,12 +7841,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: apiLifecycle_post_
       summary: POST /api/v1/api-lifecycles
       tags: [Api Lifecycle]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -7592,6 +7861,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/api-lifecycles/api/{apiId}/version/{version}:
     parameters:
@@ -7608,6 +7878,7 @@ paths:
       summary: GET /api/v1/api-lifecycles/api/{apiId}/version/{version}
       tags: [Api Lifecycle]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7615,6 +7886,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/api-lifecycles/{id}:
@@ -7628,6 +7900,7 @@ paths:
       summary: GET /api/v1/api-lifecycles/{id}
       tags: [Api Lifecycle]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7635,6 +7908,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -7642,6 +7916,7 @@ paths:
       summary: PATCH /api/v1/api-lifecycles/{id}
       tags: [Api Lifecycle]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -7654,6 +7929,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -7661,6 +7937,7 @@ paths:
       summary: DELETE /api/v1/api-lifecycles/{id}
       tags: [Api Lifecycle]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7668,6 +7945,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/api-marketplaces:
@@ -7676,6 +7954,7 @@ paths:
       summary: GET /api/v1/api-marketplaces
       tags: [Api Marketplace]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7683,12 +7962,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: apiMarketplace_post_
       summary: POST /api/v1/api-marketplaces
       tags: [Api Marketplace]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -7701,6 +7982,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/api-marketplaces/api/{apiId}:
     parameters:
@@ -7713,6 +7995,7 @@ paths:
       summary: GET /api/v1/api-marketplaces/api/{apiId}
       tags: [Api Marketplace]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7720,6 +8003,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/api-marketplaces/{id}:
@@ -7733,6 +8017,7 @@ paths:
       summary: GET /api/v1/api-marketplaces/{id}
       tags: [Api Marketplace]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7740,6 +8025,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -7747,6 +8033,7 @@ paths:
       summary: PATCH /api/v1/api-marketplaces/{id}
       tags: [Api Marketplace]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -7759,6 +8046,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -7766,6 +8054,7 @@ paths:
       summary: DELETE /api/v1/api-marketplaces/{id}
       tags: [Api Marketplace]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7773,6 +8062,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/api-monetization:
@@ -7781,6 +8071,7 @@ paths:
       summary: GET /api/v1/api-monetization
       tags: [Api Monetization]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7788,12 +8079,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: apiMonetization_post_
       summary: POST /api/v1/api-monetization
       tags: [Api Monetization]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -7806,6 +8099,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/api-monetization/api/{apiId}:
     parameters:
@@ -7818,6 +8112,7 @@ paths:
       summary: GET /api/v1/api-monetization/api/{apiId}
       tags: [Api Monetization]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7825,6 +8120,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/api-monetization/{id}:
@@ -7838,6 +8134,7 @@ paths:
       summary: GET /api/v1/api-monetization/{id}
       tags: [Api Monetization]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7845,6 +8142,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -7852,6 +8150,7 @@ paths:
       summary: PATCH /api/v1/api-monetization/{id}
       tags: [Api Monetization]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -7864,6 +8163,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -7871,6 +8171,7 @@ paths:
       summary: DELETE /api/v1/api-monetization/{id}
       tags: [Api Monetization]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7878,6 +8179,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-permissions:
@@ -7886,6 +8188,7 @@ paths:
       summary: GET /api/v1/app-permissions
       tags: [App Permission]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7893,12 +8196,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: appPermission_post_
       summary: POST /api/v1/app-permissions
       tags: [App Permission]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -7911,6 +8216,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-permissions/app/{appId}/permission/{permission}:
     parameters:
@@ -7927,6 +8233,7 @@ paths:
       summary: GET /api/v1/app-permissions/app/{appId}/permission/{permission}
       tags: [App Permission]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7934,6 +8241,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-permissions/{id}:
@@ -7947,6 +8255,7 @@ paths:
       summary: GET /api/v1/app-permissions/{id}
       tags: [App Permission]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7954,6 +8263,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -7961,6 +8271,7 @@ paths:
       summary: PATCH /api/v1/app-permissions/{id}
       tags: [App Permission]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -7973,6 +8284,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -7980,6 +8292,7 @@ paths:
       summary: DELETE /api/v1/app-permissions/{id}
       tags: [App Permission]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -7987,6 +8300,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-reviews:
@@ -7995,6 +8309,7 @@ paths:
       summary: GET /api/v1/app-reviews
       tags: [App Review]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8002,12 +8317,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: appReview_post_
       summary: POST /api/v1/app-reviews
       tags: [App Review]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -8020,6 +8337,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-reviews/app/{appId}/average-rating:
     parameters:
@@ -8032,6 +8350,7 @@ paths:
       summary: GET /api/v1/app-reviews/app/{appId}/average-rating
       tags: [App Review]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8039,6 +8358,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-reviews/app/{appId}/user/{userId}:
@@ -8056,6 +8376,7 @@ paths:
       summary: GET /api/v1/app-reviews/app/{appId}/user/{userId}
       tags: [App Review]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8063,6 +8384,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-reviews/{id}:
@@ -8076,6 +8398,7 @@ paths:
       summary: GET /api/v1/app-reviews/{id}
       tags: [App Review]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8083,6 +8406,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -8090,6 +8414,7 @@ paths:
       summary: PATCH /api/v1/app-reviews/{id}
       tags: [App Review]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -8102,6 +8427,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -8109,6 +8435,7 @@ paths:
       summary: DELETE /api/v1/app-reviews/{id}
       tags: [App Review]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8116,6 +8443,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-store-apps:
@@ -8124,6 +8452,7 @@ paths:
       summary: GET /api/v1/app-store-apps
       tags: [App Store App]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8131,12 +8460,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: appStoreApp_post_
       summary: POST /api/v1/app-store-apps
       tags: [App Store App]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -8149,6 +8480,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-store-apps/slug/{slug}:
     parameters:
@@ -8161,6 +8493,7 @@ paths:
       summary: GET /api/v1/app-store-apps/slug/{slug}
       tags: [App Store App]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8168,6 +8501,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-store-apps/{id}:
@@ -8181,6 +8515,7 @@ paths:
       summary: GET /api/v1/app-store-apps/{id}
       tags: [App Store App]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8188,6 +8523,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -8195,6 +8531,7 @@ paths:
       summary: PATCH /api/v1/app-store-apps/{id}
       tags: [App Store App]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -8207,6 +8544,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -8214,6 +8552,7 @@ paths:
       summary: DELETE /api/v1/app-store-apps/{id}
       tags: [App Store App]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8221,6 +8560,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-store-apps/{id}/increment-installs:
@@ -8234,6 +8574,7 @@ paths:
       summary: POST /api/v1/app-store-apps/{id}/increment-installs
       tags: [App Store App]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -8246,6 +8587,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-store-versions:
@@ -8254,6 +8596,7 @@ paths:
       summary: GET /api/v1/app-store-versions
       tags: [App Store Version]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8261,12 +8604,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: appStoreVersion_post_
       summary: POST /api/v1/app-store-versions
       tags: [App Store Version]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -8279,6 +8624,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-store-versions/app/{appId}/latest:
     parameters:
@@ -8291,6 +8637,7 @@ paths:
       summary: GET /api/v1/app-store-versions/app/{appId}/latest
       tags: [App Store Version]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8298,6 +8645,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-store-versions/app/{appId}/version/{version}:
@@ -8315,6 +8663,7 @@ paths:
       summary: GET /api/v1/app-store-versions/app/{appId}/version/{version}
       tags: [App Store Version]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8322,6 +8671,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-store-versions/{id}:
@@ -8335,6 +8685,7 @@ paths:
       summary: GET /api/v1/app-store-versions/{id}
       tags: [App Store Version]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8342,6 +8693,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -8349,6 +8701,7 @@ paths:
       summary: PATCH /api/v1/app-store-versions/{id}
       tags: [App Store Version]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -8361,6 +8714,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -8368,6 +8722,7 @@ paths:
       summary: DELETE /api/v1/app-store-versions/{id}
       tags: [App Store Version]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8375,6 +8730,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/app-store/apps:
@@ -8729,6 +9085,7 @@ paths:
       summary: GET /api/v1/architecture-decisions
       tags: [Architecture Decision]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8736,12 +9093,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: architectureDecision_post_
       summary: POST /api/v1/architecture-decisions
       tags: [Architecture Decision]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -8754,6 +9113,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/architecture-decisions/{id}:
     parameters:
@@ -8766,6 +9126,7 @@ paths:
       summary: GET /api/v1/architecture-decisions/{id}
       tags: [Architecture Decision]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8773,6 +9134,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -8780,6 +9142,7 @@ paths:
       summary: PATCH /api/v1/architecture-decisions/{id}
       tags: [Architecture Decision]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -8792,6 +9155,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -8799,6 +9163,7 @@ paths:
       summary: DELETE /api/v1/architecture-decisions/{id}
       tags: [Architecture Decision]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8806,6 +9171,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/assessment-results:
@@ -8814,6 +9180,7 @@ paths:
       summary: GET /api/v1/assessment-results
       tags: [Assessment Result]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8821,12 +9188,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: assessmentResult_post_
       summary: POST /api/v1/assessment-results
       tags: [Assessment Result]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -8839,6 +9208,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/assessment-results/assessment/{assessmentId}/user/{userId}:
     parameters:
@@ -8855,6 +9225,7 @@ paths:
       summary: GET /api/v1/assessment-results/assessment/{assessmentId}/user/{userId}
       tags: [Assessment Result]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8862,6 +9233,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/assessment-results/{id}:
@@ -8875,6 +9247,7 @@ paths:
       summary: GET /api/v1/assessment-results/{id}
       tags: [Assessment Result]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8882,6 +9255,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -8889,6 +9263,7 @@ paths:
       summary: PATCH /api/v1/assessment-results/{id}
       tags: [Assessment Result]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -8901,6 +9276,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -8908,6 +9284,7 @@ paths:
       summary: DELETE /api/v1/assessment-results/{id}
       tags: [Assessment Result]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8915,6 +9292,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/assessments:
@@ -8923,6 +9301,7 @@ paths:
       summary: GET /api/v1/assessments
       tags: [Assessment]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8930,12 +9309,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: assessment_post_
       summary: POST /api/v1/assessments
       tags: [Assessment]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -8948,6 +9329,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/assessments/{id}:
     parameters:
@@ -8960,6 +9342,7 @@ paths:
       summary: GET /api/v1/assessments/{id}
       tags: [Assessment]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -8967,6 +9350,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -8974,6 +9358,7 @@ paths:
       summary: PATCH /api/v1/assessments/{id}
       tags: [Assessment]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -8986,6 +9371,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -8993,6 +9379,7 @@ paths:
       summary: DELETE /api/v1/assessments/{id}
       tags: [Assessment]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9000,6 +9387,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-assignments:
@@ -9008,6 +9396,7 @@ paths:
       summary: GET /api/v1/asset-assignments
       tags: [Asset Assignment]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9015,12 +9404,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: assetAssignment_post_
       summary: POST /api/v1/asset-assignments
       tags: [Asset Assignment]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9033,6 +9424,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-assignments/asset/{assetId}/current:
     parameters:
@@ -9045,6 +9437,7 @@ paths:
       summary: GET /api/v1/asset-assignments/asset/{assetId}/current
       tags: [Asset Assignment]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9052,6 +9445,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-assignments/{id}:
@@ -9065,6 +9459,7 @@ paths:
       summary: GET /api/v1/asset-assignments/{id}
       tags: [Asset Assignment]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9072,6 +9467,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -9079,6 +9475,7 @@ paths:
       summary: PATCH /api/v1/asset-assignments/{id}
       tags: [Asset Assignment]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9091,6 +9488,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -9098,6 +9496,7 @@ paths:
       summary: DELETE /api/v1/asset-assignments/{id}
       tags: [Asset Assignment]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9105,6 +9504,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-assignments/{id}/return:
@@ -9118,6 +9518,7 @@ paths:
       summary: POST /api/v1/asset-assignments/{id}/return
       tags: [Asset Assignment]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9130,6 +9531,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-audits:
@@ -9138,6 +9540,7 @@ paths:
       summary: GET /api/v1/asset-audits
       tags: [Asset Audit]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9145,12 +9548,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: assetAudit_post_
       summary: POST /api/v1/asset-audits
       tags: [Asset Audit]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9163,6 +9568,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-audits/asset/{assetId}/latest:
     parameters:
@@ -9175,6 +9581,7 @@ paths:
       summary: GET /api/v1/asset-audits/asset/{assetId}/latest
       tags: [Asset Audit]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9182,6 +9589,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-audits/{id}:
@@ -9195,6 +9603,7 @@ paths:
       summary: GET /api/v1/asset-audits/{id}
       tags: [Asset Audit]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9202,6 +9611,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -9209,6 +9619,7 @@ paths:
       summary: PATCH /api/v1/asset-audits/{id}
       tags: [Asset Audit]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9221,6 +9632,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -9228,6 +9640,7 @@ paths:
       summary: DELETE /api/v1/asset-audits/{id}
       tags: [Asset Audit]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9235,6 +9648,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-audits/{id}/close:
@@ -9248,6 +9662,7 @@ paths:
       summary: POST /api/v1/asset-audits/{id}/close
       tags: [Asset Audit]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9260,6 +9675,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-depreciation:
@@ -9268,6 +9684,7 @@ paths:
       summary: GET /api/v1/asset-depreciation
       tags: [Asset Depreciation]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9275,12 +9692,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: assetDepreciation_post_
       summary: POST /api/v1/asset-depreciation
       tags: [Asset Depreciation]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9293,6 +9712,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-depreciation/asset/{assetId}/history:
     parameters:
@@ -9305,6 +9725,7 @@ paths:
       summary: GET /api/v1/asset-depreciation/asset/{assetId}/history
       tags: [Asset Depreciation]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9312,6 +9733,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-depreciation/asset/{assetId}/period/{period}:
@@ -9329,6 +9751,7 @@ paths:
       summary: GET /api/v1/asset-depreciation/asset/{assetId}/period/{period}
       tags: [Asset Depreciation]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9336,6 +9759,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-depreciation/asset/{assetId}/total:
@@ -9349,6 +9773,7 @@ paths:
       summary: GET /api/v1/asset-depreciation/asset/{assetId}/total
       tags: [Asset Depreciation]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9356,6 +9781,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-depreciation/{id}:
@@ -9369,6 +9795,7 @@ paths:
       summary: GET /api/v1/asset-depreciation/{id}
       tags: [Asset Depreciation]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9376,6 +9803,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -9383,6 +9811,7 @@ paths:
       summary: PATCH /api/v1/asset-depreciation/{id}
       tags: [Asset Depreciation]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9395,6 +9824,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -9402,6 +9832,7 @@ paths:
       summary: DELETE /api/v1/asset-depreciation/{id}
       tags: [Asset Depreciation]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9409,6 +9840,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-maintenance:
@@ -9417,6 +9849,7 @@ paths:
       summary: GET /api/v1/asset-maintenance
       tags: [Asset Maintenance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9424,12 +9857,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: assetMaintenance_post_
       summary: POST /api/v1/asset-maintenance
       tags: [Asset Maintenance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9442,6 +9877,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-maintenance/overdue:
     get:
@@ -9449,6 +9885,7 @@ paths:
       summary: GET /api/v1/asset-maintenance/overdue
       tags: [Asset Maintenance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9456,6 +9893,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-maintenance/upcoming:
     get:
@@ -9463,6 +9901,7 @@ paths:
       summary: GET /api/v1/asset-maintenance/upcoming
       tags: [Asset Maintenance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9470,6 +9909,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-maintenance/{id}:
     parameters:
@@ -9482,6 +9922,7 @@ paths:
       summary: GET /api/v1/asset-maintenance/{id}
       tags: [Asset Maintenance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9489,6 +9930,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -9496,6 +9938,7 @@ paths:
       summary: PATCH /api/v1/asset-maintenance/{id}
       tags: [Asset Maintenance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9508,6 +9951,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -9515,6 +9959,7 @@ paths:
       summary: DELETE /api/v1/asset-maintenance/{id}
       tags: [Asset Maintenance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9522,6 +9967,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-maintenance/{id}/complete:
@@ -9535,6 +9981,7 @@ paths:
       summary: POST /api/v1/asset-maintenance/{id}/complete
       tags: [Asset Maintenance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9547,6 +9994,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/asset-maintenance/{id}/start:
@@ -9560,6 +10008,7 @@ paths:
       summary: POST /api/v1/asset-maintenance/{id}/start
       tags: [Asset Maintenance]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9572,6 +10021,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/assets:
@@ -9580,6 +10030,7 @@ paths:
       summary: GET /api/v1/assets
       tags: [Asset]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9587,12 +10038,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: asset_post_
       summary: POST /api/v1/assets
       tags: [Asset]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9605,6 +10058,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/assets/{id}:
     parameters:
@@ -9617,6 +10071,7 @@ paths:
       summary: GET /api/v1/assets/{id}
       tags: [Asset]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9624,6 +10079,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -9631,6 +10087,7 @@ paths:
       summary: PATCH /api/v1/assets/{id}
       tags: [Asset]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9643,6 +10100,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -9650,6 +10108,7 @@ paths:
       summary: DELETE /api/v1/assets/{id}
       tags: [Asset]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9657,6 +10116,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/attack-predictions:
@@ -9665,6 +10125,7 @@ paths:
       summary: GET /api/v1/attack-predictions
       tags: [Attack Prediction]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9672,12 +10133,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: attackPrediction_post_
       summary: POST /api/v1/attack-predictions
       tags: [Attack Prediction]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9690,6 +10153,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/attack-predictions/high-risk:
     get:
@@ -9697,6 +10161,7 @@ paths:
       summary: GET /api/v1/attack-predictions/high-risk
       tags: [Attack Prediction]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9704,6 +10169,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId}:
     parameters:
@@ -9720,6 +10186,7 @@ paths:
       summary: GET /api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId}
       tags: [Attack Prediction]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9727,6 +10194,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/attack-predictions/{id}:
@@ -9740,6 +10208,7 @@ paths:
       summary: GET /api/v1/attack-predictions/{id}
       tags: [Attack Prediction]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9747,6 +10216,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -9754,6 +10224,7 @@ paths:
       summary: PATCH /api/v1/attack-predictions/{id}
       tags: [Attack Prediction]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9766,6 +10237,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -9773,6 +10245,7 @@ paths:
       summary: DELETE /api/v1/attack-predictions/{id}
       tags: [Attack Prediction]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -9780,6 +10253,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/attack-predictions/{id}/dismiss:
@@ -9793,6 +10267,7 @@ paths:
       summary: POST /api/v1/attack-predictions/{id}/dismiss
       tags: [Attack Prediction]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9805,6 +10280,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/attack-predictions/{id}/mitigate:
@@ -9818,6 +10294,7 @@ paths:
       summary: POST /api/v1/attack-predictions/{id}/mitigate
       tags: [Attack Prediction]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -9830,6 +10307,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/auctions:
@@ -10209,6 +10687,7 @@ paths:
       summary: GET /api/v1/audit-logs
       tags: [Audit Log]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10216,12 +10695,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: auditLog_post_
       summary: POST /api/v1/audit-logs
       tags: [Audit Log]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -10234,6 +10715,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/audit-logs/entity/{entityType}/{entityId}:
     parameters:
@@ -10250,6 +10732,7 @@ paths:
       summary: GET /api/v1/audit-logs/entity/{entityType}/{entityId}
       tags: [Audit Log]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10257,6 +10740,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/audit-logs/recent:
@@ -10265,6 +10749,7 @@ paths:
       summary: GET /api/v1/audit-logs/recent
       tags: [Audit Log]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10272,6 +10757,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/audit-logs/summary/action:
     get:
@@ -10279,6 +10765,7 @@ paths:
       summary: GET /api/v1/audit-logs/summary/action
       tags: [Audit Log]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10286,6 +10773,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/audit-logs/summary/entity:
     get:
@@ -10293,6 +10781,7 @@ paths:
       summary: GET /api/v1/audit-logs/summary/entity
       tags: [Audit Log]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10300,6 +10789,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/audit-logs/user/{userId}:
     parameters:
@@ -10312,6 +10802,7 @@ paths:
       summary: GET /api/v1/audit-logs/user/{userId}
       tags: [Audit Log]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10319,6 +10810,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/audit-logs/{id}:
@@ -10332,6 +10824,7 @@ paths:
       summary: GET /api/v1/audit-logs/{id}
       tags: [Audit Log]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10339,6 +10832,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/auth/2fa/verify:
@@ -10610,6 +11104,7 @@ paths:
       summary: GET /api/v1/b2b-accounts
       tags: [B2b Account]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10617,12 +11112,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: b2bAccount_post_
       summary: POST /api/v1/b2b-accounts
       tags: [B2b Account]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -10635,6 +11132,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-accounts/owner/{ownerId}:
     parameters:
@@ -10647,6 +11145,7 @@ paths:
       summary: GET /api/v1/b2b-accounts/owner/{ownerId}
       tags: [B2b Account]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10654,6 +11153,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-accounts/reg-number/{regNumber}:
@@ -10667,6 +11167,7 @@ paths:
       summary: GET /api/v1/b2b-accounts/reg-number/{regNumber}
       tags: [B2b Account]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10674,6 +11175,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-accounts/{id}:
@@ -10687,6 +11189,7 @@ paths:
       summary: GET /api/v1/b2b-accounts/{id}
       tags: [B2b Account]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10694,6 +11197,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -10701,6 +11205,7 @@ paths:
       summary: PATCH /api/v1/b2b-accounts/{id}
       tags: [B2b Account]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -10713,6 +11218,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -10720,6 +11226,7 @@ paths:
       summary: DELETE /api/v1/b2b-accounts/{id}
       tags: [B2b Account]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10727,6 +11234,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-accounts/{id}/approve:
@@ -10740,6 +11248,7 @@ paths:
       summary: POST /api/v1/b2b-accounts/{id}/approve
       tags: [B2b Account]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -10752,6 +11261,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-accounts/{id}/credit-limit:
@@ -10765,6 +11275,7 @@ paths:
       summary: PATCH /api/v1/b2b-accounts/{id}/credit-limit
       tags: [B2b Account]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -10777,6 +11288,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-accounts/{id}/suspend:
@@ -10790,6 +11302,7 @@ paths:
       summary: POST /api/v1/b2b-accounts/{id}/suspend
       tags: [B2b Account]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -10802,6 +11315,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-quotes:
@@ -10810,6 +11324,7 @@ paths:
       summary: GET /api/v1/b2b-quotes
       tags: [B2b Quote]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10817,12 +11332,14 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: b2bQuote_post_
       summary: POST /api/v1/b2b-quotes
       tags: [B2b Quote]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -10835,6 +11352,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-quotes/account/{accountId}:
     parameters:
@@ -10847,6 +11365,7 @@ paths:
       summary: GET /api/v1/b2b-quotes/account/{accountId}
       tags: [B2b Quote]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10854,6 +11373,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-quotes/expired:
@@ -10862,6 +11382,7 @@ paths:
       summary: GET /api/v1/b2b-quotes/expired
       tags: [B2b Quote]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10869,6 +11390,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-quotes/needing-follow-up:
     get:
@@ -10876,6 +11398,7 @@ paths:
       summary: GET /api/v1/b2b-quotes/needing-follow-up
       tags: [B2b Quote]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10883,6 +11406,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-quotes/number/{quoteNumber}:
     parameters:
@@ -10895,6 +11419,7 @@ paths:
       summary: GET /api/v1/b2b-quotes/number/{quoteNumber}
       tags: [B2b Quote]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10902,6 +11427,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-quotes/vendor/{vendorId}:
@@ -10915,6 +11441,7 @@ paths:
       summary: GET /api/v1/b2b-quotes/vendor/{vendorId}
       tags: [B2b Quote]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10922,6 +11449,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-quotes/{id}:
@@ -10935,6 +11463,7 @@ paths:
       summary: GET /api/v1/b2b-quotes/{id}
       tags: [B2b Quote]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10942,6 +11471,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     patch:
@@ -10949,6 +11479,7 @@ paths:
       summary: PATCH /api/v1/b2b-quotes/{id}
       tags: [B2b Quote]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -10961,6 +11492,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
     delete:
@@ -10968,6 +11500,7 @@ paths:
       summary: DELETE /api/v1/b2b-quotes/{id}
       tags: [B2b Quote]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -10975,6 +11508,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-quotes/{id}/accept:
@@ -10988,6 +11522,7 @@ paths:
       summary: POST /api/v1/b2b-quotes/{id}/accept
       tags: [B2b Quote]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -11000,6 +11535,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-quotes/{id}/reject:
@@ -11013,6 +11549,7 @@ paths:
       summary: POST /api/v1/b2b-quotes/{id}/reject
       tags: [B2b Quote]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -11025,6 +11562,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-quotes/{id}/send:
@@ -11038,6 +11576,7 @@ paths:
       summary: POST /api/v1/b2b-quotes/{id}/send
       tags: [B2b Quote]
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN, CONTROL_ADMIN]
       requestBody:
         required: true
         content:
@@ -11050,6 +11589,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b/accounts:
@@ -28766,12 +29306,57 @@ paths:
               schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/localization/context:
+    get:
+      operationId: localization_context
+      summary: Context
+      tags: [Localization]
+      description: Handled by localization.controller.context
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/localization/countries:
+    get:
+      operationId: localization_countries
+      summary: Countries
+      tags: [Localization]
+      description: Handled by localization.controller.countries
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/localization/currencies:
     get:
       operationId: localization_listCurrencies
       summary: List currencies
       tags: [Localization]
       description: Handled by localization.controller.listCurrencies
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/localization/display-currencies:
+    get:
+      operationId: localization_displayCurrencies
+      summary: Display currencies
+      tags: [Localization]
+      description: Handled by localization.controller.displayCurrencies
       x-schema-derived: false
       responses:
         '200':
@@ -28868,6 +29453,41 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/localization/prices:
+    post:
+      operationId: localization_prices
+      summary: Prices
+      tags: [Localization]
+      description: Handled by localization.controller.prices
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/localization/rates/health:
+    get:
+      operationId: localization_ratesHealth
+      summary: Rates health
+      tags: [Localization]
+      description: Handled by localization.controller.ratesHealth
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/localization/restrictions/{country}/{type}:
     parameters:
@@ -29254,6 +29874,7 @@ paths:
       tags: [Logistics Network]
       description: Handled by logisticsNetwork.controller.listCouriers
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       responses:
         '200':
           description: Successful response
@@ -29261,6 +29882,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
     post:
       operationId: logisticsNetwork_createCourier
@@ -29268,6 +29890,7 @@ paths:
       tags: [Logistics Network]
       description: Handled by logisticsNetwork.controller.createCourier
       x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -29280,6 +29903,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/logistics/routes:
     post:
@@ -29288,6 +29912,7 @@ paths:
       tags: [Logistics Network]
       description: Handled by logisticsNetwork.controller.createRoute
       x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
       requestBody:
         required: true
         content:
@@ -29300,6 +29925,7 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/low-code/apps:
     post:
@@ -37396,13 +38022,13 @@ paths:
       tags: [Ai Recommendation]
       description: Handled by aiRecommendation.controller.forYou
       x-schema-derived: false
-      security: []
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/recommendations/frequently-bought/{productId}:
@@ -40931,13 +41557,13 @@ paths:
       tags: [Shipment]
       description: Handled by shipment.controller.getShipment
       x-schema-derived: false
-      security: []
       responses:
         '200':
           description: Successful response
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/shipments/{id}/assign:
@@ -47556,6 +48182,174 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/analytics:
+    get:
+      operationId: visitorIntelligence_analyticsSummary
+      summary: Analytics summary
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.analyticsSummary
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/config:
+    get:
+      operationId: visitorIntelligence_getConfig
+      summary: Get config
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.getConfig
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: visitorIntelligence_updateConfig
+      summary: Update config
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.updateConfig
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/map:
+    get:
+      operationId: visitorIntelligence_liveMap
+      summary: Live map
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.liveMap
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/online:
+    get:
+      operationId: visitorIntelligence_online
+      summary: Online
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.online
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/realtime/stream:
+    get:
+      operationId: visitorIntelligence_realtimeStream
+      summary: Realtime stream
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.realtimeStream
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/reports:
+    get:
+      operationId: visitorIntelligence_reports
+      summary: Reports
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.reports
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/session/end:
+    post:
+      operationId: visitorIntelligence_endSession
+      summary: End session
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.endSession
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/track:
+    post:
+      operationId: visitorIntelligence_track
+      summary: Track
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.track
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/traffic-sources:
+    get:
+      operationId: visitorIntelligence_trafficSources
+      summary: Traffic sources
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.trafficSources
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/voice/calls:
     post:

@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (864 models).
+' Machine-derived from prisma/schema.prisma (874 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -35,6 +35,7 @@ entity "users" as User {
   * two_factor_enabled : Boolean
   * two_factor_secret : String
   * last_login_at : DateTime
+  * auth_token_version : Int
   * customer_id : String
   * username : String
   * username_changed_at : DateTime
@@ -119,6 +120,8 @@ entity "orders" as Order {
   * gift_card_amount : Decimal
   * promotion_id : Int
   * currency : String
+  * fx_display_currency : String
+  * fx_rate_snapshot : Json
   * is_demo : Boolean
   * payment_method : PaymentMethod
   * payment_reference : String
@@ -11608,9 +11611,161 @@ entity "knowledge_sync_events" as KnowledgeSyncEvent {
   * error : String
   * created_at : DateTime
 }
+entity "global_logistics_country_grants" as GlobalLogisticsCountryGrant {
+  * id : Int
+  * user_id : Int
+  * country : String
+  * active : Boolean
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "global_logistics_agents" as GlobalLogisticsAgent {
+  * id : Int
+  * user_id : Int
+  * country : String
+  * region_ids : String[]
+  * supported_levels : String[]
+  * vehicle_type : String
+  * capacity_grams : Int
+  * max_active_deliveries : Int
+  * verified : Boolean
+  * vehicle_verified : Boolean
+  * payment_account_verified : Boolean
+  * available : Boolean
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "global_logistics_agent_rates" as GlobalLogisticsAgentRate {
+  * id : Int
+  * country : String
+  * city_id : String
+  * level : String
+  * currency : String
+  * min_distance_meters : Int
+  * max_distance_meters : Int
+  * amount_minor : Int
+  * priority : Int
+  * active : Boolean
+  * effective_from : DateTime
+  * effective_to : DateTime
+  * created_by : Int
+  * created_at : DateTime
+}
+entity "global_logistics_audit" as GlobalLogisticsAudit {
+  * id : Int
+  * country : String
+  * actor_id : Int
+  * action : String
+  * entity_id : Int
+  * created_at : DateTime
+}
+entity "visitor_sessions" as VisitorSession {
+  * id : Int
+  * tenant_id : Int
+  * visitor_key : String
+  * session_key : String
+  * user_id : Int
+  * role : String
+  * status : String
+  * started_at : DateTime
+  * last_seen_at : DateTime
+  * ended_at : DateTime
+  * is_new_visitor : Boolean
+  * country_iso2 : String
+  * region : String
+  * city : String
+  * geo_source : String
+  * device : String
+  * browser : String
+  * os : String
+  * current_path : String
+  * referrer : String
+  * utm_source : String
+  * page_views : Int
+  * ip_hash : String
+  * consent : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "visitor_activities" as VisitorActivity {
+  * id : Int
+  * tenant_id : Int
+  * session_id : Int
+  * visitor_key : String
+  * user_id : Int
+  * activity_type : String
+  * entity_type : String
+  * entity_id : Int
+  * path : String
+  * created_at : DateTime
+}
+entity "visitor_locations" as VisitorLocation {
+  * id : Int
+  * tenant_id : Int
+  * session_id : Int
+  * visitor_key : String
+  * country_iso2 : String
+  * region : String
+  * city : String
+  * source : String
+  * first_seen_at : DateTime
+  * last_seen_at : DateTime
+}
+entity "visitor_page_views" as VisitorPageView {
+  * id : Int
+  * tenant_id : Int
+  * session_id : Int
+  * visitor_key : String
+  * user_id : Int
+  * path : String
+  * referrer : String
+  * device : String
+  * created_at : DateTime
+}
+entity "visitor_analytics_daily" as VisitorAnalyticsDaily {
+  * id : Int
+  * tenant_id : Int
+  * day : DateTime
+  * day_key : String
+  * sessions : Int
+  * visitors : Int
+  * new_visitors : Int
+  * returning_visitors : Int
+  * guests : Int
+  * registered : Int
+  * page_views : Int
+  * checkout_sessions : Int
+  * by_country : Json
+  * by_device : Json
+  * by_source : Json
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "visitor_tracking_configurations" as VisitorTrackingConfiguration {
+  * id : Int
+  * tenant_id : Int
+  * scope_key : String
+  * tracking_enabled : Boolean
+  * live_map_enabled : Boolean
+  * online_monitoring_enabled : Boolean
+  * session_timeout_seconds : Int
+  * heartbeat_interval_seconds : Int
+  * retention_days : Int
+  * excluded_ip_hashes : String[]
+  * exclude_admin_traffic : Boolean
+  * consent_required : Boolean
+  * privacy_notice : String
+  * export_role : String
+  * updated_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
 Role ||--o{ Permission : "permissions"
 Role ||--o{ User : "users"
 Permission ||--|| Role : "role"
+User ||--o{ GlobalLogisticsCountryGrant : "global_logistics_grants"
+User ||--o{ GlobalLogisticsAgent : "global_logistics_agents"
+User ||--o{ VisitorSession : "visitor_sessions"
 User ||--|| Role : "role"
 User ||--o| VendorProfile : "vendor_profile"
 User ||--o| ProfessionalServiceProfile : "professional_service_profile"
@@ -12468,4 +12623,13 @@ RetailReturnItem ||--o| PosTransactionItem : "transaction_item"
 RetailRefund ||--o| RetailReturn : "return_request"
 RetailRefund ||--o| PosTransaction : "transaction"
 HardwareIntegration ||--|| PosTerminal : "terminal"
+GlobalLogisticsCountryGrant ||--|| User : "user"
+GlobalLogisticsAgent ||--|| User : "user"
+VisitorSession ||--o| User : "user"
+VisitorSession ||--o{ VisitorActivity : "activities"
+VisitorSession ||--o{ VisitorLocation : "locations"
+VisitorSession ||--o{ VisitorPageView : "views"
+VisitorActivity ||--|| VisitorSession : "session"
+VisitorLocation ||--|| VisitorSession : "session"
+VisitorPageView ||--|| VisitorSession : "session"
 @enduml

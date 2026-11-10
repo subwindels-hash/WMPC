@@ -5,7 +5,7 @@
 -- Policy: additive-only migrations from this baseline forward.
 -- ============================================================
 -- Enum: RoleName
-CREATE TYPE "RoleName" AS ENUM ('SUPER_ADMIN', 'ADMIN', 'CONTROL_ADMIN', 'VENDOR', 'CUSTOMER', 'DELIVERY', 'CASHIER');
+CREATE TYPE "RoleName" AS ENUM ('SUPER_ADMIN', 'ADMIN', 'CONTROL_ADMIN', 'LOGISTICS_COUNTRY_ADMIN', 'VENDOR', 'CUSTOMER', 'DELIVERY', 'CASHIER');
 
 -- Enum: VendorType
 CREATE TYPE "VendorType" AS ENUM ('GENERAL', 'FOOD', 'DIGITAL', 'SERVICE');
@@ -384,6 +384,7 @@ CREATE TABLE "users" (
   "two_factor_enabled" BOOLEAN NOT NULL DEFAULT false,
   "two_factor_secret" TEXT,
   "last_login_at" TIMESTAMP(3),
+  "auth_token_version" INTEGER NOT NULL DEFAULT 0,
   "customer_id" CHAR(6),
   "username" TEXT,
   "username_changed_at" TIMESTAMP(3),
@@ -486,6 +487,8 @@ CREATE TABLE "orders" (
   "gift_card_amount" DECIMAL(12, 2) NOT NULL DEFAULT 0,
   "promotion_id" INTEGER,
   "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "fx_display_currency" CHAR(3),
+  "fx_rate_snapshot" JSONB,
   "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "payment_method" "PaymentMethod" NOT NULL,
   "payment_reference" TEXT,
@@ -14542,6 +14545,185 @@ CREATE TABLE "knowledge_sync_events" (
   CONSTRAINT "knowledge_sync_events_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: GlobalLogisticsCountryGrant
+CREATE TABLE "global_logistics_country_grants" (
+  "id" SERIAL NOT NULL,
+  "user_id" INTEGER NOT NULL,
+  "country" VARCHAR(2) NOT NULL,
+  "active" BOOLEAN NOT NULL DEFAULT true,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "global_logistics_country_grants_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GlobalLogisticsAgent
+CREATE TABLE "global_logistics_agents" (
+  "id" SERIAL NOT NULL,
+  "user_id" INTEGER NOT NULL,
+  "country" VARCHAR(2) NOT NULL,
+  "region_ids" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "supported_levels" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "vehicle_type" VARCHAR(80) NOT NULL,
+  "capacity_grams" INTEGER NOT NULL,
+  "max_active_deliveries" INTEGER NOT NULL,
+  "verified" BOOLEAN NOT NULL DEFAULT false,
+  "vehicle_verified" BOOLEAN NOT NULL DEFAULT false,
+  "payment_account_verified" BOOLEAN NOT NULL DEFAULT false,
+  "available" BOOLEAN NOT NULL DEFAULT false,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "global_logistics_agents_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GlobalLogisticsAgentRate
+CREATE TABLE "global_logistics_agent_rates" (
+  "id" SERIAL NOT NULL,
+  "country" VARCHAR(2) NOT NULL,
+  "city_id" VARCHAR(120),
+  "level" VARCHAR(20) NOT NULL,
+  "currency" VARCHAR(3) NOT NULL,
+  "min_distance_meters" INTEGER NOT NULL,
+  "max_distance_meters" INTEGER,
+  "amount_minor" INTEGER NOT NULL,
+  "priority" INTEGER NOT NULL DEFAULT 100,
+  "active" BOOLEAN NOT NULL DEFAULT true,
+  "effective_from" TIMESTAMP(3) NOT NULL,
+  "effective_to" TIMESTAMP(3),
+  "created_by" INTEGER NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "global_logistics_agent_rates_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GlobalLogisticsAudit
+CREATE TABLE "global_logistics_audit" (
+  "id" SERIAL NOT NULL,
+  "country" VARCHAR(2) NOT NULL,
+  "actor_id" INTEGER NOT NULL,
+  "action" VARCHAR(80) NOT NULL,
+  "entity_id" INTEGER NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "global_logistics_audit_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: VisitorSession
+CREATE TABLE "visitor_sessions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "visitor_key" TEXT NOT NULL,
+  "session_key" TEXT NOT NULL,
+  "user_id" INTEGER,
+  "role" TEXT NOT NULL DEFAULT 'GUEST',
+  "status" TEXT NOT NULL DEFAULT 'ONLINE',
+  "started_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "last_seen_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "ended_at" TIMESTAMP(3),
+  "is_new_visitor" BOOLEAN NOT NULL DEFAULT true,
+  "country_iso2" CHAR(2),
+  "region" TEXT,
+  "city" TEXT,
+  "geo_source" TEXT,
+  "device" TEXT,
+  "browser" TEXT,
+  "os" TEXT,
+  "current_path" TEXT,
+  "referrer" TEXT,
+  "utm_source" TEXT,
+  "page_views" INTEGER NOT NULL DEFAULT 0,
+  "ip_hash" TEXT,
+  "consent" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "visitor_sessions_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: VisitorActivity
+CREATE TABLE "visitor_activities" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "session_id" INTEGER NOT NULL,
+  "visitor_key" TEXT NOT NULL,
+  "user_id" INTEGER,
+  "activity_type" TEXT NOT NULL,
+  "entity_type" TEXT,
+  "entity_id" INTEGER,
+  "path" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "visitor_activities_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: VisitorLocation
+CREATE TABLE "visitor_locations" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "session_id" INTEGER NOT NULL,
+  "visitor_key" TEXT NOT NULL,
+  "country_iso2" CHAR(2) NOT NULL,
+  "region" TEXT,
+  "city" TEXT,
+  "source" TEXT,
+  "first_seen_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "last_seen_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "visitor_locations_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: VisitorPageView
+CREATE TABLE "visitor_page_views" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "session_id" INTEGER NOT NULL,
+  "visitor_key" TEXT NOT NULL,
+  "user_id" INTEGER,
+  "path" TEXT NOT NULL,
+  "referrer" TEXT,
+  "device" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "visitor_page_views_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: VisitorAnalyticsDaily
+CREATE TABLE "visitor_analytics_daily" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "day" DATE NOT NULL,
+  "day_key" TEXT NOT NULL,
+  "sessions" INTEGER NOT NULL DEFAULT 0,
+  "visitors" INTEGER NOT NULL DEFAULT 0,
+  "new_visitors" INTEGER NOT NULL DEFAULT 0,
+  "returning_visitors" INTEGER NOT NULL DEFAULT 0,
+  "guests" INTEGER NOT NULL DEFAULT 0,
+  "registered" INTEGER NOT NULL DEFAULT 0,
+  "page_views" INTEGER NOT NULL DEFAULT 0,
+  "checkout_sessions" INTEGER NOT NULL DEFAULT 0,
+  "by_country" JSONB,
+  "by_device" JSONB,
+  "by_source" JSONB,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "visitor_analytics_daily_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: VisitorTrackingConfiguration
+CREATE TABLE "visitor_tracking_configurations" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "scope_key" TEXT NOT NULL,
+  "tracking_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "live_map_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "online_monitoring_enabled" BOOLEAN NOT NULL DEFAULT true,
+  "session_timeout_seconds" INTEGER NOT NULL DEFAULT 300,
+  "heartbeat_interval_seconds" INTEGER NOT NULL DEFAULT 30,
+  "retention_days" INTEGER NOT NULL DEFAULT 180,
+  "excluded_ip_hashes" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "exclude_admin_traffic" BOOLEAN NOT NULL DEFAULT false,
+  "consent_required" BOOLEAN NOT NULL DEFAULT false,
+  "privacy_notice" TEXT,
+  "export_role" TEXT NOT NULL DEFAULT 'SUPER_ADMIN',
+  "updated_by" INTEGER,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "visitor_tracking_configurations_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -19378,6 +19560,60 @@ CREATE INDEX "knowledge_sync_events_created_at_idx" ON "knowledge_sync_events" (
 
 CREATE INDEX "knowledge_sync_events_status_created_at_idx" ON "knowledge_sync_events" ("status", "created_at");
 
+CREATE UNIQUE INDEX "global_logistics_country_grants_user_id_country_key" ON "global_logistics_country_grants" ("user_id", "country");
+
+CREATE INDEX "global_logistics_country_grants_country_active_idx" ON "global_logistics_country_grants" ("country", "active");
+
+CREATE UNIQUE INDEX "global_logistics_agents_user_id_country_key" ON "global_logistics_agents" ("user_id", "country");
+
+CREATE INDEX "global_logistics_agents_country_id_idx" ON "global_logistics_agents" ("country", "id");
+
+CREATE INDEX "global_logistics_agent_rates_country_level_currency_active_idx" ON "global_logistics_agent_rates" ("country", "level", "currency", "active");
+
+CREATE INDEX "global_logistics_audit_country_id_idx" ON "global_logistics_audit" ("country", "id");
+
+CREATE UNIQUE INDEX "visitor_sessions_session_key_key" ON "visitor_sessions" ("session_key");
+
+CREATE INDEX "visitor_sessions_tenant_id_last_seen_at_idx" ON "visitor_sessions" ("tenant_id", "last_seen_at");
+
+CREATE INDEX "visitor_sessions_status_last_seen_at_idx" ON "visitor_sessions" ("status", "last_seen_at");
+
+CREATE INDEX "visitor_sessions_visitor_key_idx" ON "visitor_sessions" ("visitor_key");
+
+CREATE INDEX "visitor_sessions_user_id_idx" ON "visitor_sessions" ("user_id");
+
+CREATE INDEX "visitor_sessions_country_iso2_idx" ON "visitor_sessions" ("country_iso2");
+
+CREATE INDEX "visitor_sessions_started_at_idx" ON "visitor_sessions" ("started_at");
+
+CREATE INDEX "visitor_activities_tenant_id_created_at_idx" ON "visitor_activities" ("tenant_id", "created_at");
+
+CREATE INDEX "visitor_activities_session_id_created_at_idx" ON "visitor_activities" ("session_id", "created_at");
+
+CREATE INDEX "visitor_activities_activity_type_created_at_idx" ON "visitor_activities" ("activity_type", "created_at");
+
+CREATE INDEX "visitor_activities_visitor_key_idx" ON "visitor_activities" ("visitor_key");
+
+CREATE UNIQUE INDEX "visitor_locations_session_id_country_iso2_key" ON "visitor_locations" ("session_id", "country_iso2");
+
+CREATE INDEX "visitor_locations_country_iso2_last_seen_at_idx" ON "visitor_locations" ("country_iso2", "last_seen_at");
+
+CREATE INDEX "visitor_locations_tenant_id_idx" ON "visitor_locations" ("tenant_id");
+
+CREATE INDEX "visitor_page_views_tenant_id_created_at_idx" ON "visitor_page_views" ("tenant_id", "created_at");
+
+CREATE INDEX "visitor_page_views_path_created_at_idx" ON "visitor_page_views" ("path", "created_at");
+
+CREATE INDEX "visitor_page_views_session_id_created_at_idx" ON "visitor_page_views" ("session_id", "created_at");
+
+CREATE UNIQUE INDEX "visitor_analytics_daily_day_key_key" ON "visitor_analytics_daily" ("day_key");
+
+CREATE INDEX "visitor_analytics_daily_tenant_id_day_idx" ON "visitor_analytics_daily" ("tenant_id", "day");
+
+CREATE UNIQUE INDEX "visitor_tracking_configurations_scope_key_key" ON "visitor_tracking_configurations" ("scope_key");
+
+CREATE INDEX "visitor_tracking_configurations_tenant_id_idx" ON "visitor_tracking_configurations" ("tenant_id");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -20237,6 +20473,18 @@ ALTER TABLE "retail_refunds" ADD CONSTRAINT "retail_refunds_return_id_fkey" FORE
 ALTER TABLE "retail_refunds" ADD CONSTRAINT "retail_refunds_pos_transaction_id_fkey" FOREIGN KEY ("pos_transaction_id") REFERENCES "pos_transactions" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "hardware_integrations" ADD CONSTRAINT "hardware_integrations_terminal_id_fkey" FOREIGN KEY ("terminal_id") REFERENCES "pos_terminals" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "global_logistics_country_grants" ADD CONSTRAINT "global_logistics_country_grants_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "global_logistics_agents" ADD CONSTRAINT "global_logistics_agents_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "visitor_sessions" ADD CONSTRAINT "visitor_sessions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+ALTER TABLE "visitor_activities" ADD CONSTRAINT "visitor_activities_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "visitor_sessions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "visitor_locations" ADD CONSTRAINT "visitor_locations_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "visitor_sessions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "visitor_page_views" ADD CONSTRAINT "visitor_page_views_session_id_fkey" FOREIGN KEY ("session_id") REFERENCES "visitor_sessions" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- ------------------------------------------------------------
 -- Objects the Prisma DSL cannot express (declared in

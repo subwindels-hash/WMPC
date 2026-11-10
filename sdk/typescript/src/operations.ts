@@ -607,6 +607,41 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/flights/transactions/{transactionId}/reconcile', { method: 'POST', pathParams: { transactionId }, body });
   }
 
+  /** GET /api/v1/admin/global-logistics/{country}/agents · operationId: globalLogistics_get_country_agents · requires bearer JWT (tenant scoping server-side via RLS) */
+  async globalLogistics_get_country_agents(country: string): Promise<unknown> {
+    return this.client.request('/api/v1/admin/global-logistics/{country}/agents', { method: 'GET', pathParams: { country } });
+  }
+
+  /** POST /api/v1/admin/global-logistics/{country}/agents · operationId: globalLogistics_post_country_agents · requires bearer JWT (tenant scoping server-side via RLS) */
+  async globalLogistics_post_country_agents(country: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/global-logistics/{country}/agents', { method: 'POST', pathParams: { country }, body });
+  }
+
+  /** GET /api/v1/admin/global-logistics/{country}/grants · operationId: globalLogistics_get_country_grants · requires bearer JWT (tenant scoping server-side via RLS) */
+  async globalLogistics_get_country_grants(country: string): Promise<unknown> {
+    return this.client.request('/api/v1/admin/global-logistics/{country}/grants', { method: 'GET', pathParams: { country } });
+  }
+
+  /** PUT /api/v1/admin/global-logistics/{country}/grants · operationId: globalLogistics_put_country_grants · requires bearer JWT (tenant scoping server-side via RLS) */
+  async globalLogistics_put_country_grants(country: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/global-logistics/{country}/grants', { method: 'PUT', pathParams: { country }, body });
+  }
+
+  /** GET /api/v1/admin/global-logistics/{country}/rates · operationId: globalLogistics_get_country_rates · requires bearer JWT (tenant scoping server-side via RLS) */
+  async globalLogistics_get_country_rates(country: string): Promise<unknown> {
+    return this.client.request('/api/v1/admin/global-logistics/{country}/rates', { method: 'GET', pathParams: { country } });
+  }
+
+  /** POST /api/v1/admin/global-logistics/{country}/rates · operationId: globalLogistics_post_country_rates · requires bearer JWT (tenant scoping server-side via RLS) */
+  async globalLogistics_post_country_rates(country: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/global-logistics/{country}/rates', { method: 'POST', pathParams: { country }, body });
+  }
+
+  /** POST /api/v1/admin/global-logistics/{country}/rates/{id}/deactivate · operationId: globalLogistics_post_country_rates_id_deactivate · requires bearer JWT (tenant scoping server-side via RLS) */
+  async globalLogistics_post_country_rates_id_deactivate(country: string, id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/global-logistics/{country}/rates/{id}/deactivate', { method: 'POST', pathParams: { country, id }, body });
+  }
+
   /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
   async adminKnowledge_get_history(): Promise<unknown> {
     return this.client.request('/api/v1/admin/knowledge/history', { method: 'GET' });
@@ -7092,9 +7127,24 @@ export class WmpcOperations {
     return this.client.request('/api/v1/livestreams/vendor/my', { method: 'GET' });
   }
 
+  /** GET /api/v1/localization/context · operationId: localization_context · requires bearer JWT (tenant scoping server-side via RLS) */
+  async localization_context(): Promise<unknown> {
+    return this.client.request('/api/v1/localization/context', { method: 'GET' });
+  }
+
+  /** GET /api/v1/localization/countries · operationId: localization_countries · requires bearer JWT (tenant scoping server-side via RLS) */
+  async localization_countries(): Promise<unknown> {
+    return this.client.request('/api/v1/localization/countries', { method: 'GET' });
+  }
+
   /** GET /api/v1/localization/currencies · operationId: localization_listCurrencies · requires bearer JWT (tenant scoping server-side via RLS) */
   async localization_listCurrencies(): Promise<unknown> {
     return this.client.request('/api/v1/localization/currencies', { method: 'GET' });
+  }
+
+  /** GET /api/v1/localization/display-currencies · operationId: localization_displayCurrencies · requires bearer JWT (tenant scoping server-side via RLS) */
+  async localization_displayCurrencies(): Promise<unknown> {
+    return this.client.request('/api/v1/localization/display-currencies', { method: 'GET' });
   }
 
   /** POST /api/v1/localization/fx · operationId: localization_upsertFx · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -7120,6 +7170,16 @@ export class WmpcOperations {
   /** POST /api/v1/localization/languages · operationId: localization_createLanguage · requires bearer JWT (tenant scoping server-side via RLS) */
   async localization_createLanguage(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/localization/languages', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/localization/prices · operationId: localization_prices · requires bearer JWT (tenant scoping server-side via RLS) */
+  async localization_prices(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/localization/prices', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/localization/rates/health · operationId: localization_ratesHealth · requires bearer JWT (tenant scoping server-side via RLS) */
+  async localization_ratesHealth(): Promise<unknown> {
+    return this.client.request('/api/v1/localization/rates/health', { method: 'GET' });
   }
 
   /** GET /api/v1/localization/restrictions/{country}/{type} · operationId: localization_checkRestriction · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -9257,7 +9317,7 @@ export class WmpcOperations {
     return this.client.request('/api/v1/recommendations/assistant', { method: 'POST', body });
   }
 
-  /** GET /api/v1/recommendations/for-you/{userId} · operationId: aiRecommendation_forYou · public endpoint (no bearer token required) */
+  /** GET /api/v1/recommendations/for-you/{userId} · operationId: aiRecommendation_forYou · requires bearer JWT (tenant scoping server-side via RLS) */
   async aiRecommendation_forYou(userId: string): Promise<unknown> {
     return this.client.request('/api/v1/recommendations/for-you/{userId}', { method: 'GET', pathParams: { userId } });
   }
@@ -10122,7 +10182,7 @@ export class WmpcOperations {
     return this.client.request('/api/v1/shipments', { method: 'POST', body });
   }
 
-  /** GET /api/v1/shipments/{id} · operationId: shipment_getShipment · public endpoint (no bearer token required) */
+  /** GET /api/v1/shipments/{id} · operationId: shipment_getShipment · requires bearer JWT (tenant scoping server-side via RLS) */
   async shipment_getShipment(id: string): Promise<unknown> {
     return this.client.request('/api/v1/shipments/{id}', { method: 'GET', pathParams: { id } });
   }
@@ -11750,6 +11810,56 @@ export class WmpcOperations {
   /** GET /api/v1/vendor/delivery/track/{trackingNumber} · operationId: vendorDelivery_trackByNumber · requires bearer JWT (tenant scoping server-side via RLS) */
   async vendorDelivery_trackByNumber(trackingNumber: string): Promise<unknown> {
     return this.client.request('/api/v1/vendor/delivery/track/{trackingNumber}', { method: 'GET', pathParams: { trackingNumber } });
+  }
+
+  /** GET /api/v1/visitor-intelligence/analytics · operationId: visitorIntelligence_analyticsSummary · public endpoint (no bearer token required) */
+  async visitorIntelligence_analyticsSummary(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/analytics', { method: 'GET' });
+  }
+
+  /** GET /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_getConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visitorIntelligence_getConfig(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/config', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_updateConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visitorIntelligence_updateConfig(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/config', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/visitor-intelligence/map · operationId: visitorIntelligence_liveMap · public endpoint (no bearer token required) */
+  async visitorIntelligence_liveMap(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/map', { method: 'GET' });
+  }
+
+  /** GET /api/v1/visitor-intelligence/online · operationId: visitorIntelligence_online · public endpoint (no bearer token required) */
+  async visitorIntelligence_online(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/online', { method: 'GET' });
+  }
+
+  /** GET /api/v1/visitor-intelligence/realtime/stream · operationId: visitorIntelligence_realtimeStream · public endpoint (no bearer token required) */
+  async visitorIntelligence_realtimeStream(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/realtime/stream', { method: 'GET' });
+  }
+
+  /** GET /api/v1/visitor-intelligence/reports · operationId: visitorIntelligence_reports · public endpoint (no bearer token required) */
+  async visitorIntelligence_reports(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/reports', { method: 'GET' });
+  }
+
+  /** POST /api/v1/visitor-intelligence/session/end · operationId: visitorIntelligence_endSession · public endpoint (no bearer token required) */
+  async visitorIntelligence_endSession(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/session/end', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/visitor-intelligence/track · operationId: visitorIntelligence_track · public endpoint (no bearer token required) */
+  async visitorIntelligence_track(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/track', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/visitor-intelligence/traffic-sources · operationId: visitorIntelligence_trafficSources · public endpoint (no bearer token required) */
+  async visitorIntelligence_trafficSources(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/traffic-sources', { method: 'GET' });
   }
 
   /** GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS) */
