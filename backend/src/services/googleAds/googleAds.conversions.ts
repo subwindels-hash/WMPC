@@ -4,7 +4,7 @@ import { withFreshTenantContext, withTenantId, getServiceContext } from '../../c
 import { createError } from '../../middleware/errorHandler.js';
 import { authIdentityContext } from '../authContext.js';
 import { consentValid } from '../consentPrivacy.service.js';
-import { ADVERTISING_MEASUREMENT_CONSENT_TYPE, ADVERTISING_MEASUREMENT_NOTICE_VERSION, isValidAdvertisingDeviceConsent, isVerifiedPaidOrder } from '../advertisingMeasurement.shared.js';
+import { ADVERTISING_MEASUREMENT_CONSENT_TYPE, ADVERTISING_MEASUREMENT_NOTICE_VERSION, advertisingMeasurementEligibility, isValidAdvertisingDeviceConsent, isVerifiedPaidOrder } from '../advertisingMeasurement.shared.js';
 import { getGoogleAdsSettings, isGoogleAdsActive, GOOGLE_ADS_EVENTS, type GoogleAdsEventKey, type GoogleAdsSettings } from './googleAds.settings.js';
 
 const PAID_STATUSES = ['PAID', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED'];
@@ -185,7 +185,16 @@ export async function claimGoogleAdsConversions(userId: number, input: {
       where: { user_id: userId, browser_claimed_at: null, occurred_at: { gte: effectiveFrom } },
       orderBy: { occurred_at: 'asc' }, take: 20,
     });
-    const releasable = events.filter((event) => settings.events[event.event_key as GoogleAdsEventKey]?.enabled);
+    const releasable = events.filter((event) => {
+      const eventSetting = settings.events[event.event_key as GoogleAdsEventKey];
+      return eventSetting && advertisingMeasurementEligibility({
+        integrationActive: isGoogleAdsActive(settings),
+        eventEnabled: eventSetting.enabled,
+        activatedAt: eventSetting.activatedAt,
+        occurredAt: event.occurred_at,
+        consent: { valid: true, version: consent.version, grantedAt: consent.granted_at },
+      }).eligible;
+    });
     if (releasable.length) {
       await tx.googleAdsEvent.updateMany({ where: { id: { in: releasable.map((event) => event.id) }, browser_claimed_at: null }, data: { browser_claimed_at: new Date() } });
     }

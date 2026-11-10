@@ -5,6 +5,7 @@ import {
 } from '../src/services/googleAds/googleAds.settings.js';
 import { buildOrderConversions, buildTravelConversion, validGoogleAdsAttribution, type OrderEvidence } from '../src/services/googleAds/googleAds.conversions.js';
 import { openGoogleAdsTokens, sealGoogleAdsTokens } from '../src/services/googleAds/googleAds.oauth.js';
+import { advertisingMeasurementEligibility } from '../src/services/advertisingMeasurement.shared.js';
 
 const NOW = new Date('2026-11-10T12:00:00.000Z');
 function input(): GoogleAdsSettingsInput {
@@ -105,6 +106,29 @@ describe('verified conversion evidence', () => {
     expect(validGoogleAdsAttribution({ gclid: 'valid_click-123' })).toBe(true);
     expect(validGoogleAdsAttribution({ email: 'person@example.com' })).toBe(false);
     expect(validGoogleAdsAttribution({ gclid: 'bad value with spaces' })).toBe(false);
+  });
+});
+
+describe('advertising measurement delivery eligibility', () => {
+  const eligible = {
+    integrationActive: true, eventEnabled: true, activatedAt: '2026-11-10T11:00:00.000Z',
+    occurredAt: new Date('2026-11-10T12:00:00.000Z'),
+    consent: { valid: true, version: 2, grantedAt: new Date('2026-11-10T10:00:00.000Z') },
+  };
+  it('allows an event only after both activation and current consent', () => {
+    expect(advertisingMeasurementEligibility(eligible)).toEqual({ eligible: true });
+  });
+  it.each([
+    [{ integrationActive: false }, 'INTEGRATION_DISABLED'],
+    [{ eventEnabled: false }, 'EVENT_DISABLED'],
+    [{ activatedAt: null }, 'EVENT_BEFORE_ACTIVATION'],
+    [{ occurredAt: new Date('2026-11-10T10:30:00.000Z') }, 'EVENT_BEFORE_ACTIVATION'],
+    [{ consent: null }, 'CONSENT_REQUIRED'],
+    [{ consent: { ...eligible.consent, valid: false } }, 'CONSENT_INVALID'],
+    [{ consent: { ...eligible.consent, version: 1 } }, 'CONSENT_VERSION_REQUIRED'],
+    [{ consent: { ...eligible.consent, grantedAt: new Date('2026-11-10T12:30:00.000Z') } }, 'EVENT_BEFORE_CONSENT'],
+  ])('fails closed with a bounded reason', (override, reason) => {
+    expect(advertisingMeasurementEligibility({ ...eligible, ...override })).toEqual({ eligible: false, reason });
   });
 });
 

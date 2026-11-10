@@ -3,6 +3,8 @@ import { withFreshTenantContext } from '../../config/database.js';
 import { getGoogleAdsSettings, isGoogleAdsActive, type GoogleAdsEventKey } from './googleAds.settings.js';
 import { reconcileGoogleAdsConversions } from './googleAds.conversions.js';
 import { GoogleAdsApiError, getGoogleAdsConnectionStatus, uploadGoogleAdsClickConversion } from './googleAds.oauth.js';
+import { consentValid } from '../consentPrivacy.service.js';
+import { ADVERTISING_MEASUREMENT_CONSENT_TYPE, advertisingMeasurementEligibility } from '../advertisingMeasurement.shared.js';
 
 export const GOOGLE_ADS_MAX_DELIVERY_ATTEMPTS = 8;
 export function googleAdsRetryDelayMs(attempt: number, retryAfterSeconds?: number): number {
@@ -13,13 +15,13 @@ function workerContext() {
   return { tenantId: null, userId: null, platformRole: 'SUPER_ADMIN' as const, tenantRole: null, serviceIdentity: 'googleAds.delivery', requestId: undefined };
 }
 interface EventRow {
-  id: number; event_key: string; transaction_id: string; occurred_at: Date;
-  delivery_attempts: number; payload: Prisma.JsonValue;
+  id: number; user_id: number | null; event_key: string; transaction_id: string; occurred_at: Date;
+  status: string; delivery_attempts: number; payload: Prisma.JsonValue;
 }
 
-export async function deliverGoogleAdsEvent(eventId: number): Promise<'delivered' | 'retry' | 'dead_letter' | 'deferred'> {
+export async function deliverGoogleAdsEvent(eventId: number): Promise<'delivered' | 'retry' | 'dead_letter' | 'deferred' | 'suppressed'> {
   const settings = await getGoogleAdsSettings();
-  if (!isGoogleAdsActive(settings) || settings.testMode) return 'deferred';
+  if (settings.testMode) return 'deferred';
   const claimed = await withFreshTenantContext(workerContext(), async (tx) => {
     const now = new Date();
     const event = await tx.googleAdsEvent.findFirst({ where: {
@@ -27,15 +29,38 @@ export async function deliverGoogleAdsEvent(eventId: number): Promise<'delivered
       OR: [{ status: { in: ['PENDING', 'RETRY'] }, next_attempt_at: { lte: now } }, { status: 'PROCESSING', processing_until: { lt: now } }],
     } });
     if (!event) return null;
+    const eventSetting = settings.events[event.event_key as GoogleAdsEventKey];
+    const consent = event.user_id === null ? null : await tx.consentRecord.findFirst({
+      where: { user_id: event.user_id, consent_type: ADVERTISING_MEASUREMENT_CONSENT_TYPE },
+    });
+    const eligibility = advertisingMeasurementEligibility({
+      integrationActive: isGoogleAdsActive(settings),
+      eventEnabled: eventSetting?.enabled === true,
+      activatedAt: eventSetting?.activatedAt ?? null,
+      occurredAt: event.occurred_at,
+      consent: consent ? { valid: consentValid(consent, now), version: consent.version, grantedAt: consent.granted_at } : null,
+    });
+    if (!eligibility.eligible) {
+      const suppressed = await tx.googleAdsEvent.updateMany({
+        where: { id: event.id, status: event.status, delivery_attempts: event.delivery_attempts },
+        data: {
+          status: 'SUPPRESSED', processing_until: null,
+          last_error_code: eligibility.reason, last_error_message: 'Advertising measurement is not currently eligible for delivery.',
+        },
+      });
+      return suppressed.count === 1 ? { outcome: 'suppressed' as const } : null;
+    }
     const update = await tx.googleAdsEvent.updateMany({
       where: { id: event.id, status: event.status, delivery_attempts: event.delivery_attempts },
       data: { status: 'PROCESSING', processing_until: new Date(Date.now() + 2 * 60_000), delivery_attempts: { increment: 1 } },
     });
-    return update.count === 1 ? { ...event, delivery_attempts: event.delivery_attempts + 1 } as EventRow : null;
+    return update.count === 1 ? { event: { ...event, delivery_attempts: event.delivery_attempts + 1 } as EventRow } : null;
   });
   if (!claimed) return 'deferred';
-  const eventSetting = settings.events[claimed.event_key as GoogleAdsEventKey];
-  const payload = claimed.payload && typeof claimed.payload === 'object' && !Array.isArray(claimed.payload) ? claimed.payload as Record<string, unknown> : {};
+  if ('outcome' in claimed) return 'suppressed';
+  const event = claimed.event;
+  const eventSetting = settings.events[event.event_key as GoogleAdsEventKey];
+  const payload = event.payload && typeof event.payload === 'object' && !Array.isArray(event.payload) ? event.payload as Record<string, unknown> : {};
   const attribution = payload.attribution && typeof payload.attribution === 'object' ? payload.attribution as { gclid?: string; gbraid?: string; wbraid?: string } : {};
   try {
     if (!eventSetting?.conversionActionResource) throw new GoogleAdsApiError(422, 'CONVERSION_ACTION_REQUIRED', 'Configure the API conversion action resource for this event.');
@@ -43,24 +68,24 @@ export async function deliverGoogleAdsEvent(eventId: number): Promise<'delivered
     if (typeof payload.value !== 'number' || typeof payload.currency !== 'string') throw new GoogleAdsApiError(422, 'CONVERSION_VALUE_INVALID', 'Verified conversion has no valid value or currency.');
     const response = await uploadGoogleAdsClickConversion({
       customerId: settings.accountCustomerId, conversionActionResource: eventSetting.conversionActionResource,
-      transactionId: claimed.transaction_id, occurredAt: claimed.occurred_at, value: payload.value,
+      transactionId: event.transaction_id, occurredAt: event.occurred_at, value: payload.value,
       currency: payload.currency, attribution,
     }) as { partialFailureError?: { code?: number } };
     if (response?.partialFailureError) throw new GoogleAdsApiError(422, 'GOOGLE_ADS_CONVERSION_REJECTED', 'Google rejected the click conversion. Check its conversion action and attribution.');
     await withFreshTenantContext(workerContext(), async (tx) => {
-      await tx.googleAdsEvent.updateMany({ where: { id: claimed.id, status: 'PROCESSING' }, data: {
+      await tx.googleAdsEvent.updateMany({ where: { id: event.id, status: 'PROCESSING' }, data: {
         status: 'DELIVERED', delivered_at: new Date(), processing_until: null, last_error_code: null, last_error_message: null,
       } });
     });
     return 'delivered';
   } catch (error) {
     const apiError = error instanceof GoogleAdsApiError ? error : new GoogleAdsApiError(500, 'GOOGLE_ADS_DELIVERY_ERROR', 'Conversion delivery failed.', true);
-    const dead = claimed.delivery_attempts >= GOOGLE_ADS_MAX_DELIVERY_ATTEMPTS || (!apiError.retryable && apiError.status !== 401 && apiError.status !== 403);
+    const dead = event.delivery_attempts >= GOOGLE_ADS_MAX_DELIVERY_ATTEMPTS || (!apiError.retryable && apiError.status !== 401 && apiError.status !== 403);
     const retryAfter = (apiError as GoogleAdsApiError & { retryAfter?: number }).retryAfter;
     await withFreshTenantContext(workerContext(), async (tx) => {
-      await tx.googleAdsEvent.updateMany({ where: { id: claimed.id, status: 'PROCESSING' }, data: {
+      await tx.googleAdsEvent.updateMany({ where: { id: event.id, status: 'PROCESSING' }, data: {
         status: dead ? 'DEAD_LETTER' : 'RETRY', processing_until: null,
-        next_attempt_at: new Date(Date.now() + googleAdsRetryDelayMs(claimed.delivery_attempts, retryAfter)),
+        next_attempt_at: new Date(Date.now() + googleAdsRetryDelayMs(event.delivery_attempts, retryAfter)),
         last_error_code: apiError.code.slice(0, 80), last_error_message: apiError.message.slice(0, 240),
       } });
     });
