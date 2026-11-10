@@ -145,6 +145,12 @@ Nine items. Each needs a screenshot or export from the real run, with the time
 visible. Nothing produced by the automated verification can stand in for any
 of them.
 
+**Owner check required:** the owner's exact nine evidence items could not be
+recovered. E1–E9 below are a reconstruction from the available notes, not a
+verified copy of the owner's list. Please have the owner review and correct
+them before the real run. This reconstruction has no Sign Up evidence item;
+under the current prospective-only rule, Sign Up is never sent (see below).
+
 | # | Evidence | From step |
 | --- | --- | --- |
 | E1 | Network panel with the prompt visible and no request to Meta | 3.1 |
