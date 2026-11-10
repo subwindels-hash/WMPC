@@ -47,6 +47,10 @@ interface AddItemPayload {
   options?: SelectedOptions;
   isDemo?: boolean;
   minOrderQty?: number;
+  /** Optional measurement metadata; checkout still re-prices server-side. */
+  currency?: string;
+  category?: string;
+  productType?: string;
 }
 
 export const cartSlice = createSlice({

@@ -177,9 +177,9 @@ function paidOrder(overrides: Row = {}): Row {
 // released dates from after both. The suite `consent is prospective only`
 // moves these moments around.
 /** The opt-in this browser holds for itself: this account said yes here, under the current notice. */
-const DEVICE_CONSENT = { userId: USER_ID, grantedAt: hoursAgo(399).toISOString(), policyVersion: 1 };
+const DEVICE_CONSENT = { userId: USER_ID, grantedAt: hoursAgo(399).toISOString(), policyVersion: 2 };
 /** The account's Consent Center record. */
-const ACCOUNT_CONSENT = { id: 55, status: 'GRANTED', expires_at: null, version: 1, granted_at: hoursAgo(400) };
+const ACCOUNT_CONSENT = { id: 55, status: 'GRANTED', expires_at: null, version: 2, granted_at: hoursAgo(400) };
 
 /** `claim()` presents the valid opt-in; `claim(x)` presents exactly `x` — including `undefined`. */
 const claim = (...presented: [unknown?]) =>
@@ -387,7 +387,7 @@ describe('admin settings validation and behaviour', () => {
     expect(store.audits[0].metadata.newValue).toMatchObject({ enabled: true, pixelId: PIXEL_ID });
     expect(store.cacheDeletes).toHaveLength(1);
     expect(view.active).toBe(true);
-    expect(await service.getPublicMetaPixelConfig()).toEqual({ enabled: true, pixelId: PIXEL_ID, events: { ...ALL_OFF, purchase: true }, consentVersion: 1 });
+    expect(await service.getPublicMetaPixelConfig()).toEqual({ enabled: true, pixelId: PIXEL_ID, events: { ...ALL_OFF, purchase: true }, consentVersion: 2 });
   });
 
   it('writes nothing when validation fails', async () => {
@@ -454,7 +454,7 @@ describe('consent', () => {
 
   describe('consent notice version', () => {
     it('is published to browsers so that a device knows which notice a consent must be under', () => {
-      expect(service.META_PIXEL_CONSENT_POLICY_VERSION).toBe(1);
+      expect(service.META_PIXEL_CONSENT_POLICY_VERSION).toBe(2);
       expect(service.toPublicMetaPixelConfig(service.normalizeMetaPixelSettings(activeSettings())))
         .toMatchObject({ enabled: true, consentVersion: service.META_PIXEL_CONSENT_POLICY_VERSION });
     });
@@ -555,9 +555,9 @@ describe('consent', () => {
     expect(store.auditLog).toHaveLength(1);
     expect(store.auditLog[0].metadata.consent).toEqual({
       type: 'advertising_measurement',
-      policyVersion: 1,
-      account: { recordId: 55, version: 1, grantedAt: ACCOUNT_CONSENT.granted_at.toISOString() },
-      device: { grantedAt: DEVICE_CONSENT.grantedAt, policyVersion: 1 },
+      policyVersion: 2,
+      account: { recordId: 55, version: 2, grantedAt: ACCOUNT_CONSENT.granted_at.toISOString() },
+      device: { grantedAt: DEVICE_CONSENT.grantedAt, policyVersion: 2 },
       // The later of the two: nothing dated before it was reportable.
       effectiveFrom: DEVICE_CONSENT.grantedAt,
     });
@@ -930,9 +930,9 @@ describe('duplicate-event prevention', () => {
         // …and the consents the disclosure relied on.
         consent: {
           type: 'advertising_measurement',
-          policyVersion: 1,
-          account: { recordId: 55, version: 1, grantedAt: ACCOUNT_CONSENT.granted_at.toISOString() },
-          device: { grantedAt: DEVICE_CONSENT.grantedAt, policyVersion: 1 },
+          policyVersion: 2,
+          account: { recordId: 55, version: 2, grantedAt: ACCOUNT_CONSENT.granted_at.toISOString() },
+          device: { grantedAt: DEVICE_CONSENT.grantedAt, policyVersion: 2 },
           effectiveFrom: DEVICE_CONSENT.grantedAt,
         },
       },
@@ -1350,6 +1350,7 @@ describe('server-side forwarding cannot bypass consent, because there is none', 
       '../config/database.js',
       '../middleware/errorHandler.js',
       './adminAudit.service.js',
+      './advertisingMeasurement.shared.js',
       './authContext.js',
       './cache.service.js',
       './consentPrivacy.service.js',

@@ -82,6 +82,8 @@ async function shutdown(signal: string): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log(`[worker] ${signal} received; draining workers and closing queues`);
+  const { stopGoogleAdsWorker } = await import('./services/googleAds/googleAds.worker.js');
+  stopGoogleAdsWorker();
   await new Promise<void>((resolve) => healthServer.close(() => resolve()));
   await closeQueueConnection();
   process.exit(0);
@@ -89,6 +91,8 @@ async function shutdown(signal: string): Promise<void> {
 
 async function main(): Promise<void> {
   await startWorkers();
+  const { startGoogleAdsWorker } = await import('./services/googleAds/googleAds.worker.js');
+  startGoogleAdsWorker();
   startupComplete = true;
   initAiInference();
   healthServer.listen(env.WORKER_HEALTH_PORT, '0.0.0.0', () => {

@@ -523,6 +523,12 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
         data: { status: 'PAID', paid_at: new Date(), payment_reference: reference },
       });
       if (transitioned.count > 0) {
+        // Google Ads consumes the committed order, never the webhook payload.
+        // Registered only by the PENDING→PAID winner; replay-safe and isolated.
+        onPostCommit(async () => {
+          const { enqueueGoogleAdsOrder } = await import('./googleAds/googleAds.conversions.js');
+          await enqueueGoogleAdsOrder(order.id);
+        });
         await prisma.orderStatusHistory.create({
           data: withTenantId({ order_id: order.id, status: 'PAID', changed_by: tx.user_id }),
         });

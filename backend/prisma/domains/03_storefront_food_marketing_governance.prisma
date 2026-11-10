@@ -1139,3 +1139,64 @@ model AnnouncementFrequencyState {
   @@index([tenant_id])
   @@map("announcement_frequency_states")
 }
+
+// ---- Google Ads measurement, verified conversion outbox and OAuth ----
+// Advertising is disabled by default in PlatformSetting (`google_ads`). These
+// tables never contain payment credentials or raw enhanced-conversion data.
+enum GoogleAdsEventStatus {
+  PENDING
+  PROCESSING
+  RETRY
+  DELIVERED
+  DEAD_LETTER
+  SUPPRESSED
+}
+
+model GoogleAdsEvent {
+  id                 Int                 @id @default(autoincrement())
+  tenant_id          Int?                @map("tenant_id")
+  event_id           String              @unique @map("event_id") @db.Uuid
+  event_key          String              @map("event_key")
+  transaction_id     String              @map("transaction_id")
+  source_type        String              @map("source_type")
+  source_id          String              @map("source_id")
+  user_id            Int?                @map("user_id")
+  status             GoogleAdsEventStatus @default(PENDING)
+  payload            Json                @default("{}")
+  occurred_at        DateTime            @map("occurred_at")
+  browser_claimed_at DateTime?           @map("browser_claimed_at")
+  delivery_attempts  Int                 @default(0) @map("delivery_attempts")
+  next_attempt_at    DateTime            @default(now()) @map("next_attempt_at")
+  processing_until   DateTime?           @map("processing_until")
+  delivered_at       DateTime?           @map("delivered_at")
+  last_error_code    String?             @map("last_error_code")
+  last_error_message String?             @map("last_error_message")
+  created_at         DateTime            @default(now()) @map("created_at")
+  updated_at         DateTime            @updatedAt @map("updated_at")
+
+  @@unique([event_key, transaction_id])
+  @@index([user_id, occurred_at])
+  @@index([status, next_attempt_at])
+  @@index([source_type, source_id])
+  @@index([tenant_id])
+  @@map("google_ads_events")
+}
+
+model GoogleAdsOAuthCredential {
+  id                 Int       @id @default(autoincrement())
+  tenant_id          Int?      @map("tenant_id")
+  provider_key       String    @unique @default("google_ads") @map("provider_key")
+  encrypted_payload  String    @map("encrypted_payload") @db.Text
+  customer_id        String    @map("customer_id")
+  scopes             String[]
+  token_expires_at   DateTime? @map("token_expires_at")
+  connected_by       Int       @map("connected_by")
+  connected_at       DateTime  @default(now()) @map("connected_at")
+  refreshed_at       DateTime? @map("refreshed_at")
+  last_error_code    String?   @map("last_error_code")
+  created_at         DateTime  @default(now()) @map("created_at")
+  updated_at         DateTime  @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@map("google_ads_oauth_credentials")
+}

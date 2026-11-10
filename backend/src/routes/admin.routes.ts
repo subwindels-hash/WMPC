@@ -2,10 +2,19 @@ import { Router } from 'express';
 import * as adminController from '../controllers/admin.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requireRoles } from '../middleware/rbac.middleware.js';
+import * as googleAdsController from '../controllers/googleAds.controller.js';
+import rateLimit from 'express-rate-limit';
 
 const router = Router();
+const googleAdsLimiter = rateLimit({
+  windowMs: 15 * 60_000, max: 90, standardHeaders: true, legacyHeaders: false,
+  message: { success: false, error: { code: 'GOOGLE_ADS_RATE_LIMIT', message: 'Too many Google Ads administration requests.' } },
+});
+// Google's signed OAuth return cannot carry a WMPC bearer token. The callback
+// is protected by a short-lived HMAC state and a single-use Google auth code.
+router.get('/google-ads/oauth/callback', googleAdsLimiter, googleAdsController.googleAdsOAuthCallback);
 
-// All admin routes require authentication + role check
+// All other admin routes require authentication + role check
 router.use(authenticate);
 
 // Admin management (Super Admin only)
@@ -45,6 +54,16 @@ router.put('/settings/:key', requireRoles('ADMIN', 'SUPER_ADMIN'), adminControll
 // conversions (Sign Up, Lead, Purchase, Booking). Disabled until configured.
 router.get('/meta-pixel', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getMetaPixelSettings);
 router.put('/meta-pixel', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.updateMetaPixelSettings);
+
+// Google Ads — configuration and OAuth credentials are Super Admin only.
+// Administrators may read configuration and real API-backed reporting.
+router.get('/google-ads', googleAdsLimiter, requireRoles('ADMIN', 'SUPER_ADMIN'), googleAdsController.getGoogleAdsSettings);
+router.put('/google-ads', googleAdsLimiter, requireRoles('SUPER_ADMIN'), googleAdsController.updateGoogleAdsSettings);
+router.post('/google-ads/oauth/start', googleAdsLimiter, requireRoles('SUPER_ADMIN'), googleAdsController.startGoogleAdsOAuth);
+router.delete('/google-ads/oauth', googleAdsLimiter, requireRoles('SUPER_ADMIN'), googleAdsController.disconnectGoogleAds);
+router.post('/google-ads/verify', googleAdsLimiter, requireRoles('SUPER_ADMIN'), googleAdsController.verifyGoogleAds);
+router.get('/google-ads/report', googleAdsLimiter, requireRoles('ADMIN', 'SUPER_ADMIN'), googleAdsController.googleAdsReport);
+router.get('/google-ads/events', googleAdsLimiter, requireRoles('ADMIN', 'SUPER_ADMIN'), googleAdsController.googleAdsEventBreakdown);
 router.get('/email-templates', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getEmailTemplates);
 router.put('/email-templates/:name', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.upsertEmailTemplate);
 router.get('/reports/revenue', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getRevenueSeries);

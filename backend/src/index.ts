@@ -203,6 +203,13 @@ if (env.NODE_ENV !== 'test') {
   }, 60_000).unref();
 }
 
+// ---- Google Ads verified conversion reconciliation and API retry delivery ----
+if (env.NODE_ENV !== 'test') {
+  void import('./services/googleAds/googleAds.worker.js')
+    .then((m) => m.startGoogleAdsWorker())
+    .catch((error) => console.error('[google-ads] worker startup failed:', (error as Error).message));
+}
+
 // ---- Scheduled product publication (Product Management Engine) ----
 if (env.NODE_ENV !== 'test') {
   const productScheduleSweep = () =>

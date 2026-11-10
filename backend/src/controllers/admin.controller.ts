@@ -117,6 +117,7 @@ export async function getSettings(req: Request, res: Response, next: NextFunctio
  */
 const DEDICATED_SETTING_ROUTES: ReadonlyMap<string, string> = new Map([
   ['meta_pixel', 'PUT /api/v1/admin/meta-pixel'],
+  ['google_ads', 'PUT /api/v1/admin/google-ads'],
 ]);
 
 export async function upsertSetting(req: Request, res: Response, next: NextFunction) {

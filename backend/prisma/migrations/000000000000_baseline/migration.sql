@@ -5,7 +5,7 @@
 -- Policy: additive-only migrations from this baseline forward.
 -- ============================================================
 -- Enum: RoleName
-CREATE TYPE "RoleName" AS ENUM ('SUPER_ADMIN', 'ADMIN', 'CONTROL_ADMIN', 'VENDOR', 'CUSTOMER', 'DELIVERY', 'CASHIER');
+CREATE TYPE "RoleName" AS ENUM ('SUPER_ADMIN', 'ADMIN', 'CONTROL_ADMIN', 'LOGISTICS_COUNTRY_ADMIN', 'VENDOR', 'CUSTOMER', 'DELIVERY', 'CASHIER');
 
 -- Enum: VendorType
 CREATE TYPE "VendorType" AS ENUM ('GENERAL', 'FOOD', 'DIGITAL', 'SERVICE');
@@ -180,6 +180,9 @@ CREATE TYPE "AnnouncementType" AS ENUM ('PROMOTIONAL', 'INFORMATIONAL', 'EMERGEN
 
 -- Enum: AnnouncementPriority
 CREATE TYPE "AnnouncementPriority" AS ENUM ('CRITICAL_SYSTEM', 'SECURITY', 'IMPORTANT_PLATFORM', 'PROMOTIONAL', 'VENDOR_PROMOTION', 'GENERAL_INFORMATION');
+
+-- Enum: GoogleAdsEventStatus
+CREATE TYPE "GoogleAdsEventStatus" AS ENUM ('PENDING', 'PROCESSING', 'RETRY', 'DELIVERED', 'DEAD_LETTER', 'SUPPRESSED');
 
 -- Enum: PageBlockType
 CREATE TYPE "PageBlockType" AS ENUM ('HERO', 'PRODUCT_GRID', 'CTA', 'TEXT', 'IMAGE', 'VIDEO', 'TESTIMONIAL', 'FAQ');
@@ -384,6 +387,7 @@ CREATE TABLE "users" (
   "two_factor_enabled" BOOLEAN NOT NULL DEFAULT false,
   "two_factor_secret" TEXT,
   "last_login_at" TIMESTAMP(3),
+  "auth_token_version" INTEGER NOT NULL DEFAULT 0,
   "customer_id" CHAR(6),
   "username" TEXT,
   "username_changed_at" TIMESTAMP(3),
@@ -486,6 +490,8 @@ CREATE TABLE "orders" (
   "gift_card_amount" DECIMAL(12, 2) NOT NULL DEFAULT 0,
   "promotion_id" INTEGER,
   "currency" CHAR(3) NOT NULL DEFAULT 'NGN',
+  "fx_display_currency" CHAR(3),
+  "fx_rate_snapshot" JSONB,
   "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "payment_method" "PaymentMethod" NOT NULL,
   "payment_reference" TEXT,
@@ -1972,6 +1978,49 @@ CREATE TABLE "announcement_frequency_states" (
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "announcement_frequency_states_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GoogleAdsEvent
+CREATE TABLE "google_ads_events" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "event_id" UUID NOT NULL,
+  "event_key" TEXT NOT NULL,
+  "transaction_id" TEXT NOT NULL,
+  "source_type" TEXT NOT NULL,
+  "source_id" TEXT NOT NULL,
+  "user_id" INTEGER,
+  "status" "GoogleAdsEventStatus" NOT NULL DEFAULT 'PENDING',
+  "payload" JSONB NOT NULL DEFAULT '{}',
+  "occurred_at" TIMESTAMP(3) NOT NULL,
+  "browser_claimed_at" TIMESTAMP(3),
+  "delivery_attempts" INTEGER NOT NULL DEFAULT 0,
+  "next_attempt_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "processing_until" TIMESTAMP(3),
+  "delivered_at" TIMESTAMP(3),
+  "last_error_code" TEXT,
+  "last_error_message" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "google_ads_events_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GoogleAdsOAuthCredential
+CREATE TABLE "google_ads_oauth_credentials" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "provider_key" TEXT NOT NULL DEFAULT 'google_ads',
+  "encrypted_payload" TEXT NOT NULL,
+  "customer_id" TEXT NOT NULL,
+  "scopes" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "token_expires_at" TIMESTAMP(3),
+  "connected_by" INTEGER NOT NULL,
+  "connected_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "refreshed_at" TIMESTAMP(3),
+  "last_error_code" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "google_ads_oauth_credentials_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: ProductLike
@@ -14542,6 +14591,66 @@ CREATE TABLE "knowledge_sync_events" (
   CONSTRAINT "knowledge_sync_events_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: GlobalLogisticsCountryGrant
+CREATE TABLE "global_logistics_country_grants" (
+  "id" SERIAL NOT NULL,
+  "user_id" INTEGER NOT NULL,
+  "country" VARCHAR(2) NOT NULL,
+  "active" BOOLEAN NOT NULL DEFAULT true,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "global_logistics_country_grants_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GlobalLogisticsAgent
+CREATE TABLE "global_logistics_agents" (
+  "id" SERIAL NOT NULL,
+  "user_id" INTEGER NOT NULL,
+  "country" VARCHAR(2) NOT NULL,
+  "region_ids" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "supported_levels" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "vehicle_type" VARCHAR(80) NOT NULL,
+  "capacity_grams" INTEGER NOT NULL,
+  "max_active_deliveries" INTEGER NOT NULL,
+  "verified" BOOLEAN NOT NULL DEFAULT false,
+  "vehicle_verified" BOOLEAN NOT NULL DEFAULT false,
+  "payment_account_verified" BOOLEAN NOT NULL DEFAULT false,
+  "available" BOOLEAN NOT NULL DEFAULT false,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "global_logistics_agents_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GlobalLogisticsAgentRate
+CREATE TABLE "global_logistics_agent_rates" (
+  "id" SERIAL NOT NULL,
+  "country" VARCHAR(2) NOT NULL,
+  "city_id" VARCHAR(120),
+  "level" VARCHAR(20) NOT NULL,
+  "currency" VARCHAR(3) NOT NULL,
+  "min_distance_meters" INTEGER NOT NULL,
+  "max_distance_meters" INTEGER,
+  "amount_minor" INTEGER NOT NULL,
+  "priority" INTEGER NOT NULL DEFAULT 100,
+  "active" BOOLEAN NOT NULL DEFAULT true,
+  "effective_from" TIMESTAMP(3) NOT NULL,
+  "effective_to" TIMESTAMP(3),
+  "created_by" INTEGER NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "global_logistics_agent_rates_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GlobalLogisticsAudit
+CREATE TABLE "global_logistics_audit" (
+  "id" SERIAL NOT NULL,
+  "country" VARCHAR(2) NOT NULL,
+  "actor_id" INTEGER NOT NULL,
+  "action" VARCHAR(80) NOT NULL,
+  "entity_id" INTEGER NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "global_logistics_audit_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -15207,6 +15316,22 @@ CREATE INDEX "announcement_audit_logs_tenant_id_idx" ON "announcement_audit_logs
 CREATE UNIQUE INDEX "announcement_frequency_states_user_id_channel_period_key" ON "announcement_frequency_states" ("user_id", "channel", "period");
 
 CREATE INDEX "announcement_frequency_states_tenant_id_idx" ON "announcement_frequency_states" ("tenant_id");
+
+CREATE UNIQUE INDEX "google_ads_events_event_id_key" ON "google_ads_events" ("event_id");
+
+CREATE UNIQUE INDEX "google_ads_events_event_key_transaction_id_key" ON "google_ads_events" ("event_key", "transaction_id");
+
+CREATE INDEX "google_ads_events_user_id_occurred_at_idx" ON "google_ads_events" ("user_id", "occurred_at");
+
+CREATE INDEX "google_ads_events_status_next_attempt_at_idx" ON "google_ads_events" ("status", "next_attempt_at");
+
+CREATE INDEX "google_ads_events_source_type_source_id_idx" ON "google_ads_events" ("source_type", "source_id");
+
+CREATE INDEX "google_ads_events_tenant_id_idx" ON "google_ads_events" ("tenant_id");
+
+CREATE UNIQUE INDEX "google_ads_oauth_credentials_provider_key_key" ON "google_ads_oauth_credentials" ("provider_key");
+
+CREATE INDEX "google_ads_oauth_credentials_tenant_id_idx" ON "google_ads_oauth_credentials" ("tenant_id");
 
 CREATE UNIQUE INDEX "product_likes_user_id_product_id_key" ON "product_likes" ("user_id", "product_id");
 
@@ -19378,6 +19503,18 @@ CREATE INDEX "knowledge_sync_events_created_at_idx" ON "knowledge_sync_events" (
 
 CREATE INDEX "knowledge_sync_events_status_created_at_idx" ON "knowledge_sync_events" ("status", "created_at");
 
+CREATE UNIQUE INDEX "global_logistics_country_grants_user_id_country_key" ON "global_logistics_country_grants" ("user_id", "country");
+
+CREATE INDEX "global_logistics_country_grants_country_active_idx" ON "global_logistics_country_grants" ("country", "active");
+
+CREATE UNIQUE INDEX "global_logistics_agents_user_id_country_key" ON "global_logistics_agents" ("user_id", "country");
+
+CREATE INDEX "global_logistics_agents_country_id_idx" ON "global_logistics_agents" ("country", "id");
+
+CREATE INDEX "global_logistics_agent_rates_country_level_currency_active_idx" ON "global_logistics_agent_rates" ("country", "level", "currency", "active");
+
+CREATE INDEX "global_logistics_audit_country_id_idx" ON "global_logistics_audit" ("country", "id");
+
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "users" ADD CONSTRAINT "users_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -20237,6 +20374,10 @@ ALTER TABLE "retail_refunds" ADD CONSTRAINT "retail_refunds_return_id_fkey" FORE
 ALTER TABLE "retail_refunds" ADD CONSTRAINT "retail_refunds_pos_transaction_id_fkey" FOREIGN KEY ("pos_transaction_id") REFERENCES "pos_transactions" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "hardware_integrations" ADD CONSTRAINT "hardware_integrations_terminal_id_fkey" FOREIGN KEY ("terminal_id") REFERENCES "pos_terminals" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "global_logistics_country_grants" ADD CONSTRAINT "global_logistics_country_grants_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "global_logistics_agents" ADD CONSTRAINT "global_logistics_agents_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- ------------------------------------------------------------
 -- Objects the Prisma DSL cannot express (declared in

@@ -9,6 +9,7 @@ import type { RootState } from '@/store';
 import api from '@/lib/api';
 import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 import type { InspirationCard, RfqDraft } from './types';
+import { trackGoogleAdsEvent } from '@/lib/googleAds/tag';
 
 /* ---------------------------------- RFQ ---------------------------------- */
 
@@ -63,6 +64,9 @@ export function RfqSection({ locationLabel }: { locationLabel: string }) {
         const rfqId = res.data?.data?.rfqId;
         if (!rfqId) throw new Error('RFQ endpoint returned no id');
         window.sessionStorage.setItem('wmpc:last-rfq', String(rfqId));
+        // The lead exists only after the authoritative RFQ endpoint succeeds.
+        // No product description, specifications or other form data are sent.
+        trackGoogleAdsEvent('generate_lead', { inquiry_type: 'marketplace_rfq' });
       } else {
         // Device-only guest draft; this does not post or automatically submit after sign-in.
         const drafts = loadDrafts();
