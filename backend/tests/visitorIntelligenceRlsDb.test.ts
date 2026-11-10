@@ -1,6 +1,6 @@
 import http from 'node:http';
 import express from 'express';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import { beforeAllDb, afterAllDb, describeDb, itDb, tenantPrisma, uniq } from './dbGate.js';
 import { runWithTenantContext, withTenantContext, type RequestContext } from '../src/config/database.js';
 import { tenantMiddleware } from '../src/middleware/tenant.middleware.js';
@@ -331,6 +331,59 @@ describeDb('visitor intelligence RLS + access control', () => {
     });
     expect(zzRow?.country_iso2).not.toBe('ZZ');
     expect(zzRow?.geo_source).not.toBe('header');
+  });
+
+  // Review finding M-1 (re-review): with GEOIP_TRUST_HEADERS=false — the
+  // required setting when the origin is directly reachable — a direct-origin
+  // request must not be able to spoof its country through CDN headers. The
+  // gate is a global switch (not a per-IP allow-list): it is evaluated when
+  // the geo module loads, so the request goes through a freshly imported
+  // module graph built with the env in place.
+  itDb('cannot spoof country headers when GEOIP_TRUST_HEADERS=false', async () => {
+    // `BR` exists in the country table so only the trust gate — not table
+    // validation — can explain the header being ignored.
+    await db.country.upsert({
+      where: { iso2: 'BR' },
+      create: { iso2: 'BR', iso3: 'BRA', name: 'Brazil' },
+      update: {},
+    });
+
+    vi.resetModules();
+    vi.stubEnv('GEOIP_TRUST_HEADERS', 'false');
+    let spoofServer: http.Server | undefined;
+    try {
+      const { visitorIntelligenceRoutes: freshRoutes } = await import(
+        '../src/routes/visitorIntelligence.routes.js'
+      );
+      const app = express();
+      app.use(express.json());
+      app.use(tenantMiddleware);
+      app.use(databaseContextMiddleware);
+      app.use('/visitor-intelligence', freshRoutes);
+      app.use(globalErrorHandler);
+      spoofServer = app.listen(0, '127.0.0.1');
+      await new Promise<void>((resolve) => spoofServer!.once('listening', resolve));
+      const spoofBase = `http://127.0.0.1:${(spoofServer.address() as { port: number }).port}`;
+
+      const spoofKey = `${SESSION_KEY}-geo-spoof`;
+      const response = await fetch(`${spoofBase}/visitor-intelligence/track`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cf-ipcountry': 'BR' },
+        body: JSON.stringify({ sessionKey: spoofKey, visitorKey: VISITOR_KEY, path: '/', activity: 'heartbeat' }),
+      });
+      expect(response.status).toBe(201);
+
+      const row = await db.visitorSession.findUnique({
+        where: { session_key: spoofKey },
+        select: { country_iso2: true, geo_source: true },
+      });
+      expect(row?.country_iso2).not.toBe('BR');
+      expect(row?.geo_source).not.toBe('header');
+    } finally {
+      if (spoofServer) await new Promise<void>((resolve, reject) => spoofServer.close((e) => (e ? reject(e) : resolve())));
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 
   // Review finding L-1: two concurrent first-tracks with the same key must

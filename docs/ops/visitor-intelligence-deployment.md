@@ -22,10 +22,12 @@ Privacy/security contract: `docs/security/visitor-intelligence-privacy-security.
 
 No other new variables: geography honors the existing geo-IP switches —
 `GEOIP_TRUST_HEADERS` (default `true`; set to `false` when the origin is
-directly reachable) and `GEOIP_HEADER_OVERRIDES_PRIVATE` — and every CDN
-country header is validated against the `country` table by
-`trustedHeaderCountry()` in `backend/src/services/geoIp.service.ts` before it
-can reach the map. Deploy behind a trusted ingress that strips and overwrites
+directly reachable) and `GEOIP_HEADER_OVERRIDES_PRIVATE`. The trust switch is
+global — it does not identify the requesting proxy by IP — so under the
+default `true` the header path is only as strong as the ingress in front of
+the origin. Every CDN country header is validated against the `country` table
+by `trustedHeaderCountry()` in `backend/src/services/geoIp.service.ts` before
+it can reach the map. Deploy behind a trusted ingress that strips and overwrites
 `cf-ipcountry` / `x-vercel-ip-country`; otherwise set
 `GEOIP_TRUST_HEADERS=false`. Configuration is stored platform-side, not in
 `.env`.
