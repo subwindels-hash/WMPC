@@ -17,6 +17,15 @@ import { fetchOnline } from './visitorApi';
 
 export type RealtimeMode = 'connecting' | 'stream' | 'poll' | 'idle';
 
+// SSE reconnect backoff: start at 5 s, double after every stream that ends,
+// cap at 30 s. A successful connection (or a manual reconnect / remount)
+// resets the delay. Exported so tests can pin the curve.
+export const STREAM_RETRY_BASE_MS = 5_000;
+export const STREAM_RETRY_MAX_MS = 30_000;
+export function nextStreamRetryDelay(currentMs: number): number {
+  return Math.min(currentMs * 2, STREAM_RETRY_MAX_MS);
+}
+
 function apiUrl(path: string): string {
   const base = (process.env.NEXT_PUBLIC_API_URL || '/api/v1').replace(/\/$/, '');
   return `${base}${path}`;
@@ -74,6 +83,7 @@ export function useVisitorRealtime(enabled: boolean): UseVisitorRealtimeResult {
     let pollTimer: ReturnType<typeof setInterval> | null = null;
     let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let retryDelayMs = STREAM_RETRY_BASE_MS;
 
     const startPolling = () => {
       if (cancelled || pollTimer) return;
@@ -111,6 +121,7 @@ export function useVisitorRealtime(enabled: boolean): UseVisitorRealtimeResult {
           return;
         }
         setMode('stream');
+        retryDelayMs = STREAM_RETRY_BASE_MS; // connected — reset the backoff
         reader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = '';
@@ -139,9 +150,11 @@ export function useVisitorRealtime(enabled: boolean): UseVisitorRealtimeResult {
             }
           }
         }
-        // Stream ended (server restart or proxy timeout) — reconnect shortly.
+        // Stream ended (server restart or proxy timeout) — reconnect with a
+        // capped exponential backoff so a dead endpoint is not hammered.
         if (!cancelled) {
-          retryTimer = setTimeout(() => void startStream(), 5_000);
+          retryTimer = setTimeout(() => void startStream(), retryDelayMs);
+          retryDelayMs = nextStreamRetryDelay(retryDelayMs);
         }
       } catch {
         if (!cancelled) startPolling();

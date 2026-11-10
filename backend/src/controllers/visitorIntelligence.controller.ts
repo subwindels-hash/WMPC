@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as tracking from '../services/visitorTracking.service.js';
 import * as analytics from '../services/visitorAnalytics.service.js';
+import { trustedHeaderCountry } from '../services/geoIp.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
@@ -59,13 +60,6 @@ const configPatchSchema = z
   })
   .strict();
 
-/** CDN country header — trusted only when the platform runs behind that CDN. */
-function countryHeaderFrom(req: Request): string | null {
-  const raw = req.headers['cf-ipcountry'] ?? req.headers['x-vercel-ip-country'] ?? req.headers['x-ip-country'];
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  return value && /^[A-Za-z]{2}$/.test(value) ? value.toUpperCase() : null;
-}
-
 // ------------------------------------------------------------------
 // PUBLIC — tracking
 // ------------------------------------------------------------------
@@ -85,7 +79,7 @@ export async function track(req: Request, res: Response, next: NextFunction): Pr
       path: body.path,
       referrer: body.referrer,
       pageUrl: body.pageUrl,
-      countryHeader: countryHeaderFrom(req),
+      countryHeader: await trustedHeaderCountry(req.headers),
       userAgent: req.headers['user-agent'],
       consent: body.consent,
       activity: body.activity,
@@ -252,7 +246,7 @@ export async function realtimeStream(req: Request, res: Response, next: NextFunc
     res.flushHeaders?.();
 
     const send = (event: string, data: unknown): void => {
-      if (res.writableEnded) return;
+      if (res.writableEnded || res.destroyed) return;
       res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
       // When compression is active it exposes flush(); without it this is a
       // no-op and events still leave on the next socket write.
@@ -278,7 +272,7 @@ export async function realtimeStream(req: Request, res: Response, next: NextFunc
       .catch((error) => send('error', { message: (error as Error).message }));
 
     const heartbeat = setInterval(() => {
-      if (res.writableEnded) return;
+      if (res.writableEnded || res.destroyed) return;
       res.write(': ping\n\n');
       (res as Response & { flush?: () => void }).flush?.();
     }, 15_000);
@@ -287,7 +281,7 @@ export async function realtimeStream(req: Request, res: Response, next: NextFunc
     const cleanup = (): void => {
       clearInterval(heartbeat);
       unsubscribe();
-      if (!res.writableEnded) res.end();
+      if (!res.writableEnded && !res.destroyed) res.end();
     };
     req.on('close', cleanup);
     req.on('aborted', cleanup);

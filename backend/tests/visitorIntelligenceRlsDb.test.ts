@@ -256,6 +256,100 @@ describeDb('visitor intelligence RLS + access control', () => {
     expect(payload.data.heartbeatIntervalSeconds).toBeGreaterThanOrEqual(10);
   });
 
+  // Review finding M-2: Who's Online must label signed-in sessions
+  // "Signed-in user" + account id and never return first/last names.
+  itDb('hides signed-in personal names from the Who\u2019s Online projection', async () => {
+    const namedKey = `${SESSION_KEY}-named`;
+    const customerToken = signAccessToken({
+      tokenVersion: 0,
+      userId: userIds.CUSTOMER,
+      email: `${tag}-CUSTOMER@example.test`,
+      roleId: 0,
+      roleName: 'CUSTOMER',
+    });
+    const track = await fetch(`${base}/visitor-intelligence/track`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({ sessionKey: namedKey, visitorKey: VISITOR_KEY, path: '/', activity: 'heartbeat' }),
+    });
+    expect(track.status).toBe(201);
+
+    const adminToken = signAccessToken({
+      tokenVersion: 0,
+      userId: userIds.ADMIN,
+      email: `${tag}-ADMIN@example.test`,
+      roleId: 0,
+      roleName: 'ADMIN',
+    });
+    const online = await fetch(`${base}/visitor-intelligence/online`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(online.status).toBe(200);
+    const raw = await online.text();
+    // The seeded first name ("Visitor") must not appear anywhere in the payload.
+    expect(raw).not.toContain('Visitor');
+    const payload = JSON.parse(raw) as { data: { sessions: Array<{ user: string; accountId: number | null }> } };
+    const named = payload.data.sessions.find((s) => s.accountId === userIds.CUSTOMER);
+    expect(named).toBeDefined();
+    expect(named!.user).toBe('Signed-in user');
+  });
+
+  // Review finding M-1: a CDN country header only lands when the ISO code
+  // exists in the country table — forged values never reach the map.
+  itDb('validates CDN country headers against the country table', async () => {
+    // The `countries` table is platform reference data (seeded in real
+    // deployments; empty on a fresh test database) — ensure the row the
+    // header validation looks up exists.
+    await db.country.upsert({
+      where: { iso2: 'NG' },
+      create: { iso2: 'NG', iso3: 'NGN', name: 'Nigeria' },
+      update: {},
+    });
+
+    const post = (sessionKey: string, country: string) =>
+      fetch(`${base}/visitor-intelligence/track`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cf-ipcountry': country },
+        body: JSON.stringify({ sessionKey, visitorKey: VISITOR_KEY, path: '/', activity: 'heartbeat' }),
+      });
+
+    const ngKey = `${SESSION_KEY}-geo-ng`;
+    const zzKey = `${SESSION_KEY}-geo-zz`;
+    expect((await post(ngKey, 'NG')).status).toBe(201);
+    expect((await post(zzKey, 'ZZ')).status).toBe(201);
+
+    const ngRow = await db.visitorSession.findUnique({
+      where: { session_key: ngKey },
+      select: { country_iso2: true, geo_source: true },
+    });
+    expect(ngRow?.country_iso2).toBe('NG');
+    expect(ngRow?.geo_source).toBe('header');
+
+    const zzRow = await db.visitorSession.findUnique({
+      where: { session_key: zzKey },
+      select: { country_iso2: true, geo_source: true },
+    });
+    expect(zzRow?.country_iso2).not.toBe('ZZ');
+    expect(zzRow?.geo_source).not.toBe('header');
+  });
+
+  // Review finding L-1: two concurrent first-tracks with the same key must
+  // both succeed (recovered via P2002 → update) and leave exactly one row.
+  itDb('handles concurrent duplicate heartbeats without a 500 or a second row', async () => {
+    const raceKey = `${SESSION_KEY}-race`;
+    const track = () =>
+      fetch(`${base}/visitor-intelligence/track`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionKey: raceKey, visitorKey: VISITOR_KEY, path: '/', activity: 'heartbeat' }),
+      });
+    const [a, b] = await Promise.all([track(), track()]);
+    expect([200, 201]).toContain(a.status);
+    expect([200, 201]).toContain(b.status);
+    const rows = await db.visitorSession.count({ where: { session_key: raceKey } });
+    expect(rows).toBe(1);
+  });
+
   itDb('closes a session over the public end endpoint', async () => {
     const response = await fetch(`${base}/visitor-intelligence/session/end`, {
       method: 'POST',

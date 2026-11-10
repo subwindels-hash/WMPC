@@ -289,6 +289,38 @@ describe('trackVisitor', () => {
     expect(fakePrisma.visitorActivity.create).not.toHaveBeenCalled();
   });
 
+  // Review finding L-1: the create path must survive a concurrent duplicate
+  // (P2002 on session_key) by retrying as an update on the winner's row —
+  // no 500, no second row, no double-counted rollup.
+  it('recovers from a concurrent duplicate session create and retries as an update', async () => {
+    const winner = {
+      id: 7,
+      user_id: null,
+      visitor_key: 'hashed-winner',
+      session_key: SESSION_KEY,
+      current_path: '/different',
+      last_seen_at: new Date(Date.now() - 60_000), // outside the dedupe window
+      status: 'ONLINE',
+    };
+    fakePrisma.visitorSession.findUnique
+      .mockResolvedValueOnce(null) // first lookup: the row does not exist yet
+      .mockResolvedValueOnce(winner); // refetch after losing the create race
+    fakePrisma.visitorSession.create.mockRejectedValueOnce({ code: 'P2002' });
+
+    const result = await tracking.trackVisitor({
+      sessionKey: SESSION_KEY,
+      visitorKey: VISITOR_KEY,
+      path: '/products/42',
+    });
+
+    expect(result.stored).toBe(true);
+    expect(fakePrisma.visitorSession.create).toHaveBeenCalledTimes(1);
+    // The loser retried as an update against the winner's row instead of
+    // surfacing the P2002 as an HTTP 500.
+    expect(fakePrisma.visitorSession.update).toHaveBeenCalledTimes(1);
+    expect(fakePrisma.visitorSession.update.mock.calls[0][0].where).toEqual({ id: 7 });
+  });
+
   it('records a page view when the heartbeat reports a new path', async () => {
     fakePrisma.visitorSession.findUnique.mockResolvedValue({
       id: 9,
@@ -396,11 +428,20 @@ describe('trackVisitor', () => {
   });
 
   it('retries as an increment when two requests race to create the daily row', async () => {
+    // Attempt 1 finds no daily row and loses the create race (P2002 aborts
+    // the transaction); the bounded whole-write retry runs in a fresh
+    // transaction where the winner's row is visible and increments instead.
+    fakePrisma.visitorAnalyticsDaily.findUnique
+      .mockResolvedValueOnce(null) // attempt 1: row absent
+      .mockResolvedValueOnce({ id: 5, day_key: 'platform:2026-11-10' }); // attempt 2: winner's row
     fakePrisma.visitorAnalyticsDaily.create.mockRejectedValueOnce({ code: 'P2002' });
 
     await tracking.trackVisitor({ sessionKey: SESSION_KEY, visitorKey: VISITOR_KEY, path: '/' });
 
     expect(fakePrisma.visitorAnalyticsDaily.update).toHaveBeenCalled();
+    // The whole write retried fresh — the session create ran again after the
+    // first transaction was aborted by the unique violation.
+    expect(fakePrisma.visitorSession.create).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -459,7 +500,7 @@ describe('tracking configuration', () => {
     expect(recordAdminAudit).toHaveBeenCalledWith(
       42,
       'visitor_tracking_config.update',
-      'visitor_tracking_configuration',
+      'visitor_tracking_configurations',
       null,
       expect.objectContaining({ changed: expect.any(Array) }),
     );
@@ -573,15 +614,26 @@ describe('privacy invariants', () => {
     expect(schema).toContain('country_iso2'); // country-level only
   });
 
-  it('keeps the admin online payload free of identifiers and credentials', () => {
+  it('keeps the admin online payload free of identifiers, credentials and names', () => {
     const analyticsSource = read('src/services/visitorAnalytics.service.ts');
     const selectBlock = analyticsSource.slice(
       analyticsSource.indexOf('const ONLINE_SELECT'),
       analyticsSource.indexOf('function displayName'),
     );
-    for (const forbidden of ['ip_hash', 'session_key', 'visitor_key', 'password', 'email', 'token']) {
+    for (const forbidden of [
+      'ip_hash',
+      'session_key',
+      'visitor_key',
+      'password',
+      'email',
+      'token',
+      'first_name',
+      'last_name',
+    ]) {
       expect(selectBlock, forbidden).not.toContain(forbidden);
     }
+    // Signed-in sessions are labelled, never named (review finding M-2).
+    expect(analyticsSource).toContain("'Signed-in user'");
   });
 
   it('never writes a raw IP column from the tracking service', () => {

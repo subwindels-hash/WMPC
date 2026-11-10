@@ -16,7 +16,7 @@ import { visitorTrackLimiter } from '../middleware/rateLimit.middleware.js';
 //          GET    /reports                visitor reports (+ CSV export)
 //          GET    /realtime/stream        SSE live updates
 // SUPER    GET    /config                 analytics configuration
-// ADMIN    PUT    /config                 analytics configuration write
+//          PUT    /config                 analytics configuration write
 //
 // Public writes carry their own tight rate budget and are excluded
 // from the blanket page-traffic limiter (see rateLimit.middleware.ts)

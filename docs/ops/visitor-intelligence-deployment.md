@@ -20,12 +20,20 @@ Privacy/security contract: `docs/security/visitor-intelligence-privacy-security.
 | --- | --- | --- |
 | `VISITOR_TRACK_RATE_LIMIT_MAX` | `60` | Heartbeats per minute per IP before 429 |
 
-No other new variables: geography reuses the existing optional
-`WMPC_GEO_COUNTRY_HEADER` convention (leave unset unless behind a trusted
-ingress that strips and replaces the header), and configuration is stored
-platform-side, not in `.env`.
+No other new variables: geography honors the existing geo-IP switches —
+`GEOIP_TRUST_HEADERS` (default `true`; set to `false` when the origin is
+directly reachable) and `GEOIP_HEADER_OVERRIDES_PRIVATE` — and every CDN
+country header is validated against the `country` table by
+`trustedHeaderCountry()` in `backend/src/services/geoIp.service.ts` before it
+can reach the map. Deploy behind a trusted ingress that strips and overwrites
+`cf-ipcountry` / `x-vercel-ip-country`; otherwise set
+`GEOIP_TRUST_HEADERS=false`. Configuration is stored platform-side, not in
+`.env`.
 
 ## 3. Deploy steps
+
+Run every `npm run …` command in this runbook (§3 and §5) from `backend/`;
+§4 states the working directory for each verification gate explicitly.
 
 1. **Pre-checks (CI or local):**
    - `npm run db:schema:check` (domain schema validation)
@@ -38,7 +46,7 @@ platform-side, not in `.env`.
    - `npm run db:migrate:deploy`
    - Verify: six new tables exist, each with
      `rowsecurity = true`, `forcerowsecurity = true` and a `tenant_isolation`
-     policy; the `visitor_tracking_configuration` row `scope_key = 'platform'`
+     policy; the `visitor_tracking_configurations` row `scope_key = 'platform'`
      exists with `tracking_enabled = true`.
 3. **Roll out the backend**, then the frontend. The tracker is inert until the
    `/track` endpoint answers, so frontend-first or backend-first both degrade
@@ -68,8 +76,8 @@ Backend (from `backend/`): `npm run typecheck`, `npm test`, `npm run lint`,
 Frontend (from `frontend/`): `npm run typecheck`, `npm test`, `npm run lint`.
 
 Repo root: `node scripts/verify-feature-freeze.mjs`, `npm run capability:check`,
-`npm run docs:check`, `npm run sdk:check`, `npm run sbom:check`,
-`npm run inventory:check`.
+`npm run docs:check`, `npm run sdk:check`, `npm --prefix backend run sbom:check`,
+`npm --prefix backend run inventory:check`.
 
 DB-gated acceptance evidence (staging with a migrated database):
 `WMPC_RUN_DB_TESTS=1 npm test -- visitorIntelligenceRlsDb`.
@@ -108,7 +116,7 @@ so reversing it drops only visitor objects:
    under a running writer.
 2. `npx prisma migrate resolve --rolled-back 20261109120000_visitor_intelligence`
    if the deploy must be marked reverted, then drop the six tables
-   (`visitor_tracking_configuration`, `visitor_analytics_daily`,
+   (`visitor_tracking_configurations`, `visitor_analytics_daily`,
    `visitor_page_views`, `visitor_activities`, `visitor_locations`,
    `visitor_sessions`) with `DROP TABLE … CASCADE` — policies and grants go
    with the tables.
@@ -123,7 +131,7 @@ TRUNCATE visitor_page_views, visitor_activities, visitor_locations,
          visitor_sessions, visitor_analytics_daily CASCADE;
 ```
 
-The platform configuration row in `visitor_tracking_configuration` is kept
+The platform configuration row in `visitor_tracking_configurations` is kept
 (toggles survive); delete it too only to return to shipped defaults.
 
 ## 6. Post-deploy monitoring

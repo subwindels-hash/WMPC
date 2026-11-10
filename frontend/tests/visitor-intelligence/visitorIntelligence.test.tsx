@@ -2,6 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  nextStreamRetryDelay,
+  STREAM_RETRY_BASE_MS,
+  STREAM_RETRY_MAX_MS,
+} from '@/components/visitorIntelligence/useVisitorRealtime';
 
 // ============================================================
 // Visitor Intelligence — frontend integration surface.
@@ -357,5 +362,17 @@ describe('nav + page wiring (RBAC)', () => {
     const { default: SuperPage } = await import('@/app/dashboard/super-admin/who-online/page');
     render(<SuperPage />);
     expect(capture.allowedRoles).toEqual(['SUPER_ADMIN']);
+  });
+});
+
+// Review finding L-3: SSE reconnection must back off from the 5 s base up to
+// a 30 s cap instead of hammering a dead endpoint at a fixed interval.
+describe('SSE reconnect backoff', () => {
+  it('doubles the delay after each failed stream and caps at 30 s', () => {
+    expect(STREAM_RETRY_BASE_MS).toBe(5_000);
+    expect(nextStreamRetryDelay(STREAM_RETRY_BASE_MS)).toBe(10_000);
+    expect(nextStreamRetryDelay(10_000)).toBe(20_000);
+    expect(nextStreamRetryDelay(20_000)).toBe(STREAM_RETRY_MAX_MS);
+    expect(nextStreamRetryDelay(STREAM_RETRY_MAX_MS)).toBe(STREAM_RETRY_MAX_MS);
   });
 });

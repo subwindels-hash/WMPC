@@ -19,7 +19,7 @@ over the models in `backend/prisma/domains/17_visitor_intelligence.prisma`:
 | `visitor_page_views` | per-page views | hashed visitor key, path, reduced referrer host |
 | `visitor_locations` | country-level coarsening per session | ISO country, provider label, coarse metro label only |
 | `visitor_analytics_daily` | pre-aggregated daily rollups | counters only — no per-visitor rows |
-| `visitor_tracking_configuration` | platform configuration | toggles, clamped integers, privacy notice text, excluded-IP **hashes** |
+| `visitor_tracking_configurations` | platform configuration | toggles, clamped integers, privacy notice text, excluded-IP **hashes** |
 
 All six carry `tenant_id`, indexes on the hot query paths, `ENABLE ROW LEVEL
 SECURITY` + `FORCE ROW LEVEL SECURITY` and a literal `tenant_isolation`
@@ -37,19 +37,23 @@ Pinned by tests in `backend/tests/visitorIntelligence.test.ts`
   column, log line or payload.
 - **No exact locations, no GPS, no coordinates.** There are no latitude or
   longitude columns in any visitor table. Country comes from a CDN header
-  (`cf-ipcountry` / `x-vercel-ip-country`, only behind an ingress that strips
-  and replaces it) or from the hashed-IP country lookup — never from client
-  geolocation APIs.
+  (`cf-ipcountry` / `x-vercel-ip-country`) only when `GEOIP_TRUST_HEADERS` is
+  enabled, only for ISO codes present in the `country` table
+  (`trustedHeaderCountry()` in `backend/src/services/geoIp.service.ts`), and
+  only behind an ingress that strips and replaces the header — otherwise from
+  the hashed-IP country lookup. Never from client geolocation APIs.
 - **No fingerprinting.** Session and visitor keys are random UUIDs generated
   in the browser (`crypto.randomUUID`); no canvas/audio/WebGL probing, no
   hardware hashes, no cross-site identifiers, no second user-identity system.
   Anonymous visitors cannot be re-identified across sessions beyond "same
   random visitor key", which is itself stored only as a hash.
 - **No credentials or private customer data.** Passwords, PINs, payment
-  details, tokens and emails are unreachable: the admin "Who's Online"
-  projection (`ONLINE_SELECT`) is asserted to be free of `ip_hash`,
-  `session_key`, `visitor_key`, `password`, `email` and token columns, and the
-  reporting endpoints only read aggregates.
+  details, tokens, emails and personal names are unreachable: the admin
+  "Who's Online" projection (`ONLINE_SELECT`) is asserted to be free of
+  `first_name`, `last_name`, `ip_hash`, `session_key`, `visitor_key`,
+  `password`, `email` and token columns; signed-in sessions are labelled only
+  as "Signed-in user" with the numeric `accountId`; and the reporting
+  endpoints only read aggregates.
 - **Referrers are reduced to their host** at ingestion — full URLs (with
   query strings, tokens or personal identifiers) are discarded before storage.
 - **UTM capture is limited to `utm_source`**; other campaign parameters are

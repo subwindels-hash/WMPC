@@ -160,7 +160,6 @@ interface SessionRow {
   last_seen_at: Date;
   started_at: Date;
   status: string;
-  user: { first_name: string; last_name: string } | null;
 }
 
 const ONLINE_SELECT = {
@@ -175,13 +174,14 @@ const ONLINE_SELECT = {
   last_seen_at: true,
   started_at: true,
   status: true,
-  user: { select: { first_name: true, last_name: true } },
 } satisfies Prisma.VisitorSessionSelect;
 
+// Who's Online labels a session "Signed-in user" + the numeric account id —
+// never the person's name. Admin monitoring must not become a directory of
+// customer identities (privacy contract: no private customer data in
+// analytics; spec: enumerated fields only).
 function displayName(row: SessionRow): string {
-  if (!row.user) return 'Guest';
-  const name = `${row.user.first_name ?? ''} ${row.user.last_name ?? ''}`.trim();
-  return name || 'Signed-in user';
+  return row.user_id ? 'Signed-in user' : 'Guest';
 }
 
 function toOnlineDto(row: SessionRow, heartbeatSeconds: number, now: Date): OnlineSessionDto {
@@ -310,9 +310,13 @@ export async function getLiveMapData(callerRole?: CallerRole): Promise<LiveMapDa
   const superAdmin = isSuperAdmin(callerRole);
 
   const data = await withFreshTenantContext(visitorPlatformContext('visitor.map'), async (db) => {
-    const onlineRows = await db.visitorSession.findMany({
+    // Aggregate in the database and group by country only: both result sets
+    // stay bounded by the country table no matter how much traffic arrives
+    // (no per-session rows cross the wire).
+    const onlineGroups = await db.visitorSession.groupBy({
+      by: ['country_iso2', 'role'],
       where: { status: 'ONLINE', last_seen_at: { gte: onlineCutoff } },
-      select: { country_iso2: true, role: true },
+      _count: { _all: true },
     });
     const todaySessionsByCountry = await db.visitorSession.groupBy({
       by: ['country_iso2'],
@@ -330,23 +334,25 @@ export async function getLiveMapData(callerRole?: CallerRole): Promise<LiveMapDa
       _count: { _all: true },
     });
     // Distinct visitor keys per country today: the honest "visitors today"
-    // number (a visitor who refreshes is still one visitor).
-    const distinctPairs = await db.visitorSession.groupBy({
-      by: ['country_iso2', 'visitor_key'],
-      where: { started_at: { gte: todayStart } },
-      _count: { _all: true },
-    });
+    // number (a visitor who refreshes is still one visitor) — COUNT(DISTINCT)
+    // computed by the database, output bounded by the country table.
+    const distinctVisitors = await db.$queryRaw<Array<{ country_iso2: string | null; visitors: number }>>`
+      SELECT "country_iso2", COUNT(DISTINCT "visitor_key")::int AS visitors
+      FROM "visitor_sessions"
+      WHERE "started_at" >= ${todayStart}
+      GROUP BY "country_iso2"
+    `;
     const countries = await db.country.findMany({ select: { iso2: true, name: true } });
-    return { onlineRows, todaySessionsByCountry, todayNewByCountry, todayRegisteredByCountry, distinctPairs, countries };
+    return { onlineGroups, todaySessionsByCountry, todayNewByCountry, todayRegisteredByCountry, distinctVisitors, countries };
   });
 
   const activeByCountry = new Map<string, number>();
   let online = 0;
-  for (const row of data.onlineRows) {
-    if (!superAdmin && isAdminRole(row.role)) continue; // admins hidden from Admin view
-    online += 1;
-    const iso = row.country_iso2 ?? '??';
-    activeByCountry.set(iso, (activeByCountry.get(iso) ?? 0) + 1);
+  for (const g of data.onlineGroups) {
+    if (!superAdmin && isAdminRole(g.role)) continue; // admins hidden from Admin view
+    online += g._count._all;
+    const iso = g.country_iso2 ?? '??';
+    activeByCountry.set(iso, (activeByCountry.get(iso) ?? 0) + g._count._all);
   }
 
   const sessionsBy = new Map<string, number>();
@@ -355,11 +361,9 @@ export async function getLiveMapData(callerRole?: CallerRole): Promise<LiveMapDa
   for (const g of data.todayNewByCountry) newBy.set(g.country_iso2 ?? '??', g._count._all);
   const registeredBy = new Map<string, number>();
   for (const g of data.todayRegisteredByCountry) registeredBy.set(g.country_iso2 ?? '??', g._count._all);
-  const visitorsBy = new Map<string, Set<string>>();
-  for (const p of data.distinctPairs) {
-    const iso = p.country_iso2 ?? '??';
-    if (!visitorsBy.has(iso)) visitorsBy.set(iso, new Set());
-    visitorsBy.get(iso)!.add(p.visitor_key);
+  const visitorsBy = new Map<string, number>();
+  for (const v of data.distinctVisitors) {
+    visitorsBy.set(v.country_iso2 ?? '??', Number(v.visitors));
   }
 
   const nameByIso = new Map(data.countries.map((c) => [c.iso2, c.name]));
@@ -380,7 +384,7 @@ export async function getLiveMapData(callerRole?: CallerRole): Promise<LiveMapDa
         name: nameByIso.get(iso2) ?? null,
         active: activeByCountry.get(iso2) ?? 0,
         todaySessions,
-        todayVisitors: visitorsBy.get(iso2)?.size ?? 0,
+        todayVisitors: visitorsBy.get(iso2) ?? 0,
         newVisitors: newBy.get(iso2) ?? 0,
         returningVisitors: Math.max(0, todaySessions - (newBy.get(iso2) ?? 0)),
         registered,
@@ -973,7 +977,7 @@ export async function updateTrackingConfig(
   await recordAdminAudit(
     actorId,
     'visitor_tracking_config.update',
-    'visitor_tracking_configuration',
+    'visitor_tracking_configurations',
     null,
     { changed: Object.keys(data) },
   );

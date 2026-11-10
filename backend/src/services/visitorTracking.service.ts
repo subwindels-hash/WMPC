@@ -385,9 +385,10 @@ export async function trackVisitor(input: TrackVisitorInput): Promise<TrackVisit
   const activity = input.activity ?? 'pageview';
   const isHeartbeat = activity === 'heartbeat';
 
-  // Approximate geography: country-level only. A trusted CDN header wins
-  // (free, edge-resolved); otherwise the bounded provider chain runs with a
-  // tight budget so a slow vendor cannot stall the tracking endpoint.
+  // Approximate geography: country-level only. A CDN header wins only when
+  // geoIp.service trusted it (GEOIP_TRUST_HEADERS gate + country-table
+  // validation at the controller edge); otherwise the bounded provider chain
+  // runs with a tight budget so a slow vendor cannot stall the endpoint.
   let country: { country: string | null; provider: string | null } = { country: null, provider: null };
   const header = (input.countryHeader ?? '').toUpperCase();
   if (ISO2.test(header)) {
@@ -400,7 +401,8 @@ export async function trackVisitor(input: TrackVisitorInput): Promise<TrackVisit
   const writeTenant = tenantId;
   const ctx = trackingWriteContext(writeTenant, input.userId ?? null);
 
-  const session = await withFreshTenantContext(ctx, async (db) => {
+  const runWrite = () =>
+    withFreshTenantContext(ctx, async (db) => {
     const existing = await db.visitorSession.findUnique({ where: { session_key: input.sessionKey } });
 
     if (!existing) {
@@ -410,6 +412,10 @@ export async function trackVisitor(input: TrackVisitorInput): Promise<TrackVisit
         select: { id: true },
       });
       const isNewVisitor = !prior;
+      // A concurrent duplicate (same session_key — duplicate client retry,
+      // StrictMode remount) raises P2002 here, which aborts this transaction;
+      // the bounded retry below re-runs the write in a fresh transaction where
+      // findUnique sees the winner's committed row and takes the update path.
       const created = await db.visitorSession.create({
         data: withTenantId({
           tenant_id: writeTenant,
@@ -494,6 +500,23 @@ export async function trackVisitor(input: TrackVisitorInput): Promise<TrackVisit
     return { row: updated, created: false, pageViewRecorded: newPageView };
   });
 
+  // Unique-key races (P2002 on session_key, (session,country) or day_key)
+  // abort the PostgreSQL transaction, so the loser cannot recover inside it.
+  // Retry the whole write in a fresh transaction instead — by then the
+  // winner's row is committed, findUnique sees it and the write takes the
+  // update path (the docstring's "loser retries as an update"). Bounded: a
+  // P2002 on the final attempt surfaces as an error, never loops.
+  let session: Awaited<ReturnType<typeof runWrite>> | null = null;
+  for (let attempt = 1; attempt <= 3 && session === null; attempt++) {
+    try {
+      session = await runWrite();
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'P2002' || attempt === 3) throw error;
+    }
+  }
+  if (!session) throw new Error('visitor session write produced no result');
+  const written = session; // const snapshot — narrowing survives the closures below
+
   // Landmark activity (product/store/category/service/cart/checkout/search)
   // is recorded after the session write — it is observability, and a
   // failure here must not fail the heartbeat that keeps the session alive.
@@ -503,8 +526,8 @@ export async function trackVisitor(input: TrackVisitorInput): Promise<TrackVisit
         await db.visitorActivity.create({
           data: withTenantId({
             tenant_id: writeTenant,
-            session_id: session.row.id,
-            visitor_key: session.row.visitor_key,
+            session_id: written.row.id,
+            visitor_key: written.row.visitor_key,
             user_id: input.userId ?? undefined,
             activity_type: activityLabel(activity),
             entity_type: input.entityType ?? undefined,
@@ -542,6 +565,10 @@ async function upsertLocation(
     await db.visitorLocation.update({ where: { id: existing.id }, data: { last_seen_at: now } });
     return;
   }
+  // A concurrent duplicate on (session_id, country_iso2) raises P2002, which
+  // aborts the caller's transaction — propagate so the bounded write retry
+  // re-runs fresh, where findUnique sees the winner's row and refreshes
+  // last_seen_at instead of inserting.
   await db.visitorLocation.create({
     data: withTenantId({
       tenant_id: tenantId,
@@ -627,24 +654,18 @@ export async function bumpDailyRollup(
     await db.visitorAnalyticsDaily.update({ where: { day_key: dayKey }, data: inc });
     return;
   }
-  try {
-    await db.visitorAnalyticsDaily.create({
-      data: withTenantId({
-        tenant_id: tenantId,
-        day,
-        day_key: dayKey,
-        ...lit,
-      }),
-    });
-  } catch (error) {
-    // Concurrent create with the same day_key — the unique constraint did
-    // its job; retry as an increment so no counted event is lost.
-    if ((error as { code?: string }).code === 'P2002') {
-      await db.visitorAnalyticsDaily.update({ where: { day_key: dayKey }, data: inc });
-      return;
-    }
-    throw error;
-  }
+  // A concurrent create with the same day_key raises P2002, which aborts
+  // this transaction — the unique constraint did its job. Propagate to the
+  // caller's bounded write retry: the fresh transaction sees the winner's
+  // committed row above and increments instead, so no counted event is lost.
+  await db.visitorAnalyticsDaily.create({
+    data: withTenantId({
+      tenant_id: tenantId,
+      day,
+      day_key: dayKey,
+      ...lit,
+    }),
+  });
 }
 
 export function startOfDay(now: Date): Date {
@@ -698,11 +719,38 @@ export async function purgeExpiredVisitorData(retentionDays?: number): Promise<n
   const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
   const ctx = trackingWriteContext(null, null);
   return withFreshTenantContext(ctx, async (db) => {
-    await db.visitorActivity.deleteMany({ where: { created_at: { lt: cutoff } } });
-    await db.visitorLocation.deleteMany({ where: { first_seen_at: { lt: cutoff } } });
-    await db.visitorPageView.deleteMany({ where: { created_at: { lt: cutoff } } });
-    const result = await db.visitorSession.deleteMany({ where: { created_at: { lt: cutoff } } });
-    return result.count;
+    // Batched deletes: a first run over a large backlog must not hold one
+    // giant DELETE open against the live write path.
+    const BATCH = 1_000;
+    const deleteBatched = async (
+      findIds: () => Promise<Array<{ id: number }>>,
+      deleteIds: (ids: number[]) => Promise<{ count: number }>,
+    ): Promise<number> => {
+      let total = 0;
+      for (;;) {
+        const rows = await findIds();
+        if (rows.length === 0) return total;
+        total += (await deleteIds(rows.map((row) => row.id))).count;
+        if (rows.length < BATCH) return total;
+      }
+    };
+
+    await deleteBatched(
+      () => db.visitorActivity.findMany({ where: { created_at: { lt: cutoff } }, select: { id: true }, take: BATCH }),
+      (ids) => db.visitorActivity.deleteMany({ where: { id: { in: ids } } }),
+    );
+    await deleteBatched(
+      () => db.visitorLocation.findMany({ where: { first_seen_at: { lt: cutoff } }, select: { id: true }, take: BATCH }),
+      (ids) => db.visitorLocation.deleteMany({ where: { id: { in: ids } } }),
+    );
+    await deleteBatched(
+      () => db.visitorPageView.findMany({ where: { created_at: { lt: cutoff } }, select: { id: true }, take: BATCH }),
+      (ids) => db.visitorPageView.deleteMany({ where: { id: { in: ids } } }),
+    );
+    return deleteBatched(
+      () => db.visitorSession.findMany({ where: { created_at: { lt: cutoff } }, select: { id: true }, take: BATCH }),
+      (ids) => db.visitorSession.deleteMany({ where: { id: { in: ids } } }),
+    );
   });
 }
 
