@@ -8,6 +8,8 @@
 // Checkout, Subscription and App Download are deliberately absent.
 // ============================================================
 
+import { MARKETING_CONSENT_NOTICE_VERSION } from './noticeVersion';
+
 export const META_PIXEL_EVENTS = ['sign_up', 'lead', 'purchase', 'booking'] as const;
 export type MetaPixelEventKey = (typeof META_PIXEL_EVENTS)[number];
 
@@ -64,8 +66,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * Anything that is not an explicit, well-formed "enabled" answer is treated as
- * disabled — a failed request, a malformed body, or an invalid Pixel ID never
- * loads a third-party script.
+ * disabled — a failed request, a malformed body, an invalid Pixel ID or a
+ * consent notice this build does not carry never loads a third-party script.
  */
 export function normalizeMetaPixelConfig(raw: unknown): MetaPixelConfig {
   if (!isRecord(raw) || raw.enabled !== true || !isValidMetaPixelId(raw.pixelId)) return DISABLED_META_PIXEL_CONFIG;
@@ -77,6 +79,13 @@ export function normalizeMetaPixelConfig(raw: unknown): MetaPixelConfig {
     booking: events.booking === true,
   };
   if (!META_PIXEL_EVENTS.some((key) => flags[key])) return DISABLED_META_PIXEL_CONFIG;
+  // The server states which notice version a consent must have been given
+  // under. If it asks for a newer notice than this build can show, this build
+  // cannot collect a valid consent, so it stays off rather than ask under
+  // outdated wording.
+  const required = raw.consentVersion;
+  if (typeof required !== 'number' || !Number.isInteger(required) || required < 1) return DISABLED_META_PIXEL_CONFIG;
+  if (required > MARKETING_CONSENT_NOTICE_VERSION) return DISABLED_META_PIXEL_CONFIG;
   return { enabled: true, pixelId: raw.pixelId, events: flags };
 }
 

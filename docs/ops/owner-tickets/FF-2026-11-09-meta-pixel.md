@@ -31,10 +31,15 @@ For every generator, regenerating on this branch produces exactly the same remai
 
 **State of the gate:** `npm run freeze:check` was already failing on `main` before this change (models 868 vs 864, services 501 vs 497, route modules 237 vs 236, pages 326 vs 324, none registered). This exception accounts only for what this change adds; it does not approve, re-pin or hide that earlier drift, so the gate still fails until the earlier drift is resolved by its owners.
 
+**Added in the final review round (no further metric change):**
+- A new consent type, `advertising_measurement`, in the existing Consent Center list (`backend/src/services/consentPrivacy.service.ts`). It is a text value, not a database enum: no schema change and no migration. It replaces the first version's use of the shared `marketing` consent, which the campaign engine reads as permission to send marketing messages.
+- `backend/tests/tenantIsolationBatchAuditLog.test.ts`: the audit-writer count is pinned at 67 (the 66 that were pinned, plus the one this change adds). The code has 69, because `main` already has 68. The test is therefore red here, as it is red on `main` (68 against 66). Pinning 69 would also approve two writers this change did not add, so that is left to the owner. See `docs/integrations/meta-pixel-baseline-failures.md`.
+
 **Behaviour for owners to know about:**
 - Off by default. Nothing is loaded or sent until an admin enables it with a valid Pixel ID.
-- Visitors are asked for consent before Meta's script loads. The Privacy page gains an "Advertising measurement" section whose wording should be reviewed before production use.
-- Details: `docs/integrations/meta-pixel.md`.
+- Each person is asked for consent on each device before Meta's script loads. The prompt and the "Advertising measurement" section of the Privacy page need privacy/legal review before production use.
+- Not yet tested against a real Pixel in Meta Events Manager. That test is a release condition: `docs/integrations/meta-pixel-events-manager-runbook.md`.
+- Details: `docs/integrations/meta-pixel.md`. Open decisions: `docs/integrations/meta-pixel-security-privacy-review.md`, section "Decisions that need an owner".
 
 **Decision requested:**
 1. Approve the exception, or

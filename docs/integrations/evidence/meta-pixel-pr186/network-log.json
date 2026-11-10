@@ -1,0 +1,2133 @@
+[
+ {
+  "t": 1831,
+  "tResponse": 1932,
+  "device": "control-browser (deliberate violations, excluded from totals)",
+  "scenario": "C0 Control: the instruments do detect a violation when there is one",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": false
+  },
+  "done": true
+ },
+ {
+  "t": 4592,
+  "device": "control-browser (deliberate violations, excluded from totals)",
+  "scenario": "C0 Control: the instruments do detect a violation when there is one",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 4600,
+  "device": "control-browser (deliberate violations, excluded from totals)",
+  "scenario": "C0 Control: the instruments do detect a violation when there is one",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://www.facebook.com/tr?id=999999999999999&ev=PageView&eid=&standin=1",
+  "resourceType": "image",
+  "answer": "answered locally (1x1 gif)",
+  "query": {
+   "id": "999999999999999",
+   "ev": "PageView",
+   "eid": "",
+   "standin": "1"
+  }
+ },
+ {
+  "t": 6944,
+  "tResponse": 7028,
+  "device": "visitor-before-enable",
+  "scenario": "S0 Pixel not enabled (the default)",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": false
+  },
+  "done": true
+ },
+ {
+  "t": 13683,
+  "tResponse": 13841,
+  "device": "admin-browser",
+  "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": false
+  },
+  "done": true
+ },
+ {
+  "t": 14966,
+  "tResponse": 15023,
+  "device": "admin-browser",
+  "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": false
+  },
+  "done": true
+ },
+ {
+  "t": 15212,
+  "tResponse": 15340,
+  "device": "admin-browser",
+  "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/admin/meta-pixel",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": false,
+   "pixelId": "",
+   "events": {
+    "sign_up": false,
+    "lead": false,
+    "purchase": false,
+    "booking": false
+   },
+   "activatedAt": {
+    "sign_up": null,
+    "lead": null,
+    "purchase": null,
+    "booking": null
+   },
+   "active": false,
+   "supportedEvents": [
+    {
+     "key": "sign_up",
+     "metaEvent": "CompleteRegistration"
+    },
+    {
+     "key": "lead",
+     "metaEvent": "Lead"
+    },
+    {
+     "key": "purchase",
+     "metaEvent": "Purchase"
+    },
+    {
+     "key": "booking",
+     "metaEvent": "Schedule"
+    }
+   ],
+   "conversionWindowHours": 72
+  },
+  "done": true
+ },
+ {
+  "t": 15727,
+  "tResponse": 15768,
+  "device": "admin-browser",
+  "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+  "kind": "api",
+  "method": "PUT",
+  "path": "/api/v1/admin/meta-pixel",
+  "status": 200,
+  "body": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": false,
+    "purchase": true,
+    "booking": true
+   }
+  },
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": false,
+    "purchase": true,
+    "booking": true
+   },
+   "activatedAt": {
+    "sign_up": "2026-11-10T10:35:13.963Z",
+    "lead": null,
+    "purchase": "2026-11-10T10:35:13.963Z",
+    "booking": "2026-11-10T10:35:13.963Z"
+   },
+   "active": true,
+   "supportedEvents": [
+    {
+     "key": "sign_up",
+     "metaEvent": "CompleteRegistration"
+    },
+    {
+     "key": "lead",
+     "metaEvent": "Lead"
+    },
+    {
+     "key": "purchase",
+     "metaEvent": "Purchase"
+    },
+    {
+     "key": "booking",
+     "metaEvent": "Schedule"
+    }
+   ],
+   "conversionWindowHours": 72
+  },
+  "done": true
+ },
+ {
+  "t": 18793,
+  "tResponse": 18899,
+  "device": "visitor-says-no",
+  "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": false,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 24395,
+  "tResponse": 24561,
+  "device": "visitor-says-no",
+  "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": false,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 28076,
+  "tResponse": 28105,
+  "device": "visitor-says-no",
+  "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": false,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 33736,
+  "tResponse": 33794,
+  "device": "visitor-says-no",
+  "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": false,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 40912,
+  "tResponse": 41054,
+  "device": "shared-browser",
+  "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": false,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 42336,
+  "device": "shared-browser",
+  "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 46911,
+  "tResponse": 47016,
+  "device": "shared-browser",
+  "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": false,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 47055,
+  "device": "shared-browser",
+  "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 54655,
+  "tResponse": 54800,
+  "device": "A-laptop",
+  "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; after \"Allow\" only verified, admin-enabled conversions",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": false,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 61877,
+  "tResponse": 61910,
+  "device": "A-laptop",
+  "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; after \"Allow\" only verified, admin-enabled conversions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/consent-center/consents",
+  "status": 201,
+  "body": {
+   "consentType": "advertising_measurement",
+   "status": "GRANTED",
+   "version": 1,
+   "source": "user"
+  },
+  "answer": {
+   "id": 1,
+   "tenant_id": 1,
+   "user_id": 1,
+   "consent_type": "advertising_measurement",
+   "status": "GRANTED",
+   "source": "user",
+   "version": 1,
+   "granted_at": "2026-11-10T10:36:00.125Z",
+   "revoked_at": null,
+   "expires_at": null,
+   "created_at": "2026-11-10T10:36:00.125Z"
+  },
+  "done": true
+ },
+ {
+  "t": 61911,
+  "tResponse": 61944,
+  "device": "A-laptop",
+  "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; after \"Allow\" only verified, admin-enabled conversions",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-10T10:36:00.125Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-10T10:36:00.125Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 61946,
+  "device": "A-laptop",
+  "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; after \"Allow\" only verified, admin-enabled conversions",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 63377,
+  "tResponse": 63426,
+  "device": "A-laptop",
+  "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; after \"Allow\" only verified, admin-enabled conversions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/meta-pixel/conversions/claim",
+  "status": 200,
+  "body": {
+   "pixelId": "123456789012345",
+   "deviceConsent": {
+    "userId": 1,
+    "grantedAt": "2026-11-10T10:36:00.095Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.f4118d173002e85f0dda4cf11e43fde0",
+     "value": 15000.5,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.58fcae4e9fb42bdccfcd92467cdeebb6",
+     "value": 19.99,
+     "currency": "USD"
+    }
+   ]
+  },
+  "done": true
+ },
+ {
+  "t": 63433,
+  "device": "A-laptop",
+  "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; after \"Allow\" only verified, admin-enabled conversions",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.f4118d173002e85f0dda4cf11e43fde0&standin=1&cd[value]=15000.5&cd[currency]=NGN",
+  "resourceType": "image",
+  "answer": "answered locally (1x1 gif)",
+  "query": {
+   "id": "123456789012345",
+   "ev": "Purchase",
+   "eid": "wmpc.purchase.f4118d173002e85f0dda4cf11e43fde0",
+   "standin": "1",
+   "cd[value]": "15000.5",
+   "cd[currency]": "NGN"
+  }
+ },
+ {
+  "t": 63434,
+  "device": "A-laptop",
+  "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; after \"Allow\" only verified, admin-enabled conversions",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.58fcae4e9fb42bdccfcd92467cdeebb6&standin=1&cd[value]=19.99&cd[currency]=USD",
+  "resourceType": "image",
+  "answer": "answered locally (1x1 gif)",
+  "query": {
+   "id": "123456789012345",
+   "ev": "Purchase",
+   "eid": "wmpc.purchase.58fcae4e9fb42bdccfcd92467cdeebb6",
+   "standin": "1",
+   "cd[value]": "19.99",
+   "cd[currency]": "USD"
+  }
+ },
+ {
+  "t": 66825,
+  "tResponse": 66932,
+  "device": "A-laptop",
+  "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; after \"Allow\" only verified, admin-enabled conversions",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": false,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 67081,
+  "tResponse": 67294,
+  "device": "A-laptop",
+  "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; after \"Allow\" only verified, admin-enabled conversions",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-10T10:36:00.125Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-10T10:36:00.125Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 67295,
+  "device": "A-laptop",
+  "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; after \"Allow\" only verified, admin-enabled conversions",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 68575,
+  "tResponse": 68774,
+  "device": "A-laptop",
+  "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; after \"Allow\" only verified, admin-enabled conversions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/meta-pixel/conversions/claim",
+  "status": 200,
+  "body": {
+   "pixelId": "123456789012345",
+   "deviceConsent": {
+    "userId": 1,
+    "grantedAt": "2026-11-10T10:36:00.095Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": []
+  },
+  "done": true
+ },
+ {
+  "t": 71952,
+  "tResponse": 72009,
+  "device": "A-phone",
+  "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": false,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 81609,
+  "tResponse": 81643,
+  "device": "A-phone",
+  "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/consent-center/consents",
+  "status": 400,
+  "body": {
+   "consentType": "advertising_measurement",
+   "status": "GRANTED",
+   "version": 1,
+   "source": "user"
+  },
+  "answer": null,
+  "done": false
+ },
+ {
+  "t": 81645,
+  "tResponse": 81673,
+  "device": "A-phone",
+  "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-10T10:36:00.125Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-10T10:36:00.125Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 81682,
+  "device": "A-phone",
+  "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 83109,
+  "tResponse": 83146,
+  "device": "A-phone",
+  "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/meta-pixel/conversions/claim",
+  "status": 200,
+  "body": {
+   "pixelId": "123456789012345",
+   "deviceConsent": {
+    "userId": 1,
+    "grantedAt": "2026-11-10T10:36:19.825Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.4d68690b4041d566c401d715fcb5aaba",
+     "value": 2500,
+     "currency": "NGN"
+    }
+   ]
+  },
+  "done": true
+ },
+ {
+  "t": 83149,
+  "device": "A-phone",
+  "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.4d68690b4041d566c401d715fcb5aaba&standin=1&cd[value]=2500&cd[currency]=NGN",
+  "resourceType": "image",
+  "answer": "answered locally (1x1 gif)",
+  "query": {
+   "id": "123456789012345",
+   "ev": "Purchase",
+   "eid": "wmpc.purchase.4d68690b4041d566c401d715fcb5aaba",
+   "standin": "1",
+   "cd[value]": "2500",
+   "cd[currency]": "NGN"
+  }
+ },
+ {
+  "t": 86281,
+  "tResponse": 86316,
+  "device": "admin-browser",
+  "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": false,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 86724,
+  "tResponse": 86831,
+  "device": "admin-browser",
+  "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/admin/meta-pixel",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": false,
+    "purchase": true,
+    "booking": true
+   },
+   "activatedAt": {
+    "sign_up": "2026-11-10T10:35:13.963Z",
+    "lead": null,
+    "purchase": "2026-11-10T10:35:13.963Z",
+    "booking": "2026-11-10T10:35:13.963Z"
+   },
+   "active": true,
+   "supportedEvents": [
+    {
+     "key": "sign_up",
+     "metaEvent": "CompleteRegistration"
+    },
+    {
+     "key": "lead",
+     "metaEvent": "Lead"
+    },
+    {
+     "key": "purchase",
+     "metaEvent": "Purchase"
+    },
+    {
+     "key": "booking",
+     "metaEvent": "Schedule"
+    }
+   ],
+   "conversionWindowHours": 72
+  },
+  "done": true
+ },
+ {
+  "t": 87598,
+  "tResponse": 87914,
+  "device": "admin-browser",
+  "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+  "kind": "api",
+  "method": "PUT",
+  "path": "/api/v1/admin/meta-pixel",
+  "status": 200,
+  "body": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   }
+  },
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "activatedAt": {
+    "sign_up": "2026-11-10T10:35:13.963Z",
+    "lead": "2026-11-10T10:36:25.975Z",
+    "purchase": "2026-11-10T10:35:13.963Z",
+    "booking": "2026-11-10T10:35:13.963Z"
+   },
+   "active": true,
+   "supportedEvents": [
+    {
+     "key": "sign_up",
+     "metaEvent": "CompleteRegistration"
+    },
+    {
+     "key": "lead",
+     "metaEvent": "Lead"
+    },
+    {
+     "key": "purchase",
+     "metaEvent": "Purchase"
+    },
+    {
+     "key": "booking",
+     "metaEvent": "Schedule"
+    }
+   ],
+   "conversionWindowHours": 72
+  },
+  "done": true
+ },
+ {
+  "t": 91227,
+  "tResponse": 91392,
+  "device": "A-laptop",
+  "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 91472,
+  "tResponse": 91635,
+  "device": "A-laptop",
+  "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-10T10:36:00.125Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-10T10:36:00.125Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 91639,
+  "device": "A-laptop",
+  "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 92971,
+  "tResponse": 93014,
+  "device": "A-laptop",
+  "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/meta-pixel/conversions/claim",
+  "status": 200,
+  "body": {
+   "pixelId": "123456789012345",
+   "deviceConsent": {
+    "userId": 1,
+    "grantedAt": "2026-11-10T10:36:00.095Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": [
+    {
+     "event": "lead",
+     "eventId": "wmpc.lead.eb00b21d44f0a0b027ac863926a572e6"
+    }
+   ]
+  },
+  "done": true
+ },
+ {
+  "t": 93015,
+  "device": "A-laptop",
+  "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://www.facebook.com/tr?id=123456789012345&ev=Lead&eid=wmpc.lead.eb00b21d44f0a0b027ac863926a572e6&standin=1",
+  "resourceType": "image",
+  "answer": "answered locally (1x1 gif)",
+  "query": {
+   "id": "123456789012345",
+   "ev": "Lead",
+   "eid": "wmpc.lead.eb00b21d44f0a0b027ac863926a572e6",
+   "standin": "1"
+  }
+ },
+ {
+  "t": 96366,
+  "tResponse": 96434,
+  "device": "A-laptop",
+  "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 96690,
+  "tResponse": 96792,
+  "device": "A-laptop",
+  "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-10T10:36:00.125Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-10T10:36:00.125Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 96829,
+  "device": "A-laptop",
+  "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 97253,
+  "tResponse": 97284,
+  "device": "A-laptop",
+  "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/consent-center/consents",
+  "status": 201,
+  "body": {
+   "consentType": "advertising_measurement",
+   "status": "REVOKED",
+   "version": 1,
+   "source": "user"
+  },
+  "answer": {
+   "id": 1,
+   "tenant_id": 1,
+   "user_id": 1,
+   "consent_type": "advertising_measurement",
+   "status": "REVOKED",
+   "source": "user",
+   "version": 1,
+   "granted_at": "2026-11-10T10:36:00.125Z",
+   "revoked_at": "2026-11-10T10:36:35.494Z",
+   "expires_at": null,
+   "created_at": "2026-11-10T10:36:00.125Z"
+  },
+  "done": true
+ },
+ {
+  "t": 100606,
+  "tResponse": 100620,
+  "device": "A-laptop",
+  "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 111585,
+  "tResponse": 111640,
+  "device": "A-phone",
+  "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 111849,
+  "tResponse": 112068,
+  "device": "A-phone",
+  "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "advertising_measurement",
+    "status": "REVOKED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-10T10:36:00.125Z",
+    "revoked_at": "2026-11-10T10:36:35.494Z",
+    "expires_at": null,
+    "created_at": "2026-11-10T10:36:00.125Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 120864,
+  "tResponse": 120939,
+  "device": "shared-browser",
+  "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 121277,
+  "tResponse": 121468,
+  "device": "shared-browser",
+  "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/consent-center/consents",
+  "status": 201,
+  "body": {
+   "consentType": "advertising_measurement",
+   "status": "GRANTED",
+   "version": 1,
+   "source": "user"
+  },
+  "answer": {
+   "id": 1,
+   "tenant_id": 1,
+   "user_id": 1,
+   "consent_type": "advertising_measurement",
+   "status": "GRANTED",
+   "source": "user",
+   "version": 1,
+   "granted_at": "2026-11-10T10:36:59.638Z",
+   "revoked_at": "2026-11-10T10:36:35.494Z",
+   "expires_at": null,
+   "created_at": "2026-11-10T10:36:00.125Z"
+  },
+  "done": true
+ },
+ {
+  "t": 121472,
+  "tResponse": 121596,
+  "device": "shared-browser",
+  "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-10T10:36:59.638Z",
+    "revoked_at": "2026-11-10T10:36:35.494Z",
+    "expires_at": null,
+    "created_at": "2026-11-10T10:36:00.125Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 121598,
+  "device": "shared-browser",
+  "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 122777,
+  "tResponse": 122853,
+  "device": "shared-browser",
+  "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/meta-pixel/conversions/claim",
+  "status": 200,
+  "body": {
+   "pixelId": "123456789012345",
+   "deviceConsent": {
+    "userId": 1,
+    "grantedAt": "2026-11-10T10:36:59.492Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.f8a3ebc2379f3fefd9afbf7dd86d6546",
+     "value": 3300,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.e8d3b4778143d6d896d888fb71949ea7",
+     "value": 5100,
+     "currency": "NGN"
+    }
+   ]
+  },
+  "done": true
+ },
+ {
+  "t": 122853,
+  "device": "shared-browser",
+  "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.f8a3ebc2379f3fefd9afbf7dd86d6546&standin=1&cd[value]=3300&cd[currency]=NGN",
+  "resourceType": "image",
+  "answer": "answered locally (1x1 gif)",
+  "query": {
+   "id": "123456789012345",
+   "ev": "Purchase",
+   "eid": "wmpc.purchase.f8a3ebc2379f3fefd9afbf7dd86d6546",
+   "standin": "1",
+   "cd[value]": "3300",
+   "cd[currency]": "NGN"
+  }
+ },
+ {
+  "t": 122853,
+  "device": "shared-browser",
+  "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.e8d3b4778143d6d896d888fb71949ea7&standin=1&cd[value]=5100&cd[currency]=NGN",
+  "resourceType": "image",
+  "answer": "answered locally (1x1 gif)",
+  "query": {
+   "id": "123456789012345",
+   "ev": "Purchase",
+   "eid": "wmpc.purchase.e8d3b4778143d6d896d888fb71949ea7",
+   "standin": "1",
+   "cd[value]": "5100",
+   "cd[currency]": "NGN"
+  }
+ },
+ {
+  "t": 132223,
+  "tResponse": 132257,
+  "device": "shared-browser",
+  "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 132353,
+  "device": "shared-browser",
+  "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 148710,
+  "tResponse": 148819,
+  "device": "shared-tablet",
+  "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 150296,
+  "tResponse": 150408,
+  "device": "shared-tablet",
+  "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/consent-center/consents",
+  "status": 400,
+  "body": {
+   "consentType": "advertising_measurement",
+   "status": "GRANTED",
+   "version": 1,
+   "source": "user"
+  },
+  "answer": null,
+  "done": true
+ },
+ {
+  "t": 150410,
+  "tResponse": 150497,
+  "device": "shared-tablet",
+  "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-10T10:36:59.638Z",
+    "revoked_at": "2026-11-10T10:36:35.494Z",
+    "expires_at": null,
+    "created_at": "2026-11-10T10:36:00.125Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 150498,
+  "device": "shared-tablet",
+  "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 151800,
+  "tResponse": 151841,
+  "device": "shared-tablet",
+  "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/meta-pixel/conversions/claim",
+  "status": 200,
+  "body": {
+   "pixelId": "123456789012345",
+   "deviceConsent": {
+    "userId": 1,
+    "grantedAt": "2026-11-10T10:37:28.513Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.03d34d8a8f890b14a93e13bef394fc37",
+     "value": 1700,
+     "currency": "NGN"
+    }
+   ]
+  },
+  "done": true
+ },
+ {
+  "t": 151868,
+  "device": "shared-tablet",
+  "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.03d34d8a8f890b14a93e13bef394fc37&standin=1&cd[value]=1700&cd[currency]=NGN",
+  "resourceType": "image",
+  "answer": "answered locally (1x1 gif)",
+  "query": {
+   "id": "123456789012345",
+   "ev": "Purchase",
+   "eid": "wmpc.purchase.03d34d8a8f890b14a93e13bef394fc37",
+   "standin": "1",
+   "cd[value]": "1700",
+   "cd[currency]": "NGN"
+  }
+ },
+ {
+  "t": 161402,
+  "tResponse": 161598,
+  "device": "shared-tablet",
+  "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 171678,
+  "tResponse": 171870,
+  "device": "B-browser-with-blocker",
+  "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 173497,
+  "tResponse": 173539,
+  "device": "B-browser-with-blocker",
+  "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/consent-center/consents",
+  "status": 201,
+  "body": {
+   "consentType": "advertising_measurement",
+   "status": "GRANTED",
+   "version": 1,
+   "source": "user"
+  },
+  "answer": {
+   "id": 2,
+   "tenant_id": 1,
+   "user_id": 2,
+   "consent_type": "advertising_measurement",
+   "status": "GRANTED",
+   "source": "user",
+   "version": 1,
+   "granted_at": "2026-11-10T10:37:51.740Z",
+   "revoked_at": null,
+   "expires_at": null,
+   "created_at": "2026-11-10T10:37:51.740Z"
+  },
+  "done": true
+ },
+ {
+  "t": 173559,
+  "tResponse": 173606,
+  "device": "B-browser-with-blocker",
+  "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 2,
+    "tenant_id": 1,
+    "user_id": 2,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-10T10:37:51.740Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-10T10:37:51.740Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 173608,
+  "device": "B-browser-with-blocker",
+  "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "blocked (as a content blocker would)"
+ },
+ {
+  "t": 183157,
+  "tResponse": 183244,
+  "device": "B-browser-with-blocker",
+  "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 183292,
+  "tResponse": 183434,
+  "device": "B-browser-with-blocker",
+  "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 2,
+    "tenant_id": 1,
+    "user_id": 2,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-10T10:37:51.740Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-10T10:37:51.740Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 183435,
+  "device": "B-browser-with-blocker",
+  "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "blocked (as a content blocker would)"
+ },
+ {
+  "t": 188174,
+  "tResponse": 188243,
+  "device": "B-browser-with-blocker",
+  "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 188326,
+  "tResponse": 188651,
+  "device": "B-browser-with-blocker",
+  "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 2,
+    "tenant_id": 1,
+    "user_id": 2,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-10T10:37:51.740Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-10T10:37:51.740Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 188654,
+  "device": "B-browser-with-blocker",
+  "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 189821,
+  "tResponse": 189872,
+  "device": "B-browser-with-blocker",
+  "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/meta-pixel/conversions/claim",
+  "status": 200,
+  "body": {
+   "pixelId": "123456789012345",
+   "deviceConsent": {
+    "userId": 2,
+    "grantedAt": "2026-11-10T10:37:51.713Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.3a5e32292cc455d8f162cd2dee5eecd2",
+     "value": 4200,
+     "currency": "NGN"
+    }
+   ]
+  },
+  "done": true
+ },
+ {
+  "t": 189875,
+  "device": "B-browser-with-blocker",
+  "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.3a5e32292cc455d8f162cd2dee5eecd2&standin=1&cd[value]=4200&cd[currency]=NGN",
+  "resourceType": "image",
+  "answer": "answered locally (1x1 gif)",
+  "query": {
+   "id": "123456789012345",
+   "ev": "Purchase",
+   "eid": "wmpc.purchase.3a5e32292cc455d8f162cd2dee5eecd2",
+   "standin": "1",
+   "cd[value]": "4200",
+   "cd[currency]": "NGN"
+  }
+ },
+ {
+  "t": 192933,
+  "tResponse": 193145,
+  "device": "B-browser-with-blocker",
+  "scenario": "S12 Three-day look-back: an older payment is never reported, however long the Pixel has been on",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 193200,
+  "tResponse": 193380,
+  "device": "B-browser-with-blocker",
+  "scenario": "S12 Three-day look-back: an older payment is never reported, however long the Pixel has been on",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 2,
+    "tenant_id": 1,
+    "user_id": 2,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-10T10:37:51.740Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-10T10:37:51.740Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 193383,
+  "device": "B-browser-with-blocker",
+  "scenario": "S12 Three-day look-back: an older payment is never reported, however long the Pixel has been on",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 194696,
+  "tResponse": 194738,
+  "device": "B-browser-with-blocker",
+  "scenario": "S12 Three-day look-back: an older payment is never reported, however long the Pixel has been on",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/meta-pixel/conversions/claim",
+  "status": 200,
+  "body": {
+   "pixelId": "123456789012345",
+   "deviceConsent": {
+    "userId": 2,
+    "grantedAt": "2026-11-10T10:37:51.713Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.9d21e8f7dc6405f7424ba89bd763ca40",
+     "value": 7200,
+     "currency": "NGN"
+    }
+   ]
+  },
+  "done": true
+ },
+ {
+  "t": 194747,
+  "device": "B-browser-with-blocker",
+  "scenario": "S12 Three-day look-back: an older payment is never reported, however long the Pixel has been on",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.9d21e8f7dc6405f7424ba89bd763ca40&standin=1&cd[value]=7200&cd[currency]=NGN",
+  "resourceType": "image",
+  "answer": "answered locally (1x1 gif)",
+  "query": {
+   "id": "123456789012345",
+   "ev": "Purchase",
+   "eid": "wmpc.purchase.9d21e8f7dc6405f7424ba89bd763ca40",
+   "standin": "1",
+   "cd[value]": "7200",
+   "cd[currency]": "NGN"
+  }
+ },
+ {
+  "t": 199016,
+  "tResponse": 199195,
+  "device": "new-account-browser",
+  "scenario": "S10 Sign-up and booking events (admin-enabled) for a brand-new account",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 200646,
+  "tResponse": 200830,
+  "device": "new-account-browser",
+  "scenario": "S10 Sign-up and booking events (admin-enabled) for a brand-new account",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/consent-center/consents",
+  "status": 201,
+  "body": {
+   "consentType": "advertising_measurement",
+   "status": "GRANTED",
+   "version": 1,
+   "source": "user"
+  },
+  "answer": {
+   "id": 3,
+   "tenant_id": 1,
+   "user_id": 54,
+   "consent_type": "advertising_measurement",
+   "status": "GRANTED",
+   "source": "user",
+   "version": 1,
+   "granted_at": "2026-11-10T10:38:19.006Z",
+   "revoked_at": null,
+   "expires_at": null,
+   "created_at": "2026-11-10T10:38:19.006Z"
+  },
+  "done": true
+ },
+ {
+  "t": 200832,
+  "tResponse": 200948,
+  "device": "new-account-browser",
+  "scenario": "S10 Sign-up and booking events (admin-enabled) for a brand-new account",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 3,
+    "tenant_id": 1,
+    "user_id": 54,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-10T10:38:19.006Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-10T10:38:19.006Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 200949,
+  "device": "new-account-browser",
+  "scenario": "S10 Sign-up and booking events (admin-enabled) for a brand-new account",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://connect.facebook.net/en_US/fbevents.js",
+  "resourceType": "script",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 202148,
+  "tResponse": 202200,
+  "device": "new-account-browser",
+  "scenario": "S10 Sign-up and booking events (admin-enabled) for a brand-new account",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/meta-pixel/conversions/claim",
+  "status": 200,
+  "body": {
+   "pixelId": "123456789012345",
+   "deviceConsent": {
+    "userId": 54,
+    "grantedAt": "2026-11-10T10:38:18.862Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": [
+    {
+     "event": "sign_up",
+     "eventId": "wmpc.sign_up.3f256b569d83ea0164fe476b05a0a3fa"
+    },
+    {
+     "event": "booking",
+     "eventId": "wmpc.booking.bac28cd5ffdf82016f292c9377aa265c"
+    }
+   ]
+  },
+  "done": true
+ },
+ {
+  "t": 202204,
+  "device": "new-account-browser",
+  "scenario": "S10 Sign-up and booking events (admin-enabled) for a brand-new account",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://www.facebook.com/tr?id=123456789012345&ev=CompleteRegistration&eid=wmpc.sign_up.3f256b569d83ea0164fe476b05a0a3fa&standin=1",
+  "resourceType": "image",
+  "answer": "answered locally (1x1 gif)",
+  "query": {
+   "id": "123456789012345",
+   "ev": "CompleteRegistration",
+   "eid": "wmpc.sign_up.3f256b569d83ea0164fe476b05a0a3fa",
+   "standin": "1"
+  }
+ },
+ {
+  "t": 202204,
+  "device": "new-account-browser",
+  "scenario": "S10 Sign-up and booking events (admin-enabled) for a brand-new account",
+  "kind": "meta",
+  "method": "GET",
+  "url": "https://www.facebook.com/tr?id=123456789012345&ev=Schedule&eid=wmpc.booking.bac28cd5ffdf82016f292c9377aa265c&standin=1",
+  "resourceType": "image",
+  "answer": "answered locally (1x1 gif)",
+  "query": {
+   "id": "123456789012345",
+   "ev": "Schedule",
+   "eid": "wmpc.booking.bac28cd5ffdf82016f292c9377aa265c",
+   "standin": "1"
+  }
+ },
+ {
+  "t": 205449,
+  "tResponse": 205545,
+  "device": "admin-browser",
+  "scenario": "S11 Admin switches the Pixel off: everything stops for everyone",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 205918,
+  "tResponse": 205970,
+  "device": "admin-browser",
+  "scenario": "S11 Admin switches the Pixel off: everything stops for everyone",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/admin/meta-pixel",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "activatedAt": {
+    "sign_up": "2026-11-10T10:35:13.963Z",
+    "lead": "2026-11-10T10:36:25.975Z",
+    "purchase": "2026-11-10T10:35:13.963Z",
+    "booking": "2026-11-10T10:35:13.963Z"
+   },
+   "active": true,
+   "supportedEvents": [
+    {
+     "key": "sign_up",
+     "metaEvent": "CompleteRegistration"
+    },
+    {
+     "key": "lead",
+     "metaEvent": "Lead"
+    },
+    {
+     "key": "purchase",
+     "metaEvent": "Purchase"
+    },
+    {
+     "key": "booking",
+     "metaEvent": "Schedule"
+    }
+   ],
+   "conversionWindowHours": 72
+  },
+  "done": true
+ },
+ {
+  "t": 206553,
+  "tResponse": 206619,
+  "device": "admin-browser",
+  "scenario": "S11 Admin switches the Pixel off: everything stops for everyone",
+  "kind": "api",
+  "method": "PUT",
+  "path": "/api/v1/admin/meta-pixel",
+  "status": 200,
+  "body": {
+   "enabled": false,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   }
+  },
+  "answer": {
+   "enabled": false,
+   "pixelId": "123456789012345",
+   "events": {
+    "sign_up": true,
+    "lead": true,
+    "purchase": true,
+    "booking": true
+   },
+   "activatedAt": {
+    "sign_up": null,
+    "lead": null,
+    "purchase": null,
+    "booking": null
+   },
+   "active": false,
+   "supportedEvents": [
+    {
+     "key": "sign_up",
+     "metaEvent": "CompleteRegistration"
+    },
+    {
+     "key": "lead",
+     "metaEvent": "Lead"
+    },
+    {
+     "key": "purchase",
+     "metaEvent": "Purchase"
+    },
+    {
+     "key": "booking",
+     "metaEvent": "Schedule"
+    }
+   ],
+   "conversionWindowHours": 72
+  },
+  "done": true
+ },
+ {
+  "t": 207399,
+  "tResponse": 207530,
+  "device": "A-returning-browser",
+  "scenario": "S11 Admin switches the Pixel off: everything stops for everyone",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/meta-pixel/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": false
+  },
+  "done": true
+ }
+]

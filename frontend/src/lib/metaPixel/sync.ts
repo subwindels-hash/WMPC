@@ -17,20 +17,32 @@
 //   • sign-up, enquiry, checkout and booking code do not import it.
 // ============================================================
 
-import { getMarketingConsent, setMarketingConsent } from './consent';
+import {
+  getMarketingConsent,
+  getMarketingConsentRecord,
+  getMarketingConsentSubject,
+  setMarketingConsent,
+  type MarketingConsentSubject,
+} from './consent';
 import {
   DISABLED_META_PIXEL_CONFIG,
   normalizeMetaPixelConfig,
   parseMetaPixelConversion,
   type MetaPixelConfig,
 } from './events';
+import { MARKETING_CONSENT_NOTICE_VERSION } from './noticeVersion';
 import { dispatchMetaPixelEvent, ensureMetaPixelLoaded } from './pixel';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 const CONFIG_PATH = '/analytics/meta-pixel/config';
 const CLAIM_PATH = '/analytics/meta-pixel/conversions/claim';
 const CONSENT_PATH = '/consent-center/consents';
-export const META_PIXEL_CONSENT_TYPE = 'marketing';
+/**
+ * Consent Center type for this purpose only. Deliberately not `marketing`:
+ * agreeing to advertising measurement must not opt anyone into marketing
+ * messages, and turning it off must not silence them.
+ */
+export const META_PIXEL_CONSENT_TYPE = 'advertising_measurement';
 
 /** Wait this long after a trigger so the server has finished its own write. */
 const SYNC_DEBOUNCE_MS = 1_500;
@@ -38,7 +50,21 @@ const SYNC_DEBOUNCE_MS = 1_500;
 const SYNC_MIN_INTERVAL_MS = 15_000;
 const REQUEST_TIMEOUT_MS = 10_000;
 
+/**
+ * What the Consent Center holds for the signed-in account:
+ *  - granted   — a current "Allow";
+ *  - withdrawn — revoked or expired, on this or any other device;
+ *  - outdated  — an "Allow" given under an older notice;
+ *  - none      — no record;
+ *  - unknown   — it could not be checked.
+ */
+export type AccountConsentState = 'granted' | 'withdrawn' | 'outdated' | 'none' | 'unknown';
+
 let configPromise: Promise<MetaPixelConfig> | null = null;
+/** Consent writes for the account, in the order they were made. Reads wait for them. */
+let consentWrites: Promise<void> = Promise.resolve();
+/** The server's answer about one account's consent, kept for this page. */
+let accountCheck: { subject: MarketingConsentSubject; state: Promise<AccountConsentState> } | null = null;
 let syncInFlight: Promise<number> | null = null;
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSyncAt = 0;
@@ -96,25 +122,155 @@ export function setMetaPixelSessionActive(active: boolean): void {
   sessionActive = active;
 }
 
-/**
- * Record this device's explicit "Allow" against the signed-in account, in the
- * existing Consent Center. Best-effort: "already granted" is not an error.
- */
-export async function recordMarketingConsentGrant(): Promise<void> {
-  try {
-    const token = accessToken();
-    if (!token) return;
-    await request(CONSENT_PATH, { method: 'POST', token, body: { consentType: META_PIXEL_CONSENT_TYPE, status: 'GRANTED' } });
-  } catch { /* consent is re-checked by the server on every claim */ }
+function consentBody(status: 'GRANTED' | 'REVOKED'): Record<string, unknown> {
+  // `version` is the consent notice that was on screen; the Consent Center
+  // stamps the time itself.
+  return { consentType: META_PIXEL_CONSENT_TYPE, status, version: MARKETING_CONSENT_NOTICE_VERSION, source: 'user' };
 }
 
-/** Record a withdrawal against the signed-in account. Best-effort. */
-export async function recordMarketingConsentWithdrawal(): Promise<void> {
-  try {
+/**
+ * Record the signed-in account's explicit "Allow" in the existing Consent
+ * Center, with the notice version it was given under. Call it only for a
+ * choice that this account itself made on this device.
+ *
+ * `replaceOutdated` is for an account whose stored consent predates the
+ * current notice: the Consent Center does not re-grant a consent that is
+ * already granted, so the old one is withdrawn first and the new one stored.
+ *
+ * Best-effort: "already granted" is not an error.
+ */
+export function recordMarketingConsentGrant(options: { replaceOutdated?: boolean } = {}): Promise<void> {
+  return queueConsentWrite(async () => {
     const token = accessToken();
     if (!token) return;
-    await request(CONSENT_PATH, { method: 'POST', token, body: { consentType: META_PIXEL_CONSENT_TYPE, status: 'REVOKED' } });
-  } catch { /* the device-level choice already stops the Pixel here */ }
+    if (options.replaceOutdated) await request(CONSENT_PATH, { method: 'POST', token, body: consentBody('REVOKED') });
+    await request(CONSENT_PATH, { method: 'POST', token, body: consentBody('GRANTED') });
+  });
+}
+
+/**
+ * Record a withdrawal against the signed-in account. This is account-wide:
+ * the server then releases nothing to any device. Best-effort.
+ */
+export function recordMarketingConsentWithdrawal(): Promise<void> {
+  return queueConsentWrite(async () => {
+    const token = accessToken();
+    if (!token) return;
+    await request(CONSENT_PATH, { method: 'POST', token, body: consentBody('REVOKED') });
+  });
+}
+
+/**
+ * Consent writes go to the server one at a time, in the order the person made
+ * them, and anything that reads the account's consent waits for them. Without
+ * this an "Allow" could be overtaken by a request that still sees the earlier
+ * withdrawal, and be undone by it.
+ *
+ * Best-effort and never rejects: the device-level choice already applies here,
+ * and the server re-checks consent on every claim.
+ */
+function queueConsentWrite(write: () => Promise<void>): Promise<void> {
+  // What was known about the account is about to change.
+  accountCheck = null;
+  consentWrites = consentWrites.then(write).catch(() => undefined);
+  return consentWrites;
+}
+
+/** Read the Consent Center's answer for this purpose out of the account's consent list. */
+export function parseAccountConsent(raw: unknown, now: number = Date.now()): AccountConsentState {
+  if (!Array.isArray(raw)) return 'unknown';
+  let latest: { id: number; status: unknown; version: unknown; expiresAt: unknown } | null = null;
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as Record<string, unknown>;
+    if (row.consent_type !== META_PIXEL_CONSENT_TYPE) continue;
+    const id = typeof row.id === 'number' ? row.id : 0;
+    if (!latest || id > latest.id) latest = { id, status: row.status, version: row.version, expiresAt: row.expires_at };
+  }
+  if (!latest) return 'none';
+  if (latest.status !== 'GRANTED') return 'withdrawn';
+  if (latest.expiresAt !== null && latest.expiresAt !== undefined) {
+    const expires = typeof latest.expiresAt === 'string' ? Date.parse(latest.expiresAt) : Number.NaN;
+    // An expiry that cannot be read is treated as passed.
+    if (!Number.isFinite(expires) || expires < now) return 'withdrawn';
+  }
+  return typeof latest.version === 'number' && latest.version >= MARKETING_CONSENT_NOTICE_VERSION ? 'granted' : 'outdated';
+}
+
+/**
+ * Ask the server what the signed-in account's consent is. Asked once per page
+ * and account; asked again after a consent change, a change of account, or a
+ * failed attempt. Never rejects.
+ */
+export function loadAccountConsentState(): Promise<AccountConsentState> {
+  const subject = getMarketingConsentSubject();
+  if (typeof window === 'undefined' || subject === null || subject === 'anon') return Promise.resolve('unknown');
+  if (accountCheck && accountCheck.subject === subject) return accountCheck.state;
+  const state: Promise<AccountConsentState> = consentWrites
+    .then(async () => {
+      const token = accessToken();
+      if (!token) return 'unknown' as const;
+      return parseAccountConsent(await request(CONSENT_PATH, { method: 'GET', token }));
+    })
+    .catch(() => 'unknown' as const);
+  const entry = { subject, state };
+  accountCheck = entry;
+  // A failed check is not remembered: the next attempt asks again.
+  void state.then((value) => { if (value === 'unknown' && accountCheck === entry) accountCheck = null; });
+  return state;
+}
+
+/**
+ * Load Meta's script for the person using this browser — if, and only if,
+ * they may be measured.
+ *
+ *  • A visitor who is not signed in: their choice on this device is all there is.
+ *  • A signed-in account: its choice on this device AND the account-wide
+ *    choice. The server is asked first, so a withdrawal made on another device
+ *    keeps Meta's script from loading here at all — and turns this device off.
+ *    If the server cannot be asked, nothing is loaded.
+ *
+ * Resolves true only when the library is loaded. Never rejects.
+ */
+export async function loadMetaPixelForCurrentSubject(config: MetaPixelConfig): Promise<boolean> {
+  try {
+    if (!config.enabled || getMarketingConsent() !== 'granted') return false;
+    const subject = getMarketingConsentSubject();
+    if (subject === null) return false;
+    if (subject !== 'anon') {
+      const account = await loadAccountConsentState();
+      // Someone else took over the browser while the server was being asked.
+      if (getMarketingConsentSubject() !== subject) return false;
+      if (account === 'withdrawn') {
+        setMarketingConsent('denied');
+        return false;
+      }
+      if (account === 'unknown') return false;
+      if (getMarketingConsent() !== 'granted') return false;
+    }
+    return await ensureMetaPixelLoaded(config.pixelId);
+  } catch {
+    return false;
+  }
+}
+
+export interface MetaPixelDeviceConsent {
+  userId: number;
+  grantedAt: string;
+  policyVersion: number;
+}
+
+/**
+ * The opt-in this browser holds for the signed-in account: that account's own
+ * "Allow" on this device, with its time and notice version. Null when there
+ * is none — an inherited or anonymous choice is never presented as one.
+ */
+export function currentDeviceConsent(): MetaPixelDeviceConsent | null {
+  const subject = getMarketingConsentSubject();
+  if (subject === null || subject === 'anon') return null;
+  const record = getMarketingConsentRecord();
+  if (!record || record.status !== 'granted') return null;
+  return { userId: Number(subject.slice(2)), grantedAt: record.at, policyVersion: record.policyVersion };
 }
 
 interface ClaimResponse {
@@ -139,20 +295,33 @@ async function runSync(): Promise<number> {
   const config = await loadMetaPixelConfig();
   if (!config.enabled) return 0;
   if (getMarketingConsent() !== 'granted') return 0;
+  // The account must have said yes itself, on this device. A yes given before
+  // signing in, or by another account on this browser, is not enough.
+  const subject = getMarketingConsentSubject();
+  const deviceConsent = currentDeviceConsent();
+  if (!deviceConsent) return 0;
   const token = accessToken();
   if (!token) return 0;
   // Claim only from a browser that can actually send: the library must have
-  // loaded. A blocked script therefore never consumes a conversion.
-  if (!(await ensureMetaPixelLoaded(config.pixelId))) return 0;
+  // loaded. A blocked script therefore never consumes a conversion. Loading
+  // waits for any consent change still on its way to the server and checks
+  // the account-wide choice first.
+  if (!(await loadMetaPixelForCurrentSubject(config))) return 0;
+  if (getMarketingConsentSubject() !== subject) return 0;
 
-  let claim = parseClaim(await request(CLAIM_PATH, { method: 'POST', token, body: { pixelId: config.pixelId } }));
-  if (claim?.status === 'consent_required' && claim.consent === 'none') {
-    // The visitor allowed measurement on this device before the account had a
-    // consent record. Record that explicit choice, then ask once more.
-    await recordMarketingConsentGrant();
-    claim = parseClaim(await request(CLAIM_PATH, { method: 'POST', token, body: { pixelId: config.pixelId } }));
+  const body = { pixelId: config.pixelId, deviceConsent };
+  let claim = parseClaim(await request(CLAIM_PATH, { method: 'POST', token, body }));
+  if (claim?.status === 'consent_required' && (claim.consent === 'none' || claim.consent === 'outdated')) {
+    // This account said yes on this device (`deviceConsent` is its own record)
+    // but the Consent Center holds no current record of it: the request that
+    // stores it failed, or it was stored under an older notice. Store it,
+    // then ask once more.
+    await recordMarketingConsentGrant({ replaceOutdated: claim.consent === 'outdated' });
+    claim = parseClaim(await request(CLAIM_PATH, { method: 'POST', token, body }));
   }
   if (!claim) return 0;
+  // Someone else took over the browser while the request was in flight.
+  if (getMarketingConsentSubject() !== subject) return 0;
   if (claim.status === 'consent_required') {
     // The account-level choice wins: consent was withdrawn in the Consent Center.
     if (claim.consent === 'withdrawn') setMarketingConsent('denied');
@@ -224,6 +393,8 @@ export function resetMetaPixelSyncForTests(): void {
   if (syncTimer) clearTimeout(syncTimer);
   syncTimer = null;
   configPromise = null;
+  consentWrites = Promise.resolve();
+  accountCheck = null;
   syncInFlight = null;
   lastSyncAt = 0;
   sessionActive = false;

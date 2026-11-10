@@ -93,15 +93,25 @@ export async function metaPixelConfig(_req: Request, res: Response, next: NextFu
   }
 }
 
-const metaPixelClaimSchema = z.object({ pixelId: z.string().regex(/^\d{10,20}$/) }).strict();
+// The caller supplies two things only: which Pixel the browser initialised,
+// and the opt-in that browser holds for itself. No event, value, currency or
+// order reference is accepted — those come from stored records.
+const metaPixelClaimSchema = z.object({
+  pixelId: z.string().regex(/^\d{10,20}$/),
+  deviceConsent: z.object({
+    userId: z.number().int().positive(),
+    grantedAt: z.string().datetime(),
+    policyVersion: z.number().int().min(1).max(100_000),
+  }).strict(),
+}).strict();
 
 export async function claimMetaPixelConversions(req: Request, res: Response, next: NextFunction) {
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
-    const { pixelId } = metaPixelClaimSchema.parse(req.body);
+    const { pixelId, deviceConsent } = metaPixelClaimSchema.parse(req.body);
     const { claimMetaPixelConversions: claim } = await import('../services/metaPixel.service.js');
     res.set('Cache-Control', 'no-store');
-    successResponse(res, await claim(req.user.userId, { pixelId }));
+    successResponse(res, await claim(req.user.userId, { pixelId, deviceConsent }));
   } catch (error) {
     next(error);
   }

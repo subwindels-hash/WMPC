@@ -8,12 +8,19 @@ switched on with a valid Pixel ID.
 | --- | --- | --- |
 | Sign Up | `CompleteRegistration` | a new, active customer, vendor or delivery-partner account |
 | Lead | `Lead` | a sourcing request (RFQ) from the signed-in account |
-| Purchase | `Purchase` (with `value` and `currency`) | an order the payment layer has marked paid |
+| Purchase | `Purchase` (with `value` and `currency`) | an order that is paid and has not been cancelled or refunded |
 | Booking | `Schedule` | a confirmed appointment |
 
 These four are the complete list. Page views, logins, contact forms, product
 and service views, add to cart, checkout start, subscriptions and app downloads
 are **not** sent, and cannot be switched on from the admin screen or the API.
+
+Related documents:
+
+- [Verification report](meta-pixel-verification.md) — what was tested, how, and the results.
+- [Security and privacy review](meta-pixel-security-privacy-review.md) — data flows, abuse cases, limits, and the decisions that need a named owner.
+- [Meta Events Manager runbook](meta-pixel-events-manager-runbook.md) — the one check that cannot be done without a real Pixel, and the evidence to keep.
+- [Baseline failures](meta-pixel-baseline-failures.md) — tests and checks that already fail on `main` and are not caused by this change.
 
 ## For admins
 
@@ -26,10 +33,10 @@ switch is on, the ID is valid and at least one event is on.
 
 Things to know before switching it on:
 
-- **Visitors are asked first.** Meta's script loads only after a visitor chooses
-  "Allow" in the prompt. A visitor can change the choice on the Privacy page; a
-  signed-in customer can also withdraw the `marketing` consent in the Consent
-  Center, which stops reporting for that account on every device.
+- **People are asked first, on every device and for every account.** Meta's
+  script loads only after the person using the browser chooses "Allow". A
+  different account on the same browser is asked again, and the same account on
+  another device is asked again.
 - **Only new activity is reported.** A conversion counts only if it happened
   after its event was switched on, and within the last 72 hours. Switching the
   Pixel on does not replay history. Changing the Pixel ID, or switching the Pixel
@@ -38,8 +45,59 @@ Things to know before switching it on:
   diagnostic and the Pixel Helper will only light up on a conversion.
 - **Every change is audit-logged** (`meta_pixel_settings_update`) with the
   previous and new values, like other platform settings.
-- The Privacy page gains an "Advertising measurement" section. Have the wording
-  reviewed before the Pixel is enabled in production.
+- **Before production:** run the [Events Manager runbook](meta-pixel-events-manager-runbook.md)
+  with the real Pixel, and have the consent wording on the prompt and on the
+  Privacy page approved (see "Decisions that need an owner" in the
+  [security and privacy review](meta-pixel-security-privacy-review.md)).
+
+## Consent
+
+Nothing is loaded from Meta and nothing is reported without consent. Consent has
+two parts, and a conversion is released only when both are present.
+
+1. **This device, this person.** The answer to the prompt is stored in the
+   browser per person: one record for visitors who are not signed in and one per
+   account. A "yes" is personal — it is never passed on to another account or to
+   a signed-out visitor on the same browser. A "no" also becomes the browser's
+   default, so the next person is not asked again until they choose otherwise.
+   Each record keeps the time and the version of the consent notice.
+2. **The account.** For a signed-in person, "Allow" also stores a consent of
+   type `advertising_measurement` in the Consent Center, with the notice version.
+   This is the account-wide record. Withdrawing it — on the Privacy page of any
+   device, or in the Consent Center — stops reporting for that account
+   everywhere.
+
+`advertising_measurement` is its own consent type. It is deliberately **not**
+the `marketing` type: `marketing` is what the campaign engine reads as
+permission to send marketing email, SMS, push and WhatsApp messages. Allowing
+advertising measurement does not opt anyone into messages, and turning it off
+does not change their message preferences.
+
+What each choice does:
+
+| Choice | On this device | On the account |
+| --- | --- | --- |
+| "Allow" (prompt or Privacy page) | recorded as allowed for this person | `advertising_measurement` GRANTED |
+| "No thanks" (prompt) | recorded as declined; also the browser's default | nothing is stored |
+| "Turn off" (Privacy page) | recorded as declined; Meta's library is told to stop; Meta's cookies are removed | `advertising_measurement` REVOKED |
+
+Further rules:
+
+- **Signed-in accounts are checked with the server before Meta's script loads.**
+  If the account's consent has been withdrawn on another device, this device
+  turns itself off and loads nothing. If the account's consent cannot be read
+  (network error, expired session), nothing is loaded.
+- **Visitors who are not signed in** have only the device record. For them
+  "Allow" loads Meta's script; no conversion is reported, because conversions
+  belong to accounts.
+- **Meta's cookies (`_fbp`, `_fbc`) stay in the browser only while the person
+  using it has allowed measurement.** They are removed on "No thanks" or "Turn
+  off", on sign-out, and when an account that has not answered signs in.
+- **A new notice version asks everyone again.** The version lives in
+  `frontend/src/lib/metaPixel/noticeVersion.ts` and in
+  `META_PIXEL_CONSENT_POLICY_VERSION` on the server. Raise both when the prompt
+  or the Privacy page wording changes in substance; consents given under an
+  older version stop authorising anything.
 
 ## How it works
 
@@ -49,11 +107,16 @@ may report, and the server answers from the stored records:
 
 ```
 browser                                   server
-  │  GET  /api/v1/analytics/meta-pixel/config   (public, cached 30 s)
-  │  ── visitor chooses "Allow" → fbevents.js loads ──
-  │  POST /api/v1/analytics/meta-pixel/conversions/claim   { pixelId }
+  │  GET  /api/v1/analytics/meta-pixel/config        (public, cached 30 s)
+  │  ── person chooses "Allow" ──
+  │  POST /api/v1/consent-center/consents            advertising_measurement GRANTED
+  │  GET  /api/v1/consent-center/consents            is the account's consent still valid?
+  │  ── only now is Meta's script requested ──
+  │  POST /api/v1/analytics/meta-pixel/conversions/claim
+  │        { pixelId, deviceConsent: { userId, grantedAt, policyVersion } }
   │                                         ├─ Pixel enabled and same ID?
-  │                                         ├─ valid `marketing` consent?
+  │                                         ├─ this device's own opt-in present and current?
+  │                                         ├─ account consent valid, current notice version?
   │                                         ├─ per-user lock
   │                                         ├─ read account / RFQs / paid orders / appointments
   │                                         ├─ drop anything already released
@@ -61,14 +124,24 @@ browser                                   server
   │  fbq('trackSingle', pixelId, <event>, <params>, { eventID })
 ```
 
+The claim request carries no event data. Anything else in the body — an event
+name, a value, an order number — is rejected with `400`.
+
 ### Purchases are verified on the server
 
-A Purchase is released only for an order whose status is one of PAID,
-PROCESSING, SHIPPED, OUT_FOR_DELIVERY, DELIVERED or COMPLETED **and** that has a
-recorded payment time **and** is not a demo order. Orders are PENDING until the
-payment layer verifies a gateway callback, wallet debit or equivalent, so an
-unpaid, failed, cancelled or abandoned checkout never produces a Purchase. The
-browser cannot assert a purchase: the claim request carries no event data.
+A Purchase is released only for an order that meets **all** of these, read from
+the stored order in the same transaction that records the release:
+
+- status is PAID, PROCESSING, SHIPPED, OUT_FOR_DELIVERY, DELIVERED or COMPLETED;
+- it has a recorded payment time;
+- it is not a demo order;
+- it has no cancellation time;
+- it has no refund, other than a refund request that was rejected.
+
+Orders are PENDING until the payment layer verifies a gateway callback, wallet
+debit or equivalent, so an unpaid, failed, cancelled or abandoned checkout never
+produces a Purchase. An order with a refund that is requested, approved, in
+progress or completed is not reported.
 
 ### Duplicate prevention
 
@@ -79,7 +152,9 @@ browser cannot assert a purchase: the claim request carries no event data.
 - **Released once, ever.** Each release is written to the audit log
   (`meta_pixel_conversion_released`) in the same transaction that hands the event
   to the browser, under a per-user advisory lock. A refresh, a second tab or a
-  second device gets nothing for a conversion that was already released.
+  second device gets nothing for a conversion that was already released. This
+  was tried with 40 simultaneous requests against a real database; see the
+  [verification report](meta-pixel-verification.md).
 - **The browser refuses repeats too.** The dispatcher remembers the event IDs it
   has sent and passes the ID to Meta as `eventID`.
 
@@ -87,18 +162,24 @@ Release is at-most-once by design: if the response is lost after the release is
 recorded, that conversion is not reported. Under-reporting was preferred to
 double-counting revenue.
 
+### What is recorded
+
+Each release is one audit-log row: the account, the tenant, the record, the
+event, the Pixel ID, for a purchase the value and currency, and the consent it
+relied on — the account's consent record (its id, version and time) and the
+device's opt-in (its time and notice version). No name, email address or other
+personal detail is stored in it.
+
 ### Failure isolation
 
 Tracking is isolated from the flows it measures. The browser module uses its own
 `fetch` (never the shared API client, so a failed tracking call cannot trigger a
 token refresh or a redirect to sign-in), swallows every error, and is not
 imported by sign-up, enquiry, checkout or booking code. If Meta's script is
-blocked, nothing is claimed and nothing breaks.
+blocked, nothing is claimed — so no conversion is used up — and nothing breaks.
 
-### Privacy
+### What Meta receives
 
-- Nothing is released without consent: this device's "Allow" **and** a valid
-  `marketing` consent record for the account.
 - A released event carries an opaque event ID and, for a purchase, the order
   value and currency. No name, email, phone number, address, password, PIN,
   payment detail or internal ID is sent.
@@ -106,6 +187,8 @@ blocked, nothing is claimed and nothing breaks.
   page-view tracking are switched off.
 - Meta's script itself sends what any third-party script can see: the page
   address, referrer, its own cookies, IP address and user agent.
+- The server never calls Meta. There is no Conversions API integration and no
+  Meta access token anywhere in this feature.
 
 ## API
 
@@ -113,8 +196,14 @@ blocked, nothing is claimed and nothing breaks.
 | --- | --- | --- |
 | `GET /api/v1/admin/meta-pixel` | ADMIN, SUPER_ADMIN | Read the settings and live status |
 | `PUT /api/v1/admin/meta-pixel` | ADMIN, SUPER_ADMIN | Update `{ enabled, pixelId, events }` (strict: unknown keys are rejected) |
-| `GET /api/v1/analytics/meta-pixel/config` | Public | `{ enabled: false }` or `{ enabled: true, pixelId, events }` |
-| `POST /api/v1/analytics/meta-pixel/conversions/claim` | Signed-in user | Release this account's unreported conversions |
+| `GET /api/v1/analytics/meta-pixel/config` | Public | `{ enabled: false }` or `{ enabled: true, pixelId, events, consentVersion }` |
+| `POST /api/v1/analytics/meta-pixel/conversions/claim` | Signed-in user | Release this account's unreported conversions. Body: `{ pixelId, deviceConsent: { userId, grantedAt, policyVersion } }`, strict |
+
+The claim answers `{ status, consent, events }`. `status` is `ok`, `disabled`,
+`pixel_mismatch` or `consent_required`. When consent is missing, `consent` says
+why: `device_required` (this device has not opted in, or the opt-in belongs to
+another account, is dated in the future or was given under an older notice),
+`none` (the account has no consent record), `withdrawn` or `outdated`.
 
 The setting is stored as the platform setting `meta_pixel`. The generic
 `PUT /api/v1/admin/settings/:key` route refuses that key
@@ -124,18 +213,23 @@ The setting is stored as the platform setting `meta_pixel`. The generic
 
 - Server: `backend/src/services/metaPixel.service.ts`, with handlers in
   `backend/src/controllers/admin.controller.ts` and
-  `backend/src/controllers/analytics.controller.ts`.
+  `backend/src/controllers/analytics.controller.ts`. The consent type is listed
+  in `backend/src/services/consentPrivacy.service.ts`.
 - Browser: `frontend/src/lib/metaPixel/pixel.ts` (loader and the single
-  dispatcher), `frontend/src/lib/metaPixel/sync.ts` (configuration and claim),
-  `frontend/src/lib/metaPixel/consent.ts`, `frontend/src/lib/metaPixel/events.ts`.
+  dispatcher), `frontend/src/lib/metaPixel/sync.ts` (configuration, the account
+  consent check and the claim), `frontend/src/lib/metaPixel/consent.ts` (the
+  per-person device record), `frontend/src/lib/metaPixel/events.ts`,
+  `frontend/src/lib/metaPixel/noticeVersion.ts`.
 - UI: `frontend/src/components/marketing/MetaPixel.tsx` (mounted once in
   `frontend/src/app/Providers.tsx`),
   `frontend/src/components/marketing/MarketingMeasurementPreference.tsx`,
   `frontend/src/components/admin/MetaPixelSettingsCard.tsx`.
 - Tests: `backend/tests/metaPixel.service.test.ts`,
   `backend/tests/metaPixel.http.test.ts`, `frontend/tests/lib/metaPixel.test.ts`,
+  `frontend/tests/lib/metaPixelConsentVersion.test.ts`,
   `frontend/tests/components/MetaPixel.test.tsx`,
   `frontend/tests/components/MetaPixelSettingsCard.test.tsx`.
+- Real-browser verification and race check: [evidence and scripts](evidence/meta-pixel-pr186/README.md).
 
 ## Known limits
 
@@ -145,8 +239,24 @@ The setting is stored as the platform setting `meta_pixel`. The generic
 - A request releases at most 20 conversions, oldest first; the rest follow on
   the next requests. For each record type the server looks at the account's 200
   most recent records inside the 72-hour window.
+- A purchase that is reported and refunded afterwards cannot be withdrawn from
+  Meta through the browser Pixel.
+- The device opt-in is stated by the browser. The server checks that it belongs
+  to the signed-in account, is not dated in the future and was given under the
+  current notice, but it cannot prove which physical device sent it. The
+  account-wide consent record is the part the server controls.
+- A page that is already open on another device learns of a withdrawal at its
+  next page load or its next request for conversions. The server releases
+  nothing in the meantime.
+- Switching the Pixel off stops all loading and reporting at once. It does not
+  remove Meta cookies already present in browsers; those are removed the next
+  time the Pixel is on and the person using the browser has not allowed it, and
+  otherwise expire on Meta's own schedule.
 - If the site sets a Content-Security-Policy at the edge, it must allow
   `https://connect.facebook.net` (script) and `https://www.facebook.com`
   (image and connect).
+- The WhatsApp gateway (`backend/src/services/whatsapp/whatsApp.gateway.service.ts`)
+  is a separate, older feature that calls Meta's Graph API to send WhatsApp
+  messages. It shares nothing with the Pixel.
 - Phase 2 (not built): the server-side Conversions API, which would remove the
   dependence on the browser, and a dedicated release ledger table.

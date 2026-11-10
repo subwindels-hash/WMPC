@@ -5,8 +5,8 @@
 //
 // LOADER — Meta's official base code (the `fbq` stub plus the async
 // `fbevents.js` script), with three deliberate differences:
-//   • it runs only for a valid Pixel ID and only after this device granted
-//     marketing-measurement consent;
+//   • it runs only for a valid Pixel ID and only after the person using this
+//     browser granted marketing-measurement consent;
 //   • it never sends PageView, and switches off Meta's automatic events
 //     (`autoConfig`) and automatic SPA page views (`disablePushState`), so the
 //     only events that can leave are the four dispatched below;
@@ -16,9 +16,19 @@
 // It refuses anything outside the four-event allowlist, anything an admin has
 // not enabled, anything without consent, and anything it has already sent.
 // It never throws.
+//
+// WITHDRAWAL — the library cannot be unloaded from a page, so when consent is
+// no longer granted (a withdrawal, or a different person taking over the
+// browser) it is told to stop through Meta's own consent switch
+// (`fbq('consent', 'revoke')`), on top of the dispatcher refusing to send.
+// After an explicit "no", Meta's cookies are removed as well.
+//
+// NO SECRETS — a Pixel ID is public by design. The web app holds no Meta
+// access token and makes no server-to-server (Conversions API) request; the
+// only thing it ever fetches from Meta is the public script below.
 // ============================================================
 
-import { getMarketingConsent } from './consent';
+import { getMarketingConsent, getMarketingConsentSubject } from './consent';
 import {
   META_PIXEL_STANDARD_EVENTS,
   isMetaPixelEventKey,
@@ -55,9 +65,14 @@ interface PixelState {
   pixelId: string | null;
   /** Resolves true once `fbevents.js` has actually loaded (false if blocked). */
   ready: Promise<boolean> | null;
+  /** True while the library on this page has been told to stop. */
+  revoked: boolean;
 }
 
-const state: PixelState = { pixelId: null, ready: null };
+const state: PixelState = { pixelId: null, ready: null, revoked: false };
+
+/** First-party cookies Meta's library sets (browser id and ad-click id). */
+const META_COOKIE_NAMES = ['_fbp', '_fbc'] as const;
 const firedThisPage = new Set<string>();
 
 /** Meta's base-code stub: queue calls until the library takes over. */
@@ -106,7 +121,12 @@ export function ensureMetaPixelLoaded(pixelId: string): Promise<boolean> {
     if (typeof window === 'undefined' || typeof document === 'undefined') return Promise.resolve(false);
     if (!isValidMetaPixelId(pixelId)) return Promise.resolve(false);
     if (getMarketingConsent() !== 'granted') return Promise.resolve(false);
-    if (state.pixelId === pixelId && state.ready) return state.ready;
+    if (state.pixelId === pixelId && state.ready) {
+      // Already on the page and consent is granted (again): lift a stop left
+      // by an earlier withdrawal.
+      if (state.revoked) applyMetaPixelConsent();
+      return state.ready;
+    }
     // A different Pixel was already initialised on this page. Initialising a
     // second would report to both; the new one applies from the next page load.
     if (state.pixelId !== null) return Promise.resolve(false);
@@ -132,6 +152,51 @@ export function ensureMetaPixelLoaded(pixelId: string): Promise<boolean> {
 /** The Pixel ID initialised on this page, or null. */
 export function initialisedMetaPixelId(): string | null {
   return state.pixelId;
+}
+
+/** Remove Meta's cookies from this site. Best-effort; never throws. */
+function clearMetaPixelCookies(): void {
+  try {
+    if (!META_COOKIE_NAMES.some((name) => document.cookie.includes(`${name}=`))) return;
+    // The library scopes its cookies to the registrable domain, which cannot
+    // be known for certain here, so expire them on every parent of this host.
+    const labels = window.location.hostname.split('.');
+    const domains: Array<string | null> = [null];
+    for (let index = 0; index < labels.length - 1; index += 1) domains.push(`.${labels.slice(index).join('.')}`);
+    for (const name of META_COOKIE_NAMES) {
+      for (const domain of domains) {
+        document.cookie = `${name}=; Max-Age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${domain ? `; domain=${domain}` : ''}`;
+      }
+    }
+  } catch { /* cookies unavailable: nothing to remove */ }
+}
+
+/**
+ * Bring Meta's library in line with the current choice. Call whenever the
+ * choice, or the person using the browser, changes.
+ *  - not granted and the library is on the page → `fbq('consent', 'revoke')`;
+ *  - granted again → `fbq('consent', 'grant')`;
+ *  - Meta's cookies stay in the browser only while the person using it has
+ *    said yes: they are removed on an explicit "no", and also as soon as the
+ *    browser is known to be used by someone who has not answered (after a
+ *    sign-out, or when another account signs in). While the session is still
+ *    being restored nobody is known yet, so nothing is removed.
+ * Never throws.
+ */
+export function applyMetaPixelConsent(): void {
+  try {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const consent = getMarketingConsent();
+    if (state.pixelId !== null && typeof window.fbq === 'function') {
+      const revoke = consent !== 'granted';
+      if (revoke !== state.revoked) {
+        // Recorded first, so a throwing library cannot leave it marked as granted.
+        state.revoked = revoke;
+        window.fbq('consent', revoke ? 'revoke' : 'grant');
+      }
+    }
+    if (consent === 'denied' || (consent === 'unknown' && getMarketingConsentSubject() !== null)) clearMetaPixelCookies();
+  } catch { /* the dispatcher still refuses to send without consent */ }
 }
 
 function readFired(): string[] {
@@ -176,7 +241,7 @@ export function dispatchMetaPixelEvent(conversion: MetaPixelConversion, config: 
     if (!conversion || !isMetaPixelEventKey(conversion.event)) return false;
     if (!config.enabled || !isValidMetaPixelId(config.pixelId) || config.events[conversion.event] !== true) return false;
     if (getMarketingConsent() !== 'granted') return false;
-    if (state.pixelId !== config.pixelId || typeof window.fbq !== 'function') return false;
+    if (state.pixelId !== config.pixelId || typeof window.fbq !== 'function' || state.revoked) return false;
     const eventId = conversion.eventId;
     if (typeof eventId !== 'string' || eventId.length === 0 || eventId.length > 128) return false;
     if (hasFired(eventId)) return false;
@@ -197,5 +262,6 @@ export function dispatchMetaPixelEvent(conversion: MetaPixelConversion, config: 
 export function resetMetaPixelForTests(): void {
   state.pixelId = null;
   state.ready = null;
+  state.revoked = false;
   firedThisPage.clear();
 }

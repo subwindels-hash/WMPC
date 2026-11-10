@@ -1,0 +1,328 @@
+{
+ "ranAt": "2026-11-10T11:05:10.485Z",
+ "database": "wmpc_verify",
+ "api": "http://127.0.0.1:5000/api/v1",
+ "sessions": 2,
+ "total": 17,
+ "passed": 10,
+ "failed": 7,
+ "rounds": [
+  {
+   "round": 1,
+   "orders": 12,
+   "claims": 40,
+   "elapsedMs": 851,
+   "httpStatuses": {
+    "200": 40
+   },
+   "eventsHandedOut": 12,
+   "distinctEventIds": 12,
+   "claimsThatGotEvents": 1,
+   "ledgerRows": 12,
+   "distinctLedgerOrders": 12
+  },
+  {
+   "round": 2,
+   "orders": 12,
+   "claims": 40,
+   "elapsedMs": 696,
+   "httpStatuses": {
+    "200": 40
+   },
+   "eventsHandedOut": 24,
+   "distinctEventIds": 12,
+   "claimsThatGotEvents": 2,
+   "ledgerRows": 24,
+   "distinctLedgerOrders": 12
+  },
+  {
+   "round": 3,
+   "orders": 12,
+   "claims": 40,
+   "elapsedMs": 701,
+   "httpStatuses": {
+    "200": 40
+   },
+   "eventsHandedOut": 48,
+   "distinctEventIds": 12,
+   "claimsThatGotEvents": 4,
+   "ledgerRows": 48,
+   "distinctLedgerOrders": 12
+  }
+ ],
+ "checks": [
+  {
+   "name": "round 1: all 40 simultaneous claims were answered normally",
+   "pass": true,
+   "detail": {
+    "200": 40
+   }
+  },
+  {
+   "name": "round 1: 12 conversions were handed out in total — not more, not fewer",
+   "pass": true,
+   "detail": {
+    "round": 1,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 851,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 1: no event id was handed out twice",
+   "pass": true,
+   "detail": {
+    "round": 1,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 851,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 1: every event is a purchase with the stored order value",
+   "pass": true,
+   "detail": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.edcbd07759f92a95fe3e3cdfca61a036",
+     "value": 1000,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.f4118d173002e85f0dda4cf11e43fde0",
+     "value": 1001,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.09916253f7227311df3135d32556b0da",
+     "value": 1002,
+     "currency": "NGN"
+    }
+   ]
+  },
+  {
+   "name": "round 1: the release ledger has exactly one row per order",
+   "pass": true,
+   "detail": {
+    "round": 1,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 851,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 2: all 40 simultaneous claims were answered normally",
+   "pass": true,
+   "detail": {
+    "200": 40
+   }
+  },
+  {
+   "name": "round 2: 12 conversions were handed out in total — not more, not fewer",
+   "pass": false,
+   "detail": {
+    "round": 2,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 696,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 24,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 2,
+    "ledgerRows": 24,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 2: no event id was handed out twice",
+   "pass": false,
+   "detail": {
+    "round": 2,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 696,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 24,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 2,
+    "ledgerRows": 24,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 2: every event is a purchase with the stored order value",
+   "pass": true,
+   "detail": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.e8d3b4778143d6d896d888fb71949ea7",
+     "value": 1000,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.03d34d8a8f890b14a93e13bef394fc37",
+     "value": 1001,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.2237067ae6e8897b177f3895fa575c7a",
+     "value": 1002,
+     "currency": "NGN"
+    }
+   ]
+  },
+  {
+   "name": "round 2: the release ledger has exactly one row per order",
+   "pass": false,
+   "detail": {
+    "round": 2,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 696,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 24,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 2,
+    "ledgerRows": 24,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 3: all 40 simultaneous claims were answered normally",
+   "pass": true,
+   "detail": {
+    "200": 40
+   }
+  },
+  {
+   "name": "round 3: 12 conversions were handed out in total — not more, not fewer",
+   "pass": false,
+   "detail": {
+    "round": 3,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 701,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 48,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 4,
+    "ledgerRows": 48,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 3: no event id was handed out twice",
+   "pass": false,
+   "detail": {
+    "round": 3,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 701,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 48,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 4,
+    "ledgerRows": 48,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 3: every event is a purchase with the stored order value",
+   "pass": true,
+   "detail": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.33fa48c4bc2b6b24ebcca106e3325a7f",
+     "value": 1000,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.dc22d4b08fb9784bf78c1d93b7c46102",
+     "value": 1001,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.4a76b8ffb72f904b542cb9424751e328",
+     "value": 1002,
+     "currency": "NGN"
+    }
+   ]
+  },
+  {
+   "name": "round 3: the release ledger has exactly one row per order",
+   "pass": false,
+   "detail": {
+    "round": 3,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 701,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 48,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 4,
+    "ledgerRows": 48,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "a later claim gets nothing: everything was already released",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "name": "ledger in total: one row for each order, none twice, none missing",
+   "pass": false,
+   "detail": {
+    "rows": 84,
+    "orders": 36
+   }
+  }
+ ],
+ "note": "CONTROL RUN. For this run only, the per-user lock (pg_advisory_xact_lock) was removed from the claim, to prove that race.cjs notices a double release. The lock was restored afterwards. This file is expected to show failures."
+}

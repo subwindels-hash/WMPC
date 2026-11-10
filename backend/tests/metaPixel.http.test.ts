@@ -48,6 +48,9 @@ const analyticsController = await import('../src/controllers/analytics.controlle
 
 const PIXEL_ID = '123456789012345';
 const VALID_BODY = { enabled: true, pixelId: PIXEL_ID, events: { sign_up: true, lead: false, purchase: true, booking: false } };
+/** The opt-in a browser holds for itself; `as('CUSTOMER')` signs in user 7. */
+const DEVICE_CONSENT = { userId: 7, grantedAt: '2026-11-09T10:00:00.000Z', policyVersion: 1 };
+const VALID_CLAIM = { pixelId: PIXEL_ID, deviceConsent: DEVICE_CONSENT };
 
 interface FakeResponse {
   statusCode: number;
@@ -171,6 +174,10 @@ describe('admin settings validation at the HTTP boundary', () => {
     ['a page-view event', { ...VALID_BODY, events: { ...VALID_BODY.events, page_view: true } }],
     ['a missing event', { ...VALID_BODY, events: { sign_up: true, lead: true, purchase: true } }],
     ['an unknown top-level field', { ...VALID_BODY, scriptUrl: 'https://evil.example/pixel.js' }],
+    // There is no server-to-Meta channel, so there is nowhere to put a secret.
+    ['a Meta access token', { ...VALID_BODY, accessToken: 'EAAB-not-a-real-token' }],
+    ['a Conversions API token', { ...VALID_BODY, conversionsApiToken: 'EAAB-not-a-real-token' }],
+    ['a test event code', { ...VALID_BODY, testEventCode: 'TEST12345' }],
     ['a client-supplied activation time', { ...VALID_BODY, activatedAt: { purchase: '2000-01-01T00:00:00.000Z' } }],
   ];
 
@@ -255,24 +262,33 @@ describe('public and customer endpoints', () => {
   });
 
   it('serves the public configuration without a session and without secrets', async () => {
-    mocks.getPublicMetaPixelConfig.mockResolvedValueOnce({ enabled: true, pixelId: PIXEL_ID, events: VALID_BODY.events });
+    mocks.getPublicMetaPixelConfig.mockResolvedValueOnce({ enabled: true, pixelId: PIXEL_ID, events: VALID_BODY.events, consentVersion: 1 });
     const { res, next } = await run(analyticsController.metaPixelConfig, {});
     expect(next).not.toHaveBeenCalled();
-    expect(res.body).toEqual({ success: true, data: { enabled: true, pixelId: PIXEL_ID, events: VALID_BODY.events } });
+    expect(res.body).toEqual({ success: true, data: { enabled: true, pixelId: PIXEL_ID, events: VALID_BODY.events, consentVersion: 1 } });
   });
 
   it('refuses a claim without a session', async () => {
-    const { error } = await run(analyticsController.claimMetaPixelConversions, { body: { pixelId: PIXEL_ID } });
+    const { error } = await run(analyticsController.claimMetaPixelConversions, { body: VALID_CLAIM });
     expect(error).toMatchObject({ statusCode: 401 });
     expect(mocks.claimMetaPixelConversions).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['no Pixel ID', {}],
-    ['a malformed Pixel ID', { pixelId: 'abc' }],
-    ['a client-claimed purchase', { pixelId: PIXEL_ID, event: 'purchase', value: 999999, currency: 'NGN' }],
-    ['a client-supplied order reference', { pixelId: PIXEL_ID, orderId: 1 }],
-    ['a client-supplied event list', { pixelId: PIXEL_ID, events: [{ event: 'purchase', value: 1, currency: 'NGN' }] }],
+    ['no Pixel ID', { deviceConsent: DEVICE_CONSENT }],
+    ['a malformed Pixel ID', { ...VALID_CLAIM, pixelId: 'abc' }],
+    ['a client-claimed purchase', { ...VALID_CLAIM, event: 'purchase', value: 999999, currency: 'NGN' }],
+    ['a client-supplied order reference', { ...VALID_CLAIM, orderId: 1 }],
+    ['a client-supplied event list', { ...VALID_CLAIM, events: [{ event: 'purchase', value: 1, currency: 'NGN' }] }],
+    // Account-level consent alone is not enough: the browser must present its own opt-in.
+    ['no device opt-in', { pixelId: PIXEL_ID }],
+    ['a device opt-in that is just "true"', { pixelId: PIXEL_ID, deviceConsent: true }],
+    ['a device opt-in with no account', { pixelId: PIXEL_ID, deviceConsent: { grantedAt: DEVICE_CONSENT.grantedAt, policyVersion: 1 } }],
+    ['a device opt-in with no time', { pixelId: PIXEL_ID, deviceConsent: { userId: 7, policyVersion: 1 } }],
+    ['a device opt-in with an unparseable time', { pixelId: PIXEL_ID, deviceConsent: { ...DEVICE_CONSENT, grantedAt: 'yesterday' } }],
+    ['a device opt-in with no notice version', { pixelId: PIXEL_ID, deviceConsent: { userId: 7, grantedAt: DEVICE_CONSENT.grantedAt } }],
+    ['a device opt-in with a notice version of zero', { pixelId: PIXEL_ID, deviceConsent: { ...DEVICE_CONSENT, policyVersion: 0 } }],
+    ['a device opt-in carrying extra fields', { pixelId: PIXEL_ID, deviceConsent: { ...DEVICE_CONSENT, status: 'granted', email: 'a@b.c' } }],
   ])('rejects a claim carrying %s', async (_label, body) => {
     const { error } = await run(analyticsController.claimMetaPixelConversions, { ...as('CUSTOMER'), body });
     expect(error).toBeInstanceOf(ZodError);
@@ -281,16 +297,24 @@ describe('public and customer endpoints', () => {
 
   it('derives the claim from the session user only, and forbids caching the answer', async () => {
     mocks.claimMetaPixelConversions.mockResolvedValueOnce({ status: 'ok', consent: 'granted', events: [{ event: 'lead', eventId: 'wmpc.lead.abc' }] });
-    const { res, next } = await run(analyticsController.claimMetaPixelConversions, { ...as('CUSTOMER'), body: { pixelId: PIXEL_ID } });
+    const { res, next } = await run(analyticsController.claimMetaPixelConversions, { ...as('CUSTOMER'), body: VALID_CLAIM });
     expect(next).not.toHaveBeenCalled();
-    expect(mocks.claimMetaPixelConversions).toHaveBeenCalledWith(7, { pixelId: PIXEL_ID });
+    expect(mocks.claimMetaPixelConversions).toHaveBeenCalledWith(7, { pixelId: PIXEL_ID, deviceConsent: DEVICE_CONSENT });
     expect(res.headers['Cache-Control']).toBe('no-store');
     expect(res.body.data.events).toEqual([{ event: 'lead', eventId: 'wmpc.lead.abc' }]);
   });
 
+  it('never takes the account from the request body: a device opt-in naming someone else is judged against the session user', async () => {
+    mocks.claimMetaPixelConversions.mockResolvedValueOnce({ status: 'consent_required', consent: 'device_required', events: [] });
+    const foreign = { ...DEVICE_CONSENT, userId: 999 };
+    const { res } = await run(analyticsController.claimMetaPixelConversions, { ...as('CUSTOMER'), body: { pixelId: PIXEL_ID, deviceConsent: foreign } });
+    expect(mocks.claimMetaPixelConversions).toHaveBeenCalledWith(7, { pixelId: PIXEL_ID, deviceConsent: foreign });
+    expect(res.body.data).toEqual({ status: 'consent_required', consent: 'device_required', events: [] });
+  });
+
   it('reports a tracking failure as an ordinary error on its own request', async () => {
     mocks.claimMetaPixelConversions.mockRejectedValueOnce(new Error('database unavailable'));
-    const { error, res } = await run(analyticsController.claimMetaPixelConversions, { ...as('CUSTOMER'), body: { pixelId: PIXEL_ID } });
+    const { error, res } = await run(analyticsController.claimMetaPixelConversions, { ...as('CUSTOMER'), body: VALID_CLAIM });
     expect(error?.message).toBe('database unavailable');
     expect(res.body).toBeUndefined();
   });

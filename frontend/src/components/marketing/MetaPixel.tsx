@@ -9,13 +9,16 @@ import api from '@/lib/api';
 import {
   MARKETING_CONSENT_CHANGED_EVENT,
   getMarketingConsent,
+  marketingConsentSubjectForSession,
   setMarketingConsent,
+  setMarketingConsentSubject,
   type MarketingConsent,
 } from '@/lib/metaPixel/consent';
 import { DISABLED_META_PIXEL_CONFIG, type MetaPixelConfig } from '@/lib/metaPixel/events';
-import { ensureMetaPixelLoaded } from '@/lib/metaPixel/pixel';
+import { applyMetaPixelConsent } from '@/lib/metaPixel/pixel';
 import {
   loadMetaPixelConfig,
+  loadMetaPixelForCurrentSubject,
   observeApiResponse,
   recordMarketingConsentGrant,
   requestMetaPixelSync,
@@ -26,15 +29,23 @@ import {
  * Meta Pixel — mounted once for the whole app.
  *
  * Does nothing at all until an admin has enabled the Pixel with a valid ID:
- * no script, no prompt, no listeners. Once enabled it (1) asks this device for
- * permission, (2) loads Meta's script only after "Allow", and (3) for a
- * signed-in account, asks the server which conversions it may report.
+ * no script, no prompt, no listeners. Once enabled it (1) asks whoever is
+ * using this browser for permission, (2) loads Meta's script only after
+ * "Allow", and (3) for a signed-in account that has itself said yes on this
+ * device, asks the server which conversions it may report.
+ *
+ * The question is put to each person separately: the anonymous visitor, and
+ * each account that signs in on this browser. One person's "Allow" is never
+ * applied to another (see lib/metaPixel/consent.ts).
  *
  * No sign-up, enquiry, checkout or booking code calls into this component.
  */
 export default function MetaPixel() {
   const pathname = usePathname();
-  const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated && Boolean(state.auth.user));
+  // Who is using the browser: 'anon', 'u:<id>', or null while the session is
+  // still being worked out. A string, so it only changes when the person does.
+  const subject = useSelector((state: RootState) => marketingConsentSubjectForSession(state.auth));
+  const isAuthenticated = subject !== null && subject !== 'anon';
   const [config, setConfig] = useState<MetaPixelConfig>(DISABLED_META_PIXEL_CONFIG);
   const [consent, setConsent] = useState<MarketingConsent>('unknown');
 
@@ -46,6 +57,8 @@ export default function MetaPixel() {
 
   useEffect(() => {
     const read = () => setConsent(getMarketingConsent());
+    // Whose choice applies. Changing it re-reads the choice through the event.
+    setMarketingConsentSubject(subject);
     read();
     window.addEventListener(MARKETING_CONSENT_CHANGED_EVENT, read);
     window.addEventListener('storage', read);
@@ -53,12 +66,18 @@ export default function MetaPixel() {
       window.removeEventListener(MARKETING_CONSENT_CHANGED_EVENT, read);
       window.removeEventListener('storage', read);
     };
-  }, []);
+  }, [subject]);
 
-  // Load Meta's script only when it is switched on AND this device said yes.
+  // Load Meta's script only when it is switched on AND the person using this
+  // browser said yes — and, for a signed-in account, the account-wide choice
+  // still stands (checked with the server first). When that stops being true
+  // — a withdrawal, a sign-out, another account — a library already on the
+  // page is told to stop.
   useEffect(() => {
-    if (config.enabled && consent === 'granted') void ensureMetaPixelLoaded(config.pixelId);
-  }, [config, consent]);
+    if (!config.enabled) return;
+    if (consent === 'granted') void loadMetaPixelForCurrentSubject(config);
+    applyMetaPixelConsent();
+  }, [config, consent, subject]);
 
   // Ask for unreported conversions when the account, the route or the consent
   // changes. The request itself is debounced and rate-limited.
@@ -86,11 +105,13 @@ export default function MetaPixel() {
     };
   }, [config.enabled]);
 
-  if (!config.enabled || consent !== 'unknown') return null;
+  // Ask only when it is known who is being asked, and they have not answered.
+  if (!config.enabled || subject === null || consent !== 'unknown') return null;
 
   const allow = () => {
     setMarketingConsent('granted');
-    // A signed-in customer's choice is kept with their account as well.
+    // A signed-in customer's choice is kept with their account as well, with
+    // the time and the version of this notice.
     if (isAuthenticated) void recordMarketingConsentGrant();
   };
 
@@ -100,14 +121,21 @@ export default function MetaPixel() {
       className="fixed inset-x-3 bottom-3 z-[60] rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700 shadow-xl sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-sm"
     >
       <h2 className="text-sm font-bold text-gray-900">Allow marketing measurement?</h2>
+      {/*
+        This wording is the consent notice. Changing what it says in substance
+        means raising MARKETING_CONSENT_NOTICE_VERSION (lib/metaPixel/noticeVersion.ts)
+        and the matching backend constant, so that everyone is asked again.
+      */}
       <p className="mt-1">
         With your permission we use the Meta Pixel to tell Meta when you sign up, send a sourcing request, pay for an
-        order or confirm a booking, so we can measure our advertising. For a purchase we share the order value and
-        currency. Meta also receives standard browser information such as cookies, your IP address and the page address.
+        order or confirm a booking, so we can measure our advertising. This includes any of these you did in the last
+        3 days. For a purchase we share the order value and currency. Once you allow it, Meta&apos;s script loads in
+        this browser, so Meta also receives standard browser information such as cookies, your IP address and the page
+        address.
       </p>
       <p className="mt-1 text-xs text-gray-500">
-        Nothing is shared unless you choose Allow. You can change this at any time on the{' '}
-        <Link href="/privacy" className="font-semibold underline">Privacy</Link> page.
+        Nothing is shared unless you choose Allow. Your answer applies to this device only. You can change it at any
+        time on the <Link href="/privacy" className="font-semibold underline">Privacy</Link> page.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button

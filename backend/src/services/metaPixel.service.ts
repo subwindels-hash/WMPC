@@ -28,10 +28,24 @@
 // advisory lock. The row doubles as the accountability record of what was
 // disclosed to Meta.
 //
-// PRIVACY — nothing is released without a valid `marketing` consent in
-// the existing Consent Center. A released event carries an opaque event id
-// and, for purchases only, the order value and currency. No name, email,
-// phone, address, password, PIN, payment detail or internal id leaves.
+// PRIVACY — two consents are required, and neither implies the other:
+//   1. the ACCOUNT's own `advertising_measurement` consent in the existing
+//      Consent Center (granted, not expired, recorded against the current
+//      notice version). It is a dedicated consent type: agreeing to it does
+//      not opt anyone into marketing messages, and an existing `marketing`
+//      consent does not authorise a release here;
+//   2. the DEVICE's own opt-in, given by that same account in the browser
+//      that is asking, presented with every request. An account-level
+//      consent therefore never authorises a browser that has not been asked.
+// A released event carries an opaque event id and, for purchases only, the
+// order value and currency. No name, email, phone, address, password, PIN,
+// payment detail or internal id leaves.
+//
+// NO SERVER-TO-META CHANNEL — this module makes no outbound request and
+// holds no Meta access token or other secret. There is no Conversions API
+// path, so there is nothing that could forward an event around the consent
+// checks above. If one is ever added it must release through
+// `claimMetaPixelConversions` so that it is bound by the same checks.
 // ============================================================
 
 import { createHash } from 'node:crypto';
@@ -77,8 +91,26 @@ export const META_PIXEL_EVENT_ENTITY: Readonly<Record<MetaPixelEventKey, string>
 export const META_PIXEL_RELEASE_AUDIT_ACTION = 'meta_pixel_conversion_released';
 export const META_PIXEL_SETTINGS_AUDIT_ACTION = 'meta_pixel_settings_update';
 
-/** Consent Center type that must be validly GRANTED before anything is released. */
-export const META_PIXEL_CONSENT_TYPE = 'marketing';
+/**
+ * Consent Center type that must be validly GRANTED before anything is
+ * released. Dedicated to this purpose: it is deliberately NOT `marketing`,
+ * which the campaign engine reads as permission to send marketing messages
+ * on every channel. Agreeing to advertising measurement must not opt a
+ * customer into messages, and withdrawing it must not silence them.
+ */
+export const META_PIXEL_CONSENT_TYPE = 'advertising_measurement';
+
+/**
+ * Version of the consent notice (the prompt wording and the Privacy Policy
+ * "Advertising measurement" section) a consent must have been given under.
+ * Raise it when that wording changes in substance: every account and every
+ * device is then asked again, and consents recorded under an older version
+ * stop authorising releases.
+ */
+export const META_PIXEL_CONSENT_POLICY_VERSION = 1;
+
+/** Tolerated clock difference when a device states when it opted in. */
+const DEVICE_CONSENT_CLOCK_SKEW_MS = 5 * 60_000;
 
 /**
  * A conversion is only reportable while it is recent. Older records are never
@@ -98,10 +130,22 @@ export const META_PIXEL_MAX_EVENTS_PER_CLAIM = 20;
  */
 export const META_PIXEL_SCAN_LIMIT = 200;
 
-/** Order states that mean the payment layer has marked the order paid. */
+/**
+ * Order states that mean the payment layer has marked the order paid.
+ * PENDING, CANCELLED and REFUNDED are deliberately absent, and a status this
+ * list has never heard of is not a purchase.
+ */
 export const META_PIXEL_PAID_ORDER_STATUSES = Object.freeze([
   'PAID', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED',
 ] as const);
+
+/**
+ * Refund states that do NOT block a purchase: only a refund request that was
+ * turned down. A refund that is requested, approved, being paid out or
+ * completed means the money is, or may be about to be, back with the
+ * customer — that order is not reported as a successful purchase.
+ */
+export const META_PIXEL_NON_BLOCKING_REFUND_STATUSES = Object.freeze(['REJECTED'] as const);
 
 /** Roles a person can register as; staff accounts created by an admin are not sign-ups. */
 const SELF_REGISTRATION_ROLES: readonly string[] = ['CUSTOMER', 'VENDOR', 'DELIVERY'];
@@ -259,7 +303,7 @@ export async function getMetaPixelAdminView(): Promise<MetaPixelAdminView> {
   return toAdminView(await getMetaPixelSettings());
 }
 
-const publicConfigCacheKey = `${CACHE_NAMESPACE}:marketing:meta-pixel:public-config:v1`;
+const publicConfigCacheKey = `${CACHE_NAMESPACE}:marketing:meta-pixel:public-config:v2`;
 const PUBLIC_CONFIG_TTL_SECONDS = 30;
 
 export async function updateMetaPixelSettings(adminId: number, input: MetaPixelSettingsInput): Promise<MetaPixelAdminView> {
@@ -283,7 +327,13 @@ export async function updateMetaPixelSettings(adminId: number, input: MetaPixelS
  */
 export type MetaPixelPublicConfig =
   | { enabled: false }
-  | { enabled: true; pixelId: string; events: MetaPixelEventFlags };
+  | {
+      enabled: true;
+      pixelId: string;
+      events: MetaPixelEventFlags;
+      /** Consent notice version a device must have agreed to (see META_PIXEL_CONSENT_POLICY_VERSION). */
+      consentVersion: number;
+    };
 
 export function toPublicMetaPixelConfig(settings: MetaPixelSettings): MetaPixelPublicConfig {
   if (!isMetaPixelActive(settings)) return { enabled: false };
@@ -291,6 +341,7 @@ export function toPublicMetaPixelConfig(settings: MetaPixelSettings): MetaPixelP
     enabled: true,
     pixelId: settings.pixelId,
     events: allEvents((key) => settings.events[key] && settings.activatedAt[key] !== null),
+    consentVersion: META_PIXEL_CONSENT_POLICY_VERSION,
   };
 }
 
@@ -326,6 +377,9 @@ export interface ConversionRecords {
     status: string;
     paid_at: Date | null;
     is_demo: boolean;
+    cancelled_at?: Date | null;
+    /** Refunds raised against the order that are not rejected (see isVerifiedPaidOrder). */
+    refunds?: Array<{ status: string }>;
     total_amount: Prisma.Decimal | number | string;
     currency: string;
   }>;
@@ -357,16 +411,26 @@ export function conversionEventId(event: MetaPixelEventKey, entityId: number): s
 }
 
 /**
- * True only for an order the payment layer has marked paid: a paid status AND
- * a recorded payment time. A PENDING order — the state every order is in until
- * a gateway callback, wallet debit or equivalent has been verified on the
- * server — is never a purchase, whatever a browser claims.
+ * True only for an order the payment layer has marked paid and that is still
+ * a completed sale: a paid status AND a recorded payment time, not a demo
+ * order, never cancelled, and with no refund requested, approved, in progress
+ * or completed. A PENDING order — the state every order is in until a gateway
+ * callback, wallet debit or equivalent has been verified on the server — is
+ * never a purchase, whatever a browser claims.
  */
-export function isVerifiedPaidOrder(order: { status: string; paid_at: Date | null; is_demo: boolean }): boolean {
+export function isVerifiedPaidOrder(order: {
+  status: string;
+  paid_at: Date | null;
+  is_demo: boolean;
+  cancelled_at?: Date | null;
+  refunds?: Array<{ status: string }> | null;
+}): boolean {
   return order.paid_at instanceof Date
     && Number.isFinite(order.paid_at.getTime())
     && (META_PIXEL_PAID_ORDER_STATUSES as readonly string[]).includes(order.status)
-    && order.is_demo !== true;
+    && order.is_demo !== true
+    && order.cancelled_at == null
+    && !(order.refunds ?? []).some((refund) => !(META_PIXEL_NON_BLOCKING_REFUND_STATUSES as readonly string[]).includes(refund.status));
 }
 
 /** Value and currency only. Returns null when either is not safely reportable. */
@@ -421,11 +485,63 @@ export function selectConversionCandidates(records: ConversionRecords, floors: C
 }
 
 export type MetaPixelClaimStatus = 'ok' | 'disabled' | 'pixel_mismatch' | 'consent_required';
-export type MetaPixelConsentState = 'granted' | 'withdrawn' | 'none' | 'unknown';
+
+/**
+ * Why nothing was released, when the reason is consent:
+ *  - `device_required` — the browser did not present a valid opt-in of its own
+ *    (missing, given by a different account, or under an older notice);
+ *  - `none`      — the account has never answered;
+ *  - `withdrawn` — the account's consent was revoked or has expired;
+ *  - `outdated`  — the account agreed to an older version of the notice.
+ */
+export type MetaPixelConsentState = 'granted' | 'withdrawn' | 'none' | 'outdated' | 'device_required' | 'unknown';
+
+/**
+ * The opt-in a browser holds for itself. It is stated by the browser — the
+ * server cannot observe a click — so it is never sufficient on its own: the
+ * account's Consent Center record is checked as well. What it guarantees is
+ * the other direction: an account-level consent releases nothing to a browser
+ * that does not present one.
+ */
+export interface MetaPixelDeviceConsent {
+  /** The signed-in account that gave the opt-in on that device. */
+  userId: number;
+  /** When it was given, ISO 8601, by the device's clock. */
+  grantedAt: string;
+  /** Consent notice version shown when it was given. */
+  policyVersion: number;
+}
+
+/** Strict request shape for the device opt-in: unknown fields are rejected. */
+export const metaPixelDeviceConsentSchema = z.object({
+  userId: z.number().int().positive(),
+  grantedAt: z.string().datetime(),
+  policyVersion: z.number().int().min(1).max(100_000),
+}).strict();
+
+/**
+ * Is this a usable opt-in for THIS account, under the CURRENT notice? Pure.
+ * A consent "given" in the future (beyond clock skew) is not accepted.
+ * `requiredVersion` exists so the comparison can be tested at a version other
+ * than today's; callers leave it at its default.
+ */
+export function isValidDeviceConsent(
+  value: unknown,
+  userId: number,
+  now: Date = new Date(),
+  requiredVersion: number = META_PIXEL_CONSENT_POLICY_VERSION,
+): value is MetaPixelDeviceConsent {
+  const parsed = metaPixelDeviceConsentSchema.safeParse(value);
+  if (!parsed.success) return false;
+  if (parsed.data.userId !== userId) return false;
+  if (parsed.data.policyVersion < requiredVersion) return false;
+  const grantedAt = Date.parse(parsed.data.grantedAt);
+  return Number.isFinite(grantedAt) && grantedAt <= now.getTime() + DEVICE_CONSENT_CLOCK_SKEW_MS;
+}
 
 export interface MetaPixelClaimResult {
   status: MetaPixelClaimStatus;
-  /** State of the caller's `marketing` consent in the Consent Center. */
+  /** State of the caller's advertising-measurement consent (account and device). */
   consent: MetaPixelConsentState;
   /** Conversions released by THIS call. Each is released once, ever. */
   events: MetaPixelConversion[];
@@ -462,14 +578,15 @@ function toConversion(item: ConversionCandidate): MetaPixelConversion {
  * Release the signed-in user's unreported conversions to their browser.
  *
  * Order of checks: integration on → Pixel the browser loaded is still the
- * configured one → valid marketing consent → then, under a per-user lock,
+ * configured one → the browser presents its own opt-in for this account →
+ * the account's consent is valid and current → then, under a per-user lock,
  * derive conversions from stored records, drop any already released, record
- * the release, and return the rest. Everything after the consent check runs
+ * the release, and return the rest. Everything after the consent checks runs
  * in one transaction, so a failure releases nothing and records nothing.
  */
 export async function claimMetaPixelConversions(
   userId: number,
-  options: { pixelId: string; now?: Date },
+  options: { pixelId: string; deviceConsent?: unknown; now?: Date },
 ): Promise<MetaPixelClaimResult> {
   const settings = await getMetaPixelSettings();
   if (!isMetaPixelActive(settings)) return claimResult('disabled', 'unknown');
@@ -478,6 +595,11 @@ export async function claimMetaPixelConversions(
   if (options.pixelId !== settings.pixelId) return claimResult('pixel_mismatch', 'unknown');
 
   const now = options.now ?? new Date();
+  // Account-level consent is necessary but never sufficient: this browser
+  // must hold an opt-in of its own, given by this account. Checked before any
+  // customer record is read.
+  if (!isValidDeviceConsent(options.deviceConsent, userId, now)) return claimResult('consent_required', 'device_required');
+  const deviceConsent: MetaPixelDeviceConsent = options.deviceConsent;
   const floors = conversionFloors(settings, now);
 
   const user = await withFreshTenantContext(authIdentityContext(), (tx) =>
@@ -492,10 +614,12 @@ export async function claimMetaPixelConversions(
     const consent = await tx.consentRecord.findFirst({
       where: { user_id: userId, consent_type: META_PIXEL_CONSENT_TYPE },
       orderBy: { id: 'desc' },
-      select: { status: true, expires_at: true },
+      select: { id: true, status: true, expires_at: true, version: true, granted_at: true },
     });
     if (!consent) return claimResult('consent_required', 'none');
     if (!consentValid(consent, now)) return claimResult('consent_required', 'withdrawn');
+    // Agreed to an older notice: the account must be asked again.
+    if (!(Number(consent.version) >= META_PIXEL_CONSENT_POLICY_VERSION)) return claimResult('consent_required', 'outdated');
 
     // Two tabs or two devices asking at once must not both be handed the
     // same conversion: one waits here until the other has recorded its release.
@@ -516,8 +640,15 @@ export async function claimMetaPixelConversions(
             is_demo: false,
             status: { in: [...META_PIXEL_PAID_ORDER_STATUSES] },
             paid_at: { gte: floors.purchase },
+            cancelled_at: null,
+            refunds: { none: { status: { notIn: [...META_PIXEL_NON_BLOCKING_REFUND_STATUSES] } } },
           },
-          select: { id: true, status: true, paid_at: true, is_demo: true, total_amount: true, currency: true },
+          // Value and currency are read here, from the stored order, in the
+          // same transaction that records the release — never from the caller.
+          select: {
+            id: true, status: true, paid_at: true, is_demo: true, cancelled_at: true, total_amount: true, currency: true,
+            refunds: { where: { status: { notIn: [...META_PIXEL_NON_BLOCKING_REFUND_STATUSES] } }, select: { status: true }, take: 1 },
+          },
           orderBy: { id: 'desc' },
           take: META_PIXEL_SCAN_LIMIT,
         })
@@ -562,13 +693,24 @@ export async function claimMetaPixelConversions(
         action_type: META_PIXEL_RELEASE_AUDIT_ACTION,
         entity_type: item.entityType,
         entity_id: item.entityId,
-        // Exactly what was disclosed, and to which Pixel — nothing more.
+        // Exactly what was disclosed, to which Pixel, and the two consents
+        // the disclosure relied on — nothing more.
         metadata: {
           event: item.event,
           metaEvent: META_PIXEL_STANDARD_EVENTS[item.event],
           eventId: item.eventId,
           pixelId: settings.pixelId,
           ...(item.event === 'purchase' ? { value: item.value, currency: item.currency } : {}),
+          consent: {
+            type: META_PIXEL_CONSENT_TYPE,
+            policyVersion: META_PIXEL_CONSENT_POLICY_VERSION,
+            account: {
+              recordId: consent.id,
+              version: consent.version,
+              grantedAt: consent.granted_at instanceof Date ? consent.granted_at.toISOString() : null,
+            },
+            device: { grantedAt: deviceConsent.grantedAt, policyVersion: deviceConsent.policyVersion },
+          },
         } as Prisma.InputJsonValue,
       })),
     });
