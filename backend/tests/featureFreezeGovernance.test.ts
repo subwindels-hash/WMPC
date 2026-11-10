@@ -19,10 +19,10 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // 864 frozen + 4 (PR #184 drift) + 6 (Visitor Intelligence models)
         prismaModels: 874,
         prismaEnums: 114,
-        // 1929 + 9 (PR #184 spec drift) + 9 (Visitor Intelligence paths)
-        openApiPaths: 1947,
-        // 2392 - 1 (audit-log DELETE removal) + 12 (PR #184) + 10 (Visitor Intelligence)
-        openApiOperations: 2413,
+// 1929 + 9 (PR #184 spec drift) + 9 (Visitor Intelligence) + 3 (Meta Pixel, PR #186)
+        openApiPaths: 1950,
+        // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186)
+        openApiOperations: 2417,
       }),
     );
   });

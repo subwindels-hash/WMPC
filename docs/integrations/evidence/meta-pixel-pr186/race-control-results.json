@@ -1,0 +1,366 @@
+{
+ "ranAt": "2026-11-10T13:08:19.111Z",
+ "database": "wmpc_verify",
+ "api": "http://127.0.0.1:5000/api/v1",
+ "sessions": 2,
+ "consent": "prospective only: account consent and both device opt-ins precede every counted order",
+ "orderPaidBeforeConsent": 1,
+ "total": 22,
+ "passed": 14,
+ "failed": 8,
+ "rounds": [
+  {
+   "round": 1,
+   "orders": 12,
+   "claims": 40,
+   "elapsedMs": 811,
+   "httpStatuses": {
+    "200": 40
+   },
+   "eventsHandedOut": 12,
+   "distinctEventIds": 12,
+   "claimsThatGotEvents": 1,
+   "ledgerRows": 12,
+   "distinctLedgerOrders": 12
+  },
+  {
+   "round": 2,
+   "orders": 12,
+   "claims": 40,
+   "elapsedMs": 852,
+   "httpStatuses": {
+    "200": 40
+   },
+   "eventsHandedOut": 24,
+   "distinctEventIds": 12,
+   "claimsThatGotEvents": 2,
+   "ledgerRows": 24,
+   "distinctLedgerOrders": 12
+  },
+  {
+   "round": 3,
+   "orders": 12,
+   "claims": 40,
+   "elapsedMs": 750,
+   "httpStatuses": {
+    "200": 40
+   },
+   "eventsHandedOut": 72,
+   "distinctEventIds": 12,
+   "claimsThatGotEvents": 6,
+   "ledgerRows": 72,
+   "distinctLedgerOrders": 12
+  }
+ ],
+ "checks": [
+  {
+   "name": "round 1: all 40 simultaneous claims were answered normally",
+   "pass": true,
+   "detail": {
+    "200": 40
+   }
+  },
+  {
+   "name": "round 1: 12 conversions were handed out in total — not more, not fewer",
+   "pass": true,
+   "detail": {
+    "round": 1,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 811,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 1: no event id was handed out twice",
+   "pass": true,
+   "detail": {
+    "round": 1,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 811,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 1: every event is a purchase with the stored order value",
+   "pass": true,
+   "detail": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.f4118d173002e85f0dda4cf11e43fde0",
+     "value": 1000,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.09916253f7227311df3135d32556b0da",
+     "value": 1001,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.6898334758b750975b685c91fe617aaf",
+     "value": 1002,
+     "currency": "NGN"
+    }
+   ]
+  },
+  {
+   "name": "round 1: the release ledger has exactly one row per order",
+   "pass": true,
+   "detail": {
+    "round": 1,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 811,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 1: the order paid before consent was not handed out to any of the 40 claims",
+   "pass": true,
+   "detail": {
+    "beforeConsent": 1
+   }
+  },
+  {
+   "name": "round 2: all 40 simultaneous claims were answered normally",
+   "pass": true,
+   "detail": {
+    "200": 40
+   }
+  },
+  {
+   "name": "round 2: 12 conversions were handed out in total — not more, not fewer",
+   "pass": false,
+   "detail": {
+    "round": 2,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 852,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 24,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 2,
+    "ledgerRows": 24,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 2: no event id was handed out twice",
+   "pass": false,
+   "detail": {
+    "round": 2,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 852,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 24,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 2,
+    "ledgerRows": 24,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 2: every event is a purchase with the stored order value",
+   "pass": true,
+   "detail": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.03d34d8a8f890b14a93e13bef394fc37",
+     "value": 1000,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.2237067ae6e8897b177f3895fa575c7a",
+     "value": 1001,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.9d21e8f7dc6405f7424ba89bd763ca40",
+     "value": 1002,
+     "currency": "NGN"
+    }
+   ]
+  },
+  {
+   "name": "round 2: the release ledger has exactly one row per order",
+   "pass": false,
+   "detail": {
+    "round": 2,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 852,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 24,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 2,
+    "ledgerRows": 24,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 2: the order paid before consent was not handed out to any of the 40 claims",
+   "pass": true,
+   "detail": {
+    "beforeConsent": 1
+   }
+  },
+  {
+   "name": "round 3: all 40 simultaneous claims were answered normally",
+   "pass": true,
+   "detail": {
+    "200": 40
+   }
+  },
+  {
+   "name": "round 3: 12 conversions were handed out in total — not more, not fewer",
+   "pass": false,
+   "detail": {
+    "round": 3,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 750,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 72,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 6,
+    "ledgerRows": 72,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 3: no event id was handed out twice",
+   "pass": false,
+   "detail": {
+    "round": 3,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 750,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 72,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 6,
+    "ledgerRows": 72,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 3: every event is a purchase with the stored order value",
+   "pass": true,
+   "detail": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.dc22d4b08fb9784bf78c1d93b7c46102",
+     "value": 1000,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.4a76b8ffb72f904b542cb9424751e328",
+     "value": 1001,
+     "currency": "NGN"
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.feb3f023523908e9170c0a92be699c97",
+     "value": 1002,
+     "currency": "NGN"
+    }
+   ]
+  },
+  {
+   "name": "round 3: the release ledger has exactly one row per order",
+   "pass": false,
+   "detail": {
+    "round": 3,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 750,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 72,
+    "distinctEventIds": 12,
+    "claimsThatGotEvents": 6,
+    "ledgerRows": 72,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 3: the order paid before consent was not handed out to any of the 40 claims",
+   "pass": true,
+   "detail": {
+    "beforeConsent": 1
+   }
+  },
+  {
+   "name": "a later claim gets nothing: everything was already released",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "name": "ledger in total: one row for each order paid after consent, none twice, none missing",
+   "pass": false,
+   "detail": {
+    "rows": 108,
+    "orders": 36
+   }
+  },
+  {
+   "name": "the order paid before consent is still unreleased at the end",
+   "pass": true,
+   "detail": {
+    "beforeConsent": 1,
+    "rows": 108
+   }
+  },
+  {
+   "name": "every released order was paid on or after the consent moment written in its release record",
+   "pass": false,
+   "detail": {
+    "n": 108,
+    "after_consent": 108
+   }
+  }
+ ]
+}

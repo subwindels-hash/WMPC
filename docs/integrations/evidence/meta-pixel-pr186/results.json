@@ -1,0 +1,3647 @@
+{
+ "ranAt": "2026-11-10T13:06:42.346Z",
+ "base": "http://127.0.0.1:3000",
+ "total": 178,
+ "passed": 178,
+ "failed": 0,
+ "checks": [
+  {
+   "scenario": "C0 Control: the instruments do detect a violation when there is one",
+   "name": "control: a request for Meta's script is detected",
+   "pass": true,
+   "detail": [
+    "https://connect.facebook.net/en_US/fbevents.js",
+    "https://www.facebook.com/tr?id=999999999999999&ev=PageView&eid=&standin=1"
+   ]
+  },
+  {
+   "scenario": "C0 Control: the instruments do detect a violation when there is one",
+   "name": "control: an event sent to facebook.com/tr is detected, with its name",
+   "pass": true,
+   "detail": [
+    {
+     "id": "999999999999999",
+     "ev": "PageView",
+     "eid": "",
+     "standin": "1"
+    }
+   ]
+  },
+  {
+   "scenario": "C0 Control: the instruments do detect a violation when there is one",
+   "name": "control: fbq on the page, the script tag and the _fbp cookie are detected",
+   "pass": true,
+   "detail": {
+    "fbq": true,
+    "tags": [
+     "https://connect.facebook.net/en_US/fbevents.js"
+    ],
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source",
+     "_fbp"
+    ]
+   }
+  },
+  {
+   "scenario": "C0 Control: the instruments do detect a violation when there is one",
+   "name": "control: a request to any other third party is detected",
+   "pass": true,
+   "detail": [
+    {
+     "t": 11525,
+     "scenario": "C0 Control: the instruments do detect a violation when there is one",
+     "url": "https://tracker.example.invalid/pixel.gif"
+    }
+   ]
+  },
+  {
+   "scenario": "S0 Pixel not enabled (the default)",
+   "name": "public configuration says disabled and carries nothing else",
+   "pass": true,
+   "detail": {
+    "enabled": false
+   }
+  },
+  {
+   "scenario": "S0 Pixel not enabled (the default)",
+   "name": "the page is running (not just served): it asked the server for the Pixel configuration and was told \"disabled\"",
+   "pass": true,
+   "detail": [
+    {
+     "t": 14255,
+     "tResponse": 14380,
+     "device": "visitor-before-enable",
+     "scenario": "S0 Pixel not enabled (the default)",
+     "kind": "api",
+     "method": "GET",
+     "path": "/api/v1/analytics/meta-pixel/config",
+     "status": 200,
+     "body": null,
+     "answer": {
+      "enabled": false
+     },
+     "done": true
+    }
+   ]
+  },
+  {
+   "scenario": "S0 Pixel not enabled (the default)",
+   "name": "no consent prompt",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S0 Pixel not enabled (the default)",
+   "name": "no request to any Meta host",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S0 Pixel not enabled (the default)",
+   "name": "no fbq, no Meta script tag, no _fbp cookie",
+   "pass": true,
+   "detail": {
+    "url": "/",
+    "consent": null,
+    "fired": null,
+    "hasToken": false,
+    "metaScriptTags": [],
+    "fbqDefined": false,
+    "fbqStubQueue": null,
+    "standIn": null,
+    "documentCookie": [
+     "wmpc_display_currency",
+     "wmpc_display_source"
+    ],
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source"
+    ]
+   }
+  },
+  {
+   "scenario": "S0 Pixel not enabled (the default)",
+   "name": "no request to any other third party",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+   "name": "settings saved through the admin screen (PUT 200)",
+   "pass": true,
+   "detail": {
+    "t": 23713,
+    "tResponse": 23767,
+    "device": "admin-browser",
+    "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+    "kind": "api",
+    "method": "PUT",
+    "path": "/api/v1/admin/meta-pixel",
+    "status": 200,
+    "body": {
+     "enabled": true,
+     "pixelId": "123456789012345",
+     "events": {
+      "sign_up": true,
+      "lead": false,
+      "purchase": true,
+      "booking": true
+     }
+    },
+    "answer": {
+     "enabled": true,
+     "pixelId": "123456789012345",
+     "events": {
+      "sign_up": true,
+      "lead": false,
+      "purchase": true,
+      "booking": true
+     },
+     "activatedAt": {
+      "sign_up": "2026-11-10T13:02:39.065Z",
+      "lead": null,
+      "purchase": "2026-11-10T13:02:39.065Z",
+      "booking": "2026-11-10T13:02:39.065Z"
+     },
+     "active": true,
+     "supportedEvents": [
+      {
+       "key": "sign_up",
+       "metaEvent": "CompleteRegistration"
+      },
+      {
+       "key": "lead",
+       "metaEvent": "Lead"
+      },
+      {
+       "key": "purchase",
+       "metaEvent": "Purchase"
+      },
+      {
+       "key": "booking",
+       "metaEvent": "Schedule"
+      }
+     ],
+     "conversionMaxAgeHours": 72,
+     "prospectiveConsentOnly": true
+    },
+    "done": true
+   }
+  },
+  {
+   "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+   "name": "the request carries only enabled, pixelId and the four event switches",
+   "pass": true,
+   "detail": {
+    "enabled": true,
+    "pixelId": "123456789012345",
+    "events": {
+     "sign_up": true,
+     "lead": false,
+     "purchase": true,
+     "booking": true
+    }
+   }
+  },
+  {
+   "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+   "name": "public configuration: enabled, three events on, lead off, consent notice version 1",
+   "pass": true,
+   "detail": {
+    "enabled": true,
+    "pixelId": "123456789012345",
+    "events": {
+     "sign_up": true,
+     "lead": false,
+     "purchase": true,
+     "booking": true
+    },
+    "consentVersion": 1
+   }
+  },
+  {
+   "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+   "name": "public configuration has exactly four fields (no token, no secret, no activation times)",
+   "pass": true,
+   "detail": [
+    "enabled",
+    "pixelId",
+    "events",
+    "consentVersion"
+   ]
+  },
+  {
+   "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+   "name": "the API refuses a settings body that carries an access token (400)",
+   "pass": true,
+   "detail": 400
+  },
+  {
+   "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+   "name": "there is no backfill to switch on: the API refuses every backfill, look-back or window field (400)",
+   "pass": true,
+   "detail": [
+    [
+     "backfill",
+     400
+    ],
+    [
+     "historicalBackfill",
+     400
+    ],
+    [
+     "lookbackHours",
+     400
+    ],
+    [
+     "conversionWindowHours",
+     400
+    ],
+    [
+     "conversionMaxAgeHours",
+     400
+    ],
+    [
+     "prospectiveConsentOnly",
+     400
+    ]
+   ]
+  },
+  {
+   "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+   "name": "the admin view states the rule: prospective consent only, and a maximum age of 72 hours",
+   "pass": true,
+   "detail": {
+    "enabled": true,
+    "pixelId": "123456789012345",
+    "events": {
+     "sign_up": true,
+     "lead": false,
+     "purchase": true,
+     "booking": true
+    },
+    "activatedAt": {
+     "sign_up": "2026-11-10T13:02:39.065Z",
+     "lead": null,
+     "purchase": "2026-11-10T13:02:39.065Z",
+     "booking": "2026-11-10T13:02:39.065Z"
+    },
+    "active": true,
+    "supportedEvents": [
+     {
+      "key": "sign_up",
+      "metaEvent": "CompleteRegistration"
+     },
+     {
+      "key": "lead",
+      "metaEvent": "Lead"
+     },
+     {
+      "key": "purchase",
+      "metaEvent": "Purchase"
+     },
+     {
+      "key": "booking",
+      "metaEvent": "Schedule"
+     }
+    ],
+    "conversionMaxAgeHours": 72,
+    "prospectiveConsentOnly": true
+   }
+  },
+  {
+   "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+   "name": "the admin screen says that nothing from before consent is sent, and that Sign Up is currently never sent",
+   "pass": true,
+   "detail": {
+    "signUpNote": "Currently never sent. A customer can only allow marketing measurement after their account exists, and nothing from before that permission is reported."
+   }
+  },
+  {
+   "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+   "name": "a customer cannot change the settings (403)",
+   "pass": true,
+   "detail": 403
+  },
+  {
+   "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+   "name": "the admin's own browser made no request to Meta",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S1 Admin switches the Pixel on in the admin screen (sign-up, purchase, booking; lead left off)",
+   "name": "what is stored for the Pixel contains no credential",
+   "pass": true,
+   "detail": [
+    [
+     "events",
+     "enabled",
+     "pixelId",
+     "activatedAt"
+    ]
+   ]
+  },
+  {
+   "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+   "name": "the consent prompt is shown",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+   "name": "before any answer: no request to any Meta host",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+   "name": "before any answer: no fbq, no script tag, no Meta cookie, nothing stored",
+   "pass": true,
+   "detail": {
+    "url": "/",
+    "consent": null,
+    "fired": null,
+    "hasToken": false,
+    "metaScriptTags": [],
+    "fbqDefined": false,
+    "fbqStubQueue": null,
+    "standIn": null,
+    "documentCookie": [
+     "wmpc_display_currency",
+     "wmpc_display_source"
+    ],
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source"
+    ]
+   }
+  },
+  {
+   "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+   "name": "the notice names Meta, the four actions, value and currency and \"this device only\", and says that only what happens after \"Allow\" is shared",
+   "pass": true,
+   "detail": "Allow marketing measurement? With your permission we use the Meta Pixel to tell Meta when you sign up, send a sourcing request, pay for an order or confirm a booking, so we can measure our advertising. Only what you do after you choose Allow is shared; nothing you did before is. For a purchase we share the order value and currency. Once you allow it, Meta's script loads in this browser, so Meta also receives standard browser information such as cookies, your IP address and the page address. Nothing is shared unless you choose Allow. Your answer applies to this device only. You can change it at any time on the Privacy page. Allow No thanks"
+  },
+  {
+   "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+   "name": "the notice promises no look-back",
+   "pass": true,
+   "detail": "Allow marketing measurement? With your permission we use the Meta Pixel to tell Meta when you sign up, send a sourcing request, pay for an order or confirm a booking, so we can measure our advertising. Only what you do after you choose Allow is shared; nothing you did before is. For a purchase we share the order value and currency. Once you allow it, Meta's script loads in this browser, so Meta also receives standard browser information such as cookies, your IP address and the page address. Nothing is shared unless you choose Allow. Your answer applies to this device only. You can change it at any time on the Privacy page. Allow No thanks"
+  },
+  {
+   "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+   "name": "browsing on without answering: still no request to Meta",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+   "name": "the Privacy Policy and the preference card on it state the same rule, and no look-back",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+   "name": "\"No thanks\": the prompt closes and the answer is stored with its time and notice version",
+   "pass": true,
+   "detail": {
+    "v": 2,
+    "subjects": {
+     "anon": {
+      "status": "denied",
+      "at": "2026-11-10T13:02:51.644Z",
+      "policyVersion": 1
+     }
+    }
+   }
+  },
+  {
+   "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+   "name": "after reload: not asked again",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+   "name": "after \"No thanks\": no request to Meta, ever",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S2 Visitor who is not signed in: asked first, nothing before the answer, \"No thanks\" is kept",
+   "name": "no consent or claim request was sent for the visitor",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+   "name": "after \"Allow\": Meta's script is requested once",
+   "pass": true,
+   "detail": [
+    {
+     "t": 50315,
+     "device": "shared-browser",
+     "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://connect.facebook.net/en_US/fbevents.js",
+     "resourceType": "script",
+     "answer": "stand-in script served"
+    }
+   ]
+  },
+  {
+   "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+   "name": "the library is initialised for the configured Pixel with automatic events switched off",
+   "pass": true,
+   "detail": [
+    [
+     "set",
+     "autoConfig",
+     false,
+     "123456789012345"
+    ],
+    [
+     "init",
+     "123456789012345"
+    ]
+   ]
+  },
+  {
+   "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+   "name": "no PageView and no other event is sent for a visitor",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+   "name": "no claim and no Consent Center request for a visitor who is not signed in",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+   "name": "the account is asked for itself: the prompt is shown again",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+   "name": "the visitor's yes is not used for the account: no claim, no consent stored for the account",
+   "pass": true,
+   "detail": {
+    "claims": [],
+    "writes": []
+   }
+  },
+  {
+   "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+   "name": "nothing is sent to Meta for the account that has not answered",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+   "name": "a library still on the page is told to stop, or is not on the page at all",
+   "pass": true,
+   "detail": {
+    "consent": "revoked",
+    "calls": [
+     [
+      "set",
+      "autoConfig",
+      false,
+      "123456789012345"
+     ],
+     [
+      "init",
+      "123456789012345"
+     ],
+     [
+      "consent",
+      "revoke"
+     ]
+    ]
+   }
+  },
+  {
+   "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+   "name": "Meta's cookie set for the visitor is removed once the browser is used by an account that has not answered",
+   "pass": true,
+   "detail": [
+    "wmpc_display_currency",
+    "wmpc_display_source"
+   ]
+  },
+  {
+   "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+   "name": "nothing has been released for this account so far",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "the prompt is shown to the signed-in customer",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "before consent: no request to Meta, no fbq",
+   "pass": true,
+   "detail": [
+    {
+     "t": 70495,
+     "device": "A-laptop",
+     "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://connect.facebook.net/en_US/fbevents.js",
+     "resourceType": "script",
+     "answer": "stand-in script served"
+    },
+    {
+     "t": 78116,
+     "device": "A-laptop",
+     "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://connect.facebook.net/en_US/fbevents.js",
+     "resourceType": "script",
+     "answer": "stand-in script served"
+    },
+    {
+     "t": 79270,
+     "device": "A-laptop",
+     "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.4d68690b4041d566c401d715fcb5aaba&standin=1&cd[value]=16000.5&cd[currency]=NGN",
+     "resourceType": "image",
+     "answer": "answered locally (1x1 gif)",
+     "query": {
+      "id": "123456789012345",
+      "ev": "Purchase",
+      "eid": "wmpc.purchase.4d68690b4041d566c401d715fcb5aaba",
+      "standin": "1",
+      "cd[value]": "16000.5",
+      "cd[currency]": "NGN"
+     }
+    },
+    {
+     "t": 79270,
+     "device": "A-laptop",
+     "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.e4b1316d005ad20a291a8536df138d8f&standin=1&cd[value]=29.99&cd[currency]=USD",
+     "resourceType": "image",
+     "answer": "answered locally (1x1 gif)",
+     "query": {
+      "id": "123456789012345",
+      "ev": "Purchase",
+      "eid": "wmpc.purchase.e4b1316d005ad20a291a8536df138d8f",
+      "standin": "1",
+      "cd[value]": "29.99",
+      "cd[currency]": "USD"
+     }
+    },
+    {
+     "t": 82719,
+     "device": "A-laptop",
+     "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://connect.facebook.net/en_US/fbevents.js",
+     "resourceType": "script",
+     "answer": "stand-in script served"
+    },
+    {
+     "t": 109309,
+     "device": "A-laptop",
+     "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://connect.facebook.net/en_US/fbevents.js",
+     "resourceType": "script",
+     "answer": "stand-in script served"
+    },
+    {
+     "t": 110787,
+     "device": "A-laptop",
+     "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.466f8bc8d0d719533ee0d08cdc038fd8&standin=1&cd[value]=2500&cd[currency]=NGN",
+     "resourceType": "image",
+     "answer": "answered locally (1x1 gif)",
+     "query": {
+      "id": "123456789012345",
+      "ev": "Purchase",
+      "eid": "wmpc.purchase.466f8bc8d0d719533ee0d08cdc038fd8",
+      "standin": "1",
+      "cd[value]": "2500",
+      "cd[currency]": "NGN"
+     }
+    },
+    {
+     "t": 118427,
+     "device": "A-laptop",
+     "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://connect.facebook.net/en_US/fbevents.js",
+     "resourceType": "script",
+     "answer": "stand-in script served"
+    },
+    {
+     "t": 119754,
+     "device": "A-laptop",
+     "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://www.facebook.com/tr?id=123456789012345&ev=Lead&eid=wmpc.lead.eb00b21d44f0a0b027ac863926a572e6&standin=1",
+     "resourceType": "image",
+     "answer": "answered locally (1x1 gif)",
+     "query": {
+      "id": "123456789012345",
+      "ev": "Lead",
+      "eid": "wmpc.lead.eb00b21d44f0a0b027ac863926a572e6",
+      "standin": "1"
+     }
+    },
+    {
+     "t": 123860,
+     "device": "A-laptop",
+     "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://connect.facebook.net/en_US/fbevents.js",
+     "resourceType": "script",
+     "answer": "stand-in script served"
+    }
+   ]
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "before consent: no claim, no Consent Center request",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "before consent: nothing released on the server",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "\"Allow\" is stored on the account as its own consent type, with the notice version",
+   "pass": true,
+   "detail": {
+    "t": 70422,
+    "tResponse": 70466,
+    "device": "A-laptop",
+    "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+    "kind": "api",
+    "method": "POST",
+    "path": "/api/v1/consent-center/consents",
+    "status": 201,
+    "body": {
+     "consentType": "advertising_measurement",
+     "status": "GRANTED",
+     "version": 1,
+     "source": "user"
+    },
+    "answer": {
+     "id": 1,
+     "tenant_id": 1,
+     "user_id": 1,
+     "consent_type": "advertising_measurement",
+     "status": "GRANTED",
+     "source": "user",
+     "version": 1,
+     "granted_at": "2026-11-10T13:03:25.785Z",
+     "revoked_at": null,
+     "expires_at": null,
+     "created_at": "2026-11-10T13:03:25.785Z"
+    },
+    "done": true
+   }
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "order on the wire: consent stored and answered → account consent read and answered → only then Meta's script → then the claim (ms since start; [sent, answered])",
+   "pass": true,
+   "detail": {
+    "consentStored": [
+     70422,
+     70466
+    ],
+    "accountConsentRead": [
+     70468,
+     70494
+    ],
+    "metaScriptRequested": 70495,
+    "claim": [
+     71923,
+     72037
+    ]
+   }
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "the claim carries only the Pixel ID and this device's own opt-in (account, time, notice version)",
+   "pass": true,
+   "detail": {
+    "pixelId": "123456789012345",
+    "deviceConsent": {
+     "userId": 1,
+     "grantedAt": "2026-11-10T13:03:25.749Z",
+     "policyVersion": 1
+    }
+   }
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "PROSPECTIVE ONLY: the first claim after \"Allow\" is answered \"ok, consent granted\" and releases NOTHING — the paid order and the delivered order from before consent stay unreported",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "nothing is recorded as released, and nothing is sent to facebook.com/tr",
+   "pass": true,
+   "detail": {
+    "released": 0,
+    "sent": []
+   }
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "Meta's library is loaded and initialised, but is handed no event of any kind",
+   "pass": true,
+   "detail": [
+    [
+     "set",
+     "autoConfig",
+     false,
+     "123456789012345"
+    ],
+    [
+     "init",
+     "123456789012345"
+    ]
+   ]
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "API: a browser that states an opt-in time 60 hours in the past cannot reach back before the account's recorded consent — nothing is released",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "API: a claim that asks for a backfill or names a start time is rejected (400)",
+   "pass": true,
+   "detail": 400
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "after consent the server releases exactly two purchases: the paid order and the delivered order whose refund was rejected",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": [
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.4d68690b4041d566c401d715fcb5aaba",
+      "value": 16000.5,
+      "currency": "NGN"
+     },
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.e4b1316d005ad20a291a8536df138d8f",
+      "value": 29.99,
+      "currency": "USD"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "server release ledger: only those two orders",
+   "pass": true,
+   "detail": {
+    "releasedOrders": [
+     10,
+     17
+    ],
+    "expected": [
+     10,
+     17
+    ]
+   }
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "never released: every order from before consent (the paid and the delivered one included), the order paid before activation, and — after consent — the pending, cancelled, refunded, demo, refund-in-progress and cancellation-time orders",
+   "pass": true,
+   "detail": [
+    [
+     "O9 paid two hours before the Pixel was switched on",
+     1
+    ],
+    [
+     "O1 paid (before customer A allowed)",
+     2
+    ],
+    [
+     "O2 pending, never paid (before customer A allowed)",
+     3
+    ],
+    [
+     "O3 cancelled (before customer A allowed)",
+     4
+    ],
+    [
+     "O4 refunded (before customer A allowed)",
+     5
+    ],
+    [
+     "O5 demo order marked paid (before customer A allowed)",
+     6
+    ],
+    [
+     "O6 paid, refund requested through the real API (before customer A allowed)",
+     7
+    ],
+    [
+     "O7 paid but carries a cancellation time (before customer A allowed)",
+     8
+    ],
+    [
+     "O8 delivered, refund request rejected (before customer A allowed)",
+     9
+    ],
+    [
+     "P2 pending, never paid (after customer A allowed)",
+     11
+    ],
+    [
+     "P3 cancelled (after customer A allowed)",
+     12
+    ],
+    [
+     "P4 refunded (after customer A allowed)",
+     13
+    ],
+    [
+     "P5 demo order marked paid (after customer A allowed)",
+     14
+    ],
+    [
+     "P6 paid, refund requested through the real API (after customer A allowed)",
+     15
+    ],
+    [
+     "P7 paid but carries a cancellation time (after customer A allowed)",
+     16
+    ]
+   ]
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "the refunds raised through the real API are stored in the same tenant as their orders, so the release check can see them",
+   "pass": true,
+   "detail": {
+    "O": {
+     "requested": {
+      "id": 1,
+      "order_id": 7,
+      "status": "PENDING",
+      "tenant_id": 1
+     },
+     "rejected": {
+      "id": 2,
+      "order_id": 9,
+      "status": "REJECTED",
+      "tenant_id": 1
+     }
+    },
+    "P": {
+     "requested": {
+      "id": 3,
+      "order_id": 15,
+      "status": "PENDING",
+      "tenant_id": 1
+     },
+     "rejected": {
+      "id": 4,
+      "order_id": 17,
+      "status": "REJECTED",
+      "tenant_id": 1
+     }
+    }
+   }
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "the browser hands Meta's library exactly those two Purchase events, with the stored value and currency and the server's event id",
+   "pass": true,
+   "detail": [
+    {
+     "pixelId": "123456789012345",
+     "event": "Purchase",
+     "params": {
+      "value": 16000.5,
+      "currency": "NGN"
+     },
+     "eventID": "wmpc.purchase.4d68690b4041d566c401d715fcb5aaba"
+    },
+    {
+     "pixelId": "123456789012345",
+     "event": "Purchase",
+     "params": {
+      "value": 29.99,
+      "currency": "USD"
+     },
+     "eventID": "wmpc.purchase.e4b1316d005ad20a291a8536df138d8f"
+    }
+   ]
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "the event parameters are value and currency only — no order number, email, name or phone",
+   "pass": true,
+   "detail": [
+    {
+     "value": 16000.5,
+     "currency": "NGN"
+    },
+    {
+     "value": 29.99,
+     "currency": "USD"
+    }
+   ]
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "no Lead (switched off by the admin), no sign-up, no PageView",
+   "pass": true,
+   "detail": [
+    [
+     "set",
+     "autoConfig",
+     false,
+     "123456789012345"
+    ],
+    [
+     "init",
+     "123456789012345"
+    ],
+    [
+     "trackSingle",
+     "123456789012345",
+     "Purchase",
+     {
+      "value": 16000.5,
+      "currency": "NGN"
+     },
+     {
+      "eventID": "wmpc.purchase.4d68690b4041d566c401d715fcb5aaba"
+     }
+    ],
+    [
+     "trackSingle",
+     "123456789012345",
+     "Purchase",
+     {
+      "value": 29.99,
+      "currency": "USD"
+     },
+     {
+      "eventID": "wmpc.purchase.e4b1316d005ad20a291a8536df138d8f"
+     }
+    ]
+   ]
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "network: two requests to facebook.com/tr, both Purchase, and nothing else to Meta on this page but the script",
+   "pass": true,
+   "detail": [
+    "https://connect.facebook.net/en_US/fbevents.js",
+    "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.4d68690b4041d566c401d715fcb5aaba&standin=1&cd[value]=16000.5&cd[currency]=NGN",
+    "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.e4b1316d005ad20a291a8536df138d8f&standin=1&cd[value]=29.99&cd[currency]=USD"
+   ]
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "account consent record: advertising_measurement, GRANTED, version 1, with a grant time",
+   "pass": true,
+   "detail": [
+    {
+     "id": 1,
+     "consent_type": "advertising_measurement",
+     "status": "GRANTED",
+     "version": 1,
+     "source": "user",
+     "granted_at": "2026-11-10T13:03:25.785Z",
+     "revoked_at": null,
+     "tenant_id": 1
+    }
+   ]
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "no `marketing` consent was created: allowing measurement does not opt the customer into marketing messages",
+   "pass": true,
+   "detail": [
+    "advertising_measurement"
+   ]
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "each release record names the consent it relied on (account record, device opt-in, notice version) and the tenant",
+   "pass": true,
+   "detail": [
+    {
+     "event": "purchase",
+     "value": 16000.5,
+     "consent": {
+      "type": "advertising_measurement",
+      "device": {
+       "grantedAt": "2026-11-10T13:03:25.749Z",
+       "policyVersion": 1
+      },
+      "account": {
+       "version": 1,
+       "recordId": 1,
+       "grantedAt": "2026-11-10T13:03:25.785Z"
+      },
+      "effectiveFrom": "2026-11-10T13:03:25.785Z",
+      "policyVersion": 1
+     },
+     "eventId": "wmpc.purchase.4d68690b4041d566c401d715fcb5aaba",
+     "pixelId": "123456789012345",
+     "currency": "NGN",
+     "metaEvent": "Purchase"
+    },
+    {
+     "event": "purchase",
+     "value": 29.99,
+     "consent": {
+      "type": "advertising_measurement",
+      "device": {
+       "grantedAt": "2026-11-10T13:03:25.749Z",
+       "policyVersion": 1
+      },
+      "account": {
+       "version": 1,
+       "recordId": 1,
+       "grantedAt": "2026-11-10T13:03:25.785Z"
+      },
+      "effectiveFrom": "2026-11-10T13:03:25.785Z",
+      "policyVersion": 1
+     },
+     "eventId": "wmpc.purchase.e4b1316d005ad20a291a8536df138d8f",
+     "pixelId": "123456789012345",
+     "currency": "USD",
+     "metaEvent": "Purchase"
+    }
+   ]
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "each release record states the moment consent took effect: the later of the account record and this device's opt-in",
+   "pass": true,
+   "detail": {
+    "effectiveFrom": "2026-11-10T13:03:25.785Z",
+    "account": "2026-11-10T13:03:25.785Z",
+    "device": "2026-11-10T13:03:25.749Z",
+    "recorded": [
+     "2026-11-10T13:03:25.785Z",
+     "2026-11-10T13:03:25.785Z"
+    ]
+   }
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "both released orders were paid after that moment, and every paid order from before it stayed unreleased",
+   "pass": true,
+   "detail": {
+    "effectiveFrom": "2026-11-10T13:03:25.785Z",
+    "released": [
+     [
+      10,
+      "2026-11-10T13:03:31.639Z"
+     ],
+     [
+      17,
+      "2026-11-10T13:03:31.650Z"
+     ]
+    ],
+    "beforeConsent": [
+     [
+      "O1 paid (before customer A allowed)",
+      "2026-11-10T13:02:41.090Z"
+     ],
+     [
+      "O2 pending, never paid (before customer A allowed)",
+      "never paid"
+     ],
+     [
+      "O3 cancelled (before customer A allowed)",
+      "2026-11-10T13:02:41.093Z"
+     ],
+     [
+      "O4 refunded (before customer A allowed)",
+      "2026-11-10T13:02:41.095Z"
+     ],
+     [
+      "O5 demo order marked paid (before customer A allowed)",
+      "2026-11-10T13:02:41.096Z"
+     ],
+     [
+      "O6 paid, refund requested through the real API (before customer A allowed)",
+      "2026-11-10T13:02:41.097Z"
+     ],
+     [
+      "O7 paid but carries a cancellation time (before customer A allowed)",
+      "2026-11-10T13:02:41.098Z"
+     ],
+     [
+      "O8 delivered, refund request rejected (before customer A allowed)",
+      "2026-11-10T13:02:41.099Z"
+     ]
+    ]
+   }
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "release records hold no personal data",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "after a refresh the server releases nothing more",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "after a refresh no event is sent again",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "name": "release ledger unchanged (each conversion once)",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "the second device asks again, although the account has already consented",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "before this device answers: no request to Meta, no fbq, no cookie",
+   "pass": true,
+   "detail": [
+    {
+     "t": 97081,
+     "device": "A-phone",
+     "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://connect.facebook.net/en_US/fbevents.js",
+     "resourceType": "script",
+     "answer": "stand-in script served"
+    },
+    {
+     "t": 104619,
+     "device": "A-phone",
+     "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://connect.facebook.net/en_US/fbevents.js",
+     "resourceType": "script",
+     "answer": "stand-in script served"
+    },
+    {
+     "t": 105734,
+     "device": "A-phone",
+     "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.d465c7a4c63e1d9e0fdcaa51453efe41&standin=1&cd[value]=2600&cd[currency]=NGN",
+     "resourceType": "image",
+     "answer": "answered locally (1x1 gif)",
+     "query": {
+      "id": "123456789012345",
+      "ev": "Purchase",
+      "eid": "wmpc.purchase.d465c7a4c63e1d9e0fdcaa51453efe41",
+      "standin": "1",
+      "cd[value]": "2600",
+      "cd[currency]": "NGN"
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "before this device answers: no claim is sent, and the account consent is not even looked up",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "the new paid order has not been released to anyone",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "API: a claim with no device opt-in is rejected (400)",
+   "pass": true,
+   "detail": 400
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "API: a device opt-in given by another account releases nothing",
+   "pass": true,
+   "detail": {
+    "status": "consent_required",
+    "consent": "device_required",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "API: a device opt-in dated in the future releases nothing",
+   "pass": true,
+   "detail": {
+    "status": "consent_required",
+    "consent": "device_required",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "API: a claim that names its own purchase, value or order is rejected (400)",
+   "pass": true,
+   "detail": 400
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "API: a claim without a session is rejected (401)",
+   "pass": true,
+   "detail": 401
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "none of those requests released the order",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "after \"Allow\" on this device: the order paid before THIS device was asked is not released here (answer: ok, no events)",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "an order paid after this device allowed is released here, once",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": [
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.d465c7a4c63e1d9e0fdcaa51453efe41",
+      "value": 2600,
+      "currency": "NGN"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "device 2 has sent exactly that one event: nothing from before its own opt-in, nothing already reported from device 1",
+   "pass": true,
+   "detail": [
+    {
+     "pixelId": "123456789012345",
+     "event": "Purchase",
+     "params": {
+      "value": 2600,
+      "currency": "NGN"
+     },
+     "eventID": "wmpc.purchase.d465c7a4c63e1d9e0fdcaa51453efe41"
+    }
+   ]
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "the order paid between the two opt-ins is reported once — from device 1, which had already allowed when it was paid",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": [
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.466f8bc8d0d719533ee0d08cdc038fd8",
+      "value": 2500,
+      "currency": "NGN"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "name": "release ledger: four orders in total",
+   "pass": true,
+   "detail": [
+    10,
+    17,
+    19,
+    18
+   ]
+  },
+  {
+   "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+   "name": "Lead switched on through the admin screen",
+   "pass": true,
+   "detail": {
+    "t": 115145,
+    "tResponse": 115212,
+    "device": "admin-browser",
+    "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+    "kind": "api",
+    "method": "PUT",
+    "path": "/api/v1/admin/meta-pixel",
+    "status": 200,
+    "body": {
+     "enabled": true,
+     "pixelId": "123456789012345",
+     "events": {
+      "sign_up": true,
+      "lead": true,
+      "purchase": true,
+      "booking": true
+     }
+    },
+    "answer": {
+     "enabled": true,
+     "pixelId": "123456789012345",
+     "events": {
+      "sign_up": true,
+      "lead": true,
+      "purchase": true,
+      "booking": true
+     },
+     "activatedAt": {
+      "sign_up": "2026-11-10T13:02:39.065Z",
+      "lead": "2026-11-10T13:04:10.509Z",
+      "purchase": "2026-11-10T13:02:39.065Z",
+      "booking": "2026-11-10T13:02:39.065Z"
+     },
+     "active": true,
+     "supportedEvents": [
+      {
+       "key": "sign_up",
+       "metaEvent": "CompleteRegistration"
+      },
+      {
+       "key": "lead",
+       "metaEvent": "Lead"
+      },
+      {
+       "key": "purchase",
+       "metaEvent": "Purchase"
+      },
+      {
+       "key": "booking",
+       "metaEvent": "Schedule"
+      }
+     ],
+     "conversionMaxAgeHours": 72,
+     "prospectiveConsentOnly": true
+    },
+    "done": true
+   }
+  },
+  {
+   "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+   "name": "exactly one lead is released: the request made after Lead was switched on",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": [
+     {
+      "event": "lead",
+      "eventId": "wmpc.lead.eb00b21d44f0a0b027ac863926a572e6"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+   "name": "server ledger: the earlier sourcing request was not released",
+   "pass": true,
+   "detail": {
+    "leadRows": [
+     [
+      "marketplace_rfq",
+      2
+     ]
+    ],
+    "rfqs": {
+     "beforeLeadEnabled": 1,
+     "afterLeadEnabled": 2
+    }
+   }
+  },
+  {
+   "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+   "name": "the browser sends one Lead with no value and no personal data",
+   "pass": true,
+   "detail": [
+    {
+     "pixelId": "123456789012345",
+     "event": "Lead",
+     "params": {},
+     "eventID": "wmpc.lead.eb00b21d44f0a0b027ac863926a572e6"
+    }
+   ]
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "the Privacy page shows when the choice was made and under which notice version",
+   "pass": true,
+   "detail": "Chosen on 10 Nov 2026, 14:03 · consent notice version 1."
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "before withdrawal: Meta's library is on the page and the _fbp cookie exists",
+   "pass": true,
+   "detail": {
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source",
+     "_fbp"
+    ]
+   }
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "\"Turn off\" withdraws the account consent (REVOKED, 2xx)",
+   "pass": true,
+   "detail": {
+    "t": 124696,
+    "tResponse": 124810,
+    "device": "A-laptop",
+    "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+    "kind": "api",
+    "method": "POST",
+    "path": "/api/v1/consent-center/consents",
+    "status": 201,
+    "body": {
+     "consentType": "advertising_measurement",
+     "status": "REVOKED",
+     "version": 1,
+     "source": "user"
+    },
+    "answer": {
+     "id": 1,
+     "tenant_id": 1,
+     "user_id": 1,
+     "consent_type": "advertising_measurement",
+     "status": "REVOKED",
+     "source": "user",
+     "version": 1,
+     "granted_at": "2026-11-10T13:03:25.785Z",
+     "revoked_at": "2026-11-10T13:04:20.119Z",
+     "expires_at": null,
+     "created_at": "2026-11-10T13:03:25.785Z"
+    },
+    "done": true
+   }
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "the library on the page is told to stop (fbq consent revoke)",
+   "pass": true,
+   "detail": [
+    [
+     "set",
+     "autoConfig",
+     false,
+     "123456789012345"
+    ],
+    [
+     "init",
+     "123456789012345"
+    ],
+    [
+     "consent",
+     "revoke"
+    ]
+   ]
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "Meta's cookie is removed from the browser",
+   "pass": true,
+   "detail": [
+    "wmpc_display_currency",
+    "wmpc_display_source"
+   ]
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "the device records the withdrawal",
+   "pass": true,
+   "detail": {
+    "anon": {
+     "status": "denied",
+     "at": "2026-11-10T13:04:20.018Z",
+     "policyVersion": 1
+    },
+    "u:1": {
+     "status": "denied",
+     "at": "2026-11-10T13:04:20.018Z",
+     "policyVersion": 1
+    }
+   }
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "account record: REVOKED with a withdrawal time",
+   "pass": true,
+   "detail": {
+    "id": 1,
+    "consent_type": "advertising_measurement",
+    "status": "REVOKED",
+    "version": 1,
+    "source": "user",
+    "granted_at": "2026-11-10T13:03:25.785Z",
+    "revoked_at": "2026-11-10T13:04:20.119Z",
+    "tenant_id": 1
+   }
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "device 1 after withdrawal: Meta's script is not loaded again, nothing is sent, no claim is made",
+   "pass": true,
+   "detail": {
+    "meta": [],
+    "claims": []
+   }
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "device 1 after withdrawal: not asked again",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "device 2: the account consent is read first and found withdrawn",
+   "pass": true,
+   "detail": [
+    [
+     {
+      "id": 1,
+      "tenant_id": 1,
+      "user_id": 1,
+      "consent_type": "advertising_measurement",
+      "status": "REVOKED",
+      "source": "user",
+      "version": 1,
+      "granted_at": "2026-11-10T13:03:25.785Z",
+      "revoked_at": "2026-11-10T13:04:20.119Z",
+      "expires_at": null,
+      "created_at": "2026-11-10T13:03:25.785Z"
+     }
+    ]
+   ]
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "device 2: Meta's script is not requested, nothing is sent, no claim is made",
+   "pass": true,
+   "detail": {
+    "meta": [],
+    "claims": []
+   }
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "device 2 turns itself off and removes Meta's cookie",
+   "pass": true,
+   "detail": {
+    "consent": {
+     "anon": {
+      "status": "denied",
+      "at": "2026-11-10T13:04:35.229Z",
+      "policyVersion": 1
+     },
+     "u:1": {
+      "status": "denied",
+      "at": "2026-11-10T13:04:35.229Z",
+      "policyVersion": 1
+     }
+    },
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source"
+    ]
+   }
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "the order paid after the withdrawal was never released",
+   "pass": true,
+   "detail": [
+    10,
+    17,
+    19,
+    18
+   ]
+  },
+  {
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "name": "API: even a well-formed claim releases nothing once the account consent is withdrawn",
+   "pass": true,
+   "detail": {
+    "status": "consent_required",
+    "consent": "withdrawn",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "customer A is still being asked on this browser",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "customer A consents again (a new consent after the earlier withdrawal is accepted)",
+   "pass": true,
+   "detail": {
+    "t": 149400,
+    "tResponse": 149533,
+    "device": "shared-browser",
+    "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+    "kind": "api",
+    "method": "POST",
+    "path": "/api/v1/consent-center/consents",
+    "status": 201,
+    "body": {
+     "consentType": "advertising_measurement",
+     "status": "GRANTED",
+     "version": 1,
+     "source": "user"
+    },
+    "answer": {
+     "id": 1,
+     "tenant_id": 1,
+     "user_id": 1,
+     "consent_type": "advertising_measurement",
+     "status": "GRANTED",
+     "source": "user",
+     "version": 1,
+     "granted_at": "2026-11-10T13:04:44.827Z",
+     "revoked_at": "2026-11-10T13:04:20.119Z",
+     "expires_at": null,
+     "created_at": "2026-11-10T13:03:25.785Z"
+    },
+    "done": true
+   }
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "PROSPECTIVE ONLY: consenting again releases nothing from before the new consent — not the order paid while consent was withdrawn, not the one paid just before",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "nothing is sent to Meta for them",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "the account record now carries the time of the NEW consent, later than the withdrawal",
+   "pass": true,
+   "detail": {
+    "id": 1,
+    "status": "GRANTED",
+    "granted_at": "2026-11-10T13:04:44.827Z",
+    "revoked_at": "2026-11-10T13:04:20.119Z"
+   }
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "an order paid after the new consent is released and sent once",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": [
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.aa7f32653df3cdb7f931c78496171f0b",
+      "value": 5200,
+      "currency": "NGN"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "customer A is signed out",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "after sign-out nothing is claimed and no event is sent (the anonymous visitor's own earlier \"Allow\" only loads the script)",
+   "pass": true,
+   "detail": {
+    "claims": [],
+    "beacons": []
+   }
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "the browser keeps separate answers: visitor allowed, customer A allowed",
+   "pass": true,
+   "detail": {
+    "anon": {
+     "status": "granted",
+     "at": "2026-11-10T13:03:05.638Z",
+     "policyVersion": 1
+    },
+    "u:1": {
+     "status": "granted",
+     "at": "2026-11-10T13:04:44.728Z",
+     "policyVersion": 1
+    }
+   }
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "customer B is asked for themselves",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "neither the visitor's yes nor customer A's yes is used for customer B: no claim, no consent stored for B",
+   "pass": true,
+   "detail": {
+    "claims": []
+   }
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "nothing is sent to Meta while customer B has not answered",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "a library left on the page from before the sign-in is told to stop",
+   "pass": true,
+   "detail": {
+    "consent": "revoked",
+    "lastCalls": [
+     [
+      "init",
+      "123456789012345"
+     ],
+     [
+      "consent",
+      "revoke"
+     ]
+    ]
+   }
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "customer B's paid order has not been released",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "customer B says \"No thanks\": stored for B on this device; nothing sent; nothing recorded on B's account",
+   "pass": true,
+   "detail": {
+    "anon": {
+     "status": "denied",
+     "at": "2026-11-10T13:05:11.966Z",
+     "policyVersion": 1
+    },
+    "u:2": {
+     "status": "denied",
+     "at": "2026-11-10T13:05:11.966Z",
+     "policyVersion": 1
+    },
+    "u:1": {
+     "status": "granted",
+     "at": "2026-11-10T13:04:44.728Z",
+     "policyVersion": 1
+    }
+   }
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "a \"No\" also becomes this browser's answer for visitors who are not signed in",
+   "pass": true,
+   "detail": {
+    "anon": {
+     "status": "denied",
+     "at": "2026-11-10T13:05:11.966Z",
+     "policyVersion": 1
+    },
+    "u:2": {
+     "status": "denied",
+     "at": "2026-11-10T13:05:11.966Z",
+     "policyVersion": 1
+    },
+    "u:1": {
+     "status": "granted",
+     "at": "2026-11-10T13:04:44.728Z",
+     "policyVersion": 1
+    }
+   }
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "on the explicit \"No\", Meta's cookie is removed from the browser",
+   "pass": true,
+   "detail": [
+    "wmpc_display_currency",
+    "wmpc_display_source"
+   ]
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "customer A's own yes on this browser is untouched",
+   "pass": true,
+   "detail": {
+    "anon": {
+     "status": "denied",
+     "at": "2026-11-10T13:05:11.966Z",
+     "policyVersion": 1
+    },
+    "u:2": {
+     "status": "denied",
+     "at": "2026-11-10T13:05:11.966Z",
+     "policyVersion": 1
+    },
+    "u:1": {
+     "status": "granted",
+     "at": "2026-11-10T13:04:44.728Z",
+     "policyVersion": 1
+    }
+   }
+  },
+  {
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "name": "customer B's order is still unreleased",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "name": "customer A is asked on this browser too",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "name": "the order paid before this browser was asked is not released here, although the account had already consented elsewhere",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "name": "an order paid after allowing here is released here once",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": [
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.33fa48c4bc2b6b24ebcca106e3325a7f",
+      "value": 1900,
+      "currency": "NGN"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "name": "Meta's cookie exists while customer A is consenting",
+   "pass": true,
+   "detail": [
+    "wmpc_display_currency",
+    "wmpc_display_source",
+    "_fbp"
+   ]
+  },
+  {
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "name": "customer A is signed out",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "name": "after sign-out: Meta's library is either gone from the page or has been told to stop",
+   "pass": true,
+   "detail": {
+    "consent": "revoked",
+    "lastCalls": [
+     [
+      "trackSingle",
+      "123456789012345",
+      "Purchase",
+      {
+       "value": 1900,
+       "currency": "NGN"
+      },
+      {
+       "eventID": "wmpc.purchase.33fa48c4bc2b6b24ebcca106e3325a7f"
+      }
+     ],
+     [
+      "consent",
+      "revoke"
+     ]
+    ]
+   }
+  },
+  {
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "name": "after sign-out: nothing is requested from Meta, nothing is claimed",
+   "pass": true,
+   "detail": {
+    "meta": [],
+    "claims": []
+   }
+  },
+  {
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "name": "customer A's yes is not handed to the next visitor: the visitor has no answer on record",
+   "pass": true,
+   "detail": {
+    "u:1": {
+     "status": "granted",
+     "at": "2026-11-10T13:05:20.212Z",
+     "policyVersion": 1
+    }
+   }
+  },
+  {
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "name": "after sign-out: Meta's cookie is removed, so it is not left for the next person",
+   "pass": true,
+   "detail": [
+    "wmpc_display_currency",
+    "wmpc_display_source"
+   ]
+  },
+  {
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "name": "the next visitor (not signed in) is asked",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "name": "before the visitor answers: no request to Meta, no fbq on the page",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "name": "before the visitor answers: no Meta cookie in the browser",
+   "pass": true,
+   "detail": [
+    "wmpc_display_currency",
+    "wmpc_display_source"
+   ]
+  },
+  {
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "name": "the visitor says \"No thanks\": still no Meta cookie and nothing was requested from Meta",
+   "pass": true,
+   "detail": {
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source"
+    ],
+    "subjects": {
+     "anon": {
+      "status": "denied",
+      "at": "2026-11-10T13:05:44.588Z",
+      "policyVersion": 1
+     },
+     "u:1": {
+      "status": "granted",
+      "at": "2026-11-10T13:05:20.212Z",
+      "policyVersion": 1
+     }
+    }
+   }
+  },
+  {
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "name": "customer B is asked on this browser",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "name": "customer B's consent is recorded on the account",
+   "pass": true,
+   "detail": {
+    "t": 214598,
+    "tResponse": 214719,
+    "device": "B-browser-with-blocker",
+    "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+    "kind": "api",
+    "method": "POST",
+    "path": "/api/v1/consent-center/consents",
+    "status": 201,
+    "body": {
+     "consentType": "advertising_measurement",
+     "status": "GRANTED",
+     "version": 1,
+     "source": "user"
+    },
+    "answer": {
+     "id": 2,
+     "tenant_id": 1,
+     "user_id": 2,
+     "consent_type": "advertising_measurement",
+     "status": "GRANTED",
+     "source": "user",
+     "version": 1,
+     "granted_at": "2026-11-10T13:05:49.980Z",
+     "revoked_at": null,
+     "expires_at": null,
+     "created_at": "2026-11-10T13:05:49.980Z"
+    },
+    "done": true
+   }
+  },
+  {
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "name": "the script request was made and blocked",
+   "pass": true,
+   "detail": [
+    {
+     "t": 214864,
+     "device": "B-browser-with-blocker",
+     "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+     "kind": "meta",
+     "method": "GET",
+     "url": "https://connect.facebook.net/en_US/fbevents.js",
+     "resourceType": "script",
+     "answer": "blocked (as a content blocker would)"
+    }
+   ]
+  },
+  {
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "name": "with the script blocked no claim is made, so the conversion is not used up",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "name": "nothing reaches facebook.com/tr",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "name": "the page keeps working: no uncaught error, navigation works",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "name": "the dashboard still loads with the blocker on, and the script is tried (and blocked) again",
+   "pass": true,
+   "detail": [
+    "blocked (as a content blocker would)",
+    "blocked (as a content blocker would)"
+   ]
+  },
+  {
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "name": "still no claim while blocked",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "name": "once the script can load, the saved conversion — the order paid after consent — is released and sent exactly once",
+   "pass": true,
+   "detail": {
+    "answer": {
+     "status": "ok",
+     "consent": "granted",
+     "events": [
+      {
+       "event": "purchase",
+       "eventId": "wmpc.purchase.dc22d4b08fb9784bf78c1d93b7c46102",
+       "value": 4300,
+       "currency": "NGN"
+      }
+     ]
+    },
+    "sent": [
+     {
+      "pixelId": "123456789012345",
+      "event": "Purchase",
+      "params": {
+       "value": 4300,
+       "currency": "NGN"
+      },
+      "eventID": "wmpc.purchase.dc22d4b08fb9784bf78c1d93b7c46102"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "name": "customer B's order from before B allowed is not released, then or later",
+   "pass": true,
+   "detail": [
+    10,
+    17,
+    19,
+    18,
+    23,
+    25,
+    26
+   ]
+  },
+  {
+   "scenario": "S12 No look-back: with the Pixel on for 200 hours, payments made before the customer allowed are never reported — 80 hours, 60 hours or one hour before",
+   "name": "for this scenario the Pixel counts as switched on for purchases 200 hours ago",
+   "pass": true,
+   "detail": {
+    "lead": "2026-11-10T13:04:10.509Z",
+    "booking": "2026-11-10T13:02:39.065Z",
+    "sign_up": "2026-11-10T13:02:39.065Z",
+    "purchase": "2026-11-02T05:06:11.116Z"
+   }
+  },
+  {
+   "scenario": "S12 No look-back: with the Pixel on for 200 hours, payments made before the customer allowed are never reported — 80 hours, 60 hours or one hour before",
+   "name": "the claim is answered \"ok, consent granted\" with no events: nothing from before consent is released",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S12 No look-back: with the Pixel on for 200 hours, payments made before the customer allowed are never reported — 80 hours, 60 hours or one hour before",
+   "name": "server ledger: none of the three earlier payments is released — not the 60-hour-old one, not the one-hour-old one",
+   "pass": true,
+   "detail": {
+    "ids": [
+     10,
+     17,
+     19,
+     18,
+     23,
+     25,
+     26
+    ],
+    "o15": 27,
+    "o16": 28,
+    "o21": 29
+   }
+  },
+  {
+   "scenario": "S12 No look-back: with the Pixel on for 200 hours, payments made before the customer allowed are never reported — 80 hours, 60 hours or one hour before",
+   "name": "nothing is sent to Meta on this page",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S12 No look-back: with the Pixel on for 200 hours, payments made before the customer allowed are never reported — 80 hours, 60 hours or one hour before",
+   "name": "all three were paid before customer B's recorded consent",
+   "pass": true,
+   "detail": {
+    "consent": {
+     "id": 2,
+     "status": "GRANTED",
+     "granted_at": "2026-11-10T13:05:49.980Z",
+     "revoked_at": null
+    },
+    "paid": [
+     {
+      "id": 27,
+      "paid_at": "2026-11-07T05:06:11.118Z"
+     },
+     {
+      "id": 28,
+      "paid_at": "2026-11-08T01:06:11.119Z"
+     },
+     {
+      "id": 29,
+      "paid_at": "2026-11-10T12:06:11.120Z"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S12 No look-back: with the Pixel on for 200 hours, payments made before the customer allowed are never reported — 80 hours, 60 hours or one hour before",
+   "name": "the activation time is put back afterwards",
+   "pass": true,
+   "detail": {
+    "events": {
+     "lead": true,
+     "booking": true,
+     "sign_up": true,
+     "purchase": true
+    },
+    "enabled": true,
+    "pixelId": "123456789012345",
+    "activatedAt": {
+     "lead": "2026-11-10T13:04:10.509Z",
+     "booking": "2026-11-10T13:02:39.065Z",
+     "sign_up": "2026-11-10T13:02:39.065Z",
+     "purchase": "2026-11-10T13:02:39.065Z"
+    }
+   }
+  },
+  {
+   "scenario": "S10 A brand-new account: Sign Up is not reported (the account exists before it can consent); a booking confirmed after consent is",
+   "name": "set-up: the admin has Sign Up and Booking switched on, and an appointment saved without a status is CONFIRMED",
+   "pass": true,
+   "detail": {
+    "id": 1,
+    "status": "CONFIRMED"
+   }
+  },
+  {
+   "scenario": "S10 A brand-new account: Sign Up is not reported (the account exists before it can consent); a booking confirmed after consent is",
+   "name": "the new account is asked",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S10 A brand-new account: Sign Up is not reported (the account exists before it can consent); a booking confirmed after consent is",
+   "name": "nothing is sent before it answers",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S10 A brand-new account: Sign Up is not reported (the account exists before it can consent); a booking confirmed after consent is",
+   "name": "PROSPECTIVE ONLY: after \"Allow\" nothing is released — no Sign Up (the account was created before it could consent) and no Booking (confirmed before consent)",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S10 A brand-new account: Sign Up is not reported (the account exists before it can consent); a booking confirmed after consent is",
+   "name": "nothing is sent to Meta and nothing is recorded as released for this account",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S10 A brand-new account: Sign Up is not reported (the account exists before it can consent); a booking confirmed after consent is",
+   "name": "why Sign Up cannot be reported: the account's creation time is earlier than its consent time",
+   "pass": true,
+   "detail": {
+    "accountCreated": "2026-11-10T13:06:16.627Z",
+    "consentGranted": "2026-11-10T13:06:18.789Z"
+   }
+  },
+  {
+   "scenario": "S10 A brand-new account: Sign Up is not reported (the account exists before it can consent); a booking confirmed after consent is",
+   "name": "the server releases exactly one booking: the appointment confirmed after consent — not the earlier one, not the cancelled ones, and no sign-up",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": [
+     {
+      "event": "booking",
+      "eventId": "wmpc.booking.5c7b12f26a3460d82426a3638c90d04c"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S10 A brand-new account: Sign Up is not reported (the account exists before it can consent); a booking confirmed after consent is",
+   "name": "the browser sends one Schedule event with no parameters, and no CompleteRegistration",
+   "pass": true,
+   "detail": [
+    {
+     "pixelId": "123456789012345",
+     "event": "Schedule",
+     "params": {},
+     "eventID": "wmpc.booking.5c7b12f26a3460d82426a3638c90d04c"
+    }
+   ]
+  },
+  {
+   "scenario": "S10 A brand-new account: Sign Up is not reported (the account exists before it can consent); a booking confirmed after consent is",
+   "name": "server ledger for this account: that one appointment only — no `user` row",
+   "pass": true,
+   "detail": [
+    "appointment:3"
+   ]
+  },
+  {
+   "scenario": "S11 Admin switches the Pixel off: everything stops for everyone",
+   "name": "switched off through the admin screen",
+   "pass": true,
+   "detail": {
+    "t": 255627,
+    "tResponse": 255711,
+    "device": "admin-browser",
+    "scenario": "S11 Admin switches the Pixel off: everything stops for everyone",
+    "kind": "api",
+    "method": "PUT",
+    "path": "/api/v1/admin/meta-pixel",
+    "status": 200,
+    "body": {
+     "enabled": false,
+     "pixelId": "123456789012345",
+     "events": {
+      "sign_up": true,
+      "lead": true,
+      "purchase": true,
+      "booking": true
+     }
+    },
+    "answer": {
+     "enabled": false,
+     "pixelId": "123456789012345",
+     "events": {
+      "sign_up": true,
+      "lead": true,
+      "purchase": true,
+      "booking": true
+     },
+     "activatedAt": {
+      "sign_up": null,
+      "lead": null,
+      "purchase": null,
+      "booking": null
+     },
+     "active": false,
+     "supportedEvents": [
+      {
+       "key": "sign_up",
+       "metaEvent": "CompleteRegistration"
+      },
+      {
+       "key": "lead",
+       "metaEvent": "Lead"
+      },
+      {
+       "key": "purchase",
+       "metaEvent": "Purchase"
+      },
+      {
+       "key": "booking",
+       "metaEvent": "Schedule"
+      }
+     ],
+     "conversionMaxAgeHours": 72,
+     "prospectiveConsentOnly": true
+    },
+    "done": true
+   }
+  },
+  {
+   "scenario": "S11 Admin switches the Pixel off: everything stops for everyone",
+   "name": "public configuration is back to {\"enabled\":false}",
+   "pass": true,
+   "detail": {
+    "enabled": false
+   }
+  },
+  {
+   "scenario": "S11 Admin switches the Pixel off: everything stops for everyone",
+   "name": "a consenting customer's browser loads nothing from Meta while the Pixel is off",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S11 Admin switches the Pixel off: everything stops for everyone",
+   "name": "no prompt, no claim, no consent request while off",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S11 Admin switches the Pixel off: everything stops for everyone",
+   "name": "API: a claim while off answers \"disabled\" and releases nothing",
+   "pass": true,
+   "detail": {
+    "status": "disabled",
+    "consent": "unknown",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S11 Admin switches the Pixel off: everything stops for everyone",
+   "name": "the order paid while off was not released",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "Meta hosts contacted in the whole run: only connect.facebook.net (script) and www.facebook.com (/tr)",
+   "pass": true,
+   "detail": [
+    "connect.facebook.net",
+    "www.facebook.com"
+   ]
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "the run actually exercised the Pixel (this guards the totals below against passing on an empty log)",
+   "pass": true,
+   "detail": {
+    "events": 9,
+    "browsers": 10
+   }
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "events sent in the whole run: 7 Purchase, 1 Lead, 1 Schedule — and no CompleteRegistration, although the admin had Sign Up switched on",
+   "pass": true,
+   "detail": {
+    "Purchase": 7,
+    "Lead": 1,
+    "Schedule": 1
+   }
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "every event sent is one of the four allowed Meta events",
+   "pass": true,
+   "detail": [
+    "Purchase",
+    "Purchase",
+    "Purchase",
+    "Purchase",
+    "Lead",
+    "Purchase",
+    "Purchase",
+    "Purchase",
+    "Schedule"
+   ]
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "no event id was sent twice, on any device",
+   "pass": true,
+   "detail": [
+    "wmpc.purchase.4d68690b4041d566c401d715fcb5aaba",
+    "wmpc.purchase.e4b1316d005ad20a291a8536df138d8f",
+    "wmpc.purchase.d465c7a4c63e1d9e0fdcaa51453efe41",
+    "wmpc.purchase.466f8bc8d0d719533ee0d08cdc038fd8",
+    "wmpc.lead.eb00b21d44f0a0b027ac863926a572e6",
+    "wmpc.purchase.aa7f32653df3cdb7f931c78496171f0b",
+    "wmpc.purchase.33fa48c4bc2b6b24ebcca106e3325a7f",
+    "wmpc.purchase.dc22d4b08fb9784bf78c1d93b7c46102",
+    "wmpc.booking.5c7b12f26a3460d82426a3638c90d04c"
+   ]
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "no `user` (Sign Up) release record exists",
+   "pass": true,
+   "detail": [
+    "order",
+    "order",
+    "order",
+    "order",
+    "marketplace_rfq",
+    "order",
+    "order",
+    "order",
+    "appointment"
+   ]
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "PROSPECTIVE ONLY, for every release in the run: the order, request or booking is dated on or after the consent moment written in its release record",
+   "pass": true,
+   "detail": [
+    {
+     "id": 4,
+     "entity_type": "order",
+     "entity_id": 10,
+     "effective_from": "2026-11-10T13:03:25.785Z",
+     "happened_at": "2026-11-10T13:03:31.639Z"
+    },
+    {
+     "id": 5,
+     "entity_type": "order",
+     "entity_id": 17,
+     "effective_from": "2026-11-10T13:03:25.785Z",
+     "happened_at": "2026-11-10T13:03:31.650Z"
+    },
+    {
+     "id": 6,
+     "entity_type": "order",
+     "entity_id": 19,
+     "effective_from": "2026-11-10T13:03:52.139Z",
+     "happened_at": "2026-11-10T13:03:58.036Z"
+    },
+    {
+     "id": 7,
+     "entity_type": "order",
+     "entity_id": 18,
+     "effective_from": "2026-11-10T13:03:25.785Z",
+     "happened_at": "2026-11-10T13:03:41.932Z"
+    },
+    {
+     "id": 10,
+     "entity_type": "marketplace_rfq",
+     "entity_id": 2,
+     "effective_from": "2026-11-10T13:03:25.785Z",
+     "happened_at": "2026-11-10T13:04:12.592Z"
+    },
+    {
+     "id": 11,
+     "entity_type": "order",
+     "entity_id": 23,
+     "effective_from": "2026-11-10T13:04:44.827Z",
+     "happened_at": "2026-11-10T13:04:50.503Z"
+    },
+    {
+     "id": 12,
+     "entity_type": "order",
+     "entity_id": 25,
+     "effective_from": "2026-11-10T13:05:20.212Z",
+     "happened_at": "2026-11-10T13:05:25.988Z"
+    },
+    {
+     "id": 13,
+     "entity_type": "order",
+     "entity_id": 26,
+     "effective_from": "2026-11-10T13:05:49.980Z",
+     "happened_at": "2026-11-10T13:05:51.936Z"
+    },
+    {
+     "id": 14,
+     "entity_type": "appointment",
+     "entity_id": 3,
+     "effective_from": "2026-11-10T13:06:18.789Z",
+     "happened_at": "2026-11-10T13:06:24.627Z"
+    }
+   ]
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "every event sent matches one server release record, and every release was sent once",
+   "pass": true,
+   "detail": {
+    "sent": 9,
+    "released": 9
+   }
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "no request to any third party other than Meta",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "no uncaught page error on any device",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "no `marketing` consent record was created by anything in this run",
+   "pass": true,
+   "detail": 0
+  }
+ ],
+ "browser": "Chromium 153.0.8010.0 (Playwright 1.63.0, headless)",
+ "database": "wmpc_verify (copy of the clean demo database; the demo database wmpc_local was not touched)",
+ "metaLibrary": "STAND-IN (fbevents-stand-in.js) — Meta's hosts are not reachable from the sandbox",
+ "pixelId": "123456789012345 (placeholder)",
+ "noticeText": "Allow marketing measurement? With your permission we use the Meta Pixel to tell Meta when you sign up, send a sourcing request, pay for an order or confirm a booking, so we can measure our advertising. Only what you do after you choose Allow is shared; nothing you did before is. For a purchase we share the order value and currency. Once you allow it, Meta's script loads in this browser, so Meta also receives standard browser information such as cookies, your IP address and the page address. Nothing is shared unless you choose Allow. Your answer applies to this device only. You can change it at any time on the Privacy page. Allow No thanks",
+ "orders": {
+  "O9 paid two hours before the Pixel was switched on": {
+   "id": 1,
+   "customer": 1,
+   "status": "PAID",
+   "total": 12000,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 2,
+   "released": false
+  },
+  "O1 paid (before customer A allowed)": {
+   "id": 2,
+   "customer": 1,
+   "status": "PAID",
+   "total": 15000.5,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "O2 pending, never paid (before customer A allowed)": {
+   "id": 3,
+   "customer": 1,
+   "status": "PENDING",
+   "total": 999999,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": false,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "O3 cancelled (before customer A allowed)": {
+   "id": 4,
+   "customer": 1,
+   "status": "CANCELLED",
+   "total": 4000,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "O4 refunded (before customer A allowed)": {
+   "id": 5,
+   "customer": 1,
+   "status": "REFUNDED",
+   "total": 5000,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "O5 demo order marked paid (before customer A allowed)": {
+   "id": 6,
+   "customer": 1,
+   "status": "PAID",
+   "total": 6000,
+   "currency": "NGN",
+   "demo": true,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "O6 paid, refund requested through the real API (before customer A allowed)": {
+   "id": 7,
+   "customer": 1,
+   "status": "PAID",
+   "total": 7000,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "O7 paid but carries a cancellation time (before customer A allowed)": {
+   "id": 8,
+   "customer": 1,
+   "status": "PAID",
+   "total": 8000,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": true,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "O8 delivered, refund request rejected (before customer A allowed)": {
+   "id": 9,
+   "customer": 1,
+   "status": "DELIVERED",
+   "total": 19.99,
+   "currency": "USD",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "P1 paid (after customer A allowed)": {
+   "id": 10,
+   "customer": 1,
+   "status": "PAID",
+   "total": 16000.5,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": true
+  },
+  "P2 pending, never paid (after customer A allowed)": {
+   "id": 11,
+   "customer": 1,
+   "status": "PENDING",
+   "total": 999999,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": false,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "P3 cancelled (after customer A allowed)": {
+   "id": 12,
+   "customer": 1,
+   "status": "CANCELLED",
+   "total": 4000,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "P4 refunded (after customer A allowed)": {
+   "id": 13,
+   "customer": 1,
+   "status": "REFUNDED",
+   "total": 5000,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "P5 demo order marked paid (after customer A allowed)": {
+   "id": 14,
+   "customer": 1,
+   "status": "PAID",
+   "total": 6000,
+   "currency": "NGN",
+   "demo": true,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "P6 paid, refund requested through the real API (after customer A allowed)": {
+   "id": 15,
+   "customer": 1,
+   "status": "PAID",
+   "total": 7000,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "P7 paid but carries a cancellation time (after customer A allowed)": {
+   "id": 16,
+   "customer": 1,
+   "status": "PAID",
+   "total": 8000,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": true,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "P8 delivered, refund request rejected (after customer A allowed)": {
+   "id": 17,
+   "customer": 1,
+   "status": "DELIVERED",
+   "total": 29.99,
+   "currency": "USD",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": true
+  },
+  "O10 paid after device 1 allowed, before device 2 was asked": {
+   "id": 18,
+   "customer": 1,
+   "status": "PAID",
+   "total": 2500,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": true
+  },
+  "O10b paid after device 2 allowed": {
+   "id": 19,
+   "customer": 1,
+   "status": "PAID",
+   "total": 2600,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": true
+  },
+  "O11 paid after the withdrawal": {
+   "id": 20,
+   "customer": 1,
+   "status": "PAID",
+   "total": 3300,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "O12 customer B, paid before customer B allowed": {
+   "id": 21,
+   "customer": 2,
+   "status": "PAID",
+   "total": 4200,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "O13 customer A, paid just before consenting again": {
+   "id": 22,
+   "customer": 1,
+   "status": "PAID",
+   "total": 5100,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "O18 customer A, paid after consenting again": {
+   "id": 23,
+   "customer": 1,
+   "status": "PAID",
+   "total": 5200,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": true
+  },
+  "O17 customer A, paid before using the shared tablet": {
+   "id": 24,
+   "customer": 1,
+   "status": "PAID",
+   "total": 1700,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  },
+  "O19 customer A, paid after allowing on the shared tablet": {
+   "id": 25,
+   "customer": 1,
+   "status": "PAID",
+   "total": 1900,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": true
+  },
+  "O20 customer B, paid after allowing, while Meta's script is blocked": {
+   "id": 26,
+   "customer": 2,
+   "status": "PAID",
+   "total": 4300,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": true
+  },
+  "O15 customer B, paid 80 hours before now (before B allowed)": {
+   "id": 27,
+   "customer": 2,
+   "status": "PAID",
+   "total": 7100,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 80,
+   "released": false
+  },
+  "O16 customer B, paid 60 hours before now (before B allowed)": {
+   "id": 28,
+   "customer": 2,
+   "status": "PAID",
+   "total": 7200,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 60,
+   "released": false
+  },
+  "O21 customer B, paid 1 hour before now (before B allowed)": {
+   "id": 29,
+   "customer": 2,
+   "status": "PAID",
+   "total": 7300,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 1,
+   "released": false
+  },
+  "O14 customer A, paid while the Pixel is off": {
+   "id": 30,
+   "customer": 1,
+   "status": "PAID",
+   "total": 6100,
+   "currency": "NGN",
+   "demo": false,
+   "cancelled": false,
+   "paid": true,
+   "paidHoursAgo": 0,
+   "released": false
+  }
+ },
+ "rfqs": {
+  "beforeLeadEnabled": 1,
+  "afterLeadEnabled": 2
+ },
+ "refunds": {
+  "O": {
+   "requested": {
+    "id": 1,
+    "order_id": 7,
+    "status": "PENDING",
+    "tenant_id": 1
+   },
+   "rejected": {
+    "id": 2,
+    "order_id": 9,
+    "status": "REJECTED",
+    "tenant_id": 1
+   }
+  },
+  "P": {
+   "requested": {
+    "id": 3,
+    "order_id": 15,
+    "status": "PENDING",
+    "tenant_id": 1
+   },
+   "rejected": {
+    "id": 4,
+    "order_id": 17,
+    "status": "REJECTED",
+    "tenant_id": 1
+   }
+  }
+ },
+ "releaseTimes": [
+  {
+   "id": 4,
+   "entity_type": "order",
+   "entity_id": 10,
+   "effective_from": "2026-11-10T13:03:25.785Z",
+   "happened_at": "2026-11-10T13:03:31.639Z"
+  },
+  {
+   "id": 5,
+   "entity_type": "order",
+   "entity_id": 17,
+   "effective_from": "2026-11-10T13:03:25.785Z",
+   "happened_at": "2026-11-10T13:03:31.650Z"
+  },
+  {
+   "id": 6,
+   "entity_type": "order",
+   "entity_id": 19,
+   "effective_from": "2026-11-10T13:03:52.139Z",
+   "happened_at": "2026-11-10T13:03:58.036Z"
+  },
+  {
+   "id": 7,
+   "entity_type": "order",
+   "entity_id": 18,
+   "effective_from": "2026-11-10T13:03:25.785Z",
+   "happened_at": "2026-11-10T13:03:41.932Z"
+  },
+  {
+   "id": 10,
+   "entity_type": "marketplace_rfq",
+   "entity_id": 2,
+   "effective_from": "2026-11-10T13:03:25.785Z",
+   "happened_at": "2026-11-10T13:04:12.592Z"
+  },
+  {
+   "id": 11,
+   "entity_type": "order",
+   "entity_id": 23,
+   "effective_from": "2026-11-10T13:04:44.827Z",
+   "happened_at": "2026-11-10T13:04:50.503Z"
+  },
+  {
+   "id": 12,
+   "entity_type": "order",
+   "entity_id": 25,
+   "effective_from": "2026-11-10T13:05:20.212Z",
+   "happened_at": "2026-11-10T13:05:25.988Z"
+  },
+  {
+   "id": 13,
+   "entity_type": "order",
+   "entity_id": 26,
+   "effective_from": "2026-11-10T13:05:49.980Z",
+   "happened_at": "2026-11-10T13:05:51.936Z"
+  },
+  {
+   "id": 14,
+   "entity_type": "appointment",
+   "entity_id": 3,
+   "effective_from": "2026-11-10T13:06:18.789Z",
+   "happened_at": "2026-11-10T13:06:24.627Z"
+  }
+ ],
+ "adminSignUpNote": "Currently never sent. A customer can only allow marketing measurement after their account exists, and nothing from before that permission is reported.",
+ "appointments": {
+  "confirmedBeforeConsent": {
+   "id": 1,
+   "status": "CONFIRMED"
+  },
+  "cancelledBeforeConsent": {
+   "id": 2,
+   "status": "CANCELLED"
+  },
+  "confirmedAfterConsent": {
+   "id": 3,
+   "status": "CONFIRMED"
+  },
+  "cancelledAfterConsent": {
+   "id": 4,
+   "status": "CANCELLED"
+  }
+ },
+ "releaseLedger": [
+  {
+   "userId": 1,
+   "tenantId": 1,
+   "entity": "order:10",
+   "event": "purchase",
+   "eventId": "wmpc.purchase.4d68690b4041d566c401d715fcb5aaba",
+   "value": 16000.5,
+   "currency": "NGN",
+   "consent": {
+    "type": "advertising_measurement",
+    "device": {
+     "grantedAt": "2026-11-10T13:03:25.749Z",
+     "policyVersion": 1
+    },
+    "account": {
+     "version": 1,
+     "recordId": 1,
+     "grantedAt": "2026-11-10T13:03:25.785Z"
+    },
+    "effectiveFrom": "2026-11-10T13:03:25.785Z",
+    "policyVersion": 1
+   }
+  },
+  {
+   "userId": 1,
+   "tenantId": 1,
+   "entity": "order:17",
+   "event": "purchase",
+   "eventId": "wmpc.purchase.e4b1316d005ad20a291a8536df138d8f",
+   "value": 29.99,
+   "currency": "USD",
+   "consent": {
+    "type": "advertising_measurement",
+    "device": {
+     "grantedAt": "2026-11-10T13:03:25.749Z",
+     "policyVersion": 1
+    },
+    "account": {
+     "version": 1,
+     "recordId": 1,
+     "grantedAt": "2026-11-10T13:03:25.785Z"
+    },
+    "effectiveFrom": "2026-11-10T13:03:25.785Z",
+    "policyVersion": 1
+   }
+  },
+  {
+   "userId": 1,
+   "tenantId": 1,
+   "entity": "order:19",
+   "event": "purchase",
+   "eventId": "wmpc.purchase.d465c7a4c63e1d9e0fdcaa51453efe41",
+   "value": 2600,
+   "currency": "NGN",
+   "consent": {
+    "type": "advertising_measurement",
+    "device": {
+     "grantedAt": "2026-11-10T13:03:52.139Z",
+     "policyVersion": 1
+    },
+    "account": {
+     "version": 1,
+     "recordId": 1,
+     "grantedAt": "2026-11-10T13:03:25.785Z"
+    },
+    "effectiveFrom": "2026-11-10T13:03:52.139Z",
+    "policyVersion": 1
+   }
+  },
+  {
+   "userId": 1,
+   "tenantId": 1,
+   "entity": "order:18",
+   "event": "purchase",
+   "eventId": "wmpc.purchase.466f8bc8d0d719533ee0d08cdc038fd8",
+   "value": 2500,
+   "currency": "NGN",
+   "consent": {
+    "type": "advertising_measurement",
+    "device": {
+     "grantedAt": "2026-11-10T13:03:25.749Z",
+     "policyVersion": 1
+    },
+    "account": {
+     "version": 1,
+     "recordId": 1,
+     "grantedAt": "2026-11-10T13:03:25.785Z"
+    },
+    "effectiveFrom": "2026-11-10T13:03:25.785Z",
+    "policyVersion": 1
+   }
+  },
+  {
+   "userId": 1,
+   "tenantId": 1,
+   "entity": "marketplace_rfq:2",
+   "event": "lead",
+   "eventId": "wmpc.lead.eb00b21d44f0a0b027ac863926a572e6",
+   "consent": {
+    "type": "advertising_measurement",
+    "device": {
+     "grantedAt": "2026-11-10T13:03:25.749Z",
+     "policyVersion": 1
+    },
+    "account": {
+     "version": 1,
+     "recordId": 1,
+     "grantedAt": "2026-11-10T13:03:25.785Z"
+    },
+    "effectiveFrom": "2026-11-10T13:03:25.785Z",
+    "policyVersion": 1
+   }
+  },
+  {
+   "userId": 1,
+   "tenantId": 1,
+   "entity": "order:23",
+   "event": "purchase",
+   "eventId": "wmpc.purchase.aa7f32653df3cdb7f931c78496171f0b",
+   "value": 5200,
+   "currency": "NGN",
+   "consent": {
+    "type": "advertising_measurement",
+    "device": {
+     "grantedAt": "2026-11-10T13:04:44.728Z",
+     "policyVersion": 1
+    },
+    "account": {
+     "version": 1,
+     "recordId": 1,
+     "grantedAt": "2026-11-10T13:04:44.827Z"
+    },
+    "effectiveFrom": "2026-11-10T13:04:44.827Z",
+    "policyVersion": 1
+   }
+  },
+  {
+   "userId": 1,
+   "tenantId": 1,
+   "entity": "order:25",
+   "event": "purchase",
+   "eventId": "wmpc.purchase.33fa48c4bc2b6b24ebcca106e3325a7f",
+   "value": 1900,
+   "currency": "NGN",
+   "consent": {
+    "type": "advertising_measurement",
+    "device": {
+     "grantedAt": "2026-11-10T13:05:20.212Z",
+     "policyVersion": 1
+    },
+    "account": {
+     "version": 1,
+     "recordId": 1,
+     "grantedAt": "2026-11-10T13:04:44.827Z"
+    },
+    "effectiveFrom": "2026-11-10T13:05:20.212Z",
+    "policyVersion": 1
+   }
+  },
+  {
+   "userId": 2,
+   "tenantId": 1,
+   "entity": "order:26",
+   "event": "purchase",
+   "eventId": "wmpc.purchase.dc22d4b08fb9784bf78c1d93b7c46102",
+   "value": 4300,
+   "currency": "NGN",
+   "consent": {
+    "type": "advertising_measurement",
+    "device": {
+     "grantedAt": "2026-11-10T13:05:49.916Z",
+     "policyVersion": 1
+    },
+    "account": {
+     "version": 1,
+     "recordId": 2,
+     "grantedAt": "2026-11-10T13:05:49.980Z"
+    },
+    "effectiveFrom": "2026-11-10T13:05:49.980Z",
+    "policyVersion": 1
+   }
+  },
+  {
+   "userId": 54,
+   "tenantId": 1,
+   "entity": "appointment:3",
+   "event": "booking",
+   "eventId": "wmpc.booking.5c7b12f26a3460d82426a3638c90d04c",
+   "consent": {
+    "type": "advertising_measurement",
+    "device": {
+     "grantedAt": "2026-11-10T13:06:18.759Z",
+     "policyVersion": 1
+    },
+    "account": {
+     "version": 1,
+     "recordId": 3,
+     "grantedAt": "2026-11-10T13:06:18.789Z"
+    },
+    "effectiveFrom": "2026-11-10T13:06:18.789Z",
+    "policyVersion": 1
+   }
+  }
+ ],
+ "consentRecords": {
+  "customerA": [
+   {
+    "id": 1,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "version": 1,
+    "source": "user",
+    "granted_at": "2026-11-10T13:04:44.827Z",
+    "revoked_at": "2026-11-10T13:04:20.119Z",
+    "tenant_id": 1
+   }
+  ],
+  "customerB": [
+   {
+    "id": 2,
+    "consent_type": "advertising_measurement",
+    "status": "GRANTED",
+    "version": 1,
+    "source": "user",
+    "granted_at": "2026-11-10T13:05:49.980Z",
+    "revoked_at": null,
+    "tenant_id": 1
+   }
+  ]
+ },
+ "observations": {
+  "s3LibraryStillOnPageAfterSignIn": true,
+  "s4Timeline": {
+   "consentStored": [
+    70422,
+    70466
+   ],
+   "accountConsentRead": [
+    70468,
+    70494
+   ],
+   "metaScriptRequested": 70495,
+   "claim": [
+    71923,
+    72037
+   ]
+  },
+  "s8": {
+   "releasedOnConsentingAgain": 0,
+   "releasedAfterConsentingAgain": 1,
+   "o13": 22,
+   "o18": 23
+  },
+  "s8b": {
+   "libraryStillOnPageAfterSignOut": true,
+   "urlAfterSignOut": "/portal"
+  },
+  "newAccount": {
+   "id": 54,
+   "email": "verify.1794315976090@example.test"
+  }
+ },
+ "control": "Scenario C0 injects a Meta script, an event and a third-party request on purpose to prove the detectors work. Its browser is excluded from the totals and from metaRequests below; its requests are in network-log.json, labelled with the control browser name.",
+ "metaRequests": [
+  {
+   "t": 50315,
+   "device": "shared-browser",
+   "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 55241,
+   "device": "shared-browser",
+   "scenario": "S3 Visitor allows; then an account signs in on the same browser — a yes is personal",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 70495,
+   "device": "A-laptop",
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 78116,
+   "device": "A-laptop",
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 79270,
+   "device": "A-laptop",
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.4d68690b4041d566c401d715fcb5aaba&standin=1&cd[value]=16000.5&cd[currency]=NGN",
+   "answer": "answered locally (1x1 gif)"
+  },
+  {
+   "t": 79270,
+   "device": "A-laptop",
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.e4b1316d005ad20a291a8536df138d8f&standin=1&cd[value]=29.99&cd[currency]=USD",
+   "answer": "answered locally (1x1 gif)"
+  },
+  {
+   "t": 82719,
+   "device": "A-laptop",
+   "scenario": "S4 Customer A, device 1 (laptop): nothing before consent; \"Allow\" releases nothing from before it; afterwards only verified, admin-enabled conversions",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 97081,
+   "device": "A-phone",
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 104619,
+   "device": "A-phone",
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 105734,
+   "device": "A-phone",
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.d465c7a4c63e1d9e0fdcaa51453efe41&standin=1&cd[value]=2600&cd[currency]=NGN",
+   "answer": "answered locally (1x1 gif)"
+  },
+  {
+   "t": 109309,
+   "device": "A-laptop",
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 110787,
+   "device": "A-laptop",
+   "scenario": "S5 Customer A, device 2 (phone): the account-level consent does not authorise this browser, and this browser's own \"Allow\" does not reach back either",
+   "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.466f8bc8d0d719533ee0d08cdc038fd8&standin=1&cd[value]=2500&cd[currency]=NGN",
+   "answer": "answered locally (1x1 gif)"
+  },
+  {
+   "t": 118427,
+   "device": "A-laptop",
+   "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 119754,
+   "device": "A-laptop",
+   "scenario": "S6 Admin switches Lead on later: earlier requests are not replayed, new ones are reported",
+   "url": "https://www.facebook.com/tr?id=123456789012345&ev=Lead&eid=wmpc.lead.eb00b21d44f0a0b027ac863926a572e6&standin=1",
+   "answer": "answered locally (1x1 gif)"
+  },
+  {
+   "t": 123860,
+   "device": "A-laptop",
+   "scenario": "S7 Withdrawal on the Privacy page: tracking stops on this device and on the customer's other devices",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 149637,
+   "device": "shared-browser",
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 155930,
+   "device": "shared-browser",
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 157362,
+   "device": "shared-browser",
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.aa7f32653df3cdb7f931c78496171f0b&standin=1&cd[value]=5200&cd[currency]=NGN",
+   "answer": "answered locally (1x1 gif)"
+  },
+  {
+   "t": 167169,
+   "device": "shared-browser",
+   "scenario": "S8 Shared browser where a visitor had allowed: customer A, then customer B",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 185180,
+   "device": "shared-tablet",
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 191504,
+   "device": "shared-tablet",
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 192918,
+   "device": "shared-tablet",
+   "scenario": "S8b Shared browser nobody has answered on: customer A allows, signs out",
+   "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.33fa48c4bc2b6b24ebcca106e3325a7f&standin=1&cd[value]=1900&cd[currency]=NGN",
+   "answer": "answered locally (1x1 gif)"
+  },
+  {
+   "t": 214864,
+   "device": "B-browser-with-blocker",
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "blocked (as a content blocker would)"
+  },
+  {
+   "t": 226640,
+   "device": "B-browser-with-blocker",
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "blocked (as a content blocker would)"
+  },
+  {
+   "t": 231703,
+   "device": "B-browser-with-blocker",
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 233020,
+   "device": "B-browser-with-blocker",
+   "scenario": "S9 Meta's script is blocked (content blocker): the site works and no conversion is used up",
+   "url": "https://www.facebook.com/tr?id=123456789012345&ev=Purchase&eid=wmpc.purchase.dc22d4b08fb9784bf78c1d93b7c46102&standin=1&cd[value]=4300&cd[currency]=NGN",
+   "answer": "answered locally (1x1 gif)"
+  },
+  {
+   "t": 236689,
+   "device": "B-browser-with-blocker",
+   "scenario": "S12 No look-back: with the Pixel on for 200 hours, payments made before the customer allowed are never reported — 80 hours, 60 hours or one hour before",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 243497,
+   "device": "new-account-browser",
+   "scenario": "S10 A brand-new account: Sign Up is not reported (the account exists before it can consent); a booking confirmed after consent is",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 250248,
+   "device": "new-account-browser",
+   "scenario": "S10 A brand-new account: Sign Up is not reported (the account exists before it can consent); a booking confirmed after consent is",
+   "url": "https://connect.facebook.net/en_US/fbevents.js",
+   "answer": "stand-in script served"
+  },
+  {
+   "t": 251544,
+   "device": "new-account-browser",
+   "scenario": "S10 A brand-new account: Sign Up is not reported (the account exists before it can consent); a booking confirmed after consent is",
+   "url": "https://www.facebook.com/tr?id=123456789012345&ev=Schedule&eid=wmpc.booking.5c7b12f26a3460d82426a3638c90d04c&standin=1",
+   "answer": "answered locally (1x1 gif)"
+  }
+ ]
+}

@@ -582,6 +582,14 @@ public sealed class WmpcOperations
     public Task<object?> AdminGetLaunchReadiness() =>
         _client.Request("GET", "/api/v1/admin/launch-readiness");
 
+    /// <summary>GET /api/v1/admin/meta-pixel · operationId: admin_getMetaPixelSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetMetaPixelSettings() =>
+        _client.Request("GET", "/api/v1/admin/meta-pixel");
+
+    /// <summary>PUT /api/v1/admin/meta-pixel · operationId: admin_updateMetaPixelSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminUpdateMetaPixelSettings(object? body) =>
+        _client.Request("PUT", "/api/v1/admin/meta-pixel", body: body);
+
     /// <summary>GET /api/v1/admin/moderation · operationId: admin_moderationQueueHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminModerationQueueHandler() =>
         _client.Request("GET", "/api/v1/admin/moderation");
@@ -1269,6 +1277,14 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/analytics/admin/stats · operationId: analytics_adminPlatformStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AnalyticsAdminPlatformStats() =>
         _client.Request("GET", "/api/v1/analytics/admin/stats");
+
+    /// <summary>GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required)</summary>
+    public Task<object?> AnalyticsMetaPixelConfig() =>
+        _client.Request("GET", "/api/v1/analytics/meta-pixel/config");
+
+    /// <summary>POST /api/v1/analytics/meta-pixel/conversions/claim · operationId: analytics_claimMetaPixelConversions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnalyticsClaimMetaPixelConversions(object? body) =>
+        _client.Request("POST", "/api/v1/analytics/meta-pixel/conversions/claim", body: body);
 
     /// <summary>POST /api/v1/analytics/track · operationId: analytics_trackEvent · public endpoint (no bearer token required)</summary>
     public Task<object?> AnalyticsTrackEvent(object? body) =>

@@ -712,6 +712,16 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/launch-readiness', { method: 'GET' });
   }
 
+  /** GET /api/v1/admin/meta-pixel · operationId: admin_getMetaPixelSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_getMetaPixelSettings(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/meta-pixel', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/admin/meta-pixel · operationId: admin_updateMetaPixelSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_updateMetaPixelSettings(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/meta-pixel', { method: 'PUT', body });
+  }
+
   /** GET /api/v1/admin/moderation · operationId: admin_moderationQueueHandler · requires bearer JWT (tenant scoping server-side via RLS) */
   async admin_moderationQueueHandler(): Promise<unknown> {
     return this.client.request('/api/v1/admin/moderation', { method: 'GET' });
@@ -1570,6 +1580,16 @@ export class WmpcOperations {
   /** GET /api/v1/analytics/admin/stats · operationId: analytics_adminPlatformStats · requires bearer JWT (tenant scoping server-side via RLS) */
   async analytics_adminPlatformStats(): Promise<unknown> {
     return this.client.request('/api/v1/analytics/admin/stats', { method: 'GET' });
+  }
+
+  /** GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required) */
+  async analytics_metaPixelConfig(): Promise<unknown> {
+    return this.client.request('/api/v1/analytics/meta-pixel/config', { method: 'GET' });
+  }
+
+  /** POST /api/v1/analytics/meta-pixel/conversions/claim · operationId: analytics_claimMetaPixelConversions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async analytics_claimMetaPixelConversions(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/analytics/meta-pixel/conversions/claim', { method: 'POST', body });
   }
 
   /** POST /api/v1/analytics/track · operationId: analytics_trackEvent · public endpoint (no bearer token required) */

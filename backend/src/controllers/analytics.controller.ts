@@ -77,3 +77,42 @@ export async function listEvents(req: Request, res: Response, next: NextFunction
     next(error);
   }
 }
+
+// ---- Meta Pixel ----
+// The browser side of the Meta Pixel integration. Neither handler accepts an
+// event from the client: the configuration is read-only, and conversions are
+// derived on the server from the caller's own stored records.
+
+export async function metaPixelConfig(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const { getPublicMetaPixelConfig } = await import('../services/metaPixel.service.js');
+    res.set('Cache-Control', 'public, max-age=30');
+    successResponse(res, await getPublicMetaPixelConfig());
+  } catch (error) {
+    next(error);
+  }
+}
+
+// The caller supplies two things only: which Pixel the browser initialised,
+// and the opt-in that browser holds for itself. No event, value, currency or
+// order reference is accepted — those come from stored records.
+const metaPixelClaimSchema = z.object({
+  pixelId: z.string().regex(/^\d{10,20}$/),
+  deviceConsent: z.object({
+    userId: z.number().int().positive(),
+    grantedAt: z.string().datetime(),
+    policyVersion: z.number().int().min(1).max(100_000),
+  }).strict(),
+}).strict();
+
+export async function claimMetaPixelConversions(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const { pixelId, deviceConsent } = metaPixelClaimSchema.parse(req.body);
+    const { claimMetaPixelConversions: claim } = await import('../services/metaPixel.service.js');
+    res.set('Cache-Control', 'no-store');
+    successResponse(res, await claim(req.user.userId, { pixelId, deviceConsent }));
+  } catch (error) {
+    next(error);
+  }
+}

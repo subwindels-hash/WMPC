@@ -101,10 +101,17 @@ describe('batch auditLog stamps', () => {
     // tenant-scoped transaction and write service/key names, never payloads.
     // The property this test protects is unchanged: 0 unattributed sites and the
     // same 3 out-of-request writers.
-    // Re-pinned 2026-11-09: 66 -> 68. Two global-logistics (PR #184) audit
-    // writers landed without a re-pin — services/logisticsNetwork.service.ts
-    // courier- and route-created audits — both stamped withTenantId().
-    expect(sites.length).toBe(68);
+// Re-pinned 2026-11-09 (post-merge of PR #186 Meta Pixel): 66 -> 69.
+    // - services/logisticsNetwork.service.ts:83 and :112 (PR #184) added two
+    //   writers (66 -> 68), both stamped withTenantId(), unregistered at the time.
+    // - services/metaPixel.service.ts (PR #186) adds one writer:
+    //   the `meta_pixel_conversion_released` marker (createMany) that makes each
+    //   conversion releasable exactly once. It stamps withTenantId() inside the
+    //   signed-in user's tenant-scoped transaction and writes the event name,
+    //   the opaque event id, the Pixel ID, the consent it relied on and, for a
+    //   purchase, value and currency — no personal data.
+    // All three reviewed and absorbed here so the attribution checks below run.
+    expect(sites.length).toBe(69);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

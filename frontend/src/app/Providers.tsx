@@ -17,6 +17,7 @@ import RealtimeSync from '@/components/realtime/RealtimeSync';
 import AppStartup from '@/components/layout/AppStartup';
 import VisitorTracker from '@/components/visitorIntelligence/VisitorTracker';
 import VisitorConsentNotice from '@/components/visitorIntelligence/VisitorConsentNotice';
+import MetaPixel from '@/components/marketing/MetaPixel';
 
 /**
  * Session 5 — client providers wrapper.
@@ -109,6 +110,8 @@ export default function Providers({
         <VisitorConsentNotice />
         <LocalePreferences />
         <GlobalAiAgentChat />
+        {/* Inert until an admin enables the Meta Pixel; then consent-gated. */}
+        <MetaPixel />
         <Toaster
           position="top-right"
           toastOptions={{
