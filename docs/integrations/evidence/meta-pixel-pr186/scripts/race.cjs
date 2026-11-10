@@ -5,6 +5,10 @@
 //
 // Real API, real PostgreSQL (wmpc_verify). No browser and no request to Meta: this checks only the
 // server's "release once" rule under concurrency. Run reset-db.cjs first.
+//
+// Consent is prospective only, so the order of set-up matters: the account consent and both devices'
+// opt-ins are given FIRST, and every order is paid afterwards. One extra order is paid BEFORE consent;
+// it must never be handed out, however many claims arrive.
 const fs = require('fs');
 const path = require('path');
 const { connect } = require('./db.cjs');
@@ -53,28 +57,38 @@ async function login(email) {
   const enabled = await call(admin, 'PUT', '/admin/meta-pixel', { enabled: true, pixelId: PIXEL_ID, events: { sign_up: false, lead: false, purchase: true, booking: false } });
   if (enabled.status !== 200) throw new Error(`could not enable the Pixel: ${enabled.status}`);
 
-  // Two sessions for the same customer: two devices.
+  const insertOrder = async (number, total) => (await db.query(
+    `insert into orders (order_number, customer_id, vendor_id, subtotal, total_amount, payment_method, status, paid_at, currency, is_demo, tenant_id)
+     values ($1, $2, $3, $4, $4, 'WALLET', 'PAID'::"OrderStatus", (now() at time zone 'utc'), 'NGN', false, 1) returning id`,
+    [number, A.id, VENDOR_ID, total])).rows[0].id;
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // Paid after the Pixel was switched on, but BEFORE the customer allowed: must never be handed out.
+  await pause(1100);
+  const beforeConsent = await insertOrder(`RACE-${Date.now()}-before-consent`, '999.00');
+  await pause(1100);
+
+  // Two sessions for the same customer: two devices. Each device has ONE fixed opt-in time, as a real
+  // browser has (the time "Allow" was clicked), and both opt-ins are given before any order below is paid.
   const sessions = [await login(A.email), await login(A.email)];
   const granted = await call(sessions[0], 'POST', '/consent-center/consents', { consentType: 'advertising_measurement', status: 'GRANTED', version: 1, source: 'user' });
   if (granted.status >= 300) throw new Error(`could not record consent: ${granted.status}`);
-  const deviceConsent = () => ({ userId: A.id, grantedAt: new Date().toISOString(), policyVersion: 1 });
+  const optedInAt = sessions.map(() => new Date().toISOString());
+  const deviceConsent = (session = 0) => ({ userId: A.id, grantedAt: optedInAt[session], policyVersion: 1 });
+  await pause(1100);
 
   const rounds = [];
   const everyOrder = [];
   for (let round = 1; round <= ROUNDS; round += 1) {
     const orderIds = [];
     for (let i = 0; i < ORDERS; i += 1) {
-      const { rows } = await db.query(
-        `insert into orders (order_number, customer_id, vendor_id, subtotal, total_amount, payment_method, status, paid_at, currency, is_demo, tenant_id)
-         values ($1, $2, $3, $4, $4, 'WALLET', 'PAID'::"OrderStatus", now(), 'NGN', false, 1) returning id`,
-        [`RACE-${Date.now()}-${round}-${i}`, A.id, VENDOR_ID, `${1000 + i}.00`]);
-      orderIds.push(rows[0].id);
+      orderIds.push(await insertOrder(`RACE-${Date.now()}-${round}-${i}`, `${1000 + i}.00`));
     }
     everyOrder.push(...orderIds);
 
     const started = Date.now();
     const answers = await Promise.all(Array.from({ length: CLAIMS }, (_, i) =>
-      call(sessions[i % sessions.length], 'POST', '/analytics/meta-pixel/conversions/claim', { pixelId: PIXEL_ID, deviceConsent: deviceConsent() })));
+      call(sessions[i % sessions.length], 'POST', '/analytics/meta-pixel/conversions/claim', { pixelId: PIXEL_ID, deviceConsent: deviceConsent(i % sessions.length) })));
     const elapsedMs = Date.now() - started;
 
     const statuses = {};
@@ -91,18 +105,24 @@ async function login(email) {
     check(`round ${round}: no event id was handed out twice`, new Set(ids).size === ids.length, summary);
     check(`round ${round}: every event is a purchase with the stored order value`, events.every((event) => event.event === 'purchase' && event.currency === 'NGN' && event.value >= 1000 && event.value < 1000 + ORDERS), events.slice(0, 3));
     check(`round ${round}: the release ledger has exactly one row per order`, rows.length === ORDERS && new Set(rows).size === ORDERS, summary);
+    check(`round ${round}: the order paid before consent was not handed out to any of the ${CLAIMS} claims`, !(await ledger()).includes(beforeConsent) && !events.some((event) => event.value === 999), { beforeConsent });
   }
 
-  const again = await call(sessions[1], 'POST', '/analytics/meta-pixel/conversions/claim', { pixelId: PIXEL_ID, deviceConsent: deviceConsent() });
+  const again = await call(sessions[1], 'POST', '/analytics/meta-pixel/conversions/claim', { pixelId: PIXEL_ID, deviceConsent: deviceConsent(1) });
   check('a later claim gets nothing: everything was already released', again.status === 200 && again.data.status === 'ok' && again.data.events.length === 0, again.data);
   const all = await ledger();
-  check('ledger in total: one row for each order, none twice, none missing', all.length === everyOrder.length && new Set(all).size === all.length && everyOrder.every((id) => all.includes(id)), { rows: all.length, orders: everyOrder.length });
+  check('ledger in total: one row for each order paid after consent, none twice, none missing', all.length === everyOrder.length && new Set(all).size === all.length && everyOrder.every((id) => all.includes(id)), { rows: all.length, orders: everyOrder.length });
+  check('the order paid before consent is still unreleased at the end', !all.includes(beforeConsent), { beforeConsent, rows: all.length });
+  const stamped = (await db.query(
+    `select count(*)::int as n, count(*) filter (where o.paid_at >= (a.metadata->'consent'->>'effectiveFrom')::timestamptz at time zone 'utc')::int as after_consent
+       from audit_logs a join orders o on o.id = a.entity_id where a.action_type = 'meta_pixel_conversion_released' and a.entity_type = 'order'`)).rows[0];
+  check('every released order was paid on or after the consent moment written in its release record', stamped.n === everyOrder.length && stamped.after_consent === stamped.n, stamped);
 
   await call(admin, 'PUT', '/admin/meta-pixel', { enabled: false, pixelId: PIXEL_ID, events: { sign_up: false, lead: false, purchase: true, booking: false } });
   await db.end();
 
   const passed = checks.filter((item) => item.pass).length;
-  const result = { ranAt: new Date().toISOString(), database: 'wmpc_verify', api: API, sessions: sessions.length, total: checks.length, passed, failed: checks.length - passed, rounds, checks };
+  const result = { ranAt: new Date().toISOString(), database: 'wmpc_verify', api: API, sessions: sessions.length, consent: 'prospective only: account consent and both device opt-ins precede every counted order', orderPaidBeforeConsent: beforeConsent, total: checks.length, passed, failed: checks.length - passed, rounds, checks };
   fs.writeFileSync(path.join(OUT, 'race-results.json'), `${JSON.stringify(result, null, 1)}\n`);
   console.log(`\n${passed}/${checks.length} checks passed`);
   process.exit(passed === checks.length ? 0 : 1);

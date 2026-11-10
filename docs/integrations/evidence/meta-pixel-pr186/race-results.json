@@ -1,17 +1,19 @@
 {
- "ranAt": "2026-11-10T11:05:42.023Z",
+ "ranAt": "2026-11-10T13:07:48.400Z",
  "database": "wmpc_verify",
  "api": "http://127.0.0.1:5000/api/v1",
  "sessions": 2,
- "total": 17,
- "passed": 17,
+ "consent": "prospective only: account consent and both device opt-ins precede every counted order",
+ "orderPaidBeforeConsent": 1,
+ "total": 22,
+ "passed": 22,
  "failed": 0,
  "rounds": [
   {
    "round": 1,
    "orders": 12,
    "claims": 40,
-   "elapsedMs": 939,
+   "elapsedMs": 852,
    "httpStatuses": {
     "200": 40
    },
@@ -25,7 +27,7 @@
    "round": 2,
    "orders": 12,
    "claims": 40,
-   "elapsedMs": 690,
+   "elapsedMs": 721,
    "httpStatuses": {
     "200": 40
    },
@@ -39,7 +41,7 @@
    "round": 3,
    "orders": 12,
    "claims": 40,
-   "elapsedMs": 843,
+   "elapsedMs": 714,
    "httpStatuses": {
     "200": 40
    },
@@ -65,7 +67,7 @@
     "round": 1,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 939,
+    "elapsedMs": 852,
     "httpStatuses": {
      "200": 40
     },
@@ -83,7 +85,7 @@
     "round": 1,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 939,
+    "elapsedMs": 852,
     "httpStatuses": {
      "200": 40
     },
@@ -100,19 +102,19 @@
    "detail": [
     {
      "event": "purchase",
-     "eventId": "wmpc.purchase.edcbd07759f92a95fe3e3cdfca61a036",
+     "eventId": "wmpc.purchase.f4118d173002e85f0dda4cf11e43fde0",
      "value": 1000,
      "currency": "NGN"
     },
     {
      "event": "purchase",
-     "eventId": "wmpc.purchase.f4118d173002e85f0dda4cf11e43fde0",
+     "eventId": "wmpc.purchase.09916253f7227311df3135d32556b0da",
      "value": 1001,
      "currency": "NGN"
     },
     {
      "event": "purchase",
-     "eventId": "wmpc.purchase.09916253f7227311df3135d32556b0da",
+     "eventId": "wmpc.purchase.6898334758b750975b685c91fe617aaf",
      "value": 1002,
      "currency": "NGN"
     }
@@ -125,7 +127,7 @@
     "round": 1,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 939,
+    "elapsedMs": 852,
     "httpStatuses": {
      "200": 40
     },
@@ -134,6 +136,13 @@
     "claimsThatGotEvents": 1,
     "ledgerRows": 12,
     "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 1: the order paid before consent was not handed out to any of the 40 claims",
+   "pass": true,
+   "detail": {
+    "beforeConsent": 1
    }
   },
   {
@@ -150,7 +159,7 @@
     "round": 2,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 690,
+    "elapsedMs": 721,
     "httpStatuses": {
      "200": 40
     },
@@ -168,7 +177,7 @@
     "round": 2,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 690,
+    "elapsedMs": 721,
     "httpStatuses": {
      "200": 40
     },
@@ -185,19 +194,19 @@
    "detail": [
     {
      "event": "purchase",
-     "eventId": "wmpc.purchase.e8d3b4778143d6d896d888fb71949ea7",
+     "eventId": "wmpc.purchase.03d34d8a8f890b14a93e13bef394fc37",
      "value": 1000,
      "currency": "NGN"
     },
     {
      "event": "purchase",
-     "eventId": "wmpc.purchase.03d34d8a8f890b14a93e13bef394fc37",
+     "eventId": "wmpc.purchase.2237067ae6e8897b177f3895fa575c7a",
      "value": 1001,
      "currency": "NGN"
     },
     {
      "event": "purchase",
-     "eventId": "wmpc.purchase.2237067ae6e8897b177f3895fa575c7a",
+     "eventId": "wmpc.purchase.9d21e8f7dc6405f7424ba89bd763ca40",
      "value": 1002,
      "currency": "NGN"
     }
@@ -210,7 +219,7 @@
     "round": 2,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 690,
+    "elapsedMs": 721,
     "httpStatuses": {
      "200": 40
     },
@@ -219,6 +228,13 @@
     "claimsThatGotEvents": 1,
     "ledgerRows": 12,
     "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 2: the order paid before consent was not handed out to any of the 40 claims",
+   "pass": true,
+   "detail": {
+    "beforeConsent": 1
    }
   },
   {
@@ -235,7 +251,7 @@
     "round": 3,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 843,
+    "elapsedMs": 714,
     "httpStatuses": {
      "200": 40
     },
@@ -253,7 +269,7 @@
     "round": 3,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 843,
+    "elapsedMs": 714,
     "httpStatuses": {
      "200": 40
     },
@@ -270,19 +286,19 @@
    "detail": [
     {
      "event": "purchase",
-     "eventId": "wmpc.purchase.33fa48c4bc2b6b24ebcca106e3325a7f",
+     "eventId": "wmpc.purchase.dc22d4b08fb9784bf78c1d93b7c46102",
      "value": 1000,
      "currency": "NGN"
     },
     {
      "event": "purchase",
-     "eventId": "wmpc.purchase.dc22d4b08fb9784bf78c1d93b7c46102",
+     "eventId": "wmpc.purchase.4a76b8ffb72f904b542cb9424751e328",
      "value": 1001,
      "currency": "NGN"
     },
     {
      "event": "purchase",
-     "eventId": "wmpc.purchase.4a76b8ffb72f904b542cb9424751e328",
+     "eventId": "wmpc.purchase.feb3f023523908e9170c0a92be699c97",
      "value": 1002,
      "currency": "NGN"
     }
@@ -295,7 +311,7 @@
     "round": 3,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 843,
+    "elapsedMs": 714,
     "httpStatuses": {
      "200": 40
     },
@@ -304,6 +320,13 @@
     "claimsThatGotEvents": 1,
     "ledgerRows": 12,
     "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 3: the order paid before consent was not handed out to any of the 40 claims",
+   "pass": true,
+   "detail": {
+    "beforeConsent": 1
    }
   },
   {
@@ -316,11 +339,27 @@
    }
   },
   {
-   "name": "ledger in total: one row for each order, none twice, none missing",
+   "name": "ledger in total: one row for each order paid after consent, none twice, none missing",
    "pass": true,
    "detail": {
     "rows": 36,
     "orders": 36
+   }
+  },
+  {
+   "name": "the order paid before consent is still unreleased at the end",
+   "pass": true,
+   "detail": {
+    "beforeConsent": 1,
+    "rows": 36
+   }
+  },
+  {
+   "name": "every released order was paid on or after the consent moment written in its release record",
+   "pass": true,
+   "detail": {
+    "n": 36,
+    "after_consent": 36
    }
   }
  ]

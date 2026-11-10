@@ -1,6 +1,22 @@
 # FF-2026-11-09: Meta Pixel integration (feature-freeze exception)
 
-Status: **open. Owner sign-off pending.** Recorded in-repo following the precedent of `docs/ops/owner-tickets/FF-2026-11-05-audit-log-delete.md`. Copy this to a GitHub issue if one is preferred.
+Status: **open. OWNER SIGN-OFF PENDING.** Recorded in-repo following the precedent of `docs/ops/owner-tickets/FF-2026-11-05-audit-log-delete.md`. Copy this to a GitHub issue if one is preferred.
+
+## Release status (10 November 2026)
+
+**DO NOT MERGE. Not approved for merge, deployment or production use.** PR #186 stays open. Nothing has been merged, deployed or switched on anywhere.
+
+What is still missing, none of which can be done in code:
+
+| # | Condition | Who | State |
+| --- | --- | --- | --- |
+| 1 | Test with a real Pixel in Meta Events Manager, with signed evidence (`docs/integrations/meta-pixel-events-manager-runbook.md`) | Engineering + marketing | **Not run** |
+| 2 | Approval of the consent wording, which changed on 10 November 2026 | Privacy / legal | Open |
+| 3 | Decision on Sign Up, which is never reported under the prospective-only rule | Product owner + privacy / legal | Open |
+| 4 | This feature-freeze exception | Freeze owner | Open |
+| 5 | A CI run. Every job on GitHub stops within seconds because of an account billing problem | Account owner | Open |
+
+The verification done in development used a stand-in for Meta's library. It is not evidence for condition 1.
 
 ## Feature-freeze exception: one new backend service and four API operations (owner sign-off required)
 
@@ -35,9 +51,15 @@ For every generator, regenerating on this branch produces exactly the same remai
 - A new consent type, `advertising_measurement`, in the existing Consent Center list (`backend/src/services/consentPrivacy.service.ts`). It is a text value, not a database enum: no schema change and no migration. It replaces the first version's use of the shared `marketing` consent, which the campaign engine reads as permission to send marketing messages.
 - `backend/tests/tenantIsolationBatchAuditLog.test.ts`: the audit-writer count is pinned at 67 (the 66 that were pinned, plus the one this change adds). The code has 69, because `main` already has 68. The test is therefore red here, as it is red on `main` (68 against 66). Pinning 69 would also approve two writers this change did not add, so that is left to the owner. See `docs/integrations/meta-pixel-baseline-failures.md`.
 
+**Owner decisions of 10 November 2026, as carried out (no metric change):**
+- **Consent is prospective only.** Only what a person does after allowing is reported. The 72-hour look-back of the earlier version is gone, and there is no backfill setting. One existing file changed on the server (`backend/src/services/metaPixel.service.ts`); the prompt, the Privacy Policy, the preference card and the admin screen were reworded. No new service, route, page, model or API operation.
+- **Advertising measurement stays separate from marketing messages.** A new test file, `backend/tests/metaPixelConsentSeparation.test.ts`, runs the real campaign code and the assistant's campaign tool against an account that has allowed only advertising measurement, and expects a refusal on every channel.
+- **The audit-writer count is not set to 69.** It stays at 67 and the test stays red. The two logistics writers are recorded separately, for their owner, in `docs/ops/owner-tickets/AUDIT-2026-11-10-logistics-audit-writers.md`.
+- **Consequence that needs a decision:** Sign Up is never reported, because an account exists before it can consent. Nothing was built to get around this. The options are in `docs/integrations/meta-pixel-security-privacy-review.md`, under "Sign Up: the options".
+
 **Behaviour for owners to know about:**
 - Off by default. Nothing is loaded or sent until an admin enables it with a valid Pixel ID.
-- Each person is asked for consent on each device before Meta's script loads. The prompt and the "Advertising measurement" section of the Privacy page need privacy/legal review before production use.
+- Each person is asked for consent on each device before Meta's script loads. Only what they do after allowing is reported. The prompt and the "Advertising measurement" section of the Privacy page need privacy/legal review before production use.
 - Not yet tested against a real Pixel in Meta Events Manager. That test is a release condition: `docs/integrations/meta-pixel-events-manager-runbook.md`.
 - Details: `docs/integrations/meta-pixel.md`. Open decisions: `docs/integrations/meta-pixel-security-privacy-review.md`, section "Decisions that need an owner".
 
