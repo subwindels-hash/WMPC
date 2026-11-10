@@ -45,6 +45,11 @@ router.put('/settings/:key', requireRoles('ADMIN', 'SUPER_ADMIN'), adminControll
 // conversions (Sign Up, Lead, Purchase, Booking). Disabled until configured.
 router.get('/meta-pixel', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getMetaPixelSettings);
 router.put('/meta-pixel', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.updateMetaPixelSettings);
+// TikTok Pixel — admin-only, validated configuration of the eleven supported
+// events plus a read-only diagnostics view. Disabled until configured.
+router.get('/tiktok-pixel', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getTikTokPixelSettings);
+router.put('/tiktok-pixel', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.updateTikTokPixelSettings);
+router.get('/tiktok-pixel/diagnostics', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getTikTokPixelDiagnostics);
 router.get('/email-templates', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getEmailTemplates);
 router.put('/email-templates/:name', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.upsertEmailTemplate);
 router.get('/reports/revenue', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getRevenueSeries);

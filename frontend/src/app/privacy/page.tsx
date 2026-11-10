@@ -3,6 +3,7 @@ import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
 import JsonLd from '@/components/seo/JsonLd';
 import { breadcrumbSchema, buildMetadata } from '@/lib/seo';
 import MarketingMeasurementPreference from '@/components/marketing/MarketingMeasurementPreference';
+import TikTokMeasurementPreference from '@/components/marketing/TikTokMeasurementPreference';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Privacy Policy — WMPC',
@@ -30,6 +31,13 @@ export default function Page() {
                 <p>We ask separately on each device and for each account, and we do not rely on any other marketing permission you have given us. We keep a record of your choice with its date and the version of this notice — on your device and, if you are signed in, with your account — and a record of each conversion we shared. You can withdraw at any time below or, when signed in, in the Consent Center. After that nothing further is shared, Meta&apos;s cookies are removed from this site on that device, and a withdrawal made while signed in applies to your account on every device. We cannot recall a conversion that has already been shared with Meta.</p>
                 <p>When advertising measurement is in use, your choice for this device appears below and can be changed at any time.</p>
                 <MarketingMeasurementPreference />
+                <div className="mt-4 border-t border-gray-100 pt-4">
+                  <p className="font-semibold text-gray-900">TikTok measurement</p>
+                  <p className="mt-1">We also share a conversion with TikTok (through the TikTok Pixel) only if you allow it separately, and only for two actions that our server can verify: placing an order and completing a payment. For either we share the order value and currency. Page views and other browsing activity are not shared. Orders that are unpaid, cancelled, refunded or under a refund request are not reported. We do not send your name, email address, phone number, password, PIN or payment details.</p>
+                  <p className="mt-1">If you allow it, TikTok&apos;s script is loaded in your browser on this site. TikTok then receives standard browser information — your IP address, browser details and the cookies it sets on this site — and, when one of the two actions is reported, the address of the page you are on. Only actions you take after you allow it are shared. Nothing you did before is reported, and if you withdraw and later allow it again, nothing from before the new permission is reported.</p>
+                  <p className="mt-1">This permission is separate from Meta measurement and from any marketing permission you have given us. We keep a record of your choice with its date and the version of this notice — on your device and, if you are signed in, with your account — and a record of each conversion we shared. You can withdraw at any time below or, when signed in, in the Consent Center. After that nothing further is shared, TikTok&apos;s cookies are removed from this site on that device, and a withdrawal made while signed in applies to your account on every device. We cannot recall a conversion that has already been shared with TikTok.</p>
+                  <TikTokMeasurementPreference />
+                </div>
               </>
             ),
           },

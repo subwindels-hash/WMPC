@@ -16305,6 +16305,10 @@ type Query {
   admin_getPlatformStats: JSON
   """GET /api/v1/admin/system-health · operationId `admin_getSystemHealth` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_getSystemHealth: JSON
+  """GET /api/v1/admin/tiktok-pixel · operationId `admin_getTikTokPixelSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_getTikTokPixelSettings: JSON
+  """GET /api/v1/admin/tiktok-pixel/diagnostics · operationId `admin_getTikTokPixelDiagnostics` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_getTikTokPixelDiagnostics: JSON
   """GET /api/v1/adrs · operationId `adr_get_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adr_get_: JSON
   """GET /api/v1/adrs/{id} · operationId `adr_get_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16431,6 +16435,8 @@ type Query {
   analytics_adminPlatformStats: JSON
   """GET /api/v1/analytics/meta-pixel/config · operationId `analytics_metaPixelConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   analytics_metaPixelConfig: JSON
+  """GET /api/v1/analytics/tiktok-pixel/config · operationId `analytics_tiktokPixelConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  analytics_tiktokPixelConfig: JSON
   """GET /api/v1/analytics/vendor/dashboard · operationId `analytics_vendorDashboard` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   analytics_vendorDashboard: JSON
   """GET /api/v1/analytics/vendor/products/{productId} · operationId `analytics_productPerformance` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18444,6 +18450,8 @@ type Mutation {
   admin_sweepAbandonedCarts(input: JSON!): JSON
   """POST /api/v1/admin/sweep/out-of-stock · operationId `admin_sweepOutOfStock` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_sweepOutOfStock(input: JSON!): JSON
+  """PUT /api/v1/admin/tiktok-pixel · operationId `admin_updateTikTokPixelSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_updateTikTokPixelSettings(input: JSON!): JSON
   """POST /api/v1/adrs · operationId `adr_post_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adr_post_(input: JSON!): JSON
   """PATCH /api/v1/adrs/{id} · operationId `adr_patch_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18610,6 +18618,10 @@ type Mutation {
   amlTransactionMonitoring_delete_id(id: String!): JSON
   """POST /api/v1/analytics/meta-pixel/conversions/claim · operationId `analytics_claimMetaPixelConversions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   analytics_claimMetaPixelConversions(input: JSON!): JSON
+  """POST /api/v1/analytics/tiktok-pixel/conversions/claim · operationId `analytics_claimTikTokPixelConversions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  analytics_claimTikTokPixelConversions(input: JSON!): JSON
+  """POST /api/v1/analytics/tiktok-pixel/diagnostics · operationId `analytics_reportTikTokPixelDiagnostics` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  analytics_reportTikTokPixelDiagnostics(input: JSON!): JSON
   """POST /api/v1/analytics/track · operationId `analytics_trackEvent` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   analytics_trackEvent(input: JSON!): JSON
   """POST /api/v1/animal-marketplace/assistant/search · operationId `animalMarketplace_searchAssistant` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

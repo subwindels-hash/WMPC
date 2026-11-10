@@ -669,6 +669,18 @@ class WmpcOperations:
         """GET /api/v1/admin/system-health · operationId: admin_getSystemHealth · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/system-health")
 
+    def admin_getTikTokPixelSettings(self) -> object:
+        """GET /api/v1/admin/tiktok-pixel · operationId: admin_getTikTokPixelSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/tiktok-pixel")
+
+    def admin_updateTikTokPixelSettings(self, body: object) -> object:
+        """PUT /api/v1/admin/tiktok-pixel · operationId: admin_updateTikTokPixelSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/admin/tiktok-pixel", body=body)
+
+    def admin_getTikTokPixelDiagnostics(self) -> object:
+        """GET /api/v1/admin/tiktok-pixel/diagnostics · operationId: admin_getTikTokPixelDiagnostics · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/tiktok-pixel/diagnostics")
+
     def adr_get_(self) -> object:
         """GET /api/v1/adrs · operationId: adr_get_ · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/adrs")
@@ -1252,6 +1264,18 @@ class WmpcOperations:
     def analytics_claimMetaPixelConversions(self, body: object) -> object:
         """POST /api/v1/analytics/meta-pixel/conversions/claim · operationId: analytics_claimMetaPixelConversions · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/analytics/meta-pixel/conversions/claim", body=body)
+
+    def analytics_tiktokPixelConfig(self) -> object:
+        """GET /api/v1/analytics/tiktok-pixel/config · operationId: analytics_tiktokPixelConfig · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/analytics/tiktok-pixel/config")
+
+    def analytics_claimTikTokPixelConversions(self, body: object) -> object:
+        """POST /api/v1/analytics/tiktok-pixel/conversions/claim · operationId: analytics_claimTikTokPixelConversions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/analytics/tiktok-pixel/conversions/claim", body=body)
+
+    def analytics_reportTikTokPixelDiagnostics(self, body: object) -> object:
+        """POST /api/v1/analytics/tiktok-pixel/diagnostics · operationId: analytics_reportTikTokPixelDiagnostics · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/analytics/tiktok-pixel/diagnostics", body=body)
 
     def analytics_trackEvent(self, body: object) -> object:
         """POST /api/v1/analytics/track · operationId: analytics_trackEvent · public endpoint (no bearer token required)"""
