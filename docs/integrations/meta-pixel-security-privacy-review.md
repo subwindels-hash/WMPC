@@ -13,10 +13,10 @@ review round. Read with the [integration guide](meta-pixel.md) and the
   stored. A browser cannot make up a conversion, a value or a currency.
 - No name, email address, phone number, address or payment detail is sent to
   Meta by WMPC. The server never calls Meta.
-- Four defects were found and fixed in this review round. One of them was
-  introduced by this PR's first version and would have changed customers'
-  marketing-message preferences. They are listed under "Defects found and
-  fixed" below.
+- Four defects were found and fixed in this review round. All four were in
+  this PR's own first version; none reached `main`. The most serious would
+  have changed customers' marketing-message preferences. They are listed under
+  "Defects found and fixed" below.
 - Not yet done, and required before production: the test against a real Pixel
   in Meta Events Manager, and sign-off on the consent wording. See "Decisions
   that need an owner".
@@ -83,14 +83,15 @@ at most once every 15 seconds per page.
 
 ## Defects found and fixed in this review round
 
-1. **Allowing the Pixel opted customers into marketing messages. Introduced by
-   the first version of this PR.** "Allow" recorded the shared `marketing`
-   consent. The campaign engine reads that consent as permission to send
+All four were in the first version of this PR. None reached `main` or
+production.
+
+1. **Allowing the Pixel opted customers into marketing messages.** "Allow"
+   recorded the shared `marketing` consent. The campaign engine reads that consent as permission to send
    marketing email, SMS, push and WhatsApp messages, and the AI agent runtime
    reads it too. So "Allow" on the Pixel prompt opted the customer into
    messages, and "Turn off" opted them out. Fixed: the Pixel now has its own
-   consent type, `advertising_measurement`, which nothing else reads. This
-   never reached `main` or production.
+   consent type, `advertising_measurement`, which nothing else reads.
 2. **A withdrawal on one device still let Meta's script load once on another.**
    A second device that had allowed would load the script on its next page
    load, and only then learn that the account had withdrawn. No conversion was
