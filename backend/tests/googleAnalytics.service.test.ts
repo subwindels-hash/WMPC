@@ -31,6 +31,11 @@ const store = vi.hoisted(() => ({
   /** When true the fake database ignores its filters (a "leaky" query). */
   leaky: false,
   failOn: null as null | string,
+  /** Pharmacy vertical: order ids with a fulfilment record, product ids with a medicine record. */
+  pharmacyOrderIds: [] as number[],
+  medicineProductIds: [] as number[],
+  /** Every query made while screening for pharmacy records, with the context it ran in. */
+  screeningQueries: [] as Array<{ model: string; args: Row; context: Row | null }>,
 }));
 
 vi.mock('../src/services/platformSetting.service.js', () => ({
@@ -103,6 +108,35 @@ vi.mock('../src/config/database.js', () => {
           && r.updated_at >= where.updated_at.gte
           && r.order.customer_id === where.order.customer_id
           && r.order.is_demo === where.order.is_demo), args);
+      },
+    },
+    // The pharmacy vertical's records. Every line of an order is visible here
+    // (`allItems`), not only the ones the claim query selected (`items`).
+    healthcarePharmacyOrder: {
+      findMany: async (args: Row) => {
+        store.calls.push('pharmacyOrder.findMany');
+        store.screeningQueries.push({ model: 'healthcarePharmacyOrder', args, context: current });
+        fail('pharmacyOrder.findMany');
+        return store.pharmacyOrderIds.filter((id) => args.where.order_id.in.includes(id)).map((order_id) => ({ order_id }));
+      },
+    },
+    orderItem: {
+      findMany: async (args: Row) => {
+        store.calls.push('orderItem.findMany');
+        store.screeningQueries.push({ model: 'orderItem', args, context: current });
+        fail('orderItem.findMany');
+        const lines = store.orders
+          .filter((o) => args.where.order_id.in.includes(o.id))
+          .flatMap((o) => (o.allItems ?? o.items ?? []).map((line: Row) => ({ order_id: o.id, product_id: line.product_id })));
+        return typeof args.take === 'number' ? lines.slice(0, args.take) : lines;
+      },
+    },
+    healthcareMedicine: {
+      findMany: async (args: Row) => {
+        store.calls.push('medicine.findMany');
+        store.screeningQueries.push({ model: 'healthcareMedicine', args, context: current });
+        fail('medicine.findMany');
+        return store.medicineProductIds.filter((id) => args.where.product_id.in.includes(id)).map((product_id) => ({ product_id }));
       },
     },
     auditLog: {
@@ -224,6 +258,9 @@ beforeEach(() => {
   store.orderQueries = [];
   store.leaky = false;
   store.failOn = null;
+  store.pharmacyOrderIds = [];
+  store.medicineProductIds = [];
+  store.screeningQueries = [];
 });
 
 describe('settings are off until an admin turns them on, and fail closed', () => {
@@ -760,7 +797,12 @@ describe('claim: each event is released exactly once', () => {
   it('takes the per-user lock before it reads orders, and records the release in the same transaction', async () => {
     store.orders = [order()];
     await claim();
-    expect(store.calls).toEqual(['user.findUnique', 'consent.findFirst', 'advisory_lock', 'order.findMany', 'refund.findMany', 'audit.findMany', 'audit.createMany']);
+    expect(store.calls).toEqual([
+      'user.findUnique', 'consent.findFirst', 'advisory_lock', 'order.findMany', 'refund.findMany',
+      // pharmacy screening, before anything is looked up or recorded as released
+      'pharmacyOrder.findMany', 'orderItem.findMany', 'medicine.findMany',
+      'audit.findMany', 'audit.createMany',
+    ]);
   });
 
   it('releases nothing and records nothing if recording the release fails', async () => {
@@ -888,6 +930,158 @@ describe('claim: refunds', () => {
     const refunded = (await claim()).events[0];
     expect(refunded.event).toBe('refund');
     expect(refunded.transactionId).toBe(purchase.transactionId);
+  });
+});
+
+describe('pharmacy and healthcare purchases are never reported', () => {
+  // On this platform a medicine is an ordinary product and a pharmacy order an
+  // ordinary order, so without a check they would be reported like any other.
+  const MEDICINE = 77;
+  const pharmacyLine = { id: 9, product_id: MEDICINE, product_name: 'Amoxicillin 500mg capsules', quantity: 1, unit_price: '2500.00', product: { category: { name: 'Antibiotics' } } };
+
+  it('an order the pharmacy holds a fulfilment record for is left out — no items, no value, no record of a release', async () => {
+    store.orders = [order({ id: 200, items: [pharmacyLine] })];
+    store.pharmacyOrderIds = [200];
+    expect(await claim()).toEqual({ status: 'ok', consent: 'granted', events: [] });
+    expect(store.auditLog).toEqual([]);
+    expect(store.calls).not.toContain('audit.createMany');
+  });
+
+  it('so is an order containing a medicine, even when no fulfilment record exists', async () => {
+    store.orders = [order({ id: 201, items: [pharmacyLine] })];
+    store.medicineProductIds = [MEDICINE];
+    expect((await claim()).events).toEqual([]);
+    expect(store.auditLog).toEqual([]);
+  });
+
+  it('one medicine is enough: the ordinary items in the same order are not reported either', async () => {
+    store.orders = [order({ id: 202, items: [order().items[0], pharmacyLine] })];
+    store.medicineProductIds = [MEDICINE];
+    expect((await claim()).events).toEqual([]);
+  });
+
+  it('a medicine on a line that would not have been sent still excludes the order', async () => {
+    // The claim reads a capped number of lines per order; the screen reads them all.
+    store.orders = [order({ id: 203, allItems: [order().items[0], pharmacyLine] })];
+    store.medicineProductIds = [MEDICINE];
+    expect((await claim()).events).toEqual([]);
+  });
+
+  it('the customer\'s other orders are still reported, and nothing about the pharmacy order is in them', async () => {
+    store.orders = [order({ id: 204, items: [pharmacyLine], total_amount: '2500.00' }), order({ id: 205 })];
+    store.pharmacyOrderIds = [204];
+    const { events } = await claim();
+    expect(events.map((event) => event.transactionId)).toEqual([ga.googleAnalyticsTransactionId(205)]);
+    expect(JSON.stringify(events)).not.toMatch(/Amoxicillin|Antibiotics|2500|"77"/);
+    expect(store.auditLog.map((row) => row.entity_id)).toEqual([205]);
+  });
+
+  it('a refund of a pharmacy order is not reported, even if a purchase was somehow recorded for it', async () => {
+    store.orders = [order({ id: 206, status: 'REFUNDED', refunds: [{ status: 'COMPLETED' }], items: [pharmacyLine] })];
+    store.refunds = [refund({ id: 901, order_id: 206, order: { id: 206, currency: 'NGN', is_demo: false, customer_id: USER_ID } })];
+    store.auditLog = [{ action_type: 'google_analytics_event_released', entity_type: 'order', entity_id: 206 }];
+    store.pharmacyOrderIds = [206];
+    expect((await claim()).events).toEqual([]);
+    expect(store.auditLog).toHaveLength(1);
+  });
+
+  it('control: the same refund IS reported when the order is not a pharmacy order', async () => {
+    store.orders = [order({ id: 206, status: 'REFUNDED', refunds: [{ status: 'COMPLETED' }] })];
+    store.refunds = [refund({ id: 901, order_id: 206, order: { id: 206, currency: 'NGN', is_demo: false, customer_id: USER_ID } })];
+    store.auditLog = [{ action_type: 'google_analytics_event_released', entity_type: 'order', entity_id: 206 }];
+    expect((await claim()).events.map((event) => event.event)).toEqual(['refund']);
+  });
+
+  it.each(['pharmacyOrder.findMany', 'orderItem.findMany', 'medicine.findMany'])(
+    'if the pharmacy records cannot be read (%s) nothing is released and nothing is recorded',
+    async (step) => {
+      store.orders = [order()];
+      store.failOn = step;
+      await expect(claim()).rejects.toThrow(/simulated failure/);
+      expect(store.auditLog).toEqual([]);
+      // …and the order is still there to be reported once the records can be read.
+      store.failOn = null;
+      expect((await claim()).events).toHaveLength(1);
+    },
+  );
+
+  it('refuses to release when there are too many order lines to be sure', async () => {
+    const lines = Array.from({ length: 20_000 }, (_, index) => ({ product_id: 1_000 + index }));
+    store.orders = [order({ allItems: lines })];
+    await expect(claim()).rejects.toThrow(/too many order lines/);
+    expect(store.auditLog).toEqual([]);
+  });
+
+  it('looks at every order and refund found, in a read-only platform-wide context, and selects ids only', async () => {
+    store.orders = [order({ id: 210 }), order({ id: 211 })];
+    store.refunds = [refund({ id: 902, order_id: 212, order: { id: 212, currency: 'NGN', is_demo: false, customer_id: USER_ID } })];
+    await claim();
+    const [pharmacy, lines, medicines] = store.screeningQueries;
+    expect(store.screeningQueries.map((query) => query.model)).toEqual(['healthcarePharmacyOrder', 'orderItem', 'healthcareMedicine']);
+    expect([...pharmacy.args.where.order_id.in].sort()).toEqual([210, 211, 212]);
+    expect([...lines.args.where.order_id.in].sort()).toEqual([210, 211, 212]);
+    expect(medicines.args.where.product_id.in).toEqual([55]);
+    expect(pharmacy.args.select).toEqual({ order_id: true });
+    expect(lines.args.select).toEqual({ order_id: true, product_id: true });
+    expect(medicines.args.select).toEqual({ product_id: true });
+    // A medicine record belongs to the pharmacy's tenant: the customer's own context cannot be relied on to see it.
+    for (const query of store.screeningQueries) {
+      expect(query.context).toEqual({ tenantId: null, userId: null, platformRole: 'SUPER_ADMIN', tenantRole: null, serviceIdentity: 'googleAnalytics.healthScreening', requestId: undefined });
+    }
+  });
+
+  it('does not look anything up when there is nothing to report', async () => {
+    expect((await claim()).events).toEqual([]);
+    expect(store.screeningQueries).toEqual([]);
+  });
+});
+
+describe('which products a browser must not name', () => {
+  it('answers with the ids that have a medicine record, in the order asked', async () => {
+    store.medicineProductIds = [12, 77];
+    expect(await ga.screenGoogleAnalyticsProducts([55, 77, 12, 3])).toEqual({ restricted: [77, 12] });
+    const [query] = store.screeningQueries;
+    expect(query.model).toBe('healthcareMedicine');
+    expect(query.args).toEqual({ where: { product_id: { in: [55, 77, 12, 3] } }, select: { product_id: true } });
+    expect(query.context).toMatchObject({ tenantId: null, platformRole: 'SUPER_ADMIN', serviceIdentity: 'googleAnalytics.healthScreening' });
+  });
+
+  it('says nothing is restricted when none of them is a medicine', async () => {
+    expect(await ga.screenGoogleAnalyticsProducts([55, 56])).toEqual({ restricted: [] });
+  });
+
+  it('every kind of pharmacy product counts: the answer does not depend on type or listing state', async () => {
+    store.medicineProductIds = [77];
+    await ga.screenGoogleAnalyticsProducts([77]);
+    expect(Object.keys(store.screeningQueries[0].args.where)).toEqual(['product_id']);
+  });
+
+  it('fails closed — "all of them" — when the records cannot be read', async () => {
+    store.failOn = 'medicine.findMany';
+    expect(await ga.screenGoogleAnalyticsProducts([55, 56])).toEqual({ restricted: [55, 56] });
+  });
+
+  it.each([
+    ['tracking is switched off', { enabled: false }],
+    ['there is no Measurement ID', { measurementId: '' }],
+  ])('answers "all of them" without reading anything when %s', async (_label, over) => {
+    store.setting = stored(over);
+    expect(await ga.screenGoogleAnalyticsProducts([55, 56])).toEqual({ restricted: [55, 56] });
+    expect(store.screeningQueries).toEqual([]);
+  });
+
+  it('ignores anything that is not a product id, asks about each id once, and at most 100', async () => {
+    expect(await ga.screenGoogleAnalyticsProducts([])).toEqual({ restricted: [] });
+    expect(await ga.screenGoogleAnalyticsProducts([0, -4, 1.5, Number.NaN, '7' as unknown as number])).toEqual({ restricted: [] });
+    expect(store.screeningQueries).toEqual([]);
+
+    await ga.screenGoogleAnalyticsProducts([5, 5, 6, 5]);
+    expect(store.screeningQueries[0].args.where.product_id.in).toEqual([5, 6]);
+
+    store.screeningQueries = [];
+    await ga.screenGoogleAnalyticsProducts(Array.from({ length: 250 }, (_, index) => index + 1));
+    expect(store.screeningQueries[0].args.where.product_id.in).toHaveLength(ga.GOOGLE_ANALYTICS_SCREEN_MAX_PRODUCTS);
+    expect(ga.GOOGLE_ANALYTICS_SCREEN_MAX_PRODUCTS).toBe(100);
   });
 });
 

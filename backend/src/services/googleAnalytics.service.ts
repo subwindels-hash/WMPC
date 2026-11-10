@@ -51,6 +51,18 @@
 //   id or internal payment detail. The transaction id is a digest of the
 //   order id; item ids and names are the public catalogue values.
 //
+// PHARMACY AND HEALTHCARE ARE NEVER REPORTED
+//   On this platform a medicine is an ordinary product with a pharmacy record
+//   attached, and a pharmacy order is an ordinary order. What somebody buys
+//   from a pharmacy is health information, so:
+//     • an order is left out altogether — purchase and refund, value included
+//       — when the pharmacy vertical holds a fulfilment record for it or a
+//       medicine record for any product in it (`healthRelatedOrderIds`);
+//     • a browser asks `screenGoogleAnalyticsProducts` which product ids it
+//       must not name, before it reports a product view, a cart or a list.
+//   Both fail closed: if the pharmacy records cannot be read, nothing is
+//   released and every product asked about is answered "do not report".
+//
 // INDEPENDENT OF THE OTHER MEASUREMENT INTEGRATION
 //   This module imports nothing from the Meta Pixel integration and that
 //   integration imports nothing from here: either can be changed, switched off
@@ -912,6 +924,102 @@ function toReleasedEvent(item: GoogleAnalyticsCandidate): GoogleAnalyticsRelease
   return event;
 }
 
+// ---------------------------------------------------------------------------
+// Pharmacy and healthcare: never reported
+// ---------------------------------------------------------------------------
+
+/** How many product ids a browser may ask about in one request. */
+export const GOOGLE_ANALYTICS_SCREEN_MAX_PRODUCTS = 100;
+/** Upper bound on order lines read while screening one claim. */
+const HEALTH_SCREEN_MAX_ORDER_LINES = 20_000;
+
+/**
+ * Read-only and platform-wide: "does the pharmacy vertical hold a record for
+ * these products or these orders?". A medicine record belongs to the
+ * pharmacy's tenant, not the customer's, so the customer's own context cannot
+ * be relied on to see it. Used for the lookups in this section and nothing
+ * else; only ids are selected.
+ */
+function healthScreeningContext(): RequestContext {
+  return {
+    tenantId: null,
+    userId: null,
+    platformRole: 'SUPER_ADMIN',
+    tenantRole: null,
+    serviceIdentity: 'googleAnalytics.healthScreening',
+    requestId: undefined,
+  };
+}
+
+function positiveIds(values: readonly unknown[]): number[] {
+  return [...new Set(values.filter((value): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0))];
+}
+
+/**
+ * The orders, out of the ones given, that must never be reported because they
+ * are pharmacy or healthcare purchases: the pharmacy vertical holds a
+ * fulfilment record for the order, or a medicine record for a product in it.
+ *
+ * Every line of every order is looked at, not just the lines that would be
+ * sent. Throws when the records cannot be read or there are too many lines to
+ * be sure — the caller then releases nothing.
+ */
+export async function healthRelatedOrderIds(orderIds: readonly number[]): Promise<Set<number>> {
+  const ids = positiveIds(orderIds);
+  if (ids.length === 0) return new Set();
+  return withFreshTenantContext(healthScreeningContext(), async (tx) => {
+    const health = new Set<number>();
+    const pharmacyOrders = await tx.healthcarePharmacyOrder.findMany({ where: { order_id: { in: ids } }, select: { order_id: true } });
+    for (const row of pharmacyOrders) health.add(row.order_id);
+
+    const lines = await tx.orderItem.findMany({
+      where: { order_id: { in: ids } },
+      select: { order_id: true, product_id: true },
+      take: HEALTH_SCREEN_MAX_ORDER_LINES,
+    });
+    if (lines.length >= HEALTH_SCREEN_MAX_ORDER_LINES) {
+      throw new Error('Google Analytics: too many order lines to screen for pharmacy products');
+    }
+    const productIds = positiveIds(lines.map((line) => line.product_id));
+    if (productIds.length > 0) {
+      const medicines = await tx.healthcareMedicine.findMany({ where: { product_id: { in: productIds } }, select: { product_id: true } });
+      const medicineIds = new Set(medicines.map((row) => row.product_id));
+      for (const line of lines) if (medicineIds.has(line.product_id)) health.add(line.order_id);
+    }
+    return health;
+  });
+}
+
+export interface GoogleAnalyticsProductScreening {
+  /** Product ids, out of the ones asked about, that must not be named in any event. */
+  restricted: number[];
+}
+
+/**
+ * Which of these products must a browser never name to Google Analytics?
+ * Those the pharmacy vertical holds a medicine record for — of any kind,
+ * prescription or not, published or not.
+ *
+ * Public: whether a product is sold through the pharmacy is already public
+ * (the pharmacy catalogue lists it). Answers "all of them" when tracking is
+ * off or the records cannot be read, so a caller that reports only what is
+ * NOT listed fails closed.
+ */
+export async function screenGoogleAnalyticsProducts(productIds: readonly number[]): Promise<GoogleAnalyticsProductScreening> {
+  const ids = positiveIds(productIds).slice(0, GOOGLE_ANALYTICS_SCREEN_MAX_PRODUCTS);
+  if (ids.length === 0) return { restricted: [] };
+  try {
+    if (!isGoogleAnalyticsActive(await getGoogleAnalyticsSettings())) return { restricted: ids };
+    const medicines = await withFreshTenantContext(healthScreeningContext(), (tx) =>
+      tx.healthcareMedicine.findMany({ where: { product_id: { in: ids } }, select: { product_id: true } }),
+    );
+    const found = new Set(medicines.map((row) => row.product_id));
+    return { restricted: ids.filter((id) => found.has(id)) };
+  } catch {
+    return { restricted: ids };
+  }
+}
+
 /**
  * Release the signed-in user's unreported purchase and refund events to their
  * browser.
@@ -920,9 +1028,10 @@ function toReleasedEvent(item: GoogleAnalyticsCandidate): GoogleAnalyticsRelease
  * still the configured one → the browser presents its own opt-in for this
  * account → the account's consent is valid and current → then, under a
  * per-user lock, derive events from stored records dated on or after the
- * moment both consents were in place, drop any already released, record the
- * release, and return the rest. Everything after the consent checks runs in
- * one transaction, so a failure releases nothing and records nothing.
+ * moment both consents were in place, leave out pharmacy and healthcare
+ * orders, drop any already released, record the release, and return the
+ * rest. Everything after the consent checks runs in one transaction, so a
+ * failure releases nothing and records nothing.
  */
 export async function claimGoogleAnalyticsEvents(
   userId: number,
@@ -968,7 +1077,7 @@ export async function claimGoogleAnalyticsEvents(
     // event: one waits here until the other has recorded its release.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${GOOGLE_ANALYTICS_LOCK_NAMESPACE}::int, ${userId}::int)`;
 
-    const orders = await tx.order.findMany({
+    const foundOrders = await tx.order.findMany({
       where: {
         customer_id: userId,
         is_demo: false,
@@ -1008,7 +1117,7 @@ export async function claimGoogleAnalyticsEvents(
       take: GOOGLE_ANALYTICS_SCAN_LIMIT,
     });
 
-    const refunds = await tx.refund.findMany({
+    const foundRefunds = await tx.refund.findMany({
       where: { status: 'COMPLETED', updated_at: { gte: floor }, order: { customer_id: userId, is_demo: false } },
       select: {
         id: true, order_id: true, status: true, amount: true, updated_at: true,
@@ -1018,6 +1127,17 @@ export async function claimGoogleAnalyticsEvents(
       take: GOOGLE_ANALYTICS_SCAN_LIMIT,
     });
 
+    if (foundOrders.length === 0 && foundRefunds.length === 0) return claimResult('ok', 'granted');
+
+    // Pharmacy and healthcare purchases are never reported — not the items,
+    // not the value, not a later refund. If this cannot be established the
+    // lookup throws and nothing at all is released.
+    const healthOrderIds = await healthRelatedOrderIds([
+      ...foundOrders.map((order) => order.id),
+      ...foundRefunds.map((refund) => refund.order_id),
+    ]);
+    const orders = foundOrders.filter((order) => !healthOrderIds.has(order.id));
+    const refunds = foundRefunds.filter((refund) => !healthOrderIds.has(refund.order_id));
     if (orders.length === 0 && refunds.length === 0) return claimResult('ok', 'granted');
 
     // What has been released before, for these orders and these refunds.

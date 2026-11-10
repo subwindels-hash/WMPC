@@ -17,7 +17,8 @@ process.env.DATABASE_URL ??= 'postgresql://user:pass@127.0.0.1:5432/unused';
 //   3. no response carries the service-account key;
 //   4. the public endpoint is read-only configuration and nothing else;
 //   5. a browser cannot submit a purchase: the only write route open to
-//      customers takes the Measurement ID it loaded and its own opt-in.
+//      customers takes the Measurement ID it loaded and its own opt-in;
+//   6. the product screen takes ids and returns ids — nothing else.
 // ---------------------------------------------------------------------------
 
 const mocks = vi.hoisted(() => ({
@@ -25,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   updateGoogleAnalyticsSettings: vi.fn(),
   getPublicGoogleAnalyticsConfig: vi.fn(),
   claimGoogleAnalyticsEvents: vi.fn(),
+  screenGoogleAnalyticsProducts: vi.fn(),
   getGoogleAnalyticsCredentialStatus: vi.fn(),
   saveGoogleAnalyticsServiceAccount: vi.fn(),
   removeGoogleAnalyticsServiceAccount: vi.fn(),
@@ -49,6 +51,7 @@ vi.mock('../src/services/googleAnalytics.service.js', async (importOriginal) => 
   updateGoogleAnalyticsSettings: mocks.updateGoogleAnalyticsSettings,
   getPublicGoogleAnalyticsConfig: mocks.getPublicGoogleAnalyticsConfig,
   claimGoogleAnalyticsEvents: mocks.claimGoogleAnalyticsEvents,
+  screenGoogleAnalyticsProducts: mocks.screenGoogleAnalyticsProducts,
 }));
 vi.mock('../src/services/googleAnalyticsReporting.service.js', () => ({
   getGoogleAnalyticsCredentialStatus: mocks.getGoogleAnalyticsCredentialStatus,
@@ -138,6 +141,7 @@ beforeEach(() => {
   mocks.updateGoogleAnalyticsSettings.mockResolvedValue({ ...VALID_BODY, active: true, trackingStatus: 'enabled_unverified' });
   mocks.getPublicGoogleAnalyticsConfig.mockResolvedValue({ enabled: false });
   mocks.claimGoogleAnalyticsEvents.mockResolvedValue({ status: 'ok', consent: 'granted', events: [] });
+  mocks.screenGoogleAnalyticsProducts.mockResolvedValue({ restricted: [] });
   mocks.getGoogleAnalyticsCredentialStatus.mockResolvedValue(NO_CREDENTIALS);
   mocks.saveGoogleAnalyticsServiceAccount.mockResolvedValue(CREDENTIALS);
   mocks.removeGoogleAnalyticsServiceAccount.mockResolvedValue(NO_CREDENTIALS);
@@ -375,13 +379,20 @@ describe('"Test connection" and reports', () => {
 });
 
 describe('public and customer endpoints', () => {
-  it('registers exactly one public read and one authenticated claim route', async () => {
+  it('registers exactly two public reads and one authenticated claim route', async () => {
     const { analyticsRoutes } = await import('../src/routes/analytics.routes.js');
     const gaRoutes = routes(analyticsRoutes).filter((item) => item.key.includes('google-analytics'));
-    expect(gaRoutes.map((item) => item.key).sort()).toEqual(['GET /google-analytics/config', 'POST /google-analytics/events/claim']);
+    expect(gaRoutes.map((item) => item.key).sort()).toEqual([
+      'GET /google-analytics/config',
+      'GET /google-analytics/products/screen',
+      'POST /google-analytics/events/claim',
+    ]);
 
     const config = gaRoutes.find((item) => item.key === 'GET /google-analytics/config')!;
     expect(config.handlers).toEqual([analyticsController.googleAnalyticsConfig]);
+
+    const screen = gaRoutes.find((item) => item.key === 'GET /google-analytics/products/screen')!;
+    expect(screen.handlers).toEqual([analyticsController.screenGoogleAnalyticsProducts]);
 
     const claim = gaRoutes.find((item) => item.key === 'POST /google-analytics/events/claim')!;
     expect(claim.handlers).toHaveLength(2);
@@ -409,6 +420,49 @@ describe('public and customer endpoints', () => {
     expect(res.body).toEqual({ success: true, data: config });
     expect(res.headers['Cache-Control']).toBe('public, max-age=30');
     expect(mocks.getGoogleAnalyticsCredentialStatus).not.toHaveBeenCalled();
+  });
+
+  it('answers which product ids must not be reported: ids in, ids out, no session needed', async () => {
+    mocks.screenGoogleAnalyticsProducts.mockResolvedValueOnce({ restricted: [77] });
+    const { res, next } = await run(analyticsController.screenGoogleAnalyticsProducts, { query: { ids: '55,77,3' } });
+    expect(next).not.toHaveBeenCalled();
+    expect(mocks.screenGoogleAnalyticsProducts).toHaveBeenCalledWith([55, 77, 3]);
+    expect(res.body).toEqual({ success: true, data: { restricted: [77] } });
+    expect(res.headers['Cache-Control']).toBe('public, max-age=120');
+  });
+
+  it('gives a signed-in caller the same answer: the account is not passed on', async () => {
+    await run(analyticsController.screenGoogleAnalyticsProducts, { ...as('CUSTOMER'), query: { ids: '55' } });
+    expect(mocks.screenGoogleAnalyticsProducts).toHaveBeenCalledWith([55]);
+    expect(mocks.screenGoogleAnalyticsProducts.mock.calls[0]).toHaveLength(1);
+  });
+
+  it('accepts up to 100 ids', async () => {
+    const ids = Array.from({ length: 100 }, (_, index) => index + 1);
+    const { next } = await run(analyticsController.screenGoogleAnalyticsProducts, { query: { ids: ids.join(',') } });
+    expect(next).not.toHaveBeenCalled();
+    expect(mocks.screenGoogleAnalyticsProducts).toHaveBeenCalledWith(ids);
+  });
+
+  it.each([
+    ['no ids', {}],
+    ['an empty list', { ids: '' }],
+    ['101 ids', { ids: Array.from({ length: 101 }, (_, index) => index + 1).join(',') }],
+    ['a product name', { ids: 'amoxicillin' }],
+    ['a negative id', { ids: '-5' }],
+    ['a zero id', { ids: '0' }],
+    ['an id with a leading zero', { ids: '007' }],
+    ['a decimal', { ids: '5.5' }],
+    ['a trailing comma', { ids: '5,' }],
+    ['spaces', { ids: '5, 6' }],
+    ['an id too long to be one', { ids: '1234567890123' }],
+    ['a repeated parameter', { ids: ['5', '6'] }],
+    ['anything besides ids', { ids: '5', userId: '7' }],
+    ['a search term alongside', { ids: '5', q: 'pain relief' }],
+  ])('rejects a product screen carrying %s', async (_label, query) => {
+    const { error } = await run(analyticsController.screenGoogleAnalyticsProducts, { query });
+    expect(error).toBeInstanceOf(ZodError);
+    expect(mocks.screenGoogleAnalyticsProducts).not.toHaveBeenCalled();
   });
 
   it('refuses a claim without a session', async () => {
