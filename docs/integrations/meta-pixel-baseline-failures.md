@@ -203,8 +203,8 @@ both.
 The tenth is the capability matrix, `docs/CAPABILITY_MATRIX.md`, which this PR
 does not touch. Its counts were already stale on `main` (for example, it says
 497 services where `main` has 501). Regenerated here it would say 502 services,
-504 backend test files and 189 website test files, against 501, 502 and 185 on
-`main`: this PR's one service and six test files. There is no correct partial
+505 backend test files and 189 website test files, against 501, 502 and 185 on
+`main`: this PR's one service and seven test files. There is no correct partial
 update to a file that is already wrong, so it was left for the change that
 brings it up to date.
 
