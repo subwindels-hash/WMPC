@@ -45,6 +45,15 @@ router.put('/settings/:key', requireRoles('ADMIN', 'SUPER_ADMIN'), adminControll
 // conversions (Sign Up, Lead, Purchase, Booking). Disabled until configured.
 router.get('/meta-pixel', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getMetaPixelSettings);
 router.put('/meta-pixel', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.updateMetaPixelSettings);
+// Google Analytics 4 — settings, the write-only service-account key for the
+// reporting dashboard, "Test connection" and the reports. A dedicated,
+// validated endpoint: the generic settings route refuses this key.
+router.get('/google-analytics', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getGoogleAnalyticsSettings);
+router.put('/google-analytics', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.updateGoogleAnalyticsSettings);
+router.put('/google-analytics/credentials', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.saveGoogleAnalyticsCredentials);
+router.delete('/google-analytics/credentials', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.removeGoogleAnalyticsCredentials);
+router.post('/google-analytics/test', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.testGoogleAnalyticsConnection);
+router.get('/google-analytics/report', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getGoogleAnalyticsReport);
 router.get('/email-templates', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getEmailTemplates);
 router.put('/email-templates/:name', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.upsertEmailTemplate);
 router.get('/reports/revenue', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getRevenueSeries);

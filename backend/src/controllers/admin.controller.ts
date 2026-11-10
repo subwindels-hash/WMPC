@@ -117,6 +117,7 @@ export async function getSettings(req: Request, res: Response, next: NextFunctio
  */
 const DEDICATED_SETTING_ROUTES: ReadonlyMap<string, string> = new Map([
   ['meta_pixel', 'PUT /api/v1/admin/meta-pixel'],
+  ['google_analytics', 'PUT /api/v1/admin/google-analytics'],
 ]);
 
 export async function upsertSetting(req: Request, res: Response, next: NextFunction) {
@@ -159,6 +160,84 @@ export async function updateMetaPixelSettings(req: Request, res: Response, next:
     const { metaPixelSettingsInputSchema, updateMetaPixelSettings: update } = await import('../services/metaPixel.service.js');
     const input = metaPixelSettingsInputSchema.parse(req.body);
     successResponse(res, await update(req.user!.userId, input));
+  } catch (e) { next(e); }
+}
+
+// ---- Google Analytics 4 (analytics) ----
+// Admin-controlled configuration, the write-only service-account key for the
+// reporting dashboard, "Test connection" and the reports themselves. The
+// request shapes are strict and the services re-validate every identifier;
+// see services/googleAnalytics.service.ts and
+// services/googleAnalyticsReporting.service.ts for the full design. No handler
+// here returns the service-account key or an access token.
+
+async function googleAnalyticsAdminPayload() {
+  const { getGoogleAnalyticsAdminView } = await import('../services/googleAnalytics.service.js');
+  const { getGoogleAnalyticsCredentialStatus } = await import('../services/googleAnalyticsReporting.service.js');
+  const [settings, credentials] = await Promise.all([getGoogleAnalyticsAdminView(), getGoogleAnalyticsCredentialStatus()]);
+  return { ...settings, credentials };
+}
+
+export async function getGoogleAnalyticsSettings(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    res.set('Cache-Control', 'no-store');
+    successResponse(res, await googleAnalyticsAdminPayload());
+  } catch (e) { next(e); }
+}
+
+export async function updateGoogleAnalyticsSettings(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { googleAnalyticsSettingsInputSchema, updateGoogleAnalyticsSettings: update } = await import('../services/googleAnalytics.service.js');
+    const input = googleAnalyticsSettingsInputSchema.parse(req.body);
+    await update(req.user!.userId, input);
+    res.set('Cache-Control', 'no-store');
+    successResponse(res, await googleAnalyticsAdminPayload());
+  } catch (e) { next(e); }
+}
+
+// The key file is accepted as text and stored encrypted. It is never echoed back.
+const googleAnalyticsCredentialsSchema = z.object({ serviceAccountJson: z.string().min(2).max(20_000) }).strict();
+
+export async function saveGoogleAnalyticsCredentials(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { serviceAccountJson } = googleAnalyticsCredentialsSchema.parse(req.body);
+    const { saveGoogleAnalyticsServiceAccount } = await import('../services/googleAnalyticsReporting.service.js');
+    res.set('Cache-Control', 'no-store');
+    successResponse(res, await saveGoogleAnalyticsServiceAccount(req.user!.userId, serviceAccountJson));
+  } catch (e) { next(e); }
+}
+
+export async function removeGoogleAnalyticsCredentials(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { removeGoogleAnalyticsServiceAccount } = await import('../services/googleAnalyticsReporting.service.js');
+    res.set('Cache-Control', 'no-store');
+    successResponse(res, await removeGoogleAnalyticsServiceAccount(req.user!.userId));
+  } catch (e) { next(e); }
+}
+
+export async function testGoogleAnalyticsConnection(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { testGoogleAnalyticsConnection: test, getGoogleAnalyticsCredentialStatus } = await import('../services/googleAnalyticsReporting.service.js');
+    const result = await test(req.user!.userId);
+    res.set('Cache-Control', 'no-store');
+    successResponse(res, { ...result, settings: { ...result.settings, credentials: await getGoogleAnalyticsCredentialStatus() } });
+  } catch (e) { next(e); }
+}
+
+const googleAnalyticsReportQuerySchema = z.object({ days: z.enum(['7', '28', '90']).default('28') }).strict();
+
+export async function getGoogleAnalyticsReport(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { days } = googleAnalyticsReportQuerySchema.parse(req.query);
+    const { getGoogleAnalyticsReport: report } = await import('../services/googleAnalyticsReporting.service.js');
+    res.set('Cache-Control', 'no-store');
+    successResponse(res, await report(Number(days) as 7 | 28 | 90));
   } catch (e) { next(e); }
 }
 

@@ -121,7 +121,27 @@ describe('batch auditLog stamps', () => {
     // below do not run. The two logistics writers are not part of the Meta
     // Pixel work and are deliberately not absorbed here: whoever owns that
     // change should review them and then set this number to 69.
-    expect(sites.length).toBe(67);
+    //
+    // 2026-11-10 (Google Analytics 4 integration): 67 -> 68.
+    // services/googleAnalytics.service.ts adds exactly one writer: the
+    // `google_analytics_event_released` marker (createMany) that makes each
+    // purchase / refund event releasable exactly once. It stamps
+    // withTenantId() inside the signed-in user's tenant-scoped transaction and
+    // writes the event name, an opaque event id, a digest of the order id, the
+    // Measurement ID, the consent it relied on, value, currency and an item
+    // count — no personal data, no order number, no payment reference.
+    // (services/googleAnalyticsReporting.service.ts adds no writer: its audit
+    // entries go through recordAdminAudit, which is already counted.)
+    //
+    // Following the owner's decision of 2026-11-10 (docs/ops/owner-tickets/
+    // AUDIT-2026-11-10-logistics-audit-writers.md), the pin moves by exactly
+    // the one writer this change adds and the two unreviewed logistics writers
+    // above are still not absorbed. THIS ASSERTION THEREFORE STILL FAILS, BY
+    // THE SAME TWO: measured 70 against 68 (was 69 against 67). With the
+    // number set to 70 the whole test passes (checked 2026-11-10), so the new
+    // writer satisfies the attribution rule below. When the logistics writers
+    // are reviewed, set this number to 70.
+    expect(sites.length).toBe(68);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

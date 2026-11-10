@@ -15,6 +15,14 @@ router.post('/track', optionalAuthenticate, analyticsController.trackEvent);
 router.get('/meta-pixel/config', analyticsController.metaPixelConfig);
 router.post('/meta-pixel/conversions/claim', authenticate, analyticsController.claimMetaPixelConversions);
 
+// Google Analytics 4 — the same two-endpoint shape: public, read-only
+// configuration ({ enabled: false } unless an admin has switched it on), and
+// the signed-in user's own unreported purchase / refund events. The server
+// decides what a purchase is; the client cannot submit one.
+// See services/googleAnalytics.service.ts.
+router.get('/google-analytics/config', analyticsController.googleAnalyticsConfig);
+router.post('/google-analytics/events/claim', authenticate, analyticsController.claimGoogleAnalyticsEvents);
+
 // Vendor analytics
 router.get('/vendor/dashboard', authenticate, requirePermission('products', 'read'), analyticsController.vendorDashboard);
 router.get('/vendor/products/:productId', authenticate, requirePermission('products', 'read'), analyticsController.productPerformance);

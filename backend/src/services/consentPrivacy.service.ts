@@ -40,7 +40,7 @@ export async function resolveConsentUserTenant(userId: number): Promise<number |
 // right-to-access/delete mechanics remain owned by Data Governance (Step 147).
 // ============================================================
 
-export const CONSENT_TYPES = ['cookie','marketing','email','sms','push','whatsapp','ai_personalization','data_sharing','advertising_measurement'] as const;
+export const CONSENT_TYPES = ['cookie','marketing','email','sms','push','whatsapp','ai_personalization','data_sharing','advertising_measurement','analytics_measurement'] as const;
 
 export function canGrant(current: string): boolean {
   return current === 'REVOKED' || current === 'EXPIRED';

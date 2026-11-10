@@ -1,0 +1,284 @@
+// ============================================================
+// WMPC — analytics consent is its own purpose, and the Google
+// Analytics integration is independent of the Meta Pixel one.
+//
+// Owner decision of 2026-11-10 (made for the Meta Pixel and applied
+// here): a measurement consent must never authorise email, SMS, push
+// or WhatsApp marketing. This suite runs the REAL marketing gate
+// (campaign.service) and the REAL assistant tool
+// (aiAgentRuntime.service) against an account whose only granted
+// consent is `analytics_measurement`, and expects a refusal on every
+// channel.
+//
+// It also pins three things that keep the two measurement
+// integrations apart:
+//   • consenting to one is not consenting to the other;
+//   • neither service imports the other;
+//   • the two rules both rely on (what a verified paid order is, what
+//     a usable device opt-in is) are written out in each service, and
+//     must give the same answer — compared here case by case.
+//
+// The claim-level proof that marketing / advertising / generic cookie
+// consent does not release a Google Analytics event is in
+// googleAnalytics.service.test.ts ("reads the analytics consent only").
+// ============================================================
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+type Row = Record<string, any>;
+
+const store = vi.hoisted(() => ({
+  consents: [] as Row[],
+  queries: [] as Row[],
+}));
+
+/** A consent table that answers the two query shapes the marketing code uses. */
+const consentRecord = {
+  findMany: async ({ where }: Row) => {
+    store.queries.push(where);
+    const types: string[] = where.consent_type?.in ?? [where.consent_type];
+    return store.consents.filter((row) => row.user_id === where.user_id && types.includes(row.consent_type));
+  },
+  findFirst: async ({ where }: Row) => {
+    store.queries.push(where);
+    return store.consents.find((row) => row.user_id === where.user_id && row.consent_type === where.consent_type) ?? null;
+  },
+};
+
+vi.mock('../src/config/database.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  withTenantContext: async (_ctx: unknown, callback: (db: unknown) => Promise<unknown>) => callback({ consentRecord }),
+}));
+
+const campaign = await import('../src/services/campaign.service.js');
+const { CONSENT_TYPES } = await import('../src/services/consentPrivacy.service.js');
+const ga = await import('../src/services/googleAnalytics.service.js');
+const pixel = await import('../src/services/metaPixel.service.js');
+const { NotificationChannel } = await import('@prisma/client');
+
+const USER_ID = 7;
+const CHANNELS = Object.values(NotificationChannel) as string[];
+const ANALYTICS = ga.GOOGLE_ANALYTICS_CONSENT_TYPE;
+const granted = (consent_type: string): Row => ({
+  id: 1, user_id: USER_ID, consent_type, status: 'GRANTED', expires_at: null, version: 1,
+  granted_at: new Date('2026-11-01T00:00:00.000Z'), created_at: new Date('2026-11-01T00:00:00.000Z'),
+});
+
+const read = (file: string) => fs.readFileSync(path.resolve(file), 'utf8');
+
+/** Every .ts file under src whose text matches. Paths relative to src. */
+function sourcesMatching(pattern: RegExp): string[] {
+  const out: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith('.ts') && pattern.test(fs.readFileSync(full, 'utf8'))) out.push(path.relative(path.resolve('src'), full).replace(/\\/g, '/'));
+    }
+  };
+  walk(path.resolve('src'));
+  return out.sort();
+}
+
+beforeEach(() => {
+  store.consents = [];
+  store.queries = [];
+});
+
+describe('analytics consent never authorises marketing messages', () => {
+  it('covers every channel the platform can send on', () => {
+    expect([...CHANNELS].sort()).toEqual(['EMAIL', 'IN_APP', 'PUSH', 'SMS', 'WHATSAPP']);
+  });
+
+  it.each(CHANNELS)('%s: an account that accepted only analytics cookies has NO marketing consent', async (channel) => {
+    store.consents = [granted(ANALYTICS)];
+    const consent = await campaign.marketingConsentState(USER_ID, channel);
+    expect(consent).toBe('unset');
+    // …and with no other signal, the marketing send is refused.
+    expect(campaign.marketingSendAllowed({ channel, marketing: true, preference: null, consent })).toBe(false);
+    // The record was never even asked for.
+    expect(store.queries).toEqual([{ user_id: USER_ID, consent_type: { in: ['marketing', channel.toLowerCase()] } }]);
+  });
+
+  it.each(CHANNELS)('%s: control — the same gate does open for a real marketing consent', async (channel) => {
+    store.consents = [granted('marketing')];
+    const consent = await campaign.marketingConsentState(USER_ID, channel);
+    expect(consent).toBe('granted');
+    expect(campaign.marketingSendAllowed({ channel, marketing: true, preference: null, consent })).toBe(true);
+  });
+
+  it('withdrawing analytics consent does not withdraw marketing, and accepting it does not restore a withdrawn one', async () => {
+    store.consents = [granted('marketing'), { ...granted(ANALYTICS), status: 'REVOKED' }];
+    expect(await campaign.marketingConsentState(USER_ID, 'EMAIL')).toBe('granted');
+    store.consents = [{ ...granted('marketing'), status: 'REVOKED' }, granted(ANALYTICS)];
+    expect(await campaign.marketingConsentState(USER_ID, 'EMAIL')).toBe('revoked');
+  });
+
+  it('no channel name can be mistaken for the analytics type', () => {
+    // The gate looks up `marketing` plus the lower-cased channel name.
+    expect(CHANNELS.map((channel) => channel.toLowerCase())).not.toContain(ANALYTICS);
+    expect(ANALYTICS).toBe('analytics_measurement');
+  });
+
+  it('the assistant\'s campaign tool reports "no marketing consent" for such an account', async () => {
+    const { WMPC_AGENT_TOOLS } = await import('../src/services/aiAgentRuntime.service.js');
+    const tool = WMPC_AGENT_TOOLS.find((item) => item.name === 'campaign.consent_status')!;
+    expect(tool).toBeDefined();
+    store.consents = [granted(ANALYTICS)];
+    const result = await tool.execute({ userId: USER_ID }, {} as never, { consentRecord } as never) as Row;
+    expect(result).toMatchObject({ userId: USER_ID, granted: false, status: 'MISSING' });
+    expect(store.queries).toEqual([{ user_id: USER_ID, consent_type: 'marketing' }]);
+  });
+});
+
+describe('three purposes, three consent types', () => {
+  it('are all registered in the Consent Center, as separate entries', () => {
+    for (const type of ['marketing', pixel.META_PIXEL_CONSENT_TYPE, ANALYTICS]) expect(CONSENT_TYPES).toContain(type);
+    expect(new Set(['marketing', pixel.META_PIXEL_CONSENT_TYPE, ANALYTICS]).size).toBe(3);
+    expect(new Set(CONSENT_TYPES).size).toBe(CONSENT_TYPES.length);
+  });
+
+  it('registering the analytics type removed nothing a customer could record before', () => {
+    // The list exactly as it stood on main before this integration (cf8dd43), in order.
+    expect(CONSENT_TYPES.filter((type) => type !== ANALYTICS)).toEqual([
+      'cookie', 'marketing', 'email', 'sms', 'push', 'whatsapp', 'ai_personalization', 'data_sharing', 'advertising_measurement',
+    ]);
+    expect(CONSENT_TYPES).toHaveLength(10);
+  });
+
+  it('only the Google Analytics service reads the analytics type', () => {
+    // consentPrivacy.service.ts only lists it as a type a customer may record.
+    expect(sourcesMatching(/analytics_measurement|GOOGLE_ANALYTICS_CONSENT_TYPE/)).toEqual(['services/consentPrivacy.service.ts', 'services/googleAnalytics.service.ts']);
+  });
+
+  it('the Google Analytics service reads no other consent type', () => {
+    const source = read('src/services/googleAnalytics.service.ts');
+    const lookups = (source.match(/consent_type:\s*[^,}\n]+/g) ?? []).map((lookup) => lookup.trim());
+    expect(lookups).toEqual(['consent_type: GOOGLE_ANALYTICS_CONSENT_TYPE']);
+    expect(source).not.toMatch(/advertising_measurement|['"]marketing['"]|['"]cookie['"]/);
+  });
+
+  it('accepting analytics cookies is not consent to the Meta Pixel: that service still reads only its own type', () => {
+    const source = read('src/services/metaPixel.service.ts');
+    const lookups = (source.match(/consent_type:\s*[^,}\n]+/g) ?? []).map((lookup) => lookup.trim());
+    expect(lookups).toEqual(['consent_type: META_PIXEL_CONSENT_TYPE']);
+    expect(source).not.toMatch(/analytics_measurement|google/i);
+  });
+});
+
+describe('the two measurement integrations are independent of each other', () => {
+  it('neither service imports the other', () => {
+    expect(read('src/services/googleAnalytics.service.ts')).not.toMatch(/from\s+['"][^'"]*metaPixel/i);
+    expect(read('src/services/googleAnalyticsReporting.service.ts')).not.toMatch(/from\s+['"][^'"]*metaPixel/i);
+    expect(read('src/services/metaPixel.service.ts')).not.toMatch(/from\s+['"][^'"]*googleAnalytics/i);
+  });
+
+  it('the Google Analytics services are imported only by the two controllers that serve them (and by each other)', () => {
+    expect(sourcesMatching(/(from\s+|import\()\s*['"][^'"]*googleAnalytics(Reporting)?\.service/)).toEqual([
+      'controllers/admin.controller.ts',
+      'controllers/analytics.controller.ts',
+      'services/googleAnalyticsReporting.service.ts',
+    ]);
+  });
+
+  it('no order, payment, refund, wallet, sign-up, enquiry or review code knows the integration exists', () => {
+    // Its events are derived afterwards from what these services stored; none of them calls it.
+    for (const file of ['order.service.ts', 'paymentGateway.service.ts', 'refund.service.ts', 'wallet.service.ts', 'auth.service.ts', 'marketplaceRfq.service.ts', 'review.service.ts']) {
+      expect(read(path.join('src/services', file)), file).not.toMatch(/google[-_ ]?analytics/i);
+    }
+    // More generally: nothing outside these files mentions it at all.
+    expect(sourcesMatching(/google[-_]?analytics/i)).toEqual([
+      'controllers/admin.controller.ts',
+      'controllers/analytics.controller.ts',
+      'routes/admin.routes.ts',
+      'routes/analytics.routes.ts',
+      'services/googleAnalytics.service.ts',
+      'services/googleAnalyticsReporting.service.ts',
+    ]);
+  });
+
+  it('they use different settings, audit actions, lock namespaces and event ids', () => {
+    expect(ga.GOOGLE_ANALYTICS_SETTING_KEY).not.toBe(pixel.META_PIXEL_SETTING_KEY);
+    expect(ga.GOOGLE_ANALYTICS_RELEASE_AUDIT_ACTION).not.toBe(pixel.META_PIXEL_RELEASE_AUDIT_ACTION);
+    expect(ga.GOOGLE_ANALYTICS_SETTINGS_AUDIT_ACTION).not.toBe(pixel.META_PIXEL_SETTINGS_AUDIT_ACTION);
+    // The same order gives unrelated identifiers in the two systems.
+    expect(ga.googleAnalyticsEventId('purchase', 42)).not.toBe(pixel.conversionEventId('purchase', 42));
+    const locks = [read('src/services/googleAnalytics.service.ts'), read('src/services/metaPixel.service.ts')]
+      .map((source) => source.match(/LOCK_NAMESPACE = (\d+)/)?.[1]);
+    expect(locks[0]).toBeDefined();
+    expect(locks[1]).toBeDefined();
+    expect(locks[0]).not.toBe(locks[1]);
+  });
+});
+
+describe('both integrations mean the same thing by "a verified paid order" and "a usable device opt-in"', () => {
+  const PAID_AT = new Date('2026-11-09T12:00:00.000Z');
+  const NOW = new Date('2026-11-10T12:00:00.000Z');
+
+  it('the same order states count as paid, and the same refund states do not block a sale', () => {
+    expect([...ga.GOOGLE_ANALYTICS_PAID_ORDER_STATUSES]).toEqual([...pixel.META_PIXEL_PAID_ORDER_STATUSES]);
+    expect([...ga.GOOGLE_ANALYTICS_NON_BLOCKING_REFUND_STATUSES]).toEqual([...pixel.META_PIXEL_NON_BLOCKING_REFUND_STATUSES]);
+    expect(ga.GOOGLE_ANALYTICS_PAID_ORDER_STATUSES).not.toContain('PENDING');
+  });
+
+  it('every combination of order state, payment time, demo flag, cancellation and refund gets the same verdict', () => {
+    const statuses = ['PENDING', 'PAID', 'PROCESSING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED', 'CANCELLED', 'REFUNDED', 'FAILED', 'ON_HOLD', ''];
+    const paidAts = [PAID_AT, null, new Date(Number.NaN), '2026-11-09T12:00:00.000Z' as unknown as Date];
+    const demos = [false, true];
+    const cancellations = [null, undefined, PAID_AT];
+    const refundSets = [undefined, null, [], [{ status: 'REJECTED' }], [{ status: 'REQUESTED' }], [{ status: 'APPROVED' }], [{ status: 'PROCESSING' }], [{ status: 'COMPLETED' }], [{ status: 'REJECTED' }, { status: 'COMPLETED' }]];
+
+    let compared = 0;
+    let accepted = 0;
+    for (const status of statuses) for (const paid_at of paidAts) for (const is_demo of demos) for (const cancelled_at of cancellations) for (const refunds of refundSets) {
+      const order = { status, paid_at, is_demo, cancelled_at, refunds } as Parameters<typeof ga.isVerifiedPaidOrder>[0];
+      const mine = ga.isVerifiedPaidOrder(order);
+      expect(mine, JSON.stringify(order)).toBe(pixel.isVerifiedPaidOrder(order));
+      compared += 1;
+      if (mine) accepted += 1;
+    }
+    expect(compared).toBe(12 * 4 * 2 * 3 * 9);
+    // Not vacuous: 6 paid states × 1 valid time × not demo × 2 "not cancelled" × 4 harmless refund sets.
+    expect(accepted).toBe(6 * 1 * 1 * 2 * 4);
+  });
+
+  it('a device opt-in is judged the same way', () => {
+    const base = { userId: USER_ID, grantedAt: '2026-11-09T10:00:00.000Z', policyVersion: 1 };
+    const candidates: unknown[] = [
+      base,
+      { ...base, userId: 8 },
+      { ...base, policyVersion: 0 },
+      { ...base, policyVersion: 2 },
+      { ...base, grantedAt: 'yesterday' },
+      { ...base, grantedAt: new Date(NOW.getTime() + 4 * 60_000).toISOString() },
+      { ...base, grantedAt: new Date(NOW.getTime() + 6 * 60_000).toISOString() },
+      { ...base, extra: true },
+      { userId: USER_ID, grantedAt: base.grantedAt },
+      { ...base, userId: '7' },
+      null, undefined, true, 'granted', [], {},
+    ];
+    let accepted = 0;
+    for (const candidate of candidates) for (const required of [1, 2]) {
+      const mine = ga.isValidDeviceConsent(candidate, USER_ID, NOW, required);
+      expect(mine, `${JSON.stringify(candidate)} @v${required}`).toBe(pixel.isValidDeviceConsent(candidate, USER_ID, NOW, required));
+      if (mine) accepted += 1;
+    }
+    // Not vacuous. Accepted: at notice v1 the plain record, the one stamped 4 minutes
+    // ahead (inside the 5-minute clock tolerance) and the v2 record; at v2 only the v2 record.
+    expect(accepted).toBe(4);
+  });
+
+  it('consent counts from the same moment', () => {
+    const account = [new Date('2026-11-01T00:00:00.000Z'), new Date('2026-11-09T00:00:00.000Z'), null, undefined, new Date(Number.NaN)];
+    const device = ['2026-11-05T00:00:00.000Z', '2026-10-01T00:00:00.000Z', 'nonsense', null, undefined];
+    for (const a of account) for (const d of device) {
+      expect(ga.consentEffectiveFrom(a, d)?.toISOString() ?? null, `${a} / ${d}`).toBe(pixel.consentEffectiveFrom(a, d)?.toISOString() ?? null);
+    }
+    // The later of the two, and nothing when either is missing.
+    expect(ga.consentEffectiveFrom(account[0], device[0])!.toISOString()).toBe('2026-11-05T00:00:00.000Z');
+    expect(ga.consentEffectiveFrom(account[1], device[0])!.toISOString()).toBe('2026-11-09T00:00:00.000Z');
+    expect(ga.consentEffectiveFrom(null, device[0])).toBeNull();
+  });
+});
