@@ -438,19 +438,35 @@ TikTok Events Manager can answer. What the server does know, and exposes at
 
 ## Verification status
 
-At the time of writing this document:
+At the time of writing this document (after the 2026-11-10 remediation of the
+independent review's two findings — see below):
 
-- Feature tests pass: backend 157 service + 92 HTTP; frontend 196 lib
+- Feature tests pass: backend 165 service + 92 HTTP; frontend 196 lib
   (including the consent-version suite) + 49 prompt/preference + 35 admin
   panel — 280 frontend tests in total, including the source scans (no server
   call to TikTok, no access token anywhere, no backfill option, no hardcoded
   Pixel ID in the integration surface) and the consent-separation guard.
-- Whole backend suite: 5,269 pass, 34 fail, 850 skipped. Every one of the 34
-  also fails on `main` (36 fail there). This branch actually fixes the two
-  suite failures that were stale-corpus artefacts (`documentationPortal`,
-  `assistantKnowledge`).
-- Whole frontend suite: 2,198 pass, 18 fail. The same 18 fail on `main` (an
-  ICU/Intl environment issue); none are related to this change.
+- An independent review (2026-11-10) found two release blockers, both
+  remediated here: (F1) the Privacy Policy, the prompt and the preference
+  card said page views are never shared, while the admin panel can switch on
+  route-wired `page_view` reporting — the notice now says exactly that (a
+  separate `page-view reporting` setting, off by default, public routes
+  only, sensitive routes never, no other browsing activity); (F2) a
+  `place_order` whose value/currency could not be constructed was recorded
+  as released anyway and could never be delivered or re-claimed — the
+  candidate is now withheld symmetrically with `complete_payment`, and
+  regression tests pin "nothing released, nothing ledgered, still eligible".
+  The corrected wording still awaits owner approval before production.
+- Independent re-review of the remediation is required before merge; this
+  document is not evidence of one.
+- Whole backend suite after remediation: 5,277 pass (8 more than before —
+  the regression tests), 34 fail, 850 skipped. Every one of the 34 also
+  fails, file-for-file and assertion-for-assertion, on the pre-remediation
+  branch (verified against a pristine checkout of it); none is related to
+  this change, and neither the remediation nor this branch fixes them.
+- Whole frontend suite after remediation: 2,198 pass, 18 fail — exactly the
+  recorded baseline on `main` (environment/ICU issues in unrelated areas);
+  TikTok/consent-related suites all pass.
 - Type checks pass (`tsc --noEmit`) on both apps. Frontend lint: 0 errors,
   one pre-existing warning in a file this change does not touch.
 - SDKs regenerate byte-identically (`sdk:check` passes; all five SDK

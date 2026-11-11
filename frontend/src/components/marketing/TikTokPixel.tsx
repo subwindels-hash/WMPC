@@ -183,10 +183,12 @@ export default function TikTokPixel() {
       */}
       <p className="mt-1">
         With your permission we use the TikTok Pixel to tell TikTok when you purchase on WMPC or complete a payment we
-        can verify, so we can measure our advertising. Only what you do after you choose Allow is shared; nothing you
-        did before is. For a purchase we share the order value and currency. Once you allow it, TikTok&apos;s script
-        loads in this browser, so TikTok also receives standard browser information such as cookies, your IP address
-        and the page address.
+        can verify, so we can measure our advertising. If the site owner switches on page-view reporting (a separate
+        setting, off by default), we also tell TikTok when you view a public page — checkout, sign-in, account, admin
+        or dashboard pages are never reported, and no other browsing activity is. Only what you do after you choose
+        Allow is shared; nothing you did before is. For a purchase we share the order value and currency. Once you
+        allow it, TikTok&apos;s script loads in this browser, so TikTok also receives standard browser information such
+        as cookies, your IP address and the page address.
       </p>
       <p className="mt-1 text-xs text-gray-500">
         Nothing is shared unless you choose Allow. Your answer applies to this device only. You can change it at any

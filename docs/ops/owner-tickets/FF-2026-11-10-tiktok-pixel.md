@@ -68,3 +68,14 @@ For every generator, regenerating on this branch produces exactly the same remai
 2. Reject it and specify where the logic should live instead.
 
 Until this is decided, the exception stays recorded as "Owner sign-off pending" in `feature-freeze-baseline.json`.
+
+---
+
+## Remediation of the independent review (2026-11-10, same branch)
+
+An independent security and consent-boundary review (PR-189 multi-pass, report kept outside the repo) found two release blockers; both are remediated in a narrowly scoped follow-up commit on this branch, still **not approved for merge**, pending independent re-review:
+
+- **F1 (notice accuracy).** The Privacy Policy, the prompt, the preference card and the assistant corpus stated "Page views and other browsing activity are not shared", while the admin panel can switch on route-wired `page_view` reporting. The notice now discloses page-view reporting as a separate, off-by-default setting limited to public routes (checkout, sign-in, account, settings, admin, dashboard never; no other browsing activity). The TikTok paragraph on the assistant corpus was regenerated to match. Wording **still awaits owner approval** (condition #2); the notice version stays 1 because nothing has shipped and no consent was ever recorded — raise it to 2 in both places if any earlier build of this branch ever ran with the Pixel enabled.
+- **F2 (silent conversion loss).** `place_order` with an unusable value/currency was recorded as released and could never be delivered or re-claimed. Both server-released events are now withheld symmetrically when `purchasePayload()` cannot build the pair; regression tests pin "nothing released, nothing ledgered, order stays eligible", and `verifiedPlaceOrders`/`verifiedReleases` count only genuinely releasable conversions.
+
+Post-remediation: backend feature tests 165 service + 92 HTTP + 18 consent-separation guard; frontend 280; `assistant:sources:check` passes. **Independent re-review is required before merge.** Hosted CI, the Events Manager test, the freeze exception and sign-offs 2–3 remain open.

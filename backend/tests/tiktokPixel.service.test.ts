@@ -843,6 +843,68 @@ describe('no CompletePayment without a server-verified payment', () => {
   });
 });
 
+describe('an unusable payload is never released and never consumed (independent review remediation)', () => {
+  // The browser refuses any server-released event without a value and a
+  // currency, so recording such an event as released would burn it: it would
+  // never be sent, and could never be claimed again. Both events must behave
+  // the same way: nothing is released and nothing is recorded, so a later
+  // claim can still deliver the event once the data is usable.
+  beforeEach(() => {
+    setSettings(activeSettings());
+    store.consent = { ...ACCOUNT_CONSENT };
+  });
+
+  it.each([
+    ['an unparseable amount', { total_amount: 'not-a-number' }],
+    ['an infinite amount', { total_amount: 'Infinity' }],
+    ['a negative amount', { total_amount: -5 }],
+    ['a missing currency', { currency: '' }],
+    ['a malformed currency', { currency: 'NAIRA' }],
+    ['a lowercase-but-too-long currency', { currency: 'NGNAIRA' }],
+  ])('releases neither event for an order with %s, and ledgers nothing', async (_label, overrides) => {
+    store.orders = [paidOrder({ id: 950, ...overrides })];
+    const result = await claim();
+    expect(result.events).toEqual([]);
+    expect(store.auditLog).toEqual([]);
+    // The order stays eligible: once the data is usable the same claim path releases it.
+    store.orders[0] = paidOrder({ id: 950, total_amount: '1250.00', currency: 'NGN' });
+    const retry = await claim();
+    expect(retry.events.map((event) => event.event)).toEqual(['place_order', 'complete_payment']);
+    expect(store.auditLog).toHaveLength(2);
+  });
+
+  it('releases place_order again after a payload-less attempt recorded nothing', async () => {
+    // An unpaid order (only place_order is eligible) whose amount is unusable:
+    // the event must stay eligible instead of being silently consumed.
+    store.orders = [createdOrder({ id: 951, status: 'PENDING', paid_at: null, total_amount: 'not-a-number' })];
+    const first = await claim();
+    expect(first.events).toEqual([]);
+    expect(store.auditLog).toEqual([]);
+
+    store.orders[0].total_amount = '875.25';
+    const second = await claim();
+    expect(second.events.map((event) => event.event)).toEqual(['place_order']);
+    expect(second.events[0]).toMatchObject({ value: 875.25, currency: 'NGN' });
+    expect(store.auditLog).toHaveLength(1);
+  });
+
+  it('verifiedPlaceOrders counts only genuinely released orders', async () => {
+    store.orders = [paidOrder({ id: 952, total_amount: 'not-a-number' })];
+    await claim();
+    const view = await service.getTikTokPixelDiagnosticView();
+    expect(view.verifiedPlaceOrders).toBe(0);
+    expect(view.verifiedCompletePayments).toBe(0);
+    expect(view.verifiedReleases).toBe(0);
+
+    store.orders[0].total_amount = '2000.00';
+    await claim();
+    const after = await service.getTikTokPixelDiagnosticView();
+    expect(after.verifiedPlaceOrders).toBe(1);
+    expect(after.verifiedCompletePayments).toBe(1);
+    expect(after.verifiedReleases).toBe(2);
+  });
+});
+
 describe('duplicate-event prevention', () => {
   beforeEach(() => {
     setSettings(activeSettings());

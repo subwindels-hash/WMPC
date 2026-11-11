@@ -88,7 +88,10 @@ export default function TikTokMeasurementPreference() {
       <h2 className="text-base font-bold text-gray-900">TikTok measurement (TikTok Pixel)</h2>
       <p className="mt-1">
         If you allow it, we tell TikTok when you pay for an order WMPC can verify, or complete a payment. Only what
-        you do after allowing it is shared; nothing from before is. Allowing it applies to this device only; each device you use asks separately. Turning it off stops this on
+        you do after allowing it is shared; nothing from before is. If the site owner switches on page-view reporting
+        (a separate setting, off by default), we also tell TikTok when you view a public page — never checkout,
+        sign-in, account, admin or dashboard pages, and no other browsing activity. Allowing it applies to this
+        device only; each device you use asks separately. Turning it off stops this on
         this device straight away{isAuthenticated ? ', and withdraws the permission stored with your account so that it stops on your other devices too' : ''}.
       </p>
       <p className="mt-2 font-semibold text-gray-900" role="status">{STATUS_COPY[consent]}</p>

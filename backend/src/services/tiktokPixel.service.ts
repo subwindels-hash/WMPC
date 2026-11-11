@@ -942,15 +942,20 @@ export function selectConversionCandidates(records: ConversionRecords, floors: C
 
   for (const order of records.orders) {
     const payload = purchasePayload(order);
+    // Both server-released events carry the stored total and currency, and
+    // both are withheld when that pair cannot be constructed: an event that
+    // cannot be built is never recorded as released, so it stays eligible for
+    // a later claim instead of being silently consumed. Symmetric by design.
     if (floors.place_order
       && order.created_at instanceof Date
       && onOrAfter(order.created_at, floors.place_order)
       && order.is_demo !== true
-      && order.cancelled_at == null) {
+      && order.cancelled_at == null
+      && payload) {
       // PlaceAnOrder fires once per stored order. Value and currency ride
       // along because TikTok recommends them for the event; no other order
       // attribute is disclosed.
-      out.push(candidate('place_order', order.id, payload ?? {}));
+      out.push(candidate('place_order', order.id, payload));
     }
     if (floors.complete_payment && isVerifiedPaidOrder(order) && onOrAfter(order.paid_at, floors.complete_payment)) {
       if (payload) out.push(candidate('complete_payment', order.id, payload));

@@ -274,7 +274,7 @@ describe('<TikTokPixel /> consent prompt', () => {
     expect(window.ttq).toBeUndefined();
   });
 
-  it('names the two things that are shared, and nothing else', async () => {
+  it('names what is shared, and nothing more', async () => {
     stubFetch({ config: ENABLED });
     renderWithStore(<TikTokPixel />);
     const text = (await screen.findByRole('region', { name: 'TikTok measurement consent' })).textContent ?? '';
@@ -286,6 +286,13 @@ describe('<TikTokPixel /> consent prompt', () => {
     expect(text).not.toMatch(/sign up/i);
     expect(text).not.toMatch(/sourcing request/i);
     expect(text).toMatch(/Nothing is shared unless you choose Allow/);
+    // The page-view disclosure is part of what a yes covers, stated before it
+    // is given: only if the site owner switches on page-view reporting, and
+    // never on sensitive routes.
+    expect(text).toMatch(/page-view reporting/i);
+    expect(text).toMatch(/off by default/i);
+    expect(text).toMatch(/checkout, sign-in, account, admin/i);
+    expect(text).toMatch(/no other browsing activity/i);
     // What a yes covers, stated before it is given: only what happens from now
     // on, TikTok's script loading in this browser, and this device only.
     expect(text).toMatch(/Only what you do after you choose Allow is\s+shared; nothing you did before is\./);
