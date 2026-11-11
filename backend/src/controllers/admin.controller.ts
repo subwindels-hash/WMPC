@@ -117,6 +117,9 @@ export async function getSettings(req: Request, res: Response, next: NextFunctio
  */
 const DEDICATED_SETTING_ROUTES: ReadonlyMap<string, string> = new Map([
   ['meta_pixel', 'PUT /api/v1/admin/meta-pixel'],
+  ['tiktok_pixel', 'PUT /api/v1/admin/tiktok-pixel'],
+  // Platform-owned diagnostics blob feeding the TikTok admin view; never user-written.
+  ['tiktok_pixel_diagnostics', 'GET /api/v1/admin/tiktok-pixel/diagnostics'],
 ]);
 
 export async function upsertSetting(req: Request, res: Response, next: NextFunction) {
@@ -159,6 +162,38 @@ export async function updateMetaPixelSettings(req: Request, res: Response, next:
     const { metaPixelSettingsInputSchema, updateMetaPixelSettings: update } = await import('../services/metaPixel.service.js');
     const input = metaPixelSettingsInputSchema.parse(req.body);
     successResponse(res, await update(req.user!.userId, input));
+  } catch (e) { next(e); }
+}
+
+// ---- TikTok Pixel (marketing) ----
+// Admin-controlled configuration for the eleven supported events and the
+// diagnostics view. The request shape is strict and the service re-validates
+// the Pixel ID; see services/tiktokPixel.service.ts for the full design.
+// Configuration is administrator-only; the diagnostics view is read-only.
+
+export async function getTikTokPixelSettings(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { getTikTokPixelAdminView } = await import('../services/tiktokPixel.service.js');
+    successResponse(res, await getTikTokPixelAdminView());
+  } catch (e) { next(e); }
+}
+
+export async function updateTikTokPixelSettings(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { tiktokPixelSettingsInputSchema, updateTikTokPixelSettings: update } = await import('../services/tiktokPixel.service.js');
+    const input = tiktokPixelSettingsInputSchema.parse(req.body);
+    successResponse(res, await update(req.user!.userId, input));
+  } catch (e) { next(e); }
+}
+
+export async function getTikTokPixelDiagnostics(req: Request, res: Response, next: NextFunction) {
+  try {
+    requireAdmin(req);
+    const { getTikTokPixelDiagnosticView } = await import('../services/tiktokPixel.service.js');
+    res.set('Cache-Control', 'no-store');
+    successResponse(res, await getTikTokPixelDiagnosticView());
   } catch (e) { next(e); }
 }
 

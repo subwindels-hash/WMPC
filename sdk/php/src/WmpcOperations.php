@@ -1033,6 +1033,24 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/admin/system-health');
     }
 
+    /** GET /api/v1/admin/tiktok-pixel · operationId: admin_getTikTokPixelSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_getTikTokPixelSettings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/tiktok-pixel');
+    }
+
+    /** PUT /api/v1/admin/tiktok-pixel · operationId: admin_updateTikTokPixelSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_updateTikTokPixelSettings(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/admin/tiktok-pixel', body: $body);
+    }
+
+    /** GET /api/v1/admin/tiktok-pixel/diagnostics · operationId: admin_getTikTokPixelDiagnostics · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_getTikTokPixelDiagnostics(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/tiktok-pixel/diagnostics');
+    }
+
     /** GET /api/v1/adrs · operationId: adr_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
     public function adr_get_(): mixed
     {
@@ -1907,6 +1925,24 @@ final class WmpcOperations
     public function analytics_claimMetaPixelConversions(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/analytics/meta-pixel/conversions/claim', body: $body);
+    }
+
+    /** GET /api/v1/analytics/tiktok-pixel/config · operationId: analytics_tiktokPixelConfig · public endpoint (no bearer token required) */
+    public function analytics_tiktokPixelConfig(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/analytics/tiktok-pixel/config');
+    }
+
+    /** POST /api/v1/analytics/tiktok-pixel/conversions/claim · operationId: analytics_claimTikTokPixelConversions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function analytics_claimTikTokPixelConversions(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/analytics/tiktok-pixel/conversions/claim', body: $body);
+    }
+
+    /** POST /api/v1/analytics/tiktok-pixel/diagnostics · operationId: analytics_reportTikTokPixelDiagnostics · public endpoint (no bearer token required) */
+    public function analytics_reportTikTokPixelDiagnostics(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/analytics/tiktok-pixel/diagnostics', body: $body);
     }
 
     /** POST /api/v1/analytics/track · operationId: analytics_trackEvent · public endpoint (no bearer token required) */

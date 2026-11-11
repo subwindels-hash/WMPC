@@ -18,6 +18,7 @@ import AppStartup from '@/components/layout/AppStartup';
 import VisitorTracker from '@/components/visitorIntelligence/VisitorTracker';
 import VisitorConsentNotice from '@/components/visitorIntelligence/VisitorConsentNotice';
 import MetaPixel from '@/components/marketing/MetaPixel';
+import TikTokPixel from '@/components/marketing/TikTokPixel';
 
 /**
  * Session 5 — client providers wrapper.
@@ -112,6 +113,8 @@ export default function Providers({
         <GlobalAiAgentChat />
         {/* Inert until an admin enables the Meta Pixel; then consent-gated. */}
         <MetaPixel />
+        {/* Inert until an admin enables the TikTok Pixel; then consent-gated. */}
+        <TikTokPixel />
         <Toaster
           position="top-right"
           toastOptions={{

@@ -108,6 +108,24 @@
       "delta": 4,
       "reason": "Meta Pixel integration: GET and PUT /api/v1/admin/meta-pixel, GET /api/v1/analytics/meta-pixel/config, POST /api/v1/analytics/meta-pixel/conversions/claim. Owner sign-off pending.",
       "ticket": "FF-2026-11-09 (docs/ops/owner-tickets/FF-2026-11-09-meta-pixel.md; branch arena/492783ee-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 1,
+      "reason": "Product-owner request: admin-controlled TikTok Pixel integration (eleven supported events). Adds backend/src/services/tiktokPixel.service.ts only; no Prisma model, enum, route module. Mirrors the Meta Pixel integration and reuses the same consent infrastructure; does not create a competing configuration system. Does not cover the unregistered drift already present on main. Owner sign-off pending.",
+      "ticket": "FF-2026-11-10 (docs/ops/owner-tickets/FF-2026-11-10-tiktok-pixel.md; branch arena/a376aa55-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 5,
+      "reason": "TikTok Pixel integration: /api/v1/admin/tiktok-pixel, /api/v1/admin/tiktok-pixel/diagnostics, /api/v1/analytics/tiktok-pixel/config, /api/v1/analytics/tiktok-pixel/conversions/claim and /api/v1/analytics/tiktok-pixel/diagnostics added to the OpenAPI document so the admin screen's and the browser's calls resolve to documented endpoints and the SDKs stay in sync. Owner sign-off pending.",
+      "ticket": "FF-2026-11-10 (docs/ops/owner-tickets/FF-2026-11-10-tiktok-pixel.md; branch arena/a376aa55-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 6,
+      "reason": "TikTok Pixel integration: GET and PUT /api/v1/admin/tiktok-pixel, GET /api/v1/admin/tiktok-pixel/diagnostics, GET /api/v1/analytics/tiktok-pixel/config, POST /api/v1/analytics/tiktok-pixel/conversions/claim, POST /api/v1/analytics/tiktok-pixel/diagnostics. Owner sign-off pending.",
+      "ticket": "FF-2026-11-10 (docs/ops/owner-tickets/FF-2026-11-10-tiktok-pixel.md; branch arena/a376aa55-wmpc; owner sign-off pending)"
     }
   ]
 }
