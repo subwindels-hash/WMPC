@@ -587,14 +587,14 @@ async function loadReport(
 export async function getGoogleAnalyticsReport(days: GoogleAnalyticsReportRange, deps: GoogleDeps = {}): Promise<GoogleAnalyticsReport> {
   const settings = await getGoogleAnalyticsSettings();
   if (!isValidPropertyId(settings.propertyId)) {
-    return unavailable('property_id_missing', 'Enter the numeric GA4 Property ID in Settings → Integrations → Google Analytics to see reports here.');
+    return unavailable('property_id_missing', 'Enter the numeric GA4 Property ID in Admin → Settings → Google Analytics to see reports here.');
   }
   // Always asked first, even when figures are cached: once the key has been
   // removed, no pod keeps showing reports from memory.
   const stored = await readStoredKey();
   if (stored.state === 'unreadable') return unavailable('credentials_unreadable', UNREADABLE_KEY_MESSAGE);
   if (stored.state === 'none') {
-    return unavailable('credentials_missing', 'Upload a service-account key in Settings → Integrations → Google Analytics to see reports here.');
+    return unavailable('credentials_missing', 'Upload a service-account key in Admin → Settings → Google Analytics to see reports here.');
   }
 
   const now = deps.now ?? new Date();

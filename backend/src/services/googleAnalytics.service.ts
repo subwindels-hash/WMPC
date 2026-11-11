@@ -4,7 +4,7 @@
 //
 // WHAT THIS MODULE IS
 //   1. The typed, fail-closed settings behind
-//      Admin Dashboard → Settings → Integrations → Google Analytics
+//      Dashboard → Admin → Settings → Google Analytics
 //      (platform setting `google_analytics`). Off until an admin switches it
 //      on with a valid Measurement ID. No redeploy is needed to change it.
 //   2. The public, read-only configuration a browser needs to decide whether
