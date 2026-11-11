@@ -49,7 +49,7 @@ const analyticsController = await import('../src/controllers/analytics.controlle
 const PIXEL_ID = '123456789012345';
 const VALID_BODY = { enabled: true, pixelId: PIXEL_ID, events: { sign_up: true, lead: false, purchase: true, booking: false } };
 /** The opt-in a browser holds for itself; `as('CUSTOMER')` signs in user 7. */
-const DEVICE_CONSENT = { userId: 7, grantedAt: '2026-11-09T10:00:00.000Z', policyVersion: 1 };
+const DEVICE_CONSENT = { userId: 7, grantedAt: '2026-11-09T10:00:00.000Z', policyVersion: 2 };
 const VALID_CLAIM = { pixelId: PIXEL_ID, deviceConsent: DEVICE_CONSENT };
 
 interface FakeResponse {

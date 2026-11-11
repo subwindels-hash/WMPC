@@ -13,4 +13,4 @@
 // again. A change of layout or a corrected typo does not need a new version.
 // ============================================================
 
-export const MARKETING_CONSENT_NOTICE_VERSION = 1;
+export const MARKETING_CONSENT_NOTICE_VERSION = 2;

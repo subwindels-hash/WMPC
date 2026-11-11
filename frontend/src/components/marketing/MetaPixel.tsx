@@ -127,11 +127,12 @@ export default function MetaPixel() {
         and the matching backend constant, so that everyone is asked again.
       */}
       <p className="mt-1">
-        With your permission we use the Meta Pixel to tell Meta when you sign up, send a sourcing request, pay for an
-        order or confirm a booking, so we can measure our advertising. Only what you do after you choose Allow is
-        shared; nothing you did before is. For a purchase we share the order value and currency. Once you allow it,
-        Meta&apos;s script loads in this browser, so Meta also receives standard browser information such as cookies,
-        your IP address and the page address.
+        With your permission we use Meta Pixel and Google advertising tags to measure marketplace activity, verified
+        purchases and advertising performance, and to support remarketing where enabled. Only what you do after you
+        choose Allow is shared; nothing you did before is. Purchase data includes the order value and actual currency.
+        If enhanced conversions are enabled, eligible email or phone identifiers are normalized and securely hashed.
+        Once you allow it, partner scripts load in this browser, so Meta and Google also receive standard browser
+        information such as cookies, your IP address and page or product activity.
       </p>
       <p className="mt-1 text-xs text-gray-500">
         Nothing is shared unless you choose Allow. Your answer applies to this device only. You can change it at any

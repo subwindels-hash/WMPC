@@ -71,6 +71,7 @@ import { recordAdminAudit } from './adminAudit.service.js';
 import { CACHE_NAMESPACE, cacheDelete, remember } from './cache.service.js';
 import { consentValid } from './consentPrivacy.service.js';
 import * as platformSettings from './platformSetting.service.js';
+import { ADVERTISING_MEASUREMENT_CONSENT_TYPE, ADVERTISING_MEASUREMENT_NOTICE_VERSION, isVerifiedPaidOrder as isVerifiedPaidOrderEvidence } from './advertisingMeasurement.shared.js';
 
 // ---------------------------------------------------------------------------
 // The allowlist. Adding a fifth event is a product decision, not a toggle:
@@ -110,7 +111,7 @@ export const META_PIXEL_SETTINGS_AUDIT_ACTION = 'meta_pixel_settings_update';
  * on every channel. Agreeing to advertising measurement must not opt a
  * customer into messages, and withdrawing it must not silence them.
  */
-export const META_PIXEL_CONSENT_TYPE = 'advertising_measurement';
+export const META_PIXEL_CONSENT_TYPE = ADVERTISING_MEASUREMENT_CONSENT_TYPE;
 
 /**
  * Version of the consent notice (the prompt wording and the Privacy Policy
@@ -119,7 +120,7 @@ export const META_PIXEL_CONSENT_TYPE = 'advertising_measurement';
  * device is then asked again, and consents recorded under an older version
  * stop authorising releases.
  */
-export const META_PIXEL_CONSENT_POLICY_VERSION = 1;
+export const META_PIXEL_CONSENT_POLICY_VERSION = ADVERTISING_MEASUREMENT_NOTICE_VERSION;
 
 /** Tolerated clock difference when a device states when it opted in. */
 const DEVICE_CONSENT_CLOCK_SKEW_MS = 5 * 60_000;
@@ -468,12 +469,7 @@ export function isVerifiedPaidOrder(order: {
   cancelled_at?: Date | null;
   refunds?: Array<{ status: string }> | null;
 }): boolean {
-  return order.paid_at instanceof Date
-    && Number.isFinite(order.paid_at.getTime())
-    && (META_PIXEL_PAID_ORDER_STATUSES as readonly string[]).includes(order.status)
-    && order.is_demo !== true
-    && order.cancelled_at == null
-    && !(order.refunds ?? []).some((refund) => !(META_PIXEL_NON_BLOCKING_REFUND_STATUSES as readonly string[]).includes(refund.status));
+  return isVerifiedPaidOrderEvidence(order);
 }
 
 /** Value and currency only. Returns null when either is not safely reportable. */

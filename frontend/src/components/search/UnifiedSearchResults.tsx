@@ -12,6 +12,7 @@ import SearchResultCard from '@/components/search/SearchResultCard';
 import SearchModes from '@/components/search/SearchModes';
 import type { SearchModeId } from '@/lib/searchCapabilities';
 import type { Product, ProductCategory } from '@/types/product.types';
+import { trackGoogleAdsEvent } from '@/lib/googleAds/tag';
 
 type EntityType = 'all' | 'product' | 'food' | 'service' | 'vendor';
 type Vendor = { id: number; name: string; what_are_you_selling?: string; description?: string | null; logo_url?: string | null; is_verified?: boolean; vendor_type?: string; product_count?: number; store_url?: string };
@@ -126,6 +127,8 @@ export default function UnifiedSearchResults() {
       const result = response.data?.data as DiscoveryResponse;
       if (!result || !Array.isArray(result.products) || !Array.isArray(result.services)) throw new Error('Invalid unified search result');
       const trackingToken = response.data?.meta?.searchTrackingToken as string | undefined;
+      const searchTerm = request.get('q')?.trim();
+      if (currentPage === 1 && searchTerm) trackGoogleAdsEvent('search', { search_term: searchTerm });
       const pageResults = [...result.products, ...(result.food ?? []), ...result.services];
       setTrackingTokens((previous) => {
         const next: Record<number, string> = currentPage === 1 ? {} : { ...previous };

@@ -47,6 +47,8 @@ export interface PurchasableProduct {
   slug?: string;
   vendor_id?: number;
   currency?: string;
+  product_type?: string;
+  category?: { name?: string | null } | null;
   sale_price?: string | number | null;
   stock?: number | null;
   images?: unknown;
@@ -104,6 +106,9 @@ export function toCartPayload(
     maxStock: variation?.stock ?? productStock(product) ?? undefined,
     quantity: Math.max(product.min_order_qty ?? 1, Math.floor(Number(quantity) || 1)),
     isDemo: product.is_demo, minOrderQty: product.min_order_qty,
+    currency: typeof product.currency === 'string' ? product.currency.toUpperCase() : undefined,
+    category: product.category?.name || product.product_type,
+    productType: product.product_type,
     ...(chosen ? { options: chosen } : {}),
   };
 }

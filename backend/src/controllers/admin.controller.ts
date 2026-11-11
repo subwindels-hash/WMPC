@@ -117,6 +117,7 @@ export async function getSettings(req: Request, res: Response, next: NextFunctio
  */
 const DEDICATED_SETTING_ROUTES: ReadonlyMap<string, string> = new Map([
   ['meta_pixel', 'PUT /api/v1/admin/meta-pixel'],
+  ['google_ads', 'PUT /api/v1/admin/google-ads'],
   ['tiktok_pixel', 'PUT /api/v1/admin/tiktok-pixel'],
   // Platform-owned diagnostics blob feeding the TikTok admin view; never user-written.
   ['tiktok_pixel_diagnostics', 'GET /api/v1/admin/tiktok-pixel/diagnostics'],
