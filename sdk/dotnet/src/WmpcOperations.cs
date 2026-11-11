@@ -674,6 +674,18 @@ public sealed class WmpcOperations
     public Task<object?> AdminGetSystemHealth() =>
         _client.Request("GET", "/api/v1/admin/system-health");
 
+    /// <summary>GET /api/v1/admin/tiktok-pixel · operationId: admin_getTikTokPixelSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetTikTokPixelSettings() =>
+        _client.Request("GET", "/api/v1/admin/tiktok-pixel");
+
+    /// <summary>PUT /api/v1/admin/tiktok-pixel · operationId: admin_updateTikTokPixelSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminUpdateTikTokPixelSettings(object? body) =>
+        _client.Request("PUT", "/api/v1/admin/tiktok-pixel", body: body);
+
+    /// <summary>GET /api/v1/admin/tiktok-pixel/diagnostics · operationId: admin_getTikTokPixelDiagnostics · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetTikTokPixelDiagnostics() =>
+        _client.Request("GET", "/api/v1/admin/tiktok-pixel/diagnostics");
+
     /// <summary>GET /api/v1/adrs · operationId: adr_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdrGet() =>
         _client.Request("GET", "/api/v1/adrs");
@@ -1257,6 +1269,18 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/analytics/meta-pixel/conversions/claim · operationId: analytics_claimMetaPixelConversions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AnalyticsClaimMetaPixelConversions(object? body) =>
         _client.Request("POST", "/api/v1/analytics/meta-pixel/conversions/claim", body: body);
+
+    /// <summary>GET /api/v1/analytics/tiktok-pixel/config · operationId: analytics_tiktokPixelConfig · public endpoint (no bearer token required)</summary>
+    public Task<object?> AnalyticsTiktokPixelConfig() =>
+        _client.Request("GET", "/api/v1/analytics/tiktok-pixel/config");
+
+    /// <summary>POST /api/v1/analytics/tiktok-pixel/conversions/claim · operationId: analytics_claimTikTokPixelConversions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnalyticsClaimTikTokPixelConversions(object? body) =>
+        _client.Request("POST", "/api/v1/analytics/tiktok-pixel/conversions/claim", body: body);
+
+    /// <summary>POST /api/v1/analytics/tiktok-pixel/diagnostics · operationId: analytics_reportTikTokPixelDiagnostics · public endpoint (no bearer token required)</summary>
+    public Task<object?> AnalyticsReportTikTokPixelDiagnostics(object? body) =>
+        _client.Request("POST", "/api/v1/analytics/tiktok-pixel/diagnostics", body: body);
 
     /// <summary>POST /api/v1/analytics/track · operationId: analytics_trackEvent · public endpoint (no bearer token required)</summary>
     public Task<object?> AnalyticsTrackEvent(object? body) =>

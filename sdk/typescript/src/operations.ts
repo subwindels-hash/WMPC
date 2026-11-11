@@ -827,6 +827,21 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/system-health', { method: 'GET' });
   }
 
+  /** GET /api/v1/admin/tiktok-pixel · operationId: admin_getTikTokPixelSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_getTikTokPixelSettings(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/tiktok-pixel', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/admin/tiktok-pixel · operationId: admin_updateTikTokPixelSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_updateTikTokPixelSettings(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/tiktok-pixel', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/admin/tiktok-pixel/diagnostics · operationId: admin_getTikTokPixelDiagnostics · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_getTikTokPixelDiagnostics(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/tiktok-pixel/diagnostics', { method: 'GET' });
+  }
+
   /** GET /api/v1/adrs · operationId: adr_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
   async adr_get_(): Promise<unknown> {
     return this.client.request('/api/v1/adrs', { method: 'GET' });
@@ -1555,6 +1570,21 @@ export class WmpcOperations {
   /** POST /api/v1/analytics/meta-pixel/conversions/claim · operationId: analytics_claimMetaPixelConversions · requires bearer JWT (tenant scoping server-side via RLS) */
   async analytics_claimMetaPixelConversions(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/analytics/meta-pixel/conversions/claim', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/analytics/tiktok-pixel/config · operationId: analytics_tiktokPixelConfig · public endpoint (no bearer token required) */
+  async analytics_tiktokPixelConfig(): Promise<unknown> {
+    return this.client.request('/api/v1/analytics/tiktok-pixel/config', { method: 'GET' });
+  }
+
+  /** POST /api/v1/analytics/tiktok-pixel/conversions/claim · operationId: analytics_claimTikTokPixelConversions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async analytics_claimTikTokPixelConversions(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/analytics/tiktok-pixel/conversions/claim', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/analytics/tiktok-pixel/diagnostics · operationId: analytics_reportTikTokPixelDiagnostics · public endpoint (no bearer token required) */
+  async analytics_reportTikTokPixelDiagnostics(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/analytics/tiktok-pixel/diagnostics', { method: 'POST', body });
   }
 
   /** POST /api/v1/analytics/track · operationId: analytics_trackEvent · public endpoint (no bearer token required) */

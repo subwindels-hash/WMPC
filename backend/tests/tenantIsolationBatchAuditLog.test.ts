@@ -109,20 +109,24 @@ describe('batch auditLog stamps', () => {
     // ID, the consent it relied on and, for a purchase, value and currency —
     // no personal data.
     //
-    // THIS ASSERTION IS EXPECTED TO FAIL (measured 69), AND FAILED BEFORE THIS
-    // CHANGE (main at 60964a5 measures 68 against a pin of 66). Two writers
-    // were added without a re-pin by f519959:
+    // THIS ASSERTION IS EXPECTED TO FAIL, AND FAILED BEFORE THIS CHANGE (main
+    // at 60964a5 measures 68 against a pin of 66). Two writers were added
+    // without a re-pin by f519959:
     //   services/logisticsNetwork.service.ts:83
     //   services/logisticsNetwork.service.ts:112
-    // Both stamp withTenantId(). With this number set to 69 the whole test
-    // passes (checked 2026-11-09), so the property it protects still holds:
-    // 0 unattributed sites and the same 3 out-of-request writers. Note that
-    // while the count is wrong the test stops here and the attribution checks
-    // below do not run. The two logistics writers are not part of the Meta
-    // Pixel work and are deliberately not absorbed here: whoever owns that
-    // change should review them and then set this number to 69.
-    //
-    // 2026-11-10 (Google Analytics 4 integration): 67 -> 68.
+    // Both stamp withTenantId(). Note that while the count is wrong the test
+    // stops here and the attribution checks below do not run. The two
+    // logistics writers are not part of the Meta Pixel, TikTok Pixel or Google
+    // Analytics work and are deliberately not absorbed here: whoever owns that
+    // change should review them and then set this number to 71.
+    // 2026-11-10 (TikTok Pixel integration): 67 -> 68. services/tiktokPixel.service.ts
+    // adds exactly one writer: the `tiktok_pixel_conversion_released` marker
+    // (createMany) that makes each conversion releasable exactly once. It
+    // stamps withTenantId() inside the signed-in user's tenant-scoped
+    // transaction and writes the event name, the opaque event id, the Pixel
+    // ID, the consent it relied on and, for a purchase, value and currency —
+    // no personal data.
+    // 2026-11-11 (Google Analytics 4 integration): 68 -> 69.
     // services/googleAnalytics.service.ts adds exactly one writer: the
     // `google_analytics_event_released` marker (createMany) that makes each
     // purchase / refund event releasable exactly once. It stamps
@@ -132,16 +136,17 @@ describe('batch auditLog stamps', () => {
     // count — no personal data, no order number, no payment reference.
     // (services/googleAnalyticsReporting.service.ts adds no writer: its audit
     // entries go through recordAdminAudit, which is already counted.)
-    //
+    // Both this branch and the TikTok Pixel branch moved the pin 67 -> 68, each
+    // for its own writer, so a textual merge kept 68; the two writers are
+    // different and the number after merging is 69.
     // Following the owner's decision of 2026-11-10 (docs/ops/owner-tickets/
     // AUDIT-2026-11-10-logistics-audit-writers.md), the pin moves by exactly
     // the one writer this change adds and the two unreviewed logistics writers
     // above are still not absorbed. THIS ASSERTION THEREFORE STILL FAILS, BY
-    // THE SAME TWO: measured 70 against 68 (was 69 against 67). With the
-    // number set to 70 the whole test passes (checked 2026-11-10), so the new
-    // writer satisfies the attribution rule below. When the logistics writers
-    // are reviewed, set this number to 70.
-    expect(sites.length).toBe(68);
+    // THE SAME TWO: measured 71 against 69 (main at 9200e95: 70 against 68).
+    // With the number set to 71 the whole test passes (checked 2026-11-11),
+    // so the new writer satisfies the attribution rule below.
+    expect(sites.length).toBe(69);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

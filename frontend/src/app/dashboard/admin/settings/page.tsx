@@ -8,10 +8,11 @@ import Button from '@/components/ui/Button';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import MetaPixelSettingsCard from '@/components/admin/MetaPixelSettingsCard';
+import TikTokPixelAdminPanel from '@/components/admin/TikTokPixelAdminPanel';
 import GoogleAnalyticsSettingsCard from '@/components/admin/GoogleAnalyticsSettingsCard';
 
 /** Settings with their own validated form; hidden from the raw JSON editor. */
-const DEDICATED_SETTING_KEYS = new Set(['meta_pixel', 'google_analytics']);
+const DEDICATED_SETTING_KEYS = new Set(['meta_pixel', 'tiktok_pixel', 'google_analytics']);
 
 interface Setting {
   id: number;
@@ -155,6 +156,8 @@ function Settings() {
       </Card>
 
       <MetaPixelSettingsCard />
+
+      <TikTokPixelAdminPanel />
 
       <GoogleAnalyticsSettingsCard />
 

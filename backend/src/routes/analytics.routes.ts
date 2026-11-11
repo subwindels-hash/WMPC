@@ -14,6 +14,13 @@ router.post('/track', optionalAuthenticate, analyticsController.trackEvent);
 // submit one. See services/metaPixel.service.ts.
 router.get('/meta-pixel/config', analyticsController.metaPixelConfig);
 router.post('/meta-pixel/conversions/claim', authenticate, analyticsController.claimMetaPixelConversions);
+// TikTok Pixel — same contract as the Meta Pixel routes: public read-only
+// configuration, and the signed-in user's own unreported conversions. The
+// diagnostics report accepts counters only (never personal data) and is
+// merged best-effort. See services/tiktokPixel.service.ts.
+router.get('/tiktok-pixel/config', analyticsController.tiktokPixelConfig);
+router.post('/tiktok-pixel/conversions/claim', authenticate, analyticsController.claimTikTokPixelConversions);
+router.post('/tiktok-pixel/diagnostics', analyticsController.reportTikTokPixelDiagnostics);
 
 // Google Analytics 4 — public, read-only configuration ({ enabled: false }
 // unless an admin has switched it on); the signed-in user's own unreported

@@ -998,6 +998,24 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/admin/system-health", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/admin/tiktok-pixel · operationId: admin_getTikTokPixelSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_getTikTokPixelSettings()
+    {
+        return client.request("GET", "/api/v1/admin/tiktok-pixel", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/admin/tiktok-pixel · operationId: admin_updateTikTokPixelSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_updateTikTokPixelSettings(String body)
+    {
+        return client.request("PUT", "/api/v1/admin/tiktok-pixel", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/tiktok-pixel/diagnostics · operationId: admin_getTikTokPixelDiagnostics · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_getTikTokPixelDiagnostics()
+    {
+        return client.request("GET", "/api/v1/admin/tiktok-pixel/diagnostics", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/adrs · operationId: adr_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object adr_get_()
     {
@@ -1872,6 +1890,24 @@ public final class WmpcOperations
     public Object analytics_claimMetaPixelConversions(String body)
     {
         return client.request("POST", "/api/v1/analytics/meta-pixel/conversions/claim", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/analytics/tiktok-pixel/config · operationId: analytics_tiktokPixelConfig · public endpoint (no bearer token required) */
+    public Object analytics_tiktokPixelConfig()
+    {
+        return client.request("GET", "/api/v1/analytics/tiktok-pixel/config", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/analytics/tiktok-pixel/conversions/claim · operationId: analytics_claimTikTokPixelConversions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object analytics_claimTikTokPixelConversions(String body)
+    {
+        return client.request("POST", "/api/v1/analytics/tiktok-pixel/conversions/claim", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/analytics/tiktok-pixel/diagnostics · operationId: analytics_reportTikTokPixelDiagnostics · public endpoint (no bearer token required) */
+    public Object analytics_reportTikTokPixelDiagnostics(String body)
+    {
+        return client.request("POST", "/api/v1/analytics/tiktok-pixel/diagnostics", Map.of(), Map.of(), body);
     }
 
     /** POST /api/v1/analytics/track · operationId: analytics_trackEvent · public endpoint (no bearer token required) */
