@@ -35,11 +35,25 @@ import {
 import { enterPage, setAnalyticsCartReader, setAnalyticsState } from '@/lib/analytics/tracker';
 import { MARKETING_CONSENT_CHANGED_EVENT, getMarketingConsent } from '@/lib/metaPixel/consent';
 import { loadMetaPixelConfig } from '@/lib/metaPixel/sync';
+import { TIKTOK_MEASUREMENT_CONSENT_CHANGED_EVENT, getTikTokMeasurementConsent } from '@/lib/tiktokPixel/consent';
+import { loadTikTokPixelConfig } from '@/lib/tiktokPixel/sync';
 
 /** A tab that comes back to the front re-reads the configuration if its copy is older than this. */
 const CONFIG_MAX_AGE_MS = 5 * 60_000;
 
 const NOT_LOADED: GoogleAnalyticsConfigAnswer = { config: DISABLED_GOOGLE_ANALYTICS_CONFIG, answered: false };
+
+/**
+ * The other integrations that put a consent question on the screen. This one
+ * only looks at them to know whether their question is showing: is the
+ * integration switched on, and has the person using this browser answered it.
+ * Nothing else of theirs is used, and their answers are never read as an
+ * answer to this question.
+ */
+const OTHER_PROMPTS = [
+  { isOn: () => loadMetaPixelConfig().then((loaded) => loaded.enabled === true), choice: getMarketingConsent, changed: MARKETING_CONSENT_CHANGED_EVENT },
+  { isOn: () => loadTikTokPixelConfig().then((loaded) => loaded.enabled === true), choice: getTikTokMeasurementConsent, changed: TIKTOK_MEASUREMENT_CONSENT_CHANGED_EVENT },
+] as const;
 
 function sameAnswer(a: GoogleAnalyticsConfigAnswer, b: GoogleAnalyticsConfigAnswer): boolean {
   return a.answered === b.answered
@@ -77,7 +91,7 @@ export default function GoogleAnalytics() {
   const isAuthenticated = subject !== null && subject !== 'anon';
   const [answer, setAnswer] = useState<GoogleAnalyticsConfigAnswer>(NOT_LOADED);
   const [consent, setConsent] = useState<AnalyticsConsent>('unknown');
-  // The marketing-measurement prompt (another integration) is on screen, or may be: one question at a time.
+  // Another integration's question is on screen, or may still appear: one question at a time.
   const [otherPromptOpen, setOtherPromptOpen] = useState(true);
   /** The person and configuration the tracker was last told "permitted" for. */
   const permittedFor = useRef<string | null>(null);
@@ -192,23 +206,29 @@ export default function GoogleAnalytics() {
     };
   }, [config.enabled, store]);
 
-  // Is the marketing-measurement prompt showing? It is asked first; this one
-  // waits, so that nobody faces two questions at once.
+  // Is another integration's question showing (Meta's or TikTok's)? Those are
+  // asked first; this one waits, so that it never covers another question or
+  // is covered by one. Until it is known for every one of them whether it is
+  // switched on, a question may still appear — so this one waits for that too.
   useEffect(() => {
     let alive = true;
-    let otherEnabled: boolean | null = null;
+    const on: Array<boolean | null> = OTHER_PROMPTS.map(() => null);
     const read = () => {
-      if (alive && otherEnabled !== null) setOtherPromptOpen(otherEnabled && getMarketingConsent() === 'unknown');
+      if (!alive || on.includes(null)) return;
+      setOtherPromptOpen(OTHER_PROMPTS.some((other, index) => on[index] === true && other.choice() === 'unknown'));
     };
-    void loadMetaPixelConfig()
-      .then((loaded) => { otherEnabled = loaded.enabled === true; })
-      .catch(() => { otherEnabled = false; })
-      .then(read);
-    window.addEventListener(MARKETING_CONSENT_CHANGED_EVENT, read);
+    OTHER_PROMPTS.forEach((other, index) => {
+      void other.isOn()
+        .then((isOn) => { on[index] = isOn; })
+        // An integration whose configuration cannot be read asks nothing.
+        .catch(() => { on[index] = false; })
+        .then(read);
+      window.addEventListener(other.changed, read);
+    });
     window.addEventListener('storage', read);
     return () => {
       alive = false;
-      window.removeEventListener(MARKETING_CONSENT_CHANGED_EVENT, read);
+      OTHER_PROMPTS.forEach((other) => window.removeEventListener(other.changed, read));
       window.removeEventListener('storage', read);
     };
   }, [subject]);

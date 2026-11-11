@@ -1,5 +1,5 @@
 import { StrictMode } from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
@@ -7,9 +7,12 @@ import { analyze } from '../a11y/harness';
 import { cartObserverMiddleware } from '@/lib/analytics/cartObserver';
 import { getAnalyticsConsent, getAnalyticsConsentSubject, setAnalyticsConsent } from '@/lib/analytics/consent';
 import { observeAnalyticsApiResponse } from '@/lib/analytics/observers';
-import { resetMarketingConsentForTests } from '@/lib/metaPixel/consent';
+import { getMarketingConsent, resetMarketingConsentForTests } from '@/lib/metaPixel/consent';
 import { META_PIXEL_SCRIPT_ID, resetMetaPixelForTests } from '@/lib/metaPixel/pixel';
 import { resetMetaPixelSyncForTests } from '@/lib/metaPixel/sync';
+import { getTikTokMeasurementConsent, resetTikTokMeasurementConsentForTests } from '@/lib/tiktokPixel/consent';
+import { TIKTOK_PIXEL_SCRIPT_ID, resetTikTokPixelForTests } from '@/lib/tiktokPixel/pixel';
+import { resetTikTokPixelSyncForTests } from '@/lib/tiktokPixel/sync';
 import cartReducer, { addToCart } from '@/store/cartSlice';
 import {
   MEASUREMENT_ID,
@@ -52,6 +55,8 @@ const mocks = vi.hoisted(() => ({
   pathname: { value: '/', listeners: new Set<() => void>() },
   use: vi.fn(),
   eject: vi.fn(),
+  /** When set, reading the TikTok Pixel's configuration fails outright instead of answering. */
+  tiktokConfigBroken: { value: false },
 }));
 
 vi.mock('next/navigation', async () => {
@@ -70,10 +75,22 @@ vi.mock('next/link', () => ({
 vi.mock('@/lib/api', () => ({
   default: { interceptors: { response: { use: mocks.use, eject: mocks.eject } } },
 }));
+// The real module, except that one test can make the configuration read fail
+// in a way the module itself never does (it answers "off" when the server
+// cannot be reached).
+vi.mock('@/lib/tiktokPixel/sync', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/tiktokPixel/sync')>();
+  return {
+    ...original,
+    loadTikTokPixelConfig: (force?: boolean) =>
+      (mocks.tiktokConfigBroken.value ? Promise.reject(new Error('configuration unreadable')) : original.loadTikTokPixelConfig(force)),
+  };
+});
 
 const GoogleAnalytics = (await import('@/components/analytics/GoogleAnalytics')).default;
 const AnalyticsPreference = (await import('@/components/analytics/AnalyticsPreference')).default;
 const MetaPixel = (await import('@/components/marketing/MetaPixel')).default;
+const TikTokPixel = (await import('@/components/marketing/TikTokPixel')).default;
 
 const ENABLED = { enabled: true, measurementId: MEASUREMENT_ID, gtmContainerId: null, consentVersion: 1 };
 const META_ENABLED = { enabled: true, pixelId: '123456789012345', events: { sign_up: true, lead: true, purchase: true, booking: true }, consentVersion: 1 };
@@ -81,6 +98,8 @@ const INTERCEPTOR_ID = 11;
 const USER_ID = 42;
 const CONSENT_STORAGE_KEY = 'wmpc:analytics-measurement-consent:v1';
 const MARKETING_CONSENT_STORAGE_KEY = 'wmpc:marketing-measurement-consent:v2';
+const TIKTOK_ENABLED = { enabled: true, pixelId: 'C4A1B2C3D4E5F6G7H8J9', events: { place_order: true, complete_payment: true }, consentVersion: 1 };
+const TIKTOK_CONSENT_STORAGE_KEY = 'wmpc:tiktok-measurement-consent:v1';
 const CHOSEN_AT = '2026-11-08T09:30:00.000Z';
 const PURCHASE = {
   event: 'purchase', eventId: 'wmpc.purchase.0123456789abcdef01234567', transactionId: 'wmpc.0123456789abcdef01234567',
@@ -106,6 +125,14 @@ function seedMarketingConsent(choices: Partial<Record<'anon' | number, Choice>>)
   window.localStorage.setItem(MARKETING_CONSENT_STORAGE_KEY, JSON.stringify({ v: 2, subjects }));
 }
 
+function seedTikTokConsent(choices: Partial<Record<'anon' | number, Choice>>) {
+  const subjects: Record<string, { status: Choice; at: string; policyVersion: number }> = {};
+  for (const [who, status] of Object.entries(choices)) {
+    subjects[who === 'anon' ? 'anon' : `u:${who}`] = { status: status as Choice, at: CHOSEN_AT, policyVersion: 1 };
+  }
+  window.localStorage.setItem(TIKTOK_CONSENT_STORAGE_KEY, JSON.stringify({ v: 1, subjects }));
+}
+
 interface Call { url: string; method: string; body: any; headers: Record<string, string> }
 interface AccountConsentRow { id: number; consent_type: string; status: string; version: number; expires_at: string | null }
 
@@ -123,6 +150,7 @@ function stubServer(plan: {
   config?: unknown;
   failConfig?: boolean;
   meta?: unknown;
+  tiktok?: unknown;
   account?: 'none' | 'granted' | 'revoked';
   failConsentRead?: boolean;
   claims?: unknown[];
@@ -143,6 +171,7 @@ function stubServer(plan: {
       return jsonResponse(state.config ?? { enabled: false });
     }
     if (url.endsWith('/analytics/meta-pixel/config')) return jsonResponse(state.meta ?? { enabled: false });
+    if (url.endsWith('/analytics/tiktok-pixel/config')) return jsonResponse(state.tiktok ?? { enabled: false });
     if (url.includes('/analytics/google-analytics/products/screen')) {
       const ids = (new URL(url, ORIGIN).searchParams.get('ids') ?? '').split(',').filter(Boolean).map(Number);
       return jsonResponse({ restricted: ids.filter((id) => (state.restricted ?? []).includes(id)) });
@@ -230,6 +259,7 @@ async function settle() {
 
 const prompt = () => screen.queryByRole('region', { name: 'Analytics consent' });
 const otherPrompt = () => screen.queryByRole('region', { name: 'Marketing measurement consent' });
+const tiktokPrompt = () => screen.queryByRole('region', { name: 'TikTok measurement consent' });
 const pageViews = () => sentNamed('page_view').map((event) => event.params.page_location);
 const lastConsent = () => consentCalls().at(-1);
 
@@ -241,6 +271,13 @@ beforeEach(() => {
   document.getElementById(META_PIXEL_SCRIPT_ID)?.remove();
   delete window.fbq;
   delete window._fbq;
+  resetTikTokPixelForTests();
+  resetTikTokPixelSyncForTests();
+  resetTikTokMeasurementConsentForTests();
+  document.getElementById(TIKTOK_PIXEL_SCRIPT_ID)?.remove();
+  delete window.ttq;
+  delete window.TiktokAnalyticsObject;
+  mocks.tiktokConfigBroken.value = false;
   mocks.pathname.value = '/';
   mocks.pathname.listeners.clear();
   mocks.use.mockReset().mockReturnValue(INTERCEPTOR_ID);
@@ -519,6 +556,162 @@ describe('<GoogleAnalytics /> and the marketing-measurement prompt: one question
     expect(prompt()).not.toBeInTheDocument();
 
     await act(async () => { release(); });
+    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+  });
+});
+
+describe('<GoogleAnalytics /> beside the Meta Pixel and the TikTok Pixel: one question at a time', () => {
+  // As in app/Providers.tsx: the two pixels first, then Google Analytics.
+  const all = <><MetaPixel /><TikTokPixel /><GoogleAnalytics /></>;
+  const answer = (region: HTMLElement | null, choice: 'Allow' | 'No thanks') => {
+    fireEvent.click(within(region as HTMLElement).getByRole('button', { name: choice }));
+  };
+
+  it('waits while TikTok\'s question is on screen, and asks as soon as it has been answered', async () => {
+    stubServer({ config: ENABLED, tiktok: TIKTOK_ENABLED });
+    renderWithStore(all);
+    await settle();
+    expect(tiktokPrompt()).toBeInTheDocument();
+    expect(otherPrompt()).not.toBeInTheDocument();
+    expect(prompt()).not.toBeInTheDocument();
+
+    answer(tiktokPrompt(), 'No thanks');
+    await settle();
+    expect(tiktokPrompt()).not.toBeInTheDocument();
+    expect(prompt()).toBeInTheDocument();
+    // The answer to TikTok's question is not an answer to this one.
+    expect(getAnalyticsConsent()).toBe('unknown');
+    expect(googleScripts()).toEqual([]);
+  });
+
+  it.each([
+    ['Meta\'s first', otherPrompt, tiktokPrompt],
+    ['TikTok\'s first', tiktokPrompt, otherPrompt],
+  ])('with both pixels switched on it waits for both answers, whichever comes first (%s)', async (_order, first, second) => {
+    stubServer({ config: ENABLED, meta: META_ENABLED, tiktok: TIKTOK_ENABLED });
+    renderWithStore(all);
+    await settle();
+    expect(first()).toBeInTheDocument();
+    expect(second()).toBeInTheDocument();
+    expect(prompt()).not.toBeInTheDocument();
+
+    answer(first(), 'No thanks');
+    await settle();
+    // One question is still on screen: this one keeps waiting.
+    expect(first()).not.toBeInTheDocument();
+    expect(second()).toBeInTheDocument();
+    expect(prompt()).not.toBeInTheDocument();
+
+    answer(second(), 'Allow');
+    await settle();
+    expect(second()).not.toBeInTheDocument();
+    expect(prompt()).toBeInTheDocument();
+    // Two answers were given, and neither was about Google Analytics.
+    expect(getAnalyticsConsent()).toBe('unknown');
+    expect(googleScripts()).toEqual([]);
+    expect(window.dataLayer).toBeUndefined();
+  });
+
+  it('a yes to TikTok is not a yes to analytics, and a no to analytics leaves TikTok\'s yes alone', async () => {
+    stubServer({ config: ENABLED, tiktok: TIKTOK_ENABLED });
+    renderWithStore(all);
+    await settle();
+    answer(tiktokPrompt(), 'Allow');
+    await settle();
+    expect(getTikTokMeasurementConsent()).toBe('granted');
+    expect(prompt()).toBeInTheDocument();
+    expect(getAnalyticsConsent()).toBe('unknown');
+    expect(googleScripts()).toEqual([]);
+    expect(window.dataLayer).toBeUndefined();
+
+    answer(prompt(), 'No thanks');
+    await settle();
+    expect(getAnalyticsConsent()).toBe('denied');
+    expect(getTikTokMeasurementConsent()).toBe('granted');
+    expect(googleScripts()).toEqual([]);
+  });
+
+  it('a yes to analytics is not a yes to either pixel: their "no" stands and their scripts stay away', async () => {
+    seedMarketingConsent({ anon: 'denied' });
+    seedTikTokConsent({ anon: 'denied' });
+    stubServer({ config: ENABLED, meta: META_ENABLED, tiktok: TIKTOK_ENABLED });
+    renderWithStore(all);
+    // Both were answered on an earlier visit, so this question is asked straight away.
+    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+    expect(otherPrompt()).not.toBeInTheDocument();
+    expect(tiktokPrompt()).not.toBeInTheDocument();
+
+    answer(prompt(), 'Allow');
+    await settle();
+    expect(getAnalyticsConsent()).toBe('granted');
+    expect(googleScripts()).toHaveLength(1);
+    expect(getMarketingConsent()).toBe('denied');
+    expect(getTikTokMeasurementConsent()).toBe('denied');
+    expect(document.getElementById(META_PIXEL_SCRIPT_ID)).toBeNull();
+    expect(document.getElementById(TIKTOK_PIXEL_SCRIPT_ID)).toBeNull();
+    expect(window.fbq).toBeUndefined();
+    expect(window.ttq).toBeUndefined();
+    // Neither pixel's storage was touched.
+    expect(JSON.parse(window.localStorage.getItem(MARKETING_CONSENT_STORAGE_KEY) as string).subjects.anon.status).toBe('denied');
+    expect(JSON.parse(window.localStorage.getItem(TIKTOK_CONSENT_STORAGE_KEY) as string).subjects.anon.status).toBe('denied');
+  });
+
+  it('one pixel answered earlier and the other not: it still waits for the open one', async () => {
+    seedMarketingConsent({ anon: 'granted' });
+    stubServer({ config: ENABLED, meta: META_ENABLED, tiktok: TIKTOK_ENABLED });
+    renderWithStore(all);
+    await settle();
+    expect(otherPrompt()).not.toBeInTheDocument();
+    expect(tiktokPrompt()).toBeInTheDocument();
+    expect(prompt()).not.toBeInTheDocument();
+  });
+
+  it('waits until it is known whether TikTok\'s question will be asked — no prompt flashes up and disappears', async () => {
+    stubServer({ config: ENABLED, meta: { enabled: false }, tiktok: TIKTOK_ENABLED });
+    const answerNormally = globalThis.fetch;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/analytics/tiktok-pixel/config')) await held;
+      return answerNormally(input, init);
+    }));
+    renderWithStore(all);
+    await settle();
+    // Meta's answer ("off") is in; TikTok's is not. Nothing is asked yet.
+    expect(prompt()).not.toBeInTheDocument();
+    expect(tiktokPrompt()).not.toBeInTheDocument();
+
+    await act(async () => { release(); });
+    await settle();
+    // TikTok turned out to be on: its question comes first.
+    expect(tiktokPrompt()).toBeInTheDocument();
+    expect(prompt()).not.toBeInTheDocument();
+  });
+
+  it('asks straight away when neither pixel is switched on', async () => {
+    stubServer({ config: ENABLED });
+    renderWithStore(all);
+    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+  });
+
+  it('a pixel whose server cannot be reached asks nothing, so this question is not held up', async () => {
+    stubServer({ config: ENABLED });
+    const answerNormally = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (/\/analytics\/(meta|tiktok)-pixel\/config$/.test(String(input))) throw new Error('network down');
+      return answerNormally(input, init);
+    }));
+    renderWithStore(all);
+    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+    expect(otherPrompt()).not.toBeInTheDocument();
+    expect(tiktokPrompt()).not.toBeInTheDocument();
+  });
+
+  it('nor is it held up if reading a pixel\'s configuration fails outright', async () => {
+    // Mounted alone: the pixel's own component is not part of this case.
+    mocks.tiktokConfigBroken.value = true;
+    stubServer({ config: ENABLED });
+    renderWithStore(<GoogleAnalytics />);
     expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
   });
 });

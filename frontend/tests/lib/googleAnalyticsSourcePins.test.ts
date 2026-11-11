@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest';
 // These read the frontend source rather than run it. They hold the lines a
 // later change must not cross without somebody deciding to: one file speaks
 // to Google, business pages contain no measurement calls, nobody's identity
-// is named to Google, and the Meta Pixel integration is used only for its
-// two public questions ("is its prompt showing?").
+// is named to Google, and the Meta Pixel and TikTok Pixel integrations are
+// each used only for their two public questions ("is its prompt showing?").
 // ---------------------------------------------------------------------------
 
 const SRC = resolve(__dirname, '../../src');
@@ -199,7 +199,7 @@ describe('it stays separate', () => {
     expect(importsOf(observer.source)).toEqual([]);
   });
 
-  it('keeps its own storage, apart from the Meta Pixel\'s', () => {
+  it('keeps its own storage, apart from the Meta Pixel\'s and the TikTok Pixel\'s', () => {
     const keys = (among: typeof files) => {
       const found = new Set<string>();
       for (const file of among) for (const match of code(file.source).matchAll(/['"`](wmpc:[^'"`]+)['"`]/g)) found.add(match[1]);
@@ -207,6 +207,7 @@ describe('it stays separate', () => {
     };
     const mine = keys(libFiles);
     const theirs = keys(files.filter((file) => file.path.startsWith('lib/metaPixel/')));
+    const tiktoks = keys(files.filter((file) => file.path.startsWith('lib/tiktokPixel/')));
     expect(mine).toEqual([
       'wmpc:analytics-measurement-consent-changed',
       'wmpc:analytics-measurement-consent:v1',
@@ -214,8 +215,9 @@ describe('it stays separate', () => {
       'wmpc:google-analytics:product-currency:v1',
     ]);
     expect(theirs.length).toBeGreaterThan(0);
-    expect(mine.filter((key) => theirs.includes(key))).toEqual([]);
-    for (const key of mine) expect(key).not.toMatch(/marketing|meta|pixel/i);
+    expect(tiktoks.length).toBeGreaterThan(0);
+    expect(mine.filter((key) => theirs.includes(key) || tiktoks.includes(key))).toEqual([]);
+    for (const key of mine) expect(key).not.toMatch(/marketing|meta|pixel|tiktok/i);
   });
 
   it('the consent purpose is named in one library file', () => {
@@ -272,19 +274,73 @@ describe('who may use it', () => {
     );
   });
 
-  it('the Meta Pixel integration is asked two questions and otherwise left alone', () => {
-    const mine = files.filter((file) => file.path.startsWith(`${LIB}/`) || file.path.startsWith('components/analytics/') || file.path.includes('google-analytics') || file.path.includes('GoogleAnalytics'));
+  const mineAll = files.filter((file) => file.path.startsWith(`${LIB}/`) || file.path.startsWith('components/analytics/') || file.path.includes('google-analytics') || file.path.includes('GoogleAnalytics'));
+  const isTheirs = (path: string) =>
+    path.startsWith('lib/metaPixel/') || path.startsWith('lib/tiktokPixel/') || path.startsWith('components/marketing/')
+    || path.startsWith('components/admin/MetaPixelSettingsCard') || path.startsWith('components/admin/TikTokPixelAdminPanel');
+
+  it('the Meta Pixel and TikTok Pixel integrations are each asked two questions and otherwise left alone', () => {
+    expect(mineAll.length).toBeGreaterThanOrEqual(15);
     const taken = new Set<string>();
-    for (const file of mine) {
+    for (const file of mineAll) {
       for (const specifier of importsOf(file.source)) {
         const target = resolved(file.path, specifier) ?? '';
-        if (target.startsWith('lib/metaPixel/') || target.startsWith('components/marketing/')) taken.add(`${file.path} -> ${target}`);
+        if (isTheirs(target)) taken.add(`${file.path} -> ${target}`);
       }
     }
-    for (const entry of taken) expect(entry).toMatch(/^components\/analytics\/GoogleAnalytics\.tsx -> lib\/metaPixel\/(consent|sync)$/);
-    // …and nothing of the Meta Pixel's imports anything of this integration's.
-    const theirs = files.filter((file) => file.path.startsWith('lib/metaPixel/') || file.path.startsWith('components/marketing/') || file.path === 'components/admin/MetaPixelSettingsCard.tsx');
-    expect(theirs.length).toBeGreaterThanOrEqual(7);
+    // One component, and from each of them the same two modules — nothing else.
+    expect([...taken].sort()).toEqual(
+      files.some((file) => file.path === 'components/analytics/GoogleAnalytics.tsx')
+        ? [
+          'components/analytics/GoogleAnalytics.tsx -> lib/metaPixel/consent',
+          'components/analytics/GoogleAnalytics.tsx -> lib/metaPixel/sync',
+          'components/analytics/GoogleAnalytics.tsx -> lib/tiktokPixel/consent',
+          'components/analytics/GoogleAnalytics.tsx -> lib/tiktokPixel/sync',
+        ]
+        : [],
+    );
+  });
+
+  it('…and by name: whether it is switched on, what the person chose, and when that changes', () => {
+    // Nothing that records, withdraws or loads anything for another
+    // integration, and nothing that reads its stored record, can be imported
+    // without this list changing.
+    const component = files.find((file) => file.path === 'components/analytics/GoogleAnalytics.tsx');
+    if (!component) return;
+    const names: Record<string, string[]> = {};
+    for (const match of code(component.source).matchAll(/\bimport\s*\{([^}]*)\}\s*from\s*['"]@\/(lib\/(?:metaPixel|tiktokPixel)\/[a-zA-Z]+)['"]/g)) {
+      names[match[2]] = match[1].split(',').map((name) => name.trim()).filter(Boolean).sort();
+    }
+    expect(names).toEqual({
+      'lib/metaPixel/consent': ['MARKETING_CONSENT_CHANGED_EVENT', 'getMarketingConsent'],
+      'lib/metaPixel/sync': ['loadMetaPixelConfig'],
+      'lib/tiktokPixel/consent': ['TIKTOK_MEASUREMENT_CONSENT_CHANGED_EVENT', 'getTikTokMeasurementConsent'],
+      'lib/tiktokPixel/sync': ['loadTikTokPixelConfig'],
+    });
+    // No other way in: no namespace import, no default import, no dynamic import of theirs.
+    const stripped = code(component.source);
+    expect(stripped).not.toMatch(/import\s+\*\s+as\s+\w+\s+from\s*['"]@\/lib\/(metaPixel|tiktokPixel)/);
+    expect(stripped).not.toMatch(/import\s+\w+\s+from\s*['"]@\/lib\/(metaPixel|tiktokPixel)/);
+    expect(stripped).not.toMatch(/import\s*\(\s*['"]@\/lib\/(metaPixel|tiktokPixel)/);
+    // Each of their names is used for one thing: listed once in the table of other prompts.
+    for (const name of ['getMarketingConsent', 'getTikTokMeasurementConsent', 'loadMetaPixelConfig', 'loadTikTokPixelConfig', 'MARKETING_CONSENT_CHANGED_EVENT', 'TIKTOK_MEASUREMENT_CONSENT_CHANGED_EVENT']) {
+      expect(stripped.split(name).length - 1, name).toBe(2); // the import and the one use
+    }
+  });
+
+  it('nothing of the Meta Pixel\'s or the TikTok Pixel\'s knows this integration exists', () => {
+    const theirs = files.filter((file) => isTheirs(file.path));
+    // 5 + 5 library files, 4 components, 2 admin cards.
+    expect(theirs.map((file) => file.path).sort()).toEqual([
+      'components/admin/MetaPixelSettingsCard.tsx',
+      'components/admin/TikTokPixelAdminPanel.tsx',
+      'components/marketing/MarketingMeasurementPreference.tsx',
+      'components/marketing/MetaPixel.tsx',
+      'components/marketing/TikTokMeasurementPreference.tsx',
+      'components/marketing/TikTokPixel.tsx',
+      'lib/metaPixel/consent.ts', 'lib/metaPixel/events.ts', 'lib/metaPixel/noticeVersion.ts', 'lib/metaPixel/pixel.ts', 'lib/metaPixel/sync.ts',
+      'lib/tiktokPixel/consent.ts', 'lib/tiktokPixel/events.ts', 'lib/tiktokPixel/noticeVersion.ts', 'lib/tiktokPixel/pixel.ts', 'lib/tiktokPixel/sync.ts',
+    ]);
     for (const file of theirs) {
       const targets = importsOf(file.source).map((specifier) => resolved(file.path, specifier) ?? '');
       expect(targets.filter((target) => target.startsWith(`${LIB}/`) || target.startsWith('components/analytics/')), file.path).toEqual([]);
@@ -292,7 +348,11 @@ describe('who may use it', () => {
     }
   });
 
-  it('the Meta Pixel\'s own pin still holds: one file speaks to Meta', () => {
+  it('their own pins still hold: one file speaks to Meta, one to TikTok, and none of this integration\'s does', () => {
     expect(matching(/fbq\('track'|fbevents\.js/)).toEqual(['lib/metaPixel/pixel.ts']);
+    expect(matching(/analytics\.tiktok\.com|\bttq\b/)).toEqual(['lib/tiktokPixel/pixel.ts']);
+    for (const file of mineAll) {
+      expect(code(file.source), file.path).not.toMatch(/\bfbq\b|fbevents|connect\.facebook\.net|\bttq\b|analytics\.tiktok\.com|['"]advertising_measurement['"]|['"]tiktok_measurement['"]/);
+    }
   });
 });

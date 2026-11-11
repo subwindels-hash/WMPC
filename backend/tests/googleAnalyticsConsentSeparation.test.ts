@@ -1,6 +1,7 @@
 // ============================================================
 // WMPC — analytics consent is its own purpose, and the Google
-// Analytics integration is independent of the Meta Pixel one.
+// Analytics integration is independent of the Meta Pixel and the
+// TikTok Pixel integrations.
 //
 // Owner decision of 2026-11-10 (made for the Meta Pixel and applied
 // here): a measurement consent must never authorise email, SMS, push
@@ -10,10 +11,11 @@
 // consent is `analytics_measurement`, and expects a refusal on every
 // channel.
 //
-// It also pins three things that keep the two measurement
-// integrations apart:
-//   • consenting to one is not consenting to the other;
-//   • neither service imports the other;
+// It also pins three things that keep the measurement integrations
+// apart:
+//   • consenting to one is not consenting to another;
+//   • no service imports another, and no two share a setting, an audit
+//     action, a lock or an event id;
 //   • the two rules both rely on (what a verified paid order is, what
 //     a usable device opt-in is) are written out in each service, and
 //     must give the same answer — compared here case by case.
@@ -56,6 +58,7 @@ const campaign = await import('../src/services/campaign.service.js');
 const { CONSENT_TYPES } = await import('../src/services/consentPrivacy.service.js');
 const ga = await import('../src/services/googleAnalytics.service.js');
 const pixel = await import('../src/services/metaPixel.service.js');
+const tiktok = await import('../src/services/tiktokPixel.service.js');
 const { NotificationChannel } = await import('@prisma/client');
 
 const USER_ID = 7;
@@ -133,19 +136,22 @@ describe('analytics consent never authorises marketing messages', () => {
   });
 });
 
-describe('three purposes, three consent types', () => {
+describe('four purposes, four consent types', () => {
   it('are all registered in the Consent Center, as separate entries', () => {
-    for (const type of ['marketing', pixel.META_PIXEL_CONSENT_TYPE, ANALYTICS]) expect(CONSENT_TYPES).toContain(type);
-    expect(new Set(['marketing', pixel.META_PIXEL_CONSENT_TYPE, ANALYTICS]).size).toBe(3);
+    const purposes = ['marketing', pixel.META_PIXEL_CONSENT_TYPE, tiktok.TIKTOK_PIXEL_CONSENT_TYPE, ANALYTICS];
+    for (const type of purposes) expect(CONSENT_TYPES).toContain(type);
+    expect(new Set(purposes).size).toBe(4);
     expect(new Set(CONSENT_TYPES).size).toBe(CONSENT_TYPES.length);
   });
 
   it('registering the analytics type removed nothing a customer could record before', () => {
-    // The list exactly as it stood on main before this integration (cf8dd43), in order.
+    // The list exactly as it stands on main without this integration (9200e95,
+    // which already has the TikTok Pixel's type), in order.
     expect(CONSENT_TYPES.filter((type) => type !== ANALYTICS)).toEqual([
       'cookie', 'marketing', 'email', 'sms', 'push', 'whatsapp', 'ai_personalization', 'data_sharing', 'advertising_measurement',
+      'tiktok_measurement',
     ]);
-    expect(CONSENT_TYPES).toHaveLength(10);
+    expect(CONSENT_TYPES).toHaveLength(11);
   });
 
   it('only the Google Analytics service reads the analytics type', () => {
@@ -157,7 +163,7 @@ describe('three purposes, three consent types', () => {
     const source = read('src/services/googleAnalytics.service.ts');
     const lookups = (source.match(/consent_type:\s*[^,}\n]+/g) ?? []).map((lookup) => lookup.trim());
     expect(lookups).toEqual(['consent_type: GOOGLE_ANALYTICS_CONSENT_TYPE']);
-    expect(source).not.toMatch(/advertising_measurement|['"]marketing['"]|['"]cookie['"]/);
+    expect(source).not.toMatch(/advertising_measurement|tiktok_measurement|['"]marketing['"]|['"]cookie['"]/);
   });
 
   it('accepting analytics cookies is not consent to the Meta Pixel: that service still reads only its own type', () => {
@@ -166,13 +172,26 @@ describe('three purposes, three consent types', () => {
     expect(lookups).toEqual(['consent_type: META_PIXEL_CONSENT_TYPE']);
     expect(source).not.toMatch(/analytics_measurement|google/i);
   });
+
+  it('nor is it consent to the TikTok Pixel: that service, too, reads only its own type', () => {
+    const source = read('src/services/tiktokPixel.service.ts');
+    const lookups = (source.match(/consent_type:\s*[^,}\n]+/g) ?? []).map((lookup) => lookup.trim());
+    expect(lookups).toEqual(['consent_type: TIKTOK_PIXEL_CONSENT_TYPE']);
+    expect(source).not.toMatch(/analytics_measurement|google/i);
+  });
 });
 
-describe('the two measurement integrations are independent of each other', () => {
-  it('neither service imports the other', () => {
-    expect(read('src/services/googleAnalytics.service.ts')).not.toMatch(/from\s+['"][^'"]*metaPixel/i);
-    expect(read('src/services/googleAnalyticsReporting.service.ts')).not.toMatch(/from\s+['"][^'"]*metaPixel/i);
-    expect(read('src/services/metaPixel.service.ts')).not.toMatch(/from\s+['"][^'"]*googleAnalytics/i);
+describe('the measurement integrations are independent of each other', () => {
+  it('no service imports another', () => {
+    for (const file of ['googleAnalytics.service.ts', 'googleAnalyticsReporting.service.ts']) {
+      const source = read(path.join('src/services', file));
+      expect(source, file).not.toMatch(/(from\s+|import\()\s*['"][^'"]*(metaPixel|tiktokPixel)/i);
+      // Nor does it use anything of theirs by name (a comment may mention them).
+      expect(source, file).not.toMatch(/\b(META_PIXEL|TIKTOK_PIXEL)_[A-Z_]+\b|\b(metaPixel|tiktokPixel|tikTokPixel)[A-Za-z]*\(/);
+    }
+    for (const file of ['metaPixel.service.ts', 'tiktokPixel.service.ts']) {
+      expect(read(path.join('src/services', file)), file).not.toMatch(/(from\s+|import\()\s*['"][^'"]*googleAnalytics/i);
+    }
   });
 
   it('the Google Analytics services are imported only by the two controllers that serve them (and by each other)', () => {
@@ -199,17 +218,36 @@ describe('the two measurement integrations are independent of each other', () =>
     ]);
   });
 
-  it('they use different settings, audit actions, lock namespaces and event ids', () => {
-    expect(ga.GOOGLE_ANALYTICS_SETTING_KEY).not.toBe(pixel.META_PIXEL_SETTING_KEY);
-    expect(ga.GOOGLE_ANALYTICS_RELEASE_AUDIT_ACTION).not.toBe(pixel.META_PIXEL_RELEASE_AUDIT_ACTION);
-    expect(ga.GOOGLE_ANALYTICS_SETTINGS_AUDIT_ACTION).not.toBe(pixel.META_PIXEL_SETTINGS_AUDIT_ACTION);
-    // The same order gives unrelated identifiers in the two systems.
-    expect(ga.googleAnalyticsEventId('purchase', 42)).not.toBe(pixel.conversionEventId('purchase', 42));
-    const locks = [read('src/services/googleAnalytics.service.ts'), read('src/services/metaPixel.service.ts')]
-      .map((source) => source.match(/LOCK_NAMESPACE = (\d+)/)?.[1]);
-    expect(locks[0]).toBeDefined();
-    expect(locks[1]).toBeDefined();
-    expect(locks[0]).not.toBe(locks[1]);
+  it('they use different settings, audit actions and event ids', () => {
+    const distinct = (values: string[]) => expect(new Set(values).size, values.join(' / ')).toBe(values.length);
+    distinct([ga.GOOGLE_ANALYTICS_SETTING_KEY, pixel.META_PIXEL_SETTING_KEY, tiktok.TIKTOK_PIXEL_SETTING_KEY, tiktok.TIKTOK_PIXEL_DIAGNOSTICS_KEY]);
+    distinct([ga.GOOGLE_ANALYTICS_RELEASE_AUDIT_ACTION, pixel.META_PIXEL_RELEASE_AUDIT_ACTION, tiktok.TIKTOK_PIXEL_RELEASE_AUDIT_ACTION]);
+    distinct([ga.GOOGLE_ANALYTICS_SETTINGS_AUDIT_ACTION, ga.GOOGLE_ANALYTICS_TEST_AUDIT_ACTION, pixel.META_PIXEL_SETTINGS_AUDIT_ACTION, tiktok.TIKTOK_PIXEL_SETTINGS_AUDIT_ACTION]);
+    // The same order gives unrelated identifiers in the three systems.
+    distinct([ga.googleAnalyticsEventId('purchase', 42), pixel.conversionEventId('purchase', 42), tiktok.conversionEventId('purchase', 42)]);
+  });
+
+  it('no two of them take the same database lock', () => {
+    // Each integration serialises one account's claims with a two-key advisory
+    // lock: (a number of its own, the user id). Written independently, this
+    // integration and the TikTok Pixel had both picked 7316403, so a claim for
+    // one waited for the other's. Every number in the three services must be
+    // different, and this one's is its own.
+    const numbers = ['googleAnalytics.service.ts', 'googleAnalyticsReporting.service.ts', 'metaPixel.service.ts', 'tiktokPixel.service.ts']
+      .flatMap((file) => [...read(path.join('src/services', file)).matchAll(/LOCK_NAMESPACE = (\d+)/g)].map((match) => `${file}:${match[1]}`));
+    expect(numbers).toEqual([
+      'googleAnalytics.service.ts:7316405',
+      'metaPixel.service.ts:7316402',
+      'tiktokPixel.service.ts:7316403',
+      'tiktokPixel.service.ts:7316404',
+    ]);
+    expect(new Set(numbers.map((entry) => entry.split(':')[1])).size).toBe(numbers.length);
+    // Every such lock in the Google Analytics code goes through that one constant.
+    const source = read('src/services/googleAnalytics.service.ts');
+    expect(source.match(/pg_advisory[a-z_]*\([^)]*\)/g)).toEqual(['pg_advisory_xact_lock(${GOOGLE_ANALYTICS_LOCK_NAMESPACE}::int, ${userId}::int)']);
+    expect(read('src/services/googleAnalyticsReporting.service.ts')).not.toMatch(/pg_advisory/);
+    // And nothing else in the server uses this integration's number.
+    expect(sourcesMatching(/\b7316405\b/)).toEqual(['services/googleAnalytics.service.ts']);
   });
 });
 

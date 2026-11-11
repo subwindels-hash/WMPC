@@ -127,8 +127,12 @@ export const GOOGLE_ANALYTICS_SCAN_LIMIT = 200;
 /** GA4 accepts at most 200 items per event; an order's line list is cut here. */
 export const GOOGLE_ANALYTICS_MAX_ITEMS_PER_EVENT = 200;
 
-/** First key of the per-user advisory lock. Different from the Meta Pixel's. */
-const GOOGLE_ANALYTICS_LOCK_NAMESPACE = 7316403;
+/**
+ * First key of the per-user advisory lock. It must be this integration's
+ * alone: the Meta Pixel uses 7316402 and the TikTok Pixel 7316403 and 7316404.
+ * A shared number would make one integration's claim wait for another's.
+ */
+const GOOGLE_ANALYTICS_LOCK_NAMESPACE = 7316405;
 
 /** Tolerated clock difference when a device states when it opted in. */
 const DEVICE_CONSENT_CLOCK_SKEW_MS = 5 * 60_000;

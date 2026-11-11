@@ -54,33 +54,6 @@
     ]
   },
   {
-    "name": "the other question being answered is not noticed",
-    "file": "src/components/analytics/GoogleAnalytics.tsx",
-    "find": "    window.addEventListener(MARKETING_CONSENT_CHANGED_EVENT, read);\n",
-    "replace": "",
-    "tests": [
-      "tests/components/GoogleAnalytics.test.tsx"
-    ]
-  },
-  {
-    "name": "the other question counts as open even when it was answered",
-    "file": "src/components/analytics/GoogleAnalytics.tsx",
-    "find": "setOtherPromptOpen(otherEnabled && getMarketingConsent() === 'unknown');",
-    "replace": "setOtherPromptOpen(otherEnabled);",
-    "tests": [
-      "tests/components/GoogleAnalytics.test.tsx"
-    ]
-  },
-  {
-    "name": "the other question counts as open while that integration is off",
-    "file": "src/components/analytics/GoogleAnalytics.tsx",
-    "find": "setOtherPromptOpen(otherEnabled && getMarketingConsent() === 'unknown');",
-    "replace": "setOtherPromptOpen(getMarketingConsent() === 'unknown');",
-    "tests": [
-      "tests/components/GoogleAnalytics.test.tsx"
-    ]
-  },
-  {
     "name": "\"Allow\" from an account is not stored with the account",
     "file": "src/components/analytics/GoogleAnalytics.tsx",
     "find": "    if (isAuthenticated) void recordAnalyticsConsentGrant();\n    setAnalyticsConsent('granted');",
@@ -499,6 +472,141 @@
     "file": "src/components/analytics/AnalyticsPreference.tsx",
     "find": "{isAuthenticated ? ', and withdraws the permission stored with your account so that it stops on your other devices too' : ''}",
     "replace": "{', and withdraws the permission stored with your account so that it stops on your other devices too'}",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "another question being answered is not noticed",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      window.addEventListener(other.changed, read);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "another question counts as open even when it was answered",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "on[index] === true && other.choice() === 'unknown'",
+    "replace": "on[index] === true",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "another question counts as open while that integration is off",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "on[index] === true && other.choice() === 'unknown'",
+    "replace": "other.choice() === 'unknown'",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "only Meta's question is waited for, not TikTok's",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "setOtherPromptOpen(OTHER_PROMPTS.some(",
+    "replace": "setOtherPromptOpen(OTHER_PROMPTS.slice(0, 1).some(",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "only TikTok's question is waited for, not Meta's",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "setOtherPromptOpen(OTHER_PROMPTS.some((other, index) => on[index] === true && other.choice() === 'unknown'));",
+    "replace": "setOtherPromptOpen(OTHER_PROMPTS.some((other, index) => index > 0 && on[index] === true && other.choice() === 'unknown'));",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question is asked before every other integration has said whether it is on",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      if (!alive || on.includes(null)) return;\n",
+    "replace": "      if (!alive) return;\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "TikTok is taken to be switched off without asking",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "isOn: () => loadTikTokPixelConfig().then((loaded) => loaded.enabled === true)",
+    "replace": "isOn: () => loadTikTokPixelConfig().then(() => false)",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "Meta is taken to be switched off without asking",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "isOn: () => loadMetaPixelConfig().then((loaded) => loaded.enabled === true)",
+    "replace": "isOn: () => loadMetaPixelConfig().then(() => false)",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "TikTok is taken to be switched on whatever its configuration says",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "isOn: () => loadTikTokPixelConfig().then((loaded) => loaded.enabled === true)",
+    "replace": "isOn: () => loadTikTokPixelConfig().then(() => true)",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "TikTok's question is judged by the answer given to Meta",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "choice: getTikTokMeasurementConsent, changed:",
+    "replace": "choice: getMarketingConsent, changed:",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "Meta's question is judged by the answer given to TikTok",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "choice: getMarketingConsent, changed:",
+    "replace": "choice: getTikTokMeasurementConsent, changed:",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an answer to TikTok's question is listened for on Meta's event",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "changed: TIKTOK_MEASUREMENT_CONSENT_CHANGED_EVENT }",
+    "replace": "changed: MARKETING_CONSENT_CHANGED_EVENT }",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an answer to Meta's question is listened for on TikTok's event",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "changed: MARKETING_CONSENT_CHANGED_EVENT }",
+    "replace": "changed: TIKTOK_MEASUREMENT_CONSENT_CHANGED_EVENT }",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a configuration that cannot be read holds the question up for good",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "        // An integration whose configuration cannot be read asks nothing.\n        .catch(() => { on[index] = false; })\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a configuration that cannot be read counts as a question on screen",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": ".catch(() => { on[index] = false; })",
+    "replace": ".catch(() => { on[index] = true; })",
     "tests": [
       "tests/components/GoogleAnalytics.test.tsx"
     ]
