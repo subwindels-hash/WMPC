@@ -1,0 +1,299 @@
+{
+ "released": [
+  {
+   "order": 3,
+   "kind": "purchase"
+  },
+  {
+   "order": 4,
+   "kind": "purchase"
+  },
+  {
+   "order": 12,
+   "kind": "purchase"
+  },
+  {
+   "refund": 3,
+   "order": 3,
+   "kind": "refund"
+  },
+  {
+   "order": 14,
+   "kind": "purchase"
+  },
+  {
+   "order": 17,
+   "kind": "purchase",
+   "measurementId": "G-VERIFY00002"
+  }
+ ],
+ "withheld": [
+  {
+   "order": 1,
+   "why": "paid while Google Analytics was off"
+  },
+  {
+   "order": 2,
+   "why": "paid before the account consented"
+  },
+  {
+   "order": 5,
+   "why": "not paid"
+  },
+  {
+   "order": 6,
+   "why": "cancelled"
+  },
+  {
+   "order": 7,
+   "why": "demo order"
+  },
+  {
+   "order": 8,
+   "why": "pharmacy product"
+  },
+  {
+   "order": 9,
+   "why": "contains a pharmacy product"
+  },
+  {
+   "order": 10,
+   "why": "the pharmacy holds a fulfilment record for it"
+  },
+  {
+   "order": 11,
+   "why": "a refund is in progress"
+  },
+  {
+   "order": 13,
+   "why": "paid while consent was withdrawn"
+  },
+  {
+   "order": 15,
+   "why": "customer B never consented"
+  },
+  {
+   "order": 16,
+   "why": "paid before the site was pointed at another Measurement ID"
+  }
+ ],
+ "rows": [
+  {
+   "id": 14,
+   "tenantId": 1,
+   "userId": 1,
+   "role": "CUSTOMER",
+   "entityType": "order",
+   "entityId": 3,
+   "metadata": {
+    "event": "purchase",
+    "value": 4900,
+    "consent": {
+     "type": "analytics_measurement",
+     "device": {
+      "grantedAt": "2026-11-11T13:10:40.812Z",
+      "policyVersion": 1
+     },
+     "account": {
+      "version": 1,
+      "recordId": 1,
+      "grantedAt": "2026-11-11T13:10:40.806Z"
+     },
+     "effectiveFrom": "2026-11-11T13:10:40.812Z",
+     "policyVersion": 1
+    },
+    "eventId": "wmpc.purchase.996eb4ecab844607f100dd6b",
+    "currency": "NGN",
+    "itemCount": 2,
+    "measurementId": "G-VERIFY00001",
+    "transactionId": "wmpc.3c342ce983cb7b60852836b4"
+   }
+  },
+  {
+   "id": 15,
+   "tenantId": 1,
+   "userId": 1,
+   "role": "CUSTOMER",
+   "entityType": "order",
+   "entityId": 4,
+   "metadata": {
+    "event": "purchase",
+    "value": 2500,
+    "consent": {
+     "type": "analytics_measurement",
+     "device": {
+      "grantedAt": "2026-11-11T13:10:40.812Z",
+      "policyVersion": 1
+     },
+     "account": {
+      "version": 1,
+      "recordId": 1,
+      "grantedAt": "2026-11-11T13:10:40.806Z"
+     },
+     "effectiveFrom": "2026-11-11T13:10:40.812Z",
+     "policyVersion": 1
+    },
+    "eventId": "wmpc.purchase.736098b2ecef5152831b61d0",
+    "currency": "NGN",
+    "itemCount": 1,
+    "measurementId": "G-VERIFY00001",
+    "transactionId": "wmpc.6a861ba0dcdb3dcc364a5721"
+   }
+  },
+  {
+   "id": 16,
+   "tenantId": 1,
+   "userId": 1,
+   "role": "CUSTOMER",
+   "entityType": "order",
+   "entityId": 12,
+   "metadata": {
+    "event": "purchase",
+    "value": 2400,
+    "consent": {
+     "type": "analytics_measurement",
+     "device": {
+      "grantedAt": "2026-11-11T13:10:40.812Z",
+      "policyVersion": 1
+     },
+     "account": {
+      "version": 1,
+      "recordId": 1,
+      "grantedAt": "2026-11-11T13:10:40.806Z"
+     },
+     "effectiveFrom": "2026-11-11T13:10:40.812Z",
+     "policyVersion": 1
+    },
+    "eventId": "wmpc.purchase.fb763c368d566986077250d4",
+    "currency": "NGN",
+    "itemCount": 1,
+    "measurementId": "G-VERIFY00001",
+    "transactionId": "wmpc.28367aad6dff18a36a4dc60c"
+   }
+  },
+  {
+   "id": 17,
+   "tenantId": 1,
+   "userId": 1,
+   "role": "CUSTOMER",
+   "entityType": "refund",
+   "entityId": 3,
+   "metadata": {
+    "event": "refund",
+    "value": 1200,
+    "consent": {
+     "type": "analytics_measurement",
+     "device": {
+      "grantedAt": "2026-11-11T13:10:40.812Z",
+      "policyVersion": 1
+     },
+     "account": {
+      "version": 1,
+      "recordId": 1,
+      "grantedAt": "2026-11-11T13:10:40.806Z"
+     },
+     "effectiveFrom": "2026-11-11T13:10:40.812Z",
+     "policyVersion": 1
+    },
+    "eventId": "wmpc.refund.61d425ac7c0e332b95059dac",
+    "currency": "NGN",
+    "measurementId": "G-VERIFY00001",
+    "transactionId": "wmpc.3c342ce983cb7b60852836b4"
+   }
+  },
+  {
+   "id": 18,
+   "tenantId": 1,
+   "userId": 1,
+   "role": "CUSTOMER",
+   "entityType": "order",
+   "entityId": 14,
+   "metadata": {
+    "event": "purchase",
+    "value": 2400,
+    "consent": {
+     "type": "analytics_measurement",
+     "device": {
+      "grantedAt": "2026-11-11T13:10:47.595Z",
+      "policyVersion": 1
+     },
+     "account": {
+      "version": 1,
+      "recordId": 1,
+      "grantedAt": "2026-11-11T13:10:47.591Z"
+     },
+     "effectiveFrom": "2026-11-11T13:10:47.595Z",
+     "policyVersion": 1
+    },
+    "eventId": "wmpc.purchase.efa1409b6a82d3d90a9e928e",
+    "currency": "NGN",
+    "itemCount": 1,
+    "measurementId": "G-VERIFY00001",
+    "transactionId": "wmpc.a53aa8ab6f0913601f0df748"
+   }
+  },
+  {
+   "id": 20,
+   "tenantId": 1,
+   "userId": 1,
+   "role": "CUSTOMER",
+   "entityType": "order",
+   "entityId": 17,
+   "metadata": {
+    "event": "purchase",
+    "value": 2400,
+    "consent": {
+     "type": "analytics_measurement",
+     "device": {
+      "grantedAt": "2026-11-11T13:10:47.595Z",
+      "policyVersion": 1
+     },
+     "account": {
+      "version": 1,
+      "recordId": 1,
+      "grantedAt": "2026-11-11T13:10:47.591Z"
+     },
+     "effectiveFrom": "2026-11-11T13:10:47.595Z",
+     "policyVersion": 1
+    },
+    "eventId": "wmpc.purchase.e82a5b90a0dc9d97d1d3bb29",
+    "currency": "GHS",
+    "itemCount": 1,
+    "measurementId": "G-VERIFY00002",
+    "transactionId": "wmpc.03890d51909fcb72881ec6f8"
+   }
+  }
+ ],
+ "paidAtAgainstConsent": [
+  {
+   "entity_id": 3,
+   "paid_at": "2026-11-11T13:10:41.977Z",
+   "effective_from": "2026-11-11T13:10:40.812Z",
+   "after_consent": true
+  },
+  {
+   "entity_id": 4,
+   "paid_at": "2026-11-11T13:10:43.617Z",
+   "effective_from": "2026-11-11T13:10:40.812Z",
+   "after_consent": true
+  },
+  {
+   "entity_id": 12,
+   "paid_at": "2026-11-11T13:10:46.313Z",
+   "effective_from": "2026-11-11T13:10:40.812Z",
+   "after_consent": true
+  },
+  {
+   "entity_id": 14,
+   "paid_at": "2026-11-11T13:10:48.740Z",
+   "effective_from": "2026-11-11T13:10:47.595Z",
+   "after_consent": true
+  },
+  {
+   "entity_id": 17,
+   "paid_at": "2026-11-11T13:10:51.197Z",
+   "effective_from": "2026-11-11T13:10:47.595Z",
+   "after_consent": true
+  }
+ ]
+}

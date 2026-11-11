@@ -1,0 +1,517 @@
+{
+ "ranAt": "2026-11-11T13:11:08.422Z",
+ "database": "wmpc_verify",
+ "api": "http://127.0.0.1:5000/api/v1",
+ "sessions": 2,
+ "consent": "prospective only: account consent and both device opt-ins precede every counted order",
+ "orderPaidBeforeConsent": 1,
+ "control": null,
+ "total": 24,
+ "passed": 24,
+ "failed": 0,
+ "rounds": [
+  {
+   "round": 1,
+   "orders": 12,
+   "claims": 40,
+   "elapsedMs": 1524,
+   "httpStatuses": {
+    "200": 40
+   },
+   "eventsHandedOut": 12,
+   "distinctEventIds": 12,
+   "distinctTransactionIds": 12,
+   "claimsThatGotEvents": 1,
+   "ledgerRows": 12,
+   "distinctLedgerOrders": 12
+  },
+  {
+   "round": 2,
+   "orders": 12,
+   "claims": 40,
+   "elapsedMs": 1395,
+   "httpStatuses": {
+    "200": 40
+   },
+   "eventsHandedOut": 12,
+   "distinctEventIds": 12,
+   "distinctTransactionIds": 12,
+   "claimsThatGotEvents": 1,
+   "ledgerRows": 12,
+   "distinctLedgerOrders": 12
+  },
+  {
+   "round": 3,
+   "orders": 12,
+   "claims": 40,
+   "elapsedMs": 1232,
+   "httpStatuses": {
+    "200": 40
+   },
+   "eventsHandedOut": 12,
+   "distinctEventIds": 12,
+   "distinctTransactionIds": 12,
+   "claimsThatGotEvents": 1,
+   "ledgerRows": 12,
+   "distinctLedgerOrders": 12
+  },
+  {
+   "round": "bystander",
+   "orders": 12,
+   "claims": 40,
+   "httpStatuses": {
+    "200": 40
+   },
+   "bystanderStatus": 200,
+   "bystanderMs": 448,
+   "eventsHandedOut": 12,
+   "distinctEventIds": 12
+  }
+ ],
+ "checks": [
+  {
+   "name": "round 1: all 40 simultaneous claims were answered normally",
+   "pass": true,
+   "detail": {
+    "200": 40
+   }
+  },
+  {
+   "name": "round 1: 12 purchases were handed out in total — not more, not fewer",
+   "pass": true,
+   "detail": {
+    "round": 1,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 1524,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "distinctTransactionIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 1: no event id and no transaction id was handed out twice",
+   "pass": true,
+   "detail": {
+    "round": 1,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 1524,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "distinctTransactionIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 1: every event is a purchase with the stored order value",
+   "pass": true,
+   "detail": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.6bd546cefcae20dedf43c0d9",
+     "transactionId": "wmpc.a5c3b4a4264c7675b8ad7fee",
+     "value": 1000,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "1",
+       "itemName": "Race Kettle",
+       "quantity": 1,
+       "price": 1000,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.996eb4ecab844607f100dd6b",
+     "transactionId": "wmpc.3c342ce983cb7b60852836b4",
+     "value": 1001,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "1",
+       "itemName": "Race Kettle",
+       "quantity": 1,
+       "price": 1001,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.736098b2ecef5152831b61d0",
+     "transactionId": "wmpc.6a861ba0dcdb3dcc364a5721",
+     "value": 1002,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "1",
+       "itemName": "Race Kettle",
+       "quantity": 1,
+       "price": 1002,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "round 1: the release ledger has exactly one row per order",
+   "pass": true,
+   "detail": {
+    "round": 1,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 1524,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "distinctTransactionIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 1: the order paid before consent was not handed out to any of the 40 claims",
+   "pass": true,
+   "detail": {
+    "beforeConsent": 1
+   }
+  },
+  {
+   "name": "round 2: all 40 simultaneous claims were answered normally",
+   "pass": true,
+   "detail": {
+    "200": 40
+   }
+  },
+  {
+   "name": "round 2: 12 purchases were handed out in total — not more, not fewer",
+   "pass": true,
+   "detail": {
+    "round": 2,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 1395,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "distinctTransactionIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 2: no event id and no transaction id was handed out twice",
+   "pass": true,
+   "detail": {
+    "round": 2,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 1395,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "distinctTransactionIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 2: every event is a purchase with the stored order value",
+   "pass": true,
+   "detail": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.efa1409b6a82d3d90a9e928e",
+     "transactionId": "wmpc.a53aa8ab6f0913601f0df748",
+     "value": 1000,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "1",
+       "itemName": "Race Kettle",
+       "quantity": 1,
+       "price": 1000,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.2a310d5ec11256cc2985eeac",
+     "transactionId": "wmpc.70f0d0eafb4e31aa9b5e26d4",
+     "value": 1001,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "1",
+       "itemName": "Race Kettle",
+       "quantity": 1,
+       "price": 1001,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.a61e03c10039315ab68b34da",
+     "transactionId": "wmpc.ccc95d523b19880a8c2570e2",
+     "value": 1002,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "1",
+       "itemName": "Race Kettle",
+       "quantity": 1,
+       "price": 1002,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "round 2: the release ledger has exactly one row per order",
+   "pass": true,
+   "detail": {
+    "round": 2,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 1395,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "distinctTransactionIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 2: the order paid before consent was not handed out to any of the 40 claims",
+   "pass": true,
+   "detail": {
+    "beforeConsent": 1
+   }
+  },
+  {
+   "name": "round 3: all 40 simultaneous claims were answered normally",
+   "pass": true,
+   "detail": {
+    "200": 40
+   }
+  },
+  {
+   "name": "round 3: 12 purchases were handed out in total — not more, not fewer",
+   "pass": true,
+   "detail": {
+    "round": 3,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 1232,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "distinctTransactionIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 3: no event id and no transaction id was handed out twice",
+   "pass": true,
+   "detail": {
+    "round": 3,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 1232,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "distinctTransactionIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 3: every event is a purchase with the stored order value",
+   "pass": true,
+   "detail": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.16d9bad993ecac0d364b7966",
+     "transactionId": "wmpc.d914c6d37490b808351cd49b",
+     "value": 1000,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "1",
+       "itemName": "Race Kettle",
+       "quantity": 1,
+       "price": 1000,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.6acb3194f7a746af0ff59cae",
+     "transactionId": "wmpc.92d90ef3293c61780fd54c49",
+     "value": 1001,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "1",
+       "itemName": "Race Kettle",
+       "quantity": 1,
+       "price": 1001,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.caec4ca97f2d404d46457037",
+     "transactionId": "wmpc.14f606171c32c6b1f0c62af7",
+     "value": 1002,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "1",
+       "itemName": "Race Kettle",
+       "quantity": 1,
+       "price": 1002,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "round 3: the release ledger has exactly one row per order",
+   "pass": true,
+   "detail": {
+    "round": 3,
+    "orders": 12,
+    "claims": 40,
+    "elapsedMs": 1232,
+    "httpStatuses": {
+     "200": 40
+    },
+    "eventsHandedOut": 12,
+    "distinctEventIds": 12,
+    "distinctTransactionIds": 12,
+    "claimsThatGotEvents": 1,
+    "ledgerRows": 12,
+    "distinctLedgerOrders": 12
+   }
+  },
+  {
+   "name": "round 3: the order paid before consent was not handed out to any of the 40 claims",
+   "pass": true,
+   "detail": {
+    "beforeConsent": 1
+   }
+  },
+  {
+   "name": "a later claim gets nothing: everything was already released",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "name": "during a burst of claims, a request from somebody else is answered, and within two seconds",
+   "pass": true,
+   "detail": {
+    "status": 200,
+    "ms": 448
+   }
+  },
+  {
+   "name": "…and the burst itself was answered normally and handed out its 12 purchases once each",
+   "pass": true,
+   "detail": {
+    "statuses": {
+     "200": 40
+    },
+    "events": 12
+   }
+  },
+  {
+   "name": "ledger in total: one row for each order paid after consent, none twice, none missing",
+   "pass": true,
+   "detail": {
+    "rows": 48,
+    "orders": 48
+   }
+  },
+  {
+   "name": "the order paid before consent is still unreleased at the end",
+   "pass": true,
+   "detail": {
+    "beforeConsent": 1,
+    "rows": 48
+   }
+  },
+  {
+   "name": "every released order was paid on or after the consent moment written in its release record",
+   "pass": true,
+   "detail": {
+    "n": 48,
+    "after_consent": 48
+   }
+  }
+ ]
+}
