@@ -33,12 +33,12 @@
 //   rolls the row back, so nothing is recorded as sent that was not returned.
 //
 // CONSENT (the rules the owner approved for the Meta Pixel on 10 Nov 2026)
-//   • Nothing is released unless the account's `analytics_measurement` consent
+//   • Nothing is released unless the account's `google_analytics_measurement` consent
 //     is validly GRANTED in the Consent Center under the current notice AND
 //     the browser asking presents its own opt-in for the same account.
 //   • Prospective only: activity from before both consents were in place is
 //     never released, however recent. There is no backfill.
-//   • `analytics_measurement` is its own purpose. It is not `marketing`
+//   • `google_analytics_measurement` is its own purpose. It is not `marketing`
 //     (messages), not the advertising-measurement purpose (Meta Pixel and
 //     Google Ads) and not the TikTok one.
 //
@@ -108,12 +108,18 @@ export const GOOGLE_ANALYTICS_TEST_AUDIT_ACTION = 'google_analytics_connection_t
 export const GOOGLE_ANALYTICS_RELEASE_AUDIT_ACTION = 'google_analytics_event_released';
 
 /**
- * Consent Center type for analytics cookies and Google Analytics measurement.
- * Deliberately its own purpose: not `marketing` (permission to send messages),
- * not the advertising-measurement purpose (the Meta Pixel), and not the
- * generic `cookie` type, whose existing records were given for other wording.
+ * Consent Center type for Google Analytics: its script, its cookies, its
+ * measurement. Deliberately its own purpose: not `marketing` (permission to
+ * send messages), not the advertising-measurement purpose (the Meta Pixel and
+ * Google Ads), and not the generic `cookie` type, whose existing records were
+ * given for other wording.
+ *
+ * Named for Google Analytics, not for "analytics": the Consent Center shows
+ * this name to the customer as it is, and the site keeps visitor statistics of
+ * its own (Visitor Intelligence) that this consent does not cover and that do
+ * not ask for it. Withdrawing it stops Google Analytics and nothing else.
  */
-export const GOOGLE_ANALYTICS_CONSENT_TYPE = 'analytics_measurement';
+export const GOOGLE_ANALYTICS_CONSENT_TYPE = 'google_analytics_measurement';
 
 /**
  * Version of the analytics consent notice (the banner wording and the Privacy

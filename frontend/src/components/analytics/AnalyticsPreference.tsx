@@ -86,14 +86,14 @@ export default function AnalyticsPreference() {
   };
 
   return (
-    <section aria-label="Analytics preference" className="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700">
-      <h2 className="text-base font-bold text-gray-900">Analytics (Google Analytics)</h2>
+    <section aria-label="Google Analytics preference" className="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700">
+      <h2 className="text-base font-bold text-gray-900">Google Analytics</h2>
       <p className="mt-1">
-        If you allow it, Google&apos;s script loads in this browser and we measure how the site is used: pages,
-        searches, products viewed, added to a cart or bought, and steps such as signing in. Only what you do after
-        allowing it is measured; nothing from before is. Allowing it applies to this device only; each device you
-        use asks separately. Turning it off stops this on this device straight away and removes Google
-        Analytics&apos; cookies from it{isAuthenticated ? ', and withdraws the permission stored with your account so that it stops on your other devices too' : ''}.
+        If you allow it, Google&apos;s script loads in this browser and Google Analytics measures how the site is
+        used: pages, searches, products viewed, added to a cart or bought, and steps such as signing in. It measures
+        only what you do after allowing it; nothing from before. Allowing it applies to this device only; each
+        device you use asks separately. Turning it off stops Google Analytics on this device straight away and
+        removes its cookies from it{isAuthenticated ? ', and withdraws the permission stored with your account so that it stops on your other devices too' : ''}.
       </p>
       <p className="mt-2 font-semibold text-gray-900" role="status">{STATUS_COPY[consent]}</p>
       {record && record.status === consent && (

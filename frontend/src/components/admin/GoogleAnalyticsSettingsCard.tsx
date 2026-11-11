@@ -530,11 +530,13 @@ export default function GoogleAnalyticsSettingsCard() {
           </div>
 
           <p className="text-xs text-gray-500">
-            Only what a visitor does after allowing analytics is measured, and nothing from before; there is no
-            setting that changes this. Pharmacy and health pages and products, identity checks, staff areas and pages
-            opened from a personal link are never measured. No name, email address, phone number or account number is
-            sent. Reports are on the{' '}
+            Google Analytics measures only what a visitor does after allowing it, and nothing from before; there is
+            no setting that changes this. Pharmacy and health pages and products, identity checks, staff areas and
+            pages opened from a personal link are never measured by it. No name, email address, phone number or
+            account number is sent to it. Reports are on the{' '}
             <Link href="/dashboard/admin/google-analytics" className="font-semibold underline">Google Analytics dashboard</Link>.
+            These rules are Google Analytics&apos; own: Visitor Analytics, the site&apos;s own statistics, is a separate
+            feature with its own settings and its own rules.
           </p>
         </div>
       )}

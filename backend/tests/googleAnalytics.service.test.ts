@@ -286,7 +286,7 @@ beforeEach(() => {
   store.cacheDeletes = [];
   store.contexts = [];
   store.user = { id: USER_ID, tenant_id: 3, role: { name: 'CUSTOMER' } };
-  store.consents = { analytics_measurement: accountConsent() };
+  store.consents = { google_analytics_measurement: accountConsent() };
   store.consentQueries = [];
   store.orders = [];
   store.refunds = [];
@@ -633,17 +633,17 @@ describe('claim: the account\'s own analytics consent', () => {
   });
 
   it('revoked → nothing', async () => {
-    store.consents = { analytics_measurement: accountConsent({ status: 'REVOKED' }) };
+    store.consents = { google_analytics_measurement: accountConsent({ status: 'REVOKED' }) };
     expect(await claim()).toEqual({ status: 'consent_required', consent: 'withdrawn', events: [] });
   });
 
   it('expired → nothing', async () => {
-    store.consents = { analytics_measurement: accountConsent({ expires_at: new Date('2026-11-10T00:00:00Z') }) };
+    store.consents = { google_analytics_measurement: accountConsent({ expires_at: new Date('2026-11-10T00:00:00Z') }) };
     expect(await claim()).toEqual({ status: 'consent_required', consent: 'withdrawn', events: [] });
   });
 
   it('given under an older notice → nothing', async () => {
-    store.consents = { analytics_measurement: accountConsent({ version: 0 }) };
+    store.consents = { google_analytics_measurement: accountConsent({ version: 0 }) };
     expect(await claim()).toEqual({ status: 'consent_required', consent: 'outdated', events: [] });
   });
 
@@ -654,7 +654,7 @@ describe('claim: the account\'s own analytics consent', () => {
       cookie: accountConsent(),
     };
     expect(await claim()).toEqual({ status: 'consent_required', consent: 'none', events: [] });
-    expect(store.consentQueries).toEqual([{ user_id: USER_ID, consent_type: 'analytics_measurement' }]);
+    expect(store.consentQueries).toEqual([{ user_id: USER_ID, consent_type: 'google_analytics_measurement' }]);
     expect(store.calls).not.toContain('order.findMany');
   });
 
@@ -815,7 +815,7 @@ describe('claim: only activity after consent, after activation and recent enough
   });
 
   it('drops an order older than the maximum age instead of reporting it late', async () => {
-    store.consents = { analytics_measurement: accountConsent({ granted_at: new Date('2026-11-01T00:00:00Z') }) };
+    store.consents = { google_analytics_measurement: accountConsent({ granted_at: new Date('2026-11-01T00:00:00Z') }) };
     store.orders = [order({ paid_at: new Date('2026-11-07T11:59:59.000Z') })];
     expect((await claim({ deviceConsent: { ...DEVICE, grantedAt: '2026-11-01T00:00:00.000Z' } })).events).toEqual([]);
   });
@@ -948,7 +948,7 @@ describe('claim: each event is released exactly once', () => {
 
   it('consent withdrawn while the orders were being screened: nothing is released and nothing recorded', async () => {
     store.orders = [order()];
-    store.meanwhile['medicine.findMany'] = () => { store.consents.analytics_measurement = accountConsent({ status: 'REVOKED' }); };
+    store.meanwhile['medicine.findMany'] = () => { store.consents.google_analytics_measurement = accountConsent({ status: 'REVOKED' }); };
     const result = await claim();
     expect(result).toEqual({ status: 'consent_required', consent: 'withdrawn', events: [] });
     expect(store.auditLog).toEqual([]);
@@ -992,7 +992,7 @@ describe('claim: each event is released exactly once', () => {
         currency: 'NGN',
         itemCount: 1,
         consent: {
-          type: 'analytics_measurement',
+          type: 'google_analytics_measurement',
           policyVersion: 1,
           account: { recordId: 31, version: 1, grantedAt: CONSENT_AT.toISOString() },
           device: { grantedAt: DEVICE.grantedAt, policyVersion: 1 },
@@ -1348,10 +1348,10 @@ describe('the consent purpose is registered and separate', () => {
   it('is its own Consent Center type on the server', () => {
     const source = read('src/services/consentPrivacy.service.ts');
     const list = source.match(/export const CONSENT_TYPES = \[([^\]]+)\]/)?.[1] ?? '';
-    expect(list).toContain("'analytics_measurement'");
+    expect(list).toContain("'google_analytics_measurement'");
     expect(list).toContain("'advertising_measurement'");
     expect(list).toContain("'marketing'");
-    expect(ga.GOOGLE_ANALYTICS_CONSENT_TYPE).toBe('analytics_measurement');
+    expect(ga.GOOGLE_ANALYTICS_CONSENT_TYPE).toBe('google_analytics_measurement');
   });
 
   it('nothing that sends marketing messages reads the analytics consent', () => {
@@ -1360,7 +1360,7 @@ describe('the consent purpose is registered and separate', () => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full);
-        else if (entry.name.endsWith('.ts') && fs.readFileSync(full, 'utf8').includes('analytics_measurement')) offenders.push(path.relative(path.resolve('src'), full));
+        else if (entry.name.endsWith('.ts') && fs.readFileSync(full, 'utf8').includes('google_analytics_measurement')) offenders.push(path.relative(path.resolve('src'), full));
       }
     };
     walk(path.resolve('src'));

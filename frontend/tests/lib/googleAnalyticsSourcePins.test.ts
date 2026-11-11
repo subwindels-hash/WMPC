@@ -233,7 +233,7 @@ describe('it stays separate', () => {
   });
 
   it('the consent purpose is named in one library file', () => {
-    expect(matching(/['"]analytics_measurement['"]/, libFiles)).toEqual(['lib/analytics/sync.ts']);
+    expect(matching(/['"]google_analytics_measurement['"]/, libFiles)).toEqual(['lib/analytics/sync.ts']);
     expect(matching(/advertising_measurement/, libFiles)).toEqual([]);
   });
 });
@@ -365,8 +365,59 @@ describe('who may use it', () => {
       expect(targets.filter((target) => target.startsWith(`${LIB}/`) || target.startsWith('components/analytics/')), file.path).toEqual([]);
       // Google Ads uses Google's tag itself, so its files may name the tag's host; nothing of theirs names this integration.
       expect(file.source, file.path).not.toMatch(isGoogleAds(file.path)
-        ? /google[-_ ]?analytics|analytics_measurement|lib\/analytics\b/i
-        : /google[-_ ]?analytics|googletagmanager|analytics_measurement/i);
+        ? /google[-_ ]?analytics|google_analytics_measurement|lib\/analytics\b/i
+        : /google[-_ ]?analytics|googletagmanager|google_analytics_measurement/i);
+    }
+  });
+
+  /** Visitor Intelligence (from main): the site's own visitor statistics — its tracker, its components, its pages. */
+  const isVisitorIntelligence = (path: string) =>
+    path === 'lib/visitorTracker.ts' || path.startsWith('components/visitorIntelligence/')
+    || /^app\/dashboard\/(admin|super-admin)\/(traffic-sources|visitor-analytics|visitor-map|visitor-reports|who-online|analytics-configuration)\//.test(path);
+
+  it('Visitor Intelligence is asked one thing — is its question on the screen — by one component', () => {
+    const taken: string[] = [];
+    for (const file of mineAll) {
+      for (const specifier of importsOf(file.source)) {
+        const target = resolved(file.path, specifier) ?? '';
+        if (isVisitorIntelligence(`${target}.ts`) || isVisitorIntelligence(`${target}.tsx`) || isVisitorIntelligence(target)) taken.push(`${file.path} -> ${target}`);
+      }
+    }
+    expect(taken.sort()).toEqual(
+      files.some((file) => file.path === 'components/analytics/GoogleAnalytics.tsx')
+        ? ['components/analytics/GoogleAnalytics.tsx -> lib/visitorTracker']
+        : [],
+    );
+    const component = files.find((file) => file.path === 'components/analytics/GoogleAnalytics.tsx');
+    if (!component) return;
+    const stripped = code(component.source);
+    // Two readers. Nothing that starts or stops its tracker, records its consent or answers its bar.
+    const names = [...stripped.matchAll(/\bimport\s*\{([^}]*)\}\s*from\s*['"]@\/lib\/visitorTracker['"]/g)].flatMap((match) => match[1].split(',').map((name) => name.trim()).filter(Boolean)).sort();
+    expect(names).toEqual(['getTrackerStopReason', 'hasDismissedConsentNotice']);
+    expect(stripped).not.toMatch(/import\s+\*\s+as\s+\w+\s+from\s*['"]@\/lib\/visitorTracker/);
+    expect(stripped).not.toMatch(/import\s+\w+\s+from\s*['"]@\/lib\/visitorTracker/);
+    expect(stripped).not.toMatch(/import\s*\(\s*['"]@\/lib\/visitorTracker/);
+    for (const name of names) expect(stripped.split(name).length - 1, name).toBe(2); // the import and the one use
+  });
+
+  it('nothing here reads or writes Visitor Intelligence\'s storage, or sends anything to its server', () => {
+    for (const file of mineAll) {
+      expect(code(file.source), file.path).not.toMatch(/wmpc_vi_|visitor-intelligence|visitorIntelligence\b/);
+    }
+    // And the other way round for storage: its keys and this integration's do not meet.
+    const theirKeys = [...new Set(files.filter((file) => isVisitorIntelligence(file.path)).flatMap((file) => [...code(file.source).matchAll(/['"`](wmpc[_:][^'"`]+)['"`]/g)].map((match) => match[1])))].sort();
+    expect(theirKeys.length).toBeGreaterThan(0);
+    for (const key of theirKeys) expect(key).not.toMatch(/google|analytics-measurement|wmpc:/i);
+  });
+
+  it('nothing of Visitor Intelligence\'s knows this integration exists', () => {
+    const theirs = files.filter((file) => isVisitorIntelligence(file.path));
+    // Its tracker, thirteen component files and eleven pages.
+    expect(theirs.length).toBe(25);
+    for (const file of theirs) {
+      const targets = importsOf(file.source).map((specifier) => resolved(file.path, specifier) ?? '');
+      expect(targets.filter((target) => target.startsWith(`${LIB}/`) || target.startsWith('components/analytics/')), file.path).toEqual([]);
+      expect(code(file.source), file.path).not.toMatch(/google[-_ ]?analytics|googletagmanager|\bgtag\b|\bdataLayer\b|google_analytics_measurement|analytics-measurement-consent|lib\/analytics\b/i);
     }
   });
 

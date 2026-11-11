@@ -2,8 +2,8 @@
   {
     "name": "the question is asked while switched off",
     "file": "src/components/analytics/GoogleAnalytics.tsx",
-    "find": "  if (!config.enabled || subject === null || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
-    "replace": "  if (subject === null || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
+    "find": "  const unanswered = config.enabled && subject !== null && consent === 'unknown';\n",
+    "replace": "  const unanswered = subject !== null && consent === 'unknown';\n",
     "tests": [
       "tests/components/GoogleAnalytics.test.tsx"
     ]
@@ -11,8 +11,8 @@
   {
     "name": "the question is asked before it is known who is asked",
     "file": "src/components/analytics/GoogleAnalytics.tsx",
-    "find": "  if (!config.enabled || subject === null || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
-    "replace": "  if (!config.enabled || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
+    "find": "  const unanswered = config.enabled && subject !== null && consent === 'unknown';\n",
+    "replace": "  const unanswered = config.enabled && consent === 'unknown';\n",
     "tests": [
       "tests/components/GoogleAnalytics.test.tsx"
     ]
@@ -20,8 +20,8 @@
   {
     "name": "the question is asked again after it was answered",
     "file": "src/components/analytics/GoogleAnalytics.tsx",
-    "find": "  if (!config.enabled || subject === null || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
-    "replace": "  if (!config.enabled || subject === null || otherPromptOpen || !measurablePage) return null;",
+    "find": "  const unanswered = config.enabled && subject !== null && consent === 'unknown';\n",
+    "replace": "  const unanswered = config.enabled && subject !== null;\n",
     "tests": [
       "tests/components/GoogleAnalytics.test.tsx"
     ]
@@ -29,8 +29,8 @@
   {
     "name": "two questions are on screen at once",
     "file": "src/components/analytics/GoogleAnalytics.tsx",
-    "find": "  if (!config.enabled || subject === null || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
-    "replace": "  if (!config.enabled || subject === null || consent !== 'unknown' || !measurablePage) return null;",
+    "find": "  const asking = unanswered && !otherPromptOpen && measurablePage && (visitorNoticeClear || askedOf.current === subject);\n",
+    "replace": "  const asking = unanswered && measurablePage && (visitorNoticeClear || askedOf.current === subject);\n",
     "tests": [
       "tests/components/GoogleAnalytics.test.tsx"
     ]
@@ -38,8 +38,8 @@
   {
     "name": "the question is asked on a page where nothing is measured",
     "file": "src/components/analytics/GoogleAnalytics.tsx",
-    "find": "  if (!config.enabled || subject === null || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
-    "replace": "  if (!config.enabled || subject === null || consent !== 'unknown' || otherPromptOpen) return null;",
+    "find": "  const asking = unanswered && !otherPromptOpen && measurablePage && (visitorNoticeClear || askedOf.current === subject);\n",
+    "replace": "  const asking = unanswered && !otherPromptOpen && (visitorNoticeClear || askedOf.current === subject);\n",
     "tests": [
       "tests/components/GoogleAnalytics.test.tsx"
     ]
@@ -607,6 +607,249 @@
     "file": "src/components/analytics/GoogleAnalytics.tsx",
     "find": ".catch(() => { on[index] = false; })",
     "replace": ".catch(() => { on[index] = true; })",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "Visitor Intelligence's bar is not waited for at all",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  const asking = unanswered && !otherPromptOpen && measurablePage && (visitorNoticeClear || askedOf.current === subject);\n",
+    "replace": "  const asking = unanswered && !otherPromptOpen && measurablePage;\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question steps back when Visitor Intelligence's bar appears late (it vanishes under a finger)",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  const asking = unanswered && !otherPromptOpen && measurablePage && (visitorNoticeClear || askedOf.current === subject);\n",
+    "replace": "  const asking = unanswered && !otherPromptOpen && measurablePage && visitorNoticeClear;\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "having been asked once, anybody on this browser is asked over an open bar",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (asking) askedOf.current = subject;\n",
+    "replace": "    if (asking) askedOf.current = subject ?? 'anybody';\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question is remembered as asked before it was (no waiting at all)",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (asking) askedOf.current = subject;\n",
+    "replace": "    askedOf.current = subject;\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a bar that is on the screen is read as no bar",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  if (stopped === 'consent_required') return 'showing';\n",
+    "replace": "  if (stopped === 'consent_required') return 'not-showing';\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a bar that is on the screen is read as not known: the question appears after the waiting time",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  if (stopped === 'consent_required') return 'showing';\n",
+    "replace": "  if (stopped === 'consent_required') return 'not-known';\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a bar answered before on this device still holds the question back",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  if (hasDismissedConsentNotice()) return 'not-showing';\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a bar answered before is read as still showing",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  if (hasDismissedConsentNotice()) return 'not-showing';\n",
+    "replace": "  if (hasDismissedConsentNotice()) return 'showing';\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "Visitor Intelligence stopped for another reason: the question waits all the same",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  return stopped === null ? 'not-known' : 'not-showing';\n",
+    "replace": "  return 'not-known';\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "Visitor Intelligence recording, or not answered yet, is read as no bar: no waiting",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  return stopped === null ? 'not-known' : 'not-showing';\n",
+    "replace": "  return 'not-showing';\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the waiting time is not waited",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "(notice === 'not-known' && Date.now() - since >= VISITOR_NOTICE_SETTLE_MS)",
+    "replace": "(notice === 'not-known')",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the waiting time never ends",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "(notice === 'not-known' && Date.now() - since >= VISITOR_NOTICE_SETTLE_MS)",
+    "replace": "(notice === 'not-known' && false)",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the waiting time is a tenth of what it says",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "export const VISITOR_NOTICE_SETTLE_MS = 3_000;",
+    "replace": "export const VISITOR_NOTICE_SETTLE_MS = 300;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an open bar is waited out like an unknown one: the question appears over it after the waiting time",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "setVisitorNoticeClear(notice === 'not-showing' || (notice",
+    "replace": "setVisitorNoticeClear(notice !== 'not-known' || (notice",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the bar is looked at once and never again",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    const timer = window.setInterval(read, VISITOR_NOTICE_POLL_MS);\n",
+    "replace": "    const timer = window.setInterval(() => undefined, VISITOR_NOTICE_POLL_MS);\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the timer is left running after the question is answered or the page has gone",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      window.clearInterval(timer);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the timer runs although there is nothing to ask",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (!unanswered) return undefined;\n    const since = Date.now();\n",
+    "replace": "    const since = Date.now();\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the old answer about the bar is kept for the next person",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      setVisitorNoticeClear(false);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the heading asks about \"analytics\", like Visitor Intelligence's button",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": ">Allow Google Analytics?</h2>",
+    "replace": ">Allow analytics?</h2>",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the landmark is named like Visitor Intelligence's",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "aria-label=\"Google Analytics consent\"",
+    "replace": "aria-label=\"Analytics consent\"",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the notice says what is left out of \"analytics\"",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "link (such as a password reset, an invoice or a parcel-tracking link) are left out of Google Analytics\n        altogether.",
+    "replace": "link (such as a password reset, an invoice or a parcel-tracking link) are left out of analytics\n        altogether.",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the notice says \"only what you do after Allow is measured\" — by anything",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "Google Analytics measures only what you do after you choose Allow.",
+    "replace": "Only what you do after you choose Allow is measured.",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the notice does not say that the answer is about Google Analytics only",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "Your answer is about Google Analytics only and\n        applies to this device only.",
+    "replace": "Your answer\n        applies to this device only.",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the notice says \"For analytics we do not send…\"",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "For Google Analytics we do not send Google your name",
+    "replace": "For analytics we do not send Google your name",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference control is headed \"Analytics\"",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "<h2 className=\"text-base font-bold text-gray-900\">Google Analytics</h2>",
+    "replace": "<h2 className=\"text-base font-bold text-gray-900\">Analytics</h2>",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference control says \"only what you do after allowing it is measured\"",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "It measures\n        only what you do after allowing it; nothing from before.",
+    "replace": "Only what you do after allowing it is measured; nothing from before.",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference control's landmark is named for \"analytics\"",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "aria-label=\"Google Analytics preference\"",
+    "replace": "aria-label=\"Analytics preference\"",
     "tests": [
       "tests/components/GoogleAnalytics.test.tsx"
     ]

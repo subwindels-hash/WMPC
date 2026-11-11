@@ -185,7 +185,7 @@ describe('public configuration', () => {
 
 describe('the account\'s consent', () => {
   it('is its own Consent Center purpose, not marketing and not advertising measurement', () => {
-    expect(GOOGLE_ANALYTICS_CONSENT_TYPE).toBe('analytics_measurement');
+    expect(GOOGLE_ANALYTICS_CONSENT_TYPE).toBe('google_analytics_measurement');
   });
 
   it('reads the latest record for this purpose only', () => {
@@ -283,7 +283,7 @@ describe('the account\'s consent', () => {
     as(ACCOUNT);
     await recordAnalyticsConsentGrant();
     const writes = callsTo('/consent-center/consents', 'POST');
-    expect(writes.map((call) => call.body)).toEqual([{ consentType: 'analytics_measurement', status: 'GRANTED', version: ANALYTICS_CONSENT_NOTICE_VERSION, source: 'user' }]);
+    expect(writes.map((call) => call.body)).toEqual([{ consentType: 'google_analytics_measurement', status: 'GRANTED', version: ANALYTICS_CONSENT_NOTICE_VERSION, source: 'user' }]);
     expect(writes[0].init?.headers).toMatchObject({ Authorization: 'Bearer jwt-token' });
   });
 
@@ -301,7 +301,7 @@ describe('the account\'s consent', () => {
     server.consentRow = row('GRANTED');
     as(ACCOUNT);
     await recordAnalyticsConsentWithdrawal();
-    expect(callsTo('/consent-center/consents', 'POST').map((call) => call.body)).toEqual([{ consentType: 'analytics_measurement', status: 'REVOKED', version: ANALYTICS_CONSENT_NOTICE_VERSION, source: 'user' }]);
+    expect(callsTo('/consent-center/consents', 'POST').map((call) => call.body)).toEqual([{ consentType: 'google_analytics_measurement', status: 'REVOKED', version: ANALYTICS_CONSENT_NOTICE_VERSION, source: 'user' }]);
   });
 
   it('writes nothing without a session token, and never rejects', async () => {

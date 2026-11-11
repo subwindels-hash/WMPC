@@ -91,7 +91,7 @@ describe('a new consent notice', () => {
   });
 
   it('an account consent stored under the old notice reads as outdated', () => {
-    const row = (version: number) => ({ id: 1, consent_type: 'analytics_measurement', status: 'GRANTED', version, expires_at: null });
+    const row = (version: number) => ({ id: 1, consent_type: 'google_analytics_measurement', status: 'GRANTED', version, expires_at: null });
     expect(sync.parseAnalyticsAccountConsent([row(1)])).toBe('outdated');
     expect(sync.parseAnalyticsAccountConsent([row(2)])).toBe('granted');
     expect(sync.parseAnalyticsAccountConsent([row(3)])).toBe('granted');
@@ -103,7 +103,7 @@ describe('a new consent notice', () => {
     window.localStorage.setItem('wmpc_access_token', 'jwt');
     consent.setAnalyticsConsentSubject(ACCOUNT);
     await sync.recordAnalyticsConsentGrant();
-    expect(api.calls.map((call) => call.body)).toEqual([{ consentType: 'analytics_measurement', status: 'GRANTED', version: 2, source: 'user' }]);
+    expect(api.calls.map((call) => call.body)).toEqual([{ consentType: 'google_analytics_measurement', status: 'GRANTED', version: 2, source: 'user' }]);
   });
 
   it('accepts a server that requires the notice this build shows, or an older one', () => {

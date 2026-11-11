@@ -67,11 +67,13 @@ describe('the assistant\'s snapshot of the legal pages', () => {
       // TikTok
       'We cannot recall a conversion that has already been shared with TikTok.',
       // Google Analytics: what is never sent, where nothing is measured, and how to stop
-      'For analytics we do not send Google your name, email address, phone number, account number, password, PIN or payment details',
-      'Some parts of the site are left out of analytics altogether, whatever you choose: pharmacy and health pages and products',
+      'For Google Analytics we do not send Google your name, email address, phone number, account number, password, PIN or payment details',
+      'Some parts of the site are left out of Google Analytics altogether, whatever you choose: pharmacy and health pages and products',
       'Google Analytics is not loaded on those pages, and is switched off there if it was loaded earlier.',
       'You can withdraw at any time below or, when signed in, in the Consent Center.',
       'We cannot recall what has already been sent to Google.',
+      // …and that all of it is about Google Analytics, not about the site's own visitor statistics
+      'This section is about Google Analytics only.',
     ]) {
       expect(content, sentence).toContain(sentence);
     }

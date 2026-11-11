@@ -16,6 +16,9 @@ import { TIKTOK_MEASUREMENT_CONSENT_NOTICE_VERSION } from '@/lib/tiktokPixel/not
 import { TIKTOK_PIXEL_SCRIPT_ID, resetTikTokPixelForTests } from '@/lib/tiktokPixel/pixel';
 import { resetTikTokPixelSyncForTests } from '@/lib/tiktokPixel/sync';
 import cartReducer, { addToCart } from '@/store/cartSlice';
+import { dismissConsentNotice, getTrackerStopReason, hasDismissedConsentNotice, stopTracker } from '@/lib/visitorTracker';
+import VisitorConsentNotice from '@/components/visitorIntelligence/VisitorConsentNotice';
+import VisitorTracker from '@/components/visitorIntelligence/VisitorTracker';
 import {
   MEASUREMENT_ID,
   ORIGIN,
@@ -89,7 +92,7 @@ vi.mock('@/lib/tiktokPixel/sync', async (importOriginal) => {
   };
 });
 
-const GoogleAnalytics = (await import('@/components/analytics/GoogleAnalytics')).default;
+const { default: GoogleAnalytics, VISITOR_NOTICE_POLL_MS, VISITOR_NOTICE_SETTLE_MS } = await import('@/components/analytics/GoogleAnalytics');
 const AnalyticsPreference = (await import('@/components/analytics/AnalyticsPreference')).default;
 const MetaPixel = (await import('@/components/marketing/MetaPixel')).default;
 const TikTokPixel = (await import('@/components/marketing/TikTokPixel')).default;
@@ -149,6 +152,13 @@ function jsonResponse(data: unknown, ok = true) {
  * is not granted again. `restricted` are the pharmacy products.
  */
 function stubServer(plan: {
+  /**
+   * What Visitor Intelligence's server answers its tracker (main's code, used as it is):
+   * it records, it refuses for want of consent, or it is switched off. A number delays the
+   * first answer by that many milliseconds.
+   */
+  visitor?: 'recording' | 'consent_required' | 'disabled';
+  visitorDelayMs?: number;
   config?: unknown;
   failConfig?: boolean;
   meta?: unknown;
@@ -161,13 +171,20 @@ function stubServer(plan: {
   const state = { ...plan };
   const claims = [...(plan.claims ?? [])];
   const calls: Call[] = [];
-  const row = (status: string, version = 1): AccountConsentRow => ({ id: 1, consent_type: 'analytics_measurement', status, version, expires_at: null });
+  const row = (status: string, version = 1): AccountConsentRow => ({ id: 1, consent_type: 'google_analytics_measurement', status, version, expires_at: null });
   let account: AccountConsentRow | null = plan.account === 'granted' ? row('GRANTED') : plan.account === 'revoked' ? row('REVOKED') : null;
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ url, method, body, headers: (init?.headers ?? {}) as Record<string, string> });
+    if (url.includes('/visitor-intelligence/')) {
+      if (state.visitorDelayMs) await new Promise((resolve) => setTimeout(resolve, state.visitorDelayMs));
+      // Its server: with consent stated it records; without, it answers as planned.
+      if (body?.consent === 'granted' || (state.visitor ?? 'recording') === 'recording') return jsonResponse({ stored: true });
+      if (body?.consent === 'denied') return jsonResponse({ stored: false, reason: 'consent_denied' });
+      return jsonResponse({ stored: false, reason: state.visitor });
+    }
     if (url.endsWith('/analytics/google-analytics/config')) {
       if (state.failConfig) throw new Error('network down');
       return jsonResponse(state.config ?? { enabled: false });
@@ -186,7 +203,7 @@ function stubServer(plan: {
         if (state.failConsentRead) throw new Error('network down');
         return jsonResponse(account ? [account] : []);
       }
-      if (body.consentType !== 'analytics_measurement') return jsonResponse({ id: 2 });
+      if (body.consentType !== 'google_analytics_measurement') return jsonResponse({ id: 2 });
       if (body.status === 'GRANTED' && account?.status === 'GRANTED') return jsonResponse(null, false);
       account = row(body.status, body.version);
       return jsonResponse({ id: 1 });
@@ -202,9 +219,11 @@ function stubServer(plan: {
     claimCalls: () => to('/analytics/google-analytics/events/claim'),
     screenCalls: () => to('/analytics/google-analytics/products/screen'),
     /** Requests that change the account's analytics consent. */
-    consentWrites: () => to('/consent-center/consents').filter((call) => call.method === 'POST' && call.body?.consentType === 'analytics_measurement'),
+    consentWrites: () => to('/consent-center/consents').filter((call) => call.method === 'POST' && call.body?.consentType === 'google_analytics_measurement'),
     /** Requests that only ask what the account's consent is. */
     consentReads: () => to('/consent-center/consents').filter((call) => call.method === 'GET'),
+    /** What Visitor Intelligence's tracker sent. */
+    visitorCalls: () => to('/visitor-intelligence/'),
     /** Everything this integration asked its own server, by path. */
     ownCalls: () => calls.filter((call) => call.url.includes('google-analytics') || call.url.includes('/consent-center/')),
     account: () => account,
@@ -259,13 +278,18 @@ async function settle() {
   });
 }
 
-const prompt = () => screen.queryByRole('region', { name: 'Analytics consent' });
+const prompt = () => screen.queryByRole('region', { name: 'Google Analytics consent' });
+/** Visitor Intelligence's own question: a bar across the bottom of the page (main's component). */
+const visitorBar = () => screen.queryByRole('dialog', { name: 'Analytics privacy notice' });
 const otherPrompt = () => screen.queryByRole('region', { name: 'Marketing measurement consent' });
 const tiktokPrompt = () => screen.queryByRole('region', { name: 'TikTok measurement consent' });
 const pageViews = () => sentNamed('page_view').map((event) => event.params.page_location);
 const lastConsent = () => consentCalls().at(-1);
 
 beforeEach(() => {
+  // Visitor Intelligence's bar was answered on this device at some earlier time — the state in which
+  // it has no say in when this question appears. The tests that are about that bar undo this.
+  dismissConsentNotice();
   resetGoogleAnalytics();
   resetMetaPixelForTests();
   resetMetaPixelSyncForTests();
@@ -287,6 +311,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  stopTracker('test finished'); // Visitor Intelligence's tracker keeps its state in the module
   vi.useRealTimers();
   vi.unstubAllGlobals();
   resetGoogleAnalytics();
@@ -368,7 +393,7 @@ describe('<GoogleAnalytics /> consent prompt', () => {
     stubServer({ config: ENABLED });
     renderWithStore(<GoogleAnalytics />);
 
-    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Allow Google Analytics?' })).toBeInTheDocument();
     expect(prompt()).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
     expect(getAnalyticsConsent()).toBe('unknown');
@@ -380,23 +405,40 @@ describe('<GoogleAnalytics /> consent prompt', () => {
   it('says what is measured, what is not, and what a yes sets in motion', async () => {
     stubServer({ config: ENABLED });
     renderWithStore(<GoogleAnalytics />);
-    const text = ((await screen.findByRole('region', { name: 'Analytics consent' })).textContent ?? '').replace(/\s+/g, ' ');
+    const text = ((await screen.findByRole('region', { name: 'Google Analytics consent' })).textContent ?? '').replace(/\s+/g, ' ');
 
     expect(text).toMatch(/Google Analytics/);
     expect(text).toMatch(/which pages are visited, what is searched for, which products are viewed, added to a cart or bought/);
     expect(text).toMatch(/Google.s script loads in this browser and sets cookies/);
     expect(text).toMatch(/your IP address/);
-    expect(text).toMatch(/For analytics we do not send Google your name, email address, phone number or account number/);
-    expect(text).toMatch(/Pharmacy and health pages and products, identity checks, staff areas and pages opened from a personal link .* are left out of analytics altogether/);
-    expect(text).toMatch(/Only what you do after you choose Allow is measured/);
+    expect(text).toMatch(/For Google Analytics we do not send Google your name, email address, phone number or account number/);
+    expect(text).toMatch(/Pharmacy and health pages and products, identity checks, staff areas and pages opened from a personal link .* are left out of Google Analytics altogether/);
+    expect(text).toMatch(/Google Analytics measures only what you do after you choose Allow/);
     expect(text).toMatch(/Google Analytics stays off unless you choose Allow/);
-    expect(text).toMatch(/Your answer applies to this device only/);
+    expect(text).toMatch(/Your answer is about Google Analytics only and applies to this device only/);
     // It does not promise what the site does not do.
     expect(text).not.toMatch(/anonymous|anonymised|anonymized|never leaves|no cookies/i);
-    // It speaks for analytics only. Under the advertising permission Google's tag can be on every page
-    // for Google Ads, and Google Ads can send Google hashed contact details: a sentence about "Google"
-    // or "this site" as a whole would not be true.
-    expect(text).not.toMatch(/Nothing is loaded|not measured at all|(?<!For analytics )we do not send Google/i);
+    // It speaks for Google Analytics only. Under the advertising permission Google's tag can be on every
+    // page for Google Ads, and Google Ads can send Google hashed contact details: a sentence about
+    // "Google" or "this site" as a whole would not be true.
+    expect(text).not.toMatch(/Nothing is loaded|not measured at all|(?<!For Google Analytics )we do not send Google/i);
+  });
+
+  it('names Google Analytics every time: "analytics" alone would also mean the site\'s own visitor statistics', async () => {
+    // Visitor Intelligence (lib/visitorTracker.ts) calls itself analytics, asks "Allow analytics" in a
+    // bar of its own, and by default records page visits without this permission — on the pages left
+    // out here as well. "Left out of analytics" or "only what you do after Allow is measured" would be
+    // read as covering it, and would not be true.
+    stubServer({ config: ENABLED });
+    renderWithStore(<GoogleAnalytics />);
+    const region = await screen.findByRole('region', { name: 'Google Analytics consent' });
+    const text = (region.textContent ?? '').replace(/\s+/g, ' ');
+    expect(screen.getByRole('heading', { name: 'Allow Google Analytics?' })).toBeInTheDocument();
+    expect(text.match(/analytics/gi)?.length).toBeGreaterThanOrEqual(6);
+    expect(text.match(/(?<!Google )\banalytics\b/gi)).toBeNull();
+    expect(text).not.toMatch(/is measured\b|are measured\b|nothing is recorded|we do not record/i);
+    // Its landmark is not the one Visitor Intelligence's bar uses ("Analytics privacy notice").
+    expect(screen.queryByRole('region', { name: 'Analytics consent' })).toBeNull();
   });
 
   it('"Allow" records the choice, loads the script once, closes the prompt and reports the page that is open', async () => {
@@ -421,7 +463,7 @@ describe('<GoogleAnalytics /> consent prompt', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Allow' }));
     await waitFor(() => expect(tagScripts()).toHaveLength(1));
 
-    expect(server.consentWrites().map((call) => call.body)).toEqual([{ consentType: 'analytics_measurement', status: 'GRANTED', version: 1, source: 'user' }]);
+    expect(server.consentWrites().map((call) => call.body)).toEqual([{ consentType: 'google_analytics_measurement', status: 'GRANTED', version: 1, source: 'user' }]);
     expect(server.consentWrites()[0].headers).toMatchObject({ Authorization: 'Bearer token-abc' });
     const consentCallsInOrder = server.calls.filter((call) => call.url.endsWith('/consent-center/consents')).map((call) => call.method);
     expect(consentCallsInOrder).toEqual(['POST', 'GET']);
@@ -537,7 +579,7 @@ describe('<GoogleAnalytics /> and the marketing-measurement prompt: one question
     stubServer({ config: ENABLED, meta: META_ENABLED });
     renderWithStore(both);
 
-    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Allow Google Analytics?' })).toBeInTheDocument();
     expect(otherPrompt()).not.toBeInTheDocument();
   });
 
@@ -545,7 +587,7 @@ describe('<GoogleAnalytics /> and the marketing-measurement prompt: one question
     stubServer({ config: ENABLED, meta: { enabled: false } });
     renderWithStore(both);
 
-    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Allow Google Analytics?' })).toBeInTheDocument();
   });
 
   it('waits until it is known whether the other question will be asked — no prompt flashes up and disappears', async () => {
@@ -562,7 +604,7 @@ describe('<GoogleAnalytics /> and the marketing-measurement prompt: one question
     expect(prompt()).not.toBeInTheDocument();
 
     await act(async () => { release(); });
-    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Allow Google Analytics?' })).toBeInTheDocument();
   });
 });
 
@@ -643,7 +685,7 @@ describe('<GoogleAnalytics /> beside the Meta Pixel and the TikTok Pixel: one qu
     stubServer({ config: ENABLED, meta: META_ENABLED, tiktok: TIKTOK_ENABLED });
     renderWithStore(all);
     // Both were answered on an earlier visit, so this question is asked straight away.
-    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Allow Google Analytics?' })).toBeInTheDocument();
     expect(otherPrompt()).not.toBeInTheDocument();
     expect(tiktokPrompt()).not.toBeInTheDocument();
 
@@ -697,7 +739,7 @@ describe('<GoogleAnalytics /> beside the Meta Pixel and the TikTok Pixel: one qu
   it('asks straight away when neither pixel is switched on', async () => {
     stubServer({ config: ENABLED });
     renderWithStore(all);
-    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Allow Google Analytics?' })).toBeInTheDocument();
   });
 
   it('a pixel whose server cannot be reached asks nothing, so this question is not held up', async () => {
@@ -708,7 +750,7 @@ describe('<GoogleAnalytics /> beside the Meta Pixel and the TikTok Pixel: one qu
       return answerNormally(input, init);
     }));
     renderWithStore(all);
-    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Allow Google Analytics?' })).toBeInTheDocument();
     expect(otherPrompt()).not.toBeInTheDocument();
     expect(tiktokPrompt()).not.toBeInTheDocument();
   });
@@ -718,7 +760,239 @@ describe('<GoogleAnalytics /> beside the Meta Pixel and the TikTok Pixel: one qu
     mocks.tiktokConfigBroken.value = true;
     stubServer({ config: ENABLED });
     renderWithStore(<GoogleAnalytics />);
-    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Allow Google Analytics?' })).toBeInTheDocument();
+  });
+});
+
+describe('<GoogleAnalytics /> beside Visitor Intelligence, the site\'s own visitor statistics: one question at a time', () => {
+  // Visitor Intelligence (main's code, used here exactly as it is: its tracker, its bar) is a different
+  // thing under a similar name. Where an admin has made it need consent, it asks in a bar across the
+  // bottom of the page whose button reads "Allow analytics" — two seconds or so after the page appears,
+  // once its server has refused. Two questions that both say "analytics" must not be on the screen
+  // together, and neither answer is an answer to the other.
+  const TIMERS = ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] as const;
+  /**
+   * Let time pass — in short steps, each in its own act(), so that React renders between one timer
+   * and the next as it does between tasks in a browser. (In one leap, every state change of the
+   * whole stretch would be folded into a single render, and what was on the screen in between
+   * would never have been there.)
+   */
+  const pass = async (ms: number) => {
+    let left = ms;
+    do {
+      const step = Math.min(left, 250);
+      await act(async () => { await vi.advanceTimersByTimeAsync(step); });
+      left -= step;
+    } while (left > 0);
+  };
+  /** Both on the page, as in app/Providers.tsx; the answers that are not delayed have arrived. */
+  const both = async () => {
+    const view = renderWithStore(<><VisitorTracker /><VisitorConsentNotice /><GoogleAnalytics /></>);
+    await pass(0);
+    return view;
+  };
+
+  beforeEach(() => {
+    window.localStorage.clear(); // the bar has not been answered on this device
+    expect(hasDismissedConsentNotice()).toBe(false);
+    vi.useFakeTimers({ toFake: [...TIMERS] });
+  });
+
+  it('waits while that bar is on the screen — however long — and asks as soon as it has been answered', async () => {
+    stubServer({ config: ENABLED, visitor: 'consent_required' });
+    await both();
+    await pass(0);
+    expect(getTrackerStopReason()).toBe('consent_required');
+    expect(prompt()).toBeNull();
+    await pass(2_000);
+    expect(visitorBar()).toBeInTheDocument();
+    expect(prompt()).toBeNull();
+    await pass(60_000);
+    expect(visitorBar()).toBeInTheDocument();
+    expect(prompt()).toBeNull();
+    expect(googleScripts()).toEqual([]);
+
+    fireEvent.click(within(visitorBar() as HTMLElement).getByRole('button', { name: 'Decline' }));
+    await pass(VISITOR_NOTICE_POLL_MS);
+    expect(visitorBar()).toBeNull();
+    expect(prompt()).toBeInTheDocument();
+  });
+
+  it.each(['Allow analytics', 'Decline'])('"%s" on that bar is not an answer to this question', async (button) => {
+    stubServer({ config: ENABLED, visitor: 'consent_required' });
+    await both();
+    await pass(2_000);
+    fireEvent.click(within(visitorBar() as HTMLElement).getByRole('button', { name: button }));
+    await pass(VISITOR_NOTICE_POLL_MS);
+
+    expect(getAnalyticsConsent()).toBe('unknown');
+    expect(googleScripts()).toEqual([]);
+    expect(window.dataLayer).toBeUndefined();
+    expect(prompt()).toBeInTheDocument();
+    expect(window.localStorage.getItem('wmpc:analytics-measurement-consent:v1')).toBeNull();
+  });
+
+  it('an answer to this question is not an answer to that bar, and is not sent to its server', async () => {
+    const server = stubServer({ config: ENABLED, visitor: 'consent_required', visitorDelayMs: 5_000 });
+    await both();
+    await pass(VISITOR_NOTICE_SETTLE_MS + VISITOR_NOTICE_POLL_MS);
+    fireEvent.click(within(prompt() as HTMLElement).getByRole('button', { name: 'Allow' }));
+    await pass(4_000); // Visitor Intelligence's server answers at last; its bar appears
+
+    expect(getAnalyticsConsent()).toBe('granted');
+    expect(hasDismissedConsentNotice()).toBe(false);
+    expect(visitorBar()).toBeInTheDocument();
+    // Its tracker said nothing about consent, before or after "Allow" here.
+    expect(server.visitorCalls().length).toBeGreaterThan(0);
+    for (const call of server.visitorCalls()) expect(call.body).not.toHaveProperty('consent');
+  });
+
+  it('does not ask until it is known that no bar is coming: it gives that server time to answer', async () => {
+    // Recording without consent — the default — looks the same from here as "has not answered yet".
+    stubServer({ config: ENABLED, visitor: 'recording' });
+    await both();
+    await pass(0);
+    expect(getTrackerStopReason()).toBeNull();
+    expect(prompt()).toBeNull();
+    await pass(VISITOR_NOTICE_SETTLE_MS - VISITOR_NOTICE_POLL_MS - 1);
+    expect(prompt()).toBeNull();
+    await pass(2 * VISITOR_NOTICE_POLL_MS);
+    expect(prompt()).toBeInTheDocument();
+    expect(visitorBar()).toBeNull();
+  });
+
+  it('no question flashes up and disappears when that server takes a second to refuse', async () => {
+    stubServer({ config: ENABLED, visitor: 'consent_required', visitorDelayMs: 1_200 });
+    await both();
+    const seen: boolean[] = [];
+    for (let elapsed = 0; elapsed < 8_000; elapsed += 100) {
+      await pass(100);
+      seen.push(prompt() !== null);
+    }
+    expect(seen).not.toContain(true);
+    expect(visitorBar()).toBeInTheDocument();
+  });
+
+  it.each(['disabled', 'admin_excluded'] as const)('does not wait when Visitor Intelligence has stopped for another reason (%s): it asks nothing', async (reason) => {
+    stubServer({ config: ENABLED, visitor: reason as 'disabled' });
+    await both();
+    await pass(VISITOR_NOTICE_POLL_MS);
+    expect(getTrackerStopReason()).toBe(reason);
+    expect(prompt()).toBeInTheDocument();
+    await pass(10_000);
+    expect(visitorBar()).toBeNull();
+    expect(prompt()).toBeInTheDocument();
+  });
+
+  it('does not wait when that bar was answered on this device before: it is never shown again', async () => {
+    dismissConsentNotice();
+    stubServer({ config: ENABLED, visitor: 'consent_required' });
+    await both();
+    await pass(0);
+    expect(prompt()).toBeInTheDocument();
+    await pass(10_000);
+    expect(visitorBar()).toBeNull();
+  });
+
+  it('once on the screen it stays: a bar that appears late does not take this question from under a finger', async () => {
+    // Its server answers after five seconds. By then this question has been showing for two.
+    stubServer({ config: ENABLED, visitor: 'consent_required', visitorDelayMs: 5_000 });
+    const view = await both();
+    await pass(VISITOR_NOTICE_SETTLE_MS + VISITOR_NOTICE_POLL_MS);
+    expect(prompt()).toBeInTheDocument();
+    await pass(4_000);
+    expect(getTrackerStopReason()).toBe('consent_required');
+    expect(visitorBar()).toBeInTheDocument();
+    expect(prompt()).toBeInTheDocument();
+    await pass(30_000);
+    expect(prompt()).toBeInTheDocument();
+    // Also across pages, and back from one where nobody is asked.
+    await view.goTo('/pharmacy');
+    await pass(VISITOR_NOTICE_POLL_MS);
+    expect(prompt()).toBeNull();
+    await view.goTo('/products');
+    await pass(0);
+    expect(prompt()).toBeInTheDocument();
+
+    // "No thanks" here leaves the other question open.
+    fireEvent.click(within(prompt() as HTMLElement).getByRole('button', { name: 'No thanks' }));
+    await pass(VISITOR_NOTICE_POLL_MS);
+    expect(prompt()).toBeNull();
+    expect(visitorBar()).toBeInTheDocument();
+    expect(hasDismissedConsentNotice()).toBe(false);
+  });
+
+  it('the next person on this browser is not asked over an open bar either: the wait starts again for them', async () => {
+    stubServer({ config: ENABLED, visitor: 'consent_required', visitorDelayMs: 5_000 });
+    const view = await both();
+    await pass(VISITOR_NOTICE_SETTLE_MS + VISITOR_NOTICE_POLL_MS);
+    expect(prompt()).toBeInTheDocument(); // the visitor is asked before that server has answered
+    await pass(4_000);
+    expect(visitorBar()).toBeInTheDocument();
+
+    window.localStorage.setItem('wmpc_access_token', 'token-abc');
+    await view.setAuth(signedInAs(USER_ID));
+    await pass(60_000);
+    expect(visitorBar()).toBeInTheDocument();
+    expect(prompt()).toBeNull();
+
+    fireEvent.click(within(visitorBar() as HTMLElement).getByRole('button', { name: 'Decline' }));
+    await pass(VISITOR_NOTICE_POLL_MS);
+    expect(prompt()).toBeInTheDocument();
+  });
+
+  it('keeps no timer running while Google Analytics is switched off', async () => {
+    stubServer({ config: { enabled: false } });
+    renderWithStore(<GoogleAnalytics />);
+    await pass(0);
+    await pass(10_000);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('looks only while the question is open: no timer is left once it is answered, or when the page goes', async () => {
+    dismissConsentNotice();
+    stubServer({ config: ENABLED });
+    const view = renderWithStore(<GoogleAnalytics />);
+    await pass(0);
+    await pass(1_000);
+    expect(prompt()).toBeInTheDocument();
+    expect(vi.getTimerCount()).toBe(1);
+    fireEvent.click(within(prompt() as HTMLElement).getByRole('button', { name: 'No thanks' }));
+    await pass(1_000);
+    expect(vi.getTimerCount()).toBe(0);
+    view.unmount();
+  });
+
+  it('…and none is left behind by a page that goes while the question is still open', async () => {
+    dismissConsentNotice();
+    stubServer({ config: ENABLED });
+    const view = renderWithStore(<GoogleAnalytics />);
+    await pass(0);
+    expect(prompt()).toBeInTheDocument();
+    expect(vi.getTimerCount()).toBe(1);
+    view.unmount();
+    await pass(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('the two questions cannot be mistaken for each other by name', async () => {
+    stubServer({ config: ENABLED, visitor: 'consent_required', visitorDelayMs: 5_000 });
+    await both();
+    await pass(VISITOR_NOTICE_SETTLE_MS + VISITOR_NOTICE_POLL_MS + 4_000); // the late bar: both are on the screen
+    const mine = prompt() as HTMLElement;
+    const theirs = visitorBar() as HTMLElement;
+    expect(mine.getAttribute('aria-label')).toBe('Google Analytics consent');
+    expect(theirs.getAttribute('aria-label')).not.toMatch(/google/i);
+    const myButtons = within(mine).getAllByRole('button').map((button) => button.textContent?.trim());
+    const theirButtons = within(theirs).getAllByRole('button').map((button) => button.textContent?.trim());
+    expect(myButtons).toEqual(['Allow', 'No thanks']);
+    expect(theirButtons.filter((label) => myButtons.includes(label))).toEqual([]);
+    // What says which is which: this one's heading and every sentence of it name Google Analytics.
+    expect(within(mine).getByRole('heading').textContent).toBe('Allow Google Analytics?');
+    expect((theirs.textContent ?? '')).not.toMatch(/Google/);
+    // This question lies above that bar, so its buttons stay reachable where the two overlap.
+    const layer = (element: HTMLElement) => Number(/(?:^|\s)z-\[?(\d+)\]?(?:\s|$)/.exec(element.className)?.[1]);
+    expect(layer(mine)).toBeGreaterThan(layer(theirs));
   });
 });
 
@@ -1209,7 +1483,7 @@ describe('<GoogleAnalytics /> mounting', () => {
 
 describe('<AnalyticsPreference />', () => {
   const page = <><GoogleAnalytics /><AnalyticsPreference /></>;
-  const preference = () => screen.queryByRole('region', { name: 'Analytics preference' });
+  const preference = () => screen.queryByRole('region', { name: 'Google Analytics preference' });
 
   it('renders nothing while Google Analytics is not switched on, or before it is known whose choice this is', async () => {
     stubServer({ config: { enabled: false } });
@@ -1319,9 +1593,13 @@ describe('<AnalyticsPreference />', () => {
     const visitor = renderWithStore(<AnalyticsPreference />);
     await waitFor(() => expect(preference()).toBeInTheDocument());
     const visitorText = (preference()?.textContent ?? '').replace(/\s+/g, ' ');
-    expect(visitorText).toMatch(/Only what you do after allowing it is measured; nothing from before is\./);
+    expect(visitorText).toMatch(/Google Analytics measures how the site is used/);
+    expect(visitorText).toMatch(/It measures only what you do after allowing it; nothing from before\./);
     expect(visitorText).toMatch(/Allowing it applies to this device only/);
-    expect(visitorText).toMatch(/removes Google Analytics. cookies from it\./);
+    expect(visitorText).toMatch(/Turning it off stops Google Analytics on this device straight away and removes its cookies from it\./);
+    // By name, every time: the site's own visitor statistics are called analytics too.
+    expect(visitorText.match(/(?<!Google )\banalytics\b/gi)).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Google Analytics' })).toBeInTheDocument();
     expect(visitorText).not.toMatch(/your other devices/);
     visitor.unmount();
 
@@ -1342,22 +1620,31 @@ describe('<AnalyticsPreference />', () => {
 });
 
 describe('the Privacy Policy states the same rules as the prompt', () => {
-  it('has an Analytics section that says what is measured, what never is, and how to withdraw', async () => {
+  it('has a Google Analytics section that says what is measured, what never is, and how to withdraw', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const policy = fs.readFileSync(path.resolve('src/app/privacy/page.tsx'), 'utf8').replace(/\s+/g, ' ');
 
-    expect(policy).toContain("heading: 'Analytics'");
+    expect(policy).toContain("heading: 'Google Analytics'");
+    expect(policy).not.toContain("heading: 'Analytics'");
     expect(policy).toContain('<AnalyticsPreference />');
     expect(policy).toContain('we use Google Analytics — but only if you allow it');
-    expect(policy).toContain('For analytics we do not send Google your name, email address, phone number, account number, password, PIN or payment details');
-    expect(policy).toContain('Some parts of the site are left out of analytics altogether, whatever you choose: pharmacy and health pages and products (including searches that return them and orders that contain them), identity checks, staff areas, and pages opened from a personal link');
+    expect(policy).toContain('For Google Analytics we do not send Google your name, email address, phone number, account number, password, PIN or payment details');
+    expect(policy).toContain('Some parts of the site are left out of Google Analytics altogether, whatever you choose: pharmacy and health pages and products (including searches that return them and orders that contain them), identity checks, staff areas, and pages opened from a personal link');
     expect(policy).toContain('Google Analytics is not loaded on those pages, and is switched off there if it was loaded earlier.');
     // The section speaks for analytics only: the advertising section above it covers Google's tag for
     // Google Ads, which is not kept off those pages and can send hashed contact details.
-    const analytics = policy.slice(policy.indexOf("heading: 'Analytics'"));
+    const analytics = policy.slice(policy.indexOf("heading: 'Google Analytics'"));
     expect(analytics).not.toMatch(/not measured at all|Google&apos;s script is not loaded|<p>We do not send Google/);
-    expect(policy).toContain('Only what you do after you allow it is measured; nothing from before is.');
+    expect(policy).toContain('Google Analytics measures only what you do after you allow it; nothing from before.');
+    expect(policy).toContain('After that Google Analytics measures nothing further, its cookies are removed from this site on that device');
+    // By name, every time. The site keeps visitor statistics of its own (Visitor Intelligence), which
+    // this policy section does not describe and must not appear to: "left out of analytics" or "nothing
+    // further is measured" would be read as covering them.
+    const section = analytics.slice(0, analytics.indexOf('<AnalyticsPreference />'));
+    expect(section).toContain('This section is about Google Analytics only.');
+    expect(section.match(/(?<!Google )\banalytics\b/gi)).toBeNull();
+    expect(section).not.toMatch(/nothing further is measured|is measured; nothing/);
     expect(policy).toContain('this choice is separate from every other permission you have given us, including advertising measurement');
     expect(policy).toContain('a withdrawal made while signed in applies to your account on every device');
     // The advertising-measurement section is unchanged and still says what it said.

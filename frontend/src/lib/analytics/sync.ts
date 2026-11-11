@@ -41,7 +41,7 @@ const CONSENT_PATH = '/consent-center/consents';
  * not the advertising-measurement purpose: each is asked for, stored and
  * withdrawn on its own.
  */
-export const GOOGLE_ANALYTICS_CONSENT_TYPE = 'analytics_measurement';
+export const GOOGLE_ANALYTICS_CONSENT_TYPE = 'google_analytics_measurement';
 
 /** Wait this long after a trigger so the server has finished its own write. */
 const SYNC_DEBOUNCE_MS = 1_500;

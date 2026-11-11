@@ -201,7 +201,7 @@ describe('<GoogleAnalyticsPage /> the reports', () => {
   it('shows no stand-in warning for figures from Google, and says the figures undercount', async () => {
     await renderLoaded();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByText(/Only visitors who allowed analytics are counted, so\s+these figures are lower than the site.s real traffic/)).toBeInTheDocument();
+    expect(screen.getByText(/Only visitors who allowed Google Analytics are\s+counted, so these figures are lower than the site.s real traffic, and they will not match Visitor\s+Analytics, the site.s own statistics, which counts by its own rules/)).toBeInTheDocument();
   });
 
   it('shows text from Google as text', async () => {

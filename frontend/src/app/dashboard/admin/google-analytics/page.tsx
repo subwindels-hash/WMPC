@@ -286,8 +286,9 @@ function GoogleAnalyticsDashboard() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">{PAGE.title}</h1>
           <p className="mt-1 text-sm text-gray-600">
-            What Google Analytics has recorded for this site. Only visitors who allowed analytics are counted, so
-            these figures are lower than the site&apos;s real traffic.{' '}
+            What Google Analytics has recorded for this site. Only visitors who allowed Google Analytics are
+            counted, so these figures are lower than the site&apos;s real traffic, and they will not match Visitor
+            Analytics, the site&apos;s own statistics, which counts by its own rules.{' '}
             <Link href="/dashboard/admin/settings" className="font-semibold underline">Settings</Link>
           </p>
         </div>

@@ -6476,7 +6476,7 @@
       "title": "Privacy policy",
       "pageTitle": "Privacy Policy — WMPC",
       "description": "How WMPC collects, uses and protects your personal information.",
-      "content": "How WMPC collects, uses and protects your personal information. We collect only what we need to run the marketplace securely, and we never sell your personal data. Signed-in users can export or request deletion of their data from their account. What we collect How we use it Your rights Advertising measurement Analytics Account details, order and delivery information, payment confirmations (card data stays with licensed gateways), device/security signals for fraud prevention, and support communications. To fulfil orders, operate wallets and payouts for signed-in users, prevent fraud, personalise your shopping experience and meet legal obligations. Access, correct, export or delete your data at any time — signed-in users can self-serve from Dashboard → Legal, or contact us via the Help Centre. We honour applicable data-protection law including the Nigeria Data Protection Act and GDPR where it applies. We share advertising measurement with Meta and Google only if you allow it and the relevant integration is enabled. Depending on your marketplace activity and the administrator's event configuration, this can include page and product activity, searches, cart and checkout stages, account creation, sourcing inquiries, supplier contact, verified purchases, service or gift-card purchases and confirmed travel bookings. A purchase is derived from a verified backend transaction and includes its order value and actual currency. Orders that are unpaid, pending, cancelled, refunded or under a refund request are not reported. We never send passwords, PINs, card numbers or payment credentials. If you allow it, partner scripts load in your browser and Meta and Google receive standard browser information such as IP address, browser details, advertising cookies and page or product activity. Google Consent Mode signals control advertising storage, analytics storage, user data and personalization. Where remarketing is enabled, consented activity can support audiences such as product viewers, searchers, cart abandoners, storefront visitors and previous purchasers. If enhanced conversions are enabled and consented, eligible account email or phone identifiers are normalized and SHA-256 hashed before being sent; raw identifiers are not stored by the advertising module. Only actions you take after you allow it are shared. Nothing you did before is reported, and if you withdraw and later allow it again, nothing from before the new permission is reported. We ask separately on each device and for each account, and we do not rely on any other marketing permission you have given us. We keep a record of your choice with its date and the version of this notice — on your device and, if you are signed in, with your account — and a record of each conversion we shared. You can withdraw at any time below or, when signed in, in the Consent Center. After that nothing further is shared, accessible advertising cookies are removed on that device, and an account withdrawal applies on every device. We cannot recall information already shared with Meta or Google. When advertising measurement is in use, your choice for this device appears below and can be changed at any time. TikTok measurement We also share a conversion with TikTok (through the TikTok Pixel) only if you allow it separately, and only for two actions that our server can verify: placing an order and completing a payment. For either we share the order value and currency — nothing else from the order. Orders that are unpaid, cancelled, refunded or under a refund request are not reported. We do not send your name, email address, phone number, password, PIN or payment details. If the site owner switches on page-view reporting (a separate setting, off by default), we also tell TikTok when you view a public page; checkout, sign-in, account, settings, admin or dashboard pages are never reported, and no other browsing activity is reported. If you allow it, TikTok's script is loaded in your browser on this site. TikTok then receives standard browser information — your IP address, browser details and the cookies it sets on this site — and, whenever an event is reported, the address of the page you are on. Only actions you take after you allow it are shared. Nothing you did before is reported, and if you withdraw and later allow it again, nothing from before the new permission is reported. This permission is separate from Meta measurement and from any marketing permission you have given us. We keep a record of your choice with its date and the version of this notice — on your device and, if you are signed in, with your account — and a record of each conversion we shared. You can withdraw at any time below or, when signed in, in the Consent Center. After that nothing further is shared, TikTok's cookies are removed from this site on that device, and a withdrawal made while signed in applies to your account on every device. We cannot recall a conversion that has already been shared with TikTok. To understand how the site is used and improve it, we use Google Analytics — but only if you allow it. If you do, Google's script is loaded in your browser on this site and sets cookies. Google then receives standard browser information — your IP address, your browser and device type and the cookies it sets on this site — together with what we report: which kind of page you open, what you search for, which products you view, add to a cart, save or buy, and that you signed in, created an account, started checkout, chose a way to pay (such as card or wallet — never card details), sent an enquiry, wrote a review or asked for a booking. For a purchase or a refund we report the order value, the currency and the products. For analytics we do not send Google your name, email address, phone number, account number, password, PIN or payment details, and we keep Google's advertising features switched off for this data. Account, order and wallet pages are reported only as a kind of page, never with an order number or anything you typed. A search that looks like an email address, a phone number or an order reference is not reported. Some parts of the site are left out of analytics altogether, whatever you choose: pharmacy and health pages and products (including searches that return them and orders that contain them), identity checks, staff areas, and pages opened from a personal link such as a password reset, an invoice or a parcel-tracking link. Google Analytics is not loaded on those pages, and is switched off there if it was loaded earlier. We ask separately on each device and for each account, and this choice is separate from every other permission you have given us, including advertising measurement. Only what you do after you allow it is measured; nothing from before is. We keep a record of your choice with its date and the version of this notice — on your device and, if you are signed in, with your account. You can withdraw at any time below or, when signed in, in the Consent Center. After that nothing further is measured, Google Analytics' cookies are removed from this site on that device, and a withdrawal made while signed in applies to your account on every device. We cannot recall what has already been sent to Google. When analytics is in use, your choice for this device appears below and can be changed at any time.",
+      "content": "How WMPC collects, uses and protects your personal information. We collect only what we need to run the marketplace securely, and we never sell your personal data. Signed-in users can export or request deletion of their data from their account. What we collect How we use it Your rights Advertising measurement Google Analytics Account details, order and delivery information, payment confirmations (card data stays with licensed gateways), device/security signals for fraud prevention, and support communications. To fulfil orders, operate wallets and payouts for signed-in users, prevent fraud, personalise your shopping experience and meet legal obligations. Access, correct, export or delete your data at any time — signed-in users can self-serve from Dashboard → Legal, or contact us via the Help Centre. We honour applicable data-protection law including the Nigeria Data Protection Act and GDPR where it applies. We share advertising measurement with Meta and Google only if you allow it and the relevant integration is enabled. Depending on your marketplace activity and the administrator's event configuration, this can include page and product activity, searches, cart and checkout stages, account creation, sourcing inquiries, supplier contact, verified purchases, service or gift-card purchases and confirmed travel bookings. A purchase is derived from a verified backend transaction and includes its order value and actual currency. Orders that are unpaid, pending, cancelled, refunded or under a refund request are not reported. We never send passwords, PINs, card numbers or payment credentials. If you allow it, partner scripts load in your browser and Meta and Google receive standard browser information such as IP address, browser details, advertising cookies and page or product activity. Google Consent Mode signals control advertising storage, analytics storage, user data and personalization. Where remarketing is enabled, consented activity can support audiences such as product viewers, searchers, cart abandoners, storefront visitors and previous purchasers. If enhanced conversions are enabled and consented, eligible account email or phone identifiers are normalized and SHA-256 hashed before being sent; raw identifiers are not stored by the advertising module. Only actions you take after you allow it are shared. Nothing you did before is reported, and if you withdraw and later allow it again, nothing from before the new permission is reported. We ask separately on each device and for each account, and we do not rely on any other marketing permission you have given us. We keep a record of your choice with its date and the version of this notice — on your device and, if you are signed in, with your account — and a record of each conversion we shared. You can withdraw at any time below or, when signed in, in the Consent Center. After that nothing further is shared, accessible advertising cookies are removed on that device, and an account withdrawal applies on every device. We cannot recall information already shared with Meta or Google. When advertising measurement is in use, your choice for this device appears below and can be changed at any time. TikTok measurement We also share a conversion with TikTok (through the TikTok Pixel) only if you allow it separately, and only for two actions that our server can verify: placing an order and completing a payment. For either we share the order value and currency — nothing else from the order. Orders that are unpaid, cancelled, refunded or under a refund request are not reported. We do not send your name, email address, phone number, password, PIN or payment details. If the site owner switches on page-view reporting (a separate setting, off by default), we also tell TikTok when you view a public page; checkout, sign-in, account, settings, admin or dashboard pages are never reported, and no other browsing activity is reported. If you allow it, TikTok's script is loaded in your browser on this site. TikTok then receives standard browser information — your IP address, browser details and the cookies it sets on this site — and, whenever an event is reported, the address of the page you are on. Only actions you take after you allow it are shared. Nothing you did before is reported, and if you withdraw and later allow it again, nothing from before the new permission is reported. This permission is separate from Meta measurement and from any marketing permission you have given us. We keep a record of your choice with its date and the version of this notice — on your device and, if you are signed in, with your account — and a record of each conversion we shared. You can withdraw at any time below or, when signed in, in the Consent Center. After that nothing further is shared, TikTok's cookies are removed from this site on that device, and a withdrawal made while signed in applies to your account on every device. We cannot recall a conversion that has already been shared with TikTok. To understand how the site is used and improve it, we use Google Analytics — but only if you allow it. If you do, Google's script is loaded in your browser on this site and sets cookies. Google then receives standard browser information — your IP address, your browser and device type and the cookies it sets on this site — together with what we report: which kind of page you open, what you search for, which products you view, add to a cart, save or buy, and that you signed in, created an account, started checkout, chose a way to pay (such as card or wallet — never card details), sent an enquiry, wrote a review or asked for a booking. For a purchase or a refund we report the order value, the currency and the products. For Google Analytics we do not send Google your name, email address, phone number, account number, password, PIN or payment details, and we keep Google's advertising features switched off for this data. Account, order and wallet pages are reported only as a kind of page, never with an order number or anything you typed. A search that looks like an email address, a phone number or an order reference is not reported. Some parts of the site are left out of Google Analytics altogether, whatever you choose: pharmacy and health pages and products (including searches that return them and orders that contain them), identity checks, staff areas, and pages opened from a personal link such as a password reset, an invoice or a parcel-tracking link. Google Analytics is not loaded on those pages, and is switched off there if it was loaded earlier. We ask separately on each device and for each account, and this choice is separate from every other permission you have given us, including advertising measurement. Google Analytics measures only what you do after you allow it; nothing from before. We keep a record of your choice with its date and the version of this notice — on your device and, if you are signed in, with your account. You can withdraw at any time below or, when signed in, in the Consent Center. After that Google Analytics measures nothing further, its cookies are removed from this site on that device, and a withdrawal made while signed in applies to your account on every device. We cannot recall what has already been sent to Google. This section is about Google Analytics only. When Google Analytics is in use, your choice for this device appears below and can be changed at any time.",
       "pageType": "legal",
       "group": "Help & Legal",
       "badge": null,
@@ -7584,7 +7584,12 @@
         "/dashboard/admin/sms",
         "/dashboard/admin/subscriptions",
         "/dashboard/admin/support",
-        "/dashboard/admin/telegram"
+        "/dashboard/admin/telegram",
+        "/dashboard/admin/traffic-sources",
+        "/dashboard/admin/visitor-analytics",
+        "/dashboard/admin/visitor-map",
+        "/dashboard/admin/visitor-reports",
+        "/dashboard/admin/who-online"
       ],
       "navigationLocations": [],
       "visibility": "ROLE_RESTRICTED",
@@ -7962,7 +7967,7 @@
       "title": "Google Analytics",
       "pageTitle": "Google Analytics",
       "description": "Google Analytics workspace and resources on Windels Marketplace Community.",
-      "content": "Google Analytics workspace and resources on Windels Marketplace Community. Where visits came from Countries Day by day No data for this period yet. These rules are part of the site's code, not a setting: they cannot be switched off here. On a page that is never measured Google's script is not loaded, and is switched off if it was loaded earlier in the visit. Mark this browser for DebugView. Then open the public site in this browser, allow analytics there, and watch Google Analytics → Admin → DebugView. It applies from the next page you load, to this browser only, and changes nothing for anyone else. This browser does not allow the setting to be stored. What Google Analytics has recorded for this site. Only visitors who allowed analytics are counted, so these figures are lower than the site's real traffic. Settings Loading reports… Reports need a property ID and a service-account key, both set on the Settings page. Measuring itself needs neither. These figures come from a local stand-in, not from Google. They are not real. Property · last days · read ` : ''} ` : ''} {report.realtime.ok ? <>Active in the last 30 minutes: : <>Active in the last 30 minutes: not available ( ) }",
+      "content": "Google Analytics workspace and resources on Windels Marketplace Community. Where visits came from Countries Day by day No data for this period yet. These rules are part of the site's code, not a setting: they cannot be switched off here. On a page that is never measured Google's script is not loaded, and is switched off if it was loaded earlier in the visit. Mark this browser for DebugView. Then open the public site in this browser, allow analytics there, and watch Google Analytics → Admin → DebugView. It applies from the next page you load, to this browser only, and changes nothing for anyone else. This browser does not allow the setting to be stored. What Google Analytics has recorded for this site. Only visitors who allowed Google Analytics are counted, so these figures are lower than the site's real traffic, and they will not match Visitor Analytics, the site's own statistics, which counts by its own rules. Settings Loading reports… Reports need a property ID and a service-account key, both set on the Settings page. Measuring itself needs neither. These figures come from a local stand-in, not from Google. They are not real. Property · last days · read ` : ''} ` : ''} {report.realtime.ok ? <>Active in the last 30 minutes: : <>Active in the last 30 minutes: not available ( ) }",
       "pageType": "admin",
       "group": "Workspace",
       "badge": null,
@@ -8647,6 +8652,136 @@
       ]
     },
     {
+      "href": "/dashboard/admin/traffic-sources",
+      "title": "Dashboard — Admin — Traffic Sources",
+      "pageTitle": "Dashboard — Admin — Traffic Sources",
+      "description": "Dashboard — Admin — Traffic Sources workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Admin — Traffic Sources workspace and resources on Windels Marketplace Community. Where visitors came from — referrers, campaigns and devices.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "admin",
+        "traffic",
+        "sources"
+      ]
+    },
+    {
+      "href": "/dashboard/admin/visitor-analytics",
+      "title": "Dashboard — Admin — Visitor Analytics",
+      "pageTitle": "Dashboard — Admin — Visitor Analytics",
+      "description": "Dashboard — Admin — Visitor Analytics workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Admin — Visitor Analytics workspace and resources on Windels Marketplace Community. Totals, trends and breakdowns from actual recorded activity — no estimates.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "admin",
+        "visitor",
+        "analytics"
+      ]
+    },
+    {
+      "href": "/dashboard/admin/visitor-map",
+      "title": "Dashboard — Admin — Visitor Map",
+      "pageTitle": "Dashboard — Admin — Visitor Map",
+      "description": "Dashboard — Admin — Visitor Map workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Admin — Visitor Map workspace and resources on Windels Marketplace Community. Approximate country-level locations of active sessions.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "admin",
+        "visitor",
+        "map"
+      ]
+    },
+    {
+      "href": "/dashboard/admin/visitor-reports",
+      "title": "Dashboard — Admin — Visitor Reports",
+      "pageTitle": "Dashboard — Admin — Visitor Reports",
+      "description": "Dashboard — Admin — Visitor Reports workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Admin — Visitor Reports workspace and resources on Windels Marketplace Community. Daily aggregate reports with role-gated, audit-logged CSV export.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "admin",
+        "visitor",
+        "reports"
+      ]
+    },
+    {
+      "href": "/dashboard/admin/who-online",
+      "title": "Dashboard — Admin — Who Online",
+      "pageTitle": "Dashboard — Admin — Who Online",
+      "description": "Dashboard — Admin — Who Online workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Admin — Who Online workspace and resources on Windels Marketplace Community. Real-time sessions: role, device, browser, current page and last activity.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "admin",
+        "who",
+        "online"
+      ]
+    },
+    {
       "href": "/dashboard/auctions",
       "title": "Dashboard — Auctions",
       "pageTitle": "Dashboard — Auctions",
@@ -8878,6 +9013,7 @@
       "parentHref": "/dashboard",
       "childHrefs": [
         "/dashboard/super-admin/ai-knowledge",
+        "/dashboard/super-admin/analytics-configuration",
         "/dashboard/super-admin/categories",
         "/dashboard/super-admin/configuration",
         "/dashboard/super-admin/gift-card-api",
@@ -8885,7 +9021,12 @@
         "/dashboard/super-admin/gift-card-trading",
         "/dashboard/super-admin/gift-cards",
         "/dashboard/super-admin/security",
-        "/dashboard/super-admin/tripgic"
+        "/dashboard/super-admin/traffic-sources",
+        "/dashboard/super-admin/tripgic",
+        "/dashboard/super-admin/visitor-analytics",
+        "/dashboard/super-admin/visitor-map",
+        "/dashboard/super-admin/visitor-reports",
+        "/dashboard/super-admin/who-online"
       ],
       "navigationLocations": [],
       "visibility": "ROLE_RESTRICTED",
@@ -8923,6 +9064,31 @@
         "admin",
         "ai",
         "knowledge"
+      ]
+    },
+    {
+      "href": "/dashboard/super-admin/analytics-configuration",
+      "title": "Dashboard — Super Admin — Analytics Configuration",
+      "pageTitle": "Dashboard — Super Admin — Analytics Configuration",
+      "description": "Dashboard — Super Admin — Analytics Configuration workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Super Admin — Analytics Configuration workspace and resources on Windels Marketplace Community. Tracking, map, monitoring, timeout, retention, exclusions, privacy notice and export permissions — Super Admin only.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/super-admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "super",
+        "admin",
+        "analytics",
+        "configuration"
       ]
     },
     {
@@ -9101,6 +9267,31 @@
       ]
     },
     {
+      "href": "/dashboard/super-admin/traffic-sources",
+      "title": "Dashboard — Super Admin — Traffic Sources",
+      "pageTitle": "Dashboard — Super Admin — Traffic Sources",
+      "description": "Dashboard — Super Admin — Traffic Sources workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Super Admin — Traffic Sources workspace and resources on Windels Marketplace Community. Where visitors came from — referrers, campaigns and devices.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/super-admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "super",
+        "admin",
+        "traffic",
+        "sources"
+      ]
+    },
+    {
       "href": "/dashboard/super-admin/tripgic",
       "title": "Dashboard — Super Admin — Tripgic",
       "pageTitle": "Dashboard — Super Admin — Tripgic",
@@ -9122,6 +9313,106 @@
         "super",
         "admin",
         "tripgic"
+      ]
+    },
+    {
+      "href": "/dashboard/super-admin/visitor-analytics",
+      "title": "Dashboard — Super Admin — Visitor Analytics",
+      "pageTitle": "Dashboard — Super Admin — Visitor Analytics",
+      "description": "Dashboard — Super Admin — Visitor Analytics workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Super Admin — Visitor Analytics workspace and resources on Windels Marketplace Community. Totals, trends and breakdowns from actual recorded activity — no estimates.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/super-admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "super",
+        "admin",
+        "visitor",
+        "analytics"
+      ]
+    },
+    {
+      "href": "/dashboard/super-admin/visitor-map",
+      "title": "Dashboard — Super Admin — Visitor Map",
+      "pageTitle": "Dashboard — Super Admin — Visitor Map",
+      "description": "Dashboard — Super Admin — Visitor Map workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Super Admin — Visitor Map workspace and resources on Windels Marketplace Community. Approximate country-level locations of active sessions.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/super-admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "super",
+        "admin",
+        "visitor",
+        "map"
+      ]
+    },
+    {
+      "href": "/dashboard/super-admin/visitor-reports",
+      "title": "Dashboard — Super Admin — Visitor Reports",
+      "pageTitle": "Dashboard — Super Admin — Visitor Reports",
+      "description": "Dashboard — Super Admin — Visitor Reports workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Super Admin — Visitor Reports workspace and resources on Windels Marketplace Community. Daily aggregate reports with audit-logged CSV export.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/super-admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "super",
+        "admin",
+        "visitor",
+        "reports"
+      ]
+    },
+    {
+      "href": "/dashboard/super-admin/who-online",
+      "title": "Dashboard — Super Admin — Who Online",
+      "pageTitle": "Dashboard — Super Admin — Who Online",
+      "description": "Dashboard — Super Admin — Who Online workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Super Admin — Who Online workspace and resources on Windels Marketplace Community. Real-time sessions: role, device, browser, current page and last activity.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/super-admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "super",
+        "admin",
+        "who",
+        "online"
       ]
     },
     {
@@ -20095,6 +20386,101 @@
       "authOnly": true
     },
     {
+      "title": "Dashboard — Admin — Traffic Sources",
+      "url": "/dashboard/admin/traffic-sources",
+      "destinationPath": "/dashboard/admin/traffic-sources",
+      "destinationTitle": "Dashboard — Admin — Traffic Sources",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Admin — Visitor Analytics",
+      "url": "/dashboard/admin/visitor-analytics",
+      "destinationPath": "/dashboard/admin/visitor-analytics",
+      "destinationTitle": "Dashboard — Admin — Visitor Analytics",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Admin — Visitor Map",
+      "url": "/dashboard/admin/visitor-map",
+      "destinationPath": "/dashboard/admin/visitor-map",
+      "destinationTitle": "Dashboard — Admin — Visitor Map",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Admin — Visitor Reports",
+      "url": "/dashboard/admin/visitor-reports",
+      "destinationPath": "/dashboard/admin/visitor-reports",
+      "destinationTitle": "Dashboard — Admin — Visitor Reports",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Admin — Who Online",
+      "url": "/dashboard/admin/who-online",
+      "destinationPath": "/dashboard/admin/who-online",
+      "destinationTitle": "Dashboard — Admin — Who Online",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Dashboard — Auctions",
       "url": "/dashboard/auctions",
       "destinationPath": "/dashboard/auctions",
@@ -20437,6 +20823,23 @@
       "authOnly": true
     },
     {
+      "title": "Dashboard — Super Admin — Analytics Configuration",
+      "url": "/dashboard/super-admin/analytics-configuration",
+      "destinationPath": "/dashboard/super-admin/analytics-configuration",
+      "destinationTitle": "Dashboard — Super Admin — Analytics Configuration",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Dashboard — Super Admin — Categories",
       "url": "/dashboard/super-admin/categories",
       "destinationPath": "/dashboard/super-admin/categories",
@@ -20573,10 +20976,95 @@
       "authOnly": true
     },
     {
+      "title": "Dashboard — Super Admin — Traffic Sources",
+      "url": "/dashboard/super-admin/traffic-sources",
+      "destinationPath": "/dashboard/super-admin/traffic-sources",
+      "destinationTitle": "Dashboard — Super Admin — Traffic Sources",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Dashboard — Super Admin — Tripgic",
       "url": "/dashboard/super-admin/tripgic",
       "destinationPath": "/dashboard/super-admin/tripgic",
       "destinationTitle": "Dashboard — Super Admin — Tripgic",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Super Admin — Visitor Analytics",
+      "url": "/dashboard/super-admin/visitor-analytics",
+      "destinationPath": "/dashboard/super-admin/visitor-analytics",
+      "destinationTitle": "Dashboard — Super Admin — Visitor Analytics",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Super Admin — Visitor Map",
+      "url": "/dashboard/super-admin/visitor-map",
+      "destinationPath": "/dashboard/super-admin/visitor-map",
+      "destinationTitle": "Dashboard — Super Admin — Visitor Map",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Super Admin — Visitor Reports",
+      "url": "/dashboard/super-admin/visitor-reports",
+      "destinationPath": "/dashboard/super-admin/visitor-reports",
+      "destinationTitle": "Dashboard — Super Admin — Visitor Reports",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Super Admin — Who Online",
+      "url": "/dashboard/super-admin/who-online",
+      "destinationPath": "/dashboard/super-admin/who-online",
+      "destinationTitle": "Dashboard — Super Admin — Who Online",
       "sourcePage": "Site Directory (Workspace)",
       "sourcePages": [
         "Site Directory (Workspace)"
@@ -23908,6 +24396,11 @@
     "/dashboard/admin/subscriptions",
     "/dashboard/admin/support",
     "/dashboard/admin/telegram",
+    "/dashboard/admin/traffic-sources",
+    "/dashboard/admin/visitor-analytics",
+    "/dashboard/admin/visitor-map",
+    "/dashboard/admin/visitor-reports",
+    "/dashboard/admin/who-online",
     "/dashboard/auctions",
     "/dashboard/control-admin",
     "/dashboard/delivery",
@@ -23924,6 +24417,7 @@
     "/dashboard/store-builder/[id]",
     "/dashboard/super-admin",
     "/dashboard/super-admin/ai-knowledge",
+    "/dashboard/super-admin/analytics-configuration",
     "/dashboard/super-admin/categories",
     "/dashboard/super-admin/configuration",
     "/dashboard/super-admin/gift-card-api",
@@ -23931,7 +24425,12 @@
     "/dashboard/super-admin/gift-card-trading",
     "/dashboard/super-admin/gift-cards",
     "/dashboard/super-admin/security",
+    "/dashboard/super-admin/traffic-sources",
     "/dashboard/super-admin/tripgic",
+    "/dashboard/super-admin/visitor-analytics",
+    "/dashboard/super-admin/visitor-map",
+    "/dashboard/super-admin/visitor-reports",
+    "/dashboard/super-admin/who-online",
     "/dashboard/vendor",
     "/dashboard/vendor/invoices",
     "/dashboard/vendor/invoices/[id]",

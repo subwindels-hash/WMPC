@@ -122,7 +122,7 @@
   {
     "name": "the consent is stored under the marketing-messages purpose",
     "file": "src/lib/analytics/sync.ts",
-    "find": "export const GOOGLE_ANALYTICS_CONSENT_TYPE = 'analytics_measurement';",
+    "find": "export const GOOGLE_ANALYTICS_CONSENT_TYPE = 'google_analytics_measurement';",
     "replace": "export const GOOGLE_ANALYTICS_CONSENT_TYPE = 'marketing';",
     "tests": [
       "tests/lib/googleAnalyticsSync.test.ts",

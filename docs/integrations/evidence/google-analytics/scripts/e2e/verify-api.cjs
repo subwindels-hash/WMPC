@@ -293,10 +293,10 @@ const standIn = async (route, body) => (await fetch(STANDIN + route, body === un
     const anonymous = await claim(null, device1);
     check('a claim without a sign-in is refused', anonymous.status === 401, anonymous.status);
 
-    const granted = await call(a1, 'POST', '/consent-center/consents', { consentType: 'analytics_measurement', status: 'GRANTED', version: 1, source: 'user' });
-    const consentRow = await one(`select id, tenant_id, status, version, granted_at from consent_records where user_id = $1 and consent_type = 'analytics_measurement' order by id desc limit 1`, [A.id]);
+    const granted = await call(a1, 'POST', '/consent-center/consents', { consentType: 'google_analytics_measurement', status: 'GRANTED', version: 1, source: 'user' });
+    const consentRow = await one(`select id, tenant_id, status, version, granted_at from consent_records where user_id = $1 and consent_type = 'google_analytics_measurement' order by id desc limit 1`, [A.id]);
     check('the Consent Center records the analytics consent', granted.status === 201 && consentRow && consentRow.status === 'GRANTED' && consentRow.tenant_id === TENANT, { status: granted.status, row: consentRow });
-    const others = await all(`select consent_type, status from consent_records where user_id = $1 and consent_type <> 'analytics_measurement'`, [A.id]);
+    const others = await all(`select consent_type, status from consent_records where user_id = $1 and consent_type <> 'google_analytics_measurement'`, [A.id]);
     check('…and no other consent of this person was created or changed by it', others.length === 0, others);
     device1 = { userId: A.id, grantedAt: new Date().toISOString(), policyVersion: 1 };
 
@@ -386,13 +386,13 @@ const standIn = async (route, body) => (await fetch(STANDIN + route, body === un
   // ====================================================================================================
   scenario = 'S7 withdrawal, and allowing again';
   {
-    const revoked = await call(a1, 'POST', '/consent-center/consents', { consentType: 'analytics_measurement', status: 'REVOKED', version: 1, source: 'user' });
+    const revoked = await call(a1, 'POST', '/consent-center/consents', { consentType: 'google_analytics_measurement', status: 'REVOKED', version: 1, source: 'user' });
     const during = await order(A.id, [KETTLE]);
     withheld.push({ order: during.id, why: 'paid while consent was withdrawn' });
     const refused = await claim(a1, device1);
     check('after withdrawal a claim releases nothing, although the device still presents its opt-in', revoked.status === 201 && refused.status === 200 && refused.data.status === 'consent_required' && refused.data.consent === 'withdrawn' && eventsOf(refused).length === 0, refused.data);
     await pause(1100);
-    const again = await call(a1, 'POST', '/consent-center/consents', { consentType: 'analytics_measurement', status: 'GRANTED', version: 1, source: 'user' });
+    const again = await call(a1, 'POST', '/consent-center/consents', { consentType: 'google_analytics_measurement', status: 'GRANTED', version: 1, source: 'user' });
     const device3 = { userId: A.id, grantedAt: new Date().toISOString(), policyVersion: 1 };
     const afterAgain = await claim(a1, device3);
     check('allowing again does not release the order paid during the withdrawal', again.status === 201 && afterAgain.status === 200 && afterAgain.data.consent === 'granted' && eventsOf(afterAgain).length === 0, afterAgain.data);
@@ -458,7 +458,7 @@ const standIn = async (route, body) => (await fetch(STANDIN + route, body === un
     check('not one of the withheld orders has a row', withheld.every((item) => !purchases.some((row) => row.entity_id === item.order)), withheld);
     check('every row is stamped with the customer\'s tenant and the customer', rows.every((row) => row.tenant_id === TENANT && row.user_id === A.id && row.role === 'CUSTOMER'), rows.map((row) => ({ tenant: row.tenant_id, user: row.user_id, role: row.role })));
     check('every row records the Measurement ID it was released to', rows.every((row) => row.metadata.measurementId === (released.find((item) => item.measurementId && item.order === row.entity_id) ? OTHER_ID : ID)), rows.map((row) => row.metadata.measurementId));
-    check('every row records the two consents it relied on', rows.every((row) => row.metadata.consent && row.metadata.consent.type === 'analytics_measurement' && row.metadata.consent.account.recordId > 0 && row.metadata.consent.device.grantedAt && row.metadata.consent.effectiveFrom), rows[0] && rows[0].metadata.consent);
+    check('every row records the two consents it relied on', rows.every((row) => row.metadata.consent && row.metadata.consent.type === 'google_analytics_measurement' && row.metadata.consent.account.recordId > 0 && row.metadata.consent.device.grantedAt && row.metadata.consent.effectiveFrom), rows[0] && rows[0].metadata.consent);
     check('no row holds a name, an e-mail address, an order number or an item name', !/windels\.test|GA-VERIFY|Verify Kettle|Verify Desk Lamp|Demo Customer/i.test(JSON.stringify(rows.map((row) => row.metadata))), rows[0] && rows[0].metadata);
     const times = await all(
       `select a.entity_id, o.paid_at, (a.metadata->'consent'->>'effectiveFrom') effective_from,
@@ -482,7 +482,7 @@ const standIn = async (route, body) => (await fetch(STANDIN + route, body === un
             or (a.entity_type = 'refund' and exists (select 1 from refunds r join order_items i on i.order_id = r.order_id join healthcare_medicines m on m.product_id = i.product_id where r.id = a.entity_id)))`)).n;
     check('counted from the pharmacy\'s own records: no released order holds a medicine or has a pharmacy fulfilment record, and no released refund belongs to one', pharmacyReleased === 0, { pharmacyOrdersAndRefundsReleased: pharmacyReleased });
     const consents = await all(`select user_id, consent_type, status from consent_records order by id`);
-    check('consent records at the end: A\'s analytics consent granted; B has advertising and marketing, and no analytics consent', consents.some((row) => row.user_id === A.id && row.consent_type === 'analytics_measurement' && row.status === 'GRANTED') && !consents.some((row) => row.user_id === B.id && row.consent_type === 'analytics_measurement'), consents);
+    check('consent records at the end: A\'s analytics consent granted; B has advertising and marketing, and no analytics consent', consents.some((row) => row.user_id === A.id && row.consent_type === 'google_analytics_measurement' && row.status === 'GRANTED') && !consents.some((row) => row.user_id === B.id && row.consent_type === 'google_analytics_measurement'), consents);
 
     fs.mkdirSync(OUT, { recursive: true });
     if (!CONTROL) fs.writeFileSync(path.join(OUT, 'release-ledger.json'), `${JSON.stringify({ released, withheld, rows: rows.map((row) => ({ id: row.id, tenantId: row.tenant_id, userId: row.user_id, role: row.role, entityType: row.entity_type, entityId: row.entity_id, metadata: row.metadata })), paidAtAgainstConsent: times }, null, 1)}\n`);

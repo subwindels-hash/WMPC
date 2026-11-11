@@ -8,7 +8,7 @@
 // or WhatsApp marketing. This suite runs the REAL marketing gate
 // (campaign.service) and the REAL assistant tool
 // (aiAgentRuntime.service) against an account whose only granted
-// consent is `analytics_measurement`, and expects a refusal on every
+// consent is `google_analytics_measurement`, and expects a refusal on every
 // channel.
 //
 // It also pins three things that keep the measurement integrations
@@ -132,7 +132,7 @@ describe('analytics consent never authorises marketing messages', () => {
   it('no channel name can be mistaken for the analytics type', () => {
     // The gate looks up `marketing` plus the lower-cased channel name.
     expect(CHANNELS.map((channel) => channel.toLowerCase())).not.toContain(ANALYTICS);
-    expect(ANALYTICS).toBe('analytics_measurement');
+    expect(ANALYTICS).toBe('google_analytics_measurement');
   });
 
   it('the assistant\'s campaign tool reports "no marketing consent" for such an account', async () => {
@@ -166,7 +166,7 @@ describe('four purposes, four consent types', () => {
 
   it('only the Google Analytics service reads the analytics type', () => {
     // consentPrivacy.service.ts only lists it as a type a customer may record.
-    expect(sourcesMatching(/analytics_measurement|GOOGLE_ANALYTICS_CONSENT_TYPE/)).toEqual(['services/consentPrivacy.service.ts', 'services/googleAnalytics.service.ts']);
+    expect(sourcesMatching(/google_analytics_measurement|GOOGLE_ANALYTICS_CONSENT_TYPE/)).toEqual(['services/consentPrivacy.service.ts', 'services/googleAnalytics.service.ts']);
   });
 
   it('the Google Analytics service reads no other consent type', () => {
@@ -180,14 +180,14 @@ describe('four purposes, four consent types', () => {
     const source = read('src/services/metaPixel.service.ts');
     const lookups = (source.match(/consent_type:\s*[^,}\n]+/g) ?? []).map((lookup) => lookup.trim());
     expect(lookups).toEqual(['consent_type: META_PIXEL_CONSENT_TYPE']);
-    expect(source).not.toMatch(/analytics_measurement|google/i);
+    expect(source).not.toMatch(/google_analytics_measurement|google/i);
   });
 
   it('nor is it consent to the TikTok Pixel: that service, too, reads only its own type', () => {
     const source = read('src/services/tiktokPixel.service.ts');
     const lookups = (source.match(/consent_type:\s*[^,}\n]+/g) ?? []).map((lookup) => lookup.trim());
     expect(lookups).toEqual(['consent_type: TIKTOK_PIXEL_CONSENT_TYPE']);
-    expect(source).not.toMatch(/analytics_measurement|google/i);
+    expect(source).not.toMatch(/google_analytics_measurement|google/i);
   });
 
   it('nor is it consent to Google Ads: its services read only the advertising type (the one the Meta Pixel uses)', () => {
@@ -198,7 +198,7 @@ describe('four purposes, four consent types', () => {
     expect([...new Set(lookups)]).toEqual(['consent_type: ADVERTISING_MEASUREMENT_CONSENT_TYPE']);
     expect(read('src/services/advertisingMeasurement.shared.ts')).toContain("ADVERTISING_MEASUREMENT_CONSENT_TYPE = 'advertising_measurement'");
     // No Google Ads source names the analytics type, or Google Analytics at all.
-    for (const file of GOOGLE_ADS_SOURCES) expect(read(path.join('src', file)), file).not.toMatch(/analytics_measurement|google[-_ ]?analytics/i);
+    for (const file of GOOGLE_ADS_SOURCES) expect(read(path.join('src', file)), file).not.toMatch(/google_analytics_measurement|google[-_ ]?analytics/i);
   });
 });
 
@@ -247,15 +247,18 @@ describe('the measurement integrations are independent of each other', () => {
     for (const file of ['order.service.ts', 'paymentGateway.service.ts', 'refund.service.ts', 'wallet.service.ts', 'auth.service.ts', 'marketplaceRfq.service.ts', 'review.service.ts']) {
       expect(read(path.join('src/services', file)), file).not.toMatch(/google[-_ ]?analytics/i);
     }
-    // More generally: nothing outside these files mentions it at all.
+    // More generally: nothing outside these files mentions it at all. (consentPrivacy.service.ts
+    // names the consent type in the list of types a customer may record, and does nothing else with it.)
     expect(sourcesMatching(/google[-_]?analytics/i)).toEqual([
       'controllers/admin.controller.ts',
       'controllers/analytics.controller.ts',
       'routes/admin.routes.ts',
       'routes/analytics.routes.ts',
+      'services/consentPrivacy.service.ts',
       'services/googleAnalytics.service.ts',
       'services/googleAnalyticsReporting.service.ts',
     ]);
+    expect(read('src/services/consentPrivacy.service.ts').match(/google[-_]?analytics\w*/gi)).toEqual(['google_analytics_measurement']);
   });
 
   it('they use different settings, audit actions and event ids', () => {
@@ -265,6 +268,24 @@ describe('the measurement integrations are independent of each other', () => {
     distinct([ga.GOOGLE_ANALYTICS_SETTINGS_AUDIT_ACTION, ga.GOOGLE_ANALYTICS_TEST_AUDIT_ACTION, pixel.META_PIXEL_SETTINGS_AUDIT_ACTION, tiktok.TIKTOK_PIXEL_SETTINGS_AUDIT_ACTION]);
     // The same order gives unrelated identifiers in the three systems.
     distinct([ga.googleAnalyticsEventId('purchase', 42), pixel.conversionEventId('purchase', 42), tiktok.conversionEventId('purchase', 42)]);
+  });
+
+  it('Visitor Intelligence — the site\'s own visitor statistics — and Google Analytics do not know of each other', () => {
+    // On main since PR #187. It calls itself analytics, records page visits by its own rules and has a
+    // consent of its own, kept in the browser. Nothing of either is used by the other: not the consent,
+    // not the tables, not the settings.
+    const theirs = ['controllers/visitorIntelligence.controller.ts', 'routes/visitorIntelligence.routes.ts', 'services/visitorAnalytics.service.ts', 'services/visitorTracking.service.ts'];
+    for (const file of theirs) {
+      const source = read(path.join('src', file));
+      expect(source, file).not.toMatch(/google[-_ ]?analytics|googleAnalytics|GOOGLE_ANALYTICS|gtag|measurementId/i);
+      expect(source, file).not.toMatch(/consent_type|consentRecord|google_analytics_measurement/);
+    }
+    for (const file of ['services/googleAnalytics.service.ts', 'services/googleAnalyticsReporting.service.ts', 'controllers/analytics.controller.ts']) {
+      const source = read(path.join('src', file));
+      expect(source, file).not.toMatch(/visitorTracking|visitorAnalytics|visitorIntelligence|visitor_|\bvisitor[A-Z]\w*\.(find|create|update|delete|upsert|count)/);
+    }
+    // Its files are the only ones that touch its tables' settings; Google Analytics' settings key is its own.
+    expect(sourcesMatching(/visitor_tracking_configurations|visitorTrackingConfiguration/).filter((file) => /googleAnalytics/.test(file))).toEqual([]);
   });
 
   it('no two of them take the same database lock', () => {

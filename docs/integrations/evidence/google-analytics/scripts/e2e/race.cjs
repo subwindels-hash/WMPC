@@ -70,7 +70,7 @@ async function login(email) {
   // Two sessions for the same customer: two devices, each with ONE fixed opt-in time, as a real browser
   // has (the time "Allow" was clicked). Both opt-ins are given before any order below is paid.
   const sessions = [await login(A.email), await login(A.email)];
-  const granted = await call(sessions[0], 'POST', '/consent-center/consents', { consentType: 'analytics_measurement', status: 'GRANTED', version: 1, source: 'user' });
+  const granted = await call(sessions[0], 'POST', '/consent-center/consents', { consentType: 'google_analytics_measurement', status: 'GRANTED', version: 1, source: 'user' });
   if (granted.status >= 300) throw new Error(`could not record consent: ${granted.status}`);
   const optedInAt = sessions.map(() => new Date().toISOString());
   const deviceConsent = (session = 0) => ({ userId: A.id, grantedAt: optedInAt[session], policyVersion: 1 });

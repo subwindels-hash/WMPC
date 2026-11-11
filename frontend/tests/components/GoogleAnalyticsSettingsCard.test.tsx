@@ -463,9 +463,11 @@ describe('<GoogleAnalyticsSettingsCard /> what it tells the administrator', () =
   it('states the rules that no setting changes, and links to the dashboard', async () => {
     await renderLoaded(configured());
     const text = (document.body.textContent ?? '').replace(/\s+/g, ' ');
-    expect(text).toMatch(/Only what a visitor does after allowing analytics is measured, and nothing from before; there is no setting that changes this/);
-    expect(text).toMatch(/Pharmacy and health pages and products, identity checks, staff areas and pages opened from a personal link are never measured/);
-    expect(text).toMatch(/No name, email address, phone number or account number is sent/);
+    expect(text).toMatch(/Google Analytics measures only what a visitor does after allowing it, and nothing from before; there is no setting that changes this/);
+    expect(text).toMatch(/Pharmacy and health pages and products, identity checks, staff areas and pages opened from a personal link are never measured by it/);
+    expect(text).toMatch(/No name, email address, phone number or account number is sent to it/);
+    // The site keeps statistics of its own under a similar name; these rules are not theirs.
+    expect(text).toMatch(/These rules are Google Analytics. own: Visitor Analytics, the site.s own statistics, is a separate feature with its own settings and its own rules/);
     expect(screen.getByRole('link', { name: 'Google Analytics dashboard' })).toHaveAttribute('href', '/dashboard/admin/google-analytics');
     // One master switch; no switch for consent, for excluded areas or for a look-back.
     expect(screen.getAllByRole('switch')).toHaveLength(1);
