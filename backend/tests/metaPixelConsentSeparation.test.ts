@@ -50,7 +50,7 @@ const { NotificationChannel } = await import('@prisma/client');
 const USER_ID = 7;
 const CHANNELS = Object.values(NotificationChannel) as string[];
 const granted = (consent_type: string): Row => ({
-  id: 1, user_id: USER_ID, consent_type, status: 'GRANTED', expires_at: null, version: 1,
+  id: 1, user_id: USER_ID, consent_type, status: 'GRANTED', expires_at: null, version: 2,
   granted_at: new Date('2026-11-01T00:00:00.000Z'), created_at: new Date('2026-11-01T00:00:00.000Z'),
 });
 
@@ -118,7 +118,7 @@ describe('the two consents are different types everywhere', () => {
     expect(new Set(CONSENT_TYPES).size).toBe(CONSENT_TYPES.length);
   });
 
-  it('only the Meta Pixel service reads the advertising-measurement type', () => {
+  it('only authorized advertising modules read the advertising-measurement type', () => {
     const readers: string[] = [];
     const walk = (dir: string) => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -131,7 +131,7 @@ describe('the two consents are different types everywhere', () => {
     };
     walk(path.resolve('src'));
     // consentPrivacy.service.ts only lists it as a type a customer may record.
-    expect(readers.sort()).toEqual(['services/consentPrivacy.service.ts', 'services/metaPixel.service.ts']);
+    expect(readers.sort()).toEqual(['services/advertisingMeasurement.shared.ts', 'services/consentPrivacy.service.ts', 'services/metaPixel.service.ts']);
   });
 
   it('the Meta Pixel service reads no other consent type', () => {

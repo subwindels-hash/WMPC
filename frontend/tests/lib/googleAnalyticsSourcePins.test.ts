@@ -87,12 +87,24 @@ describe('the source walker itself', () => {
 });
 
 describe('one file speaks to Google', () => {
-  it('only lib/analytics/gtag.ts names Google\'s tag host, its queue, or its switches', () => {
-    expect(matching(/googletagmanager\.com/)).toEqual(['lib/analytics/gtag.ts']);
-    expect(matching(/\bdataLayer\b/)).toEqual(['lib/analytics/gtag.ts']);
-    expect(matching(/\bgtag\s*\(|window\.gtag\b|\['gtag'\]/)).toEqual(['lib/analytics/gtag.ts']);
+  // Google's tag is one shared thing on a page: one queue (`dataLayer`), one
+  // `gtag`, one consent state. Since the Google Ads integration arrived on
+  // main it is used by two files — this integration's and theirs — and what
+  // each may do to it is pinned in googleAnalyticsBesideGoogleAds.test.tsx.
+  // A third user cannot appear without these lists changing.
+  const ADS_TAG = 'lib/googleAds/tag.ts';
+
+  it('only lib/analytics/gtag.ts — and, for advertising, the Google Ads tag — names Google\'s tag host, its queue, or its switches', () => {
+    expect(matching(/googletagmanager\.com/)).toEqual(['lib/analytics/gtag.ts', ADS_TAG]);
+    expect(matching(/\bdataLayer\b/)).toEqual(['lib/analytics/gtag.ts', ADS_TAG]);
+    expect(matching(/\bgtag\s*\(|window\.gtag\b|\['gtag'\]/)).toEqual(['lib/analytics/gtag.ts', ADS_TAG]);
+    // Google Analytics' off switch is this integration's alone.
     expect(matching(/ga-disable-/)).toEqual(['lib/analytics/gtag.ts']);
-    expect(matching(/analytics_storage|ad_storage|ad_user_data|ad_personalization/)).toEqual(['lib/analytics/gtag.ts']);
+    // Consent Mode's four types: the two tags, and the Google Ads settings page that labels them.
+    expect(matching(/analytics_storage|ad_storage|ad_user_data|ad_personalization/))
+      .toEqual(['app/dashboard/admin/marketing/google-ads/page.tsx', 'lib/analytics/gtag.ts', ADS_TAG]);
+    // Within this integration it is still one file.
+    expect(matching(/googletagmanager\.com|\bdataLayer\b|\bgtag\s*\(|window\.gtag\b|ga-disable-|analytics_storage/, libFiles)).toEqual(['lib/analytics/gtag.ts']);
   });
 
   it('nothing in the frontend names Google\'s collection endpoints: the browser tag is the only route to Google', () => {
@@ -275,9 +287,13 @@ describe('who may use it', () => {
   });
 
   const mineAll = files.filter((file) => file.path.startsWith(`${LIB}/`) || file.path.startsWith('components/analytics/') || file.path.includes('google-analytics') || file.path.includes('GoogleAnalytics'));
+  /** Google Ads (from main): its library, its component and its settings page. */
+  const isGoogleAds = (path: string) =>
+    path.startsWith('lib/googleAds/') || path === 'components/marketing/GoogleAds.tsx' || path.startsWith('app/dashboard/admin/marketing/google-ads/');
   const isTheirs = (path: string) =>
     path.startsWith('lib/metaPixel/') || path.startsWith('lib/tiktokPixel/') || path.startsWith('components/marketing/')
-    || path.startsWith('components/admin/MetaPixelSettingsCard') || path.startsWith('components/admin/TikTokPixelAdminPanel');
+    || path.startsWith('components/admin/MetaPixelSettingsCard') || path.startsWith('components/admin/TikTokPixelAdminPanel')
+    || isGoogleAds(path);
 
   it('the Meta Pixel and TikTok Pixel integrations are each asked two questions and otherwise left alone', () => {
     expect(mineAll.length).toBeGreaterThanOrEqual(15);
@@ -328,23 +344,29 @@ describe('who may use it', () => {
     }
   });
 
-  it('nothing of the Meta Pixel\'s or the TikTok Pixel\'s knows this integration exists', () => {
+  it('nothing of the Meta Pixel\'s, the TikTok Pixel\'s or Google Ads\' knows this integration exists', () => {
     const theirs = files.filter((file) => isTheirs(file.path));
-    // 5 + 5 library files, 4 components, 2 admin cards.
+    // Pixels: 5 + 5 library files, 4 components, 2 admin cards. Google Ads: 5 library files, 1 component, 1 page.
     expect(theirs.map((file) => file.path).sort()).toEqual([
+      'app/dashboard/admin/marketing/google-ads/page.tsx',
       'components/admin/MetaPixelSettingsCard.tsx',
       'components/admin/TikTokPixelAdminPanel.tsx',
+      'components/marketing/GoogleAds.tsx',
       'components/marketing/MarketingMeasurementPreference.tsx',
       'components/marketing/MetaPixel.tsx',
       'components/marketing/TikTokMeasurementPreference.tsx',
       'components/marketing/TikTokPixel.tsx',
+      'lib/googleAds/events.ts', 'lib/googleAds/middleware.ts', 'lib/googleAds/reporting.ts', 'lib/googleAds/sync.ts', 'lib/googleAds/tag.ts',
       'lib/metaPixel/consent.ts', 'lib/metaPixel/events.ts', 'lib/metaPixel/noticeVersion.ts', 'lib/metaPixel/pixel.ts', 'lib/metaPixel/sync.ts',
       'lib/tiktokPixel/consent.ts', 'lib/tiktokPixel/events.ts', 'lib/tiktokPixel/noticeVersion.ts', 'lib/tiktokPixel/pixel.ts', 'lib/tiktokPixel/sync.ts',
     ]);
     for (const file of theirs) {
       const targets = importsOf(file.source).map((specifier) => resolved(file.path, specifier) ?? '');
       expect(targets.filter((target) => target.startsWith(`${LIB}/`) || target.startsWith('components/analytics/')), file.path).toEqual([]);
-      expect(file.source, file.path).not.toMatch(/google[-_ ]?analytics|googletagmanager|analytics_measurement/i);
+      // Google Ads uses Google's tag itself, so its files may name the tag's host; nothing of theirs names this integration.
+      expect(file.source, file.path).not.toMatch(isGoogleAds(file.path)
+        ? /google[-_ ]?analytics|analytics_measurement|lib\/analytics\b/i
+        : /google[-_ ]?analytics|googletagmanager|analytics_measurement/i);
     }
   });
 

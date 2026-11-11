@@ -20,6 +20,7 @@ import { getMarketProfile } from '@/lib/marketLocalization';
 import { formatOptions } from '@/lib/variantOptions';
 import styles from '@/components/marketplace/marketplace.module.css';
 import PurchaseProgress from '@/components/marketplace/PurchaseProgress';
+import { trackGoogleAdsEvent } from '@/lib/googleAds/tag';
 import { checkoutSignature, groupOrderKey, resolveCheckoutKey, clearCheckoutKey } from '@/lib/checkout';
 import {
   createAddress,
@@ -106,6 +107,16 @@ function Checkout() {
   const deliveryTotal = groups.reduce((sum, group) => sum + Number(quotes[group.vendorId]?.amount ?? 0), 0);
   const groupsMissingDelivery = groups.filter((group) => !quotes[group.vendorId]);
   const grandTotal = Math.max(0, total - discount) + deliveryTotal;
+  const checkoutTracked = useRef('');
+  useEffect(() => {
+    const signature = items.map((item) => `${item.productId}:${item.quantity}`).join('|');
+    if (!signature || checkoutTracked.current === signature) return;
+    checkoutTracked.current = signature;
+    trackGoogleAdsEvent('begin_checkout', { items: items.map((item) => ({
+      item_id: String(item.productId), item_name: item.name, price: item.price,
+      quantity: item.quantity, vendor_id: String(item.vendorId),
+    })) });
+  }, [items]);
   const insufficientWallet = paymentMethod === 'WALLET' && walletBalance < grandTotal;
 
   const rxRequired = cartRequiresPrescription(rxFlags);
@@ -324,6 +335,8 @@ function Checkout() {
     }
     if (rxRef) saveCheckoutPrescription(rxRef);
 
+    // Only the method name is measured; never card, PIN or credential data.
+    trackGoogleAdsEvent('add_payment_info', { payment_type: paymentMethod });
     setPlacing(true);
     try {
       // Multi-vendor cart splitting: one order per vendor group, reusing the

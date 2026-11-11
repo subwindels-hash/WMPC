@@ -232,6 +232,9 @@ const GROUPS: GroupSpec[] = [
       'charter_members', 'commerce_assistant_sessions', 'conversation_participants',
       'content_applause', 'customer_360_profiles', 'customer_interactions', 'device_profiles',
       'digital_course_progress', 'event_waitlists', 'learning_progresses', 'marketplace_rfqs',
+      // User-linked advertising identifiers and delivery evidence have no
+      // independent retention duty once the underlying order is preserved.
+      'google_ads_events',
       'notification_inboxes', 'notification_preferences', 'notification_preferences_enhanced',
       'notifications', 'organization_members', 'playback_events', 'product_compare',
       'product_favorites', 'product_likes', 'product_views', 'recommendation_feedback',

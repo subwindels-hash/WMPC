@@ -8,9 +8,11 @@ import { cartObserverMiddleware } from '@/lib/analytics/cartObserver';
 import { getAnalyticsConsent, getAnalyticsConsentSubject, setAnalyticsConsent } from '@/lib/analytics/consent';
 import { observeAnalyticsApiResponse } from '@/lib/analytics/observers';
 import { getMarketingConsent, resetMarketingConsentForTests } from '@/lib/metaPixel/consent';
+import { MARKETING_CONSENT_NOTICE_VERSION } from '@/lib/metaPixel/noticeVersion';
 import { META_PIXEL_SCRIPT_ID, resetMetaPixelForTests } from '@/lib/metaPixel/pixel';
 import { resetMetaPixelSyncForTests } from '@/lib/metaPixel/sync';
 import { getTikTokMeasurementConsent, resetTikTokMeasurementConsentForTests } from '@/lib/tiktokPixel/consent';
+import { TIKTOK_MEASUREMENT_CONSENT_NOTICE_VERSION } from '@/lib/tiktokPixel/noticeVersion';
 import { TIKTOK_PIXEL_SCRIPT_ID, resetTikTokPixelForTests } from '@/lib/tiktokPixel/pixel';
 import { resetTikTokPixelSyncForTests } from '@/lib/tiktokPixel/sync';
 import cartReducer, { addToCart } from '@/store/cartSlice';
@@ -93,12 +95,12 @@ const MetaPixel = (await import('@/components/marketing/MetaPixel')).default;
 const TikTokPixel = (await import('@/components/marketing/TikTokPixel')).default;
 
 const ENABLED = { enabled: true, measurementId: MEASUREMENT_ID, gtmContainerId: null, consentVersion: 1 };
-const META_ENABLED = { enabled: true, pixelId: '123456789012345', events: { sign_up: true, lead: true, purchase: true, booking: true }, consentVersion: 1 };
+const META_ENABLED = { enabled: true, pixelId: '123456789012345', events: { sign_up: true, lead: true, purchase: true, booking: true }, consentVersion: MARKETING_CONSENT_NOTICE_VERSION };
 const INTERCEPTOR_ID = 11;
 const USER_ID = 42;
 const CONSENT_STORAGE_KEY = 'wmpc:analytics-measurement-consent:v1';
 const MARKETING_CONSENT_STORAGE_KEY = 'wmpc:marketing-measurement-consent:v2';
-const TIKTOK_ENABLED = { enabled: true, pixelId: 'C4A1B2C3D4E5F6G7H8J9', events: { place_order: true, complete_payment: true }, consentVersion: 1 };
+const TIKTOK_ENABLED = { enabled: true, pixelId: 'C4A1B2C3D4E5F6G7H8J9', events: { place_order: true, complete_payment: true }, consentVersion: TIKTOK_MEASUREMENT_CONSENT_NOTICE_VERSION };
 const TIKTOK_CONSENT_STORAGE_KEY = 'wmpc:tiktok-measurement-consent:v1';
 const CHOSEN_AT = '2026-11-08T09:30:00.000Z';
 const PURCHASE = {
@@ -120,7 +122,7 @@ function seedConsent(choices: Partial<Record<'anon' | number, Choice>>) {
 function seedMarketingConsent(choices: Partial<Record<'anon' | number, Choice>>) {
   const subjects: Record<string, { status: Choice; at: string; policyVersion: number }> = {};
   for (const [who, status] of Object.entries(choices)) {
-    subjects[who === 'anon' ? 'anon' : `u:${who}`] = { status: status as Choice, at: CHOSEN_AT, policyVersion: 1 };
+    subjects[who === 'anon' ? 'anon' : `u:${who}`] = { status: status as Choice, at: CHOSEN_AT, policyVersion: MARKETING_CONSENT_NOTICE_VERSION };
   }
   window.localStorage.setItem(MARKETING_CONSENT_STORAGE_KEY, JSON.stringify({ v: 2, subjects }));
 }
@@ -128,7 +130,7 @@ function seedMarketingConsent(choices: Partial<Record<'anon' | number, Choice>>)
 function seedTikTokConsent(choices: Partial<Record<'anon' | number, Choice>>) {
   const subjects: Record<string, { status: Choice; at: string; policyVersion: number }> = {};
   for (const [who, status] of Object.entries(choices)) {
-    subjects[who === 'anon' ? 'anon' : `u:${who}`] = { status: status as Choice, at: CHOSEN_AT, policyVersion: 1 };
+    subjects[who === 'anon' ? 'anon' : `u:${who}`] = { status: status as Choice, at: CHOSEN_AT, policyVersion: TIKTOK_MEASUREMENT_CONSENT_NOTICE_VERSION };
   }
   window.localStorage.setItem(TIKTOK_CONSENT_STORAGE_KEY, JSON.stringify({ v: 1, subjects }));
 }

@@ -62,8 +62,8 @@ describe('the assistant\'s snapshot of the legal pages', () => {
   it('says for each kind of measurement what is promised, not only what is collected', () => {
     const content = page('/privacy')?.content ?? '';
     for (const sentence of [
-      // Meta
-      'We cannot recall a conversion that has already been shared with Meta.',
+      // Meta and Google Ads (one paragraph since Google Ads arrived on main)
+      'We cannot recall information already shared with Meta or Google.',
       // TikTok
       'We cannot recall a conversion that has already been shared with TikTok.',
       // Google Analytics: what is never sent, where nothing is measured, and how to stop

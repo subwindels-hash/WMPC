@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { BrandLockup } from '@/components/brand/BrandLogo';
 import SocialLoginButtons from '@/components/auth/SocialLoginButtons';
 import BotProtection, { useBotChallenge } from '@/components/auth/BotProtection';
+import { setGoogleAdsEnhancedUserData, trackGoogleAdsEvent } from '@/lib/googleAds/tag';
 
 export default function RegisterForm() {
   const [form, setForm] = useState({
@@ -88,6 +89,10 @@ export default function RegisterForm() {
     });
 
     if (result.meta?.requestStatus === 'fulfilled') {
+      // Emit only after account creation succeeds. Explicit registration data
+      // is hashed in memory and never persisted by the Google Ads module.
+      trackGoogleAdsEvent('sign_up', { method: 'marketplace_registration' });
+      void setGoogleAdsEnhancedUserData({ email: form.email, phone: form.phone ? `${dialCodeFor(countryCode)}${form.phone}` : undefined }).catch(() => false);
       const redirectTo = (result.payload as any)?.redirectTo || '/dashboard';
       router.push(redirectTo);
     } else {

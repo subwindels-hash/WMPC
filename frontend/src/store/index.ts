@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { googleAdsMiddleware } from '@/lib/googleAds/middleware';
 import authReducer from './authSlice';
 import userReducer from './userSlice';
 import walletReducer from './walletSlice';
@@ -44,10 +45,12 @@ export const store = configureStore({
     reviews: reviewReducer,
     analytics: analyticsReducer,
   },
-  // Observation only: reports which cart lines gained or lost units to a
-  // listener, when one is registered (Google Analytics, after consent). It
-  // never changes an action and does nothing at all without a listener.
-  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(cartObserverMiddleware),
+  // Two independent observers, main's first. Neither changes an action.
+  //  - googleAdsMiddleware: Google Ads "add to cart" (advertising consent).
+  //  - cartObserverMiddleware: reports which cart lines gained or lost units
+  //    to a listener, when one is registered (Google Analytics, after the
+  //    separate analytics consent). It does nothing at all without a listener.
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(googleAdsMiddleware, cartObserverMiddleware),
   devTools: process.env.NODE_ENV !== 'production',
 });
 

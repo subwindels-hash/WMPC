@@ -7,6 +7,7 @@ import { fetchConversations, fetchMessages, setActiveConversation, appendMessage
 import { getSocket } from '@/lib/socket';
 import { Conversation, ChatMessage } from '@/types/session3.types';
 import api from '@/lib/api';
+import { trackGoogleAdsEvent } from '@/lib/googleAds/tag';
 
 export default function ChatWindow({ recipientId }: { recipientId?: number | null } = {}) {
   const dispatch = useDispatch<AppDispatch>();
@@ -31,7 +32,7 @@ export default function ChatWindow({ recipientId }: { recipientId?: number | nul
     if (!recipient || starting) return;
     const requestedRecipient = recipient;
     setStarting(true); setInquiryError('');
-    try { const res = await api.post('/chat/conversations/direct', { userId: recipient }); if (!res.data?.data?.id) throw new Error('Invalid conversation response'); openConversation(res.data.data); dispatch(fetchConversations()); setRecipient(current => current === requestedRecipient ? null : current); }
+    try { const res = await api.post('/chat/conversations/direct', { userId: recipient }); if (!res.data?.data?.id) throw new Error('Invalid conversation response'); trackGoogleAdsEvent('contact', { inquiry_type: 'vendor_conversation' }); openConversation(res.data.data); dispatch(fetchConversations()); setRecipient(current => current === requestedRecipient ? null : current); }
     catch { setInquiryError('Could not open the supplier conversation. Please try again.'); }
     finally { setStarting(false); }
   }

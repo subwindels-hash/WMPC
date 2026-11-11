@@ -179,6 +179,11 @@ export async function payOrderWithGiftCard(input: { customerId: number; vendorId
     await tx.orderStatusHistory.create({ data: withTenantId({ order_id: input.orderId, status: 'PAID', changed_by: input.customerId, note: 'Gift card payment confirmed' }) });
     await redeemCheckoutGiftCardInTx(tx, { giftCardId: order.gift_card_id, orderId: input.orderId, userId: input.customerId, amount: Number(order.total_amount) });
 
+    onPostCommit(async () => {
+      const { enqueueGoogleAdsOrder } = await import('./googleAds/googleAds.conversions.js');
+      await enqueueGoogleAdsOrder(input.orderId);
+    });
+
     // Session 36 Module 2 (spec §20) — unified entitlement dispatch after commit.
     onPostCommit(async () => {
       try {
