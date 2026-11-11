@@ -256,7 +256,9 @@ Further rules:
 - **A visitor who is not signed in** has only the device record. Purchases
   and refunds belong to accounts and are never released to such a browser.
 - **Google Analytics' cookies** (`_ga`, `_ga_<stream>`, `_gid`, `_gat*`,
-  `_gac_*`) stay in the browser only while the person using it has said yes.
+  `_gac_<property>`) stay in the browser only while the person using it has
+  said yes. Google Ads' cookies (`_gcl_…`, `_gac_gb_…`) are not touched: they
+  are kept under the advertising permission.
   They are removed on "No thanks" or "Turn off", and as soon as the browser is
   known to be used by someone who has not answered. When an admin switches
   Google Analytics off, they are removed from browsers that still hold them;
@@ -370,10 +372,10 @@ A released event waits in the page (at most 40) if the visitor has just moved
 into an excluded area, and is handed over from the next page that may report
 it. It is not kept for whoever uses the browser next.
 
-The browser asks when a signed-in account that has allowed analytics is
-established, after any successful write through the shared API client, and
-when the tab comes back to the front — at most every 15 seconds, and 1.5
-seconds after the trigger. It asks only when Google's script has actually
+The browser asks when the signed-in account, its choice or the page changes,
+after any successful write through the shared API client, and when the tab
+comes back to the front — at most every 15 seconds, and 1.5 seconds after the
+trigger. It asks only when Google's script has actually
 loaded and a purchase could be handed over at that moment, so a blocked script
 or a visit to an excluded page never uses up a purchase.
 

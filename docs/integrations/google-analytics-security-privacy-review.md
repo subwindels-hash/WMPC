@@ -1,0 +1,198 @@
+# Google Analytics 4 — security and privacy review
+
+Review of the Google Analytics integration as it stands on 11 November 2026,
+after `main` gained the TikTok Pixel and Google Ads. Written by the author of
+the code; **an independent review has not taken place.** Read with the
+[integration guide](google-analytics.md) and the
+[verification report](google-analytics-verification.md).
+
+## Summary
+
+- Off by default. With it off, no page makes a request to Google on account
+  of this integration, and no off switch, cookie or queue entry is set.
+- With it on, Google's script is not requested and nothing is reported until
+  the person using the browser has said yes — on that device, for themselves —
+  and, for a signed-in account, the account-wide choice still stands.
+- Only what a person does after saying yes is measured. There is no backfill
+  and no setting for one.
+- `analytics_measurement` is its own consent. It is not permission to send
+  messages, not consent to advertising measurement (Meta Pixel, Google Ads)
+  and not consent to the TikTok Pixel; none of those is consent to analytics.
+  Tests hold them apart in every direction.
+- 156 of the site's 328 pages are never measured: staff and operator consoles,
+  pharmacy and health, identity checks, and pages whose address is a
+  credential. Elsewhere, the address and title Google is given are built from
+  the site's own page list, never read from the browser.
+- Pharmacy and health products are never named, and orders that contain one
+  are never reported. Both checks fail closed.
+- A browser cannot make up a purchase, a refund, a value or a currency. Those
+  come from stored records, once.
+- WMPC sends Google no name, e-mail address, phone number, postal address,
+  order number, payment reference or account id for analytics, and never sets
+  a user id.
+- One secret exists: the service-account key for the reporting dashboard. It
+  is stored encrypted, is write-only, and grants read-only access.
+- Google Ads, merged to `main` while this was being built, uses the same
+  Google tag on the page under a different permission. Eight defects in how
+  the two would have behaved together were found and fixed on this
+  integration's side (below). **How Google's own tag behaves with both
+  switched on has not been observed**; that is Part 9 of the
+  [runbook](google-analytics-console-runbook.md) and a release condition.
+
+## What goes where
+
+| From | To | What | When |
+| --- | --- | --- | --- |
+| Browser | `www.googletagmanager.com` | A request for Google's script, with the Measurement ID (or the Tag Manager container ID) | After "Allow", on a page that may be measured |
+| Browser (Google's script) | Google's collection servers | The events in the guide, each with the sanitised page address, referrer and title; Google's own cookies and client id; and what any third-party script sees — IP address, user agent, language, screen size | After "Allow", while Google Analytics is not switched off for the page |
+| Server | `oauth2.googleapis.com` | A signed assertion for the service account; an access token comes back | When an admin opens the dashboard or runs "Test connection" |
+| Server | `analyticsdata.googleapis.com`, `analyticsadmin.googleapis.com` | Read-only report requests for the configured property; a read of the property's streams and of one Enhanced-measurement setting | Same |
+| Server | Browser | The public configuration; which product ids must not be named; this account's releasable purchases and refunds | On request |
+
+The server never sends an event to Google. There is no Measurement Protocol
+integration and no API secret for one. The browser never talks to Google's
+reporting API.
+
+`allow_google_signals` and `allow_ad_personalization_signals` are set to
+`false` for this property on the page. Whether Google signals, user-provided
+data collection, product links or a long retention period are switched on in
+the property itself is decided in Google's console (runbook, steps 1.6–1.8).
+
+## What WMPC stores
+
+| Where | What |
+| --- | --- |
+| Platform setting `google_analytics` | Switch, Measurement ID, container ID, Property ID, activation time, the last connection test's outcome. No credential |
+| Secrets vault (`secret_entries`, key `google_analytics_service_account`) | The service-account key, encrypted (AES-256-GCM under `SECRETS_MASTER_KEY`) |
+| Consent Center | One `analytics_measurement` record per account choice, with the notice version |
+| Audit log | Settings changes (before and after), key changes (no key material), connection tests, and one row per released purchase or refund: the account, the record, the event, the Measurement ID, value and currency, the number of items, and the consent it relied on (the account's record, the device's opt-in time and notice version, the moment consent took effect). No item names, no personal details |
+| The browser, `localStorage` | The choice per person on this device (`wmpc:analytics-measurement-consent:v1`); the DebugView switch (`wmpc:google-analytics:debug`) |
+| The browser, `sessionStorage` | The currency of products seen (`wmpc:google-analytics:product-currency:v1`) |
+| Server memory | Access tokens and five minutes of report answers. Never in Redis, never logged, never returned |
+
+## Abuse cases
+
+| # | Somebody tries to… | What stops it |
+| --- | --- | --- |
+| 1 | report a purchase that did not happen, or with another value | The claim accepts a Measurement ID and the device's opt-in, nothing else (strict schema; any other field is `400`). Events are derived from the caller's own stored orders in the same transaction |
+| 2 | get a purchase reported twice (refresh, two tabs, two devices, replayed webhook, retried payment) | One audit-log row per release, written under a per-user advisory lock in the transaction that returns the event |
+| 3 | claim another account's purchases | The claim reads `req.user`'s orders only, and the device opt-in must name the same account |
+| 4 | reach back before consent by stating an early opt-in time | The floor is the later of the account's server-recorded consent and the device's stated time; a time more than five minutes in the future is refused |
+| 5 | keep reporting after withdrawing on another device | The server refuses the claim (`withdrawn`), and the device turns itself off on its next page load or claim |
+| 6 | put a script on every page through the Tag Manager field | Only SUPER_ADMIN may set, change or remove the container; the role is read from the database at that moment, not from the access token. Every change is audit-logged |
+| 7 | bypass the validation through the generic settings route | `PUT /admin/settings/google_analytics` answers `400 RESERVED_SETTING_KEY` |
+| 8 | read the service-account key | No endpoint returns it. The admin view shows the service account's e-mail address and the last four characters of the key id. Google's error text is never passed on to the browser; errors are mapped to WMPC's own codes |
+| 9 | use the server to call another host with the key | Google's hosts are constants. The signed assertion's audience is always Google's real token endpoint. A stand-in address is honoured only outside production and only for a loopback address |
+| 10 | inject markup through an identifier | Measurement ID, container ID and Property ID are pattern-checked on the server and again in the browser, and URL-encoded where they enter an address |
+| 11 | have events sent to a property the admin has since replaced | The claim refuses a Measurement ID that is not the configured one, and a new Measurement ID starts its own clock |
+| 12 | learn about other tenants' data through the claim | Orders are read in the caller's own tenant context. The pharmacy lookup runs platform-wide (a medicine record belongs to the pharmacy's tenant) but selects ids only and returns nothing but a yes or no per id |
+| 13 | make the server work hard | At most 100 ids per screening request, 200 orders scanned and 20 events released per claim; the public answers are cached (30 s and 120 s) |
+| 14 | pass one person's "yes" on to the next person on a shared device | A choice is kept per person; an account is asked for itself; cookies are removed when someone who has not answered takes over the browser; purchases waiting in the page are dropped when permission ends |
+| 15 | have the page break when tracking fails | Own `fetch` with `credentials: 'omit'`, never the shared API client; every exported function swallows its errors; observers cannot alter what they watch |
+
+## Defects found and fixed while this was built
+
+All were in this branch's own code or in how it met code that arrived on
+`main` during the work. None reached `main`.
+
+| # | Defect | Found by | Fixed in |
+| --- | --- | --- | --- |
+| 1 | **Pharmacy and health purchases and products would have been reported.** The first version treated a medicine as an ordinary product and a pharmacy order as an ordinary order | Review of the data model | `b4e71d1`: orders left out on the server; the screening route; product ids screened in the browser |
+| 2 | Google Analytics and the TikTok Pixel had picked the same database lock number, so a claim for one waited for the other's | Looking for identifiers both sides chose, after merging `main` | `96ae0ba` (7316405) |
+| 3 | Two consent questions could be on the screen at once: this one and the TikTok Pixel's | Same merge | `96ae0ba`: one at a time |
+| 4 | The assistant's snapshot of the Privacy Policy would have been cut inside the new section, so the assistant would have answered from an incomplete policy | Checking the regenerated snapshot after the merge | `bcc2b02`: legal pages are kept whole and the generator refuses to write a cut one |
+| 5 | **A person who allowed analytics and refused advertising had `analytics_storage` denied again from the second page on.** Google Ads writes all four Consent Mode settings from the advertising choice on every navigation, also while it is switched off | Reading Google Ads' code after merging `main` | `f33df6a`: the guard and the restated grant |
+| 6 | **Google Ads' events would have been recorded in the Google Analytics property** — product names that Google Analytics screens out, vendor ids, search terms as typed. They name no destination, and the property was in Google's default group | Same | `f33df6a`: own routing group; `send_to` on every event |
+| 7 | Google Analytics gave the page with `gtag('set', …)`, which is global to the queue: Google Ads would have been handed the sanitised address as well | Same | `f33df6a`: the page is part of this property's configuration |
+| 8 | The first version of the guard answered only after the current task. On a navigation, Google Analytics' own page view was handed over before that, with `analytics_storage` still denied | The test that runs Google Ads' real component beside this one | `f33df6a`: the grant is restated before each thing handed over |
+| 9 | **Google's off switch did not exist until Google Analytics had started Google's tag itself.** With Google's tag on the page for Google Ads, a person who refused analytics, or a pharmacy page opened directly, had nothing between that tag and the property | Writing the documentation | `9d7ede5` |
+| 10 | On the way into an excluded area, Google Analytics granted `analytics_storage` again for an instant before denying it | Same | `9d7ede5`: stop first |
+| 11 | The prompt and the policy said "Nothing is loaded unless you choose Allow" and "We do not send Google your name, email address, phone number…". True of this integration; no longer true of the site once Google Ads was merged | Same | `9d7ede5`: the notice speaks for analytics only |
+| 12 | The cookie cleaner's pattern also matched `_gac_gb_…`, a cookie Google's tag keeps for Google Ads under the advertising permission | Writing the runbook | `772e4fb` |
+
+Three behaviours were also changed because a deliberately broken version of
+the code was not caught by any test, and the right fix was to the code: an
+address that cannot be classified is no page at all; if deciding what a page
+may do fails, the page is excluded; and a cart or checkout event still being
+screened when the visitor moves on is reported as the page it happened on.
+
+## Limits that remain
+
+- **Nothing has been observed against Google.** Every statement about what
+  Google's tag does with what it is handed — that it routes by `groups` and
+  `send_to`, that it honours `ga-disable-<ID>` set after it loaded, that it
+  reads consent at the moment a command is processed — is taken from Google's
+  documentation and modelled in a stand-in. The runbook exists to replace
+  those assumptions with observations.
+- **Loading Google's script discloses the visit to Google**: IP address, user
+  agent and Google's own cookies. That is what the consent is for; it cannot
+  be reduced from the site's code.
+- **Google's own automatic events** (Enhanced measurement) do not pass through
+  any rule here. The one that matters most, page-change tracking, is checked
+  by "Test connection"; the rest are a console setting (runbook 1.3).
+- **A Tag Manager container** runs whatever is published to it. Restricting
+  the field to SUPER_ADMIN limits who can point the site at a container, not
+  what the container's publishers do afterwards.
+- **`analytics_storage` is shared.** It is one setting for the whole Google
+  tag. Google Ads can grant it under the advertising permission (owner
+  decision 3 in the guide). This integration keeps its own property switched
+  off for a person who refused analytics; it cannot make the setting itself
+  say "denied" without overruling Google Ads on every navigation.
+- **Search text** is filtered by pattern only. A name typed into the search
+  box is reported as a search term.
+- **Real addresses of public content** (ten page kinds) are reported as they
+  are, if they are at most 200 characters and contain no `@` or space. A
+  storefront or article address chosen by a vendor is public content, but is
+  not screened further.
+- **The public screening route** tells anyone whether a product id has a
+  medicine record — published or not. That a product is sold through the
+  pharmacy is public for published medicines; for an unpublished record it
+  discloses that the record exists. It discloses nothing about any person.
+- **Cookie removal on parent domains** is written but could not be exercised
+  in the test environment.
+- **The audit log grows by one row per released event**, like the other
+  measurement integrations'.
+- **Admins see Google's figures.** The dashboard shows aggregate reports to
+  ADMIN and SUPER_ADMIN, including top page paths — which, by the rules
+  above, are patterns and public addresses.
+
+## Seen on `main`, and not changed here
+
+These concern code this change does not own. They are recorded because they
+were found while making the two integrations work side by side, and because
+some of them bear on what a visitor is told.
+
+1. **Google Ads has no excluded areas and no pharmacy screening in the
+   browser.** Under the advertising permission its tag is on every page, and
+   its `page_view` carries the path of pharmacy, health and credential pages;
+   its cart events carry the names of pharmacy products. A test in this
+   change pins that behaviour as a fact about `main`, so that it cannot change
+   unnoticed.
+2. **Google Ads writes Consent Mode settings on every navigation, also while
+   it is switched off**, and creates the Google tag's queue on every page to
+   do so.
+3. **Google Ads grants `analytics_storage` from the advertising choice** (its
+   own setting, on by default).
+4. **Google Ads' "Google tag ID" accepts a `G-` id** and configures it as a
+   destination for everything Google Ads sends.
+5. **Google Ads' database lock number (7316403) is the TikTok Pixel's.** A
+   claim for one waits for the other's; nothing is lost or duplicated.
+6. **The advertising question, and its control on the Privacy page, are shown
+   only while the Meta Pixel is switched on**, although the same answer now
+   also governs Google Ads. With the Meta Pixel off nobody can give the
+   advertising permission, so Google Ads stays off for everyone: it fails
+   closed, but it is not what an admin who switches Google Ads on expects.
+7. **The review files for the Google Ads change (`docs/reviews/`, PR #188)
+   say "NO GO — DO NOT MERGE OR DEPLOY"**, and one of them records that the
+   appointment of reviewers was blocked. The change is on `main`.
+
+## Decisions that need an owner
+
+The six listed in the [guide](google-analytics.md#decisions-that-need-an-owner):
+the consent wording; the feature-freeze exception; `analytics_storage` under
+the advertising permission; Google Ads on excluded pages; who may see the
+dashboard; the property's own settings in Google's console. And one more:
+
+7. **An independent review of this change.** The Meta Pixel and TikTok Pixel
+   changes each had one, and each review found release blockers. This change
+   has had none.
