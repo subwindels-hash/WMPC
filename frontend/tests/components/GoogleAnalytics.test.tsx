@@ -92,7 +92,7 @@ vi.mock('@/lib/tiktokPixel/sync', async (importOriginal) => {
   };
 });
 
-const { default: GoogleAnalytics, VISITOR_NOTICE_POLL_MS, VISITOR_NOTICE_SETTLE_MS } = await import('@/components/analytics/GoogleAnalytics');
+const { default: GoogleAnalytics, PROMPT_PLACEMENT, VISITOR_NOTICE_POLL_MS, VISITOR_NOTICE_SETTLE_MS } = await import('@/components/analytics/GoogleAnalytics');
 const AnalyticsPreference = (await import('@/components/analytics/AnalyticsPreference')).default;
 const MetaPixel = (await import('@/components/marketing/MetaPixel')).default;
 const TikTokPixel = (await import('@/components/marketing/TikTokPixel')).default;
@@ -439,6 +439,71 @@ describe('<GoogleAnalytics /> consent prompt', () => {
     expect(text).not.toMatch(/is measured\b|are measured\b|nothing is recorded|we do not record/i);
     // Its landmark is not the one Visitor Intelligence's bar uses ("Analytics privacy notice").
     expect(screen.queryByRole('region', { name: 'Analytics consent' })).toBeNull();
+  });
+
+  it('on a phone the question stands on top of the site\'s bottom navigation, not underneath it', async () => {
+    // A layout rule: what can be checked here is what the page is told. That the two buttons can then
+    // be tapped is checked in a real browser at a phone's size (the browser run in the evidence folder),
+    // which is how it was found that they could not.
+    stubServer({ config: ENABLED });
+    renderWithStore(<GoogleAnalytics />);
+    const region = await screen.findByRole('region', { name: 'Google Analytics consent' });
+    const classes = region.className.split(/\s+/);
+    expect(region.className).toContain(PROMPT_PLACEMENT);
+    // Unless the screen is wide or the device has a mouse: 4.5rem above the bottom, plus the safe area…
+    expect(classes).toContain('bottom-[calc(4.5rem+env(safe-area-inset-bottom))]');
+    // …and in the corner everywhere else.
+    expect(classes).toContain('xl:bottom-4');
+    expect(classes).toContain('[@media(hover:hover)_and_(pointer:fine)]:bottom-4');
+    expect(classes.filter((name) => /(^|:)bottom-/.test(name))).toHaveLength(3);
+
+    // The bars it has to clear. Every one of them: at the very bottom, 4rem tall plus the safe area,
+    // and hidden exactly where the question goes back into the corner — on a wide screen (`lg` for
+    // most, `xl` for one) or with a mouse. If one of them changes, the placement has to follow.
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const bars: string[] = [];
+    const walk = (directory: string) => {
+      for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+        const full = path.join(directory, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith('.tsx') && fs.readFileSync(full, 'utf8').includes('aria-label="Mobile primary navigation"')) bars.push(full);
+      }
+    };
+    walk(path.resolve('src/components'));
+    expect(bars.map((file) => path.relative(path.resolve('src/components'), file).split(path.sep).join('/')).sort()).toEqual([
+      'b2b-home/MobileB2BNav.tsx', 'christmas-home/MobileChristmas.tsx', 'commerce-home/MobileCommerceNav.tsx',
+      'enterprise-home/MobileEnterpriseNav.tsx', 'layout/MobileBottomNavigation.tsx', 'marketplace-home/MobileMarketplaceNav.tsx',
+      'sourcing-home/MobileSourcingNav.tsx',
+    ]);
+    for (const file of bars) {
+      const source = fs.readFileSync(file, 'utf8').replace(/\s+/g, ' ');
+      const nav = /<nav aria-label="Mobile primary navigation"[^>]*className="([^"]*)"/.exec(source)?.[1] ?? '';
+      expect(nav, file).toMatch(/^fixed inset-x-0 bottom-0 z-\[8\d\] /);
+      expect(nav, file).toContain('pb-[env(safe-area-inset-bottom)]');
+      expect(nav, file).toMatch(/ (lg|xl):hidden \[@media\(hover:hover\)_and_\(pointer:fine\)\]:hidden$/);
+      expect(source.slice(source.indexOf('aria-label="Mobile primary navigation"')), file).toMatch(/<div className="(mx-auto )?grid h-16 /);
+    }
+  });
+
+  it('is never taller than the screen: the notice scrolls inside it, the two buttons do not', async () => {
+    stubServer({ config: ENABLED });
+    renderWithStore(<GoogleAnalytics />);
+    const region = await screen.findByRole('region', { name: 'Google Analytics consent' });
+    expect(region.className.split(/\s+/)).toEqual(expect.arrayContaining(['flex', 'flex-col', 'max-h-[calc(100dvh_-_6rem_-_env(safe-area-inset-bottom))]']));
+    const notice = within(region).getByTestId('google-analytics-notice');
+    expect(notice.className.split(/\s+/)).toEqual(expect.arrayContaining(['min-h-0', 'overflow-y-auto']));
+    // Everything there is to read is inside the part that scrolls; the buttons are outside it.
+    expect(within(notice).getByRole('heading', { name: 'Allow Google Analytics?' })).toBeInTheDocument();
+    expect(within(notice).getByRole('link', { name: 'Privacy' })).toBeInTheDocument();
+    expect(within(notice).queryAllByRole('button')).toEqual([]);
+    const buttons = within(region).getAllByRole('button');
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Allow', 'No thanks']);
+    const row = buttons[0].parentElement as HTMLElement;
+    expect(buttons[1].parentElement).toBe(row);
+    expect(row.parentElement).toBe(region);
+    expect(notice.parentElement).toBe(region);
+    expect(row.className.split(/\s+/)).toContain('shrink-0');
   });
 
   it('"Allow" records the choice, loads the script once, closes the prompt and reports the page that is open', async () => {

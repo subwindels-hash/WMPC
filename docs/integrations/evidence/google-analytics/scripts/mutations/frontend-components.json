@@ -794,8 +794,8 @@
   {
     "name": "the notice says what is left out of \"analytics\"",
     "file": "src/components/analytics/GoogleAnalytics.tsx",
-    "find": "link (such as a password reset, an invoice or a parcel-tracking link) are left out of Google Analytics\n        altogether.",
-    "replace": "link (such as a password reset, an invoice or a parcel-tracking link) are left out of analytics\n        altogether.",
+    "find": "link (such as a password reset, an invoice or a parcel-tracking link) are left out of Google Analytics\n          altogether.",
+    "replace": "link (such as a password reset, an invoice or a parcel-tracking link) are left out of analytics\n          altogether.",
     "tests": [
       "tests/components/GoogleAnalytics.test.tsx"
     ]
@@ -812,8 +812,8 @@
   {
     "name": "the notice does not say that the answer is about Google Analytics only",
     "file": "src/components/analytics/GoogleAnalytics.tsx",
-    "find": "Your answer is about Google Analytics only and\n        applies to this device only.",
-    "replace": "Your answer\n        applies to this device only.",
+    "find": "Your answer is about Google Analytics only and\n          applies to this device only.",
+    "replace": "Your answer\n          applies to this device only.",
     "tests": [
       "tests/components/GoogleAnalytics.test.tsx"
     ]
@@ -850,6 +850,78 @@
     "file": "src/components/analytics/AnalyticsPreference.tsx",
     "find": "aria-label=\"Google Analytics preference\"",
     "replace": "aria-label=\"Analytics preference\"",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "on a phone the question sits at the very bottom, under the site's navigation bar (as before the browser run)",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] xl:bottom-4 [@media(hover:hover)_and_(pointer:fine)]:bottom-4',",
+    "replace": "  'bottom-3 sm:bottom-4',",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question is lifted by less than the navigation bar is tall",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] xl:bottom-4 [@media(hover:hover)_and_(pointer:fine)]:bottom-4',",
+    "replace": "  'bottom-[calc(3rem+env(safe-area-inset-bottom))] xl:bottom-4 [@media(hover:hover)_and_(pointer:fine)]:bottom-4',",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question goes back into the corner at lg, where one of the navigation bars is still showing",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] xl:bottom-4 [@media(hover:hover)_and_(pointer:fine)]:bottom-4',",
+    "replace": "  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-4 [@media(hover:hover)_and_(pointer:fine)]:bottom-4',",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question stays lifted on a device with a mouse",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] xl:bottom-4 [@media(hover:hover)_and_(pointer:fine)]:bottom-4',",
+    "replace": "  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] xl:bottom-4',",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question may grow taller than the screen",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  'flex max-h-[calc(100dvh_-_6rem_-_env(safe-area-inset-bottom))] flex-col',",
+    "replace": "  'flex flex-col',",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the notice does not scroll: on a short screen the buttons are pushed off it",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      <div className=\"min-h-0 overflow-y-auto\" data-testid=\"google-analytics-notice\">",
+    "replace": "      <div data-testid=\"google-analytics-notice\">",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the buttons may be squeezed out of the box",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      <div className=\"mt-3 flex shrink-0 flex-wrap gap-2\">",
+    "replace": "      <div className=\"mt-3 flex flex-wrap gap-2\">",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the placement is not applied to the question at all",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      className={`${PROMPT_PLACEMENT} rounded-xl border",
+    "replace": "      className={`fixed inset-x-3 bottom-3 z-[60] rounded-xl border",
     "tests": [
       "tests/components/GoogleAnalytics.test.tsx"
     ]

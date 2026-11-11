@@ -233,6 +233,10 @@ describe('<GoogleAnalyticsPage /> what is measured', () => {
     await renderLoaded({ available: false, message: 'Not configured.' });
     expect(screen.getByTestId('google-analytics-coverage')).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Send this browser\'s events to DebugView' })).toBeInTheDocument();
+    // By name: the site's own statistics are called analytics too, and ask with "Allow analytics".
+    const whole = (document.body.textContent ?? '').replace(/\s+/g, ' ');
+    expect(whole).toMatch(/open the public site in this browser, allow Google Analytics there, and watch Google Analytics → Admin → DebugView/);
+    expect(whole.match(/(?<!Google |Visitor )\banalytics\b/gi)).toBeNull();
   });
 });
 

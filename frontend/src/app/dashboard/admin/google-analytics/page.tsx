@@ -238,8 +238,8 @@ function DebugSwitch() {
     <Card title="Check that the tag works" subtitle="Google's DebugView shows the events one browser sends, as they arrive.">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-gray-700">
-          Mark <strong>this browser</strong> for DebugView. Then open the public site in this browser, allow analytics
-          there, and watch Google Analytics → Admin → DebugView. It applies from the next page you load, to this
+          Mark <strong>this browser</strong> for DebugView. Then open the public site in this browser, allow Google
+          Analytics there, and watch Google Analytics → Admin → DebugView. It applies from the next page you load, to this
           browser only, and changes nothing for anyone else.
         </p>
         <button

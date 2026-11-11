@@ -71,7 +71,7 @@ const MAX_KEY_LENGTH = 20_000;
 const STATUS_COPY: Record<TrackingStatus, { label: string; tone: 'off' | 'warn' | 'ok' }> = {
   not_configured: { label: 'Not configured — nothing is loaded for anyone', tone: 'off' },
   disabled: { label: 'Switched off — nothing is loaded for anyone', tone: 'off' },
-  enabled_unverified: { label: 'Switched on, not verified — loads for visitors who allow analytics. Run "Test connection".', tone: 'warn' },
+  enabled_unverified: { label: 'Switched on, not verified — loads for visitors who allow Google Analytics. Run "Test connection".', tone: 'warn' },
   enabled_connected: { label: 'Switched on — at the last test Google answered for this property, but showed no recent activity on this stream', tone: 'ok' },
   enabled_receiving: { label: 'Switched on — at the last test Google showed recent activity on this stream', tone: 'ok' },
 };
@@ -320,7 +320,7 @@ export default function GoogleAnalyticsSettingsCard() {
     || form.gtmContainerId.trim() !== view.form.gtmContainerId;
 
   return (
-    <Card title="Google Analytics 4" subtitle="Measure how the site is used. Off until you switch it on; loads only for visitors who allow analytics.">
+    <Card title="Google Analytics 4" subtitle="Measure how the site is used. Off until you switch it on; loads only for visitors who allow Google Analytics.">
       {loadError ? (
         <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
           {loadError}{' '}

@@ -87,6 +87,32 @@ export const VISITOR_NOTICE_SETTLE_MS = 3_000;
 /** How often it looks while this question is waiting or open. */
 export const VISITOR_NOTICE_POLL_MS = 500;
 
+/**
+ * Where the question sits on the screen.
+ *
+ * On a phone or tablet the site has a navigation bar fixed to the bottom of
+ * every page (components/layout/MobileBottomNavigation.tsx, and the home-page
+ * variants of it): 4rem tall plus the device's safe area, drawn above
+ * everything else down there, and shown unless the device has a mouse or the
+ * screen is wide — `lg` for most of them, `xl` for one. A box at the very
+ * bottom of the screen ends up underneath it — and this question's two
+ * buttons are at its bottom edge. So wherever one of those bars can be
+ * showing, the question stands on top of it (4.5rem plus the safe area);
+ * everywhere else it sits in the corner.
+ *
+ * It is never taller than the screen: the notice scrolls inside it, and the
+ * two buttons stay in view below the notice.
+ *
+ * Found by the first run in a real browser at a phone's size (11 November
+ * 2026). Until then both buttons lay under the navigation bar: on a phone the
+ * question could be neither answered nor closed.
+ */
+export const PROMPT_PLACEMENT = [
+  'fixed inset-x-3 z-[60] sm:inset-x-auto sm:left-4 sm:max-w-sm',
+  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] xl:bottom-4 [@media(hover:hover)_and_(pointer:fine)]:bottom-4',
+  'flex max-h-[calc(100dvh_-_6rem_-_env(safe-area-inset-bottom))] flex-col',
+].join(' ');
+
 function sameAnswer(a: GoogleAnalyticsConfigAnswer, b: GoogleAnalyticsConfigAnswer): boolean {
   return a.answered === b.answered
     && a.config.enabled === b.config.enabled
@@ -322,50 +348,53 @@ export default function GoogleAnalytics() {
   return (
     <section
       aria-label="Google Analytics consent"
-      className="fixed inset-x-3 bottom-3 z-[60] rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700 shadow-xl sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-sm"
+      className={`${PROMPT_PLACEMENT} rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-700 shadow-xl`}
     >
-      <h2 className="text-sm font-bold text-gray-900">Allow Google Analytics?</h2>
-      {/*
-        This wording is the consent notice. Changing what it says in substance
-        means raising ANALYTICS_CONSENT_NOTICE_VERSION (lib/analytics/noticeVersion.ts)
-        and the matching backend constant, so that everyone is asked again.
+      {/* The notice scrolls when the screen is short; the buttons below it never leave the screen. */}
+      <div className="min-h-0 overflow-y-auto" data-testid="google-analytics-notice">
+        <h2 className="text-sm font-bold text-gray-900">Allow Google Analytics?</h2>
+        {/*
+          This wording is the consent notice. Changing what it says in substance
+          means raising ANALYTICS_CONSENT_NOTICE_VERSION (lib/analytics/noticeVersion.ts)
+          and the matching backend constant, so that everyone is asked again.
 
-        It speaks for Google Analytics only, and by name ("For Google Analytics
-        we do not send…", "left out of Google Analytics", "Google Analytics
-        measures only…", "Google Analytics stays off"). Two reasons:
+          It speaks for Google Analytics only, and by name ("For Google Analytics
+          we do not send…", "left out of Google Analytics", "Google Analytics
+          measures only…", "Google Analytics stays off"). Two reasons:
 
-        Other integrations have their own question and their own notice: under
-        the advertising permission Google's tag can be on the page for Google
-        Ads, on every page, and Google Ads can send Google hashed contact
-        details. A sentence here that spoke for "Google" or "this site" as a
-        whole would not be true.
+          Other integrations have their own question and their own notice: under
+          the advertising permission Google's tag can be on the page for Google
+          Ads, on every page, and Google Ads can send Google hashed contact
+          details. A sentence here that spoke for "Google" or "this site" as a
+          whole would not be true.
 
-        And "analytics" alone no longer means this: the site keeps visitor
-        statistics of its own (Visitor Intelligence), which calls itself
-        analytics too, has its own switch, and by default records page visits —
-        on every page, the ones left out here included — without this
-        permission. A sentence here about "analytics" would be read as covering
-        those, and would not be true either.
-      */}
-      <p className="mt-1">
-        With your permission we use Google Analytics to see how this site is used — which pages are visited, what
-        is searched for, which products are viewed, added to a cart or bought, and steps such as signing in or
-        sending an enquiry — so that we can improve it. Once you allow it, Google&apos;s script loads in this
-        browser and sets cookies, so Google also receives standard browser information such as your IP address,
-        your browser and device type, and which page you are on.
-      </p>
-      <p className="mt-1">
-        For Google Analytics we do not send Google your name, email address, phone number or account number.
-        Pharmacy and health pages and products, identity checks, staff areas and pages opened from a personal
-        link (such as a password reset, an invoice or a parcel-tracking link) are left out of Google Analytics
-        altogether. Google Analytics measures only what you do after you choose Allow.
-      </p>
-      <p className="mt-1 text-xs text-gray-500">
-        Google Analytics stays off unless you choose Allow. Your answer is about Google Analytics only and
-        applies to this device only. You can change it at any time on
-        the <Link href="/privacy" className="font-semibold underline">Privacy</Link> page.
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
+          And "analytics" alone no longer means this: the site keeps visitor
+          statistics of its own (Visitor Intelligence), which calls itself
+          analytics too, has its own switch, and by default records page visits —
+          on every page, the ones left out here included — without this
+          permission. A sentence here about "analytics" would be read as covering
+          those, and would not be true either.
+        */}
+        <p className="mt-1">
+          With your permission we use Google Analytics to see how this site is used — which pages are visited, what
+          is searched for, which products are viewed, added to a cart or bought, and steps such as signing in or
+          sending an enquiry — so that we can improve it. Once you allow it, Google&apos;s script loads in this
+          browser and sets cookies, so Google also receives standard browser information such as your IP address,
+          your browser and device type, and which page you are on.
+        </p>
+        <p className="mt-1">
+          For Google Analytics we do not send Google your name, email address, phone number or account number.
+          Pharmacy and health pages and products, identity checks, staff areas and pages opened from a personal
+          link (such as a password reset, an invoice or a parcel-tracking link) are left out of Google Analytics
+          altogether. Google Analytics measures only what you do after you choose Allow.
+        </p>
+        <p className="mt-1 text-xs text-gray-500">
+          Google Analytics stays off unless you choose Allow. Your answer is about Google Analytics only and
+          applies to this device only. You can change it at any time on
+          the <Link href="/privacy" className="font-semibold underline">Privacy</Link> page.
+        </p>
+      </div>
+      <div className="mt-3 flex shrink-0 flex-wrap gap-2">
         <button
           type="button"
           onClick={allow}

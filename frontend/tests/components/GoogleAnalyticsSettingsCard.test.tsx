@@ -466,6 +466,11 @@ describe('<GoogleAnalyticsSettingsCard /> what it tells the administrator', () =
     expect(text).toMatch(/Google Analytics measures only what a visitor does after allowing it, and nothing from before; there is no setting that changes this/);
     expect(text).toMatch(/Pharmacy and health pages and products, identity checks, staff areas and pages opened from a personal link are never measured by it/);
     expect(text).toMatch(/No name, email address, phone number or account number is sent to it/);
+    // By name on the admin's screen too: "analytics" alone would also mean Visitor Analytics, which
+    // has a button that reads "Allow analytics".
+    expect(text).toMatch(/Off until you switch it on; loads only for visitors who allow Google Analytics\./);
+    expect(text).toMatch(/Switched on, not verified — loads for visitors who allow Google Analytics\. Run "Test connection"\./);
+    expect(text.match(/(?<!Google |Visitor )\banalytics\b/gi)).toBeNull();
     // The site keeps statistics of its own under a similar name; these rules are not theirs.
     expect(text).toMatch(/These rules are Google Analytics. own: Visitor Analytics, the site.s own statistics, is a separate feature with its own settings and its own rules/);
     expect(screen.getByRole('link', { name: 'Google Analytics dashboard' })).toHaveAttribute('href', '/dashboard/admin/google-analytics');

@@ -146,7 +146,7 @@
   {
     "name": "switched on is shown as verified",
     "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
-    "find": "  enabled_unverified: { label: 'Switched on, not verified — loads for visitors who allow analytics. Run \"Test connection\".', tone: 'warn' },",
+    "find": "  enabled_unverified: { label: 'Switched on, not verified — loads for visitors who allow Google Analytics. Run \"Test connection\".', tone: 'warn' },",
     "replace": "  enabled_unverified: { label: 'Switched on — working', tone: 'ok' },",
     "tests": [
       "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
@@ -562,6 +562,51 @@
     "file": "src/app/dashboard/admin/google-analytics/page.tsx",
     "find": "      <Coverage />\n      <DebugSwitch />",
     "replace": "      {report && report.available && <Coverage />}\n      <DebugSwitch />",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "the settings card says it loads for visitors who allow \"analytics\"",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "loads only for visitors who allow Google Analytics.\"",
+    "replace": "loads only for visitors who allow analytics.\"",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the status says it loads for visitors who allow \"analytics\"",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "label: 'Switched on, not verified — loads for visitors who allow Google Analytics. Run",
+    "replace": "label: 'Switched on, not verified — loads for visitors who allow analytics. Run",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the settings card does not say that Visitor Analytics is a separate feature",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "            These rules are Google Analytics&apos; own: Visitor Analytics, the site&apos;s own statistics, is a separate\n            feature with its own settings and its own rules.\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the dashboard tells the admin to \"allow analytics\" on the public site",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "Then open the public site in this browser, allow Google\n          Analytics there, and watch",
+    "replace": "Then open the public site in this browser, allow analytics\n          there, and watch",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "the dashboard does not say that its figures will not match Visitor Analytics",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "counted, so these figures are lower than the site&apos;s real traffic, and they will not match Visitor\n            Analytics, the site&apos;s own statistics, which counts by its own rules.{' '}",
+    "replace": "counted, so these figures are lower than the site&apos;s real traffic.{' '}",
     "tests": [
       "tests/components/GoogleAnalyticsDashboard.test.tsx"
     ]
