@@ -188,6 +188,31 @@ describe('browser tracker contract', () => {
     expect(Object.keys(body)).not.toContain('ip');
   });
 
+  // Review finding VI-1: query strings and fragments — including
+  // token-like values — never leave the browser, so they can never be
+  // persisted by the backend.
+  it('sends pathname only: query strings and fragments never leave the browser', async () => {
+    window.history.pushState({}, '', '/search?q=Ada+Lovelace&token=sekrit-123#access_token=frag-secret');
+    try {
+      const fetchMock = vi.fn().mockResolvedValue({
+        json: () => Promise.resolve({ data: { stored: true, heartbeatIntervalSeconds: 45 } }),
+      });
+      await initTracker(fetchMock);
+
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+      expect(body.path).toBe('/search');
+      expect(String(body.path)).not.toContain('?');
+      expect(String(body.path)).not.toContain('#');
+      expect(String(body.path)).not.toContain('sekrit-123');
+      expect(String(body.path)).not.toContain('frag-secret');
+      expect(String(body.path)).not.toContain('Ada');
+    } finally {
+      window.history.pushState({}, '', '/');
+    }
+  });
+
   it('honours a server refusal (disabled) and stops heartbeating', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       json: () =>

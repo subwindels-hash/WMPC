@@ -56,6 +56,13 @@ Pinned by tests in `backend/tests/visitorIntelligence.test.ts`
   endpoints only read aggregates.
 - **Referrers are reduced to their host** at ingestion — full URLs (with
   query strings, tokens or personal identifiers) are discarded before storage.
+- **Paths are pathname-only.** The tracker sends `window.location.pathname`
+  and never the query string or fragment; the backend strips both from any
+  submitted path before the first insert (`sanitizePath()` in
+  `backend/src/services/visitorTracking.service.ts`), so search terms,
+  e-mails, identifiers or tokens that ride in a URL can never reach
+  `current_path`, a page-view row or an activity row. This is asserted
+  against the persisted row values in the privacy test suite.
 - **UTM capture is limited to `utm_source`**; other campaign parameters are
   dropped at ingestion.
 

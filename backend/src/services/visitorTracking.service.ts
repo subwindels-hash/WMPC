@@ -219,6 +219,26 @@ export function parseUserAgent(userAgent: string | undefined | null): ParsedClie
 }
 
 /**
+ * Data minimisation (review finding VI-1): only the URL pathname is ever
+ * persisted. Query strings and fragments can carry search terms, e-mail
+ * addresses, identifiers or temporary tokens, so both are stripped at the
+ * write boundary regardless of what a client submits — the tracker already
+ * sends pathname-only, and this is the server-side enforcement. Campaign
+ * attribution never rides on the path: it arrives via pageUrl/referrer and
+ * only the approved utm_source value is kept (utmSourceFrom below).
+ */
+export function sanitizePath(raw: string | undefined | null): string {
+  let path = (raw ?? '').trim() || '/';
+  const hash = path.indexOf('#');
+  if (hash >= 0) path = path.slice(0, hash);
+  const query = path.indexOf('?');
+  if (query >= 0) path = path.slice(0, query);
+  if (!path.startsWith('/')) path = `/${path}`;
+  path = path.slice(0, PATH_MAX);
+  return path || '/';
+}
+
+/**
  * Classify the page a visitor is on for the "what are people doing right
  * now" breakdown. Path-prefix based; unknown paths are 'page'.
  */
@@ -379,7 +399,7 @@ export async function trackVisitor(input: TrackVisitorInput): Promise<TrackVisit
   }
 
   const parsed = parseUserAgent(input.userAgent);
-  const path = (input.path ?? '/').slice(0, PATH_MAX);
+  const path = sanitizePath(input.path);
   const referrer = referrerHost(input.referrer);
   const utmSource = utmSourceFrom(input.pageUrl ?? input.referrer);
   const activity = input.activity ?? 'pageview';

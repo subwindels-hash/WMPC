@@ -174,6 +174,30 @@ describe('page classification (Who\'s Online breakdown)', () => {
   });
 });
 
+describe('path sanitisation (review finding VI-1)', () => {
+  it('keeps pathname only — query strings and fragments never survive', () => {
+    expect(tracking.sanitizePath('/search?q=Ada+Lovelace')).toBe('/search');
+    expect(tracking.sanitizePath('/reset?token=sekrit-123')).toBe('/reset');
+    expect(tracking.sanitizePath('/account#access_token=frag-secret')).toBe('/account');
+    expect(tracking.sanitizePath('/x?y=1#z=2')).toBe('/x');
+    expect(tracking.sanitizePath('/a#frag?not=query')).toBe('/a');
+    expect(tracking.sanitizePath('?only=query')).toBe('/');
+    expect(tracking.sanitizePath('#only=fragment')).toBe('/');
+  });
+
+  it('passes clean paths through unchanged and bounds the length', () => {
+    expect(tracking.sanitizePath('/products/42')).toBe('/products/42');
+    expect(tracking.sanitizePath('/')).toBe('/');
+    expect(tracking.sanitizePath(undefined)).toBe('/');
+    expect(tracking.sanitizePath('')).toBe('/');
+    expect(tracking.sanitizePath('  /padded  ')).toBe('/padded');
+    expect(tracking.sanitizePath(`/${'a'.repeat(600)}`)).toHaveLength(500);
+    // Truncation applies after stripping, so a query cannot push the
+    // pathname itself past the bound.
+    expect(tracking.sanitizePath(`/${'a'.repeat(490)}?q=${'b'.repeat(200)}`)).toBe(`/${'a'.repeat(490)}`);
+  });
+});
+
 describe('landmark activity labels', () => {
   it('maps track activity names to stored labels', () => {
     expect(tracking.activityLabel('product_view')).toBe('PRODUCT_VIEW');
@@ -658,6 +682,52 @@ describe('privacy invariants', () => {
     }
     // No raw IP column is ever created, either.
     expect(migration).not.toMatch(/"ip_address"/);
+  });
+
+  // Review finding VI-1: the privacy contract promises that query strings,
+  // tokens and personal identifiers are discarded before storage — assert it
+  // against the values that are actually persisted (session, page view and
+  // activity rows), not only the clean /products/42 example.
+  it('persists pathname only — query strings and tokens never reach any visitor row', async () => {
+    const result = await tracking.trackVisitor({
+      sessionKey: SESSION_KEY,
+      visitorKey: VISITOR_KEY,
+      path: '/search?q=Ada+Lovelace&token=sekrit-123#access_token=frag-secret',
+      pageUrl: 'https://shop.example/landing?utm_source=newsletter&q=private@example.com',
+      referrer: 'https://www.google.com/?q=private',
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/120',
+      ip: '203.0.113.10',
+      userId: null,
+      roleName: null,
+    });
+    expect(result.stored).toBe(true);
+
+    const sessionData = fakePrisma.visitorSession.create.mock.calls[0][0].data as Record<string, unknown>;
+    const pageViewData = fakePrisma.visitorPageView.create.mock.calls[0][0].data as Record<string, unknown>;
+    const activityData = fakePrisma.visitorActivity.create.mock.calls[0][0].data as Record<string, unknown>;
+
+    // Persisted path columns are pathname-only.
+    expect(sessionData.current_path).toBe('/search');
+    expect(pageViewData.path).toBe('/search');
+    expect(activityData.path).toBe('/search');
+    for (const value of [sessionData.current_path, pageViewData.path, activityData.path]) {
+      expect(String(value)).toMatch(/^\/[^?#]*$/);
+    }
+
+    // No query-string material — including token-like values — exists in
+    // any payload that would be written.
+    for (const payload of [sessionData, pageViewData, activityData]) {
+      const serialized = JSON.stringify(payload);
+      expect(serialized).not.toContain('sekrit-123');
+      expect(serialized).not.toContain('frag-secret');
+      expect(serialized).not.toContain('Ada+Lovelace');
+      expect(serialized).not.toContain('private@example.com');
+    }
+
+    // Campaign attribution survives as the single approved value, even
+    // though the landing URL carried other query parameters.
+    expect(sessionData.utm_source).toBe('newsletter');
+    expect(JSON.stringify(sessionData)).not.toContain('private@example.com');
   });
 });
 

@@ -129,7 +129,11 @@ function buildPayload(activity: string, entityType?: string, entityId?: number):
   return {
     sessionKey: state!.sessionKey,
     visitorKey: state!.visitorKey,
-    path: window.location.pathname + window.location.search.slice(0, 200),
+    // Data minimisation (review finding VI-1): pathname only — query
+    // strings and fragments may carry search terms, e-mails or tokens and
+    // are never sent, so they can never be persisted. utm_source travels
+    // separately via pageUrl and the backend keeps only that one value.
+    path: window.location.pathname,
     referrer: document.referrer || undefined,
     pageUrl: window.location.href.slice(0, 1000),
     ...(consent ? { consent } : {}),

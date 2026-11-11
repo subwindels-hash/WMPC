@@ -386,6 +386,54 @@ describeDb('visitor intelligence RLS + access control', () => {
     }
   });
 
+  // Review finding VI-1: whatever a client submits, the persisted session,
+  // page-view and activity rows hold pathname only — query strings and
+  // fragments (search terms, emails, identifiers, tokens) never land.
+  itDb('strips query strings and fragments from persisted paths (VI-1)', async () => {
+    const key = `${SESSION_KEY}-vi1`;
+    const response = await fetch(`${base}/visitor-intelligence/track`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        sessionKey: key,
+        visitorKey: VISITOR_KEY,
+        path: '/search?q=Ada+Lovelace&token=sekrit-123#access_token=frag-secret',
+        pageUrl: 'https://shop.example/landing?utm_source=newsletter&q=private@example.com',
+        activity: 'pageview',
+      }),
+    });
+    expect(response.status).toBe(201);
+
+    const session = await db.visitorSession.findUnique({
+      where: { session_key: key },
+      select: { id: true, current_path: true, utm_source: true },
+    });
+    expect(session?.current_path).toBe('/search');
+    expect(session?.utm_source).toBe('newsletter');
+
+    const pageViews = await db.visitorPageView.findMany({
+      where: { session_id: session!.id },
+      select: { path: true },
+    });
+    const activities = await db.visitorActivity.findMany({
+      where: { session_id: session!.id },
+      select: { path: true },
+    });
+    expect(pageViews.length).toBeGreaterThan(0);
+    expect(activities.length).toBeGreaterThan(0);
+
+    const persisted = JSON.stringify({ session, pageViews, activities });
+    for (const row of [...pageViews, ...activities]) {
+      expect(row.path).toMatch(/^\/[^?#]*$/);
+    }
+    expect(persisted).not.toContain('sekrit-123');
+    expect(persisted).not.toContain('frag-secret');
+    expect(persisted).not.toContain('Ada+Lovelace');
+    expect(persisted).not.toContain('private@example.com');
+    expect(persisted).not.toContain('?');
+    expect(persisted).not.toContain('#');
+  });
+
   // Review finding L-1: two concurrent first-tracks with the same key must
   // both succeed (recovered via P2002 → update) and leave exactly one row.
   itDb('handles concurrent duplicate heartbeats without a 500 or a second row', async () => {
