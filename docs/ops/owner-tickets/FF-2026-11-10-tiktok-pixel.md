@@ -2,6 +2,20 @@
 
 Status: **open. OWNER SIGN-OFF PENDING.** Recorded in-repo following the precedent of `docs/ops/owner-tickets/FF-2026-11-09-meta-pixel.md`. Copy this to a GitHub issue if one is preferred.
 
+## Owner merge decision (11 November 2026)
+
+The owner directed, on 2026-11-11, that PR #189 (`feat(marketing): TikTok Pixel integration (Phase 1)`, commits `b7bd3e0` + `1a1322d`) be merged to `main`, with the pending conditions below accepted by the owner as part of that instruction. Hosted CI jobs still complete in ~2 seconds with empty output (account billing block — no gate actually ran and still does not run). The independent review happened; its two findings were remediated and re-verified, and a further formal independent re-review of the remediation has not taken place. **The owner's merge instruction is not a sign-off on the consent wording, the feature-freeze exception, or the production release** — those remain exactly as open as before, and are not recorded here as approved.
+
+Merging does not enable the Pixel. It remains off by default; no TikTok script loads and nothing is sent until an ADMIN/SUPER_ADMIN enables it with a valid Pixel ID in Admin → Settings, after the owner-side release conditions are met. Production deployment remains unauthorized and requires its own owner decision (and a real-Pixel Events Manager run). Do not read "merged" as "released".
+
+| # | Condition | State after the merge instruction |
+| --- | --- | --- |
+| 1 | TikTok Events Manager test with a real Pixel | **Not run — release condition for production, not waived** |
+| 2 | Owner approval of the (corrected) consent wording | **Not given — sign-off pending** |
+| 3 | This feature-freeze exception | **Not approved — pending** |
+| 4 | Hosted CI evidence | **Impossible in current state — account billing block** |
+| 5 | Production deployment / Pixel enablement | **Not authorized** |
+
 ## Release status (10 November 2026)
 
 **DO NOT MERGE. Not approved for merge, deployment or production use.** This work is not merged, not deployed and not enabled anywhere. The Pixel is off by default and nothing is sent to TikTok until a Super Admin supplies a valid Pixel ID and explicitly enables it.
