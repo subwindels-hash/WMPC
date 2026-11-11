@@ -84,6 +84,10 @@ const NAMED_AUDIT_FILES = [
   // traffic is platform-scoped (NULL tenant) by design, so the audit below
   // counts those NULL rows rather than treating them as drift.
   'tenant-rls-visitor-intelligence-backfill-audit.sql',
+  // Google Ads integration (20261110120000_google_ads_integration). Two
+  // tenant-stamped tables shipped with ENABLE RLS and no audit file, leaving
+  // the coverage invariant two tables short after PR #188 merged.
+  'tenant-rls-google-ads-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

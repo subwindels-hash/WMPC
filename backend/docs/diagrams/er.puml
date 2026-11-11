@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (874 models).
+' Machine-derived from prisma/schema.prisma (876 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -1350,6 +1350,43 @@ entity "announcement_frequency_states" as AnnouncementFrequencyState {
   * period : String
   * count : Int
   * window_start : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "google_ads_events" as GoogleAdsEvent {
+  * id : Int
+  * tenant_id : Int
+  * event_id : String
+  * event_key : String
+  * transaction_id : String
+  * source_type : String
+  * source_id : String
+  * user_id : Int
+  * status : GoogleAdsEventStatus
+  * payload : Json
+  * occurred_at : DateTime
+  * browser_claimed_at : DateTime
+  * delivery_attempts : Int
+  * next_attempt_at : DateTime
+  * processing_until : DateTime
+  * delivered_at : DateTime
+  * last_error_code : String
+  * last_error_message : String
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "google_ads_oauth_credentials" as GoogleAdsOAuthCredential {
+  * id : Int
+  * tenant_id : Int
+  * provider_key : String
+  * encrypted_payload : String
+  * customer_id : String
+  * scopes : String[]
+  * token_expires_at : DateTime
+  * connected_by : Int
+  * connected_at : DateTime
+  * refreshed_at : DateTime
+  * last_error_code : String
   * created_at : DateTime
   * updated_at : DateTime
 }

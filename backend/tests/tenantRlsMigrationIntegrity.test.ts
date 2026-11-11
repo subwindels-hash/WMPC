@@ -112,6 +112,23 @@ describe('tenant RLS migration integrity', () => {
         }
       }
     }
+    // PR #188 (Google Ads) ships two tenant-stamped tables under deliberately
+    // different policy names. Both statements are asserted to exist — evidence,
+    // not a blind skip — so the completeness guard still fails if either
+    // migration loses its protection:
+    //   - google_ads_events uses the table-prefixed tenant-isolation spelling
+    //     (tenant_id match, NULL-tenant rows allowed, like visitor guest data);
+    //   - google_ads_oauth_credentials is a platform-global credential row
+    //     gated harder than tenant isolation (super-admin / oauth service only).
+    const alternativePolicies: Array<[string, RegExp]> = [
+      ['google_ads_events', /CREATE POLICY\s+"google_ads_events_tenant_isolation"\s+ON\s+"google_ads_events"/],
+      ['google_ads_oauth_credentials', /CREATE POLICY\s+"google_ads_oauth_super_admin_only"\s+ON\s+"google_ads_oauth_credentials"/],
+    ];
+    for (const [table, pattern] of alternativePolicies) {
+      const found = allMigrations.some((file) => pattern.test(fs.readFileSync(file, 'utf8')));
+      expect(found, `alternative policy for ${table} must exist in a migration`).toBe(true);
+      covered.add(table);
+    }
     const uncovered = [...tenantBoundTables].filter((t) => !covered.has(t)).sort();
     expect(uncovered).toEqual([]);
     // 689 tables total, 19 intentionally platform-global (no tenant_id),
@@ -192,6 +209,9 @@ describe('tenant RLS migration integrity', () => {
     // tenant_id + a literal tenant_isolation policy in
     // 20261109120000_visitor_intelligence; the uncovered-list assertion above
     // stays empty, so the completeness pin moves with the system.
-    expect(tenantBoundTables.size).toBe(843);
+    // 843 -> 845 (2026-11-11): PR #188's Google Ads tables (google_ads_events,
+    // google_ads_oauth_credentials) each carry tenant_id and are covered by
+    // their alternative policies asserted above.
+    expect(tenantBoundTables.size).toBe(845);
   });
 });

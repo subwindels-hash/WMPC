@@ -17,7 +17,7 @@ function tablesIn(sql: string, regex: RegExp): string[] {
 describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
-  it('census matches reality: 847 tenant-bound tables, 151 already FORCE, 696 candidates', () => {
+  it('census matches reality: 849 tenant-bound tables, 151 already FORCE, 698 candidates', () => {
     // 731 static `ALTER TABLE "x" ENABLE ROW LEVEL SECURITY` statements +
     // 60 tables across PL/pgSQL `FOREACH ... IN ARRAY ARRAY[...]` additive
     // verticals (vendor payout, marketplace funding, security identity,
@@ -56,9 +56,14 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     // Intelligence tables (20261109120000_visitor_intelligence ships
     // ENABLE+FORCE in the same migration). Both move `enabled` and `forced`
     // together, so the ENABLE-only candidate set stays at 696.
-    expect(enabled.size).toBe(847);
+    // 847/151/696 -> 849/151/698 (2026-11-11): PR #188's Google Ads tables
+    // (google_ads_events, google_ads_oauth_credentials) ship ENABLE-only from
+    // 20261110120000_google_ads_integration, so they grow the ENABLE-only
+    // candidate set by two; cutover/rollback regenerated with
+    // `node scripts/force-rls-cutover.mjs` (698 flips).
+    expect(enabled.size).toBe(849);
     expect(forced.size).toBe(151);
-    expect(candidates.length).toBe(696); // 847 enabled - 151 already FORCE
+    expect(candidates.length).toBe(698); // 849 enabled - 151 already FORCE
   });
 
   it('covers every ENABLE-only candidate exactly once in the cutover script', () => {

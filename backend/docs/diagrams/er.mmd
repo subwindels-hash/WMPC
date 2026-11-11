@@ -2220,6 +2220,43 @@ erDiagram
         DateTime created_at
         DateTime updated_at
     }
+    GOOGLEADSEVENT {
+        Int id
+        Int tenant_id
+        String event_id
+        String event_key
+        String transaction_id
+        String source_type
+        String source_id
+        Int user_id
+        GoogleAdsEventStatus status
+        Json payload
+        DateTime occurred_at
+        DateTime browser_claimed_at
+        Int delivery_attempts
+        DateTime next_attempt_at
+        DateTime processing_until
+        DateTime delivered_at
+        String last_error_code
+        String last_error_message
+        DateTime created_at
+        DateTime updated_at
+    }
+    GOOGLEADSOAUTHCREDENTIAL {
+        Int id
+        Int tenant_id
+        String provider_key
+        String encrypted_payload
+        String customer_id
+        String scopes[]
+        DateTime token_expires_at
+        Int connected_by
+        DateTime connected_at
+        DateTime refreshed_at
+        String last_error_code
+        DateTime created_at
+        DateTime updated_at
+    }
     PRODUCTLIKE {
         Int id
         Int tenant_id

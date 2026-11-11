@@ -26,7 +26,7 @@ describe('Session 2 — Multi-File Domain Prisma Architecture', () => {
     }
   });
 
-  it('preserves all 874 models, 114 enums, relations, and prisma/migrations resolution via Prisma 6 loadSchemaContext', async () => {
+  it('preserves all 876 models, 115 enums, relations, and prisma/migrations resolution via Prisma 6 loadSchemaContext', async () => {
     const ctx = await loadSchemaContext({
       cwd: backendRoot,
       schemaPathFromConfig: path.join(backendRoot, 'prisma'),
@@ -38,12 +38,12 @@ describe('Session 2 — Multi-File Domain Prisma Architecture', () => {
     const dmmf = await getDMMF({ datamodel: entries });
     const cfg = await getConfig({ datamodel: entries, ignoreEnvVarErrors: true });
 
-    expect(dmmf.datamodel.models.length).toBe(874);
-    expect(dmmf.datamodel.enums.length).toBe(114);
+    expect(dmmf.datamodel.models.length).toBe(876);
+    expect(dmmf.datamodel.enums.length).toBe(115);
     expect(path.resolve(getMigrateConfigDir(cfg))).toBe(path.resolve(backendRoot, 'prisma'));
 
     const combined = readPrismaSchema(backendRoot);
-    expect((combined.match(/^model\s+\w+/gm) ?? []).length).toBe(874);
-    expect((combined.match(/^enum\s+\w+/gm) ?? []).length).toBe(114);
+    expect((combined.match(/^model\s+\w+/gm) ?? []).length).toBe(876);
+    expect((combined.match(/^enum\s+\w+/gm) ?? []).length).toBe(115);
   });
 });
