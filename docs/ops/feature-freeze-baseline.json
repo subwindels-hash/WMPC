@@ -20,6 +20,78 @@
       "ticket": "FF-2026-11-05 (docs/ops/owner-tickets/FF-2026-11-05-audit-log-delete.md; commits 2ebfca0, f884a9c; owner sign-off pending)"
     },
     {
+      "metric": "prismaModels",
+      "delta": 4,
+      "reason": "PR #184 baseline drift: global-logistics + localization models merged without re-pinning (measured 868 at clean 60964a5).",
+      "ticket": "PR-184 baseline drift, verified 2026-11-09 at commit 60964a5"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 4,
+      "reason": "PR #184 baseline drift: global-logistics + localization services merged without re-pinning (measured 501 at clean 60964a5).",
+      "ticket": "PR-184 baseline drift, verified 2026-11-09 at commit 60964a5"
+    },
+    {
+      "metric": "backendRoutes",
+      "delta": 1,
+      "reason": "PR #184 baseline drift: /admin/global-logistics router mounted without re-pinning (measured 237 at clean 60964a5).",
+      "ticket": "PR-184 baseline drift, verified 2026-11-09 at commit 60964a5"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 9,
+      "reason": "PR #184 baseline drift: 4 global-logistics + 5 localization paths absent from the stale spec at 60964a5; surfaced when the spec was regenerated.",
+      "ticket": "PR-184 baseline drift, verified 2026-11-09 at commit 60964a5"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 12,
+      "reason": "PR #184 baseline drift: 7 global-logistics + 5 localization operations surfaced by spec regeneration.",
+      "ticket": "PR-184 baseline drift, verified 2026-11-09 at commit 60964a5"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 2,
+      "reason": "PR #184 baseline drift: 2 new dashboard pages at clean 60964a5 (326 measured vs 324 frozen).",
+      "ticket": "PR-184 baseline drift, verified 2026-11-09 at commit 60964a5"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 6,
+      "reason": "Visitor Analytics & Real-Time User Monitoring: VisitorSession, VisitorActivity, VisitorLocation, VisitorPageView, VisitorAnalyticsDaily, VisitorTrackingConfiguration (spec-mandated data model).",
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 2,
+      "reason": "Visitor Intelligence write path (visitorTracking.service.ts) and dashboard/read/realtime path (visitorAnalytics.service.ts).",
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+    },
+    {
+      "metric": "backendRoutes",
+      "delta": 1,
+      "reason": "Mounted /visitor-intelligence router (public track + admin monitoring + super-admin config).",
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 9,
+      "reason": "Visitor Intelligence surface: track, session/end, online, map, analytics, traffic-sources, reports, realtime/stream, config.",
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 10,
+      "reason": "Visitor Intelligence operations (10 across the 9 paths; config has GET+PUT).",
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 11,
+      "reason": "Six Visitor Intelligence pages under dashboard/super-admin (incl. Analytics Configuration) and five under dashboard/admin.",
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+    },
+    {
       "metric": "backendServices",
       "delta": 1,
       "reason": "Product-owner request: admin-controlled Meta Pixel integration (Sign Up, Lead, Purchase, Booking). Adds backend/src/services/metaPixel.service.ts only; no Prisma model, enum, route module or frontend page. Does not cover the unregistered drift already present on main. Owner sign-off pending.",
@@ -54,6 +126,42 @@
       "delta": 6,
       "reason": "TikTok Pixel integration: GET and PUT /api/v1/admin/tiktok-pixel, GET /api/v1/admin/tiktok-pixel/diagnostics, GET /api/v1/analytics/tiktok-pixel/config, POST /api/v1/analytics/tiktok-pixel/conversions/claim, POST /api/v1/analytics/tiktok-pixel/diagnostics. Owner sign-off pending.",
       "ticket": "FF-2026-11-10 (docs/ops/owner-tickets/FF-2026-11-10-tiktok-pixel.md; branch arena/a376aa55-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 2,
+      "reason": "PR #188: GoogleAdsEvent + GoogleAdsOAuthCredential models merged without re-pinning.",
+      "ticket": "PR #188 drift, owner-merged on main at 46a92f0 (Google Ads integration), registered 2026-11-11"
+    },
+    {
+      "metric": "prismaEnums",
+      "delta": 1,
+      "reason": "PR #188: one new enum with the Google Ads integration models.",
+      "ticket": "PR #188 drift, owner-merged on main at 46a92f0 (Google Ads integration), registered 2026-11-11"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 5,
+      "reason": "PR #188: googleAds/{conversions,oauth,settings,worker} + advertisingMeasurement.shared services.",
+      "ticket": "PR #188 drift, owner-merged on main at 46a92f0 (Google Ads integration), registered 2026-11-11"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 1,
+      "reason": "PR #188: one new frontend page for Google Ads management.",
+      "ticket": "PR #188 drift, owner-merged on main at 46a92f0 (Google Ads integration), registered 2026-11-11"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 9,
+      "reason": "PR #188: Google Ads admin/oauth/conversion endpoints added to the OpenAPI document (9 paths beyond the TikTok-era count).",
+      "ticket": "PR #188 drift, owner-merged on main at 46a92f0 (Google Ads integration), registered 2026-11-11"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 10,
+      "reason": "PR #188: operations behind the Google Ads endpoints (10 beyond the TikTok-era count).",
+      "ticket": "PR #188 drift, owner-merged on main at 46a92f0 (Google Ads integration), registered 2026-11-11"
     }
   ]
 }

@@ -23,6 +23,7 @@
 import { syncFxRates, type FxSyncResult } from '../services/fxRateSync.service.js';
 import { defaultCurrency, resetDisplayRateCache } from '../localization/displayCurrency.service.js';
 import { getPricingConfig } from '../services/listingPricing.service.js';
+import { redactError } from '../utils/redact.js';
 
 const DEFAULT_PROVIDER = 'open-er-api';
 
@@ -67,7 +68,9 @@ export async function refreshFxRates(triggeredBy = 'scheduled'): Promise<Refresh
       }
       console.warn(`[fx-sync] provider ${providerCode} returned ${result.status} (${result.errors.slice(0, 2).join('; ') || 'no detail'})`);
     } catch (error) {
-      console.warn(`[fx-sync] provider ${providerCode} threw: ${(error as Error)?.message ?? 'unknown'}`);
+      // redactError: error messages can embed URLs/addresses from provider SDKs
+      // — the log-redaction contract forbids raw `.message` interpolation.
+      console.warn(`[fx-sync] provider ${providerCode} threw: ${redactError(error)}`);
     }
   }
   // New rows may have landed — drop the display cache so the next page uses them.
@@ -110,8 +113,8 @@ export function startFxSyncScheduler(): () => void {
 
   const firstRun = setTimeout(tick, 25_000);
   const interval = setInterval(tick, fxSyncIntervalMs());
-  firstRun.unref?.();
-  interval.unref?.();
+  firstRun.unref();
+  interval.unref();
 
   return () => {
     stopped = true;

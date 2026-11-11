@@ -1,0 +1,212 @@
+// ============================================================
+// WMPC — Visitor Intelligence (Visitor Analytics & Real-Time
+// Online User Monitoring) — bounded context 17.
+//
+// Six tables behind the Super Admin / Admin "Visitor Intelligence"
+// surfaces: live map, Who's Online, analytics, traffic sources,
+// reports and the Super Admin tracking configuration.
+//
+// Privacy posture (enforced in code, stated here so the schema
+// cannot drift from it):
+//   • No raw IP address is ever stored — only `ip_hash`, a
+//     truncated SHA-256 privacy hash (geoIp.service.ipPrivacyHash).
+//   • No GPS coordinates. Geography is country + optional
+//     region/city from a country-level Geo-IP provider, which is
+//     approximate by construction.
+//   • `visitor_key` is the anonymous, first-party visitor id the
+//     browser generates. It is hashed before storage, is not a
+//     credential, and never identifies a person on its own.
+//   • `user_id` links an EXISTING WMPC account when (and only
+//     when) the visitor is signed in — this is analytics
+//     attribution, never a second identity system.
+//
+// Tenant boundaries: every table carries `tenant_id` (nullable —
+// guest traffic on the platform storefront is platform-scoped)
+// and ships ENABLE + FORCE ROW LEVEL SECURITY with the standard
+// `tenant_isolation` policy in the companion migration.
+// ============================================================
+
+model VisitorSession {
+  id Int                @id @default(autoincrement())
+  tenant_id            Int?      @map("tenant_id")
+  /// Anonymous per-browser visitor id, HASHED server-side before storage.
+  visitor_key          String    @map("visitor_key")
+  /// Per-tab session id from the browser (sessionStorage UUID). Unique —
+  /// duplicate heartbeats upsert this row instead of creating twins, while
+  /// several tabs/devices legitimately count as several sessions.
+  session_key          String    @unique @map("session_key")
+  user_id              Int?      @map("user_id")
+  /// GUEST | CUSTOMER | VENDOR | DELIVERY | CASHIER | ADMIN | SUPER_ADMIN
+  /// (snapshot at last heartbeat — role changes mid-session are picked up).
+  role                 String    @default("GUEST")
+  /// ONLINE | IDLE | OFFLINE. IDLE = no heartbeat inside the active window
+  /// but not yet past the configured session timeout.
+  status               String    @default("ONLINE")
+  started_at           DateTime  @default(now()) @map("started_at")
+  last_seen_at         DateTime  @default(now()) @map("last_seen_at")
+  ended_at             DateTime? @map("ended_at")
+  /// First-visit flag captured at session creation for new/returning KPIs.
+  is_new_visitor       Boolean   @default(true) @map("is_new_visitor")
+  /// ISO 3166-1 alpha-2, approximate (country-level Geo-IP). Never a
+  /// street address or GPS fix.
+  country_iso2         String?   @map("country_iso2") @db.Char(2)
+  region               String?
+  city                 String?
+  /// header | geoip | default | none — how the country was resolved.
+  geo_source           String?   @map("geo_source")
+  /// DESKTOP | TABLET | MOBILE
+  device               String?
+  browser              String?
+  os                   String?
+  current_path         String?   @map("current_path")
+  /// Referrer HOST only — never a full URL with query string.
+  referrer             String?
+  utm_source           String?   @map("utm_source")
+  page_views           Int       @default(0) @map("page_views")
+  /// Truncated SHA-256 of the client IP. The raw address is never written.
+  ip_hash              String?   @map("ip_hash")
+  /// GRANTED | DENIED | NOT_REQUIRED — consent state where consent is
+  /// legally required (config.consent_required).
+  consent              String?
+  created_at           DateTime  @default(now()) @map("created_at")
+  updated_at           DateTime  @updatedAt @map("updated_at")
+
+  user       User?              @relation(fields: [user_id], references: [id])
+  activities VisitorActivity[]
+  locations  VisitorLocation[]
+  views      VisitorPageView[]
+
+  @@index([tenant_id, last_seen_at])
+  @@index([status, last_seen_at])
+  @@index([visitor_key])
+  @@index([user_id])
+  @@index([country_iso2])
+  @@index([started_at])
+  @@map("visitor_sessions")
+}
+
+model VisitorActivity {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  session_id     Int      @map("session_id")
+  visitor_key    String   @map("visitor_key")
+  user_id        Int?     @map("user_id")
+  /// PAGE_VIEW | PRODUCT_VIEW | STORE_VIEW | CATEGORY_VIEW | SERVICE_VIEW |
+  /// ADD_TO_CART | CHECKOUT | SEARCH — landmark activity only. Plain
+  /// heartbeats deliberately write NOTHING here (they only touch
+  /// visitor_sessions.last_seen_at) so the write path stays bounded.
+  activity_type  String   @map("activity_type")
+  entity_type    String?  @map("entity_type")
+  entity_id      Int?     @map("entity_id")
+  path           String?
+  created_at     DateTime @default(now()) @map("created_at")
+
+  session VisitorSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id, created_at])
+  @@index([session_id, created_at])
+  @@index([activity_type, created_at])
+  @@index([visitor_key])
+  @@map("visitor_activities")
+}
+
+model VisitorLocation {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  session_id     Int      @map("session_id")
+  visitor_key    String   @map("visitor_key")
+  country_iso2   String   @map("country_iso2") @db.Char(2)
+  region         String?
+  city           String?
+  /// header | geoip | default
+  source         String?
+  first_seen_at  DateTime @default(now()) @map("first_seen_at")
+  last_seen_at   DateTime @default(now()) @map("last_seen_at")
+
+  session VisitorSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+
+  /// One observation per session per country: a repeat heartbeat in the same
+  /// country bumps `last_seen_at` instead of appending rows.
+  @@unique([session_id, country_iso2])
+  @@index([country_iso2, last_seen_at])
+  @@index([tenant_id])
+  @@map("visitor_locations")
+}
+
+model VisitorPageView {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int?     @map("tenant_id")
+  session_id  Int      @map("session_id")
+  visitor_key String   @map("visitor_key")
+  user_id     Int?     @map("user_id")
+  path        String
+  /// Referrer HOST for the view (traffic-source attribution).
+  referrer    String?
+  device      String?
+  created_at  DateTime @default(now()) @map("created_at")
+
+  session VisitorSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+
+  @@index([tenant_id, created_at])
+  @@index([path, created_at])
+  @@index([session_id, created_at])
+  @@map("visitor_page_views")
+}
+
+model VisitorAnalyticsDaily {
+  id                  Int      @id @default(autoincrement())
+  tenant_id           Int?     @map("tenant_id")
+  day                 DateTime @db.Date
+  /// Upsert key `${tenantId ?? 'platform'}:${YYYY-MM-DD}`. Prisma upserts
+  /// need a real unique constraint and `tenant_id` is NULL for platform-wide
+  /// rows (NULLs are distinct in a Postgres unique index), so the scope is
+  /// repeated in its own unique column.
+  day_key             String   @unique @map("day_key")
+  sessions            Int      @default(0)
+  /// Distinct visitor_key count for the day (rollup increments once per
+  /// session creation, not per heartbeat).
+  visitors            Int      @default(0)
+  new_visitors        Int      @default(0) @map("new_visitors")
+  returning_visitors  Int      @default(0) @map("returning_visitors")
+  guests              Int      @default(0)
+  registered          Int      @default(0)
+  page_views          Int      @default(0) @map("page_views")
+  checkout_sessions   Int      @default(0) @map("checkout_sessions")
+  by_country          Json?    @map("by_country")
+  by_device           Json?    @map("by_device")
+  by_source           Json?    @map("by_source")
+  created_at          DateTime @default(now()) @map("created_at")
+  updated_at          DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id, day])
+  @@map("visitor_analytics_daily")
+}
+
+model VisitorTrackingConfiguration {
+  id                       Int      @id @default(autoincrement())
+  tenant_id                Int?     @map("tenant_id")
+  /// 'platform' (Super Admin default) or `tenant:<id>` for a tenant override.
+  scope_key                String   @unique @map("scope_key")
+  tracking_enabled         Boolean  @default(true) @map("tracking_enabled")
+  live_map_enabled         Boolean  @default(true) @map("live_map_enabled")
+  online_monitoring_enabled Boolean @default(true) @map("online_monitoring_enabled")
+  session_timeout_seconds  Int      @default(300) @map("session_timeout_seconds")
+  heartbeat_interval_seconds Int    @default(30) @map("heartbeat_interval_seconds")
+  /// Analytics retention window; the sweep deletes rows older than this.
+  retention_days           Int      @default(180) @map("retention_days")
+  /// Privacy-hashed IPs (never raw addresses) that must never be tracked.
+  excluded_ip_hashes       String[] @default([]) @map("excluded_ip_hashes")
+  /// Drop ADMIN / SUPER_ADMIN traffic from analytics when enabled.
+  exclude_admin_traffic    Boolean  @default(false) @map("exclude_admin_traffic")
+  /// Require an explicit consent flag before storing visitor rows.
+  consent_required         Boolean  @default(false) @map("consent_required")
+  privacy_notice          String?  @map("privacy_notice")
+  /// Role allowed to export detailed session records: ADMIN | SUPER_ADMIN.
+  export_role             String   @default("SUPER_ADMIN") @map("export_role")
+  updated_by               Int?     @map("updated_by")
+  created_at               DateTime @default(now()) @map("created_at")
+  updated_at               DateTime @updatedAt @map("updated_at")
+
+  @@index([tenant_id])
+  @@map("visitor_tracking_configurations")
+}

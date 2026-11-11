@@ -16,14 +16,14 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
     expect(result.ok).toBe(true);
     expect(result.actual).toEqual(
       expect.objectContaining({
-        prismaModels: 864,
-        prismaEnums: 114,
-        // 2026-11-09 (FF-2026-11-09, Meta Pixel): 1929 -> 1932 paths and
-        // 2391 -> 2395 operations, registered in approvedExceptions.
-        // 2026-11-10 (FF-2026-11-10, TikTok Pixel): 1932 -> 1937 paths and
-        // 2395 -> 2401 operations, registered in approvedExceptions.
-        openApiPaths: 1937,
-        openApiOperations: 2401,
+        // 864 frozen + 4 (PR #184 drift) + 6 (Visitor Intelligence) + 2 (Google Ads, PR #188)
+        prismaModels: 876,
+        // 114 + 1 (Google Ads, PR #188)
+        prismaEnums: 115,
+        // 1929 + 9 (PR #184) + 9 (Visitor Intelligence) + 3 (Meta Pixel, PR #186) + 5 (TikTok Pixel, PR #189) + 9 (Google Ads, PR #188)
+        openApiPaths: 1964,
+        // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
+        openApiOperations: 2433,
       }),
     );
   });
@@ -61,8 +61,8 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
 
   it('measures non-zero surface across models, enums, services, routes, OpenAPI, and frontend pages', () => {
     const surface = measureSurface(repoRoot);
-    expect(surface.prismaModels).toBe(864);
-    expect(surface.prismaEnums).toBe(114);
+    expect(surface.prismaModels).toBe(876);
+    expect(surface.prismaEnums).toBe(115);
     expect(surface.backendServices).toBeGreaterThanOrEqual(497);
     expect(surface.backendRoutes).toBeGreaterThanOrEqual(236);
     expect(surface.frontendPages).toBeGreaterThanOrEqual(324);

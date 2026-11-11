@@ -94,6 +94,23 @@ export async function detectCountry(ip?: string, headers?: Record<string, string
   return { countryId: country?.id ?? null, countryIso2: country?.iso2 ?? DEFAULT_ISO2, source: 'default', privacyHash };
 }
 
+/**
+ * Country from a CDN edge header for the visitor-intelligence write path,
+ * gated exactly like detectCountry(): only when GEOIP_TRUST_HEADERS is
+ * enabled (default) and only for ISO codes that exist in the country table.
+ * Returns null otherwise so callers fall back to the IP-based lookup —
+ * an untrusted or unknown header never lands on the visitor map.
+ */
+export async function trustedHeaderCountry(
+  headers: Record<string, string | string[] | undefined> | undefined,
+): Promise<string | null> {
+  if (!TRUSTED_GEO_HEADERS || !headers) return null;
+  const iso = readHeader(headers, 'x-vercel-ip-country') || readHeader(headers, 'cf-ipcountry');
+  if (!iso || !/^[A-Za-z]{2}$/.test(iso)) return null;
+  const country = await prisma.country.findUnique({ where: { iso2: iso.toUpperCase() } });
+  return country?.iso2 ?? null;
+}
+
 export async function geoIpStatus() {
   return {
     trustedGeoHeaders: TRUSTED_GEO_HEADERS,

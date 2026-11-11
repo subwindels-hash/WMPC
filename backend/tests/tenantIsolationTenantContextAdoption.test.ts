@@ -642,8 +642,14 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // transaction (they take the tx as a parameter) or under retailUserContext
     // (vendor-derived scope), so neither form counts here. 1179 -> 1212 spans,
     // 246 -> 251 files.
-    expect(spans).toBe(1211);
-    expect(files).toBe(251);
+    // Re-pinned 2026-11-09: the walker re-run against a pristine 60964a5
+    // tree reports 1213 spans / 252 files — identical to the working tree, so
+    // the +2/+1 drift pre-existed (the comment above already said 1212 while
+    // the pin read 1211). No file changed by the Visitor Intelligence work
+    // matches the `withTenantContext(getServiceContext` form: those services
+    // deliberately use the withFreshTenantContext(platform-context) form.
+    expect(spans).toBe(1213);
+    expect(files).toBe(252);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

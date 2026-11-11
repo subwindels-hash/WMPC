@@ -488,6 +488,8 @@ tags:
     description: Operations mounted at /api/v1/vendor-sla
   - name: Vendor Success
     description: Operations mounted at /api/v1/vendor-success
+  - name: Visitor Intelligence
+    description: Operations mounted at /api/v1/visitor-intelligence
   - name: Visual Builder
     description: Operations mounted at /api/v1/builder
   - name: Voice Call
@@ -48546,6 +48548,186 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/analytics:
+    get:
+      operationId: visitorIntelligence_analyticsSummary
+      summary: Analytics summary
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.analyticsSummary
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/config:
+    get:
+      operationId: visitorIntelligence_getConfig
+      summary: Get config
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.getConfig
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: visitorIntelligence_updateConfig
+      summary: Update config
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.updateConfig
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/map:
+    get:
+      operationId: visitorIntelligence_liveMap
+      summary: Live map
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.liveMap
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/online:
+    get:
+      operationId: visitorIntelligence_online
+      summary: Online
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.online
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/realtime/stream:
+    get:
+      operationId: visitorIntelligence_realtimeStream
+      summary: Realtime stream
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.realtimeStream
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/reports:
+    get:
+      operationId: visitorIntelligence_reports
+      summary: Reports
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.reports
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/session/end:
+    post:
+      operationId: visitorIntelligence_endSession
+      summary: End session
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.endSession
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/track:
+    post:
+      operationId: visitorIntelligence_track
+      summary: Track
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.track
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/visitor-intelligence/traffic-sources:
+    get:
+      operationId: visitorIntelligence_trafficSources
+      summary: Traffic sources
+      tags: [Visitor Intelligence]
+      description: Handled by visitorIntelligence.controller.trafficSources
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/voice/calls:
     post:

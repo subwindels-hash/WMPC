@@ -2,6 +2,9 @@ erDiagram
     ROLE ||--o{ PERMISSION : "permissions"
     ROLE ||--o{ USER : "users"
     PERMISSION ||--|| ROLE : "role"
+    USER ||--o{ GLOBALLOGISTICSCOUNTRYGRANT : "global_logistics_grants"
+    USER ||--o{ GLOBALLOGISTICSAGENT : "global_logistics_agents"
+    USER ||--o{ VISITORSESSION : "visitor_sessions"
     USER ||--|| ROLE : "role"
     USER ||--o| VENDORPROFILE : "vendor_profile"
     USER ||--o| PROFESSIONALSERVICEPROFILE : "professional_service_profile"
@@ -859,6 +862,15 @@ erDiagram
     RETAILREFUND ||--o| RETAILRETURN : "return_request"
     RETAILREFUND ||--o| POSTRANSACTION : "transaction"
     HARDWAREINTEGRATION ||--|| POSTERMINAL : "terminal"
+    GLOBALLOGISTICSCOUNTRYGRANT ||--|| USER : "user"
+    GLOBALLOGISTICSAGENT ||--|| USER : "user"
+    VISITORSESSION ||--o| USER : "user"
+    VISITORSESSION ||--o{ VISITORACTIVITY : "activities"
+    VISITORSESSION ||--o{ VISITORLOCATION : "locations"
+    VISITORSESSION ||--o{ VISITORPAGEVIEW : "views"
+    VISITORACTIVITY ||--|| VISITORSESSION : "session"
+    VISITORLOCATION ||--|| VISITORSESSION : "session"
+    VISITORPAGEVIEW ||--|| VISITORSESSION : "session"
     ROLE {
         Int id
         RoleName name
@@ -890,6 +902,7 @@ erDiagram
         Boolean two_factor_enabled
         String two_factor_secret
         DateTime last_login_at
+        Int auth_token_version
         String customer_id
         String username
         DateTime username_changed_at
@@ -974,6 +987,8 @@ erDiagram
         Decimal gift_card_amount
         Int promotion_id
         String currency
+        String fx_display_currency
+        Json fx_rate_snapshot
         Boolean is_demo
         PaymentMethod payment_method
         String payment_reference
@@ -2202,6 +2217,43 @@ erDiagram
         String period
         Int count
         DateTime window_start
+        DateTime created_at
+        DateTime updated_at
+    }
+    GOOGLEADSEVENT {
+        Int id
+        Int tenant_id
+        String event_id
+        String event_key
+        String transaction_id
+        String source_type
+        String source_id
+        Int user_id
+        GoogleAdsEventStatus status
+        Json payload
+        DateTime occurred_at
+        DateTime browser_claimed_at
+        Int delivery_attempts
+        DateTime next_attempt_at
+        DateTime processing_until
+        DateTime delivered_at
+        String last_error_code
+        String last_error_message
+        DateTime created_at
+        DateTime updated_at
+    }
+    GOOGLEADSOAUTHCREDENTIAL {
+        Int id
+        Int tenant_id
+        String provider_key
+        String encrypted_payload
+        String customer_id
+        String scopes[]
+        DateTime token_expires_at
+        Int connected_by
+        DateTime connected_at
+        DateTime refreshed_at
+        String last_error_code
         DateTime created_at
         DateTime updated_at
     }
@@ -12462,4 +12514,153 @@ erDiagram
         String detail
         String error
         DateTime created_at
+    }
+    GLOBALLOGISTICSCOUNTRYGRANT {
+        Int id
+        Int user_id
+        String country
+        Boolean active
+        DateTime created_at
+        DateTime updated_at
+    }
+    GLOBALLOGISTICSAGENT {
+        Int id
+        Int user_id
+        String country
+        String region_ids[]
+        String supported_levels[]
+        String vehicle_type
+        Int capacity_grams
+        Int max_active_deliveries
+        Boolean verified
+        Boolean vehicle_verified
+        Boolean payment_account_verified
+        Boolean available
+        DateTime created_at
+        DateTime updated_at
+    }
+    GLOBALLOGISTICSAGENTRATE {
+        Int id
+        String country
+        String city_id
+        String level
+        String currency
+        Int min_distance_meters
+        Int max_distance_meters
+        Int amount_minor
+        Int priority
+        Boolean active
+        DateTime effective_from
+        DateTime effective_to
+        Int created_by
+        DateTime created_at
+    }
+    GLOBALLOGISTICSAUDIT {
+        Int id
+        String country
+        Int actor_id
+        String action
+        Int entity_id
+        DateTime created_at
+    }
+    VISITORSESSION {
+        Int id
+        Int tenant_id
+        String visitor_key
+        String session_key
+        Int user_id
+        String role
+        String status
+        DateTime started_at
+        DateTime last_seen_at
+        DateTime ended_at
+        Boolean is_new_visitor
+        String country_iso2
+        String region
+        String city
+        String geo_source
+        String device
+        String browser
+        String os
+        String current_path
+        String referrer
+        String utm_source
+        Int page_views
+        String ip_hash
+        String consent
+        DateTime created_at
+        DateTime updated_at
+    }
+    VISITORACTIVITY {
+        Int id
+        Int tenant_id
+        Int session_id
+        String visitor_key
+        Int user_id
+        String activity_type
+        String entity_type
+        Int entity_id
+        String path
+        DateTime created_at
+    }
+    VISITORLOCATION {
+        Int id
+        Int tenant_id
+        Int session_id
+        String visitor_key
+        String country_iso2
+        String region
+        String city
+        String source
+        DateTime first_seen_at
+        DateTime last_seen_at
+    }
+    VISITORPAGEVIEW {
+        Int id
+        Int tenant_id
+        Int session_id
+        String visitor_key
+        Int user_id
+        String path
+        String referrer
+        String device
+        DateTime created_at
+    }
+    VISITORANALYTICSDAILY {
+        Int id
+        Int tenant_id
+        DateTime day
+        String day_key
+        Int sessions
+        Int visitors
+        Int new_visitors
+        Int returning_visitors
+        Int guests
+        Int registered
+        Int page_views
+        Int checkout_sessions
+        Json by_country
+        Json by_device
+        Json by_source
+        DateTime created_at
+        DateTime updated_at
+    }
+    VISITORTRACKINGCONFIGURATION {
+        Int id
+        Int tenant_id
+        String scope_key
+        Boolean tracking_enabled
+        Boolean live_map_enabled
+        Boolean online_monitoring_enabled
+        Int session_timeout_seconds
+        Int heartbeat_interval_seconds
+        Int retention_days
+        String excluded_ip_hashes[]
+        Boolean exclude_admin_traffic
+        Boolean consent_required
+        String privacy_notice
+        String export_role
+        Int updated_by
+        DateTime created_at
+        DateTime updated_at
     }

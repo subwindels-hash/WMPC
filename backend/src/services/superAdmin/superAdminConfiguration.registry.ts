@@ -104,6 +104,20 @@ const ENABLED_FIELD: ConfigField = {
 
 export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
   {
+    id: 'googleads',
+    label: 'Google Ads',
+    group: 'social',
+    purpose: 'Consent-gated, server-verified conversion measurement for Google Ads campaigns.',
+    credentials: [
+      { name: 'clientId', label: 'OAuth client ID', source: 'env', envVar: 'GOOGLE_ADS_CLIENT_ID', required: false },
+      { name: 'clientSecret', label: 'OAuth client secret', source: 'env', envVar: 'GOOGLE_ADS_CLIENT_SECRET', required: false },
+      { name: 'developerToken', label: 'Developer token', source: 'env', envVar: 'GOOGLE_ADS_DEVELOPER_TOKEN', required: false },
+      { name: 'oauthStateSecret', label: 'OAuth state secret', source: 'env', envVar: 'GOOGLE_ADS_OAUTH_STATE_SECRET', required: false },
+      { name: 'tokenEncryptionKey', label: 'Token encryption key', source: 'env', envVar: 'GOOGLE_ADS_TOKEN_ENCRYPTION_KEY', required: false },
+    ],
+    fields: [ENABLED_FIELD, TIMEOUT_FIELD],
+  },
+  {
     id: 'twilio',
     label: 'Twilio',
     group: 'messaging',

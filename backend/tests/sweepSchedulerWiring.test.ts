@@ -94,7 +94,9 @@ describe('sweep schedulers are wired to the entry point, not to module import', 
     // balance update failed) makes 21, and the website content index sweep
     // (2026-10-30: scheduled CMS/builder publish sync + static overlay
     // recovery) makes 22.
-    expect(count).toBe(22);
+    // 22 -> 25 (2026-11-09: Visitor Intelligence expiry (60s), rollup (5m)
+    // and retention (24h) schedulers inside startSweepSchedulers()).
+    expect(count).toBe(25);
   });
 
   it('keeps the previously orphaned sweeps inside the function body', () => {
