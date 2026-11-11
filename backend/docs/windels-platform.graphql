@@ -18518,19 +18518,19 @@ type Query {
   vendorDelivery_label(shipmentId: String!): JSON
   """GET /api/v1/vendor/delivery/track/{trackingNumber} · operationId `vendorDelivery_trackByNumber` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   vendorDelivery_trackByNumber(trackingNumber: String!): JSON
-  """GET /api/v1/visitor-intelligence/analytics · operationId `visitorIntelligence_analyticsSummary` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  """GET /api/v1/visitor-intelligence/analytics · operationId `visitorIntelligence_analyticsSummary` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visitorIntelligence_analyticsSummary: JSON
   """GET /api/v1/visitor-intelligence/config · operationId `visitorIntelligence_getConfig` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visitorIntelligence_getConfig: JSON
-  """GET /api/v1/visitor-intelligence/map · operationId `visitorIntelligence_liveMap` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  """GET /api/v1/visitor-intelligence/map · operationId `visitorIntelligence_liveMap` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visitorIntelligence_liveMap: JSON
-  """GET /api/v1/visitor-intelligence/online · operationId `visitorIntelligence_online` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  """GET /api/v1/visitor-intelligence/online · operationId `visitorIntelligence_online` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visitorIntelligence_online: JSON
-  """GET /api/v1/visitor-intelligence/realtime/stream · operationId `visitorIntelligence_realtimeStream` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  """GET /api/v1/visitor-intelligence/realtime/stream · operationId `visitorIntelligence_realtimeStream` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visitorIntelligence_realtimeStream: JSON
-  """GET /api/v1/visitor-intelligence/reports · operationId `visitorIntelligence_reports` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  """GET /api/v1/visitor-intelligence/reports · operationId `visitorIntelligence_reports` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visitorIntelligence_reports: JSON
-  """GET /api/v1/visitor-intelligence/traffic-sources · operationId `visitorIntelligence_trafficSources` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  """GET /api/v1/visitor-intelligence/traffic-sources · operationId `visitorIntelligence_trafficSources` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   visitorIntelligence_trafficSources: JSON
   """GET /api/v1/voice/calls · operationId `voiceCall_listMyCalls` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   voiceCall_listMyCalls: JSON

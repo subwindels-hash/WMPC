@@ -14300,7 +14300,7 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/vendor/delivery/track/{trackingNumber}", WmpcClient.of("trackingNumber", trackingNumber), Map.of(), null);
     }
 
-    /** GET /api/v1/visitor-intelligence/analytics · operationId: visitorIntelligence_analyticsSummary · public endpoint (no bearer token required) */
+    /** GET /api/v1/visitor-intelligence/analytics · operationId: visitorIntelligence_analyticsSummary · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object visitorIntelligence_analyticsSummary()
     {
         return client.request("GET", "/api/v1/visitor-intelligence/analytics", Map.of(), Map.of(), null);
@@ -14318,25 +14318,25 @@ public final class WmpcOperations
         return client.request("PUT", "/api/v1/visitor-intelligence/config", Map.of(), Map.of(), body);
     }
 
-    /** GET /api/v1/visitor-intelligence/map · operationId: visitorIntelligence_liveMap · public endpoint (no bearer token required) */
+    /** GET /api/v1/visitor-intelligence/map · operationId: visitorIntelligence_liveMap · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object visitorIntelligence_liveMap()
     {
         return client.request("GET", "/api/v1/visitor-intelligence/map", Map.of(), Map.of(), null);
     }
 
-    /** GET /api/v1/visitor-intelligence/online · operationId: visitorIntelligence_online · public endpoint (no bearer token required) */
+    /** GET /api/v1/visitor-intelligence/online · operationId: visitorIntelligence_online · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object visitorIntelligence_online()
     {
         return client.request("GET", "/api/v1/visitor-intelligence/online", Map.of(), Map.of(), null);
     }
 
-    /** GET /api/v1/visitor-intelligence/realtime/stream · operationId: visitorIntelligence_realtimeStream · public endpoint (no bearer token required) */
+    /** GET /api/v1/visitor-intelligence/realtime/stream · operationId: visitorIntelligence_realtimeStream · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object visitorIntelligence_realtimeStream()
     {
         return client.request("GET", "/api/v1/visitor-intelligence/realtime/stream", Map.of(), Map.of(), null);
     }
 
-    /** GET /api/v1/visitor-intelligence/reports · operationId: visitorIntelligence_reports · public endpoint (no bearer token required) */
+    /** GET /api/v1/visitor-intelligence/reports · operationId: visitorIntelligence_reports · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object visitorIntelligence_reports()
     {
         return client.request("GET", "/api/v1/visitor-intelligence/reports", Map.of(), Map.of(), null);
@@ -14354,7 +14354,7 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/visitor-intelligence/track", Map.of(), Map.of(), body);
     }
 
-    /** GET /api/v1/visitor-intelligence/traffic-sources · operationId: visitorIntelligence_trafficSources · public endpoint (no bearer token required) */
+    /** GET /api/v1/visitor-intelligence/traffic-sources · operationId: visitorIntelligence_trafficSources · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object visitorIntelligence_trafficSources()
     {
         return client.request("GET", "/api/v1/visitor-intelligence/traffic-sources", Map.of(), Map.of(), null);

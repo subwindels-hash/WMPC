@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { parse as parseYaml } from 'yaml';
 
 // ============================================================
 // WMPC — Visitor Intelligence (Visitor Analytics & Real-Time
@@ -902,5 +903,76 @@ describe('acceptance criteria (15/15)', () => {
     expect(deployDoc).toContain('Rollback');
     expect(deployDoc).toContain('db:migrate:deploy');
     expect(deployDoc).toContain('tracking_enabled');
+  });
+});
+
+// ------------------------------------------------------------------
+// Generated auth contract (re-review #3): the checked-in OpenAPI and
+// the generated SDKs must declare the TRUE auth requirement for every
+// visitor-intelligence operation — admin endpoints behind the shared
+// `monitor` chain as bearer-protected (with their roles), while the
+// tracking endpoints stay explicitly public and /config Super
+// Admin-only. Guards the generate-openapi spread-middleware fix: a
+// regression there re-documents protected routes as public.
+// ------------------------------------------------------------------
+
+const openapiDoc = parseYaml(read('docs/windels-platform.openapi.yaml')) as {
+  paths: Record<string, Record<string, { security?: unknown[]; 'x-required-roles'?: string[] } | undefined>>;
+  components: { securitySchemes?: Record<string, unknown> };
+};
+
+const viOp = (p: string, verb = 'get') =>
+  openapiDoc.paths[`/api/v1/visitor-intelligence${p}`]?.[verb];
+
+describe('generated auth contract (OpenAPI + SDKs)', () => {
+  it('declares bearerAuth globally and uses it for every admin monitoring operation', () => {
+    expect(openapiDoc.components.securitySchemes).toHaveProperty('bearerAuth');
+    for (const p of ['/online', '/map', '/analytics', '/traffic-sources', '/reports', '/realtime/stream']) {
+      const op = viOp(p);
+      expect(op, `missing op for ${p}`).toBeDefined();
+      // No per-operation `security: []` → the operation inherits the
+      // global bearerAuth requirement (i.e. authentication IS required).
+      expect(op!.security, `${p} must not be marked public`).toBeUndefined();
+      expect(op!['x-required-roles'], p).toEqual(['ADMIN', 'SUPER_ADMIN']);
+    }
+  });
+
+  it('keeps the tracking endpoints explicitly public', () => {
+    expect(viOp('/track', 'post')?.security, 'track must stay public').toEqual([]);
+    expect(viOp('/session/end', 'post')?.security, 'session end must stay public').toEqual([]);
+    expect(viOp('/session/end', 'post')?.['x-required-roles']).toBeUndefined();
+    expect(viOp('/track', 'post')?.['x-required-roles']).toBeUndefined();
+  });
+
+  it('keeps /config Super Admin-only', () => {
+    expect(viOp('/config')?.security).toBeUndefined();
+    expect(viOp('/config')?.['x-required-roles']).toEqual(['SUPER_ADMIN']);
+    expect(viOp('/config', 'put')?.['x-required-roles']).toEqual(['SUPER_ADMIN']);
+  });
+
+  it('generated SDKs document the same contract', () => {
+    const sdkTs = read('../sdk/typescript/src/operations.ts');
+    const docLine = (operationId: string) =>
+      sdkTs.split('\n').find((l) => l.includes(`operationId: ${operationId}`));
+    for (const id of [
+      'visitorIntelligence_online',
+      'visitorIntelligence_liveMap',
+      'visitorIntelligence_analyticsSummary',
+      'visitorIntelligence_trafficSources',
+      'visitorIntelligence_reports',
+      'visitorIntelligence_realtimeStream',
+      'visitorIntelligence_getConfig',
+      'visitorIntelligence_updateConfig',
+    ]) {
+      const line = docLine(id);
+      expect(line, `missing SDK doc for ${id}`).toBeDefined();
+      expect(line, id).toContain('requires bearer JWT');
+      expect(line, id).not.toContain('public endpoint');
+    }
+    for (const id of ['visitorIntelligence_track', 'visitorIntelligence_endSession']) {
+      const line = docLine(id);
+      expect(line, `missing SDK doc for ${id}`).toBeDefined();
+      expect(line, id).toContain('public endpoint (no bearer token required)');
+    }
   });
 });

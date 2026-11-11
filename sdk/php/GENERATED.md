@@ -4,7 +4,7 @@
 
 - Language: PHP
 - Operations: 2433 (1091 queries / 1342 mutations)
-- Source: `backend/docs/windels-platform.openapi.yaml` (sha256 `5593e6de6a3f00ee…`)
+- Source: `backend/docs/windels-platform.openapi.yaml` (sha256 `82a9c8e4848a2629…`)
 - Regenerate: `npm --prefix backend run sdk:generate`
 - Verify in CI: `npm --prefix backend run sdk:check`
 

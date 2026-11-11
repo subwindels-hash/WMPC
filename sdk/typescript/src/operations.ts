@@ -11912,7 +11912,7 @@ export class WmpcOperations {
     return this.client.request('/api/v1/vendor/delivery/track/{trackingNumber}', { method: 'GET', pathParams: { trackingNumber } });
   }
 
-  /** GET /api/v1/visitor-intelligence/analytics · operationId: visitorIntelligence_analyticsSummary · public endpoint (no bearer token required) */
+  /** GET /api/v1/visitor-intelligence/analytics · operationId: visitorIntelligence_analyticsSummary · requires bearer JWT (tenant scoping server-side via RLS) */
   async visitorIntelligence_analyticsSummary(): Promise<unknown> {
     return this.client.request('/api/v1/visitor-intelligence/analytics', { method: 'GET' });
   }
@@ -11927,22 +11927,22 @@ export class WmpcOperations {
     return this.client.request('/api/v1/visitor-intelligence/config', { method: 'PUT', body });
   }
 
-  /** GET /api/v1/visitor-intelligence/map · operationId: visitorIntelligence_liveMap · public endpoint (no bearer token required) */
+  /** GET /api/v1/visitor-intelligence/map · operationId: visitorIntelligence_liveMap · requires bearer JWT (tenant scoping server-side via RLS) */
   async visitorIntelligence_liveMap(): Promise<unknown> {
     return this.client.request('/api/v1/visitor-intelligence/map', { method: 'GET' });
   }
 
-  /** GET /api/v1/visitor-intelligence/online · operationId: visitorIntelligence_online · public endpoint (no bearer token required) */
+  /** GET /api/v1/visitor-intelligence/online · operationId: visitorIntelligence_online · requires bearer JWT (tenant scoping server-side via RLS) */
   async visitorIntelligence_online(): Promise<unknown> {
     return this.client.request('/api/v1/visitor-intelligence/online', { method: 'GET' });
   }
 
-  /** GET /api/v1/visitor-intelligence/realtime/stream · operationId: visitorIntelligence_realtimeStream · public endpoint (no bearer token required) */
+  /** GET /api/v1/visitor-intelligence/realtime/stream · operationId: visitorIntelligence_realtimeStream · requires bearer JWT (tenant scoping server-side via RLS) */
   async visitorIntelligence_realtimeStream(): Promise<unknown> {
     return this.client.request('/api/v1/visitor-intelligence/realtime/stream', { method: 'GET' });
   }
 
-  /** GET /api/v1/visitor-intelligence/reports · operationId: visitorIntelligence_reports · public endpoint (no bearer token required) */
+  /** GET /api/v1/visitor-intelligence/reports · operationId: visitorIntelligence_reports · requires bearer JWT (tenant scoping server-side via RLS) */
   async visitorIntelligence_reports(): Promise<unknown> {
     return this.client.request('/api/v1/visitor-intelligence/reports', { method: 'GET' });
   }
@@ -11957,7 +11957,7 @@ export class WmpcOperations {
     return this.client.request('/api/v1/visitor-intelligence/track', { method: 'POST', body });
   }
 
-  /** GET /api/v1/visitor-intelligence/traffic-sources · operationId: visitorIntelligence_trafficSources · public endpoint (no bearer token required) */
+  /** GET /api/v1/visitor-intelligence/traffic-sources · operationId: visitorIntelligence_trafficSources · requires bearer JWT (tenant scoping server-side via RLS) */
   async visitorIntelligence_trafficSources(): Promise<unknown> {
     return this.client.request('/api/v1/visitor-intelligence/traffic-sources', { method: 'GET' });
   }
