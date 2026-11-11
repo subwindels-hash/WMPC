@@ -48,7 +48,10 @@ import {
 
 const PAGE: GoogleTagPage = { location: `${ORIGIN}/products`, referrer: 'https://www.google.com/', title: 'Products' };
 const OTHER_PAGE: GoogleTagPage = { location: `${ORIGIN}/cart`, referrer: `${ORIGIN}/products`, title: 'Cart' };
+/** The page's first default: everything denied. */
 const DENIED = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' };
+/** What a stop writes: the one setting that is this integration's. */
+const ANALYTICS_DENIED = { analytics_storage: 'denied' };
 
 beforeEach(resetGoogleAnalytics);
 afterEach(resetGoogleAnalytics);
@@ -124,12 +127,21 @@ describe('loading', () => {
       ['default', DENIED],
       ['update', { analytics_storage: 'granted' }],
     ]);
-    // Advertising consent is never granted, whatever happens later.
+    // Advertising consent is never granted, whatever happens later — and after
+    // the first default it is never written at all: those three settings are
+    // Google Ads' to grant or deny, on the same queue.
     stopGoogleTag();
     resumeGoogleTag();
+    stopGoogleTag();
     for (const [, settings] of consentCalls()) {
       for (const key of ['ad_storage', 'ad_user_data', 'ad_personalization']) expect(settings[key] ?? 'denied').toBe('denied');
     }
+    expect(consentCalls().slice(1)).toEqual([
+      ['update', { analytics_storage: 'granted' }],
+      ['update', { analytics_storage: 'denied' }],
+      ['update', { analytics_storage: 'granted' }],
+      ['update', { analytics_storage: 'denied' }],
+    ]);
   });
 
   it('configures the property with automatic page views, Google signals and ad personalisation off, and the sanitised page', () => {
@@ -137,6 +149,7 @@ describe('loading', () => {
     void ensureGoogleTagLoaded(CONFIG, PAGE);
     const config = tagCalls().find((call) => call[0] === 'config');
     expect(config).toEqual(['config', MEASUREMENT_ID, {
+      groups: 'wmpc_analytics',
       send_page_view: false,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
@@ -237,12 +250,48 @@ describe('sending', () => {
     expect(sentEvents()).toEqual([]);
   });
 
-  it('sets the page for later events without sending anything', () => {
+  it('sets the page for later events without sending anything — as this property\'s configuration, never with a global `set`', () => {
     grant();
     void ensureGoogleTagLoaded(CONFIG, PAGE);
     setGoogleTagPage(OTHER_PAGE);
-    expect(tagCalls().at(-1)).toEqual(['set', { page_location: OTHER_PAGE.location, page_referrer: OTHER_PAGE.referrer, page_title: OTHER_PAGE.title }]);
+    // The whole configuration again, so nothing is switched back on by leaving it out.
+    expect(tagCalls().at(-1)).toEqual(['config', MEASUREMENT_ID, {
+      groups: 'wmpc_analytics',
+      send_page_view: false,
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+      page_location: OTHER_PAGE.location,
+      page_referrer: OTHER_PAGE.referrer,
+      page_title: OTHER_PAGE.title,
+    }]);
     expect(sentEvents()).toEqual([]);
+    // `gtag('set', …)` is global to the queue: it would rewrite the address for Google Ads too.
+    setGoogleTagPage(PAGE);
+    void sendGoogleTagEvent('page_view', {}, PAGE);
+    expect(tagCalls().some((call) => call[0] === 'set')).toBe(false);
+  });
+
+  it('does not repeat the configuration for the page it already has', () => {
+    grant();
+    void ensureGoogleTagLoaded(CONFIG, PAGE);
+    const configs = () => tagCalls().filter((call) => call[0] === 'config').length;
+    expect(configs()).toBe(1);
+    setGoogleTagPage({ ...PAGE });
+    expect(configs()).toBe(1);
+    setGoogleTagPage(OTHER_PAGE);
+    setGoogleTagPage({ ...OTHER_PAGE });
+    expect(configs()).toBe(2);
+    // Each part of the page counts.
+    setGoogleTagPage({ ...OTHER_PAGE, title: 'Your cart' });
+    setGoogleTagPage({ ...OTHER_PAGE, title: 'Your cart', referrer: '' });
+    setGoogleTagPage({ ...PAGE, title: 'Your cart', referrer: '' });
+    expect(configs()).toBe(5);
+    // After a reset the first page is configured again.
+    resetGoogleAnalytics();
+    grant();
+    void ensureGoogleTagLoaded(CONFIG, PAGE);
+    setGoogleTagPage(PAGE);
+    expect(configs()).toBe(1);
   });
 
   it('never throws, whatever state the page is in', () => {
@@ -265,7 +314,7 @@ describe('stopping', () => {
     expect(disableFlag()).toBe(false);
     stopGoogleTag();
     expect(disableFlag()).toBe(true);
-    expect(consentCalls().at(-1)).toEqual(['update', DENIED]);
+    expect(consentCalls().at(-1)).toEqual(['update', ANALYTICS_DENIED]);
     expect(isGoogleTagSending(CONFIG)).toBe(false);
     expect(sendGoogleTagEvent('page_view', {}, PAGE)).toBe(false);
     expect(sentEvents()).toEqual([]);
@@ -302,8 +351,26 @@ describe('stopping', () => {
     setAnalyticsConsent('denied');
     resumeGoogleTag();
     expect(disableFlag()).toBe(true);
-    expect(consentCalls().at(-1)).toEqual(['update', DENIED]);
+    expect(consentCalls().at(-1)).toEqual(['update', ANALYTICS_DENIED]);
     expect(isGoogleTagSending(CONFIG)).toBe(false);
+  });
+
+  it('a resume that fails leaves the tag as it was: off, and not reported as sending', () => {
+    grant();
+    void ensureGoogleTagLoaded(CONFIG, PAGE);
+    stopGoogleTag();
+    const working = window.gtag;
+    window.gtag = () => { throw new Error('tag exploded'); };
+    expect(() => resumeGoogleTag()).not.toThrow();
+    expect(disableFlag()).toBe(true);
+    expect(isGoogleTagSending(CONFIG)).toBe(false);
+    expect(sendGoogleTagEvent('page_view', {}, PAGE)).toBe(false);
+    // Once the queue works again it resumes properly, with the grant.
+    window.gtag = working;
+    resumeGoogleTag();
+    expect(disableFlag()).toBe(false);
+    expect(isGoogleTagSending(CONFIG)).toBe(true);
+    expect(consentCalls().at(-1)).toEqual(['update', { analytics_storage: 'granted' }]);
   });
 
   it('loading again for the same property resumes a stopped tag rather than loading twice', () => {
@@ -337,7 +404,7 @@ describe('stopping', () => {
     void ensureGoogleTagLoaded(CONFIG, PAGE);
     stopGoogleTag();
     holdGoogleTag();
-    expect(consentCalls().at(-1)).toEqual(['update', DENIED]);
+    expect(consentCalls().at(-1)).toEqual(['update', ANALYTICS_DENIED]);
     resumeGoogleTag();
     expect(consentCalls().at(-1)).toEqual(['update', { analytics_storage: 'granted' }]);
   });
@@ -485,7 +552,7 @@ describe('Tag Manager mode', () => {
     void ensureGoogleTagLoaded(GTM_CONFIG, PAGE);
     stopGoogleTag();
     expect(disableFlag()).toBe(true);
-    expect(consentCalls().at(-1)).toEqual(['update', DENIED]);
+    expect(consentCalls().at(-1)).toEqual(['update', ANALYTICS_DENIED]);
     expect(sendGoogleTagEvent('login', { method: 'oauth' }, PAGE)).toBe(false);
   });
 

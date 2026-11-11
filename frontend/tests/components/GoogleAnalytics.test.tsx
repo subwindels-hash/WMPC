@@ -748,7 +748,7 @@ describe('<GoogleAnalytics /> asks each person for themselves', () => {
 
     expect(prompt()).toBeInTheDocument();
     expect(disableFlag()).toBe(true);
-    expect(lastConsent()).toEqual(['update', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }]);
+    expect(lastConsent()).toEqual(['update', { analytics_storage: 'denied' }]);
     expect(cookieNames()).toEqual([]);
     view.goTo('/products');
     await settle();

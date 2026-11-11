@@ -195,7 +195,11 @@ describe('page views', () => {
     enterPage('/dashboard/invoices/812345', '?token=abc');
     const config = tagCalls().find((call) => call[0] === 'config');
     expect(config?.[2]).toMatchObject({ send_page_view: false, page_location: `${ORIGIN}/dashboard/invoices/[id]` });
-    expect(tagCalls().map((call) => call[0])).toEqual(['consent', 'consent', 'js', 'config', 'set', 'event']);
+    // One configuration for the first page (it already carries the page), then the page view. No global `set`.
+    expect(tagCalls().map((call) => call[0])).toEqual(['consent', 'consent', 'js', 'config', 'event']);
+    enterPage('/cart', '');
+    expect(tagCalls().map((call) => call[0])).toEqual(['consent', 'consent', 'js', 'config', 'event', 'config', 'event']);
+    expect(tagCalls().at(-2)?.[2]).toMatchObject({ groups: 'wmpc_analytics', send_page_view: false, page_location: `${ORIGIN}/cart` });
   });
 
   it('one page view per page: re-entering the same page or changing only the query sends nothing more', () => {
@@ -293,10 +297,12 @@ describe('excluded areas', () => {
     expect(disableFlag()).toBe(false);
     enterPage('/pharmacy/medicines/55', '');
     expect(disableFlag()).toBe(true);
-    expect(consentCalls().at(-1)).toEqual(['update', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' }]);
+    // Its own setting only: the advertising settings on the same queue are Google Ads' and are left as they are.
+    expect(consentCalls().at(-1)).toEqual(['update', { analytics_storage: 'denied' }]);
     // The page the tag is left holding is the bare origin, not the pharmacy page and not the page before it.
-    const lastSet = tagCalls().filter((call) => call[0] === 'set').at(-1);
-    expect(lastSet).toEqual(['set', { page_location: `${ORIGIN}/`, page_referrer: '', page_title: '' }]);
+    const lastConfig = tagCalls().filter((call) => call[0] === 'config').at(-1);
+    expect(lastConfig?.[2]).toMatchObject({ page_location: `${ORIGIN}/`, page_referrer: '', page_title: '' });
+    expect(tagCalls().some((call) => call[0] === 'set')).toBe(false);
 
     void trackCartChange('add_to_cart', line(), 1);
     void trackProductList([product()], { term: 'malaria tablets' });

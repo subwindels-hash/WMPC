@@ -3,15 +3,16 @@
 // ============================================================
 // WMPC — Google Analytics: the only code that talks to Google's tag.
 //
-// Nothing else in the app loads Google's script, writes to `dataLayer` or
-// calls `gtag` (a test checks that). What this module guarantees:
+// Within this integration nothing else loads Google's script, writes to
+// `dataLayer` or calls `gtag` (a test checks that). What this module
+// guarantees:
 //
 //   • Google's script is requested only after the person using this browser
 //     has said yes, and never for an invalid Measurement ID.
 //   • Consent Mode starts with everything denied; saying yes grants
-//     `analytics_storage` and nothing else. Advertising storage, ad user data
-//     and ad personalisation stay denied always. Google signals and ad
-//     personalisation signals are switched off.
+//     `analytics_storage` and nothing else. This module never grants
+//     advertising storage, ad user data or ad personalisation. Google signals
+//     and ad personalisation signals are switched off for this property.
 //   • Google's tag never sends a page view on its own (`send_page_view:
 //     false`), and the address, referrer and title it is given are the
 //     sanitised ones from lib/analytics/routes.ts — never the browser's.
@@ -21,10 +22,39 @@
 //     not even the cookieless pings Consent Mode would otherwise send — and
 //     Google Analytics' cookies are removed when the person says no.
 //
+// SHARING GOOGLE'S TAG WITH GOOGLE ADS
+//
+// Google's tag is one thing per page: one queue (`window.dataLayer`), one
+// `gtag`, one Consent Mode state. The Google Ads integration
+// (lib/googleAds/tag.ts) uses the same one, under a different permission
+// (advertising measurement). Its code is not changed by this integration and
+// knows nothing of it, so the rules that keep the two apart are all kept here:
+//
+//   1. Routing. Google Analytics is configured in a group of its own
+//      (`groups`), and every event sent here names its destination
+//      (`send_to`). Google's tag delivers an event that names no destination
+//      to its `default` group only — which is how Google Ads sends — so
+//      neither integration's events reach the other's destination.
+//   2. Consent. This module writes one Consent Mode type, `analytics_storage`.
+//      The three advertising types are Google Ads' to grant or deny; they
+//      appear here once, denied, in the page's first default, and that default
+//      is skipped when one is already queued.
+//   3. `analytics_storage` follows the analytics choice. Google Ads writes
+//      that type too — from the advertising choice, on every navigation, also
+//      while Google Ads is switched off. While Google Analytics is measuring,
+//      a command from anyone else that takes `analytics_storage` away is
+//      noticed (see `installConsentGuard`) and the grant is stated again:
+//      before the next thing handed over for this property, and in any case
+//      as soon as the code that took it away has finished. When Google
+//      Analytics is not measuring it has no say and adds nothing.
+//   4. Nothing global. The page's address, referrer and title are given to
+//      this property's configuration and to each event — never with
+//      `gtag('set', …)`, which would rewrite them for Google Ads as well.
+//
 // How Google's tag behaves cannot be exercised from the test suite (it is
 // Google's code, fetched from Google). The tests here check what is handed to
 // it; docs/integrations/google-analytics-verification.md lists what still has
-// to be confirmed against a real property.
+// to be confirmed against a real property — rule 1 above in particular.
 // ============================================================
 
 import { getAnalyticsConsent, getAnalyticsConsentSubject } from './consent';
@@ -35,6 +65,12 @@ export const GOOGLE_TAG_SCRIPT_URL = 'https://www.googletagmanager.com/gtag/js';
 export const GOOGLE_TAG_MANAGER_SCRIPT_URL = 'https://www.googletagmanager.com/gtm.js';
 /** Per-browser switch: show this browser's events in Google Analytics' DebugView. */
 export const GOOGLE_ANALYTICS_DEBUG_STORAGE_KEY = 'wmpc:google-analytics:debug';
+/**
+ * The routing group Google Analytics is configured in. A destination that is
+ * given a group is not in Google's `default` group, which is where an event
+ * that names no destination goes (Google Ads' events, on the same queue).
+ */
+export const GOOGLE_ANALYTICS_TAG_GROUP = 'wmpc_analytics';
 
 /** The page as it is described to Google. Built by lib/analytics/routes.ts. */
 export interface GoogleTagPage {
@@ -65,17 +101,44 @@ interface TagState {
    *  - `stopped` — the off switch is set and consent is denied.
    */
   mode: 'sending' | 'held' | 'stopped';
+  /** The page this property's configuration was last given. */
+  page: GoogleTagPage | null;
+  /**
+   * Someone else took `analytics_storage` away while Google Analytics was
+   * measuring, and it has not been granted again since (see the guard). Set
+   * by the guard, cleared by the next grant written here, and acted on only
+   * while Google Analytics is measuring.
+   */
+  overruled: boolean;
+  /** When the guard answered on its own, to notice being drawn into a loop. */
+  answers: number[];
+  /** The guard answered too often in a short time and no longer answers on its own on this page load. */
+  guardTripped: boolean;
 }
 
-const state: TagState = { measurementId: null, containerId: null, ready: null, mode: 'sending' };
+const state: TagState = {
+  measurementId: null, containerId: null, ready: null, mode: 'sending', page: null,
+  overruled: false, answers: [], guardTripped: false,
+};
 
-/** Everything denied. Saying yes changes `analytics_storage` only. */
-const CONSENT_DENIED = Object.freeze({
+/**
+ * The page's first Consent Mode default: everything denied. The three
+ * advertising types are named here and nowhere else in this module — after
+ * this, it writes `analytics_storage` only.
+ */
+const CONSENT_DEFAULT = Object.freeze({
   ad_storage: 'denied',
   ad_user_data: 'denied',
   ad_personalization: 'denied',
   analytics_storage: 'denied',
 });
+const ANALYTICS_GRANTED = Object.freeze({ analytics_storage: 'granted' });
+const ANALYTICS_DENIED = Object.freeze({ analytics_storage: 'denied' });
+
+/** The guard stops answering on its own after this many answers within this many milliseconds. */
+export const CONSENT_GUARD_LIMIT = 20;
+export const CONSENT_GUARD_WINDOW_MS = 10_000;
+const CONSENT_GUARD_MARK = '__wmpcAnalyticsConsentGuard';
 
 const GA_COOKIE_PATTERN = /^(_ga|_ga_.+|_gid|_gat|_gat_.+|_gac_.+)$/;
 
@@ -140,6 +203,151 @@ function pageParameters(page: GoogleTagPage): Record<string, string> {
 }
 
 /**
+ * This property's configuration, complete every time it is given: its own
+ * routing group, no automatic page view, Google's advertising features off,
+ * and the sanitised page.
+ */
+function tagConfig(page: GoogleTagPage): Record<string, unknown> {
+  return {
+    groups: GOOGLE_ANALYTICS_TAG_GROUP,
+    send_page_view: false,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+    ...pageParameters(page),
+    ...(isGoogleAnalyticsDebugEnabled() ? { debug_mode: true } : {}),
+  };
+}
+
+/** Read an entry of Google's queue as a Consent Mode command, if it is one. */
+function consentCommand(entry: unknown): { kind: string; settings: Record<string, unknown> } | null {
+  if (entry === null || typeof entry !== 'object') return null;
+  const command = entry as ArrayLike<unknown>;
+  if (command[0] !== 'consent' || typeof command[1] !== 'string') return null;
+  const settings = command[2];
+  if (settings === null || typeof settings !== 'object') return null;
+  return { kind: command[1], settings: settings as Record<string, unknown> };
+}
+
+/** True when a Consent Mode default is already on the queue (Google Ads queues one when it loads first). */
+function consentDefaultQueued(): boolean {
+  return (window.dataLayer as unknown[]).some((entry) => consentCommand(entry)?.kind === 'default');
+}
+
+/**
+ * Whether Google Analytics needs `analytics_storage` granted right now: its
+ * tag is on the page, it has not been stopped, and the person using this
+ * browser still says yes. Otherwise it has no say in that setting.
+ */
+function analyticsStorageWanted(): boolean {
+  return state.measurementId !== null && state.mode !== 'stopped' && getAnalyticsConsent() === 'granted';
+}
+
+/** A command from someone else that leaves `analytics_storage` anything but granted, while it is wanted. */
+function takesAnalyticsStorageAway(entry: unknown): boolean {
+  const command = consentCommand(entry);
+  if (command === null || (command.kind !== 'update' && command.kind !== 'default')) return false;
+  if (!('analytics_storage' in command.settings) || command.settings.analytics_storage === 'granted') return false;
+  return analyticsStorageWanted();
+}
+
+/**
+ * Say that `analytics_storage` is granted. The note that it was taken away is
+ * cleared first: if something answers this very command with a denial — from
+ * inside the push — that is noticed afresh.
+ */
+function grantAnalyticsStorage(): void {
+  state.overruled = false;
+  if (typeof window.gtag === 'function') window.gtag('consent', 'update', { ...ANALYTICS_GRANTED });
+}
+
+/**
+ * Before anything is handed to Google's tag for this property: if someone
+ * else took `analytics_storage` away since it was last granted, grant it
+ * again first. Google Ads writes its settings when the visitor moves to a new
+ * page, in the same moment in which the page view is handed over here — the
+ * page view must not be read while the setting still says "denied".
+ */
+function restoreAnalyticsStorage(): void {
+  if (state.overruled && analyticsStorageWanted()) grantAnalyticsStorage();
+}
+
+/**
+ * Grant `analytics_storage` again once the code that took it away has
+ * finished, if nothing handed over in the meantime has already done so — for
+ * what Google's tag sends by itself (time spent on a page, for one).
+ *
+ * Not in the same call: Google's tag wraps the queue's `push` and works
+ * through an entry after the wrapped `push` returns, so an answer pushed from
+ * inside it would be read first and then overruled by the very command it
+ * answers.
+ */
+function answerLater(): void {
+  if (state.guardTripped) return;
+  const answer = () => {
+    try {
+      // Nothing to do if it was granted again in the meantime, or Google Analytics no longer has a say.
+      if (!state.overruled || !analyticsStorageWanted() || typeof window.gtag !== 'function') return;
+      const now = Date.now();
+      state.answers = state.answers.filter((at) => now - at < CONSENT_GUARD_WINDOW_MS);
+      if (state.answers.length >= CONSENT_GUARD_LIMIT) {
+        // Something answers every answer. Stop answering on its own rather
+        // than loop; the setting is still restored before each thing handed
+        // over for this property.
+        state.guardTripped = true;
+        return;
+      }
+      state.answers.push(now);
+      grantAnalyticsStorage();
+    } catch { /* never affect the page */ }
+  };
+  if (typeof queueMicrotask === 'function') queueMicrotask(answer);
+  else void Promise.resolve().then(answer);
+}
+
+/**
+ * Keep `analytics_storage` in line with the analytics choice while Google
+ * Analytics is measuring.
+ *
+ * Google Ads writes all four Consent Mode types from the advertising choice,
+ * on every navigation and also while it is switched off — `analytics_storage`
+ * among them. Left alone, a person who allowed analytics and not advertising
+ * would be measured without cookies from the second page on. The queue's
+ * `push` is therefore watched (the same way Google's own tag watches it): a
+ * command from anyone else that takes `analytics_storage` away while it is
+ * wanted is noted, and the grant is stated again — before the next thing
+ * handed over for this property (`restoreAnalyticsStorage`), and otherwise as
+ * soon as the code that took it away has finished (`answerLater`). Nothing is
+ * removed, reordered or changed, and no other setting is touched. Installed
+ * once per queue; it is never taken off again (whoever wrapped `push` after it
+ * would be cut out), it simply has nothing to say when Google Analytics is not
+ * measuring. Never throws.
+ */
+function installConsentGuard(): void {
+  try {
+    const queue = window.dataLayer as unknown[];
+    if ((queue as unknown as Record<string, unknown>)[CONSENT_GUARD_MARK] === true) return;
+    const inner = queue.push;
+    const guarded = function push(this: unknown[], ...entries: unknown[]): number {
+      const length = inner.apply(this, entries);
+      try {
+        if (entries.some(takesAnalyticsStorageAway)) {
+          state.overruled = true;
+          answerLater();
+        }
+      } catch { /* never affect whoever pushed */ }
+      return length;
+    };
+    Object.defineProperty(queue, 'push', { value: guarded, writable: true, configurable: true, enumerable: false });
+    Object.defineProperty(queue, CONSENT_GUARD_MARK, { value: true, writable: false, configurable: true, enumerable: false });
+  } catch { /* the setting is still stated at start and on resume */ }
+}
+
+/** Whether the guard has stopped answering on its own on this page load (see `CONSENT_GUARD_LIMIT`). */
+export function hasConsentGuardStoodDown(): boolean {
+  return state.guardTripped;
+}
+
+/**
  * Load and initialise Google's tag once, for the page given. Resolves true
  * only when Google's script has loaded for exactly this configuration. Never
  * rejects.
@@ -157,17 +365,21 @@ export function ensureGoogleTagLoaded(config: GoogleAnalyticsConfig, page: Googl
     if (state.measurementId !== null) {
       // One page, one property: a different one needs a fresh page load.
       if (state.measurementId !== config.measurementId || state.containerId !== config.gtmContainerId) return Promise.resolve(false);
+      installConsentGuard();
       resumeGoogleTag();
       return state.ready ?? Promise.resolve(false);
     }
 
     const gtag = installGtag();
+    installConsentGuard();
     setDisabled(config.measurementId, false);
-    gtag('consent', 'default', { ...CONSENT_DENIED });
-    gtag('consent', 'update', { analytics_storage: 'granted' });
+    // One default per page, everything denied. If Google Ads queued it first, it is not repeated.
+    if (!consentDefaultQueued()) gtag('consent', 'default', { ...CONSENT_DEFAULT });
+    grantAnalyticsStorage();
     state.measurementId = config.measurementId;
     state.containerId = config.gtmContainerId;
     state.mode = 'sending';
+    state.page = page;
 
     if (config.gtmContainerId) {
       // Tag Manager: the container holds the Google Analytics tag. It is given
@@ -180,13 +392,7 @@ export function ensureGoogleTagLoaded(config: GoogleAnalyticsConfig, page: Googl
     }
 
     gtag('js', new Date());
-    gtag('config', config.measurementId, {
-      send_page_view: false,
-      allow_google_signals: false,
-      allow_ad_personalization_signals: false,
-      ...pageParameters(page),
-      ...(isGoogleAnalyticsDebugEnabled() ? { debug_mode: true } : {}),
-    });
+    gtag('config', config.measurementId, tagConfig(page));
     state.ready = injectScript(`${GOOGLE_TAG_SCRIPT_URL}?id=${encodeURIComponent(config.measurementId)}`).catch(() => false);
     return state.ready;
   } catch {
@@ -218,12 +424,27 @@ export function googleTagReady(): Promise<boolean> {
   return state.ready ?? Promise.resolve(false);
 }
 
-/** Tell Google's tag which page later events belong to. */
+/**
+ * Tell Google's tag which page this property is on now. Every event sent
+ * here carries its page as well; this is for what Google's tag sends by
+ * itself (time spent on a page, for one).
+ *
+ * It is given as this property's configuration, not with `gtag('set', …)`:
+ * a `set` is global to the queue and would hand Google Ads the sanitised
+ * address in place of the real one. Whether Google's tag takes a second
+ * configuration for the same property is a setting of the tag ("Ignore
+ * duplicate instances of on-page configuration", see the runbook); if it does
+ * not, it keeps the first page it was given — which is a sanitised address of
+ * a page that may be measured, never a real one.
+ */
 export function setGoogleTagPage(page: GoogleTagPage): void {
   try {
     if (state.measurementId === null || typeof window.gtag !== 'function') return;
+    if (state.page !== null && state.page.location === page.location && state.page.referrer === page.referrer && state.page.title === page.title) return;
+    state.page = page;
+    restoreAnalyticsStorage();
     if (state.containerId) (window.dataLayer as unknown[]).push(pageParameters(page));
-    else window.gtag('set', pageParameters(page));
+    else window.gtag('config', state.measurementId, tagConfig(page));
   } catch { /* never affect the page */ }
 }
 
@@ -237,6 +458,7 @@ export function sendGoogleTagEvent(name: string, parameters: Record<string, unkn
     if (typeof window === 'undefined') return false;
     if (state.measurementId === null || state.mode !== 'sending' || typeof window.gtag !== 'function') return false;
     if (getAnalyticsConsent() !== 'granted') return false;
+    restoreAnalyticsStorage();
     if (state.containerId) {
       // Tag Manager's convention: clear the previous e-commerce object, then
       // push the event with its e-commerce data under `ecommerce`.
@@ -289,15 +511,18 @@ export function holdGoogleTag(): void {
 
 /**
  * Tell Google's tag to send nothing: Google's off switch for this property,
- * and consent denied. Used inside excluded areas and whenever the person
- * using the browser has not said yes. Never throws.
+ * and `analytics_storage` denied. Used inside excluded areas and whenever the
+ * person using the browser has not said yes. The advertising types are not
+ * touched: they are not this integration's. Never throws.
  */
 export function stopGoogleTag(): void {
   try {
     if (typeof window === 'undefined' || state.measurementId === null) return;
-    setDisabled(state.measurementId, true);
-    if (state.mode !== 'stopped' && typeof window.gtag === 'function') window.gtag('consent', 'update', { ...CONSENT_DENIED });
+    const was = state.mode;
+    // First: from here on Google Analytics has no say in the setting, and the guard nothing to answer.
     state.mode = 'stopped';
+    setDisabled(state.measurementId, true);
+    if (was !== 'stopped' && typeof window.gtag === 'function') window.gtag('consent', 'update', { ...ANALYTICS_DENIED });
   } catch { /* the dispatcher still refuses to send */ }
 }
 
@@ -306,9 +531,17 @@ export function resumeGoogleTag(): void {
   try {
     if (typeof window === 'undefined' || state.measurementId === null || state.mode === 'sending') return;
     if (getAnalyticsConsent() !== 'granted') return;
-    if (state.mode === 'stopped' && typeof window.gtag === 'function') window.gtag('consent', 'update', { analytics_storage: 'granted' });
-    setDisabled(state.measurementId, false);
+    const was = state.mode;
+    // First: from here on Google Analytics has a say again, so a denial from inside this very push is noticed.
     state.mode = 'sending';
+    try {
+      if (was === 'stopped') grantAnalyticsStorage();
+      else restoreAnalyticsStorage();
+      setDisabled(state.measurementId, false);
+    } catch (error) {
+      state.mode = was;
+      throw error;
+    }
   } catch { /* stays as it was */ }
 }
 
@@ -342,4 +575,8 @@ export function resetGoogleTagForTests(): void {
   state.containerId = null;
   state.ready = null;
   state.mode = 'sending';
+  state.page = null;
+  state.overruled = false;
+  state.answers = [];
+  state.guardTripped = false;
 }
