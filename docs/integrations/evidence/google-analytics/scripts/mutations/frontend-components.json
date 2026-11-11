@@ -1,0 +1,506 @@
+[
+  {
+    "name": "the question is asked while switched off",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  if (!config.enabled || subject === null || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
+    "replace": "  if (subject === null || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question is asked before it is known who is asked",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  if (!config.enabled || subject === null || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
+    "replace": "  if (!config.enabled || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question is asked again after it was answered",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  if (!config.enabled || subject === null || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
+    "replace": "  if (!config.enabled || subject === null || otherPromptOpen || !measurablePage) return null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "two questions are on screen at once",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  if (!config.enabled || subject === null || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
+    "replace": "  if (!config.enabled || subject === null || consent !== 'unknown' || !measurablePage) return null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question is asked on a page where nothing is measured",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  if (!config.enabled || subject === null || consent !== 'unknown' || otherPromptOpen || !measurablePage) return null;",
+    "replace": "  if (!config.enabled || subject === null || consent !== 'unknown' || otherPromptOpen) return null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question does not wait to learn whether the other one will be asked",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "const [otherPromptOpen, setOtherPromptOpen] = useState(true);",
+    "replace": "const [otherPromptOpen, setOtherPromptOpen] = useState(false);",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the other question being answered is not noticed",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    window.addEventListener(MARKETING_CONSENT_CHANGED_EVENT, read);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the other question counts as open even when it was answered",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "setOtherPromptOpen(otherEnabled && getMarketingConsent() === 'unknown');",
+    "replace": "setOtherPromptOpen(otherEnabled);",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the other question counts as open while that integration is off",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "setOtherPromptOpen(otherEnabled && getMarketingConsent() === 'unknown');",
+    "replace": "setOtherPromptOpen(getMarketingConsent() === 'unknown');",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Allow\" from an account is not stored with the account",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentGrant();\n    setAnalyticsConsent('granted');",
+    "replace": "    setAnalyticsConsent('granted');",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Allow\" is recorded as a no",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentGrant();\n    setAnalyticsConsent('granted');",
+    "replace": "    if (isAuthenticated) void recordAnalyticsConsentGrant();\n    setAnalyticsConsent('denied');",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"No thanks\" is recorded as a yes",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "          onClick={() => setAnalyticsConsent('denied')}",
+    "replace": "          onClick={() => setAnalyticsConsent('granted')}",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"No thanks\" from an account withdraws on the server",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "          onClick={() => setAnalyticsConsent('denied')}",
+    "replace": "          onClick={() => { void recordAnalyticsConsentGrant({ replaceOutdated: true }); setAnalyticsConsent('denied'); }}",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the library is not told who is using the browser",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    setAnalyticsConsentSubject(subject);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a choice made elsewhere is not noticed",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    window.addEventListener(ANALYTICS_CONSENT_CHANGED_EVENT, read);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the tracker is not told which page is open",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    enterPage(pathname, typeof window === 'undefined' ? '' : window.location.search);",
+    "replace": "    /* nothing */",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the tracker never gets the query string",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    enterPage(pathname, typeof window === 'undefined' ? '' : window.location.search);",
+    "replace": "    enterPage(pathname, '');",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an account is permitted without asking the server",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    void resolveAnalyticsPermission(config).then((permitted) => {",
+    "replace": "    void Promise.resolve(true).then((permitted) => {",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the tracker is not told the answer",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      permittedFor.current = permitted ? who : null;\n      setAnalyticsState({ config, permitted });",
+    "replace": "      permittedFor.current = permitted ? who : null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the next person is measured under the previous permission until checked",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (permittedFor.current !== who) setAnalyticsState({ config, permitted: false });\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the tag is not stopped when the choice ends",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      permittedFor.current = null;\n      setAnalyticsState({ config, permitted: false });",
+    "replace": "      permittedFor.current = null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an answer for an earlier person is applied to the next",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      if (!alive) return;\n      permittedFor.current = permitted ? who : null;",
+    "replace": "      permittedFor.current = permitted ? who : null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an account that could not be checked is not asked about again",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  }, [config, subject, consent, pathname]);\n\n  // An explicit",
+    "replace": "  }, [config, subject, consent]);\n\n  // An explicit",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "cookies are removed when the server could not be asked",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (answer.answered && !answer.config.enabled) clearGoogleAnalyticsCookies();",
+    "replace": "    if (!answer.config.enabled) clearGoogleAnalyticsCookies();",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "cookies stay when the server says it is switched off",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (answer.answered && !answer.config.enabled) clearGoogleAnalyticsCookies();",
+    "replace": "    /* nothing */",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "purchases are never asked for",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (active && consent === 'granted') requestGoogleAnalyticsSync();",
+    "replace": "    /* nothing */",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "purchases are asked for before the customer answered",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (active && consent === 'granted') requestGoogleAnalyticsSync();",
+    "replace": "    if (active) requestGoogleAnalyticsSync();",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the signed-in session is never reported to the sync",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    setGoogleAnalyticsSessionActive(active);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the observers are attached while switched off",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (!config.enabled) return undefined;\n    let interceptorId",
+    "replace": "    let interceptorId",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "API responses are not observed",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      interceptorId = api.interceptors?.response?.use(observeAnalyticsApiResponse) ?? null;",
+    "replace": "      interceptorId = null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the API observer is left behind on unmount",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "        if (interceptorId !== null) api.interceptors.response.eject(interceptorId);",
+    "replace": "        /* left */",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an API client that cannot be observed breaks the page",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    try {\n      interceptorId = api.interceptors?.response?.use(observeAnalyticsApiResponse) ?? null;\n    } catch { /* observation is optional */ }",
+    "replace": "    interceptorId = api.interceptors?.response?.use(observeAnalyticsApiResponse) ?? null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "cart changes are not observed",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    setCartObserver({ onChange: observeCartChange, onRestored: observeCartRestored });\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the cart observer is left behind on unmount",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      setCartObserver(null);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the cart cannot be read",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    setAnalyticsCartReader(() => store.getState().cart?.items);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "clicks are not observed",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    document.addEventListener('click', observeAnalyticsClick, true);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the click observer is left behind on unmount",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      document.removeEventListener('click', observeAnalyticsClick, true);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the configuration is never read again",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      if (document.visibilityState === 'visible' && Date.now() - loadedAt >= CONFIG_MAX_AGE_MS) load(true);",
+    "replace": "      /* nothing */",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the configuration is read again on every return to the tab",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      if (document.visibilityState === 'visible' && Date.now() - loadedAt >= CONFIG_MAX_AGE_MS) load(true);",
+    "replace": "      if (document.visibilityState === 'visible') load(true);",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "reading again returns the copy already held",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      if (document.visibilityState === 'visible' && Date.now() - loadedAt >= CONFIG_MAX_AGE_MS) load(true);",
+    "replace": "      if (document.visibilityState === 'visible' && Date.now() - loadedAt >= CONFIG_MAX_AGE_MS) load(false);",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the configuration is read again while the tab is hidden",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      if (document.visibilityState === 'visible' && Date.now() - loadedAt >= CONFIG_MAX_AGE_MS) load(true);",
+    "replace": "      if (document.visibilityState !== 'visible' && Date.now() - loadedAt >= CONFIG_MAX_AGE_MS) load(true);",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the configuration is never loaded",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    load(false);\n    const onVisible",
+    "replace": "    const onVisible",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference is shown while switched off",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "  if (!config.enabled || subject === null) return null;",
+    "replace": "  if (subject === null) return null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference is shown before it is known whose choice it is",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "  if (!config.enabled || subject === null) return null;",
+    "replace": "  if (!config.enabled) return null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Turn off\" from an account does not withdraw the stored permission",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentWithdrawal();\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Turn off\" is recorded as a yes",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentWithdrawal();\n    setAnalyticsConsent('denied');",
+    "replace": "    if (isAuthenticated) void recordAnalyticsConsentWithdrawal();\n    setAnalyticsConsent('granted');",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Turn off\" from an account stores an Allow",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentWithdrawal();",
+    "replace": "    if (isAuthenticated) void recordAnalyticsConsentGrant();",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Allow\" from an account is not stored with the account (preference)",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentGrant();\n    setAnalyticsConsent('granted');",
+    "replace": "    setAnalyticsConsent('granted');",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Allow\" is recorded as a no (preference)",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentGrant();\n    setAnalyticsConsent('granted');",
+    "replace": "    if (isAuthenticated) void recordAnalyticsConsentGrant();\n    setAnalyticsConsent('denied');",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference does not follow a change of choice",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    window.addEventListener(ANALYTICS_CONSENT_CHANGED_EVENT, read);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference shows another person's choice",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    setAnalyticsConsentSubject(subject);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Allow\" is offered when already allowed",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "        {consent !== 'granted' && (",
+    "replace": "        {(",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Turn off\" is offered when already off",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "        {consent !== 'denied' && (",
+    "replace": "        {(",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the time and notice version of the choice are not shown",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "      {record && record.status === consent && (",
+    "replace": "      {false && (",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a signed-in customer is not told the withdrawal covers the account",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "{isAuthenticated ? ', and withdraws the permission stored with your account so that it stops on your other devices too' : ''}",
+    "replace": "{''}",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a visitor is told about an account",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "{isAuthenticated ? ', and withdraws the permission stored with your account so that it stops on your other devices too' : ''}",
+    "replace": "{', and withdraws the permission stored with your account so that it stops on your other devices too'}",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  }
+]

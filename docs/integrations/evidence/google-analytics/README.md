@@ -49,11 +49,13 @@ against known rules, not a proof that no defect exists.
 | `frontend-tracker.json` | `lib/analytics/tracker.ts` | 93 | 93 |
 | `frontend-sync.json` | `lib/analytics/sync.ts` | 94 | 94 |
 | `frontend-consent.json` | `lib/analytics/consent.ts`, `config.ts` | 71 | 71 |
+| `frontend-components.json` | `components/analytics/GoogleAnalytics.tsx`, `AnalyticsPreference.tsx` | 56 | 56 |
+| `frontend-admin.json` | `components/admin/GoogleAnalyticsSettingsCard.tsx`, the dashboard page | 63 | 63 |
 | `backend-consent-separation.json` | consent types on the server | 11 | 11 |
 | `backend-health-screening.json` | pharmacy / healthcare screening on the server | 23 | 23 |
 
-The frontend rows are from one run of all eight lists against the final code
-(`mutation-results/`). Every change was caught by a failing test; none was
+Each frontend row is the last run of that list (`mutation-results/`): 617
+changes in ten lists. Every change was caught by a failing test; none was
 counted because a test file could not load.
 
 The backend service and reporting code were checked the same way while they
@@ -64,7 +66,7 @@ were. That earlier figure therefore cannot be reproduced from this folder.
 ### What the first runs found
 
 The numbers above are the end state. The first run of each frontend list was
-not clean, and that is the useful part: of the 491 changes first tried, 66
+not clean, and that is the useful part: of the 610 changes first tried, 72
 went unnoticed.
 
 | List | First run | Missed |
@@ -77,11 +79,13 @@ went unnoticed.
 | tracker | 72 of 90 | 18 |
 | sync | 81 of 96 | 15 |
 | consent, configuration | 59 of 73 | 14 |
+| components | 52 of 56 | 4 |
+| admin screens | 61 of 63 | 2 |
 
-Each of the 66 was dealt with in one of three ways. (The lists then changed
+Each of the 72 was dealt with in one of three ways. (The lists then changed
 size: entries for removed code went, entries for new code came.)
 
-**1. A test was missing — it was added (56).** The more important ones:
+**1. A test was missing — it was added (62).** The more important ones:
 
 | Area | What the tests did not notice |
 |---|---|
@@ -92,6 +96,8 @@ size: entries for removed code went, entries for new code came.)
 | Tracker | The excluded-area rule and the "no reportable address" rule each hid the other: either could be removed alone without a test failing. An event not waiting for its own page to be screened. The cart being read as "checkout started" on every page. |
 | Sync | A refused request with a well-formed body being read as an answer (configuration, consent list and purchase release alike). Somebody else taking over the browser while the server was being asked. An "Allow" that takes two requests being overtaken by the withdrawal made right after it. |
 | Consent, configuration | Two assertions that could not fail: they compared a field that has the same value whether the configuration is on or off. A stored record with an unreadable time hiding every other stored record. |
+| Components | A late answer about the account that had just signed out switching off the visitor who followed. A second account that had also said yes being measured before its own account-wide choice was checked. The preference panel relying on another component to know whose choice to show. |
+| Admin screens | A connection-test answer the screen could not read being shown as "Passed". The switch being sent as "on" whatever it showed. |
 
 Where one rule hid another, each is now tested with the other one switched
 off: `googleAnalyticsTrackerRouteGuards.test.ts` breaks the page table one way

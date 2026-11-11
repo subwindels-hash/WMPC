@@ -3,6 +3,7 @@ import ProfessionalPageShell from '@/components/layout/ProfessionalPageShell';
 import JsonLd from '@/components/seo/JsonLd';
 import { breadcrumbSchema, buildMetadata } from '@/lib/seo';
 import MarketingMeasurementPreference from '@/components/marketing/MarketingMeasurementPreference';
+import AnalyticsPreference from '@/components/analytics/AnalyticsPreference';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Privacy Policy — WMPC',
@@ -30,6 +31,18 @@ export default function Page() {
                 <p>We ask separately on each device and for each account, and we do not rely on any other marketing permission you have given us. We keep a record of your choice with its date and the version of this notice — on your device and, if you are signed in, with your account — and a record of each conversion we shared. You can withdraw at any time below or, when signed in, in the Consent Center. After that nothing further is shared, Meta&apos;s cookies are removed from this site on that device, and a withdrawal made while signed in applies to your account on every device. We cannot recall a conversion that has already been shared with Meta.</p>
                 <p>When advertising measurement is in use, your choice for this device appears below and can be changed at any time.</p>
                 <MarketingMeasurementPreference />
+              </>
+            ),
+          },
+          {
+            heading: 'Analytics',
+            body: (
+              <>
+                <p>To understand how the site is used and improve it, we use Google Analytics — but only if you allow it. If you do, Google&apos;s script is loaded in your browser on this site and sets cookies. Google then receives standard browser information — your IP address, your browser and device type and the cookies it sets on this site — together with what we report: which kind of page you open, what you search for, which products you view, add to a cart, save or buy, and that you signed in, created an account, started checkout, chose a way to pay (such as card or wallet — never card details), sent an enquiry, wrote a review or asked for a booking. For a purchase or a refund we report the order value, the currency and the products.</p>
+                <p>We do not send Google your name, email address, phone number, account number, password, PIN or payment details, and we keep Google&apos;s advertising features switched off for this data. Account, order and wallet pages are reported only as a kind of page, never with an order number or anything you typed. A search that looks like an email address, a phone number or an order reference is not reported. Some parts of the site are not measured at all, whatever you choose: pharmacy and health pages and products (including searches that return them and orders that contain them), identity checks, staff areas, and pages opened from a personal link such as a password reset, an invoice or a parcel-tracking link. Google&apos;s script is not loaded on those pages, and is switched off there if it was loaded earlier.</p>
+                <p>We ask separately on each device and for each account, and this choice is separate from every other permission you have given us, including advertising measurement. Only what you do after you allow it is measured; nothing from before is. We keep a record of your choice with its date and the version of this notice — on your device and, if you are signed in, with your account. You can withdraw at any time below or, when signed in, in the Consent Center. After that nothing further is measured, Google Analytics&apos; cookies are removed from this site on that device, and a withdrawal made while signed in applies to your account on every device. We cannot recall what has already been sent to Google.</p>
+                <p>When analytics is in use, your choice for this device appears below and can be changed at any time.</p>
+                <AnalyticsPreference />
               </>
             ),
           },

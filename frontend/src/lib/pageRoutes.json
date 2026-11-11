@@ -74,6 +74,7 @@
   "/dashboard/admin/content-moderation",
   "/dashboard/admin/feature-flags",
   "/dashboard/admin/gift-card-network",
+  "/dashboard/admin/google-analytics",
   "/dashboard/admin/launch-readiness",
   "/dashboard/admin/location",
   "/dashboard/admin/location/analytics",

@@ -244,13 +244,25 @@ describe('who may use it', () => {
     expect(taken).toEqual(['lib/analytics/cartObserver']);
   });
 
-  it('the admin screens use its validators only — they never load or drive the tag', () => {
-    for (const path of ['app/dashboard/admin/google-analytics/page.tsx', 'components/admin/GoogleAnalyticsSettingsCard.tsx']) {
+  it('the admin screens use its validators, its DebugView switch and its page table only — they never load or drive the tag', () => {
+    const ADMIN_SCREENS: Record<string, string[]> = {
+      // The settings form validates what is typed with the same rules as the browser code.
+      'components/admin/GoogleAnalyticsSettingsCard.tsx': ['lib/analytics/config'],
+      // The dashboard shows which pages are measured, and holds the DebugView switch for this browser.
+      'app/dashboard/admin/google-analytics/page.tsx': ['lib/analytics/gtag', 'lib/analytics/routes'],
+    };
+    for (const [path, allowed] of Object.entries(ADMIN_SCREENS)) {
       const file = files.find((candidate) => candidate.path === path);
+      expect(file, path).toBeDefined();
       if (!file) continue;
       const taken = importsOf(file.source).map((specifier) => resolved(file.path, specifier)).filter((target) => (target ?? '').startsWith(`${LIB}/`));
-      for (const target of taken) expect(['lib/analytics/config', 'lib/analytics/gtag'], `${path} imports ${target}`).toContain(target);
-      expect(code(file.source), path).not.toMatch(/\b(loadGoogleTag|sendGoogleEvent|enterPage|setAnalyticsState|track[A-Z]\w*)\s*\(/);
+      expect([...taken].sort(), path).toEqual(allowed);
+      const source = code(file.source);
+      expect(source, path).not.toMatch(/\b(ensureGoogleTagLoaded|sendGoogleTagEvent|setGoogleTagPage|resumeGoogleTag|enterPage|setAnalyticsState|setAnalyticsConsent|track[A-Z]\w*)\s*\(/);
+      // From the tag's file the dashboard takes the DebugView switch and nothing else.
+      const fromTag = [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]@\/lib\/analytics\/gtag['"]/g)].flatMap((match) => match[1].split(',').map((name) => name.trim()).filter(Boolean));
+      if (allowed.includes('lib/analytics/gtag')) expect(fromTag.sort(), path).toEqual(['isGoogleAnalyticsDebugEnabled', 'setGoogleAnalyticsDebugEnabled']);
+      else expect(fromTag, path).toEqual([]);
     }
   });
 

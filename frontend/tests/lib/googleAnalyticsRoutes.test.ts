@@ -44,10 +44,10 @@ describe('every page of the site is classified', () => {
   it('pins how many pages fall in each area — a change here is a decision, not a side effect', () => {
     const count = (area: string) => ALL.filter((page) => page.area === area).length;
     expect({ total: ALL.length, excluded: count('excluded'), standard: count('standard'), catalogue: count('catalogue') })
-      .toEqual({ total: 326, excluded: 154, standard: 138, catalogue: 34 });
+      .toEqual({ total: 327, excluded: 155, standard: 138, catalogue: 34 });
     const reasons: Record<string, number> = {};
     for (const page of ALL) if (page.excludedBecause) reasons[page.excludedBecause] = (reasons[page.excludedBecause] ?? 0) + 1;
-    expect(reasons).toEqual({ staff: 64, console: 57, health: 18, credential: 13, identity: 2 });
+    expect(reasons).toEqual({ staff: 65, console: 57, health: 18, credential: 13, identity: 2 });
   });
 
   it('pins the catalogue list: the only pages product, list, search and enquiry events can come from', () => {

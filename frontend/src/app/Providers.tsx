@@ -16,6 +16,7 @@ import { ensurePlatformTranslations, observePreferenceMutations, syncPlatformDom
 import RealtimeSync from '@/components/realtime/RealtimeSync';
 import AppStartup from '@/components/layout/AppStartup';
 import MetaPixel from '@/components/marketing/MetaPixel';
+import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
 
 /**
  * Session 5 — client providers wrapper.
@@ -107,6 +108,8 @@ export default function Providers({
         <GlobalAiAgentChat />
         {/* Inert until an admin enables the Meta Pixel; then consent-gated. */}
         <MetaPixel />
+        {/* Inert until an admin switches Google Analytics on; then consent-gated, and never on excluded pages. */}
+        <GoogleAnalytics />
         <Toaster
           position="top-right"
           toastOptions={{

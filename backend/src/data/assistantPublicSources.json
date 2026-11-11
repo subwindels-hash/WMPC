@@ -6476,7 +6476,7 @@
       "title": "Privacy policy",
       "pageTitle": "Privacy Policy — WMPC",
       "description": "How WMPC collects, uses and protects your personal information.",
-      "content": "How WMPC collects, uses and protects your personal information. We collect only what we need to run the marketplace securely, and we never sell your personal data. Signed-in users can export or request deletion of their data from their account. What we collect How we use it Your rights Advertising measurement Account details, order and delivery information, payment confirmations (card data stays with licensed gateways), device/security signals for fraud prevention, and support communications. To fulfil orders, operate wallets and payouts for signed-in users, prevent fraud, personalise your shopping experience and meet legal obligations. Access, correct, export or delete your data at any time — signed-in users can self-serve from Dashboard → Legal, or contact us via the Help Centre. We honour applicable data-protection law including the Nigeria Data Protection Act and GDPR where it applies. We share a conversion with an advertising partner (currently Meta, through the Meta Pixel) only if you allow it, and only for four actions: creating an account, sending a sourcing request, paying for an order and confirming a booking. For a purchase we share the order value and currency. Orders that are unpaid, cancelled, refunded or under a refund request are not reported. We do not send your name, email address, phone number, password, PIN or payment details. If you allow it, Meta's script is loaded in your browser on this site. Meta then receives standard browser information — your IP address, browser details and the cookies it sets on this site — and, when one of the four actions is reported, the address of the page you are on. Only actions you take after you allow it are shared. Nothing you did before is reported, and if you withdraw and later allow it again, nothing from before the new permission is reported. We ask separately on each device and for each account, and we do not rely on any other marketing permission you have given us. We keep a record of your choice with its date and the version of this notice — on your device and, if you are signed in, with your account — and a record of each conversion we shared. You can withdraw at any time below or, when signed in, in the Consent Center. After that nothing further is shared, Meta's cookies are removed from this site on that device, and a withdrawal made while signed in applies to your account on every device. We cannot recall a conversion that has already been shared with Meta",
+      "content": "How WMPC collects, uses and protects your personal information. We collect only what we need to run the marketplace securely, and we never sell your personal data. Signed-in users can export or request deletion of their data from their account. What we collect How we use it Your rights Advertising measurement Analytics Account details, order and delivery information, payment confirmations (card data stays with licensed gateways), device/security signals for fraud prevention, and support communications. To fulfil orders, operate wallets and payouts for signed-in users, prevent fraud, personalise your shopping experience and meet legal obligations. Access, correct, export or delete your data at any time — signed-in users can self-serve from Dashboard → Legal, or contact us via the Help Centre. We honour applicable data-protection law including the Nigeria Data Protection Act and GDPR where it applies. We share a conversion with an advertising partner (currently Meta, through the Meta Pixel) only if you allow it, and only for four actions: creating an account, sending a sourcing request, paying for an order and confirming a booking. For a purchase we share the order value and currency. Orders that are unpaid, cancelled, refunded or under a refund request are not reported. We do not send your name, email address, phone number, password, PIN or payment details. If you allow it, Meta's script is loaded in your browser on this site. Meta then receives standard browser information — your IP address, browser details and the cookies it sets on this site — and, when one of the four actions is reported, the address of the page you are on. Only actions you take after you allow it are shared. Nothing you did before is reported, and if you withdraw and later allow it again, nothing from before the new permission is reported. We ask separately on each device and for each account, and we do not rely on any other marketing permission you have given us. We keep a record of your choice with its date and the version of this notice — on your device and, if you are signed in, with your account — and a record of each conversion we shared. You can withdraw at any time below or, when signed in, in the Consent Center. After that nothing further is shared, Meta's cookies are removed from this site on that device, and a withdrawal made while signed in applies to your account on every device. We cannot recall a conversion that has already been shared",
       "pageType": "legal",
       "group": "Help & Legal",
       "badge": null,
@@ -7511,7 +7511,7 @@
       "title": "Customer — Register",
       "pageTitle": "Customer — Register",
       "description": "Customer — Register workspace and resources on Windels Marketplace Community.",
-      "content": "Customer — Register workspace and resources on Windels Marketplace Community. Join the WINDELS marketplace community. Already have an account? Sign in",
+      "content": "Customer — Register workspace and resources on Windels Marketplace Community. Join the WINDELS marketplace community. Suggested from your location or browser settings when available. Please check or change it. Already have an account? Sign in",
       "pageType": "landing",
       "group": "Marketplace",
       "badge": null,
@@ -7559,6 +7559,7 @@
         "/dashboard/admin/content-moderation",
         "/dashboard/admin/feature-flags",
         "/dashboard/admin/gift-card-network",
+        "/dashboard/admin/google-analytics",
         "/dashboard/admin/launch-readiness",
         "/dashboard/admin/location",
         "/dashboard/admin/locations",
@@ -7953,6 +7954,32 @@
         "gift",
         "card",
         "network"
+      ]
+    },
+    {
+      "href": "/dashboard/admin/google-analytics",
+      "title": "Google Analytics",
+      "pageTitle": "Google Analytics",
+      "description": "Google Analytics workspace and resources on Windels Marketplace Community.",
+      "content": "Google Analytics workspace and resources on Windels Marketplace Community. Where visits came from Countries Day by day No data for this period yet. These rules are part of the site's code, not a setting: they cannot be switched off here. On a page that is never measured Google's script is not loaded, and is switched off if it was loaded earlier in the visit. Mark this browser for DebugView. Then open the public site in this browser, allow analytics there, and watch Google Analytics → Admin → DebugView. It applies from the next page you load, to this browser only, and changes nothing for anyone else. This browser does not allow the setting to be stored. What Google Analytics has recorded for this site. Only visitors who allowed analytics are counted, so these figures are lower than the site's real traffic. Settings Loading reports… Reports need a property ID and a service-account key, both set on the Settings page. Measuring itself needs neither. These figures come from a local stand-in, not from Google. They are not real. Property · last days · read ` : ''} ` : ''} {report.realtime.ok ? <>Active in the last 30 minutes: : <>Active in the last 30 minutes: not available ( ) }",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "google",
+        "analytics",
+        "dashboard",
+        "admin"
       ]
     },
     {
@@ -9821,7 +9848,7 @@
       "title": "Vendor registration",
       "pageTitle": "Vendor registration",
       "description": "Register to become a WMPC vendor.",
-      "content": "Register to become a WMPC vendor. Start selling on WINDELS Marketplace. Pick everything your business offers — these match the service categories shoppers browse on WINDELS. Already registered? Sign in",
+      "content": "Register to become a WMPC vendor. Start selling on WINDELS Marketplace. Suggested from your location or browser settings when available. Please check or change it. Pick everything your business offers — these match the service categories shoppers browse on WINDELS. Already registered? Sign in",
       "pageType": "vendor",
       "group": "Workspace",
       "badge": null,
@@ -19348,6 +19375,44 @@
       "authOnly": true
     },
     {
+      "title": "Google Analytics",
+      "url": "/dashboard/admin/google-analytics",
+      "destinationPath": "/dashboard/admin/google-analytics",
+      "destinationTitle": "Google Analytics",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Settings",
+      "url": "/dashboard/admin/settings",
+      "destinationPath": "/dashboard/admin/settings",
+      "destinationTitle": "Dashboard — Admin — Settings",
+      "sourcePage": "/dashboard/admin/google-analytics",
+      "sourcePages": [
+        "/dashboard/admin/google-analytics"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Dashboard — Admin — Launch Readiness",
       "url": "/dashboard/admin/launch-readiness",
       "destinationPath": "/dashboard/admin/launch-readiness",
@@ -23769,6 +23834,7 @@
     "/dashboard/admin/content-moderation",
     "/dashboard/admin/feature-flags",
     "/dashboard/admin/gift-card-network",
+    "/dashboard/admin/google-analytics",
     "/dashboard/admin/launch-readiness",
     "/dashboard/admin/location",
     "/dashboard/admin/location/analytics",

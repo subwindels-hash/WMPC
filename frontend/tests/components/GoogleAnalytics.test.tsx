@@ -1,0 +1,1162 @@
+import { StrictMode } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import { analyze } from '../a11y/harness';
+import { cartObserverMiddleware } from '@/lib/analytics/cartObserver';
+import { getAnalyticsConsent, getAnalyticsConsentSubject, setAnalyticsConsent } from '@/lib/analytics/consent';
+import { observeAnalyticsApiResponse } from '@/lib/analytics/observers';
+import { resetMarketingConsentForTests } from '@/lib/metaPixel/consent';
+import { META_PIXEL_SCRIPT_ID, resetMetaPixelForTests } from '@/lib/metaPixel/pixel';
+import { resetMetaPixelSyncForTests } from '@/lib/metaPixel/sync';
+import cartReducer, { addToCart } from '@/store/cartSlice';
+import {
+  MEASUREMENT_ID,
+  ORIGIN,
+  consentCalls,
+  cookieNames,
+  disableFlag,
+  finishScriptLoad,
+  googleScripts,
+  resetGoogleAnalytics,
+  sentEvents,
+  sentNamed,
+  sentNames,
+  tagScripts,
+} from '../lib/googleAnalyticsHarness';
+
+// ---------------------------------------------------------------------------
+// <GoogleAnalytics /> is mounted once for the whole app, and
+// <AnalyticsPreference /> sits on the Privacy page.
+//
+// What they must guarantee:
+//   · while an admin has not switched Google Analytics on, nothing is
+//     rendered, loaded or listened to — the app behaves as it did before;
+//   · Google's script is requested only after the visitor chooses "Allow",
+//     and never on a page that is excluded from measurement;
+//   · "No thanks" is remembered and loads nothing;
+//   · each person is asked for themselves: an account is not covered by a
+//     "yes" given before it signed in, by another account on the same
+//     browser, or on another device;
+//   · every page is reported once, as a cleaned address;
+//   · consent can be withdrawn as easily as it was given, and withdrawing
+//     stops Google's tag on the page and removes its cookies.
+//
+// Google's script is never downloaded here (jsdom does not run external
+// scripts); the tag's queue records what would have been sent.
+// ---------------------------------------------------------------------------
+
+const mocks = vi.hoisted(() => ({
+  /** The current route. Components that read it are re-rendered when it changes, as with the real router. */
+  pathname: { value: '/', listeners: new Set<() => void>() },
+  use: vi.fn(),
+  eject: vi.fn(),
+}));
+
+vi.mock('next/navigation', async () => {
+  const { useSyncExternalStore } = await import('react');
+  const subscribe = (listener: () => void) => {
+    mocks.pathname.listeners.add(listener);
+    return () => { mocks.pathname.listeners.delete(listener); };
+  };
+  return { usePathname: () => useSyncExternalStore(subscribe, () => mocks.pathname.value) };
+});
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...rest}>{children}</a>
+  ),
+}));
+vi.mock('@/lib/api', () => ({
+  default: { interceptors: { response: { use: mocks.use, eject: mocks.eject } } },
+}));
+
+const GoogleAnalytics = (await import('@/components/analytics/GoogleAnalytics')).default;
+const AnalyticsPreference = (await import('@/components/analytics/AnalyticsPreference')).default;
+const MetaPixel = (await import('@/components/marketing/MetaPixel')).default;
+
+const ENABLED = { enabled: true, measurementId: MEASUREMENT_ID, gtmContainerId: null, consentVersion: 1 };
+const META_ENABLED = { enabled: true, pixelId: '123456789012345', events: { sign_up: true, lead: true, purchase: true, booking: true }, consentVersion: 1 };
+const INTERCEPTOR_ID = 11;
+const USER_ID = 42;
+const CONSENT_STORAGE_KEY = 'wmpc:analytics-measurement-consent:v1';
+const MARKETING_CONSENT_STORAGE_KEY = 'wmpc:marketing-measurement-consent:v2';
+const CHOSEN_AT = '2026-11-08T09:30:00.000Z';
+const PURCHASE = {
+  event: 'purchase', eventId: 'wmpc.purchase.0123456789abcdef01234567', transactionId: 'wmpc.0123456789abcdef01234567',
+  value: 3000, currency: 'NGN', tax: 0, shipping: 200, items: [{ itemId: '5', itemName: 'Red shoes', quantity: 2, price: 1500 }],
+};
+
+type Choice = 'granted' | 'denied';
+
+/** Put choices straight into this browser's storage, as an earlier visit would have left them. */
+function seedConsent(choices: Partial<Record<'anon' | number, Choice>>) {
+  const subjects: Record<string, { status: Choice; at: string; policyVersion: number }> = {};
+  for (const [who, status] of Object.entries(choices)) {
+    subjects[who === 'anon' ? 'anon' : `u:${who}`] = { status: status as Choice, at: CHOSEN_AT, policyVersion: 1 };
+  }
+  window.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify({ v: 1, subjects }));
+}
+
+function seedMarketingConsent(choices: Partial<Record<'anon' | number, Choice>>) {
+  const subjects: Record<string, { status: Choice; at: string; policyVersion: number }> = {};
+  for (const [who, status] of Object.entries(choices)) {
+    subjects[who === 'anon' ? 'anon' : `u:${who}`] = { status: status as Choice, at: CHOSEN_AT, policyVersion: 1 };
+  }
+  window.localStorage.setItem(MARKETING_CONSENT_STORAGE_KEY, JSON.stringify({ v: 2, subjects }));
+}
+
+interface Call { url: string; method: string; body: any; headers: Record<string, string> }
+interface AccountConsentRow { id: number; consent_type: string; status: string; version: number; expires_at: string | null }
+
+function jsonResponse(data: unknown, ok = true) {
+  return { ok, status: ok ? 200 : 400, json: async () => ({ success: ok, data }) } as Response;
+}
+
+/**
+ * The server as the page sees it. `account` is what the Consent Center holds
+ * for the signed-in account when the test starts; it is listed on GET and
+ * updated on POST, and — like the real one — a consent that is already granted
+ * is not granted again. `restricted` are the pharmacy products.
+ */
+function stubServer(plan: {
+  config?: unknown;
+  failConfig?: boolean;
+  meta?: unknown;
+  account?: 'none' | 'granted' | 'revoked';
+  failConsentRead?: boolean;
+  claims?: unknown[];
+  restricted?: number[];
+} = {}) {
+  const state = { ...plan };
+  const claims = [...(plan.claims ?? [])];
+  const calls: Call[] = [];
+  const row = (status: string, version = 1): AccountConsentRow => ({ id: 1, consent_type: 'analytics_measurement', status, version, expires_at: null });
+  let account: AccountConsentRow | null = plan.account === 'granted' ? row('GRANTED') : plan.account === 'revoked' ? row('REVOKED') : null;
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? 'GET';
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ url, method, body, headers: (init?.headers ?? {}) as Record<string, string> });
+    if (url.endsWith('/analytics/google-analytics/config')) {
+      if (state.failConfig) throw new Error('network down');
+      return jsonResponse(state.config ?? { enabled: false });
+    }
+    if (url.endsWith('/analytics/meta-pixel/config')) return jsonResponse(state.meta ?? { enabled: false });
+    if (url.includes('/analytics/google-analytics/products/screen')) {
+      const ids = (new URL(url, ORIGIN).searchParams.get('ids') ?? '').split(',').filter(Boolean).map(Number);
+      return jsonResponse({ restricted: ids.filter((id) => (state.restricted ?? []).includes(id)) });
+    }
+    if (url.endsWith('/analytics/google-analytics/events/claim')) {
+      return jsonResponse(claims.length ? claims.shift() : { status: 'ok', consent: 'granted', events: [] });
+    }
+    if (url.endsWith('/consent-center/consents')) {
+      if (method === 'GET') {
+        if (state.failConsentRead) throw new Error('network down');
+        return jsonResponse(account ? [account] : []);
+      }
+      if (body.consentType !== 'analytics_measurement') return jsonResponse({ id: 2 });
+      if (body.status === 'GRANTED' && account?.status === 'GRANTED') return jsonResponse(null, false);
+      account = row(body.status, body.version);
+      return jsonResponse({ id: 1 });
+    }
+    return jsonResponse(null, false);
+  }));
+  const to = (part: string) => calls.filter((call) => call.url.includes(part));
+  return {
+    calls,
+    /** Change what the server answers from now on. */
+    set: (next: Partial<typeof plan>) => { Object.assign(state, next); },
+    configCalls: () => to('/analytics/google-analytics/config'),
+    claimCalls: () => to('/analytics/google-analytics/events/claim'),
+    screenCalls: () => to('/analytics/google-analytics/products/screen'),
+    /** Requests that change the account's analytics consent. */
+    consentWrites: () => to('/consent-center/consents').filter((call) => call.method === 'POST' && call.body?.consentType === 'analytics_measurement'),
+    /** Requests that only ask what the account's consent is. */
+    consentReads: () => to('/consent-center/consents').filter((call) => call.method === 'GET'),
+    /** Everything this integration asked its own server, by path. */
+    ownCalls: () => calls.filter((call) => call.url.includes('google-analytics') || call.url.includes('/consent-center/')),
+    account: () => account,
+  };
+}
+
+interface AuthState {
+  hasInitialized: boolean;
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  user: { id: number; email: string } | null;
+}
+
+const signedOut = (): AuthState => ({ hasInitialized: true, isLoading: false, isAuthenticated: false, user: null });
+const signedInAs = (id: number): AuthState => ({ hasInitialized: true, isLoading: false, isAuthenticated: true, user: { id, email: `buyer${id}@example.test` } });
+/** Page load with a stored token that has not been checked yet. */
+const restoring = (): AuthState => ({ hasInitialized: false, isLoading: true, isAuthenticated: false, user: null });
+
+function makeStore(initial: AuthState) {
+  return configureStore({
+    reducer: {
+      auth: (state: AuthState = initial, action: { type: string; payload?: AuthState }) =>
+        (action.type === 'auth/set' && action.payload ? action.payload : state),
+      cart: cartReducer,
+    },
+    // As in the real store: the cart observer, after the default middleware.
+    middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(cartObserverMiddleware),
+  });
+}
+
+function renderWithStore(ui: React.ReactElement, { signedIn = false, auth }: { signedIn?: boolean; auth?: AuthState } = {}) {
+  const initial = auth ?? (signedIn ? signedInAs(USER_ID) : signedOut());
+  if (initial.user) window.localStorage.setItem('wmpc_access_token', 'token-abc');
+  const store = makeStore(initial);
+  const view = render(<Provider store={store}>{ui}</Provider>);
+  /** Change who is using the browser, as a sign-in, sign-out or account switch does. */
+  const setAuth = (next: AuthState) => act(() => { store.dispatch({ type: 'auth/set', payload: next }); });
+  /** Move to another page, as the router does. */
+  const goTo = (pathname: string) => act(() => {
+    mocks.pathname.value = pathname;
+    for (const listener of [...mocks.pathname.listeners]) listener();
+  });
+  return { ...view, store, setAuth, goTo };
+}
+
+/** Let the configuration request and the effects that follow it settle. */
+async function settle() {
+  await act(async () => {
+    for (let i = 0; i < 12; i += 1) await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    for (let i = 0; i < 12; i += 1) await Promise.resolve();
+  });
+}
+
+const prompt = () => screen.queryByRole('region', { name: 'Analytics consent' });
+const otherPrompt = () => screen.queryByRole('region', { name: 'Marketing measurement consent' });
+const pageViews = () => sentNamed('page_view').map((event) => event.params.page_location);
+const lastConsent = () => consentCalls().at(-1);
+
+beforeEach(() => {
+  resetGoogleAnalytics();
+  resetMetaPixelForTests();
+  resetMetaPixelSyncForTests();
+  resetMarketingConsentForTests();
+  document.getElementById(META_PIXEL_SCRIPT_ID)?.remove();
+  delete window.fbq;
+  delete window._fbq;
+  mocks.pathname.value = '/';
+  mocks.pathname.listeners.clear();
+  mocks.use.mockReset().mockReturnValue(INTERCEPTOR_ID);
+  mocks.eject.mockReset();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  resetGoogleAnalytics();
+});
+
+describe('<GoogleAnalytics /> while Google Analytics is not switched on', () => {
+  it('renders nothing, loads nothing and listens to nothing', async () => {
+    const server = stubServer({ config: { enabled: false } });
+    const link = document.createElement('a');
+    link.href = '/products/5';
+    link.addEventListener('click', (event) => event.preventDefault());
+    document.body.appendChild(link);
+    try {
+      const view = renderWithStore(<GoogleAnalytics />);
+      await settle();
+
+      expect(view.container).toBeEmptyDOMElement();
+      expect(googleScripts()).toEqual([]);
+      expect(window.dataLayer).toBeUndefined();
+      expect(mocks.use).not.toHaveBeenCalled();
+      // Nothing the visitor does is noticed.
+      fireEvent.click(link);
+      act(() => { view.store.dispatch(addToCart({ productId: 5, vendorId: 9, vendorName: 'Acme Store', name: 'Red shoes', price: 1500 } as never)); });
+      await settle();
+      expect(server.ownCalls().map((call) => call.url)).toEqual(['/api/v1/analytics/google-analytics/config']);
+      expect(window.dataLayer).toBeUndefined();
+    } finally {
+      link.remove();
+    }
+  });
+
+  it('stays off for a visitor who allowed analytics earlier, and removes what Google Analytics left in the browser', async () => {
+    seedConsent({ anon: 'granted' });
+    document.cookie = '_ga=GA1.1.111.222; path=/';
+    document.cookie = `_ga_${MEASUREMENT_ID.slice(2)}=GS1.1.333; path=/`;
+    document.cookie = 'wmpc_theme=dark; path=/';
+    stubServer({ config: { enabled: false } });
+    renderWithStore(<GoogleAnalytics />);
+    await settle();
+
+    expect(googleScripts()).toEqual([]);
+    expect(prompt()).not.toBeInTheDocument();
+    expect(cookieNames()).toEqual(['wmpc_theme']);
+  });
+
+  it('treats a configuration that cannot be fetched as "off", shows no error, and leaves a consenting visitor\'s cookies alone', async () => {
+    seedConsent({ anon: 'granted' });
+    document.cookie = '_ga=GA1.1.111.222; path=/';
+    stubServer({ failConfig: true });
+    const view = renderWithStore(<GoogleAnalytics />);
+    await settle();
+
+    expect(view.container).toBeEmptyDOMElement();
+    expect(googleScripts()).toEqual([]);
+    expect(mocks.use).not.toHaveBeenCalled();
+    expect(cookieNames()).toEqual(['_ga']);
+  });
+
+  it.each([
+    ['no Measurement ID', { enabled: true, consentVersion: 1 }],
+    ['a malformed Measurement ID', { ...ENABLED, measurementId: 'G-"><script>' }],
+    ['a malformed container', { ...ENABLED, gtmContainerId: 'GTM-<x>' }],
+    ['a consent notice this build does not carry', { ...ENABLED, consentVersion: 99 }],
+    ['enabled as text', { ...ENABLED, enabled: 'true' }],
+  ])('treats a configuration with %s as "off"', async (_label, config) => {
+    seedConsent({ anon: 'granted' });
+    stubServer({ config });
+    const view = renderWithStore(<GoogleAnalytics />);
+    await settle();
+
+    expect(view.container).toBeEmptyDOMElement();
+    expect(googleScripts()).toEqual([]);
+    expect(window.dataLayer).toBeUndefined();
+  });
+});
+
+describe('<GoogleAnalytics /> consent prompt', () => {
+  it('asks first: nothing from Google is requested before the visitor answers', async () => {
+    stubServer({ config: ENABLED });
+    renderWithStore(<GoogleAnalytics />);
+
+    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+    expect(prompt()).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+    expect(getAnalyticsConsent()).toBe('unknown');
+    expect(googleScripts()).toEqual([]);
+    expect(window.dataLayer).toBeUndefined();
+    expect(cookieNames()).toEqual([]);
+  });
+
+  it('says what is measured, what is not, and what a yes sets in motion', async () => {
+    stubServer({ config: ENABLED });
+    renderWithStore(<GoogleAnalytics />);
+    const text = ((await screen.findByRole('region', { name: 'Analytics consent' })).textContent ?? '').replace(/\s+/g, ' ');
+
+    expect(text).toMatch(/Google Analytics/);
+    expect(text).toMatch(/which pages are visited, what is searched for, which products are viewed, added to a cart or bought/);
+    expect(text).toMatch(/Google.s script loads in this browser and sets cookies/);
+    expect(text).toMatch(/your IP address/);
+    expect(text).toMatch(/We do not send Google your name, email address, phone number or account number/);
+    expect(text).toMatch(/Pharmacy and health pages and products, identity checks, staff areas and pages opened from a personal link .* are not measured at all/);
+    expect(text).toMatch(/Only what you do after you choose Allow is measured/);
+    expect(text).toMatch(/Nothing is loaded unless you choose Allow/);
+    expect(text).toMatch(/Your answer applies to this device only/);
+    // It does not promise what the site does not do.
+    expect(text).not.toMatch(/anonymous|anonymised|anonymized|never leaves|no cookies/i);
+  });
+
+  it('"Allow" records the choice, loads the script once, closes the prompt and reports the page that is open', async () => {
+    mocks.pathname.value = '/products';
+    stubServer({ config: ENABLED });
+    renderWithStore(<GoogleAnalytics />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Allow' }));
+
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    expect(getAnalyticsConsent()).toBe('granted');
+    expect(prompt()).not.toBeInTheDocument();
+    expect(tagScripts()[0].src).toBe(`https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`);
+    expect(sentEvents().map((event) => [event.name, event.params.page_location])).toEqual([['page_view', `${ORIGIN}/products`]]);
+    await settle();
+    expect(tagScripts()).toHaveLength(1);
+    expect(sentNames()).toEqual(['page_view']);
+  });
+
+  it('"Allow" from a signed-in customer is also stored with the account — before anything reads the account\'s earlier state', async () => {
+    const server = stubServer({ config: ENABLED });
+    renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Allow' }));
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+
+    expect(server.consentWrites().map((call) => call.body)).toEqual([{ consentType: 'analytics_measurement', status: 'GRANTED', version: 1, source: 'user' }]);
+    expect(server.consentWrites()[0].headers).toMatchObject({ Authorization: 'Bearer token-abc' });
+    const consentCallsInOrder = server.calls.filter((call) => call.url.endsWith('/consent-center/consents')).map((call) => call.method);
+    expect(consentCallsInOrder).toEqual(['POST', 'GET']);
+    expect(server.account()).toMatchObject({ status: 'GRANTED', version: 1 });
+  });
+
+  it('"No thanks" is remembered, loads nothing and — for an account — changes nothing on the server', async () => {
+    const server = stubServer({ config: ENABLED, account: 'granted' });
+    const view = renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'No thanks' }));
+    await settle();
+
+    expect(getAnalyticsConsent()).toBe('denied');
+    expect(prompt()).not.toBeInTheDocument();
+    expect(googleScripts()).toEqual([]);
+    expect(window.dataLayer).toBeUndefined();
+    expect(server.consentWrites()).toEqual([]);
+    expect(server.claimCalls()).toEqual([]);
+
+    // Still nothing on the next page, and on the next visit.
+    view.goTo('/products');
+    await settle();
+    view.unmount();
+    renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    await settle();
+    expect(prompt()).not.toBeInTheDocument();
+    expect(googleScripts()).toEqual([]);
+  });
+
+  it('does not ask again once a choice exists, and loads the script for a returning visitor who allowed it', async () => {
+    seedConsent({ anon: 'granted' });
+    stubServer({ config: ENABLED });
+    renderWithStore(<GoogleAnalytics />);
+
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    expect(prompt()).not.toBeInTheDocument();
+    expect(pageViews()).toEqual([`${ORIGIN}/`]);
+  });
+
+  it('closes when the choice is made elsewhere (the Privacy page or another tab)', async () => {
+    stubServer({ config: ENABLED });
+    renderWithStore(<GoogleAnalytics />);
+    await screen.findByRole('button', { name: 'Allow' });
+
+    act(() => { setAnalyticsConsent('denied'); });
+    expect(prompt()).not.toBeInTheDocument();
+    expect(googleScripts()).toEqual([]);
+  });
+
+  it.each(['/dashboard/admin/settings', '/pos', '/pharmacy/medicines/55', '/health/consultations', '/reset-password', '/identity-verification', '/secrets'])(
+    'does not ask on %s, where nothing is measured — and asks on the next page where it is',
+    async (excluded) => {
+      mocks.pathname.value = excluded;
+      stubServer({ config: ENABLED });
+      const view = renderWithStore(<GoogleAnalytics />);
+      await settle();
+      expect(prompt()).not.toBeInTheDocument();
+      expect(googleScripts()).toEqual([]);
+
+      view.goTo('/products');
+      expect(await screen.findByRole('button', { name: 'Allow' })).toBeInTheDocument();
+    },
+  );
+
+  it('has no WCAG A/AA violations and uses real buttons', async () => {
+    stubServer({ config: ENABLED });
+    const { container } = renderWithStore(<GoogleAnalytics />);
+    await screen.findByRole('button', { name: 'Allow' });
+
+    expect((await analyze(container)).map((violation) => violation.id)).toEqual([]);
+    for (const button of screen.getAllByRole('button')) expect(button).toHaveAttribute('type', 'button');
+  });
+});
+
+describe('<GoogleAnalytics /> and the marketing-measurement prompt: one question at a time', () => {
+  const both = <><MetaPixel /><GoogleAnalytics /></>;
+
+  it('waits while the other question is on screen, and asks as soon as it has been answered', async () => {
+    stubServer({ config: ENABLED, meta: META_ENABLED });
+    renderWithStore(both);
+    await settle();
+    expect(otherPrompt()).toBeInTheDocument();
+    expect(prompt()).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'No thanks' }));
+    await settle();
+    expect(otherPrompt()).not.toBeInTheDocument();
+    expect(prompt()).toBeInTheDocument();
+    // The answer to the other question is not an answer to this one.
+    expect(getAnalyticsConsent()).toBe('unknown');
+    expect(googleScripts()).toEqual([]);
+  });
+
+  it('a yes to the other question is not a yes to this one — and the reverse', async () => {
+    stubServer({ config: ENABLED, meta: META_ENABLED });
+    renderWithStore(both);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' })); // marketing measurement
+    await settle();
+    expect(prompt()).toBeInTheDocument();
+    expect(googleScripts()).toEqual([]);
+    expect(window.dataLayer).toBeUndefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'No thanks' })); // analytics
+    await settle();
+    expect(getAnalyticsConsent()).toBe('denied');
+    expect(googleScripts()).toEqual([]);
+    expect(document.getElementById(META_PIXEL_SCRIPT_ID)).not.toBeNull();
+  });
+
+  it('asks straight away when the other question was answered on an earlier visit', async () => {
+    seedMarketingConsent({ anon: 'denied' });
+    stubServer({ config: ENABLED, meta: META_ENABLED });
+    renderWithStore(both);
+
+    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+    expect(otherPrompt()).not.toBeInTheDocument();
+  });
+
+  it('asks straight away when the other integration is switched off', async () => {
+    stubServer({ config: ENABLED, meta: { enabled: false } });
+    renderWithStore(both);
+
+    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+  });
+
+  it('waits until it is known whether the other question will be asked — no prompt flashes up and disappears', async () => {
+    stubServer({ config: ENABLED, meta: { enabled: false } });
+    const answerNormally = globalThis.fetch;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/analytics/meta-pixel/config')) await held;
+      return answerNormally(input, init);
+    }));
+    renderWithStore(both);
+    await settle();
+    expect(prompt()).not.toBeInTheDocument();
+
+    await act(async () => { release(); });
+    expect(await screen.findByRole('heading', { name: 'Allow analytics?' })).toBeInTheDocument();
+  });
+});
+
+describe('<GoogleAnalytics /> asks each person for themselves', () => {
+  it('waits until the session is known: no prompt, no script, no request about an account', async () => {
+    seedConsent({ anon: 'granted', [USER_ID]: 'granted' });
+    document.cookie = '_ga=GA1.1.111.222; path=/';
+    const server = stubServer({ config: ENABLED, account: 'granted' });
+    renderWithStore(<GoogleAnalytics />, { auth: restoring() });
+    await settle();
+
+    expect(getAnalyticsConsentSubject()).toBeNull();
+    expect(prompt()).not.toBeInTheDocument();
+    expect(googleScripts()).toEqual([]);
+    expect(server.consentReads()).toEqual([]);
+    expect(server.claimCalls()).toEqual([]);
+    // What is in the browser is left alone until it is known whose it is.
+    expect(cookieNames()).toEqual(['_ga']);
+  });
+
+  it('asks an account that signs in on a browser where the visitor had said yes, and stops the tag meanwhile', async () => {
+    seedConsent({ anon: 'granted' });
+    stubServer({ config: ENABLED });
+    const view = renderWithStore(<GoogleAnalytics />);
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    document.cookie = '_ga=GA1.1.111.222; path=/'; // what Google's tag sets once it runs
+
+    window.localStorage.setItem('wmpc_access_token', 'token-abc');
+    view.setAuth(signedInAs(USER_ID));
+    await settle();
+
+    expect(prompt()).toBeInTheDocument();
+    expect(disableFlag()).toBe(true);
+    expect(lastConsent()).toEqual(['update', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }]);
+    expect(cookieNames()).toEqual([]);
+    view.goTo('/products');
+    await settle();
+    expect(pageViews()).toEqual([`${ORIGIN}/`]);
+  });
+
+  it('does not ask an account on a browser where the visitor had said no', async () => {
+    seedConsent({ anon: 'denied' });
+    const server = stubServer({ config: ENABLED, account: 'granted' });
+    renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    await settle();
+
+    expect(prompt()).not.toBeInTheDocument();
+    expect(googleScripts()).toEqual([]);
+    expect(server.claimCalls()).toEqual([]);
+  });
+
+  it('asks on a second device: a consent the account gave elsewhere loads and claims nothing here', async () => {
+    const server = stubServer({ config: ENABLED, account: 'granted', claims: [{ status: 'ok', consent: 'granted', events: [PURCHASE] }] });
+    renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    await settle();
+
+    expect(prompt()).toBeInTheDocument();
+    expect(googleScripts()).toEqual([]);
+    expect(server.claimCalls()).toEqual([]);
+  });
+
+  it('asks the next account on a shared browser, stops the tag, and reports nothing under the first account\'s yes', async () => {
+    seedConsent({ [USER_ID]: 'granted' });
+    const server = stubServer({ config: ENABLED, account: 'granted' });
+    const view = renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    expect(pageViews()).toEqual([`${ORIGIN}/`]);
+
+    view.setAuth(signedInAs(77));
+    await settle();
+    view.goTo('/products');
+    await settle();
+
+    expect(prompt()).toBeInTheDocument();
+    expect(disableFlag()).toBe(true);
+    expect(pageViews()).toEqual([`${ORIGIN}/`]);
+    expect(server.claimCalls().every((call) => call.body.deviceConsent.userId === USER_ID)).toBe(true);
+  });
+
+  it('a second account that also said yes here is not measured until its own account-wide choice has been checked', async () => {
+    seedConsent({ [USER_ID]: 'granted', 77: 'granted' });
+    stubServer({ config: ENABLED, account: 'granted' });
+    const view = renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    expect(pageViews()).toEqual([`${ORIGIN}/`]);
+
+    // The second account signs in; the server takes its time to answer about it.
+    const answerNormally = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL, init?: RequestInit) => (
+      String(input).endsWith('/consent-center/consents') ? new Promise<Response>(() => undefined) : answerNormally(input, init)
+    )));
+    view.setAuth(signedInAs(77));
+    view.goTo('/products');
+    await settle();
+
+    expect(disableFlag()).toBe(true);
+    expect(pageViews()).toEqual([`${ORIGIN}/`]);
+    expect(prompt()).not.toBeInTheDocument();
+  });
+
+  it('a late answer about the account that just signed out does not switch off the visitor who follows', async () => {
+    seedConsent({ [USER_ID]: 'granted', anon: 'granted' });
+    stubServer({ config: ENABLED, account: 'granted' });
+    const answerNormally = globalThis.fetch;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/consent-center/consents')) await held;
+      return answerNormally(input, init);
+    }));
+    const view = renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    await settle();
+    expect(googleScripts()).toEqual([]); // still waiting to hear about the account
+
+    view.setAuth(signedOut());
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    expect(pageViews()).toEqual([`${ORIGIN}/`]);
+
+    await act(async () => { release(); });
+    await settle();
+    expect(disableFlag()).toBe(false);
+    view.goTo('/products');
+    await settle();
+    expect(pageViews()).toEqual([`${ORIGIN}/`, `${ORIGIN}/products`]);
+  });
+
+  it('stops the tag and removes Google Analytics\' cookies when the customer signs out', async () => {
+    seedConsent({ [USER_ID]: 'granted' });
+    stubServer({ config: ENABLED, account: 'granted' });
+    const view = renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    document.cookie = '_ga=GA1.1.111.222; path=/';
+    document.cookie = 'wmpc_theme=dark; path=/';
+
+    view.setAuth(signedOut());
+    await settle();
+
+    expect(disableFlag()).toBe(true);
+    expect(cookieNames()).toEqual(['wmpc_theme']);
+    // The signed-out visitor has not answered for themselves: they are asked.
+    expect(prompt()).toBeInTheDocument();
+  });
+
+  it('keeps a consenting customer\'s cookies across a page load, while the session is being restored', async () => {
+    seedConsent({ [USER_ID]: 'granted' });
+    document.cookie = '_ga=GA1.1.111.222; path=/';
+    stubServer({ config: ENABLED, account: 'granted' });
+    const view = renderWithStore(<GoogleAnalytics />, { auth: restoring() });
+    await settle();
+    expect(cookieNames()).toEqual(['_ga']);
+
+    window.localStorage.setItem('wmpc_access_token', 'token-abc');
+    view.setAuth(signedInAs(USER_ID));
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    expect(cookieNames()).toEqual(['_ga']);
+  });
+
+  it('a withdrawal made on another device keeps Google\'s script from loading here, and turns this device off', async () => {
+    seedConsent({ [USER_ID]: 'granted' });
+    document.cookie = '_ga=GA1.1.111.222; path=/';
+    const server = stubServer({ config: ENABLED, account: 'revoked' });
+    renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    await settle();
+
+    expect(server.consentReads()).toHaveLength(1);
+    expect(googleScripts()).toEqual([]);
+    expect(window.dataLayer).toBeUndefined();
+    expect(getAnalyticsConsent()).toBe('denied');
+    expect(cookieNames()).toEqual([]);
+    expect(prompt()).not.toBeInTheDocument();
+    expect(server.claimCalls()).toEqual([]);
+  });
+
+  it('loads nothing for a signed-in customer while the account\'s choice cannot be checked — and checks again on the next page', async () => {
+    seedConsent({ [USER_ID]: 'granted' });
+    const server = stubServer({ config: ENABLED, account: 'granted', failConsentRead: true });
+    const view = renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    await settle();
+    expect(googleScripts()).toEqual([]);
+    expect(getAnalyticsConsent()).toBe('granted'); // the device choice is left alone
+
+    server.set({ failConsentRead: false });
+    view.goTo('/products');
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    expect(pageViews()).toEqual([`${ORIGIN}/products`]);
+  });
+
+  it('asks the server about the account first, and only then lets Google\'s script onto the page', async () => {
+    seedConsent({ [USER_ID]: 'granted' });
+    const server = stubServer({ config: ENABLED, account: 'granted' });
+    const order: string[] = [];
+    const observer = new MutationObserver(() => { if (tagScripts().length > 0 && !order.includes('script')) order.push('script'); });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    const originalFetch = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/consent-center/consents')) order.push(tagScripts().length > 0 ? 'read-after-script' : 'read');
+      return originalFetch(input, init);
+    }));
+    renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    await settle();
+    observer.disconnect();
+
+    expect(order).toEqual(['read', 'script']);
+    expect(server.consentReads()).toHaveLength(1);
+  });
+
+  it('never asks the server about an account on behalf of a visitor who is not signed in', async () => {
+    seedConsent({ anon: 'granted' });
+    window.localStorage.setItem('wmpc_access_token', 'left-behind-token');
+    const server = stubServer({ config: ENABLED, account: 'granted', claims: [{ status: 'ok', consent: 'granted', events: [PURCHASE] }] });
+    const view = renderWithStore(<GoogleAnalytics />);
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    finishScriptLoad(true);
+    view.goTo('/orders');
+    await settle();
+
+    expect(server.consentReads()).toEqual([]);
+    expect(server.claimCalls()).toEqual([]);
+    expect(JSON.stringify(server.calls.map((call) => call.headers))).not.toContain('left-behind-token');
+  });
+});
+
+describe('<GoogleAnalytics /> pages', () => {
+  it('reports each page once as the visitor moves through the site, as a cleaned address', async () => {
+    seedConsent({ anon: 'granted' });
+    stubServer({ config: ENABLED });
+    window.history.replaceState(null, '', '/?utm_source=newsletter&email=ada%40example.com&token=abc');
+    try {
+      const view = renderWithStore(<GoogleAnalytics />);
+      await waitFor(() => expect(tagScripts()).toHaveLength(1));
+      view.goTo('/dashboard/invoices/98765');
+      view.goTo('/dashboard/invoices/98765');
+      view.goTo('/stores/9');
+      view.goTo('/no-such-page/5678');
+      await settle();
+
+      // An account page is reported as the kind of page it is, never with its number.
+      expect(sentNamed('page_view').map((event) => [event.params.page_location, event.params.page_referrer, event.params.page_title])).toEqual([
+        [`${ORIGIN}/?utm_source=newsletter`, '', 'Home'],
+        [`${ORIGIN}/dashboard/invoices/[id]?utm_source=newsletter`, `${ORIGIN}/?utm_source=newsletter`, expect.any(String)],
+        [`${ORIGIN}/stores/9?utm_source=newsletter`, `${ORIGIN}/dashboard/invoices/[id]?utm_source=newsletter`, 'Store'],
+        [`${ORIGIN}/(not-found)?utm_source=newsletter`, `${ORIGIN}/stores/9?utm_source=newsletter`, 'Page not found'],
+      ]);
+      expect(JSON.stringify(window.dataLayer)).not.toMatch(/ada%40|ada@|example\.com|token|98765|5678/);
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('switches Google\'s tag off inside an excluded area and on again after it, without naming the excluded page', async () => {
+    seedConsent({ anon: 'granted' });
+    stubServer({ config: ENABLED });
+    const view = renderWithStore(<GoogleAnalytics />);
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+
+    view.goTo('/pharmacy/prescriptions');
+    await settle();
+    expect(disableFlag()).toBe(true);
+    expect(lastConsent()?.[1]).toMatchObject({ analytics_storage: 'denied' });
+
+    view.goTo('/cart');
+    await settle();
+    expect(disableFlag()).toBe(false);
+    expect(sentNamed('page_view').map((event) => [event.params.page_location, event.params.page_referrer])).toEqual([
+      [`${ORIGIN}/`, ''],
+      [`${ORIGIN}/cart`, `${ORIGIN}/`],
+    ]);
+    expect(JSON.stringify(window.dataLayer)).not.toMatch(/pharmacy|prescriptions/);
+  });
+
+  it('checks a product page against the pharmacy records before anything is loaded or sent for it', async () => {
+    seedConsent({ anon: 'granted' });
+    mocks.pathname.value = '/products/777';
+    const server = stubServer({ config: ENABLED, restricted: [777] });
+    const view = renderWithStore(<GoogleAnalytics />);
+    await settle();
+    expect(server.screenCalls()).toHaveLength(1);
+    expect(googleScripts()).toEqual([]);
+    expect(window.dataLayer).toBeUndefined();
+
+    view.goTo('/products/5');
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    expect(pageViews()).toEqual([`${ORIGIN}/products/5`]);
+    expect(JSON.stringify(window.dataLayer)).not.toContain('777');
+  });
+});
+
+describe('<GoogleAnalytics /> observers', () => {
+  it('watches API responses only while switched on, without altering them, and stops on unmount', async () => {
+    seedConsent({ anon: 'granted' });
+    stubServer({ config: ENABLED });
+    const view = renderWithStore(<GoogleAnalytics />);
+    await waitFor(() => expect(mocks.use).toHaveBeenCalledTimes(1));
+
+    // Success handler only: failed requests keep their normal handling.
+    expect(mocks.use).toHaveBeenCalledWith(observeAnalyticsApiResponse);
+    const response = { status: 201, data: { ok: true }, config: { method: 'post', url: '/orders' } };
+    expect(observeAnalyticsApiResponse(response)).toBe(response);
+
+    view.unmount();
+    expect(mocks.eject).toHaveBeenCalledWith(INTERCEPTOR_ID);
+  });
+
+  it('survives an API client that cannot be observed', async () => {
+    mocks.use.mockImplementation(() => { throw new Error('interceptors unavailable'); });
+    stubServer({ config: ENABLED });
+    const view = renderWithStore(<GoogleAnalytics />);
+
+    expect(await screen.findByRole('button', { name: 'Allow' })).toBeInTheDocument();
+    expect(() => view.unmount()).not.toThrow();
+    expect(mocks.eject).not.toHaveBeenCalled();
+  });
+
+  it('notices a product added to the cart and a product link followed — and nothing once it is unmounted', async () => {
+    seedConsent({ anon: 'granted' });
+    mocks.pathname.value = '/products';
+    stubServer({ config: ENABLED });
+    // A product link somewhere on the page — not part of this component.
+    const link = document.createElement('a');
+    link.href = '/products/5';
+    link.textContent = 'Red shoes';
+    link.addEventListener('click', (event) => event.preventDefault());
+    document.body.appendChild(link);
+    try {
+      const view = renderWithStore(<GoogleAnalytics />);
+      await waitFor(() => expect(tagScripts()).toHaveLength(1));
+
+      act(() => { view.store.dispatch(addToCart({ productId: 5, vendorId: 9, vendorName: 'Acme Store', name: 'Red shoes', price: 1500, quantity: 2 } as never)); });
+      fireEvent.click(link);
+      await settle();
+      expect(sentNames()).toEqual(['page_view', 'add_to_cart', 'select_item']);
+      expect(sentNamed('add_to_cart')[0].params).toMatchObject({ items: [{ item_id: '5', item_name: 'Red shoes', quantity: 2 }] });
+      expect(sentNamed('select_item')[0].params).toMatchObject({ items: [{ item_id: '5' }] });
+
+      view.unmount();
+      fireEvent.click(link);
+      act(() => { view.store.dispatch(addToCart({ productId: 6, vendorId: 9, vendorName: 'Acme Store', name: 'Blue hat', price: 250 } as never)); });
+      await settle();
+      expect(sentNames()).toEqual(['page_view', 'add_to_cart', 'select_item']);
+    } finally {
+      link.remove();
+    }
+  });
+
+  it('reports the cart when the cart page opens', async () => {
+    seedConsent({ anon: 'granted' });
+    stubServer({ config: ENABLED });
+    const view = renderWithStore(<GoogleAnalytics />);
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    act(() => { view.store.dispatch(addToCart({ productId: 5, vendorId: 9, vendorName: 'Acme Store', name: 'Red shoes', price: 1500, quantity: 2 } as never)); });
+    await settle();
+
+    view.goTo('/cart');
+    await settle();
+    expect(sentNames()).toEqual(['page_view', 'add_to_cart', 'page_view', 'view_cart']);
+    expect(sentNamed('view_cart')[0].params).toMatchObject({ items: [{ item_id: '5', quantity: 2 }], page_location: `${ORIGIN}/cart` });
+  });
+});
+
+describe('<GoogleAnalytics /> purchases', () => {
+  it('claims the signed-in customer\'s purchases from the server and sends each one once', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    seedConsent({ [USER_ID]: 'granted' });
+    mocks.pathname.value = '/orders';
+    const server = stubServer({
+      config: ENABLED,
+      account: 'granted',
+      claims: [{ status: 'ok', consent: 'granted', events: [PURCHASE] }, { status: 'ok', consent: 'granted', events: [PURCHASE] }],
+    });
+    const view = renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    finishScriptLoad(true);
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+
+    expect(server.claimCalls()).toHaveLength(1);
+    expect(server.claimCalls()[0].body).toMatchObject({ measurementId: MEASUREMENT_ID, deviceConsent: { userId: USER_ID, grantedAt: CHOSEN_AT, policyVersion: 1 } });
+    expect(sentNamed('purchase')).toHaveLength(1);
+    expect(sentNamed('purchase')[0].params).toMatchObject({ transaction_id: PURCHASE.transactionId, value: 3000, currency: 'NGN' });
+
+    // The server repeating itself after a route change does not produce a second purchase.
+    view.goTo('/wallet');
+    await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+    expect(server.claimCalls()).toHaveLength(2);
+    expect(sentNamed('purchase')).toHaveLength(1);
+  });
+
+  it('asks for purchases promptly once the customer allows — the wait before that does not count against it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    mocks.pathname.value = '/orders';
+    const server = stubServer({ config: ENABLED, claims: [{ status: 'ok', consent: 'granted', events: [PURCHASE] }] });
+    renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); }); // the configuration has arrived; the question is on screen
+    await act(async () => { await vi.advanceTimersByTimeAsync(5_000); }); // the customer takes a while to answer
+    expect(server.claimCalls()).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    finishScriptLoad(true);
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    expect(server.claimCalls()).toHaveLength(1);
+    expect(sentNamed('purchase')).toHaveLength(1);
+  });
+
+  it.each([
+    ['before the customer has answered the prompt', () => undefined, true],
+    ['when Google\'s script is blocked', () => seedConsent({ [USER_ID]: 'granted' }), false],
+  ])('claims nothing %s, so no purchase is used up', async (_label, arrange, loaded) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    arrange();
+    mocks.pathname.value = '/orders';
+    const server = stubServer({ config: ENABLED, account: 'granted', claims: [{ status: 'ok', consent: 'granted', events: [PURCHASE] }] });
+    renderWithStore(<GoogleAnalytics />, { signedIn: true });
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    finishScriptLoad(loaded);
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+
+    expect(server.claimCalls()).toEqual([]);
+    expect(sentNamed('purchase')).toEqual([]);
+  });
+});
+
+describe('<GoogleAnalytics /> when an admin changes the configuration', () => {
+  const comeBack = async () => {
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  };
+
+  it('a tab that comes back after a while re-reads it: switched off means the tag stops and its cookies go', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: new Date('2026-11-10T10:00:00Z') });
+    seedConsent({ anon: 'granted' });
+    const server = stubServer({ config: ENABLED });
+    const view = renderWithStore(<GoogleAnalytics />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(tagScripts()).toHaveLength(1);
+    document.cookie = '_ga=GA1.1.111.222; path=/';
+
+    server.set({ config: { enabled: false } });
+    // Soon after: the copy it has is still used.
+    vi.setSystemTime(new Date('2026-11-10T10:04:00Z'));
+    await comeBack();
+    expect(server.configCalls()).toHaveLength(1);
+    expect(disableFlag()).toBe(false);
+
+    vi.setSystemTime(new Date('2026-11-10T10:06:00Z'));
+    await comeBack();
+    expect(server.configCalls()).toHaveLength(2);
+    expect(disableFlag()).toBe(true);
+    expect(cookieNames()).toEqual([]);
+    expect(mocks.eject).toHaveBeenCalledWith(INTERCEPTOR_ID);
+    view.goTo('/products');
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(pageViews()).toEqual([`${ORIGIN}/`]);
+  });
+
+  it('a server that cannot be reached at that moment switches it off for now, and leaves the cookies', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: new Date('2026-11-10T10:00:00Z') });
+    seedConsent({ anon: 'granted' });
+    const server = stubServer({ config: ENABLED });
+    renderWithStore(<GoogleAnalytics />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    document.cookie = '_ga=GA1.1.111.222; path=/';
+
+    server.set({ failConfig: true });
+    vi.setSystemTime(new Date('2026-11-10T10:06:00Z'));
+    await comeBack();
+    expect(disableFlag()).toBe(true);
+    expect(cookieNames()).toEqual(['_ga']);
+  });
+});
+
+describe('<GoogleAnalytics /> mounting', () => {
+  it('injects one script and reports the page once under StrictMode double-mounting', async () => {
+    seedConsent({ anon: 'granted' });
+    const server = stubServer({ config: ENABLED });
+    renderWithStore(<StrictMode><GoogleAnalytics /></StrictMode>);
+
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    await settle();
+    expect(tagScripts()).toHaveLength(1);
+    expect(pageViews()).toEqual([`${ORIGIN}/`]);
+    expect(server.configCalls()).toHaveLength(1);
+    expect(mocks.use.mock.calls.length - mocks.eject.mock.calls.length).toBe(1);
+  });
+});
+
+describe('<AnalyticsPreference />', () => {
+  const page = <><GoogleAnalytics /><AnalyticsPreference /></>;
+  const preference = () => screen.queryByRole('region', { name: 'Analytics preference' });
+
+  it('renders nothing while Google Analytics is not switched on, or before it is known whose choice this is', async () => {
+    stubServer({ config: { enabled: false } });
+    const off = renderWithStore(<AnalyticsPreference />);
+    await settle();
+    expect(off.container).toBeEmptyDOMElement();
+    off.unmount();
+
+    resetGoogleAnalytics();
+    stubServer({ config: ENABLED });
+    const unknown = renderWithStore(<AnalyticsPreference />, { auth: restoring() });
+    await settle();
+    expect(unknown.container).toBeEmptyDOMElement();
+  });
+
+  it('shows the current choice and lets the visitor turn analytics off: the tag stops and its cookies go', async () => {
+    seedConsent({ anon: 'granted' });
+    mocks.pathname.value = '/privacy';
+    stubServer({ config: ENABLED });
+    renderWithStore(page);
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    document.cookie = '_ga=GA1.1.111.222; path=/';
+
+    expect(screen.getByRole('status')).toHaveTextContent('Allowed on this device.');
+    expect(screen.queryByRole('button', { name: 'Allow' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off' }));
+    await settle();
+
+    expect(getAnalyticsConsent()).toBe('denied');
+    expect(screen.getByRole('status')).toHaveTextContent('Turned off on this device.');
+    expect(disableFlag()).toBe(true);
+    expect(cookieNames()).toEqual([]);
+    expect(prompt()).not.toBeInTheDocument();
+  });
+
+  it('for a signed-in customer, turning it off also withdraws the permission stored with the account', async () => {
+    seedConsent({ [USER_ID]: 'granted' });
+    mocks.pathname.value = '/privacy';
+    const server = stubServer({ config: ENABLED, account: 'granted' });
+    renderWithStore(page, { signedIn: true });
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off' }));
+    await settle();
+    expect(server.consentWrites().map((call) => call.body.status)).toEqual(['REVOKED']);
+    expect(server.account()).toMatchObject({ status: 'REVOKED' });
+    expect(disableFlag()).toBe(true);
+  });
+
+  it('saying yes again after a withdrawal elsewhere stores the new answer before anything reads the old one', async () => {
+    seedConsent({ [USER_ID]: 'granted' });
+    mocks.pathname.value = '/privacy';
+    const server = stubServer({ config: ENABLED, account: 'revoked' });
+    renderWithStore(page, { signedIn: true });
+    await settle();
+    expect(getAnalyticsConsent()).toBe('denied'); // turned off by the withdrawal made elsewhere
+    expect(googleScripts()).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    expect(getAnalyticsConsent()).toBe('granted');
+    expect(server.account()).toMatchObject({ status: 'GRANTED' });
+    const afterTheFirstRead = server.calls.filter((call) => call.url.endsWith('/consent-center/consents')).map((call) => call.method).slice(1);
+    expect(afterTheFirstRead).toEqual(['POST', 'GET']);
+  });
+
+  it('lets a visitor who declined change their mind, and shows when the choice was made and under which notice', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-10T10:00:00Z') });
+    seedConsent({ anon: 'denied' });
+    mocks.pathname.value = '/privacy';
+    stubServer({ config: ENABLED });
+    renderWithStore(page);
+    await waitFor(() => expect(preference()).toBeInTheDocument());
+    expect(screen.getByTestId('analytics-consent-recorded')).toHaveTextContent(/Chosen on .*2026.* · consent notice version 1\./);
+    expect(screen.queryByRole('button', { name: 'Turn off' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+    await waitFor(() => expect(tagScripts()).toHaveLength(1));
+    expect(screen.getByRole('status')).toHaveTextContent('Allowed on this device.');
+    expect(pageViews()).toEqual([`${ORIGIN}/privacy`]);
+  });
+
+  it('shows the signed-in account its own choice, never one left by someone else on this browser', async () => {
+    seedConsent({ anon: 'granted', 77: 'granted' });
+    stubServer({ config: ENABLED });
+    renderWithStore(<AnalyticsPreference />, { signedIn: true });
+    await waitFor(() => expect(preference()).toBeInTheDocument());
+
+    expect(screen.getByRole('status')).toHaveTextContent('Not chosen yet on this device.');
+    expect(screen.queryByTestId('analytics-consent-recorded')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Allow' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Turn off' })).toBeInTheDocument();
+  });
+
+  it('works out by itself whose choice to show — it does not rely on another component having done so', async () => {
+    seedConsent({ anon: 'granted', [USER_ID]: 'denied' });
+    stubServer({ config: ENABLED });
+    renderWithStore(<AnalyticsPreference />, { signedIn: true });
+    await waitFor(() => expect(preference()).toBeInTheDocument());
+
+    expect(screen.getByRole('status')).toHaveTextContent('Turned off on this device.');
+    expect(screen.getByTestId('analytics-consent-recorded')).toBeInTheDocument();
+  });
+
+  it('says what each choice covers: this device for a yes, the whole account for a signed-in withdrawal', async () => {
+    stubServer({ config: ENABLED });
+    const visitor = renderWithStore(<AnalyticsPreference />);
+    await waitFor(() => expect(preference()).toBeInTheDocument());
+    const visitorText = (preference()?.textContent ?? '').replace(/\s+/g, ' ');
+    expect(visitorText).toMatch(/Only what you do after allowing it is measured; nothing from before is\./);
+    expect(visitorText).toMatch(/Allowing it applies to this device only/);
+    expect(visitorText).toMatch(/removes Google Analytics. cookies from it\./);
+    expect(visitorText).not.toMatch(/your other devices/);
+    visitor.unmount();
+
+    resetGoogleAnalytics();
+    stubServer({ config: ENABLED });
+    renderWithStore(<AnalyticsPreference />, { signedIn: true });
+    await waitFor(() => expect(preference()).toBeInTheDocument());
+    expect((preference()?.textContent ?? '').replace(/\s+/g, ' ')).toMatch(/withdraws the permission stored with your account so that it stops on your other devices too/);
+  });
+
+  it('has no WCAG A/AA violations', async () => {
+    stubServer({ config: ENABLED });
+    const { container } = renderWithStore(<AnalyticsPreference />);
+    await waitFor(() => expect(preference()).toBeInTheDocument());
+    expect((await analyze(container)).map((violation) => violation.id)).toEqual([]);
+    for (const button of screen.getAllByRole('button')) expect(button).toHaveAttribute('type', 'button');
+  });
+});
+
+describe('the Privacy Policy states the same rules as the prompt', () => {
+  it('has an Analytics section that says what is measured, what never is, and how to withdraw', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const policy = fs.readFileSync(path.resolve('src/app/privacy/page.tsx'), 'utf8').replace(/\s+/g, ' ');
+
+    expect(policy).toContain("heading: 'Analytics'");
+    expect(policy).toContain('<AnalyticsPreference />');
+    expect(policy).toContain('we use Google Analytics — but only if you allow it');
+    expect(policy).toContain('We do not send Google your name, email address, phone number, account number, password, PIN or payment details');
+    expect(policy).toContain('pharmacy and health pages and products (including searches that return them and orders that contain them), identity checks, staff areas, and pages opened from a personal link');
+    expect(policy).toContain('Only what you do after you allow it is measured; nothing from before is.');
+    expect(policy).toContain('this choice is separate from every other permission you have given us, including advertising measurement');
+    expect(policy).toContain('a withdrawal made while signed in applies to your account on every device');
+    // The advertising-measurement section is unchanged and still says what it said.
+    expect(policy).toContain('Only actions you take after you allow it are shared. Nothing you did before is reported');
+  });
+});
