@@ -22,8 +22,15 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // 2391 -> 2395 operations, registered in approvedExceptions.
         // 2026-11-10 (FF-2026-11-10, TikTok Pixel): 1932 -> 1937 paths and
         // 2395 -> 2401 operations, registered in approvedExceptions.
-        openApiPaths: 1937,
-        openApiOperations: 2401,
+        // 2026-11-11 (FF-2026-11-11, Google Analytics): 1937 -> 1944 paths and
+        // 2401 -> 2410 operations, registered in approvedExceptions. These are
+        // the figures main pins plus this change's own seven and nine. The
+        // document measures 1962 and 2432: main already measured 18 paths and
+        // 22 operations more than it pins (Google Ads, global logistics,
+        // localization — none registered), which is why this test is red on
+        // main, and why it stays red here by exactly the same amount.
+        openApiPaths: 1944,
+        openApiOperations: 2410,
       }),
     );
   });
