@@ -25,10 +25,22 @@ node docs/integrations/evidence/google-analytics/scripts/mutate.mjs frontend \
   docs/integrations/evidence/google-analytics/scripts/mutations/frontend-tracker.json
 ```
 
-The tool refuses to count two kinds of entry as caught: one whose text is not
-found exactly once in the file (`SKIP`), and one that leaves the file
+The tool refuses to count three kinds of entry as caught: one whose text is
+not found exactly once in the file (`SKIP`); one that leaves the file
 unparseable (`INVALID`) — a file that cannot be parsed fails every test, which
-proves nothing. It exits 0 only when every change was caught.
+proves nothing; and one whose test run produced no report at all (`BROKEN`:
+killed, timed out or crashed). It exits 0 only when every change was caught.
+
+While a change is applied, the original file is also kept in
+`<package>/.mutation-restore.json`. Ctrl-C and `kill` put the file back at
+once; after a `kill -9` the next start of the tool does. (An earlier version
+could leave a source file changed when it was stopped; that happened once
+during this work, and was noticed before anything was committed.)
+
+A list quotes the source it changes, so it goes stale when that source is
+rewritten: 21 entries had to be repaired when the tag module was rewritten
+and the tracker changed. A stale entry is reported as `SKIP`, never passed
+over.
 
 ### What the lists are, and are not
 
@@ -39,35 +51,44 @@ against known rules, not a proof that no defect exists.
 
 ### Result of the last full run
 
+Every list was run again in full on 11 November 2026, after the last change
+to the code it tests (commit `772e4fb` and later). The output of each run is
+in `mutation-results/`.
+
 | List | Source under test | Changes | Caught |
 |---|---|---:|---:|
-| `frontend-tag.json` | `lib/analytics/gtag.ts` | 52 | 52 |
+| `frontend-tag.json` | `lib/analytics/gtag.ts` | 104 | 104 |
 | `frontend-routes.json` | `lib/analytics/routes.ts` | 70 | 70 |
 | `frontend-events.json` | `lib/analytics/events.ts` | 41 | 41 |
 | `frontend-screen.json` | `lib/analytics/screen.ts` | 20 | 20 |
 | `frontend-observers.json` | `lib/analytics/observers.ts`, `cartObserver.ts` | 57 | 57 |
-| `frontend-tracker.json` | `lib/analytics/tracker.ts` | 93 | 93 |
+| `frontend-tracker.json` | `lib/analytics/tracker.ts` | 97 | 97 |
 | `frontend-sync.json` | `lib/analytics/sync.ts` | 94 | 94 |
 | `frontend-consent.json` | `lib/analytics/consent.ts`, `config.ts` | 71 | 71 |
-| `frontend-components.json` | `components/analytics/GoogleAnalytics.tsx`, `AnalyticsPreference.tsx` | 56 | 56 |
+| `frontend-components.json` | `components/analytics/GoogleAnalytics.tsx`, `AnalyticsPreference.tsx` | 68 | 68 |
 | `frontend-admin.json` | `components/admin/GoogleAnalyticsSettingsCard.tsx`, the dashboard page | 63 | 63 |
-| `backend-consent-separation.json` | consent types on the server | 11 | 11 |
+| `backend-consent-separation.json` | consent types, imports and database locks on the server | 16 | 16 |
 | `backend-health-screening.json` | pharmacy / healthcare screening on the server | 23 | 23 |
+| `backend-legal-pages.json` | the generator of the assistant's snapshot of the legal pages | 11 | 11 |
 
-Each frontend row is the last run of that list (`mutation-results/`): 617
-changes in ten lists. Every change was caught by a failing test; none was
-counted because a test file could not load.
+735 changes in thirteen lists: 685 in the browser code, 50 on the server.
+Every change was caught by a failing test; none was counted because a test
+file could not load or a run did not finish.
 
 The backend service and reporting code were checked the same way while they
 were written (138 changes in four rounds, five of them missed at first and
-caught after tests were added). Those lists were not kept; only the two above
-were. That earlier figure therefore cannot be reproduced from this folder.
+caught after tests were added). Those lists were not kept; only the three
+above were. That earlier figure therefore cannot be reproduced from this
+folder, and is not offered as evidence. What this folder shows for the two
+backend services is the 50 changes above; their other rules rest on their
+tests (358 in three files) without this second check.
 
 ### What the first runs found
 
 The numbers above are the end state. The first run of each frontend list was
 not clean, and that is the useful part: of the 610 changes first tried, 72
-went unnoticed.
+went unnoticed. (The table below is that first round. Entries added later are
+under "After `main` moved".)
 
 | List | First run | Missed |
 |---|---:|---:|
@@ -148,3 +169,34 @@ Three things were not just untested but wrong or undecided, and were changed:
   is reported as the page it happened on** (if the page they moved to may be
   measured), like every other event. Before, it was meant to be dropped, but
   no test said so and the rule was unreachable for product views.
+
+### After `main` moved
+
+`main` gained the TikTok Pixel and then Google Ads while this was being
+built. Each merge added rules, and each rule added entries:
+
+| What changed | Entries | First run |
+|---|---|---|
+| One consent question at a time, beside the TikTok Pixel's (`components`) | 56 → 68 | all caught |
+| No integration takes another's database lock or consent type (`backend-consent-separation`) | 11 → 16 | all caught |
+| The assistant's snapshot keeps legal pages whole (`backend-legal-pages`, new) | 11 | all caught |
+| The Google tag shared with Google Ads: routing, consent writes, the guard, no global `set` (`tag`, rewritten) | 52 → 98 | 97 of 98 |
+| The off switch without a tag of our own; stop before the page is replaced (`tag`, `tracker`) | 98 → 103, 93 → 97 | all caught |
+| Google Ads' campaign cookie left alone (`tag`) | 103 → 104 | caught |
+
+The one miss: the guard not being put on a queue that replaced the first one.
+The test for it asserted the last `analytics_storage` update, which was
+"granted" with or without the guard; it now asserts the command that
+answered the denial.
+
+More telling than the lists was a test that was not derived from the code at
+all: `tests/lib/googleAnalyticsBesideGoogleAds.test.tsx` runs Google Ads'
+real component, tag module and store middleware from `main` on the same
+queue as this integration, and reads the queue the way Google's
+documentation says Google's tag does. On its first run 7 of its 36 tests
+failed for a real reason (and 4 through mistakes in the test itself): every
+page view after the first was handed over while `analytics_storage` was still
+denied. No deliberate change to this integration's own code could have shown
+that, because the code did what it was written to do. The stand-in for Google's tag in that file is an assumption
+about Google's code, and is listed as such in the
+[verification report](../../google-analytics-verification.md).
