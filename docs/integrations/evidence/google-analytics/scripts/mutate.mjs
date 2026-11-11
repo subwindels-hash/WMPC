@@ -11,17 +11,22 @@
 // when at least one test fails. A change that survives ("MISSED") means the
 // tests would not notice that defect.
 //
-// Two kinds of entry are never counted as caught:
+// Three kinds of entry are never counted as caught:
 //   SKIP     the `find` text does not occur exactly once in the file;
 //   INVALID  the changed file is no longer valid TypeScript syntax — a file
-//            that cannot be parsed fails every test, which proves nothing.
+//            that cannot be parsed fails every test, which proves nothing;
+//   BROKEN   the test run produced no report at all (it was killed, timed
+//            out or crashed) — nothing can be concluded from it.
 //
-// The source tree is restored after every entry, and again on exit. The exit
-// code is 0 only when every change was caught.
+// The source file is put back after every entry. While a change is applied,
+// the original is also kept in `<package dir>/.mutation-restore.json`, so
+// that nothing is lost if the tool is stopped: Ctrl-C and `kill` put the file
+// back at once, and after a `kill -9` the next start of the tool (with any
+// list) does. The exit code is 0 only when every change was caught.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 
 const [packageDir, specFile] = process.argv.slice(2);
 if (!packageDir || !specFile) {
@@ -47,11 +52,42 @@ function syntaxErrors(file, source) {
   return (result.diagnostics ?? []).map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, ' '));
 }
 
+// While one change is applied, the original lives here as well as in memory.
+const backupFile = path.join(root, '.mutation-restore.json');
+if (fs.existsSync(backupFile)) {
+  // An earlier run was killed outright while a change was applied.
+  const left = JSON.parse(fs.readFileSync(backupFile, 'utf8'));
+  fs.writeFileSync(left.file, left.original);
+  fs.rmSync(backupFile, { force: true });
+  console.log(`restored ${path.relative(root, left.file)}, left changed by an interrupted run`);
+}
+
 let restore = null;
-const putBack = () => { if (restore) { fs.writeFileSync(restore.file, restore.original); restore = null; } };
+let child = null;
+const putBack = () => {
+  if (restore) { fs.writeFileSync(restore.file, restore.original); restore = null; }
+  fs.rmSync(backupFile, { force: true });
+};
 process.on('exit', putBack);
-process.on('SIGINT', () => { putBack(); process.exit(130); });
-process.on('SIGTERM', () => { putBack(); process.exit(143); });
+for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) {
+  process.on(signal, () => {
+    if (child) child.kill('SIGKILL');
+    putBack();
+    process.exit(code);
+  });
+}
+
+/** Run the listed test files. Asynchronous, so that a signal is acted on while the tests run. */
+function runTests(args) {
+  return new Promise((resolve) => {
+    let timedOut = false;
+    child = spawn(vitest, args, { cwd: root, stdio: 'ignore', env: { ...process.env, CI: '1' } });
+    const timer = setTimeout(() => { timedOut = true; if (child) child.kill('SIGKILL'); }, 600_000);
+    const done = (status, signal) => { clearTimeout(timer); child = null; resolve({ status, signal, timedOut }); };
+    child.on('error', () => done(null, null));
+    child.on('close', done);
+  });
+}
 
 let missed = 0;
 for (const entry of spec) {
@@ -70,12 +106,12 @@ for (const entry of spec) {
     missed += 1;
     continue;
   }
+  fs.writeFileSync(backupFile, JSON.stringify({ file, original }));
   restore = { file, original };
   fs.writeFileSync(file, changed);
   const report = path.join(root, `.mutation-report-${process.pid}.json`);
-  const run = spawnSync(vitest, ['run', ...entry.tests, '--reporter=json', `--outputFile=${report}`], {
-    cwd: root, encoding: 'utf8', timeout: 600_000, env: { ...process.env, CI: '1' },
-  });
+  fs.rmSync(report, { force: true });
+  const run = await runTests(['run', ...entry.tests, '--reporter=json', `--outputFile=${report}`]);
   putBack();
   let failing = 0;
   let unloadable = 0;
@@ -93,9 +129,12 @@ for (const entry of spec) {
     reported = false;
   }
   fs.rmSync(report, { force: true });
-  if (failing > 0) console.log(`caught  ${entry.name}  (${failing} failing of ${ran})`);
+  if (!reported || run.timedOut || run.signal) {
+    const why = run.timedOut ? 'timed out' : run.signal ? `stopped by ${run.signal}` : 'no report';
+    console.log(`BROKEN  ${entry.name}  (the test run did not finish: ${why})`);
+    missed += 1;
+  } else if (failing > 0) console.log(`caught  ${entry.name}  (${failing} failing of ${ran})`);
   else if (unloadable > 0) console.log(`caught  ${entry.name}  (${unloadable} test file${unloadable === 1 ? '' : 's'} could not run)`);
-  else if (!reported && run.status !== 0) console.log(`caught  ${entry.name}  (the test run broke)`);
   else { console.log(`MISSED  ${entry.name}`); missed += 1; }
 }
 console.log(missed === 0 ? `\nall ${spec.length} changes were caught` : `\n${missed} of ${spec.length} changes were NOT caught`);
