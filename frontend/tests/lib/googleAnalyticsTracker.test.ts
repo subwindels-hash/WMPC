@@ -171,6 +171,105 @@ describe('nothing happens unless everything allows it', () => {
   });
 });
 
+describe('Google\'s off switch does not wait for a tag of our own', () => {
+  // Google's tag can be on the page for someone else: Google Ads loads it under the advertising
+  // permission. While Google Analytics is switched on for the site and this browser, or this page,
+  // may not be measured, the switch is set for the property — Google's tag reads it whoever loaded it.
+  const flags = () => Object.keys(window).filter((key) => key.startsWith('ga-disable-'));
+  const untouched = () => {
+    expect(window.dataLayer).toBeUndefined();
+    expect(window.gtag).toBeUndefined();
+    expect(googleScripts()).toEqual([]);
+  };
+
+  it.each([
+    ['has not answered', () => as('anon')],
+    ['said no', () => deny()],
+    ['is not known yet', () => as(null)],
+  ])('switched on, and the person using the browser %s: the switch is on, and nothing else is touched', async (_label, arrange) => {
+    arrange();
+    setAnalyticsState({ config: CONFIG, permitted: true });
+    expect(disableFlag()).toBeUndefined();   // no page yet: nothing to decide
+    enterPage('/products', '');
+    expect(disableFlag()).toBe(true);
+    await settle();
+    untouched();
+    expect(api.calls).toEqual([]);
+  });
+
+  it('a yes on this device without the account-wide choice: on, until that is confirmed', () => {
+    as(ACCOUNT);
+    grant();
+    setAnalyticsState({ config: CONFIG, permitted: false });
+    enterPage('/products', '');
+    expect(disableFlag()).toBe(true);
+    untouched();
+    setAnalyticsState({ config: CONFIG, permitted: true });
+    expect(disableFlag()).toBe(false);
+    expect(sentNames()).toEqual(['page_view']);
+  });
+
+  it('a site that has Google Analytics switched off sets no switch at all', () => {
+    deny();
+    setAnalyticsState({ config: DISABLED_GOOGLE_ANALYTICS_CONFIG, permitted: false });
+    enterPage('/products', '');
+    enterPage('/pharmacy/medicines/55', '');
+    setAnalyticsState({ config: { ...CONFIG, enabled: false }, permitted: true });
+    enterPage('/cart', '');
+    expect(flags()).toEqual([]);
+    untouched();
+  });
+
+  it('an excluded area, on a direct visit: on, although the tag was never started here — and lifted by the next page that may be measured', () => {
+    allow();
+    enterPage('/pharmacy/medicines/55', '');
+    expect(disableFlag()).toBe(true);
+    untouched();
+    enterPage('/cart', '');
+    expect(disableFlag()).toBe(false);
+    expect(sentNames()).toEqual(['page_view']);
+  });
+
+  it('a product page, on a direct visit: on while the product is being checked, lifted when it is not a pharmacy product', async () => {
+    allow();
+    enterPage('/products/5', '');
+    expect(disableFlag()).toBe(true);
+    untouched();
+    await settle();
+    expect(disableFlag()).toBe(false);
+    expect(sentNames()).toEqual(['page_view']);
+  });
+
+  it('…and left on when it is one', async () => {
+    api = stubApi({ restricted: [5] });
+    allow();
+    enterPage('/products/5', '');
+    await settle();
+    expect(disableFlag()).toBe(true);
+    untouched();
+  });
+
+  it('an address that cannot be classified: on', () => {
+    allow();
+    enterPage(undefined as unknown as string, '');
+    expect(disableFlag()).toBe(true);
+    untouched();
+  });
+
+  it('follows the choice: yes lifts it, no sets it again', () => {
+    as('anon');
+    setAnalyticsState({ config: CONFIG, permitted: true });
+    enterPage('/products', '');
+    expect(disableFlag()).toBe(true);
+    allow();
+    expect(disableFlag()).toBe(false);
+    expect(sentNames()).toEqual(['page_view']);
+    deny();
+    setAnalyticsState({ config: CONFIG, permitted: false });
+    expect(disableFlag()).toBe(true);
+  });
+});
+
 describe('page views', () => {
   it('reports the pattern of a standard page, the table title and only campaign parameters', () => {
     setReferrer('https://www.google.com/search?q=wmpc+invoice');
@@ -290,6 +389,16 @@ describe('excluded areas', () => {
       expect(canReportPurchases()).toBe(false);
     },
   );
+
+  it('switches the tag off first, and only then replaces the page it holds', () => {
+    allow();
+    enterPage('/products', '');
+    const before = tagCalls().length;
+    enterPage('/pharmacy/medicines/55', '');
+    // The denial is on the queue — and the off switch set — before anything else is handed over.
+    expect(tagCalls().slice(before).map((call) => call[0])).toEqual(['consent', 'config']);
+    expect((tagCalls().at(-1)?.[2] as Record<string, unknown>).page_location).toBe(`${ORIGIN}/`);
+  });
 
   it('entering an excluded area stops a tag that is already on the page', async () => {
     allow();

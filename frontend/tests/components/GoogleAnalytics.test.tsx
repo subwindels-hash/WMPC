@@ -386,13 +386,17 @@ describe('<GoogleAnalytics /> consent prompt', () => {
     expect(text).toMatch(/which pages are visited, what is searched for, which products are viewed, added to a cart or bought/);
     expect(text).toMatch(/Google.s script loads in this browser and sets cookies/);
     expect(text).toMatch(/your IP address/);
-    expect(text).toMatch(/We do not send Google your name, email address, phone number or account number/);
-    expect(text).toMatch(/Pharmacy and health pages and products, identity checks, staff areas and pages opened from a personal link .* are not measured at all/);
+    expect(text).toMatch(/For analytics we do not send Google your name, email address, phone number or account number/);
+    expect(text).toMatch(/Pharmacy and health pages and products, identity checks, staff areas and pages opened from a personal link .* are left out of analytics altogether/);
     expect(text).toMatch(/Only what you do after you choose Allow is measured/);
-    expect(text).toMatch(/Nothing is loaded unless you choose Allow/);
+    expect(text).toMatch(/Google Analytics stays off unless you choose Allow/);
     expect(text).toMatch(/Your answer applies to this device only/);
     // It does not promise what the site does not do.
     expect(text).not.toMatch(/anonymous|anonymised|anonymized|never leaves|no cookies/i);
+    // It speaks for analytics only. Under the advertising permission Google's tag can be on every page
+    // for Google Ads, and Google Ads can send Google hashed contact details: a sentence about "Google"
+    // or "this site" as a whole would not be true.
+    expect(text).not.toMatch(/Nothing is loaded|not measured at all|(?<!For analytics )we do not send Google/i);
   });
 
   it('"Allow" records the choice, loads the script once, closes the prompt and reports the page that is open', async () => {
@@ -1346,8 +1350,13 @@ describe('the Privacy Policy states the same rules as the prompt', () => {
     expect(policy).toContain("heading: 'Analytics'");
     expect(policy).toContain('<AnalyticsPreference />');
     expect(policy).toContain('we use Google Analytics — but only if you allow it');
-    expect(policy).toContain('We do not send Google your name, email address, phone number, account number, password, PIN or payment details');
-    expect(policy).toContain('pharmacy and health pages and products (including searches that return them and orders that contain them), identity checks, staff areas, and pages opened from a personal link');
+    expect(policy).toContain('For analytics we do not send Google your name, email address, phone number, account number, password, PIN or payment details');
+    expect(policy).toContain('Some parts of the site are left out of analytics altogether, whatever you choose: pharmacy and health pages and products (including searches that return them and orders that contain them), identity checks, staff areas, and pages opened from a personal link');
+    expect(policy).toContain('Google Analytics is not loaded on those pages, and is switched off there if it was loaded earlier.');
+    // The section speaks for analytics only: the advertising section above it covers Google's tag for
+    // Google Ads, which is not kept off those pages and can send hashed contact details.
+    const analytics = policy.slice(policy.indexOf("heading: 'Analytics'"));
+    expect(analytics).not.toMatch(/not measured at all|Google&apos;s script is not loaded|<p>We do not send Google/);
     expect(policy).toContain('Only what you do after you allow it is measured; nothing from before is.');
     expect(policy).toContain('this choice is separate from every other permission you have given us, including advertising measurement');
     expect(policy).toContain('a withdrawal made while signed in applies to your account on every device');

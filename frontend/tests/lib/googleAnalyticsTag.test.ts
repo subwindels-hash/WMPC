@@ -338,6 +338,69 @@ describe('stopping', () => {
     expect(googleScripts()).toEqual([]);
   });
 
+  describe('for the property the site is configured for, whether or not its tag was started here', () => {
+    // Google's tag can be on the page for someone else (Google Ads loads it under the advertising
+    // permission). The off switch is read by Google's tag whoever loaded it.
+    const flags = () => Object.keys(window).filter((key) => key.startsWith('ga-disable-')).sort();
+
+    it.each([
+      ['stop', () => stopGoogleTag(CONFIG)],
+      ['hold', () => holdGoogleTag(CONFIG)],
+    ])('%s sets the off switch — and touches nothing else: no queue, no gtag, no script, no consent command', (_name, act) => {
+      act();
+      expect(disableFlag()).toBe(true);
+      expect(flags()).toEqual([`ga-disable-${MEASUREMENT_ID}`]);
+      expect(window.dataLayer).toBeUndefined();
+      expect(window.gtag).toBeUndefined();
+      expect(googleScripts()).toEqual([]);
+      expect(initialisedMeasurementId()).toBeNull();
+    });
+
+    it.each([
+      ['stop', (config?: Parameters<typeof stopGoogleTag>[0]) => stopGoogleTag(config)],
+      ['hold', (config?: Parameters<typeof holdGoogleTag>[0]) => holdGoogleTag(config)],
+    ])('%s sets nothing without a configuration, for a site that has Google Analytics off, or for a malformed Measurement ID', (_name, act) => {
+      act();
+      act(DISABLED_GOOGLE_ANALYTICS_CONFIG);
+      act({ ...CONFIG, enabled: false });
+      act({ ...CONFIG, measurementId: 'UA-12345-1' });
+      act({ ...CONFIG, measurementId: '' });
+      expect(flags()).toEqual([]);
+    });
+
+    it('starting the tag lifts it', () => {
+      stopGoogleTag(CONFIG);
+      grant();
+      void ensureGoogleTagLoaded(CONFIG, PAGE);
+      expect(disableFlag()).toBe(false);
+      expect(sendGoogleTagEvent('page_view', {}, PAGE)).toBe(true);
+    });
+
+    it('with a tag on the page it does what it always did, once', () => {
+      grant();
+      void ensureGoogleTagLoaded(CONFIG, PAGE);
+      const before = consentCalls().length;
+      stopGoogleTag(CONFIG);
+      stopGoogleTag(CONFIG);
+      expect(disableFlag()).toBe(true);
+      expect(consentCalls().slice(before)).toEqual([['update', ANALYTICS_DENIED]]);
+      expect(isGoogleTagSending(CONFIG)).toBe(false);
+    });
+
+    it('one page, one property: after the site is pointed at another one, both are off, and resuming lifts only the one this page started', () => {
+      grant();
+      void ensureGoogleTagLoaded(CONFIG, PAGE);
+      const other = { ...CONFIG, measurementId: 'G-OTHER12345' };
+      stopGoogleTag(other);
+      expect(flags()).toEqual(['ga-disable-G-OTHER12345', `ga-disable-${MEASUREMENT_ID}`]);
+      expect(disableFlag()).toBe(true);
+      expect(disableFlag('G-OTHER12345')).toBe(true);
+      resumeGoogleTag();
+      expect(disableFlag()).toBe(false);
+      expect(disableFlag('G-OTHER12345')).toBe(true);
+    });
+  });
+
   it('resume lifts the off switch and grants analytics storage again — only while the person still says yes', () => {
     grant();
     void ensureGoogleTagLoaded(CONFIG, PAGE);

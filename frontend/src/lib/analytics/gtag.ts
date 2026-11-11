@@ -21,6 +21,11 @@
 //     off switch) is set together with consent denied, so nothing is sent —
 //     not even the cookieless pings Consent Mode would otherwise send — and
 //     Google Analytics' cookies are removed when the person says no.
+//   • The off switch does not wait for this module to have started Google's
+//     tag. While Google Analytics is switched on for the site and this
+//     browser, or this page, may not be measured, the switch is set for the
+//     configured property anyway — Google's tag may be on the page for
+//     someone else (Google Ads), and it must not measure for this property.
 //
 // SHARING GOOGLE'S TAG WITH GOOGLE ADS
 //
@@ -148,6 +153,21 @@ function disableKey(measurementId: string): string {
 
 function setDisabled(measurementId: string, disabled: boolean): void {
   (window as unknown as Record<string, unknown>)[disableKey(measurementId)] = disabled;
+}
+
+/**
+ * Google's off switch for the property the admin configured, set whether or
+ * not this module ever started Google's tag on this page.
+ *
+ * Google's tag can be on the page without this module: the Google Ads
+ * integration loads it under the advertising permission, and what a Google
+ * tag measures for is decided in Google's own settings as well (two tags can
+ * be combined there, and a Tag Manager container can hold a Google Analytics
+ * tag). The switch is a property of the page, read by Google's tag whoever
+ * loaded it. Setting it loads nothing, sends nothing and queues nothing.
+ */
+function switchOffConfigured(config: GoogleAnalyticsConfig | undefined): void {
+  if (config && config.enabled && isValidMeasurementId(config.measurementId)) setDisabled(config.measurementId, true);
 }
 
 /**
@@ -499,11 +519,15 @@ export function clearGoogleAnalyticsCookies(): void {
  * Set Google's off switch for this property, without touching consent. For
  * the short moment in which it is not yet known whether a page may be
  * measured (a product page being checked against the pharmacy records).
+ * Given the site's configuration, the switch is set for that property even
+ * when Google's tag was not started here (see `switchOffConfigured`).
  * Never throws.
  */
-export function holdGoogleTag(): void {
+export function holdGoogleTag(config?: GoogleAnalyticsConfig): void {
   try {
-    if (typeof window === 'undefined' || state.measurementId === null) return;
+    if (typeof window === 'undefined') return;
+    switchOffConfigured(config);
+    if (state.measurementId === null) return;
     setDisabled(state.measurementId, true);
     if (state.mode === 'sending') state.mode = 'held';
   } catch { /* the dispatcher still refuses to send */ }
@@ -513,11 +537,18 @@ export function holdGoogleTag(): void {
  * Tell Google's tag to send nothing: Google's off switch for this property,
  * and `analytics_storage` denied. Used inside excluded areas and whenever the
  * person using the browser has not said yes. The advertising types are not
- * touched: they are not this integration's. Never throws.
+ * touched: they are not this integration's.
+ *
+ * Given the site's configuration, the off switch is set for that property
+ * even when Google's tag was not started here (see `switchOffConfigured`);
+ * in that case nothing is written to the queue — this module has no say in
+ * consent it never asked Google's tag to act on. Never throws.
  */
-export function stopGoogleTag(): void {
+export function stopGoogleTag(config?: GoogleAnalyticsConfig): void {
   try {
-    if (typeof window === 'undefined' || state.measurementId === null) return;
+    if (typeof window === 'undefined') return;
+    switchOffConfigured(config);
+    if (state.measurementId === null) return;
     const was = state.mode;
     // First: from here on Google Analytics has no say in the setting, and the guard nothing to answer.
     state.mode = 'stopped';

@@ -147,9 +147,10 @@ function block(state: PageState | null): void {
     state.status = 'blocked';
     state.page = null;
   }
+  // Off first, so that nothing below is handed to a tag that may still send.
+  stopGoogleTag(config);
   // Should anything get past the off switch, it carries no address of this page.
   setGoogleTagPage({ location: `${origin()}/`, referrer: '', title: '' });
-  stopGoogleTag();
 }
 
 function open(state: PageState): void {
@@ -174,10 +175,12 @@ function evaluate(): void {
   if (!state) return;
   if (!active()) {
     // Not permitted (any more): a tag already on the page is told to stop,
-    // and its cookies go if the person has said no. Purchases released to the
-    // account that was permitted are not kept for whoever comes next.
+    // and its cookies go if the person has said no. Google's off switch is
+    // set for the configured property even if its tag was never started here
+    // — Google's tag may be on the page for Google Ads. Purchases released to
+    // the account that was permitted are not kept for whoever comes next.
     applyGoogleTagConsent();
-    stopGoogleTag();
+    stopGoogleTag(config);
     releasedWaiting = [];
     if (state.status === 'pending') state.status = 'waiting';
     return;
@@ -200,7 +203,7 @@ function evaluate(): void {
     return;
   }
   state.status = 'pending';
-  holdGoogleTag();
+  holdGoogleTag(config);
   state.settled = restrictedProducts([productId]).then((restricted) => {
     if (current !== state || state.status !== 'pending') return;
     if (!active()) { state.status = 'waiting'; return; }

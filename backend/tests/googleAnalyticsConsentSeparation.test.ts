@@ -71,6 +71,16 @@ const granted = (consent_type: string): Row => ({
 
 const read = (file: string) => fs.readFileSync(path.resolve(file), 'utf8');
 
+/** Every server file of the Google Ads integration (on main since PR #188). Paths relative to src. */
+const GOOGLE_ADS_SOURCES = [
+  'controllers/googleAds.controller.ts',
+  'services/advertisingMeasurement.shared.ts',
+  'services/googleAds/googleAds.conversions.ts',
+  'services/googleAds/googleAds.oauth.ts',
+  'services/googleAds/googleAds.settings.ts',
+  'services/googleAds/googleAds.worker.ts',
+];
+
 /** Every .ts file under src whose text matches. Paths relative to src. */
 function sourcesMatching(pattern: RegExp): string[] {
   const out: string[] = [];
@@ -179,6 +189,17 @@ describe('four purposes, four consent types', () => {
     expect(lookups).toEqual(['consent_type: TIKTOK_PIXEL_CONSENT_TYPE']);
     expect(source).not.toMatch(/analytics_measurement|google/i);
   });
+
+  it('nor is it consent to Google Ads: its services read only the advertising type (the one the Meta Pixel uses)', () => {
+    const lookups = GOOGLE_ADS_SOURCES
+      .flatMap((file) => read(path.join('src', file)).match(/consent_type:\s*[^,}\n]+/g) ?? [])
+      .map((lookup) => lookup.trim());
+    expect(lookups.length).toBeGreaterThan(0);
+    expect([...new Set(lookups)]).toEqual(['consent_type: ADVERTISING_MEASUREMENT_CONSENT_TYPE']);
+    expect(read('src/services/advertisingMeasurement.shared.ts')).toContain("ADVERTISING_MEASUREMENT_CONSENT_TYPE = 'advertising_measurement'");
+    // No Google Ads source names the analytics type, or Google Analytics at all.
+    for (const file of GOOGLE_ADS_SOURCES) expect(read(path.join('src', file)), file).not.toMatch(/analytics_measurement|google[-_ ]?analytics/i);
+  });
 });
 
 describe('the measurement integrations are independent of each other', () => {
@@ -192,6 +213,25 @@ describe('the measurement integrations are independent of each other', () => {
     for (const file of ['metaPixel.service.ts', 'tiktokPixel.service.ts']) {
       expect(read(path.join('src/services', file)), file).not.toMatch(/(from\s+|import\()\s*['"][^'"]*googleAnalytics/i);
     }
+  });
+
+  it('nor does Google Analytics import Google Ads, or Google Ads import Google Analytics', () => {
+    // Both talk to Google, and in the browser they share Google's tag — on the server they share nothing.
+    for (const file of ['googleAnalytics.service.ts', 'googleAnalyticsReporting.service.ts']) {
+      const source = read(path.join('src/services', file));
+      expect(source, file).not.toMatch(/(from\s+|import\()\s*['"][^'"]*(googleAds|advertisingMeasurement)/i);
+      expect(source, file).not.toMatch(/\b(GOOGLE_ADS|ADVERTISING_MEASUREMENT)_[A-Z_]+\b|\bgoogleAds[A-Za-z]*\(/);
+    }
+    expect(GOOGLE_ADS_SOURCES).toHaveLength(6);
+    for (const file of GOOGLE_ADS_SOURCES) {
+      expect(read(path.join('src', file)), file).not.toMatch(/(from\s+|import\()\s*['"][^'"]*googleAnalytics/i);
+    }
+    // Their settings are separate platform settings, and neither can be written through the generic route.
+    const adsKey = /GOOGLE_ADS_SETTING_KEY = '([a-z_]+)'/.exec(read('src/services/googleAds/googleAds.settings.ts'))?.[1];
+    expect(adsKey).toBe('google_ads');
+    expect(adsKey).not.toBe(ga.GOOGLE_ANALYTICS_SETTING_KEY);
+    // Their service-account key and OAuth tokens are different secrets in the vault.
+    expect(sourcesMatching(/google_analytics_service_account/)).toEqual(['services/googleAnalyticsReporting.service.ts']);
   });
 
   it('the Google Analytics services are imported only by the two controllers that serve them (and by each other)', () => {

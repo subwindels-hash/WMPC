@@ -46,8 +46,8 @@
   {
     "name": "an excluded page does not stop the tag",
     "file": "src/lib/analytics/tracker.ts",
-    "find": "  setGoogleTagPage({ location: `${origin()}/`, referrer: '', title: '' });\n  stopGoogleTag();\n}",
-    "replace": "  setGoogleTagPage({ location: `${origin()}/`, referrer: '', title: '' });\n}",
+    "find": "  stopGoogleTag(config);\n  // Should anything get past the off switch, it carries no address of this page.\n",
+    "replace": "  // Should anything get past the off switch, it carries no address of this page.\n",
     "tests": [
       "tests/lib/googleAnalyticsTracker.test.ts",
       "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
@@ -123,7 +123,7 @@
   {
     "name": "the tag is not held while a product page is checked",
     "file": "src/lib/analytics/tracker.ts",
-    "find": "  state.status = 'pending';\n  holdGoogleTag();",
+    "find": "  state.status = 'pending';\n  holdGoogleTag(config);",
     "replace": "  state.status = 'pending';",
     "tests": [
       "tests/lib/googleAnalyticsTracker.test.ts",
@@ -244,7 +244,7 @@
   {
     "name": "the tag keeps running when consent ends",
     "file": "src/lib/analytics/tracker.ts",
-    "find": "    applyGoogleTagConsent();\n    stopGoogleTag();\n    releasedWaiting = [];",
+    "find": "    applyGoogleTagConsent();\n    stopGoogleTag(config);\n    releasedWaiting = [];",
     "replace": "    applyGoogleTagConsent();\n    releasedWaiting = [];",
     "tests": [
       "tests/lib/googleAnalyticsTracker.test.ts",
@@ -255,8 +255,8 @@
   {
     "name": "cookies are not removed when consent ends",
     "file": "src/lib/analytics/tracker.ts",
-    "find": "    applyGoogleTagConsent();\n    stopGoogleTag();",
-    "replace": "    stopGoogleTag();",
+    "find": "    applyGoogleTagConsent();\n    stopGoogleTag(config);",
+    "replace": "    stopGoogleTag(config);",
     "tests": [
       "tests/lib/googleAnalyticsTracker.test.ts",
       "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
@@ -266,8 +266,8 @@
   {
     "name": "waiting purchases are kept for whoever comes next",
     "file": "src/lib/analytics/tracker.ts",
-    "find": "    stopGoogleTag();\n    releasedWaiting = [];",
-    "replace": "    stopGoogleTag();",
+    "find": "    stopGoogleTag(config);\n    releasedWaiting = [];",
+    "replace": "    stopGoogleTag(config);",
     "tests": [
       "tests/lib/googleAnalyticsTracker.test.ts",
       "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
@@ -1020,6 +1020,54 @@
       "tests/lib/googleAnalyticsTracker.test.ts",
       "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
       "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an excluded page: no off switch unless the tag was started here",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  stopGoogleTag(config);\n  // Should anything get past the off switch, it carries no address of this page.\n",
+    "replace": "  stopGoogleTag();\n  // Should anything get past the off switch, it carries no address of this page.\n",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "not permitted: no off switch unless the tag was started here",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    applyGoogleTagConsent();\n    stopGoogleTag(config);",
+    "replace": "    applyGoogleTagConsent();\n    stopGoogleTag();",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "a product page being checked: no off switch unless the tag was started here",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  state.status = 'pending';\n  holdGoogleTag(config);",
+    "replace": "  state.status = 'pending';\n  holdGoogleTag();",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "an excluded page: the page is replaced before the tag is switched off",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  // Off first, so that nothing below is handed to a tag that may still send.\n  stopGoogleTag(config);\n  // Should anything get past the off switch, it carries no address of this page.\n  setGoogleTagPage({ location: `${origin()}/`, referrer: '', title: '' });\n}",
+    "replace": "  // Should anything get past the off switch, it carries no address of this page.\n  setGoogleTagPage({ location: `${origin()}/`, referrer: '', title: '' });\n  stopGoogleTag(config);\n}",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
     ]
   }
 ]

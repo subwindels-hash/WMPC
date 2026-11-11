@@ -260,6 +260,13 @@ export default function GoogleAnalytics() {
         This wording is the consent notice. Changing what it says in substance
         means raising ANALYTICS_CONSENT_NOTICE_VERSION (lib/analytics/noticeVersion.ts)
         and the matching backend constant, so that everyone is asked again.
+
+        It speaks for analytics only ("For analytics we do not send…", "left out
+        of analytics", "Google Analytics stays off"). Other integrations have
+        their own question and their own notice: under the advertising
+        permission Google's tag can be on the page for Google Ads, on every
+        page, and Google Ads can send Google hashed contact details. A sentence
+        here that spoke for "Google" or "this site" as a whole would not be true.
       */}
       <p className="mt-1">
         With your permission we use Google Analytics to see how this site is used — which pages are visited, what
@@ -269,14 +276,14 @@ export default function GoogleAnalytics() {
         your browser and device type, and which page you are on.
       </p>
       <p className="mt-1">
-        We do not send Google your name, email address, phone number or account number. Pharmacy and health pages
-        and products, identity checks, staff areas and pages opened from a personal link (such as a password
-        reset, an invoice or a parcel-tracking link) are not measured at all. Only what you do after you choose
-        Allow is measured.
+        For analytics we do not send Google your name, email address, phone number or account number. Pharmacy
+        and health pages and products, identity checks, staff areas and pages opened from a personal link (such
+        as a password reset, an invoice or a parcel-tracking link) are left out of analytics altogether. Only
+        what you do after you choose Allow is measured.
       </p>
       <p className="mt-1 text-xs text-gray-500">
-        Nothing is loaded unless you choose Allow. Your answer applies to this device only. You can change it at
-        any time on the <Link href="/privacy" className="font-semibold underline">Privacy</Link> page.
+        Google Analytics stays off unless you choose Allow. Your answer applies to this device only. You can
+        change it at any time on the <Link href="/privacy" className="font-semibold underline">Privacy</Link> page.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button

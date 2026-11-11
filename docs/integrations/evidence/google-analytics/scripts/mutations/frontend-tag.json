@@ -887,5 +887,55 @@
     "tests": [
       "tests/lib/googleAnalyticsTag.test.ts"
     ]
+  },
+  {
+    "name": "stop: no off switch for the configured property unless its tag was started here",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    switchOffConfigured(config);\n    if (state.measurementId === null) return;\n    const was = state.mode;",
+    "replace": "    if (state.measurementId === null) return;\n    const was = state.mode;",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "hold: no off switch for the configured property unless its tag was started here",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    switchOffConfigured(config);\n    if (state.measurementId === null) return;\n    setDisabled(state.measurementId, true);",
+    "replace": "    if (state.measurementId === null) return;\n    setDisabled(state.measurementId, true);",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "off switch set although the site has Google Analytics switched off",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  if (config && config.enabled && isValidMeasurementId(config.measurementId)) setDisabled(config.measurementId, true);",
+    "replace": "  if (config && isValidMeasurementId(config.measurementId)) setDisabled(config.measurementId, true);",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "off switch set under a malformed Measurement ID",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  if (config && config.enabled && isValidMeasurementId(config.measurementId)) setDisabled(config.measurementId, true);",
+    "replace": "  if (config && config.enabled) setDisabled(config.measurementId, true);",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "the configured property is switched on instead of off",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "isValidMeasurementId(config.measurementId)) setDisabled(config.measurementId, true);",
+    "replace": "isValidMeasurementId(config.measurementId)) setDisabled(config.measurementId, false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
   }
 ]

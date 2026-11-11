@@ -39,7 +39,8 @@
 //   • Prospective only: activity from before both consents were in place is
 //     never released, however recent. There is no backfill.
 //   • `analytics_measurement` is its own purpose. It is not `marketing`
-//     (messages) and not the advertising-measurement purpose (Meta Pixel).
+//     (messages), not the advertising-measurement purpose (Meta Pixel and
+//     Google Ads) and not the TikTok one.
 //
 // CURRENCY
 //   The stored order amount and the stored order currency are reported
@@ -63,13 +64,15 @@
 //   Both fail closed: if the pharmacy records cannot be read, nothing is
 //   released and every product asked about is answered "do not report".
 //
-// INDEPENDENT OF THE OTHER MEASUREMENT INTEGRATION
-//   This module imports nothing from the Meta Pixel integration and that
-//   integration imports nothing from here: either can be changed, switched off
-//   or removed without touching the other. The two rules both rely on — what a
-//   verified paid order is, and what a usable device opt-in is — are therefore
-//   written out here as well. tests/googleAnalyticsConsentSeparation.test.ts
-//   runs both definitions side by side so they cannot drift apart unnoticed.
+// INDEPENDENT OF THE OTHER MEASUREMENT INTEGRATIONS
+//   This module imports nothing from the Meta Pixel, TikTok Pixel or Google
+//   Ads integrations and none of them imports anything from here: any one can
+//   be changed, switched off or removed without touching the others. The two
+//   rules they all rely on — what a verified paid order is, and what a usable
+//   device opt-in is — are therefore written out here as well.
+//   tests/googleAnalyticsConsentSeparation.test.ts runs this module's
+//   definitions side by side with the Meta Pixel's so they cannot drift apart
+//   unnoticed, and checks that no integration reads another's consent type.
 //
 // Google service-account credentials for the reporting dashboard live in
 // googleAnalyticsReporting.service.ts and never leave the server.

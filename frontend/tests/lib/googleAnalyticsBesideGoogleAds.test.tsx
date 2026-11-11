@@ -358,7 +358,9 @@ describe.each([
     // Google Ads is running, and grants analytics storage from the advertising choice (its box is ticked by default)…
     expect(library.hitsTo(ADS_ID).map((hit) => hit.name)).toContain('page_view');
     expect(allFourUpdates().at(-1)?.[1]).toMatchObject({ analytics_storage: 'granted' });
-    // …and Google Analytics has no say and says nothing: no setting, no configuration, no event, no script, no off switch.
+    // …and Google Analytics has no say and says nothing: no setting, no configuration, no event, no script.
+    // The one thing it does is local to the page: Google's off switch for its property is set.
+    expect(disableFlag()).toBe(true);
     expect(analyticsUpdates()).toEqual([]);
     expect(fromAnalytics()).toEqual([]);
     expect(consentCalls().filter(([kind]) => kind === 'default')).toHaveLength(1);
@@ -560,6 +562,116 @@ describe('each integration\'s events reach its own destination', () => {
     expect(library.configOf(MEASUREMENT_ID)).toMatchObject({ page_location: `${ORIGIN}/dashboard/invoices/[id]`, send_page_view: false });
     expect(library.groupsOf(MEASUREMENT_ID)).toEqual([GOOGLE_ANALYTICS_TAG_GROUP]);
     expect(JSON.stringify(library.hitsTo(MEASUREMENT_ID))).not.toMatch(/812345|778899|communities\/31|token/);
+  });
+});
+
+describe('on the way into an excluded area', () => {
+  it('Google Analytics grants nothing, although Google Ads has just taken analytics storage away', async () => {
+    adsServer.config = adsConfig();
+    answerAdvertising('denied');
+    await mountGoogleAds();
+    allow();
+    await goTo('/products');
+    library.load();
+    const before = tagCalls().length;
+    // Google Ads writes its settings (all four denied), then Google Analytics finds the page excluded.
+    await goTo('/pharmacy/medicines/55');
+    const mine = tagCalls().slice(before).filter((call) => (
+      (call[0] === 'consent' && Object.keys(call[2] as object).join() === 'analytics_storage') || (call[0] === 'config' && call[1] === MEASUREMENT_ID)
+    ));
+    // One denial, then the bare origin as the page — and no grant in between, not even for a moment.
+    expect(mine.map((call) => (call[0] === 'consent' ? (call[2] as Record<string, string>).analytics_storage : call[0]))).toEqual(['denied', 'config']);
+    expect((mine[1][2] as Record<string, unknown>).page_location).toBe(`${ORIGIN}/`);
+    expect(library.consent().analytics_storage).toBe('denied');
+    expect(disableFlag()).toBe(true);
+    expect(library.hitsTo(MEASUREMENT_ID).map((hit) => hit.params.page_location)).toEqual([`${ORIGIN}/products`]);
+  });
+});
+
+describe('if Google\'s tag, on the page for Google Ads, would measure for the Google Analytics property as well', () => {
+  // Not a set-up this integration supports (the runbook says how to avoid it) — but it can happen
+  // without anyone touching this code: Google Ads' "Google tag ID" accepts a `G-` id, Google's own
+  // settings can combine two tags into one, and a Tag Manager container can hold anything. Whatever
+  // put the property on the page, Google's off switch for it must hold where Google Analytics may
+  // not measure. Here Google Ads is given the property's own id as its Google tag ID.
+  const LINE = { items: [{ item_id: '55', item_name: 'Malaria tablets', quantity: 1, vendor_id: '9' }] };
+  /** What Google Analytics itself put on the queue (here Google Ads configures the same id, without a group). */
+  const ours = () => tagCalls().filter((call) => (
+    (call[0] === 'config' && (call[2] as Record<string, unknown> | undefined)?.groups === GOOGLE_ANALYTICS_TAG_GROUP)
+    || (call[0] === 'event' && (call[2] as Record<string, unknown> | undefined)?.send_to === MEASUREMENT_ID)
+  ));
+  async function googleAdsLoaded(): Promise<void> {
+    adsServer.config = adsConfig({ googleTagId: MEASUREMENT_ID });
+    answerAdvertising('granted');
+    await mountGoogleAds();
+    document.getElementById('wmpc-google-tag')?.dispatchEvent(new Event('load'));
+    await act(async () => { await settle(); });
+    library.load();
+  }
+
+  it('the fixture: on a site that does not use Google Analytics, Google Ads\' events do reach that property', async () => {
+    await googleAdsLoaded();
+    await goTo('/pharmacy/medicines/55');
+    trackGoogleAdsEvent('view_item', LINE);
+    expect(library.groupsOf(MEASUREMENT_ID)).toEqual(['default']);
+    expect(library.hitsTo(MEASUREMENT_ID).map((hit) => hit.name)).toEqual(['page_view', 'page_view', 'view_item']);
+    expect(disableFlag()).toBeUndefined();
+  });
+
+  it.each([
+    ['has not answered the analytics question', () => as('anon')],
+    ['refused analytics', () => { as('anon'); setAnalyticsConsent('denied'); }],
+  ])('a person who %s: nothing reaches the property, and Google Ads is not held back', async (_label, arrange) => {
+    arrange();
+    setAnalyticsState({ config: CONFIG, permitted: false });
+    enterPage('/', '');
+    await googleAdsLoaded();
+    await goTo('/products');
+    await goTo('/pharmacy/medicines/55');
+    trackGoogleAdsEvent('view_item', LINE);
+    expect(library.hitsTo(MEASUREMENT_ID)).toEqual([]);
+    expect(library.hitsTo(ADS_ID).map((hit) => hit.name)).toEqual(['page_view', 'page_view', 'page_view', 'view_item', 'conversion']);
+    // Google Analytics itself has added nothing to the queue.
+    expect(ours()).toEqual([]);
+    expect(analyticsUpdates()).toEqual([]);
+  });
+
+  it('a person who allowed analytics, on a direct visit to an excluded page — where Google Analytics never starts: nothing reaches the property', async () => {
+    allow();
+    route.pathname = '/pharmacy/medicines/55';
+    enterPage('/pharmacy/medicines/55', '');
+    await googleAdsLoaded();
+    trackGoogleAdsEvent('view_item', LINE);
+    expect(library.hitsTo(MEASUREMENT_ID)).toEqual([]);
+    expect(library.hitsTo(ADS_ID).map((hit) => hit.name)).toEqual(['page_view', 'view_item', 'conversion']);
+    expect(ours()).toEqual([]);
+    expect(analyticsUpdates()).toEqual([]);
+  });
+
+  it('a person who allowed analytics, moving from a measured page into an excluded area: nothing more reaches the property', async () => {
+    allow();
+    enterPage('/', '');
+    await googleAdsLoaded();
+    await goTo('/products');
+    const before = library.hitsTo(MEASUREMENT_ID).length;
+    expect(before).toBeGreaterThan(0);
+    await goTo('/pharmacy/medicines/55');
+    trackGoogleAdsEvent('view_item', LINE);
+    await goTo('/health/consultations/9');
+    expect(library.hitsTo(MEASUREMENT_ID).length).toBe(before);
+    expect(JSON.stringify(library.hitsTo(MEASUREMENT_ID))).not.toMatch(/Malaria|pharmacy|health/);
+  });
+
+  it('a product page being checked against the pharmacy records, on a direct visit: nothing reaches the property until the answer is in — and nothing at all for a pharmacy product', async () => {
+    stubApi({ restricted: [55] });
+    allow();
+    route.pathname = '/products/55';
+    enterPage('/products/55', '');
+    await googleAdsLoaded();
+    trackGoogleAdsEvent('view_item', LINE);
+    await act(async () => { await settle(); });
+    expect(library.hitsTo(MEASUREMENT_ID)).toEqual([]);
+    expect(disableFlag()).toBe(true);
   });
 });
 
