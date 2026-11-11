@@ -44,10 +44,23 @@ describe('every page of the site is classified', () => {
   it('pins how many pages fall in each area — a change here is a decision, not a side effect', () => {
     const count = (area: string) => ALL.filter((page) => page.area === area).length;
     expect({ total: ALL.length, excluded: count('excluded'), standard: count('standard'), catalogue: count('catalogue') })
-      .toEqual({ total: 328, excluded: 156, standard: 138, catalogue: 34 });
+      .toEqual({ total: 339, excluded: 167, standard: 138, catalogue: 34 });
     const reasons: Record<string, number> = {};
     for (const page of ALL) if (page.excludedBecause) reasons[page.excludedBecause] = (reasons[page.excludedBecause] ?? 0) + 1;
-    expect(reasons).toEqual({ staff: 66, console: 57, health: 18, credential: 13, identity: 2 });
+    expect(reasons).toEqual({ staff: 77, console: 57, health: 18, credential: 13, identity: 2 });
+  });
+
+  it('the eleven pages of Visitor Intelligence (the site\'s own statistics, on main since PR #187) are staff areas: never measured', () => {
+    // 328 -> 339 pages, 156 -> 167 excluded, 66 -> 77 staff: these eleven and nothing else.
+    const theirs = ALL.filter((page) => /^\/dashboard\/(admin|super-admin)\/(traffic-sources|visitor-analytics|visitor-map|visitor-reports|who-online|analytics-configuration)$/.test(page.pattern));
+    expect(theirs.map((page) => page.pattern)).toEqual([
+      '/dashboard/admin/traffic-sources', '/dashboard/admin/visitor-analytics', '/dashboard/admin/visitor-map',
+      '/dashboard/admin/visitor-reports', '/dashboard/admin/who-online',
+      '/dashboard/super-admin/analytics-configuration', '/dashboard/super-admin/traffic-sources',
+      '/dashboard/super-admin/visitor-analytics', '/dashboard/super-admin/visitor-map',
+      '/dashboard/super-admin/visitor-reports', '/dashboard/super-admin/who-online',
+    ]);
+    for (const page of theirs) expect([page.area, page.excludedBecause], page.pattern).toEqual(['excluded', 'staff']);
   });
 
   it('pins the catalogue list: the only pages product, list, search and enquiry events can come from', () => {
