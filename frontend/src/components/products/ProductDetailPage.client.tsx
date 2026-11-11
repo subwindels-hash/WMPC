@@ -30,6 +30,7 @@ import SupplierCard from '@/components/marketplace/SupplierCard';
 import AuctionProductBanner from '@/components/auctions/AuctionProductBanner';
 import ShareProduct from '@/components/marketplace/ShareProduct';
 import { formatMoney } from '@/components/marketplace/formatMoney';
+import { trackGoogleAdsEvent } from '@/lib/googleAds/tag';
 import LocalizedPrice from '@/components/localization/LocalizedPrice';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
 import styles from '@/components/marketplace/marketplace.module.css';
@@ -109,6 +110,18 @@ export default function ProductDetailPageClient() {
     }
     return () => { cancelled = true; detailRequest.abort(); reviewsRequest.abort(); };
   }, [dispatch, productId, revision, realtimeRevision]);
+
+  useEffect(() => {
+    if (isFetching || detailError || loadedProductId !== productId || !detail || detail.id !== productId) return;
+    const price = Number(detail.display_price ?? detail.sale_price ?? detail.price);
+    const currency = typeof detail.currency === 'string' && /^[A-Z]{3}$/.test(detail.currency) ? detail.currency : undefined;
+    trackGoogleAdsEvent('view_item', {
+      ...(currency && Number.isFinite(price) ? { value: price, currency } : {}),
+      items: [{ item_id: String(detail.id), item_name: detail.name,
+        item_category: detail.category?.name || detail.product_type, price,
+        quantity: 1, vendor_id: String(detail.vendor_id), purchase_type: detail.product_type }],
+    });
+  }, [detail, isFetching, detailError, loadedProductId, productId]);
 
   // Deep-link purchase intents: /products/:id?add=1 (add to cart) and
   // /products/:id?buy=1 (add + open checkout). Used by store-builder product

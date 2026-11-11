@@ -3095,6 +3095,154 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/google-ads:
+    get:
+      operationId: admin_getGoogleAdsSettings
+      summary: Get google ads settings
+      tags: [Admin]
+      description: Handled by admin.controller.getGoogleAdsSettings
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: admin_updateGoogleAdsSettings
+      summary: Update google ads settings
+      tags: [Admin]
+      description: Handled by admin.controller.updateGoogleAdsSettings
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/google-ads/events:
+    get:
+      operationId: admin_googleAdsEventBreakdown
+      summary: Google ads event breakdown
+      tags: [Admin]
+      description: Handled by admin.controller.googleAdsEventBreakdown
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/google-ads/oauth:
+    delete:
+      operationId: admin_disconnectGoogleAds
+      summary: Disconnect google ads
+      tags: [Admin]
+      description: Handled by admin.controller.disconnectGoogleAds
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/google-ads/oauth/callback:
+    get:
+      operationId: admin_googleAdsOAuthCallback
+      summary: Google ads oauth callback
+      tags: [Admin]
+      description: Handled by admin.controller.googleAdsOAuthCallback
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/google-ads/oauth/start:
+    post:
+      operationId: admin_startGoogleAdsOAuth
+      summary: Start google ads oauth
+      tags: [Admin]
+      description: Handled by admin.controller.startGoogleAdsOAuth
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/google-ads/report:
+    get:
+      operationId: admin_googleAdsReport
+      summary: Google ads report
+      tags: [Admin]
+      description: Handled by admin.controller.googleAdsReport
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/google-ads/verify:
+    post:
+      operationId: admin_verifyGoogleAds
+      summary: Verify google ads
+      tags: [Admin]
+      description: Handled by admin.controller.verifyGoogleAds
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/knowledge/history:
     get:
       operationId: adminKnowledge_get_history
@@ -6909,6 +7057,41 @@ paths:
       x-schema-derived: false
       responses:
         '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/analytics/google-ads/config:
+    get:
+      operationId: analytics_googleAdsConfig
+      summary: Google ads config
+      tags: [Analytics]
+      description: Handled by analytics.controller.googleAdsConfig
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/analytics/google-ads/conversions/claim:
+    post:
+      operationId: analytics_claimGoogleAdsConversions
+      summary: Claim google ads conversions
+      tags: [Analytics]
+      description: Handled by analytics.controller.claimGoogleAdsConversions
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
           description: Successful response
           content:
             application/json:

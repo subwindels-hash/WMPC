@@ -40,7 +40,7 @@ export async function getSetting(key: string) {
   return prisma.platformSetting.findUnique({ where: { key } });
 }
 
-export async function upsertSetting(adminId: number, key: string, value: unknown, category = 'general') {
+export async function upsertSetting(adminId: number | null, key: string, value: unknown, category = 'general') {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('platformSetting.service'), async (dbtx) => {

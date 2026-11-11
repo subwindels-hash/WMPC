@@ -55,7 +55,7 @@ const MetaPixel = (await import('@/components/marketing/MetaPixel')).default;
 const MarketingMeasurementPreference = (await import('@/components/marketing/MarketingMeasurementPreference')).default;
 
 const PIXEL_ID = '123456789012345';
-const ENABLED = { enabled: true, pixelId: PIXEL_ID, events: { sign_up: true, lead: true, purchase: true, booking: true }, consentVersion: 1 };
+const ENABLED = { enabled: true, pixelId: PIXEL_ID, events: { sign_up: true, lead: true, purchase: true, booking: true }, consentVersion: 2 };
 const INTERCEPTOR_ID = 7;
 const USER_ID = 42;
 const CONSENT_STORAGE_KEY = 'wmpc:marketing-measurement-consent:v2';
@@ -70,7 +70,7 @@ type Choice = 'granted' | 'denied';
 function seedConsent(choices: Partial<Record<'anon' | number, Choice>>) {
   const subjects: Record<string, { status: Choice; at: string; policyVersion: number }> = {};
   for (const [who, status] of Object.entries(choices)) {
-    subjects[who === 'anon' ? 'anon' : `u:${who}`] = { status: status as Choice, at: CHOSEN_AT, policyVersion: 1 };
+    subjects[who === 'anon' ? 'anon' : `u:${who}`] = { status: status as Choice, at: CHOSEN_AT, policyVersion: 2 };
   }
   window.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify({ v: 2, subjects }));
 }
@@ -92,7 +92,7 @@ interface AccountConsentRow { id: number; consent_type: string; status: string; 
 function stubFetch(plan: { config?: unknown; claims?: unknown[]; failConfig?: boolean; account?: 'none' | 'granted' | 'revoked'; failConsentRead?: boolean }) {
   const claims = [...(plan.claims ?? [])];
   const calls: Call[] = [];
-  const row = (status: string, version = 1): AccountConsentRow => ({ id: 1, consent_type: 'advertising_measurement', status, version, expires_at: null });
+  const row = (status: string, version = 2): AccountConsentRow => ({ id: 1, consent_type: 'advertising_measurement', status, version, expires_at: null });
   let account: AccountConsentRow | null = plan.account === 'granted' ? row('GRANTED') : plan.account === 'revoked' ? row('REVOKED') : null;
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -243,7 +243,7 @@ describe('<MetaPixel /> while the Pixel is not enabled', () => {
     ['no event switched on', { ...ENABLED, events: { sign_up: false, lead: false, purchase: false, booking: false } }],
     ['an unexpected payload', 'enabled'],
     ['an answer without a consent notice version', { enabled: true, pixelId: PIXEL_ID, events: ENABLED.events }],
-    ['a consent notice newer than this build carries', { ...ENABLED, consentVersion: 2 }],
+    ['a consent notice newer than this build carries', { ...ENABLED, consentVersion: 3 }],
   ])('treats %s as "off"', async (_label, config) => {
     seedConsent({ anon: 'granted' });
     stubFetch({ config });
@@ -269,22 +269,22 @@ describe('<MetaPixel /> consent prompt', () => {
     expect(window.fbq).toBeUndefined();
   });
 
-  it('names the four things that are shared, and nothing else', async () => {
+  it('discloses Meta and Google measurement, enhanced identifiers and prospective-only sharing', async () => {
     stubFetch({ config: ENABLED });
     renderWithStore(<MetaPixel />);
     const text = (await screen.findByRole('region', { name: 'Marketing measurement consent' })).textContent ?? '';
 
-    expect(text).toMatch(/sign up/i);
-    expect(text).toMatch(/sourcing request/i);
-    expect(text).toMatch(/pay for an\s+order/i);
-    expect(text).toMatch(/booking/i);
-    expect(text).toMatch(/order value and\s+currency/i);
+    expect(text).toMatch(/Meta Pixel and Google advertising tags/i);
+    expect(text).toMatch(/marketplace activity, verified purchases/i);
+    expect(text).toMatch(/remarketing/i);
+    expect(text).toMatch(/normalized and securely hashed/i);
+    expect(text).toMatch(/order value and\s+actual currency/i);
     expect(text).toMatch(/Nothing is shared unless you choose Allow/);
     // What a yes covers, stated before it is given: only what happens from now
     // on, Meta's script loading in this browser, and this device only.
     expect(text).toMatch(/Only what you do after you choose Allow is\s+shared; nothing you did before is\./);
     expect(text).not.toMatch(/last\s+3 days|three days|72 hours/i);
-    expect(text).toMatch(/Meta.s script loads in\s+this browser/i);
+    expect(text).toMatch(/partner scripts load in\s+this browser/i);
     expect(text).toMatch(/Your answer applies to this device only/);
   });
 
@@ -317,12 +317,12 @@ describe('<MetaPixel /> consent prompt', () => {
     expect(call.method).toBe('POST');
     // Its own consent type (not the one that permits marketing messages), with
     // the version of the notice that was on screen.
-    expect(call.body).toEqual({ consentType: 'advertising_measurement', status: 'GRANTED', version: 1, source: 'user' });
+    expect(call.body).toEqual({ consentType: 'advertising_measurement', status: 'GRANTED', version: 2, source: 'user' });
     expect(call.headers.Authorization).toBe('Bearer token-abc');
     // …and on this device, against this account, with the time of the click.
     const stored = JSON.parse(window.localStorage.getItem(CONSENT_STORAGE_KEY) ?? '{}');
     expect(Object.keys(stored.subjects)).toEqual([`u:${USER_ID}`]);
-    expect(stored.subjects[`u:${USER_ID}`]).toMatchObject({ status: 'granted', policyVersion: 1 });
+    expect(stored.subjects[`u:${USER_ID}`]).toMatchObject({ status: 'granted', policyVersion: 2 });
     expect(Number.isFinite(Date.parse(stored.subjects[`u:${USER_ID}`].at))).toBe(true);
   });
 
@@ -447,7 +447,7 @@ describe('<MetaPixel /> asks each person for themselves', () => {
 
     expect(api.consentCalls().map((call) => call.body.status)).toEqual(['GRANTED']);
     expect(api.claimCalls()).toHaveLength(1);
-    expect(api.claimCalls()[0].body.deviceConsent).toMatchObject({ userId: USER_ID, policyVersion: 1 });
+    expect(api.claimCalls()[0].body.deviceConsent).toMatchObject({ userId: USER_ID, policyVersion: 2 });
     expect(sent()).toEqual([['trackSingle', PIXEL_ID, 'Lead', {}, { eventID: LEAD.eventId }]]);
   });
 
@@ -639,7 +639,7 @@ describe('<MetaPixel /> asks each person for themselves', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
 
     expect(api.calls.filter((call) => call.url.endsWith('/consent-center/consents')).map((call) => call.method)).toEqual(['POST', 'GET']);
-    expect(api.account()).toMatchObject({ status: 'GRANTED', version: 1 });
+    expect(api.account()).toMatchObject({ status: 'GRANTED', version: 2 });
     expect(getMarketingConsent()).toBe('granted');
     expect(scripts()).toHaveLength(1);
     expect(api.claimCalls()).toHaveLength(1);
@@ -686,7 +686,7 @@ describe('<MetaPixel /> conversion sync', () => {
     expect(api.claimCalls()).toHaveLength(1);
     expect(api.claimCalls()[0].body).toEqual({
       pixelId: PIXEL_ID,
-      deviceConsent: { userId: USER_ID, grantedAt: CHOSEN_AT, policyVersion: 1 },
+      deviceConsent: { userId: USER_ID, grantedAt: CHOSEN_AT, policyVersion: 2 },
     });
     expect(api.claimCalls()[0].headers.Authorization).toBe('Bearer token-abc');
     expect(sent()).toEqual([
@@ -820,7 +820,7 @@ describe('<MarketingMeasurementPreference />', () => {
     expect(screen.getByText('Turned off on this device.')).toBeInTheDocument();
     await waitFor(() => expect(api.consentCalls()).toHaveLength(1));
     // Withdrawn for the account as well, so the server stops for every device.
-    expect(api.consentCalls()[0].body).toEqual({ consentType: 'advertising_measurement', status: 'REVOKED', version: 1, source: 'user' });
+    expect(api.consentCalls()[0].body).toEqual({ consentType: 'advertising_measurement', status: 'REVOKED', version: 2, source: 'user' });
   });
 
   it('says that only what happens after allowing is shared', async () => {
@@ -839,7 +839,7 @@ describe('<MarketingMeasurementPreference />', () => {
 
     const recorded = await screen.findByTestId('marketing-consent-recorded');
     expect(recorded.textContent).toContain(new Date(CHOSEN_AT).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }));
-    expect(recorded.textContent).toMatch(/consent notice version 1\./);
+    expect(recorded.textContent).toMatch(/consent notice version 2\./);
   });
 
   it('says what each choice covers: this device for a yes, the whole account for a signed-in withdrawal', async () => {

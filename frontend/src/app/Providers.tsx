@@ -18,6 +18,7 @@ import AppStartup from '@/components/layout/AppStartup';
 import VisitorTracker from '@/components/visitorIntelligence/VisitorTracker';
 import VisitorConsentNotice from '@/components/visitorIntelligence/VisitorConsentNotice';
 import MetaPixel from '@/components/marketing/MetaPixel';
+import GoogleAds from '@/components/marketing/GoogleAds';
 import TikTokPixel from '@/components/marketing/TikTokPixel';
 
 /**
@@ -113,6 +114,8 @@ export default function Providers({
         <GlobalAiAgentChat />
         {/* Inert until an admin enables the Meta Pixel; then consent-gated. */}
         <MetaPixel />
+        {/* Independent Google tag: disabled by default and consent-gated. */}
+        <GoogleAds />
         {/* Inert until an admin enables the TikTok Pixel; then consent-gated. */}
         <TikTokPixel />
         <Toaster

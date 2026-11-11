@@ -126,6 +126,42 @@
       "delta": 6,
       "reason": "TikTok Pixel integration: GET and PUT /api/v1/admin/tiktok-pixel, GET /api/v1/admin/tiktok-pixel/diagnostics, GET /api/v1/analytics/tiktok-pixel/config, POST /api/v1/analytics/tiktok-pixel/conversions/claim, POST /api/v1/analytics/tiktok-pixel/diagnostics. Owner sign-off pending.",
       "ticket": "FF-2026-11-10 (docs/ops/owner-tickets/FF-2026-11-10-tiktok-pixel.md; branch arena/a376aa55-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 2,
+      "reason": "PR #188: GoogleAdsEvent + GoogleAdsOAuthCredential models merged without re-pinning.",
+      "ticket": "PR #188 drift, owner-merged on main at 46a92f0 (Google Ads integration), registered 2026-11-11"
+    },
+    {
+      "metric": "prismaEnums",
+      "delta": 1,
+      "reason": "PR #188: one new enum with the Google Ads integration models.",
+      "ticket": "PR #188 drift, owner-merged on main at 46a92f0 (Google Ads integration), registered 2026-11-11"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 5,
+      "reason": "PR #188: googleAds/{conversions,oauth,settings,worker} + advertisingMeasurement.shared services.",
+      "ticket": "PR #188 drift, owner-merged on main at 46a92f0 (Google Ads integration), registered 2026-11-11"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 1,
+      "reason": "PR #188: one new frontend page for Google Ads management.",
+      "ticket": "PR #188 drift, owner-merged on main at 46a92f0 (Google Ads integration), registered 2026-11-11"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 9,
+      "reason": "PR #188: Google Ads admin/oauth/conversion endpoints added to the OpenAPI document (9 paths beyond the TikTok-era count).",
+      "ticket": "PR #188 drift, owner-merged on main at 46a92f0 (Google Ads integration), registered 2026-11-11"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 10,
+      "reason": "PR #188: operations behind the Google Ads endpoints (10 beyond the TikTok-era count).",
+      "ticket": "PR #188 drift, owner-merged on main at 46a92f0 (Google Ads integration), registered 2026-11-11"
     }
   ]
 }

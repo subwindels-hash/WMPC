@@ -1332,6 +1332,11 @@ export async function payOrderWithWallet(input: {
   // payment, so it starts the pending settlement (and the DIGITAL clock).
   // Idempotent by settlement_key; after commit, never blocks the payment.
   onPostCommit(async () => {
+    const { enqueueGoogleAdsOrder } = await import('./googleAds/googleAds.conversions.js');
+    await enqueueGoogleAdsOrder(input.orderId);
+  });
+
+  onPostCommit(async () => {
     try {
       const { ensureSettlementForPaidOrder } = await import('./vendorPayout.service.js');
       await ensureSettlementForPaidOrder(input.orderId);

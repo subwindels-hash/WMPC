@@ -642,6 +642,46 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/global-logistics/{country}/rates/{id}/deactivate', { method: 'POST', pathParams: { country, id }, body });
   }
 
+  /** GET /api/v1/admin/google-ads · operationId: admin_getGoogleAdsSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_getGoogleAdsSettings(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-ads', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/admin/google-ads · operationId: admin_updateGoogleAdsSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_updateGoogleAdsSettings(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-ads', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/admin/google-ads/events · operationId: admin_googleAdsEventBreakdown · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_googleAdsEventBreakdown(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-ads/events', { method: 'GET' });
+  }
+
+  /** DELETE /api/v1/admin/google-ads/oauth · operationId: admin_disconnectGoogleAds · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_disconnectGoogleAds(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-ads/oauth', { method: 'DELETE' });
+  }
+
+  /** GET /api/v1/admin/google-ads/oauth/callback · operationId: admin_googleAdsOAuthCallback · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_googleAdsOAuthCallback(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-ads/oauth/callback', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/google-ads/oauth/start · operationId: admin_startGoogleAdsOAuth · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_startGoogleAdsOAuth(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-ads/oauth/start', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/admin/google-ads/report · operationId: admin_googleAdsReport · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_googleAdsReport(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-ads/report', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/google-ads/verify · operationId: admin_verifyGoogleAds · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_verifyGoogleAds(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-ads/verify', { method: 'POST', body });
+  }
+
   /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
   async adminKnowledge_get_history(): Promise<unknown> {
     return this.client.request('/api/v1/admin/knowledge/history', { method: 'GET' });
@@ -1595,6 +1635,16 @@ export class WmpcOperations {
   /** GET /api/v1/analytics/admin/stats · operationId: analytics_adminPlatformStats · requires bearer JWT (tenant scoping server-side via RLS) */
   async analytics_adminPlatformStats(): Promise<unknown> {
     return this.client.request('/api/v1/analytics/admin/stats', { method: 'GET' });
+  }
+
+  /** GET /api/v1/analytics/google-ads/config · operationId: analytics_googleAdsConfig · public endpoint (no bearer token required) */
+  async analytics_googleAdsConfig(): Promise<unknown> {
+    return this.client.request('/api/v1/analytics/google-ads/config', { method: 'GET' });
+  }
+
+  /** POST /api/v1/analytics/google-ads/conversions/claim · operationId: analytics_claimGoogleAdsConversions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async analytics_claimGoogleAdsConversions(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/analytics/google-ads/conversions/claim', { method: 'POST', body });
   }
 
   /** GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required) */

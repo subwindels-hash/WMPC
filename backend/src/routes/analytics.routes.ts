@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as analyticsController from '../controllers/analytics.controller.js';
+import * as googleAdsController from '../controllers/googleAds.controller.js';
 import { authenticate, optionalAuthenticate } from '../middleware/auth.middleware.js';
 import { requirePermission } from '../middleware/rbac.middleware.js';
 
@@ -14,6 +15,9 @@ router.post('/track', optionalAuthenticate, analyticsController.trackEvent);
 // submit one. See services/metaPixel.service.ts.
 router.get('/meta-pixel/config', analyticsController.metaPixelConfig);
 router.post('/meta-pixel/conversions/claim', authenticate, analyticsController.claimMetaPixelConversions);
+router.get('/google-ads/config', googleAdsController.googleAdsConfig);
+router.post('/google-ads/conversions/claim', authenticate, googleAdsController.claimGoogleAdsConversions);
+
 // TikTok Pixel — same contract as the Meta Pixel routes: public read-only
 // configuration, and the signed-in user's own unreported conversions. The
 // diagnostics report accepts counters only (never personal data) and is

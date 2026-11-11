@@ -521,6 +521,38 @@ class WmpcOperations:
         """POST /api/v1/admin/global-logistics/{country}/rates/{id}/deactivate · operationId: globalLogistics_post_country_rates_id_deactivate · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/admin/global-logistics/{country}/rates/{id}/deactivate", path_params={"country": country, "id": id}, body=body)
 
+    def admin_getGoogleAdsSettings(self) -> object:
+        """GET /api/v1/admin/google-ads · operationId: admin_getGoogleAdsSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/google-ads")
+
+    def admin_updateGoogleAdsSettings(self, body: object) -> object:
+        """PUT /api/v1/admin/google-ads · operationId: admin_updateGoogleAdsSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/admin/google-ads", body=body)
+
+    def admin_googleAdsEventBreakdown(self) -> object:
+        """GET /api/v1/admin/google-ads/events · operationId: admin_googleAdsEventBreakdown · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/google-ads/events")
+
+    def admin_disconnectGoogleAds(self) -> object:
+        """DELETE /api/v1/admin/google-ads/oauth · operationId: admin_disconnectGoogleAds · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/admin/google-ads/oauth")
+
+    def admin_googleAdsOAuthCallback(self) -> object:
+        """GET /api/v1/admin/google-ads/oauth/callback · operationId: admin_googleAdsOAuthCallback · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/google-ads/oauth/callback")
+
+    def admin_startGoogleAdsOAuth(self, body: object) -> object:
+        """POST /api/v1/admin/google-ads/oauth/start · operationId: admin_startGoogleAdsOAuth · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/google-ads/oauth/start", body=body)
+
+    def admin_googleAdsReport(self) -> object:
+        """GET /api/v1/admin/google-ads/report · operationId: admin_googleAdsReport · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/google-ads/report")
+
+    def admin_verifyGoogleAds(self, body: object) -> object:
+        """POST /api/v1/admin/google-ads/verify · operationId: admin_verifyGoogleAds · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/google-ads/verify", body=body)
+
     def adminKnowledge_get_history(self) -> object:
         """GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/knowledge/history")
@@ -1284,6 +1316,14 @@ class WmpcOperations:
     def analytics_adminPlatformStats(self) -> object:
         """GET /api/v1/analytics/admin/stats · operationId: analytics_adminPlatformStats · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/analytics/admin/stats")
+
+    def analytics_googleAdsConfig(self) -> object:
+        """GET /api/v1/analytics/google-ads/config · operationId: analytics_googleAdsConfig · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/analytics/google-ads/config")
+
+    def analytics_claimGoogleAdsConversions(self, body: object) -> object:
+        """POST /api/v1/analytics/google-ads/conversions/claim · operationId: analytics_claimGoogleAdsConversions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/analytics/google-ads/conversions/claim", body=body)
 
     def analytics_metaPixelConfig(self) -> object:
         """GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required)"""

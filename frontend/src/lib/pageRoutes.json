@@ -78,6 +78,7 @@
   "/dashboard/admin/location",
   "/dashboard/admin/location/analytics",
   "/dashboard/admin/locations",
+  "/dashboard/admin/marketing/google-ads",
   "/dashboard/admin/monetization",
   "/dashboard/admin/newsletters",
   "/dashboard/admin/ng-services",

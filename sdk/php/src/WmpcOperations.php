@@ -769,6 +769,54 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/admin/global-logistics/{country}/rates/{id}/deactivate', ['country' => $country, 'id' => $id], body: $body);
     }
 
+    /** GET /api/v1/admin/google-ads · operationId: admin_getGoogleAdsSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_getGoogleAdsSettings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/google-ads');
+    }
+
+    /** PUT /api/v1/admin/google-ads · operationId: admin_updateGoogleAdsSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_updateGoogleAdsSettings(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/admin/google-ads', body: $body);
+    }
+
+    /** GET /api/v1/admin/google-ads/events · operationId: admin_googleAdsEventBreakdown · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_googleAdsEventBreakdown(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/google-ads/events');
+    }
+
+    /** DELETE /api/v1/admin/google-ads/oauth · operationId: admin_disconnectGoogleAds · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_disconnectGoogleAds(): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/admin/google-ads/oauth');
+    }
+
+    /** GET /api/v1/admin/google-ads/oauth/callback · operationId: admin_googleAdsOAuthCallback · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_googleAdsOAuthCallback(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/google-ads/oauth/callback');
+    }
+
+    /** POST /api/v1/admin/google-ads/oauth/start · operationId: admin_startGoogleAdsOAuth · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_startGoogleAdsOAuth(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/google-ads/oauth/start', body: $body);
+    }
+
+    /** GET /api/v1/admin/google-ads/report · operationId: admin_googleAdsReport · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_googleAdsReport(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/google-ads/report');
+    }
+
+    /** POST /api/v1/admin/google-ads/verify · operationId: admin_verifyGoogleAds · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_verifyGoogleAds(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/google-ads/verify', body: $body);
+    }
+
     /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
     public function adminKnowledge_get_history(): mixed
     {
@@ -1913,6 +1961,18 @@ final class WmpcOperations
     public function analytics_adminPlatformStats(): mixed
     {
         return $this->client->request('GET', '/api/v1/analytics/admin/stats');
+    }
+
+    /** GET /api/v1/analytics/google-ads/config · operationId: analytics_googleAdsConfig · public endpoint (no bearer token required) */
+    public function analytics_googleAdsConfig(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/analytics/google-ads/config');
+    }
+
+    /** POST /api/v1/analytics/google-ads/conversions/claim · operationId: analytics_claimGoogleAdsConversions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function analytics_claimGoogleAdsConversions(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/analytics/google-ads/conversions/claim', body: $body);
     }
 
     /** GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required) */

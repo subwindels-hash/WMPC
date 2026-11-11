@@ -526,6 +526,38 @@ public sealed class WmpcOperations
     public Task<object?> GlobalLogisticsPostCountryRatesIdDeactivate(string country, string id, object? body) =>
         _client.Request("POST", "/api/v1/admin/global-logistics/{country}/rates/{id}/deactivate", new Dictionary<string, object?> { ["country"] = country, ["id"] = id }, body: body);
 
+    /// <summary>GET /api/v1/admin/google-ads · operationId: admin_getGoogleAdsSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetGoogleAdsSettings() =>
+        _client.Request("GET", "/api/v1/admin/google-ads");
+
+    /// <summary>PUT /api/v1/admin/google-ads · operationId: admin_updateGoogleAdsSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminUpdateGoogleAdsSettings(object? body) =>
+        _client.Request("PUT", "/api/v1/admin/google-ads", body: body);
+
+    /// <summary>GET /api/v1/admin/google-ads/events · operationId: admin_googleAdsEventBreakdown · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGoogleAdsEventBreakdown() =>
+        _client.Request("GET", "/api/v1/admin/google-ads/events");
+
+    /// <summary>DELETE /api/v1/admin/google-ads/oauth · operationId: admin_disconnectGoogleAds · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminDisconnectGoogleAds() =>
+        _client.Request("DELETE", "/api/v1/admin/google-ads/oauth");
+
+    /// <summary>GET /api/v1/admin/google-ads/oauth/callback · operationId: admin_googleAdsOAuthCallback · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGoogleAdsOAuthCallback() =>
+        _client.Request("GET", "/api/v1/admin/google-ads/oauth/callback");
+
+    /// <summary>POST /api/v1/admin/google-ads/oauth/start · operationId: admin_startGoogleAdsOAuth · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminStartGoogleAdsOAuth(object? body) =>
+        _client.Request("POST", "/api/v1/admin/google-ads/oauth/start", body: body);
+
+    /// <summary>GET /api/v1/admin/google-ads/report · operationId: admin_googleAdsReport · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGoogleAdsReport() =>
+        _client.Request("GET", "/api/v1/admin/google-ads/report");
+
+    /// <summary>POST /api/v1/admin/google-ads/verify · operationId: admin_verifyGoogleAds · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminVerifyGoogleAds(object? body) =>
+        _client.Request("POST", "/api/v1/admin/google-ads/verify", body: body);
+
     /// <summary>GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminKnowledgeGetHistory() =>
         _client.Request("GET", "/api/v1/admin/knowledge/history");
@@ -1289,6 +1321,14 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/analytics/admin/stats · operationId: analytics_adminPlatformStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AnalyticsAdminPlatformStats() =>
         _client.Request("GET", "/api/v1/analytics/admin/stats");
+
+    /// <summary>GET /api/v1/analytics/google-ads/config · operationId: analytics_googleAdsConfig · public endpoint (no bearer token required)</summary>
+    public Task<object?> AnalyticsGoogleAdsConfig() =>
+        _client.Request("GET", "/api/v1/analytics/google-ads/config");
+
+    /// <summary>POST /api/v1/analytics/google-ads/conversions/claim · operationId: analytics_claimGoogleAdsConversions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnalyticsClaimGoogleAdsConversions(object? body) =>
+        _client.Request("POST", "/api/v1/analytics/google-ads/conversions/claim", body: body);
 
     /// <summary>GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required)</summary>
     public Task<object?> AnalyticsMetaPixelConfig() =>

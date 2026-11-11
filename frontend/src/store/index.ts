@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { googleAdsMiddleware } from '@/lib/googleAds/middleware';
 import authReducer from './authSlice';
 import userReducer from './userSlice';
 import walletReducer from './walletSlice';
@@ -43,6 +44,7 @@ export const store = configureStore({
     reviews: reviewReducer,
     analytics: analyticsReducer,
   },
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(googleAdsMiddleware),
   devTools: process.env.NODE_ENV !== 'production',
 });
 

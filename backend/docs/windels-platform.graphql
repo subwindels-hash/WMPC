@@ -472,6 +472,15 @@ enum GiftCardTradeStatus {
   CANCELLED
 }
 
+enum GoogleAdsEventStatus {
+  PENDING
+  PROCESSING
+  RETRY
+  DELIVERED
+  DEAD_LETTER
+  SUPPRESSED
+}
+
 enum HomepageTemplate {
   CLASSIC
   MINIMAL
@@ -7986,6 +7995,49 @@ type GlobalReadinessScore {
   status: String!
   computed_at: DateTime!
   created_at: DateTime!
+}
+"""Prisma model `GoogleAdsEvent` — see prisma/schema.prisma for constraints.
+Maps to table `google_ads_events`.
+"""
+type GoogleAdsEvent {
+  id: Int!
+  tenant_id: Int
+  event_id: String!
+  event_key: String!
+  transaction_id: String!
+  source_type: String!
+  source_id: String!
+  user_id: Int
+  status: GoogleAdsEventStatus!
+  payload: JSON!
+  occurred_at: DateTime!
+  browser_claimed_at: DateTime
+  delivery_attempts: Int!
+  next_attempt_at: DateTime!
+  processing_until: DateTime
+  delivered_at: DateTime
+  last_error_code: String
+  last_error_message: String
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+"""Prisma model `GoogleAdsOAuthCredential` — see prisma/schema.prisma for constraints.
+Maps to table `google_ads_oauth_credentials`.
+"""
+type GoogleAdsOAuthCredential {
+  id: Int!
+  tenant_id: Int
+  provider_key: String!
+  encrypted_payload: String!
+  customer_id: String!
+  scopes: [String!]!
+  token_expires_at: DateTime
+  connected_by: Int!
+  connected_at: DateTime!
+  refreshed_at: DateTime
+  last_error_code: String
+  created_at: DateTime!
+  updated_at: DateTime!
 }
 """Prisma model `GovernanceBody` — see prisma/schema.prisma for constraints.
 Maps to table `governance_bodies`.
@@ -16448,6 +16500,14 @@ type Query {
   globalLogistics_get_country_grants(country: String!): JSON
   """GET /api/v1/admin/global-logistics/{country}/rates · operationId `globalLogistics_get_country_rates` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   globalLogistics_get_country_rates(country: String!): JSON
+  """GET /api/v1/admin/google-ads · operationId `admin_getGoogleAdsSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_getGoogleAdsSettings: JSON
+  """GET /api/v1/admin/google-ads/events · operationId `admin_googleAdsEventBreakdown` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_googleAdsEventBreakdown: JSON
+  """GET /api/v1/admin/google-ads/oauth/callback · operationId `admin_googleAdsOAuthCallback` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_googleAdsOAuthCallback: JSON
+  """GET /api/v1/admin/google-ads/report · operationId `admin_googleAdsReport` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_googleAdsReport: JSON
   """GET /api/v1/admin/knowledge/history · operationId `adminKnowledge_get_history` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminKnowledge_get_history: JSON
   """GET /api/v1/admin/knowledge/ledger · operationId `adminKnowledge_get_ledger` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16634,6 +16694,8 @@ type Query {
   analytics_listEvents: JSON
   """GET /api/v1/analytics/admin/stats · operationId `analytics_adminPlatformStats` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   analytics_adminPlatformStats: JSON
+  """GET /api/v1/analytics/google-ads/config · operationId `analytics_googleAdsConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  analytics_googleAdsConfig: JSON
   """GET /api/v1/analytics/meta-pixel/config · operationId `analytics_metaPixelConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   analytics_metaPixelConfig: JSON
   """GET /api/v1/analytics/tiktok-pixel/config · operationId `analytics_tiktokPixelConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -18651,6 +18713,14 @@ type Mutation {
   globalLogistics_post_country_rates(country: String!, input: JSON!): JSON
   """POST /api/v1/admin/global-logistics/{country}/rates/{id}/deactivate · operationId `globalLogistics_post_country_rates_id_deactivate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   globalLogistics_post_country_rates_id_deactivate(country: String!, id: String!, input: JSON!): JSON
+  """PUT /api/v1/admin/google-ads · operationId `admin_updateGoogleAdsSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_updateGoogleAdsSettings(input: JSON!): JSON
+  """DELETE /api/v1/admin/google-ads/oauth · operationId `admin_disconnectGoogleAds` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_disconnectGoogleAds: JSON
+  """POST /api/v1/admin/google-ads/oauth/start · operationId `admin_startGoogleAdsOAuth` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_startGoogleAdsOAuth(input: JSON!): JSON
+  """POST /api/v1/admin/google-ads/verify · operationId `admin_verifyGoogleAds` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_verifyGoogleAds(input: JSON!): JSON
   """POST /api/v1/admin/knowledge/query-insights/synonym · operationId `adminKnowledge_post_query_insights_synonym` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminKnowledge_post_query_insights_synonym(input: JSON!): JSON
   """POST /api/v1/admin/knowledge/rebuild · operationId `adminKnowledge_post_rebuild` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18847,6 +18917,8 @@ type Mutation {
   amlTransactionMonitoring_patch_id(id: String!, input: JSON!): JSON
   """DELETE /api/v1/aml-monitoring/{id} · operationId `amlTransactionMonitoring_delete_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   amlTransactionMonitoring_delete_id(id: String!): JSON
+  """POST /api/v1/analytics/google-ads/conversions/claim · operationId `analytics_claimGoogleAdsConversions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  analytics_claimGoogleAdsConversions(input: JSON!): JSON
   """POST /api/v1/analytics/meta-pixel/conversions/claim · operationId `analytics_claimMetaPixelConversions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   analytics_claimMetaPixelConversions(input: JSON!): JSON
   """POST /api/v1/analytics/tiktok-pixel/conversions/claim · operationId `analytics_claimTikTokPixelConversions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

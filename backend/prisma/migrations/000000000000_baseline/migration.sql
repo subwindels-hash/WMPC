@@ -181,6 +181,9 @@ CREATE TYPE "AnnouncementType" AS ENUM ('PROMOTIONAL', 'INFORMATIONAL', 'EMERGEN
 -- Enum: AnnouncementPriority
 CREATE TYPE "AnnouncementPriority" AS ENUM ('CRITICAL_SYSTEM', 'SECURITY', 'IMPORTANT_PLATFORM', 'PROMOTIONAL', 'VENDOR_PROMOTION', 'GENERAL_INFORMATION');
 
+-- Enum: GoogleAdsEventStatus
+CREATE TYPE "GoogleAdsEventStatus" AS ENUM ('PENDING', 'PROCESSING', 'RETRY', 'DELIVERED', 'DEAD_LETTER', 'SUPPRESSED');
+
 -- Enum: PageBlockType
 CREATE TYPE "PageBlockType" AS ENUM ('HERO', 'PRODUCT_GRID', 'CTA', 'TEXT', 'IMAGE', 'VIDEO', 'TESTIMONIAL', 'FAQ');
 
@@ -1975,6 +1978,49 @@ CREATE TABLE "announcement_frequency_states" (
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "announcement_frequency_states_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GoogleAdsEvent
+CREATE TABLE "google_ads_events" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "event_id" UUID NOT NULL,
+  "event_key" TEXT NOT NULL,
+  "transaction_id" TEXT NOT NULL,
+  "source_type" TEXT NOT NULL,
+  "source_id" TEXT NOT NULL,
+  "user_id" INTEGER,
+  "status" "GoogleAdsEventStatus" NOT NULL DEFAULT 'PENDING',
+  "payload" JSONB NOT NULL DEFAULT '{}',
+  "occurred_at" TIMESTAMP(3) NOT NULL,
+  "browser_claimed_at" TIMESTAMP(3),
+  "delivery_attempts" INTEGER NOT NULL DEFAULT 0,
+  "next_attempt_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "processing_until" TIMESTAMP(3),
+  "delivered_at" TIMESTAMP(3),
+  "last_error_code" TEXT,
+  "last_error_message" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "google_ads_events_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: GoogleAdsOAuthCredential
+CREATE TABLE "google_ads_oauth_credentials" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "provider_key" TEXT NOT NULL DEFAULT 'google_ads',
+  "encrypted_payload" TEXT NOT NULL,
+  "customer_id" TEXT NOT NULL,
+  "scopes" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  "token_expires_at" TIMESTAMP(3),
+  "connected_by" INTEGER NOT NULL,
+  "connected_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "refreshed_at" TIMESTAMP(3),
+  "last_error_code" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "google_ads_oauth_credentials_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: ProductLike
@@ -15389,6 +15435,22 @@ CREATE INDEX "announcement_audit_logs_tenant_id_idx" ON "announcement_audit_logs
 CREATE UNIQUE INDEX "announcement_frequency_states_user_id_channel_period_key" ON "announcement_frequency_states" ("user_id", "channel", "period");
 
 CREATE INDEX "announcement_frequency_states_tenant_id_idx" ON "announcement_frequency_states" ("tenant_id");
+
+CREATE UNIQUE INDEX "google_ads_events_event_id_key" ON "google_ads_events" ("event_id");
+
+CREATE UNIQUE INDEX "google_ads_events_event_key_transaction_id_key" ON "google_ads_events" ("event_key", "transaction_id");
+
+CREATE INDEX "google_ads_events_user_id_occurred_at_idx" ON "google_ads_events" ("user_id", "occurred_at");
+
+CREATE INDEX "google_ads_events_status_next_attempt_at_idx" ON "google_ads_events" ("status", "next_attempt_at");
+
+CREATE INDEX "google_ads_events_source_type_source_id_idx" ON "google_ads_events" ("source_type", "source_id");
+
+CREATE INDEX "google_ads_events_tenant_id_idx" ON "google_ads_events" ("tenant_id");
+
+CREATE UNIQUE INDEX "google_ads_oauth_credentials_provider_key_key" ON "google_ads_oauth_credentials" ("provider_key");
+
+CREATE INDEX "google_ads_oauth_credentials_tenant_id_idx" ON "google_ads_oauth_credentials" ("tenant_id");
 
 CREATE UNIQUE INDEX "product_likes_user_id_product_id_key" ON "product_likes" ("user_id", "product_id");
 
