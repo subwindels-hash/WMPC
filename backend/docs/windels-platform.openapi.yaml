@@ -3241,6 +3241,121 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/google-analytics:
+    get:
+      operationId: admin_getGoogleAnalyticsSettings
+      summary: Get google analytics settings
+      tags: [Admin]
+      description: Handled by admin.controller.getGoogleAnalyticsSettings
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: admin_updateGoogleAnalyticsSettings
+      summary: Update google analytics settings
+      tags: [Admin]
+      description: Handled by admin.controller.updateGoogleAnalyticsSettings
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/google-analytics/credentials:
+    put:
+      operationId: admin_saveGoogleAnalyticsCredentials
+      summary: Save google analytics credentials
+      tags: [Admin]
+      description: Handled by admin.controller.saveGoogleAnalyticsCredentials
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      operationId: admin_removeGoogleAnalyticsCredentials
+      summary: Remove google analytics credentials
+      tags: [Admin]
+      description: Handled by admin.controller.removeGoogleAnalyticsCredentials
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/google-analytics/report:
+    get:
+      operationId: admin_getGoogleAnalyticsReport
+      summary: Get google analytics report
+      tags: [Admin]
+      description: Handled by admin.controller.getGoogleAnalyticsReport
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/google-analytics/test:
+    post:
+      operationId: admin_testGoogleAnalyticsConnection
+      summary: Test google analytics connection
+      tags: [Admin]
+      description: Handled by admin.controller.testGoogleAnalyticsConnection
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/admin/knowledge/history:
     get:
       operationId: adminKnowledge_get_history
@@ -7095,6 +7210,56 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/analytics/google-analytics/config:
+    get:
+      operationId: analytics_googleAnalyticsConfig
+      summary: Google analytics config
+      tags: [Analytics]
+      description: Handled by analytics.controller.googleAnalyticsConfig
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/analytics/google-analytics/events/claim:
+    post:
+      operationId: analytics_claimGoogleAnalyticsEvents
+      summary: Claim google analytics events
+      tags: [Analytics]
+      description: Handled by analytics.controller.claimGoogleAnalyticsEvents
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/analytics/google-analytics/products/screen:
+    get:
+      operationId: analytics_screenGoogleAnalyticsProducts
+      summary: Screen google analytics products
+      tags: [Analytics]
+      description: Handled by analytics.controller.screenGoogleAnalyticsProducts
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/analytics/meta-pixel/config:
     get:

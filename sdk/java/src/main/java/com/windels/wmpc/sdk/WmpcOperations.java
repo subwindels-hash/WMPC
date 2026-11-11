@@ -824,6 +824,42 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/admin/google-ads/verify", Map.of(), Map.of(), body);
     }
 
+    /** GET /api/v1/admin/google-analytics · operationId: admin_getGoogleAnalyticsSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_getGoogleAnalyticsSettings()
+    {
+        return client.request("GET", "/api/v1/admin/google-analytics", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/admin/google-analytics · operationId: admin_updateGoogleAnalyticsSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_updateGoogleAnalyticsSettings(String body)
+    {
+        return client.request("PUT", "/api/v1/admin/google-analytics", Map.of(), Map.of(), body);
+    }
+
+    /** PUT /api/v1/admin/google-analytics/credentials · operationId: admin_saveGoogleAnalyticsCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_saveGoogleAnalyticsCredentials(String body)
+    {
+        return client.request("PUT", "/api/v1/admin/google-analytics/credentials", Map.of(), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/admin/google-analytics/credentials · operationId: admin_removeGoogleAnalyticsCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_removeGoogleAnalyticsCredentials()
+    {
+        return client.request("DELETE", "/api/v1/admin/google-analytics/credentials", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/google-analytics/report · operationId: admin_getGoogleAnalyticsReport · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_getGoogleAnalyticsReport()
+    {
+        return client.request("GET", "/api/v1/admin/google-analytics/report", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/google-analytics/test · operationId: admin_testGoogleAnalyticsConnection · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_testGoogleAnalyticsConnection(String body)
+    {
+        return client.request("POST", "/api/v1/admin/google-analytics/test", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object adminKnowledge_get_history()
     {
@@ -1980,6 +2016,24 @@ public final class WmpcOperations
     public Object analytics_claimGoogleAdsConversions(String body)
     {
         return client.request("POST", "/api/v1/analytics/google-ads/conversions/claim", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/analytics/google-analytics/config · operationId: analytics_googleAnalyticsConfig · public endpoint (no bearer token required) */
+    public Object analytics_googleAnalyticsConfig()
+    {
+        return client.request("GET", "/api/v1/analytics/google-analytics/config", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/analytics/google-analytics/events/claim · operationId: analytics_claimGoogleAnalyticsEvents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object analytics_claimGoogleAnalyticsEvents(String body)
+    {
+        return client.request("POST", "/api/v1/analytics/google-analytics/events/claim", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/analytics/google-analytics/products/screen · operationId: analytics_screenGoogleAnalyticsProducts · public endpoint (no bearer token required) */
+    public Object analytics_screenGoogleAnalyticsProducts()
+    {
+        return client.request("GET", "/api/v1/analytics/google-analytics/products/screen", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required) */
