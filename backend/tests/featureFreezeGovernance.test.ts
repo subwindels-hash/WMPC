@@ -20,8 +20,10 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         prismaEnums: 114,
         // 2026-11-09 (FF-2026-11-09, Meta Pixel): 1929 -> 1932 paths and
         // 2391 -> 2395 operations, registered in approvedExceptions.
-        openApiPaths: 1932,
-        openApiOperations: 2395,
+        // 2026-11-10 (FF-2026-11-10, TikTok Pixel): 1932 -> 1937 paths and
+        // 2395 -> 2401 operations, registered in approvedExceptions.
+        openApiPaths: 1937,
+        openApiOperations: 2401,
       }),
     );
   });
