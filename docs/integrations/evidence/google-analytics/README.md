@@ -4,11 +4,19 @@ What was run to check the Google Analytics integration, and what came out.
 Everything here can be run again from a checkout; nothing needs a Google
 account.
 
+**Nothing in this folder is evidence of what Google receives or does.** No
+request was made to Google. Where Google would have answered, a stand-in in
+this folder did. None of it counts towards the
+[console runbook](../../google-analytics-console-runbook.md), which has not
+been run.
+
 | Folder | What it holds |
 |---|---|
 | `scripts/mutate.mjs` | The deliberate-break tool (below). |
 | `scripts/mutations/*.json` | The lists of deliberate breaks, one file per area. |
 | `mutation-results/*.txt` | The output of the last full run of each list. |
+| `scripts/e2e/` | The run against a real API and a real PostgreSQL, and the race check (further below). |
+| `real-database/*.json` | The results of those runs, and of the control runs made against server code broken on purpose. |
 
 ## Deliberate-break check
 
@@ -38,9 +46,10 @@ could leave a source file changed when it was stopped; that happened once
 during this work, and was noticed before anything was committed.)
 
 A list quotes the source it changes, so it goes stale when that source is
-rewritten: 21 entries had to be repaired when the tag module was rewritten
-and the tracker changed. A stale entry is reported as `SKIP`, never passed
-over.
+rewritten. Entries had to be repaired when the tag module was rewritten, when
+the tracker changed, and again when the claim was split into three steps
+(five of the pharmacy list's entries). A stale entry is reported as `SKIP`,
+never passed over.
 
 ### What the lists are, and are not
 
@@ -52,8 +61,9 @@ against known rules, not a proof that no defect exists.
 ### Result of the last full run
 
 Every list was run again in full on 11 November 2026, after the last change
-to the code it tests (commit `772e4fb` and later). The output of each run is
-in `mutation-results/`.
+to the code it tests: the browser lists at commit `772e4fb` and later, the
+three server lists that test the release service after its last change that
+afternoon. The output of each run is in `mutation-results/`.
 
 | List | Source under test | Changes | Caught |
 |---|---|---:|---:|
@@ -68,20 +78,22 @@ in `mutation-results/`.
 | `frontend-components.json` | `components/analytics/GoogleAnalytics.tsx`, `AnalyticsPreference.tsx` | 68 | 68 |
 | `frontend-admin.json` | `components/admin/GoogleAnalyticsSettingsCard.tsx`, the dashboard page | 63 | 63 |
 | `backend-consent-separation.json` | consent types, imports and database locks on the server | 16 | 16 |
-| `backend-health-screening.json` | pharmacy / healthcare screening on the server | 23 | 23 |
+| `backend-health-screening.json` | pharmacy / healthcare screening on the server, and its question to the database | 31 | 31 |
+| `backend-claim-steps.json` | the three steps of a claim: one database connection at a time, the lock, the consent read again | 13 | 13 |
 | `backend-legal-pages.json` | the generator of the assistant's snapshot of the legal pages | 11 | 11 |
 
-735 changes in thirteen lists: 685 in the browser code, 50 on the server.
+756 changes in fourteen lists: 685 in the browser code, 71 on the server.
 Every change was caught by a failing test; none was counted because a test
 file could not load or a run did not finish.
 
 The backend service and reporting code were checked the same way while they
 were written (138 changes in four rounds, five of them missed at first and
-caught after tests were added). Those lists were not kept; only the three
+caught after tests were added). Those lists were not kept; only the four
 above were. That earlier figure therefore cannot be reproduced from this
 folder, and is not offered as evidence. What this folder shows for the two
-backend services is the 50 changes above; their other rules rest on their
-tests (358 in three files) without this second check.
+backend services is the 60 changes of the first three server lists above;
+their other rules rest on their tests (383 in three files) without this
+second check.
 
 ### What the first runs found
 
@@ -193,10 +205,117 @@ More telling than the lists was a test that was not derived from the code at
 all: `tests/lib/googleAnalyticsBesideGoogleAds.test.tsx` runs Google Ads'
 real component, tag module and store middleware from `main` on the same
 queue as this integration, and reads the queue the way Google's
-documentation says Google's tag does. On its first run 7 of its 36 tests
-failed for a real reason (and 4 through mistakes in the test itself): every
-page view after the first was handed over while `analytics_storage` was still
-denied. No deliberate change to this integration's own code could have shown
-that, because the code did what it was written to do. The stand-in for Google's tag in that file is an assumption
-about Google's code, and is listed as such in the
-[verification report](../../google-analytics-verification.md).
+documentation says Google's tag does. On its first run several of its tests
+failed for a real reason: every page view after the first was handed over
+while `analytics_storage` was still denied. (Others failed through mistakes in
+the test itself; the exact counts of that first run were not kept.) No
+deliberate change to this integration's own code could have shown that,
+because the code did what it was written to do. The stand-in for Google's tag
+in that file is an assumption about Google's code, and is listed as such in
+the [verification report](../../google-analytics-verification.md).
+
+### After the run against a real database
+
+That run (next section) found two defects on 11 November. Neither could have
+been found by a deliberate change to the code, for the same reason: the tests
+ran the code against a stand-in for the database, and the stand-in did what
+the tests told it to.
+
+| What changed | Entries | First run |
+|---|---|---|
+| A claim in three steps, one database connection at a time (`backend-claim-steps`, new) | 12, then 13 | 11 of 12 |
+| The pharmacy lookup asks the database whether it can see every tenant's records; the release reads only screened orders (`backend-health-screening`) | 23 → 31 | all caught |
+
+The one miss: the first step looking at only the latest refunded order. No
+test had more than one refunded order in a claim. One was added.
+
+The thirteenth entry was written later, together with the assertion that
+catches it (the release stops asking the database once nothing is left after
+the lock). It was never run without that assertion, so it says nothing about
+what the tests noticed before.
+
+Two conditions that did nothing were removed from the new code before the
+lists were run: a second "is there exactly one row" beside the check of the
+answer itself, and a second early return for "nothing to screen".
+
+## The run against a real database
+
+The tests replace the database with a stand-in. These scripts do not: they
+drive the real API of this branch, started against a real PostgreSQL with the
+full schema and its row-level security, and then read the database to see
+what the server wrote. No browser. Described in the
+[verification report](../../google-analytics-verification.md), sections 4
+and 5.
+
+| File | What it is |
+|---|---|
+| `scripts/e2e/verify-api.cjs` | 112 checks in 11 scenarios: off by default; who may configure it; the key, "Test connection" and the reports; pharmacy screening; consent first; refunds; withdrawal; another person; another Measurement ID; what ended up in the database; switched off. |
+| `scripts/e2e/race.cjs` | The race check: 40 claims at the same instant, three rounds, one order paid before consent that must never be handed out, and a fourth burst during which another person's request is timed. |
+| `scripts/e2e/google-api-stand-in.cjs` | **A stand-in for Google's reporting APIs.** It answers the five requests the reporting service makes and records what it was asked. It is not Google and proves nothing about Google. |
+| `scripts/e2e/db.cjs`, `scripts/e2e/reset-db.cjs` | Connection to, and re-creation of, the verification database. |
+| `scripts/e2e/migrate-fresh-db.mjs` | Builds the schema on a fresh database. Needed because the repository's own runner stops there, on `main` as well ([baseline failures](../../google-analytics-baseline-failures.md), section 8). |
+| `real-database/results.json` | Every check of the run with its result and the data it was judged on. |
+| `real-database/release-ledger.json` | The orders that were released and those that were withheld, with the reason; the server's release records as read from the database; the payment time of each released order beside the consent moment written in its record. |
+| `real-database/race-results.json` | The race check. |
+
+### The runs recorded here
+
+All on 11 November 2026, 13:10 to 13:13 UTC, one after the other, each on a
+fresh copy of the database and a freshly started API. PostgreSQL 17 (the
+repository's embedded one), the API of this branch, Node 22.
+
+| File | Server code | Result |
+|---|---|---|
+| `results.json` | as it is | 112 of 112 |
+| `race-results.json` | as it is | 24 of 24 |
+| `race-before-fix-results.json` | **as it was at commit `99890e1`**, before the claim was split into three steps | 19 of 24: 30 or 31 of every 40 claims answered with an error after five seconds, and so was the other person's request |
+| `race-control-results.json` | **the per-user lock removed on purpose** | 15 of 24: purchases handed out two and four times over |
+| `screening-control-not-asked-results.json` | **the pharmacy lookup's right to see other tenants' records removed, and its question to the database taken out** — the code as it was | 101 of 112: four pharmacy orders and refunds released, no error |
+| `screening-control-results.json` | **that right removed** — the code as it is | 91 of 112: nothing released at all |
+
+The four files in bold rows are control runs. **They are meant to show
+failures.** Each has a `control` field saying what was broken. They show that
+the checks notice the defect, and what the fix prevents. After each one the
+server file was put back and its checksum compared with the one before.
+
+### What these runs do not show
+
+- **Nothing about Google.** The reporting requests went to the stand-in.
+- Orders, products and medicine records were written straight into the
+  verification database, because paying for an order needs a payment
+  provider. Settings, the key, consent, screening and claims went through the
+  API.
+- "Before" and "after" are seconds apart.
+- A development database: two tenants, the demo accounts, a connection pool
+  of ten.
+- The Measurement IDs (`G-VERIFY00001`, `G-VERIFY00002`), the property id and
+  the service-account key are placeholders made up for the run. The key is
+  generated when the run starts and is not kept.
+
+### Running them again
+
+You need the backend dependencies installed (`npm ci` in `backend`).
+
+1. Start the local database: `npm run db:local` in `backend` (leave it
+   running).
+2. Build the schema: `npm run db:local:migrate` in `backend`. On a fresh
+   database it stops at one migration (see above); then, still in `backend`:
+   `node --env-file=.env.local ../docs/integrations/evidence/google-analytics/scripts/e2e/migrate-fresh-db.mjs`
+3. Load the reference data and the demo accounts: `npm run db:local:reference`
+   and `npm run db:seed:demo` in `backend`.
+4. Make sure nothing is connected to the demo database, then create the
+   verification copy: `node scripts/e2e/reset-db.cjs` from this folder.
+5. Start the stand-in: `node scripts/e2e/google-api-stand-in.cjs` from this
+   folder (leave it running).
+6. Start the API against the copy: in `backend`, run `npm run dev:local` with
+   two environment variables set — `DATABASE_URL` to the value in the local
+   environment file with the database name changed to `wmpc_verify`, and
+   `WMPC_GOOGLE_API_STANDIN_URL` to `http://127.0.0.1:5099`.
+7. `node scripts/e2e/verify-api.cjs` from this folder. Set `WMPC_EVIDENCE` to
+   the folder the results should be written to; without it they replace the
+   files in `real-database/`.
+
+Repeat steps 4 and 6 before every run, and before `node scripts/e2e/race.cjs`:
+both scripts assume a database in which Google Analytics has never been
+switched on, and refuse to start otherwise. Each exits with code 0 only if
+every check passed.

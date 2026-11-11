@@ -135,6 +135,15 @@ nothing in a product payload marks it.
   released and every product asked about is answered "do not report". The
   browser remembers an answer for 10 minutes (at most 2,000 ids) and does not
   ask again about a failure for 30 seconds.
+- **"Cannot be read" includes the case the database does not call an error.**
+  A medicine record belongs to the pharmacy's tenant, and the database decides
+  whose rows a lookup may see; when it decides "not these" it answers with
+  fewer rows, not with a failure. A lookup that could not see the pharmacy's
+  records would find nothing and clear everything. So the lookup first asks
+  the database whether it may see every tenant's records, and stops if the
+  answer is anything but yes. On a real database, with that right taken away
+  on purpose: before this question was added, four pharmacy orders and refunds
+  were released without any error; with it, nothing is released at all.
 
 ## For admins
 
@@ -308,11 +317,13 @@ browser                                        server
   │                                              ├─ this device's own opt-in, for this account, current notice?
   │                                              ├─ account consent valid, current notice?
   │                                              ├─ floor = latest of consent, activation, 72 h
-  │                                              ├─ per-user advisory lock
-  │                                              ├─ paid orders and completed refunds on or after the floor
-  │                                              ├─ leave out pharmacy and health orders
-  │                                              ├─ drop anything already released
-  │                                              └─ record the release, return the rest
+  │                                              ├─ 1. which paid orders and completed refunds are there
+  │                                              │     on or after the floor? (ids only)
+  │                                              ├─ 2. leave out pharmacy and health orders
+  │                                              ├─ 3. in one transaction: consent again, per-user
+  │                                              │     advisory lock, the screened orders, drop anything
+  │                                              │     already released, record the release
+  │                                              └─ return what was recorded
   │  gtag: event purchase | refund  { transaction_id, value, currency, items }
 ```
 
@@ -367,6 +378,23 @@ tab, another device, a payment retry or a replayed webhook finds the row and
 gets nothing. Release is at-most-once by design: if the response is lost after
 the release is recorded, that event is not reported. Under-reporting was
 preferred to double-counting revenue.
+
+**Three steps, one database connection at a time.** A claim first finds which
+orders there could be (ids only), then asks the pharmacy records about them,
+then releases — and each step gives its database connection back before the
+next begins. Only the third step takes the lock, and only orders the second
+step has cleared can be released in it; one paid in between waits for the next
+claim. The account's consent is read again in the third step, so a permission
+withdrawn in the meantime releases nothing. With nothing to release — the
+usual answer — no lock is taken at all.
+
+It is built this way because of a defect found by firing 40 claims at once at
+a real database: the pharmacy lookup used to run inside the locked
+transaction, on a second connection. With as many requests waiting behind the
+lock as the pool has connections, the one holding the lock could not get its
+second connection, and every request to the API — from anyone — stalled for
+five seconds and then failed. See the
+[verification report](google-analytics-verification.md), section 5.
 
 A released event waits in the page (at most 40) if the visitor has just moved
 into an excluded area, and is handed over from the next page that may report
@@ -517,6 +545,18 @@ consent type or takes another's database lock.
 - **Not run against Google.** No real property, no real browser. The first
   real request to Google's reporting APIs will be the owner's "Test
   connection"; the first real event, the owner's check in DebugView.
+- **A burst of claims from one account uses database connections while it
+  lasts.** Claims for the same account are answered one after the other; each
+  one that is waiting its turn holds a connection. They are short (40 at once
+  were answered in about 1.3 seconds on a development machine, and another
+  person's request during the burst in half a second), and the API's general
+  rate limit applies, but a signed-in account can slow the API down for the
+  length of such a burst. The Meta Pixel's and the TikTok Pixel's claims work
+  the same way.
+- **The pharmacy check is a look at one moment.** An order is released if, at
+  the time of the claim, the pharmacy holds no fulfilment record for it and no
+  medicine record for any product in it. A record created later does not take
+  a released purchase back.
 - **Google's own page-change tracking must be off.** GA4's Enhanced
   measurement has an option "Page changes based on browser history events".
   While it is on, Google's tag records a page view of its own on every in-site
@@ -578,5 +618,7 @@ consent type or takes another's database lock.
 
 See [the verification report](google-analytics-verification.md). In short:
 the code is covered by tests that were themselves checked by deliberately
-breaking the code; every test and check that fails on this branch also fails
-on `main`; nothing has been confirmed against Google.
+breaking the code; the server's rules were also run against a real API and a
+real PostgreSQL, which found two defects the tests could not; every test and
+check that fails on this branch also fails on `main`; nothing has been
+confirmed against Google.

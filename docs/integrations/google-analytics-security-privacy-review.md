@@ -24,7 +24,8 @@ the code; **an independent review has not taken place.** Read with the
   credential. Elsewhere, the address and title Google is given are built from
   the site's own page list, never read from the browser.
 - Pharmacy and health products are never named, and orders that contain one
-  are never reported. Both checks fail closed.
+  are never reported. Both checks fail closed — including when the database
+  would silently show the check fewer records than there are (defect 14).
 - A browser cannot make up a purchase, a refund, a value or a currency. Those
   come from stored records, once.
 - WMPC sends Google no name, e-mail address, phone number, postal address,
@@ -38,6 +39,11 @@ the code; **an independent review has not taken place.** Read with the
   integration's side (below). **How Google's own tag behaves with both
   switched on has not been observed**; that is Part 9 of the
   [runbook](google-analytics-console-runbook.md) and a release condition.
+- The server's rules were run against a real API and a real PostgreSQL on 11
+  November. That run found the two most serious defects of the fourteen below
+  (13 and 14), after every test had passed. Read that as a statement about
+  what has not been looked at yet: a real browser, Google's own tag, and a
+  reviewer who did not write the code.
 
 ## What goes where
 
@@ -86,7 +92,8 @@ the property itself is decided in Google's console (runbook, steps 1.6–1.8).
 | 10 | inject markup through an identifier | Measurement ID, container ID and Property ID are pattern-checked on the server and again in the browser, and URL-encoded where they enter an address |
 | 11 | have events sent to a property the admin has since replaced | The claim refuses a Measurement ID that is not the configured one, and a new Measurement ID starts its own clock |
 | 12 | learn about other tenants' data through the claim | Orders are read in the caller's own tenant context. The pharmacy lookup runs platform-wide (a medicine record belongs to the pharmacy's tenant) but selects ids only and returns nothing but a yes or no per id |
-| 13 | make the server work hard | At most 100 ids per screening request, 200 orders scanned and 20 events released per claim; the public answers are cached (30 s and 120 s) |
+| 13 | make the server work hard | At most 100 ids per screening request, 200 orders scanned and 20 events released per claim; the public answers are cached (30 s and 120 s). A claim holds one database connection at a time and takes no lock when there is nothing to release. What remains: many claims at once from one account are answered one after the other, each waiting one holding a connection (see "Limits that remain") |
+| 16 | stall the API for everyone by sending one account's claims together | Until 11 November this worked: ten simultaneous claims from one account exhausted the connection pool (defect 13 below). Now each step of a claim gives its connection back before the next begins. Checked against a real database: 40 at once, all answered, another person's request served in about half a second |
 | 14 | pass one person's "yes" on to the next person on a shared device | A choice is kept per person; an account is asked for itself; cookies are removed when someone who has not answered takes over the browser; purchases waiting in the page are dropped when permission ends |
 | 15 | have the page break when tracking fails | Own `fetch` with `credentials: 'omit'`, never the shared API client; every exported function swallows its errors; observers cannot alter what they watch |
 
@@ -94,6 +101,12 @@ the property itself is decided in Google's console (runbook, steps 1.6–1.8).
 
 All were in this branch's own code or in how it met code that arrived on
 `main` during the work. None reached `main`.
+
+Numbers 13 and 14 were found on the last day, by running the server against a
+real database for the first time. Every test and every deliberate-break list
+had passed by then: both defects lie in how the code meets a real database,
+which the tests replace with a stand-in. Number 13 was in the code from the
+commit that added the pharmacy lookup (`b4e71d1`).
 
 | # | Defect | Found by | Fixed in |
 | --- | --- | --- | --- |
@@ -109,6 +122,8 @@ All were in this branch's own code or in how it met code that arrived on
 | 10 | On the way into an excluded area, Google Analytics granted `analytics_storage` again for an instant before denying it | Same | `9d7ede5`: stop first |
 | 11 | The prompt and the policy said "Nothing is loaded unless you choose Allow" and "We do not send Google your name, email address, phone number…". True of this integration; no longer true of the site once Google Ads was merged | Same | `9d7ede5`: the notice speaks for analytics only |
 | 12 | The cookie cleaner's pattern also matched `_gac_gb_…`, a cookie Google's tag keeps for Google Ads under the advertising permission | Writing the runbook | `772e4fb` |
+| 13 | **Ten simultaneous claims from one account stalled the whole API.** The pharmacy lookup ran inside the transaction that holds the per-user lock and needed a second database connection. Requests for the same account wait for that lock, each holding a connection; with as many waiting as the pool has connections, the lock holder could never get its second one. Every request to the API, from anyone, waited five seconds and failed. Any signed-in customer could cause it | The first run of the race check against a real database: 30 of 40 claims failed | 11 November: a claim works in three steps, one connection at a time, with the lookup between them. A test counts the connections held at once |
+| 14 | **Pharmacy purchases could have been released without any error.** The database decides whose rows a query may see and answers with fewer rows, not with a failure. Had the pharmacy lookup's right to see other tenants' records not been honoured — a change to how contexts are passed, a changed policy, a differently set-up role — it would have found no medicine record and cleared every order | A control run against a real database with that right removed on purpose: four pharmacy orders and refunds were released | 11 November: the lookup first asks the database whether it may see every tenant's records and stops unless the answer is yes. The same control run now releases nothing |
 
 Three behaviours were also changed because a deliberately broken version of
 the code was not caught by any test, and the right fix was to the code: an
@@ -148,6 +163,22 @@ screened when the visitor moves on is reported as the page it happened on.
   medicine record — published or not. That a product is sold through the
   pharmacy is public for published medicines; for an unpublished record it
   discloses that the record exists. It discloses nothing about any person.
+- **Claims for one account are answered one after the other**, and each one
+  waiting its turn holds a database connection for that long. A signed-in
+  account can therefore slow the API down for the length of a burst of its own
+  claims (40 at once took about 1.3 seconds on a development machine). The
+  API's general rate limit applies; nothing here limits claims per account.
+  The Meta Pixel's and the TikTok Pixel's claims work the same way. A lock
+  that does not wait would remove this — a claim arriving while another for
+  the same account is being answered would then get nothing — and is a
+  possible change for all three.
+- **The pharmacy lookup's question to the database covers the right the
+  policies use today.** If a policy were changed so that even a platform-wide
+  lookup no longer saw health records, the database would again return fewer
+  rows without an error. Only a run against a real database shows that
+  (verification report, section 4, scenario S4); no check in CI does.
+- **The pharmacy lookup is a look at one moment.** A fulfilment or medicine
+  record created after an order was released does not take the release back.
 - **Cookie removal on parent domains** is written but could not be exercised
   in the test environment.
 - **The audit log grows by one row per released event**, like the other
@@ -185,6 +216,13 @@ some of them bear on what a visitor is told.
 7. **The review files for the Google Ads change (`docs/reviews/`, PR #188)
    say "NO GO — DO NOT MERGE OR DEPLOY"**, and one of them records that the
    appointment of reviewers was blocked. The change is on `main`.
+8. **A fresh database cannot be built from `main` with the repository's
+   migration runner.** `20261105100000_global_logistics_registry` creates four
+   tables and four indexes that the baseline migration already contains, so
+   the runner stops there, 13 migrations short. The CI job that runs against
+   PostgreSQL begins with that step. Found on 11 November when a database was
+   set up for the checks in the verification report; details in the baseline
+   failures, section 8.
 
 ## Decisions that need an owner
 

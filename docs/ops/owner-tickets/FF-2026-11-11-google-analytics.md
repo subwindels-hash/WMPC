@@ -19,6 +19,8 @@ What is still missing, none of which can be done in code:
 
 The verification done in development used a stand-in for Google's tag and a stand-in for Google's reporting API. It is not evidence for condition 1.
 
+Condition 4 is not a formality. On 11 November the server was run against a real PostgreSQL for the first time, after every test had passed, and that run found the two most serious defects of this change: ten simultaneous requests from one account stalled the whole API, and pharmacy purchases could have been reported without any error had the database been set up slightly differently. Both are fixed (`docs/integrations/google-analytics-security-privacy-review.md`, defects 13 and 14). Nobody but the author has looked for a third.
+
 ## Feature-freeze exception: two new backend services, one new page, nine API operations (owner sign-off required)
 
 **Type:** governance exception under FEATURE_FREEZE_ACTIVE (`docs/ops/feature-freeze-baseline.json`)
@@ -95,7 +97,9 @@ No file of the Meta Pixel, TikTok Pixel or Google Ads integrations was changed.
 - Purchases and refunds are released by the server from stored records, once, and only for activity after consent. They are never inferred from a success page, a callback or a redirect.
 - A Tag Manager container can be set only by a Super Admin.
 - **Google Ads is on `main` and uses the same Google tag in the browser.** How this change keeps the two apart, what an admin must not do (enter the Google Analytics `G-` ID as Google Ads' "Google tag ID"), and what was seen in Google Ads' code and left unchanged, is in `docs/integrations/google-analytics.md` ("Beside the other integrations") and `docs/integrations/google-analytics-security-privacy-review.md` ("Seen on `main`, and not changed here").
-- Not tested against a real Google Analytics property. That test is a release condition.
+- Not tested against a real Google Analytics property, and not in a real browser. The first is a release condition; the runbook covers both.
+- Tested against a real API and a real PostgreSQL in development (112 checks, and 40 simultaneous claims), with a stand-in for Google's reporting API.
+- A fresh database cannot be built from `main` with the repository's migration runner: it stops at a global-logistics migration. Not caused by this change, not fixed by it, and the first database step of CI's PostgreSQL job (`docs/integrations/google-analytics-baseline-failures.md`, section 8).
 - Verification: `docs/integrations/google-analytics-verification.md`. Failures that are also on `main`: `docs/integrations/google-analytics-baseline-failures.md`.
 
 ## Decision requested

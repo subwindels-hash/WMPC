@@ -11,12 +11,13 @@ Read with the [verification report](google-analytics-verification.md).
 
 | Where | Failing on `main` | Failing here | Added by this change |
 | --- | --- | --- | --- |
-| GitHub Actions | All jobs (billing) | Not started yet; will be the same | 0 |
+| GitHub Actions | All jobs (billing) | All jobs (billing): none ran any code | 0 |
 | Backend tests | 35 tests in 23 files | 32 tests in 21 files | 0 (3 fewer) |
 | Website tests | 18 tests in 12 files | 18 tests in 12 files | 0 |
 | Checks run by CI (22 scripts) | 8 fail | 6 fail | 0 (2 fewer) |
 | Backend type check | 1 error in the whole backend, in a file this change does not touch | The same 1 error, and no other | 0 |
 | Website lint, type check, build | pass | pass | — |
+| Building a database from the migrations | The runner stops at one migration | The same | 0 |
 
 `main` here means commit `46a92f0` (11 November 2026: the Meta Pixel, the
 TikTok Pixel and Google Ads are on it). This branch has `main` merged in. Both
@@ -29,11 +30,13 @@ failure message.
 | | Files | Tests | Passed | Failed | Not run |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `main` | 512 | 6,730 | 5,334 | 35 | 1,361 |
-| This branch | 517 | 7,128 | 5,735 | 32 | 1,361 |
+| This branch | 517 | 7,153 | 5,760 | 32 | 1,361 |
 
 The 1,361 tests that are not run need a live PostgreSQL (`WMPC_RUN_DB_TESTS`),
-on both sides alike. The five new files are this change's own (398 tests, all
-passing).
+on both sides alike. The five new files are this change's own (423 tests, all
+passing). The branch's row is from a run made after the last change to the
+backend; an earlier run that day, before 25 tests were added, failed the same
+32 with the same messages.
 
 **The same 32 tests fail on both sides.** Not one test fails here that passes
 on `main`.
@@ -52,9 +55,12 @@ on `main`.
 | `tenantIsolationBatchAuditLog` | 1 | the audit-writer count (section 2) |
 | `tenantIsolationTenantContextAdoption` | 1 | the adoption census (section 2) |
 
-For 29 of the 32 the failure message is the same on both sides, word for word.
-For one it differs only in the path of the checkout. For the remaining two it
-differs in the numbers, as section 2 explains.
+For 29 of the 32 the whole failure message is the same on both sides, word for
+word, once the path of the checkout is set aside. For the other three it
+differs in numbers only, and in each case by exactly what this change adds:
+the two counts of section 2, and `productionDocumentationStatus`, whose
+message quotes the inventory check of section 4 (1,937 against 1,955 API
+paths on `main`; 1,944 against 1,962 here — 18 apart on both sides).
 
 **Three tests fail on `main` and pass here**: two in `platformSdk` and one in
 `documentationPortal`. On `main` the SDKs and the documentation portal are
@@ -174,6 +180,36 @@ Everything on this page was run locally.
 One backend test file, `queueIsolation.test.ts`, needs a Redis server. Both
 runs were made with the repository's local stand-in running
 (`node scripts/miniredis.mjs` in `backend/`), as CI does.
+
+## 8. A database cannot be built from the migrations
+
+Not a test and not a CI script, but it stands in the way of both: on a fresh
+PostgreSQL the repository's migration runner (`npm run db:local:migrate` in
+`backend/`, and the first step of CI's PostgreSQL job) stops at migration 141
+of 153:
+
+```
+20261105100000_global_logistics_registry FAILED: relation "global_logistics_country_grants" already exists
+```
+
+The baseline migration, which is regenerated from the whole schema, already
+contains the four global-logistics tables and four of their indexes; that
+later migration creates them again without "if not exists". The two files
+are the same on `main` and here, and this change adds no migration.
+
+It was found on 11 November while setting up the run against a real database
+(verification report, sections 4 and 5). For that run only, the migrations
+were applied with a copy of the runner that, when a migration fails as a
+whole, applies it statement by statement and skips a statement that fails
+solely because its object already exists. It skipped exactly eight statements,
+all in that one migration: four `CREATE TABLE` and four `CREATE INDEX`. The
+other 152 migrations applied unchanged, and the resulting database has 872
+tables. The copy is in the evidence folder
+(`docs/integrations/evidence/google-analytics/scripts/e2e/migrate-fresh-db.mjs`).
+
+**To fix** (not done here: the migration belongs to the global-logistics
+change): make that migration's eight statements conditional, or stop the
+baseline from containing what later migrations create.
 
 ## How this was established
 
