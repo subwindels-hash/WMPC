@@ -222,7 +222,9 @@ function humanise(handler, verb, p) {
   if (handler) {
     const words = handler
       .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-      .toLowerCase();
+      .toLowerCase()
+      // Proper noun: TikTok is one word; camelCase splitting would say "tik tok".
+      .replace(/\btik tok\b/g, 'tiktok');
     return words.charAt(0).toUpperCase() + words.slice(1);
   }
   return `${verb.toUpperCase()} ${p}`;

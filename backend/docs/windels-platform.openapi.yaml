@@ -4110,6 +4110,61 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/tiktok-pixel:
+    get:
+      operationId: admin_getTikTokPixelSettings
+      summary: Get tiktok pixel settings
+      tags: [Admin]
+      description: Handled by admin.controller.getTikTokPixelSettings
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: admin_updateTikTokPixelSettings
+      summary: Update tiktok pixel settings
+      tags: [Admin]
+      description: Handled by admin.controller.updateTikTokPixelSettings
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/admin/tiktok-pixel/diagnostics:
+    get:
+      operationId: admin_getTikTokPixelDiagnostics
+      summary: Get tiktok pixel diagnostics
+      tags: [Admin]
+      description: Handled by admin.controller.getTikTokPixelDiagnostics
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/adrs:
     get:
       operationId: adr_get_
@@ -7075,6 +7130,61 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/analytics/tiktok-pixel/config:
+    get:
+      operationId: analytics_tiktokPixelConfig
+      summary: Tiktok pixel config
+      tags: [Analytics]
+      description: Handled by analytics.controller.tiktokPixelConfig
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/analytics/tiktok-pixel/conversions/claim:
+    post:
+      operationId: analytics_claimTikTokPixelConversions
+      summary: Claim tiktok pixel conversions
+      tags: [Analytics]
+      description: Handled by analytics.controller.claimTikTokPixelConversions
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/analytics/tiktok-pixel/diagnostics:
+    post:
+      operationId: analytics_reportTikTokPixelDiagnostics
+      summary: Report tiktok pixel diagnostics
+      tags: [Analytics]
+      description: Handled by analytics.controller.reportTikTokPixelDiagnostics
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/analytics/track:
     post:

@@ -204,7 +204,7 @@ function cleanJsxText(raw) {
     .trim();
 }
 
-function extractAppPageDetails(routeHref) {
+function extractAppPageDetails(routeHref, bodyCap = 2400) {
   const relDir = routeHref === '/' ? '' : routeHref.slice(1);
   const pageFile = path.join(frontendApp, relDir, 'page.tsx');
   if (!fs.existsSync(pageFile)) return { title: null, description: null, body: '', links: [] };
@@ -245,7 +245,9 @@ function extractAppPageDetails(routeHref) {
   return {
     title: titleMatch ? cleanJsxText(titleMatch[1]) : null,
     description: descMatch ? cleanJsxText(descMatch[1]) : null,
-    body: dedupedSnippets.join(' ').slice(0, 2400),
+    // Legal pages carry mandated wording; truncating it makes the assistant
+    // misstate the policy, so they get more room than ordinary pages.
+    body: dedupedSnippets.join(' ').slice(0, bodyCap),
     links,
   };
 }
@@ -403,7 +405,9 @@ function inferParentHref(href) {
 const rawPages = allKnownHrefs.map((href) => {
   const sitePage = sitePageByHref.get(href);
   const discoveryRow = discoveryByRoute.get(href);
-  const extracted = extractAppPageDetails(href);
+  const cleanHref = href.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+  const isLegalPage = ['/terms', '/privacy', '/accessibility', '/governance-charter'].includes(cleanHref);
+  const extracted = extractAppPageDetails(href, isLegalPage ? 5000 : 2400);
   const access = classifyAccess(href, sitePage, discoveryRow);
   const title = sitePage?.label ?? discoveryRow?.name ?? extracted.title ?? humanizeHref(href);
   const description =

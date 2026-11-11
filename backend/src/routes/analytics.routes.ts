@@ -18,6 +18,14 @@ router.post('/meta-pixel/conversions/claim', authenticate, analyticsController.c
 router.get('/google-ads/config', googleAdsController.googleAdsConfig);
 router.post('/google-ads/conversions/claim', authenticate, googleAdsController.claimGoogleAdsConversions);
 
+// TikTok Pixel — same contract as the Meta Pixel routes: public read-only
+// configuration, and the signed-in user's own unreported conversions. The
+// diagnostics report accepts counters only (never personal data) and is
+// merged best-effort. See services/tiktokPixel.service.ts.
+router.get('/tiktok-pixel/config', analyticsController.tiktokPixelConfig);
+router.post('/tiktok-pixel/conversions/claim', authenticate, analyticsController.claimTikTokPixelConversions);
+router.post('/tiktok-pixel/diagnostics', analyticsController.reportTikTokPixelDiagnostics);
+
 // Vendor analytics
 router.get('/vendor/dashboard', authenticate, requirePermission('products', 'read'), analyticsController.vendorDashboard);
 router.get('/vendor/products/:productId', authenticate, requirePermission('products', 'read'), analyticsController.productPerformance);

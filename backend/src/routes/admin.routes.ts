@@ -64,6 +64,12 @@ router.delete('/google-ads/oauth', googleAdsLimiter, requireRoles('SUPER_ADMIN')
 router.post('/google-ads/verify', googleAdsLimiter, requireRoles('SUPER_ADMIN'), googleAdsController.verifyGoogleAds);
 router.get('/google-ads/report', googleAdsLimiter, requireRoles('ADMIN', 'SUPER_ADMIN'), googleAdsController.googleAdsReport);
 router.get('/google-ads/events', googleAdsLimiter, requireRoles('ADMIN', 'SUPER_ADMIN'), googleAdsController.googleAdsEventBreakdown);
+
+// TikTok Pixel — admin-only, validated configuration of the eleven supported
+// events plus a read-only diagnostics view. Disabled until configured.
+router.get('/tiktok-pixel', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getTikTokPixelSettings);
+router.put('/tiktok-pixel', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.updateTikTokPixelSettings);
+router.get('/tiktok-pixel/diagnostics', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getTikTokPixelDiagnostics);
 router.get('/email-templates', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getEmailTemplates);
 router.put('/email-templates/:name', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.upsertEmailTemplate);
 router.get('/reports/revenue', requireRoles('ADMIN', 'SUPER_ADMIN'), adminController.getRevenueSeries);

@@ -23,6 +23,7 @@ export function isValidCountryCode(value: string): boolean {
   if (!/^[A-Z]{2}$/.test(value)) return false;
   try {
     const name = regionNames.of(value);
+    if (name === undefined) return false; // newer lib types: `of` may return undefined for an unresolvable code
     return name !== value && !/unknown/i.test(name);
   } catch {
     return false;
