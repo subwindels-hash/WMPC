@@ -393,8 +393,8 @@ describeDb('Session 5 — Live PostgreSQL 17 RLS, wmpc_runtime Least Privilege, 
       const drillEvidence = JSON.parse(fs.readFileSync(path.join(evidenceDir, jsonFiles[0]), 'utf8'));
       expect(drillEvidence.passed).toBe(true);
       expect(drillEvidence.scope).toBe('full-catalog');
-      expect(drillEvidence.tableCount).toBe(864);
-      expect(drillEvidence.verifiedTables).toBe(864);
+      expect(drillEvidence.tableCount).toBe(874);
+      expect(drillEvidence.verifiedTables).toBe(874);
       expect(drillEvidence.mismatchedTables).toBe(0);
 
       // Run post-restore business & financial invariants against the restored wmpc_drill database

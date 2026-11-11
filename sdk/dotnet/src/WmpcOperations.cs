@@ -9578,6 +9578,46 @@ public sealed class WmpcOperations
     public Task<object?> VendorDeliveryTrackByNumber(string trackingNumber) =>
         _client.Request("GET", "/api/v1/vendor/delivery/track/{trackingNumber}", new Dictionary<string, object?> { ["trackingNumber"] = trackingNumber });
 
+    /// <summary>GET /api/v1/visitor-intelligence/analytics · operationId: visitorIntelligence_analyticsSummary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VisitorIntelligenceAnalyticsSummary() =>
+        _client.Request("GET", "/api/v1/visitor-intelligence/analytics");
+
+    /// <summary>GET /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_getConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VisitorIntelligenceGetConfig() =>
+        _client.Request("GET", "/api/v1/visitor-intelligence/config");
+
+    /// <summary>PUT /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_updateConfig · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VisitorIntelligenceUpdateConfig(object? body) =>
+        _client.Request("PUT", "/api/v1/visitor-intelligence/config", body: body);
+
+    /// <summary>GET /api/v1/visitor-intelligence/map · operationId: visitorIntelligence_liveMap · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VisitorIntelligenceLiveMap() =>
+        _client.Request("GET", "/api/v1/visitor-intelligence/map");
+
+    /// <summary>GET /api/v1/visitor-intelligence/online · operationId: visitorIntelligence_online · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VisitorIntelligenceOnline() =>
+        _client.Request("GET", "/api/v1/visitor-intelligence/online");
+
+    /// <summary>GET /api/v1/visitor-intelligence/realtime/stream · operationId: visitorIntelligence_realtimeStream · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VisitorIntelligenceRealtimeStream() =>
+        _client.Request("GET", "/api/v1/visitor-intelligence/realtime/stream");
+
+    /// <summary>GET /api/v1/visitor-intelligence/reports · operationId: visitorIntelligence_reports · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VisitorIntelligenceReports() =>
+        _client.Request("GET", "/api/v1/visitor-intelligence/reports");
+
+    /// <summary>POST /api/v1/visitor-intelligence/session/end · operationId: visitorIntelligence_endSession · public endpoint (no bearer token required)</summary>
+    public Task<object?> VisitorIntelligenceEndSession(object? body) =>
+        _client.Request("POST", "/api/v1/visitor-intelligence/session/end", body: body);
+
+    /// <summary>POST /api/v1/visitor-intelligence/track · operationId: visitorIntelligence_track · public endpoint (no bearer token required)</summary>
+    public Task<object?> VisitorIntelligenceTrack(object? body) =>
+        _client.Request("POST", "/api/v1/visitor-intelligence/track", body: body);
+
+    /// <summary>GET /api/v1/visitor-intelligence/traffic-sources · operationId: visitorIntelligence_trafficSources · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> VisitorIntelligenceTrafficSources() =>
+        _client.Request("GET", "/api/v1/visitor-intelligence/traffic-sources");
+
     /// <summary>GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> VoiceCallListMyCalls() =>
         _client.Request("GET", "/api/v1/voice/calls");

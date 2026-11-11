@@ -47,6 +47,12 @@ const PLATFORM_GLOBAL_TABLES = [
   // Every tenant-scoped SMS table (accounts, sender IDs, contacts, campaigns,
   // messages) does carry tenant_id and is covered by this module's assertions.
   'sms_price_rules', 'sms_provider_configs',
+  // Global logistics (PR #184): cross-border agent registry, rate card,
+  // country grant ledger and audit trail are platform-wide reference data —
+  // rows are addressed by country ISO, not by tenant, so they carry no
+  // tenant_id (the audit trail is platform-scoped like platform_feature_audits).
+  'global_logistics_agent_rates', 'global_logistics_agents',
+  'global_logistics_audit', 'global_logistics_country_grants',
 ];
 
 describe('webhooks/integrations + final unbound tables finish module', () => {

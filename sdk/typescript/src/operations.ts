@@ -11957,6 +11957,56 @@ export class WmpcOperations {
     return this.client.request('/api/v1/vendor/delivery/track/{trackingNumber}', { method: 'GET', pathParams: { trackingNumber } });
   }
 
+  /** GET /api/v1/visitor-intelligence/analytics · operationId: visitorIntelligence_analyticsSummary · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visitorIntelligence_analyticsSummary(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/analytics', { method: 'GET' });
+  }
+
+  /** GET /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_getConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visitorIntelligence_getConfig(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/config', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_updateConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visitorIntelligence_updateConfig(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/config', { method: 'PUT', body });
+  }
+
+  /** GET /api/v1/visitor-intelligence/map · operationId: visitorIntelligence_liveMap · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visitorIntelligence_liveMap(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/map', { method: 'GET' });
+  }
+
+  /** GET /api/v1/visitor-intelligence/online · operationId: visitorIntelligence_online · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visitorIntelligence_online(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/online', { method: 'GET' });
+  }
+
+  /** GET /api/v1/visitor-intelligence/realtime/stream · operationId: visitorIntelligence_realtimeStream · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visitorIntelligence_realtimeStream(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/realtime/stream', { method: 'GET' });
+  }
+
+  /** GET /api/v1/visitor-intelligence/reports · operationId: visitorIntelligence_reports · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visitorIntelligence_reports(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/reports', { method: 'GET' });
+  }
+
+  /** POST /api/v1/visitor-intelligence/session/end · operationId: visitorIntelligence_endSession · public endpoint (no bearer token required) */
+  async visitorIntelligence_endSession(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/session/end', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/visitor-intelligence/track · operationId: visitorIntelligence_track · public endpoint (no bearer token required) */
+  async visitorIntelligence_track(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/track', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/visitor-intelligence/traffic-sources · operationId: visitorIntelligence_trafficSources · requires bearer JWT (tenant scoping server-side via RLS) */
+  async visitorIntelligence_trafficSources(): Promise<unknown> {
+    return this.client.request('/api/v1/visitor-intelligence/traffic-sources', { method: 'GET' });
+  }
+
   /** GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS) */
   async voiceCall_listMyCalls(): Promise<unknown> {
     return this.client.request('/api/v1/voice/calls', { method: 'GET' });

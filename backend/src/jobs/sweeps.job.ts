@@ -365,4 +365,48 @@ export function startSweepSchedulers(): void {
     setInterval(triggerWebsiteContentSweep, 2 * 60 * 1000).unref();
     console.log('[SweepSchedulers] website-content sync (2m cadence, 6h full reconciliation) added');
   }
+
+  // Visitor Intelligence — three bounded loops behind the monitoring
+  // dashboards (see visitorTracking.service.ts):
+  //   • expiry (60s): sessions past the configured inactivity timeout flip
+  //     to OFFLINE so Who's Online never shows an abandoned tab;
+  //   • rollup (5m): today's + yesterday's daily row is RECOMPUTED from the
+  //     source tables (idempotent, self-healing — counters can only be
+  //     replaced by the exact same numbers, never inflated);
+  //   • retention (24h): rows older than the configured retention window
+  //     are deleted, bounded to 7–730 days by the config CHECK constraint.
+  setInterval(() => {
+    import('../services/visitorTracking.service.js')
+      .then(({ resolveTrackingConfig, expireStaleVisitorSessions }) =>
+        resolveTrackingConfig(null)
+          .then((config) => expireStaleVisitorSessions(config.session_timeout_seconds))
+          .then((n) => { if (n > 0) console.log(`[sweep] visitor sessions expired: ${n}`); })
+          .catch((err: Error) => console.error('[sweep] visitor session expiry failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 60 * 1000).unref();
+
+  setInterval(() => {
+    import('../services/visitorTracking.service.js')
+      .then(({ rollupVisitorDaily, startOfDay }) => {
+        const today = startOfDay(new Date());
+        return rollupVisitorDaily(today).then(() =>
+          rollupVisitorDaily(new Date(today.getTime() - 24 * 60 * 60 * 1000)),
+        );
+      })
+      .catch((err: Error) => console.error('[sweep] visitor rollup failed:', err.message));
+  }, 5 * 60 * 1000).unref();
+
+  setInterval(() => {
+    import('../services/visitorTracking.service.js')
+      .then(({ resolveTrackingConfig, purgeExpiredVisitorData }) =>
+        resolveTrackingConfig(null)
+          .then((config) => purgeExpiredVisitorData(config.retention_days))
+          .then((n) => { if (n > 0) console.log(`[sweep] visitor retention purge: ${n} session(s) removed`); })
+          .catch((err: Error) => console.error('[sweep] visitor retention purge failed:', err.message))
+      )
+      .catch(() => undefined);
+  }, 24 * 60 * 60 * 1000).unref();
+
+  console.log('[SweepSchedulers] visitor-intelligence expiry (60s) + rollup (5m) + retention (24h) added');
 }

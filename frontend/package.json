@@ -24,6 +24,7 @@
     "@reduxjs/toolkit": "^2.2.7",
     "axios": "^1.7.4",
     "critters": "^0.0.25",
+    "d3-geo": "^3.1.2",
     "flag-icons": "^7.6.0",
     "hls.js": "^1.7.3",
     "next": "^15.5.23",
@@ -32,7 +33,9 @@
     "react-hot-toast": "^2.4.3",
     "react-redux": "^9.1.2",
     "recharts": "^3.10.1",
-    "socket.io-client": "^4.8.3"
+    "socket.io-client": "^4.8.3",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
@@ -40,9 +43,11 @@
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
+    "@types/d3-geo": "^3.1.1",
     "@types/node": "^22.5.0",
     "@types/react": "^18.3.4",
     "@types/react-dom": "^18.3.0",
+    "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-react": "^6.1.2",
     "autoprefixer": "^10.4.20",
     "axe-core": "^4.13.0",

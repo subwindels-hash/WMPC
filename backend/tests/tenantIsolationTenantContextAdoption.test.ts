@@ -642,27 +642,26 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // transaction (they take the tx as a parameter) or under retailUserContext
     // (vendor-derived scope), so neither form counts here. 1179 -> 1212 spans,
     // 246 -> 251 files.
-    // 2026-11-10 (Google Analytics 4 integration): 1211 -> 1212 spans,
-    // 251 -> 252 files. services/googleAnalyticsReporting.service.ts adds one
+    // Re-pinned 2026-11-09: the walker re-run against a pristine 60964a5
+    // tree reports 1213 spans / 252 files — identical to the working tree, so
+    // the +2/+1 drift pre-existed (the comment above already said 1212 while
+    // the pin read 1211). No file changed by the Visitor Intelligence work
+    // matches the `withTenantContext(getServiceContext` form: those services
+    // deliberately use the withFreshTenantContext(platform-context) form.
+    //
+    // 2026-11-11 (Google Analytics 4 integration, PR #190): 1213 -> 1214 spans,
+    // 252 -> 253 files. services/googleAnalyticsReporting.service.ts adds one
     // wrapper, getServiceContext('googleAnalyticsReporting.service'), around
     // the single read of its own `secret_entries` row (the service-account key
     // for the admin reporting dashboard). The vault's own write and delete
     // paths, which it calls, were already counted.
     // services/googleAnalytics.service.ts adds none: it reads through
     // withFreshTenantContext with an explicit identity / user context.
-    //
-    // THESE TWO ASSERTIONS WERE ALREADY FAILING BEFORE THIS CHANGE AND STILL
-    // FAIL BY THE SAME AMOUNT: a pristine `git archive` of main at cf8dd43
-    // measures 1213 spans / 252 files against the pin of 1211 / 251 — two
-    // wrappers in one file landed without a re-pin. They are not part of the
-    // Google Analytics work, have not been reviewed here, and are deliberately
-    // not absorbed: the pin moves by exactly what this change adds, so the
-    // measured values are now 1214 / 253 against 1212 / 252. With the numbers
-    // set to 1214 / 253 the whole test passes (checked 2026-11-10). Whoever
-    // owns the other two wrappers should review them and then set the pin to
-    // 1214 / 253.
-    expect(spans).toBe(1212);
-    expect(files).toBe(252);
+    // (Before main's re-pin this branch pinned 1212 / 252 — main's old pin
+    // plus its own one — so the file count read 252 on both sides for two
+    // different reasons and merged without a conflict. It is 253.)
+    expect(spans).toBe(1214);
+    expect(files).toBe(253);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

@@ -2,15 +2,15 @@ ALTER TYPE "RoleName" ADD VALUE IF NOT EXISTS 'LOGISTICS_COUNTRY_ADMIN';
 
 -- Platform-wide registry; no tenant-owned rows. Country grants are a separate
 -- security boundary, enforced in RLS as well as the API. No seeded grants.
-CREATE TABLE "global_logistics_country_grants" (
+CREATE TABLE IF NOT EXISTS "global_logistics_country_grants" (
   "id" SERIAL PRIMARY KEY, "user_id" INTEGER NOT NULL REFERENCES "users"("id") ON DELETE CASCADE,
   "country" VARCHAR(2) NOT NULL CHECK ("country" ~ '^[A-Z]{2}$'),
   "active" BOOLEAN NOT NULL DEFAULT true, "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL,
   UNIQUE ("user_id", "country")
 );
-CREATE INDEX "global_logistics_country_grants_country_active_idx" ON "global_logistics_country_grants" ("country", "active");
-CREATE TABLE "global_logistics_agents" (
+CREATE INDEX IF NOT EXISTS "global_logistics_country_grants_country_active_idx" ON "global_logistics_country_grants" ("country", "active");
+CREATE TABLE IF NOT EXISTS "global_logistics_agents" (
   "id" SERIAL PRIMARY KEY, "user_id" INTEGER NOT NULL REFERENCES "users"("id") ON DELETE RESTRICT,
   "country" VARCHAR(2) NOT NULL CHECK ("country" ~ '^[A-Z]{2}$'),
   "region_ids" TEXT[] NOT NULL, "supported_levels" TEXT[] NOT NULL,
@@ -21,8 +21,8 @@ CREATE TABLE "global_logistics_agents" (
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updated_at" TIMESTAMP(3) NOT NULL,
   UNIQUE ("user_id", "country")
 );
-CREATE INDEX "global_logistics_agents_country_id_idx" ON "global_logistics_agents" ("country", "id");
-CREATE TABLE "global_logistics_agent_rates" (
+CREATE INDEX IF NOT EXISTS "global_logistics_agents_country_id_idx" ON "global_logistics_agents" ("country", "id");
+CREATE TABLE IF NOT EXISTS "global_logistics_agent_rates" (
   "id" SERIAL PRIMARY KEY, "country" VARCHAR(2) NOT NULL CHECK ("country" ~ '^[A-Z]{2}$'),
   "city_id" VARCHAR(120), "level" VARCHAR(20) NOT NULL CHECK ("level" IN ('LOCAL','NATIONAL','CROSS_BORDER','INTERNATIONAL')),
   "currency" VARCHAR(3) NOT NULL CHECK ("currency" ~ '^[A-Z]{3}$'),
@@ -33,13 +33,13 @@ CREATE TABLE "global_logistics_agent_rates" (
   "created_by" INTEGER NOT NULL, "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CHECK ("effective_to" IS NULL OR "effective_to" > "effective_from")
 );
-CREATE INDEX "global_logistics_agent_rates_country_level_currency_active_idx" ON "global_logistics_agent_rates" ("country", "level", "currency", "active");
-CREATE TABLE "global_logistics_audit" (
+CREATE INDEX IF NOT EXISTS "global_logistics_agent_rates_country_level_currency_active_idx" ON "global_logistics_agent_rates" ("country", "level", "currency", "active");
+CREATE TABLE IF NOT EXISTS "global_logistics_audit" (
   "id" SERIAL PRIMARY KEY, "country" VARCHAR(2) NOT NULL,
   "actor_id" INTEGER NOT NULL, "action" VARCHAR(80) NOT NULL, "entity_id" INTEGER NOT NULL,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-CREATE INDEX "global_logistics_audit_country_id_idx" ON "global_logistics_audit" ("country", "id");
+CREATE INDEX IF NOT EXISTS "global_logistics_audit_country_id_idx" ON "global_logistics_audit" ("country", "id");
 
 ALTER TABLE "global_logistics_country_grants" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "global_logistics_country_grants" FORCE ROW LEVEL SECURITY;

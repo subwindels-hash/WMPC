@@ -14347,6 +14347,66 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/vendor/delivery/track/{trackingNumber}', ['trackingNumber' => $trackingNumber]);
     }
 
+    /** GET /api/v1/visitor-intelligence/analytics · operationId: visitorIntelligence_analyticsSummary · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visitorIntelligence_analyticsSummary(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/analytics');
+    }
+
+    /** GET /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_getConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visitorIntelligence_getConfig(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/config');
+    }
+
+    /** PUT /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_updateConfig · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visitorIntelligence_updateConfig(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/visitor-intelligence/config', body: $body);
+    }
+
+    /** GET /api/v1/visitor-intelligence/map · operationId: visitorIntelligence_liveMap · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visitorIntelligence_liveMap(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/map');
+    }
+
+    /** GET /api/v1/visitor-intelligence/online · operationId: visitorIntelligence_online · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visitorIntelligence_online(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/online');
+    }
+
+    /** GET /api/v1/visitor-intelligence/realtime/stream · operationId: visitorIntelligence_realtimeStream · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visitorIntelligence_realtimeStream(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/realtime/stream');
+    }
+
+    /** GET /api/v1/visitor-intelligence/reports · operationId: visitorIntelligence_reports · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visitorIntelligence_reports(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/reports');
+    }
+
+    /** POST /api/v1/visitor-intelligence/session/end · operationId: visitorIntelligence_endSession · public endpoint (no bearer token required) */
+    public function visitorIntelligence_endSession(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/visitor-intelligence/session/end', body: $body);
+    }
+
+    /** POST /api/v1/visitor-intelligence/track · operationId: visitorIntelligence_track · public endpoint (no bearer token required) */
+    public function visitorIntelligence_track(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/visitor-intelligence/track', body: $body);
+    }
+
+    /** GET /api/v1/visitor-intelligence/traffic-sources · operationId: visitorIntelligence_trafficSources · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function visitorIntelligence_trafficSources(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/visitor-intelligence/traffic-sources');
+    }
+
     /** GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS) */
     public function voiceCall_listMyCalls(): mixed
     {

@@ -4,7 +4,7 @@
 -- Reverses force-rls-cutover.sql in reverse domain order (data untouched).
 -- ============================================================
 
--- ---------- Domain: 09-long-tail-platform (401 tables) ----------
+-- ---------- Domain: 09-long-tail-platform (403 tables) ----------
 BEGIN;
 ALTER TABLE "workspaces" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "workspace_members" NO FORCE ROW LEVEL SECURITY;
@@ -191,6 +191,8 @@ ALTER TABLE "ha_statuses" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "government_procurements" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "governance_policies" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "governance_bodies" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "google_ads_oauth_credentials" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "google_ads_events" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "global_readiness_scores" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "future_ready_standards" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "future_cryptographies" NO FORCE ROW LEVEL SECURITY;

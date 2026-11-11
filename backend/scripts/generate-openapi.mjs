@@ -129,11 +129,28 @@ function parseRouteFile(file, entryName) {
       const scoped = (inherited.pathScoped ?? []).find(
         (s) => routePath === s.prefix || routePath.startsWith(`${s.prefix}/`),
       );
+      // Middleware arrays spread into a route line (`...monitor`) — resolve
+      // the `const NAME = [...]` declaration so auth and roles derive from
+      // the array's own contents instead of the (silent) spread token.
+      // Without this, shared secure chains documented their routes as public.
+      let spreadAuth = false;
+      let spreadRoles = null;
+      const spreadMatch = rest.match(/\.\.\.(\w+)/);
+      if (spreadMatch) {
+        const decl = src.match(new RegExp(`const\\s+${spreadMatch[1]}\\s*=\\s*\\[([^\\]]*)\\]`));
+        if (decl) {
+          spreadAuth = /\bauthenticate\b/.test(decl[1]);
+          const spreadRoleMatch = decl[1].match(/requireRoles\(([^)]*)\)/);
+          if (spreadRoleMatch) {
+            spreadRoles = spreadRoleMatch[1].split(',').map((r) => r.trim().replace(/['"]/g, '')).filter(Boolean);
+          }
+        }
+      }
       ops.push({
         verb, routePath,
-        roles: roles ?? scoped?.roles ?? null,
+        roles: roles ?? spreadRoles ?? scoped?.roles ?? null,
         platformRoles, handler,
-        auth: inherited.auth || scoped?.auth || /\bauthenticate\b/.test(rest),
+        auth: inherited.auth || scoped?.auth || spreadAuth || /\bauthenticate\b/.test(rest),
         mountPrefix: inherited.mountPrefix ?? '',
       });
     }

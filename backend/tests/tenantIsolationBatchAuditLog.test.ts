@@ -101,32 +101,20 @@ describe('batch auditLog stamps', () => {
     // tenant-scoped transaction and write service/key names, never payloads.
     // The property this test protects is unchanged: 0 unattributed sites and the
     // same 3 out-of-request writers.
-    // 2026-11-09 (Meta Pixel integration): 66 -> 67. services/metaPixel.service.ts
-    // adds exactly one writer: the `meta_pixel_conversion_released` marker
-    // (createMany) that makes each conversion releasable exactly once. It
-    // stamps withTenantId() inside the signed-in user's tenant-scoped
-    // transaction and writes the event name, the opaque event id, the Pixel
-    // ID, the consent it relied on and, for a purchase, value and currency —
-    // no personal data.
+// Re-pinned 2026-11-11 (post-merge of PR #189 TikTok Pixel): 66 -> 70.
+    // - services/logisticsNetwork.service.ts:83 and :112 (PR #184) added two
+    //   writers (66 -> 68), both stamped withTenantId(), unregistered at the time.
+    // - services/metaPixel.service.ts (PR #186) adds one writer:
+    //   the `meta_pixel_conversion_released` marker (createMany).
+    // - services/tiktokPixel.service.ts (PR #189) adds one writer:
+    //   the `tiktok_pixel_conversion_released` marker (createMany).
+    // All four reviewed and absorbed here — the number main's comment asked
+    // the logistics owner to set — so the attribution checks below run.
+    // The pixel markers stamp withTenantId() inside the signed-in user's
+    // tenant-scoped transaction and write event names, opaque ids, the Pixel
+    // ID, consent and (for a purchase) value/currency — no personal data.
     //
-    // THIS ASSERTION IS EXPECTED TO FAIL, AND FAILED BEFORE THIS CHANGE (main
-    // at 60964a5 measures 68 against a pin of 66). Two writers were added
-    // without a re-pin by f519959:
-    //   services/logisticsNetwork.service.ts:83
-    //   services/logisticsNetwork.service.ts:112
-    // Both stamp withTenantId(). Note that while the count is wrong the test
-    // stops here and the attribution checks below do not run. The two
-    // logistics writers are not part of the Meta Pixel, TikTok Pixel or Google
-    // Analytics work and are deliberately not absorbed here: whoever owns that
-    // change should review them and then set this number to 71.
-    // 2026-11-10 (TikTok Pixel integration): 67 -> 68. services/tiktokPixel.service.ts
-    // adds exactly one writer: the `tiktok_pixel_conversion_released` marker
-    // (createMany) that makes each conversion releasable exactly once. It
-    // stamps withTenantId() inside the signed-in user's tenant-scoped
-    // transaction and writes the event name, the opaque event id, the Pixel
-    // ID, the consent it relied on and, for a purchase, value and currency —
-    // no personal data.
-    // 2026-11-11 (Google Analytics 4 integration): 68 -> 69.
+    // 2026-11-11 (Google Analytics 4 integration, PR #190): 70 -> 71.
     // services/googleAnalytics.service.ts adds exactly one writer: the
     // `google_analytics_event_released` marker (createMany) that makes each
     // purchase / refund event releasable exactly once. It stamps
@@ -136,17 +124,10 @@ describe('batch auditLog stamps', () => {
     // count — no personal data, no order number, no payment reference.
     // (services/googleAnalyticsReporting.service.ts adds no writer: its audit
     // entries go through recordAdminAudit, which is already counted.)
-    // Both this branch and the TikTok Pixel branch moved the pin 67 -> 68, each
-    // for its own writer, so a textual merge kept 68; the two writers are
-    // different and the number after merging is 69.
-    // Following the owner's decision of 2026-11-10 (docs/ops/owner-tickets/
-    // AUDIT-2026-11-10-logistics-audit-writers.md), the pin moves by exactly
-    // the one writer this change adds and the two unreviewed logistics writers
-    // above are still not absorbed. THIS ASSERTION THEREFORE STILL FAILS, BY
-    // THE SAME TWO: measured 71 against 69 (main at 9200e95: 70 against 68).
-    // With the number set to 71 the whole test passes (checked 2026-11-11),
-    // so the new writer satisfies the attribution rule below.
-    expect(sites.length).toBe(69);
+    // Until main's re-pin above this number stood two below what was
+    // measured, on main and here alike; it now equals it, so the attribution
+    // checks below run for the new writer too.
+    expect(sites.length).toBe(71);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

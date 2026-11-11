@@ -20,7 +20,7 @@ describe.skipIf(process.env.WMPC_RUN_DB_TESTS !== '1')('legacy courier HTTP secu
     const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     tracking = `WMPC-${tag}`;
     await withTenantContext(superContext, async tx => {
-      for (const name of ['SUPER_ADMIN', 'ADMIN', 'CUSTOMER', 'VENDOR', 'DELIVERY'] as const) await tx.role.upsert({ where: { name }, create: { name }, update: {} });
+      for (const name of ['SUPER_ADMIN', 'ADMIN', 'CUSTOMER', 'VENDOR', 'DELIVERY'] as const) await tx.role.upsert({ where: { name }, create: { name, ...(name === 'SUPER_ADMIN' ? { id: 9004 } : name === 'ADMIN' ? { id: 9003 } : name === 'CUSTOMER' ? { id: 9001 } : name === 'VENDOR' ? { id: 9002 } : {}) }, update: {} });
       const roles = await tx.role.findMany({ where: { name: { in: ['SUPER_ADMIN', 'ADMIN', 'CUSTOMER', 'VENDOR', 'DELIVERY'] } } });
       const make = (name: string, suffix: string) => tx.user.create({ data: { email: `legacy-${suffix}-${tag}@example.test`, first_name: 'Legacy', last_name: 'Test', password_hash: 'test', role_id: roles.find(r => r.name === name)!.id } });
       superId = (await make('SUPER_ADMIN', 'super')).id; adminId = (await make('ADMIN', 'admin')).id;

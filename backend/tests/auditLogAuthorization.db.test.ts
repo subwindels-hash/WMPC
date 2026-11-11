@@ -5,6 +5,7 @@ import { globalErrorHandler } from '../src/middleware/errorHandler.js';
 import { databaseContextMiddleware } from '../src/middleware/databaseContext.middleware.js';
 import { signAccessToken } from '../src/utils/token.js';
 import { withTenantContext, type RequestContext } from '../src/config/database.js';
+import { recordSecurityAudit } from '../src/services/identitySecurity/securityAudit.service.js';
 
 // Audit-log authorization + audit-store immutability evidence (real PG).
 // Opt in with WMPC_RUN_DB_TESTS=1 against a migrated disposable database.
@@ -19,7 +20,7 @@ describe.skipIf(!enabled)('audit log authorization and immutability', () => {
   beforeAll(async () => {
     const tag = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     await withTenantContext(superCtx, async (tx) => {
-      for (const name of ['CUSTOMER', 'ADMIN'] as const) await tx.role.upsert({ where: { name }, create: { name }, update: {} });
+      for (const name of ['CUSTOMER', 'ADMIN'] as const) await tx.role.upsert({ where: { name }, create: { name, ...(name === 'CUSTOMER' ? { id: 9001 } : { id: 9003 }) }, update: {} });
       const roles = await tx.role.findMany({ where: { name: { in: ['CUSTOMER', 'ADMIN'] } } });
       const mk = async (role: string) => (await tx.user.create({ data: { email: `audit-${role}-${tag}@example.test`, first_name: 'Audit', last_name: 'Test', password_hash: 'x', role_id: roles.find((r) => r.name === role)!.id } })).id;
       customerId = await mk('CUSTOMER');
@@ -61,9 +62,21 @@ describe.skipIf(!enabled)('audit log authorization and immutability', () => {
     // Append-only at DB level (trigger) — even in a SUPER_ADMIN app context.
     await expect(withTenantContext(superCtx, (tx) => tx.globalLogisticsAudit.updateMany({ data: { action: 'forged' } }))).rejects.toThrow();
     await expect(withTenantContext(superCtx, (tx) => tx.globalLogisticsAudit.deleteMany({}))).rejects.toThrow();
+    // Append through the chained service (not a raw insert with a fake hash):
+    // a raw probe row would permanently break verifySecurityAuditChain for
+    // every later suite (securityIdentityDb AC-06), while the immutability
+    // assertions below still target a real, trigger-protected row.
+    const probe = await recordSecurityAudit({
+      actorType: 'SYSTEM',
+      actorRole: 'TEST',
+      targetType: 'probe',
+      action: 'test.probe',
+      outcome: 'COMPLETED',
+      metadata: { probe: true },
+    });
+    expect(probe).not.toBeNull();
     const secId = await withTenantContext(superCtx, async (tx) => {
-      await tx.$executeRaw`INSERT INTO security_audit_events (event_uid, actor_type, target_type, action, entry_hash) VALUES (${`probe-${Date.now()}`}, 'TEST', 'probe', 'test.probe', 'probe')`;
-      const rows = await tx.$queryRaw<Array<{ id: number }>>`SELECT id FROM security_audit_events ORDER BY id DESC LIMIT 1`;
+      const rows = await tx.$queryRaw<Array<{ id: number }>>`SELECT id FROM security_audit_events WHERE event_uid = ${probe!.eventUid}`;
       return rows[0].id;
     });
     await expect(withTenantContext(superCtx, (tx) => tx.$executeRaw`DELETE FROM security_audit_events WHERE id = ${secId}`)).rejects.toThrow();

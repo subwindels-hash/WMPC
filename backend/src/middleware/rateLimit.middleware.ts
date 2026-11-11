@@ -92,6 +92,34 @@ export const publicCatalogLimiter = rateLimit({
   keyGenerator: (req) => req.ip || 'unknown',
 });
 
+// Visitor Intelligence tracking — TRANSPORT-layer cap for the public
+// session register/heartbeat endpoint.
+//
+// Distinct budget on purpose: heartbeats are deliberately frequent (the
+// client fires one every configured interval, default 30s, per open tab),
+// so counting them against the 200/15-min page-traffic bucket would let a
+// handful of open tabs exhaust the whole API budget for that visitor —
+// the exact failure mode the assistant-turn carve-out exists to prevent.
+// This bucket is still finite per IP, so a script cannot flood the track
+// endpoint either; `rateLimiter` skips this path (see its `skip` below).
+export const visitorTrackLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: Number(process.env.VISITOR_TRACK_RATE_LIMIT_MAX) || 60, // 60 tracking writes/min/IP
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'VISITOR_TRACK_RATE_LIMIT',
+      message: 'Too many visitor tracking requests. Please slow down.',
+    },
+  },
+  keyGenerator: (req) => req.ip || 'unknown',
+});
+
+/** Visitor Intelligence tracking paths (public write surface). */
+export const VISITOR_TRACK_PATHS = /^\/api\/v1\/visitor-intelligence\/(?:track|session\/end)\/?$/;
+
 // General API rate limiter
 // RATE_LIMIT_MAX allows environments (CI, sandboxes, load tests) to raise the
 // per-window cap without code changes; defaults to 200 req / 15 min.
@@ -120,8 +148,13 @@ export const rateLimiter = rateLimit({
   legacyHeaders: false,
   // Assistant turns and public catalog reads have their own budgets above;
   // counting them twice starves them as soon as the page-traffic bucket is
-  // spent (which is exactly what broke the category tree).
-  skip: (req) => ASSISTANT_TURN_PATHS.test(req.path) || isPublicCatalogRead(req) || isInternalRequest(req),
+  // spent (which is exactly what broke the category tree). Visitor tracking
+  // heartbeats carry the same property: frequent by design, budgeted above.
+  skip: (req) =>
+    ASSISTANT_TURN_PATHS.test(req.path) ||
+    isPublicCatalogRead(req) ||
+    VISITOR_TRACK_PATHS.test(req.path) ||
+    isInternalRequest(req),
   message: {
     success: false,
     error: {

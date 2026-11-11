@@ -16,21 +16,16 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
     expect(result.ok).toBe(true);
     expect(result.actual).toEqual(
       expect.objectContaining({
-        prismaModels: 864,
-        prismaEnums: 114,
-        // 2026-11-09 (FF-2026-11-09, Meta Pixel): 1929 -> 1932 paths and
-        // 2391 -> 2395 operations, registered in approvedExceptions.
-        // 2026-11-10 (FF-2026-11-10, TikTok Pixel): 1932 -> 1937 paths and
-        // 2395 -> 2401 operations, registered in approvedExceptions.
-        // 2026-11-11 (FF-2026-11-11, Google Analytics): 1937 -> 1944 paths and
-        // 2401 -> 2410 operations, registered in approvedExceptions. These are
-        // the figures main pins plus this change's own seven and nine. The
-        // document measures 1962 and 2432: main already measured 18 paths and
-        // 22 operations more than it pins (Google Ads, global logistics,
-        // localization — none registered), which is why this test is red on
-        // main, and why it stays red here by exactly the same amount.
-        openApiPaths: 1944,
-        openApiOperations: 2410,
+        // 864 frozen + 4 (PR #184 drift) + 6 (Visitor Intelligence) + 2 (Google Ads, PR #188)
+        prismaModels: 876,
+        // 114 + 1 (Google Ads, PR #188)
+        prismaEnums: 115,
+        // 1929 + 9 (PR #184) + 9 (Visitor Intelligence) + 3 (Meta Pixel, PR #186) + 5 (TikTok Pixel, PR #189) + 9 (Google Ads, PR #188)
+        // + 7 (Google Analytics, PR #190; registered in approvedExceptions under FF-2026-11-11)
+        openApiPaths: 1971,
+        // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
+        // + 9 (Google Analytics, PR #190; registered in approvedExceptions under FF-2026-11-11)
+        openApiOperations: 2442,
       }),
     );
   });
@@ -68,8 +63,8 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
 
   it('measures non-zero surface across models, enums, services, routes, OpenAPI, and frontend pages', () => {
     const surface = measureSurface(repoRoot);
-    expect(surface.prismaModels).toBe(864);
-    expect(surface.prismaEnums).toBe(114);
+    expect(surface.prismaModels).toBe(876);
+    expect(surface.prismaEnums).toBe(115);
     expect(surface.backendServices).toBeGreaterThanOrEqual(497);
     expect(surface.backendRoutes).toBeGreaterThanOrEqual(236);
     expect(surface.frontendPages).toBeGreaterThanOrEqual(324);

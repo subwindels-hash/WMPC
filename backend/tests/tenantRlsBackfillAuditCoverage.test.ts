@@ -75,6 +75,19 @@ const NAMED_AUDIT_FILES = [
   // Its two tables ship ENABLE + FORCE RLS from the same migration and had no
   // audit file, leaving the coverage invariant two tables short.
   'tenant-rls-tripgic-backfill-audit.sql',
+  // Global logistics registry (20261105100000_global_logistics_registry).
+  // Four tables shipped ENABLE + FORCE RLS with the migration and no audit
+  // file, leaving the coverage invariant four tables short.
+  'tenant-rls-global-logistics-backfill-audit.sql',
+  // Visitor Intelligence (20261109120000_visitor_intelligence). Six tables,
+  // all tenant-stamped with the standard tenant_isolation policy; guest
+  // traffic is platform-scoped (NULL tenant) by design, so the audit below
+  // counts those NULL rows rather than treating them as drift.
+  'tenant-rls-visitor-intelligence-backfill-audit.sql',
+  // Google Ads integration (20261110120000_google_ads_integration). Two
+  // tenant-stamped tables shipped with ENABLE RLS and no audit file, leaving
+  // the coverage invariant two tables short after PR #188 merged.
+  'tenant-rls-google-ads-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

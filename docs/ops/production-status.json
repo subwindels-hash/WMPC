@@ -3,7 +3,7 @@
   "asOf": "2026-11-05",
   "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
   "currentDirectivePhase": 2,
-  "currentPhaseName": "Build and validate real staging infrastructure — blocked by GitHub Actions billing, OpenTofu provider access, and AWS account setup",
+  "currentPhaseName": "Build and validate real staging infrastructure \u2014 blocked by GitHub Actions billing, OpenTofu provider access, and AWS account setup",
   "lastVerifiedCommit": "41d1e83020d7fdef9ad5af622e1224f34c9433a5",
   "hostedCi": {
     "runId": 41951955661,
@@ -20,13 +20,13 @@
     "scope": "Latest post-merge CI on merge commit 7e291d0: all seven substantive jobs failed before runner assignment with zero steps and the production release gate was skipped. The check annotation still cites the account billing/spending-limit restriction; this is not a test result or code-level failure."
   },
   "verifiedInventory": {
-    "prismaModels": 864,
-    "prismaEnums": 114,
-    "openApiPaths": 1944,
-    "openApiOperations": 2410,
-    "graphQlQueries": 1076,
-    "graphQlMutations": 1334,
-    "rlsTenantTables": 837
+    "prismaModels": 876,
+    "prismaEnums": 115,
+    "openApiPaths": 1971,
+    "openApiOperations": 2442,
+    "graphQlQueries": 1095,
+    "graphQlMutations": 1347,
+    "rlsTenantTables": 849
   },
   "certifiedCapabilities": [],
   "phases": [
@@ -479,9 +479,9 @@
       "result": "BLOCKED_ENVIRONMENT",
       "detail": "Two attempts (including standalone rerun) ended when the TypeScript compiler child was terminated by SIGKILL at the configured 3,328 MiB heap budget; no TypeScript diagnostic was reported."
     },
-    "schemaAndMigrations": "PASS — Prisma WASM schema validation, baseline migration check, and prior fresh PostgreSQL 17.10 application of all 94 migrations including this additive migration.",
-    "securityPrivacyDrift": "PASS — security posture (769 files/9 rules), privacy registry (127 tables), OpenAPI 1,349 paths/1,746 operations, GraphQL 736 models/89 enums/758 queries/988 mutations, 5 SDKs, docs portal, diagrams, and inventory.",
-    "apiContract": "PASS — frontend-to-OpenAPI contract and regression test for nested admin-router authorization.",
+    "schemaAndMigrations": "PASS \u2014 Prisma WASM schema validation, baseline migration check, and prior fresh PostgreSQL 17.10 application of all 94 migrations including this additive migration.",
+    "securityPrivacyDrift": "PASS \u2014 security posture (769 files/9 rules), privacy registry (127 tables), OpenAPI 1,349 paths/1,746 operations, GraphQL 736 models/89 enums/758 queries/988 mutations, 5 SDKs, docs portal, diagrams, and inventory.",
+    "apiContract": "PASS \u2014 frontend-to-OpenAPI contract and regression test for nested admin-router authorization.",
     "releaseGate": {
       "result": "NOT_MET",
       "productionCertificationInferred": false,
@@ -523,14 +523,14 @@
       "searchFirstLoadKb": 167
     },
     "typecheck": {
-      "backend": "PASS — 0 errors with WMPC_TSC_HEAP_MB=6144 after adding an 8 GiB swapfile; a 2 GiB heap aborts and 3.5 GiB is OOM-killed on this 3.9 GiB sandbox. It reported 8 duplicate country_code members created by the merge, which no test could see.",
-      "frontend": "PASS — npx tsc -p tsconfig.json --noEmit, 0 errors",
-      "mobile": "PASS — npx tsc --noEmit, 0 errors"
+      "backend": "PASS \u2014 0 errors with WMPC_TSC_HEAP_MB=6144 after adding an 8 GiB swapfile; a 2 GiB heap aborts and 3.5 GiB is OOM-killed on this 3.9 GiB sandbox. It reported 8 duplicate country_code members created by the merge, which no test could see.",
+      "frontend": "PASS \u2014 npx tsc -p tsconfig.json --noEmit, 0 errors",
+      "mobile": "PASS \u2014 npx tsc --noEmit, 0 errors"
     },
     "lint": {
-      "backend": "PASS — 0 errors after fixing a no-constant-binary-expression inherited from main (vendorPayout.service.ts:980), which main CI was already failing",
-      "frontend": "PASS — 0 errors, 2 pre-existing warnings in untouched files",
-      "mobile": "PASS — 0 errors, 15 pre-existing warnings in untouched files"
+      "backend": "PASS \u2014 0 errors after fixing a no-constant-binary-expression inherited from main (vendorPayout.service.ts:980), which main CI was already failing",
+      "frontend": "PASS \u2014 0 errors, 2 pre-existing warnings in untouched files",
+      "mobile": "PASS \u2014 0 errors, 15 pre-existing warnings in untouched files"
     },
     "repositoryGates": {
       "result": "PASS",
@@ -553,16 +553,16 @@
       ]
     },
     "environment": {
-      "database": "Embedded PostgreSQL on 127.0.0.1:55433, recreated empty then migrated: 115 applied, 0 skipped; RLS 742 ENABLE / 69 FORCE / 742 tenant_isolation policies / 768 public tables. Must be migrated but NOT seeded — db:local:reference seeds roles, and suites that insert their own role ids then violate roles_name_key.",
+      "database": "Embedded PostgreSQL on 127.0.0.1:55433, recreated empty then migrated: 115 applied, 0 skipped; RLS 742 ENABLE / 69 FORCE / 742 tenant_isolation policies / 768 public tables. Must be migrated but NOT seeded \u2014 db:local:reference seeds roles, and suites that insert their own role ids then violate roles_name_key.",
       "redis": "backend/scripts/miniredis.mjs on 0.0.0.0:6379. Required: without it 17 files fail at suite level on ECONNREFUSED and their DB-gated tests self-skip, which reads as green while measuring nothing.",
       "redisFlush": "FLUSHALL before any run against a recreated database. notify() deduplicates by jobId notify-<userId>-<eventKey> and BullMQ silently ignores an add() whose jobId is still retained (removeOnComplete count 500); recreating PostgreSQL restarts its sequences, so the next run regenerates the same ids and the notification is dropped without a trace."
     },
     "searchModes": {
-      "text": "AVAILABLE — products, professional services, vendors, courses, tickets and more through /api/search with partial matching, typo tolerance, filters, sorting and pagination",
-      "voice": "AVAILABLE — Web Speech API in the browser with an editable transcript; server-side STT answers 503 STT_UNAVAILABLE until a provider is configured, and never reports success for a transcription that did not happen",
-      "image": "AVAILABLE — upload/camera/photo picker, perceptual-hash similarity through sharp, OCR where configured, metadata stripped server-side; no paid visual-search provider is configured",
-      "barcode": "AVAILABLE — zxing-wasm decoding of EAN-13, EAN-8, UPC-A, UPC-E, Code 128 and QR with camera, image-upload and manual-entry fallbacks; QR payloads are classified and external URLs are never auto-navigated",
-      "ai": "AVAILABLE — grounded on live catalog search; reports ai.runtimeAvailable false with provider LOCAL until a provider key is configured, and cannot invent products, prices, stock or vendors"
+      "text": "AVAILABLE \u2014 products, professional services, vendors, courses, tickets and more through /api/search with partial matching, typo tolerance, filters, sorting and pagination",
+      "voice": "AVAILABLE \u2014 Web Speech API in the browser with an editable transcript; server-side STT answers 503 STT_UNAVAILABLE until a provider is configured, and never reports success for a transcription that did not happen",
+      "image": "AVAILABLE \u2014 upload/camera/photo picker, perceptual-hash similarity through sharp, OCR where configured, metadata stripped server-side; no paid visual-search provider is configured",
+      "barcode": "AVAILABLE \u2014 zxing-wasm decoding of EAN-13, EAN-8, UPC-A, UPC-E, Code 128 and QR with camera, image-upload and manual-entry fallbacks; QR payloads are classified and external URLs are never auto-navigated",
+      "ai": "AVAILABLE \u2014 grounded on live catalog search; reports ai.runtimeAvailable false with provider LOCAL until a provider key is configured, and cannot invent products, prices, stock or vendors"
     },
     "notVerified": [
       "No camera, microphone or GUI browser exists in this sandbox, so real hardware capture for voice, image and barcode modes was exercised through their service and API paths and through jsdom/Expo mocks, not through a device. The on-device pass is still outstanding.",
@@ -2033,12 +2033,12 @@
         "interpretation": "All three local audit gates pass after patching the two unregistered high advisories. Mobile retains one high package with two active, pre-existing registry exceptions through 2026-11-30; moderate/low warnings remain. This does not replace hosted CI.",
         "installAndTypecheckVerification": {
           "frontend": {
-            "install": "PASS — npm ci --ignore-scripts --no-audit --no-fund; 532 packages",
-            "typecheck": "PASS — npm run typecheck"
+            "install": "PASS \u2014 npm ci --ignore-scripts --no-audit --no-fund; 532 packages",
+            "typecheck": "PASS \u2014 npm run typecheck"
           },
           "mobile": {
-            "install": "PASS — npm ci --ignore-scripts --no-audit --no-fund; 1,590 packages",
-            "typecheck": "PASS — npm run typecheck",
+            "install": "PASS \u2014 npm ci --ignore-scripts --no-audit --no-fund; 1,590 packages",
+            "typecheck": "PASS \u2014 npm run typecheck",
             "peerWarnings": "Existing optional peer-range warnings for nested react-native@0.86.2 versus root React 18.2.0/@types React 18.2.79; no React or @types/react lockfile changes."
           }
         },
@@ -2705,7 +2705,7 @@
   "sourceCommitUnderAssessment": "7e291d0094ce442eee5181338375b2337b73b53e",
   "workingTreeIncludesUncommittedAssessmentChanges": false,
   "verificationPhase2026-11-05": {
-    "status": "DRAFT — local disposable evidence only",
+    "status": "DRAFT \u2014 local disposable evidence only",
     "releaseStatus": "NOT_PRODUCTION_CERTIFIED",
     "verifiedAtCommit": "c735c436ef2bc197bd5cd1b0cbb59613a5e4b084",
     "backendFullRunOnHead": {
@@ -2745,12 +2745,12 @@
       "report": "docs/ops/reconciliation-verification-report-2026-11-05.md"
     },
     "refreshTokenFamilyPolicy": {
-      "status": "PROPOSAL — owner policy decision required",
+      "status": "PROPOSAL \u2014 owner policy decision required",
       "implemented": false,
       "activeTests": 4,
       "pendingSpecifications": 5,
       "proposal": "docs/ops/refresh-token-implementation-proposal-2026-11-05.md"
     },
-    "deploymentApproval": "NOT REQUESTED — verification tasks not complete"
+    "deploymentApproval": "NOT REQUESTED \u2014 verification tasks not complete"
   }
 }

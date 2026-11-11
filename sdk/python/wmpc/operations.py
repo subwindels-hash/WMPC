@@ -9573,6 +9573,46 @@ class WmpcOperations:
         """GET /api/v1/vendor/delivery/track/{trackingNumber} · operationId: vendorDelivery_trackByNumber · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/vendor/delivery/track/{trackingNumber}", path_params={"trackingNumber": trackingNumber})
 
+    def visitorIntelligence_analyticsSummary(self) -> object:
+        """GET /api/v1/visitor-intelligence/analytics · operationId: visitorIntelligence_analyticsSummary · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/analytics")
+
+    def visitorIntelligence_getConfig(self) -> object:
+        """GET /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_getConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/config")
+
+    def visitorIntelligence_updateConfig(self, body: object) -> object:
+        """PUT /api/v1/visitor-intelligence/config · operationId: visitorIntelligence_updateConfig · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/visitor-intelligence/config", body=body)
+
+    def visitorIntelligence_liveMap(self) -> object:
+        """GET /api/v1/visitor-intelligence/map · operationId: visitorIntelligence_liveMap · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/map")
+
+    def visitorIntelligence_online(self) -> object:
+        """GET /api/v1/visitor-intelligence/online · operationId: visitorIntelligence_online · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/online")
+
+    def visitorIntelligence_realtimeStream(self) -> object:
+        """GET /api/v1/visitor-intelligence/realtime/stream · operationId: visitorIntelligence_realtimeStream · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/realtime/stream")
+
+    def visitorIntelligence_reports(self) -> object:
+        """GET /api/v1/visitor-intelligence/reports · operationId: visitorIntelligence_reports · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/reports")
+
+    def visitorIntelligence_endSession(self, body: object) -> object:
+        """POST /api/v1/visitor-intelligence/session/end · operationId: visitorIntelligence_endSession · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/visitor-intelligence/session/end", body=body)
+
+    def visitorIntelligence_track(self, body: object) -> object:
+        """POST /api/v1/visitor-intelligence/track · operationId: visitorIntelligence_track · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/visitor-intelligence/track", body=body)
+
+    def visitorIntelligence_trafficSources(self) -> object:
+        """GET /api/v1/visitor-intelligence/traffic-sources · operationId: visitorIntelligence_trafficSources · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/visitor-intelligence/traffic-sources")
+
     def voiceCall_listMyCalls(self) -> object:
         """GET /api/v1/voice/calls · operationId: voiceCall_listMyCalls · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/voice/calls")
