@@ -1,0 +1,18 @@
+caught  GA accepts PENDING orders  (2 failing of 31)
+caught  GA treats a requested refund as harmless  (2 failing of 31)
+caught  GA accepts demo orders  (1 failing of 31)
+caught  GA accepts cancelled orders  (1 failing of 31)
+caught  GA accepts an order without a payment time  (1 failing of 31)
+caught  GA clock tolerance widened to an hour  (1 failing of 31)
+caught  GA device opt-in accepted for another account  (1 failing of 31)
+caught  GA device opt-in under an older notice accepted  (1 failing of 31)
+caught  GA consent counts from the earlier of the two moments  (1 failing of 31)
+caught  GA service imports the Meta Pixel service  (1 failing of 31)
+caught  refund code learns about the integration  (1 failing of 31)
+caught  GA takes the TikTok Pixel's database lock  (1 failing of 31)
+caught  GA takes the Meta Pixel's database lock  (1 failing of 31)
+caught  GA takes a lock that is not its own constant  (1 failing of 31)
+caught  GA reads the TikTok Pixel's consent as its own  (4 failing of 31)
+caught  GA service imports the TikTok Pixel service  (1 failing of 31)
+
+all 16 changes were caught

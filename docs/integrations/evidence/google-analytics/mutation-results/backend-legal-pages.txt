@@ -1,0 +1,13 @@
+caught  legal pages are cut at 5,000 characters again  (3 failing of 9)
+caught  legal pages keep only 18 passages again  (3 failing of 9)
+caught  the generator no longer stops for a cut legal page  (2 failing of 9)
+caught  the generator stops for every legal page, cut or not  (4 failing of 9)
+caught  a cut by the character limit is not noticed  (1 failing of 9)
+caught  a cut by the passage limit is not noticed  (1 failing of 9)
+caught  the limits are obeyed when the snapshot is written  (1 failing of 9)
+caught  a limit of zero is obeyed  (1 failing of 9)
+caught  a fractional limit is obeyed  (1 failing of 9)
+caught  legal pages get the ordinary 18 passages  (2 failing of 9)
+caught  legal pages get the ordinary 2,400 characters  (2 failing of 9)
+
+all 11 changes were caught
