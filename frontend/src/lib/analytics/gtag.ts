@@ -145,7 +145,12 @@ export const CONSENT_GUARD_LIMIT = 20;
 export const CONSENT_GUARD_WINDOW_MS = 10_000;
 const CONSENT_GUARD_MARK = '__wmpcAnalyticsConsentGuard';
 
-const GA_COOKIE_PATTERN = /^(_ga|_ga_.+|_gid|_gat|_gat_.+|_gac_.+)$/;
+/**
+ * Google Analytics' own cookies. `_gac_<property>` is one of them; `_gac_gb_…`
+ * is not — Google's tag sets that one for Google Ads, under the advertising
+ * permission, like the `_gcl_…` cookies. It is Google Ads' to keep or remove.
+ */
+const GA_COOKIE_PATTERN = /^(_ga|_ga_.+|_gid|_gat|_gat_.+|_gac_(?!gb_).+)$/;
 
 function disableKey(measurementId: string): string {
   return `ga-disable-${measurementId}`;

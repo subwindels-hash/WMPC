@@ -486,6 +486,15 @@ describe('cookies', () => {
     expect(cookieNames()).toEqual(['_gallery', 'theme', 'wmpc_session']);
   });
 
+  it('leaves Google Ads\' cookies alone: they are kept under the advertising permission, and are Google Ads\' to remove', () => {
+    // `_gac_gb_…` looks like Google Analytics' `_gac_<property>` and is not: Google's tag sets it for
+    // Google Ads, like the `_gcl_…` cookies.
+    const ads = ['_gac_gb_123456', '_gcl_au', '_gcl_aw', '_gcl_dc', '_gcl_gb'];
+    for (const name of [...ads, '_ga', '_gac_G-TEST123456']) document.cookie = `${name}=1; path=/`;
+    clearGoogleAnalyticsCookies();
+    expect(cookieNames()).toEqual([...ads].sort());
+  });
+
   it('applying a "no" stops the tag and removes the cookies', () => {
     grant();
     void ensureGoogleTagLoaded(CONFIG, PAGE);

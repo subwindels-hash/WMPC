@@ -309,7 +309,7 @@
   {
     "name": "other cookies removed too",
     "file": "src/lib/analytics/gtag.ts",
-    "find": "const GA_COOKIE_PATTERN = /^(_ga|_ga_.+|_gid|_gat|_gat_.+|_gac_.+)$/;",
+    "find": "const GA_COOKIE_PATTERN = /^(_ga|_ga_.+|_gid|_gat|_gat_.+|_gac_(?!gb_).+)$/;",
     "replace": "const GA_COOKIE_PATTERN = /^_/;",
     "tests": [
       "tests/lib/googleAnalyticsTag.test.ts"
@@ -318,8 +318,8 @@
   {
     "name": "stream cookie left behind",
     "file": "src/lib/analytics/gtag.ts",
-    "find": "const GA_COOKIE_PATTERN = /^(_ga|_ga_.+|_gid|_gat|_gat_.+|_gac_.+)$/;",
-    "replace": "const GA_COOKIE_PATTERN = /^(_ga|_gid|_gat|_gat_.+|_gac_.+)$/;",
+    "find": "const GA_COOKIE_PATTERN = /^(_ga|_ga_.+|_gid|_gat|_gat_.+|_gac_(?!gb_).+)$/;",
+    "replace": "const GA_COOKIE_PATTERN = /^(_ga|_gid|_gat|_gat_.+|_gac_(?!gb_).+)$/;",
     "tests": [
       "tests/lib/googleAnalyticsTag.test.ts"
     ]
@@ -936,6 +936,15 @@
     "tests": [
       "tests/lib/googleAnalyticsTag.test.ts",
       "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "Google Ads' campaign cookie removed with Google Analytics' cookies",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "const GA_COOKIE_PATTERN = /^(_ga|_ga_.+|_gid|_gat|_gat_.+|_gac_(?!gb_).+)$/;",
+    "replace": "const GA_COOKIE_PATTERN = /^(_ga|_ga_.+|_gid|_gat|_gat_.+|_gac_.+)$/;",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
     ]
   }
 ]
