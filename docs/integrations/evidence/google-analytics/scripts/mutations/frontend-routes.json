@@ -1,0 +1,632 @@
+[
+ {
+  "name": "excluded section /admin measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/admin', 'staff'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /dashboard/admin measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/dashboard/admin', 'staff'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /dashboard/super-admin measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/dashboard/super-admin', 'staff'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /dashboard/control-admin measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/dashboard/control-admin', 'staff'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /control-admin measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/control-admin', 'staff'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /super-admin measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/super-admin', 'staff'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /pos measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/pos', 'staff'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /pharmacy measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/pharmacy', 'health'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /health measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/health', 'health'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /dashboard/vendor/pharmacy measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/dashboard/vendor/pharmacy', 'health'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /identity-verification measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/identity-verification', 'identity'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /digital-identity measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/digital-identity', 'identity'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /invoice measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/invoice', 'credential'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /wishlist/shared measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/wishlist/shared', 'credential'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /gift-cards/claim measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/gift-cards/claim', 'credential'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /gift-cards/card measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/gift-cards/card', 'credential'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /gift-cards/verify measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/gift-cards/verify', 'credential'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /track measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/track', 'credential'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /r measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/r', 'credential'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /reset-password measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/reset-password', 'credential'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /auth measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/auth', 'credential'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /checkout/tg measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/checkout/tg', 'credential'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /checkout/wa measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/checkout/wa', 'credential'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /account/link-telegram measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/account/link-telegram', 'credential'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded section /telegram-mini-app measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  ['/telegram-mini-app', 'credential'],\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "prefix matched without a path boundary",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  return path === prefix || path.startsWith(`${prefix}/`);",
+  "replace": "  return path.startsWith(prefix);",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "section itself not excluded, only pages beneath",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  return path === prefix || path.startsWith(`${prefix}/`);",
+  "replace": "  return path.startsWith(`${prefix}/`);",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded sections compared case-sensitively",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  const lower = path.toLowerCase();",
+  "replace": "  const lower = path;",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "operator workspaces measured",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  if (page.group === 'Platform') CONSOLE_PAGES.add(page.href);\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "vendor back office excluded",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "const STANDARD_CONSOLE_EXCEPTIONS = ['/vendor'] as const;",
+  "replace": "const STANDARD_CONSOLE_EXCEPTIONS = [] as readonly string[];",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "an unknown address reported as typed",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "path: UNMATCHED_PATH, title: 'Page not found'",
+  "replace": "path, title: 'Page not found'",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "standard pages report the real address",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "    return { pattern, area: 'standard', excludedBecause: null, path: pattern, title, productId: null, list: null };",
+  "replace": "    return { pattern, area: 'standard', excludedBecause: null, path, title, productId: null, list: null };",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "templated catalogue pages report the real address",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  } else if (catalogue.realPath && safeRealPath(path)) {",
+  "replace": "  } else if (safeRealPath(path)) {",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "an unsafe real address reported",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  } else if (catalogue.realPath && safeRealPath(path)) {",
+  "replace": "  } else if (catalogue.realPath) {",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "email address in a path reported",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  return !/[@\\s]/.test(decoded);",
+  "replace": "  return true;",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "very long real address reported",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  if (path.length > MAX_REPORTED_PATH_LENGTH) return false;\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "malformed product address reported as typed",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "    const match = /^\\/products\\/([1-9]\\d{0,11})$/.exec(path);",
+  "replace": "    const match = /^\\/products\\/([^/]+)$/.exec(path);",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "product page not marked for screening",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "      productId = Number(match[1]);\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "whole query string kept",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  const text = kept.toString();",
+  "replace": "  const text = params.toString();",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "personal-looking campaign value kept",
+  "file": "src/lib/analytics/routes.ts",
+  "find": " || looksLikePersonalData(value)) continue;",
+  "replace": ") continue;",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "very long campaign value kept",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "value.length > MAX_QUERY_VALUE_LENGTH || ",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "a non-campaign parameter kept",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  'gclid', 'dclid', 'gbraid', 'wbraid', 'gad_source', 'srsltid',",
+  "replace": "  'gclid', 'dclid', 'gbraid', 'wbraid', 'gad_source', 'srsltid', 'q',",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded page given an address",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  if (route.area === 'excluded') return null;\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "another site reported with its path",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  if (url.origin !== origin) return `${url.origin}/`;",
+  "replace": "  if (url.origin !== origin) return url.href;",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "own-site referrer reported as typed",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  return `${origin}${route.productId !== null && route.pattern !== null ? route.pattern : route.path}`;",
+  "replace": "  return `${origin}${url.pathname}${url.search}`;",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "own-site product referrer reported by its real address",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  return `${origin}${route.productId !== null && route.pattern !== null ? route.pattern : route.path}`;",
+  "replace": "  return `${origin}${route.path}`;",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "excluded own-site referrer not reduced to the origin",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  if (route.area === 'excluded') return `${origin}/`;",
+  "replace": "  if (route.area === 'excluded') return `${origin}${url.pathname}`;",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "non-web referrer reported",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "search term with personal data reported",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  if (looksLikePersonalData(term)) return null;\n  return term;",
+  "replace": "  return term;",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "very long search term reported",
+  "file": "src/lib/analytics/routes.ts",
+  "find": " || term.length > MAX_SEARCH_TERM_LENGTH",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "one-letter search term reported",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  if (term.length < 2 || ",
+  "replace": "  if (",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "search term case kept",
+  "file": "src/lib/analytics/routes.ts",
+  "find": ".trim().toLowerCase();",
+  "replace": ".trim();",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "long digit runs not treated as personal",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  return /(?:\\d[\\s().+-]{0,2}){7,}/.test(value);",
+  "replace": "  return false;",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "encoded @ not treated as personal",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  if (/@|%40/i.test(value)) return true;",
+  "replace": "  if (/@/.test(value)) return true;",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "trailing slash makes a different page",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  return collapsed.length > 1 ? collapsed.replace(/\\/+$/, '') || '/' : '/';",
+  "replace": "  return collapsed;",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "search page has no list",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  '/search': { title: 'Search', list: { id: 'search_results', name: 'Search results' } },",
+  "replace": "  '/search': { title: 'Search' },",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "account page made a catalogue page",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  '/': { title: 'Home' },",
+  "replace": "  '/': { title: 'Home' },\n  '/account': {},",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "service pages report the real address",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  '/services/[id]': { title: 'Service' },",
+  "replace": "  '/services/[id]': { title: 'Service', realPath: true },",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "home page gets a product list",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  '/': { title: 'Home' },",
+  "replace": "  '/': { title: 'Home', list: { id: 'home', name: 'Home' } },",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "cart page made a catalogue page",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  '/': { title: 'Home' },",
+  "replace": "  '/': { title: 'Home' },\n  '/cart': {},",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "router preference reversed",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "    const kinds = segmentKind(left[index]) - segmentKind(right[index]);",
+  "replace": "    const kinds = segmentKind(right[index]) - segmentKind(left[index]);",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "patterns tried in listing order",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  dynamic.sort((a, b) => comparePatterns(a.pattern, b.pattern));\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "a longer pattern tried before the page it extends",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "    if (index >= left.length) return -1;\n    if (index >= right.length) return 1;",
+  "replace": "    if (index >= left.length) return 1;\n    if (index >= right.length) return -1;",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "dynamic segment matches across slashes",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "      else if (kind === DYNAMIC) source += '/[^/]+';",
+  "replace": "      else if (kind === DYNAMIC) source += '/.+';",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "catch-all matches one segment only",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "      else if (kind === CATCH_ALL) source += '/.+';",
+  "replace": "      else if (kind === CATCH_ALL) source += '/[^/]+';",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "optional catch-all requires a segment",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "      if (kind === OPTIONAL_CATCH_ALL) source += '(?:/.*)?';",
+  "replace": "      if (kind === OPTIONAL_CATCH_ALL) source += '/.+';",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "pattern characters not escaped",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "      else source += `/${escapeRegExp(segment)}`;",
+  "replace": "      else source += `/${segment}`;",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "a fixed page not preferred",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "    if (fixed.has(path)) return path;\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "catch-all not told apart from a dynamic segment",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  if (/^\\[\\.\\.\\..+\\]$/.test(segment)) return CATCH_ALL;\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ },
+ {
+  "name": "optional catch-all not told apart from a catch-all",
+  "file": "src/lib/analytics/routes.ts",
+  "find": "  if (/^\\[\\[\\.\\.\\..+\\]\\]$/.test(segment)) return OPTIONAL_CATCH_ALL;\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsRoutes.test.ts"
+  ]
+ }
+]

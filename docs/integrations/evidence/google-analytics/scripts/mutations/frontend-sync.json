@@ -1,0 +1,942 @@
+[
+  {
+    "name": "requests carry the browser's cookies",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "      credentials: 'omit',",
+    "replace": "      credentials: 'include',",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a refused request is read as an answer",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (!response.ok) return null;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the session token is not sent",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (token) headers.Authorization = `Bearer ${token}`;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the tenant is not sent",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (tenantId && tenantId.trim()) headers['X-Tenant-ID'] = tenantId.trim();",
+    "replace": "    /* none */",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a request is never given up on",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  const timer = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;",
+    "replace": "  const timer = null as ReturnType<typeof setTimeout> | null;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an answer is read without its envelope",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "(payload as { data?: unknown }).data ?? null : null;",
+    "replace": "payload : null;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the configuration request carries the session token",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    configPromise = request(CONFIG_PATH, { method: 'GET' })",
+    "replace": "    configPromise = request(CONFIG_PATH, { method: 'GET', token: accessToken() })",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an unreachable server counts as an answer",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "      .catch(() => unanswered);",
+    "replace": "      .catch(() => ({ config: DISABLED_GOOGLE_ANALYTICS_CONFIG, answered: true }));",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a malformed configuration counts as an answer",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "        answered: raw !== null && typeof raw === 'object' && typeof (raw as { enabled?: unknown }).enabled === 'boolean',",
+    "replace": "        answered: true,",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the configuration is fetched on every call",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (!configPromise || force) {",
+    "replace": "  if (true) {",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the configuration cannot be fetched again",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (!configPromise || force) {",
+    "replace": "  if (!configPromise) {",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the configuration is passed on unvalidated",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "        config: normalizeGoogleAnalyticsConfig(raw),",
+    "replace": "        config: raw as GoogleAnalyticsConfig,",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the consent is stored under the marketing-messages purpose",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "export const GOOGLE_ANALYTICS_CONSENT_TYPE = 'analytics_measurement';",
+    "replace": "export const GOOGLE_ANALYTICS_CONSENT_TYPE = 'marketing';",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the notice version is not stored with the consent",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "status, version: ANALYTICS_CONSENT_NOTICE_VERSION, source: 'user' };",
+    "replace": "status, source: 'user' };",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the consent is not marked as the user's own",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "status, version: ANALYTICS_CONSENT_NOTICE_VERSION, source: 'user' };",
+    "replace": "status, version: ANALYTICS_CONSENT_NOTICE_VERSION };",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "what is known about the account survives a consent change",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  accountCheck = null;\n  consentWrites = consentWrites.then(write)",
+    "replace": "  consentWrites = consentWrites.then(write)",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "consent writes are not sent in order",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  consentWrites = consentWrites.then(write).catch(() => undefined);",
+    "replace": "  consentWrites = write().catch(() => undefined);",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a failed consent write rejects",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  consentWrites = consentWrites.then(write).catch(() => undefined);",
+    "replace": "  consentWrites = consentWrites.then(write);",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an Allow is written without a session token",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (!token) return;\n    if (options.replaceOutdated)",
+    "replace": "    if (options.replaceOutdated)",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an outdated consent is not withdrawn before the new one is stored",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (options.replaceOutdated) await request(CONSENT_PATH, { method: 'POST', token, body: consentBody('REVOKED') });\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "every Allow first withdraws",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (options.replaceOutdated) await request(CONSENT_PATH",
+    "replace": "    await request(CONSENT_PATH",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an Allow is stored as a withdrawal",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    await request(CONSENT_PATH, { method: 'POST', token, body: consentBody('GRANTED') });",
+    "replace": "    await request(CONSENT_PATH, { method: 'POST', token, body: consentBody('REVOKED') });",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a withdrawal is stored as an Allow",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (!token) return;\n    await request(CONSENT_PATH, { method: 'POST', token, body: consentBody('REVOKED') });",
+    "replace": "    if (!token) return;\n    await request(CONSENT_PATH, { method: 'POST', token, body: consentBody('GRANTED') });",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a withdrawal is not stored",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (!token) return;\n    await request(CONSENT_PATH, { method: 'POST', token, body: consentBody('REVOKED') });",
+    "replace": "    if (!token) return;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "something that is not a list reads as \"no record\"",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (!Array.isArray(raw)) return 'unknown';",
+    "replace": "  if (!Array.isArray(raw)) return 'none';",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "another purpose's consent counts for this one",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (row.consent_type !== GOOGLE_ANALYTICS_CONSENT_TYPE) continue;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the oldest record decides",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (!latest || id > latest.id) latest",
+    "replace": "    if (!latest || id < latest.id) latest",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the first record in the list decides",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (!latest || id > latest.id) latest",
+    "replace": "    if (!latest) latest",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the last record in the list decides",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (!latest || id > latest.id) latest",
+    "replace": "    if (true) latest",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a revoked consent counts",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (latest.status !== 'GRANTED') return 'withdrawn';\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an expired consent counts",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (!Number.isFinite(expires) || expires < now) return 'withdrawn';",
+    "replace": "    if (!Number.isFinite(expires)) return 'withdrawn';",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a consent whose expiry cannot be read counts",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (!Number.isFinite(expires) || expires < now) return 'withdrawn';",
+    "replace": "    if (expires < now) return 'withdrawn';",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a consent given under an older notice counts",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  return typeof latest.version === 'number' && latest.version >= ANALYTICS_CONSENT_NOTICE_VERSION ? 'granted' : 'outdated';",
+    "replace": "  return 'granted';",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a consent without a notice version counts",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  return typeof latest.version === 'number' && latest.version >= ANALYTICS_CONSENT_NOTICE_VERSION ? 'granted' : 'outdated';",
+    "replace": "  return typeof latest.version !== 'number' || latest.version >= ANALYTICS_CONSENT_NOTICE_VERSION ? 'granted' : 'outdated';",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a visitor who is not signed in is looked up",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "subject === null || subject === 'anon') return Promise.resolve('unknown');",
+    "replace": "subject === null) return Promise.resolve('unknown');",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the account is looked up on every call",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (accountCheck && accountCheck.subject === subject) return accountCheck.state;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "one account's answer is used for another",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (accountCheck && accountCheck.subject === subject) return accountCheck.state;",
+    "replace": "  if (accountCheck) return accountCheck.state;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "reading the account's consent does not wait for a write in progress",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  const state: Promise<AnalyticsAccountConsentState> = consentWrites\n",
+    "replace": "  const state: Promise<AnalyticsAccountConsentState> = Promise.resolve()\n",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the account is looked up without a session token",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "      if (!token) return 'unknown' as const;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a failed look-up is remembered",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  void state.then((value) => { if (value === 'unknown') accountCheck = null; });\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a successful look-up is forgotten",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "if (value === 'unknown') accountCheck = null;",
+    "replace": "accountCheck = null;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "permitted while switched off",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (!config.enabled || getAnalyticsConsent() !== 'granted') return false;",
+    "replace": "    if (getAnalyticsConsent() !== 'granted') return false;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "permitted without a yes on this device",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (!config.enabled || getAnalyticsConsent() !== 'granted') return false;",
+    "replace": "    if (!config.enabled) return false;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an account is permitted on its device choice alone",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (subject === 'anon') return true;",
+    "replace": "    if (subject !== null) return true;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a visitor is checked against an account",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (subject === 'anon') return true;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "somebody taking over while the server is asked is not noticed",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (getAnalyticsConsentSubject() !== subject) return false;\n    if (account === 'withdrawn') {",
+    "replace": "    if (account === 'withdrawn') {",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a withdrawal made elsewhere does not turn this device off",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (account === 'withdrawn') {\n      setAnalyticsConsent('denied');\n      return false;\n    }",
+    "replace": "    if (account === 'withdrawn') return false;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a withdrawal made elsewhere is ignored",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (account === 'withdrawn') {\n      setAnalyticsConsent('denied');\n      return false;\n    }\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "permitted when the account cannot be checked",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (account === 'unknown') return false;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an account with no record on the server is not permitted",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (account === 'unknown') return false;",
+    "replace": "    if (account !== 'granted') return false;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an unchecked account turns this device off",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (account === 'unknown') return false;",
+    "replace": "    if (account === 'unknown') { setAnalyticsConsent('denied'); return false; }",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a no given while the server is asked is not noticed",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    return getAnalyticsConsent() === 'granted';\n  } catch {",
+    "replace": "    return true;\n  } catch {",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a failure while deciding permits",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  } catch {\n    return false;\n  }\n}\n\nexport interface AnalyticsDeviceConsent",
+    "replace": "  } catch {\n    return true;\n  }\n}\n\nexport interface AnalyticsDeviceConsent",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a visitor's yes is presented as an account's",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (subject === null || subject === 'anon') return null;\n  const record = getAnalyticsConsentRecord();",
+    "replace": "  if (subject === null) return null;\n  const record = getAnalyticsConsentRecord();",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a no is presented as an opt-in",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (!record || record.status !== 'granted') return null;",
+    "replace": "  if (!record) return null;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the opt-in is presented with the time of asking",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "grantedAt: record.at,",
+    "replace": "grantedAt: new Date().toISOString(),",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the opt-in is presented under the current notice version",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "policyVersion: record.policyVersion };",
+    "replace": "policyVersion: ANALYTICS_CONSENT_NOTICE_VERSION };",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "asks without a signed-in session",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (typeof window === 'undefined' || !sessionActive) return 0;",
+    "replace": "  if (typeof window === 'undefined') return 0;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "asks while switched off",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (!config.enabled) return 0;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "asks without this account's own yes",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (!deviceConsent) return 0;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "asks without a session token",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (!token) return 0;\n  // Ask only from a browser",
+    "replace": "  // Ask only from a browser",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "asks before Google's script has loaded",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (!(await googleTagReady())) return 0;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "asks after somebody else took over while waiting",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (getAnalyticsConsentSubject() !== subject || !canReportPurchases()) return 0;",
+    "replace": "  if (!canReportPurchases()) return 0;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "asks from a page that cannot send",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (getAnalyticsConsentSubject() !== subject || !canReportPurchases()) return 0;",
+    "replace": "  if (getAnalyticsConsentSubject() !== subject) return 0;\n",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the claim does not say which property the page loaded",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  const body = { measurementId: config.measurementId, deviceConsent };",
+    "replace": "  const body = { deviceConsent };",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the claim does not carry the device opt-in",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  const body = { measurementId: config.measurementId, deviceConsent };",
+    "replace": "  const body = { measurementId: config.measurementId };",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a withdrawn consent is stored again by a device that still says yes",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "(claim.consent === 'none' || claim.consent === 'outdated')) {",
+    "replace": "(claim.consent === 'none' || claim.consent === 'outdated' || claim.consent === 'withdrawn')) {",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "any refusal makes the device store its yes",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (claim?.status === 'consent_required' && (claim.consent === 'none' || claim.consent === 'outdated')) {",
+    "replace": "  if (claim?.status === 'consent_required' && claim.consent !== 'withdrawn') {",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a missing record is not stored",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "(claim.consent === 'none' || claim.consent === 'outdated')) {",
+    "replace": "(claim.consent === 'outdated')) {",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an outdated record is not replaced",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "(claim.consent === 'none' || claim.consent === 'outdated')) {",
+    "replace": "(claim.consent === 'none')) {",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the yes is not stored before asking again",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    await recordAnalyticsConsentGrant({ replaceOutdated: claim.consent === 'outdated' });\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an outdated record is granted over, not replaced",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "{ replaceOutdated: claim.consent === 'outdated' }",
+    "replace": "{ replaceOutdated: false }",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a missing record is \"replaced\" with a withdrawal first",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "{ replaceOutdated: claim.consent === 'outdated' }",
+    "replace": "{ replaceOutdated: true }",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the server is not asked again after the yes was stored",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    claim = parseClaim(await request(CLAIM_PATH, { method: 'POST', token, body }));\n  }\n",
+    "replace": "  }\n",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "somebody taking over while the claim is in flight is not noticed",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  // Someone else took over the browser while the request was in flight.\n  if (getAnalyticsConsentSubject() !== subject) return 0;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a withdrawal reported by the server does not turn this device off",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (claim.consent === 'withdrawn') setAnalyticsConsent('denied');\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "any refusal turns this device off",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (claim.consent === 'withdrawn') setAnalyticsConsent('denied');",
+    "replace": "    setAnalyticsConsent('denied');",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "events in an answer that is not \"ok\" are handed on",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (claim.status !== 'ok') {\n    // Disabled or re-pointed by an admin since this page loaded.\n    configPromise = null;\n    return 0;\n  }\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "events in a refusal are handed on",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (claim.consent === 'withdrawn') setAnalyticsConsent('denied');\n    return 0;\n  }\n  if (claim.status !== 'ok') {\n    // Disabled or re-pointed by an admin since this page loaded.\n    configPromise = null;\n    return 0;\n  }\n",
+    "replace": "    if (claim.consent === 'withdrawn') setAnalyticsConsent('denied');\n  }\n",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the configuration is kept after the server said it changed",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    configPromise = null;\n    return 0;",
+    "replace": "    return 0;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an answer without a status is read as \"ok\"",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (typeof body.status !== 'string') return null;",
+    "replace": "  if (typeof body.status !== 'string') body.status = 'ok';",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an event the browser cannot read is handed on as it is",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (released && dispatchReleasedEvent(released)) dispatched += 1;",
+    "replace": "    if (dispatchReleasedEvent((released ?? raw) as never)) dispatched += 1;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "events not handed on are counted",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    if (released && dispatchReleasedEvent(released)) dispatched += 1;",
+    "replace": "    if (released) { dispatchReleasedEvent(released); dispatched += 1; }",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "concurrent syncs each ask the server",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  if (syncInFlight) return syncInFlight;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a sync that fails rejects",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    .catch(() => 0)\n    .finally(",
+    "replace": "    .finally(",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a finished sync blocks every later one",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    .finally(() => { syncInFlight = null; });",
+    "replace": "    .finally(() => { /* kept */ });",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the time of the last sync is not kept",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  lastSyncAt = Date.now();\n  syncInFlight = runSync()",
+    "replace": "  syncInFlight = runSync()",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a requested sync runs at once",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    const wait = Math.max(SYNC_DEBOUNCE_MS, lastSyncAt + SYNC_MIN_INTERVAL_MS - Date.now());",
+    "replace": "    const wait = 0;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the minimum interval is not kept",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "    const wait = Math.max(SYNC_DEBOUNCE_MS, lastSyncAt + SYNC_MIN_INTERVAL_MS - Date.now());",
+    "replace": "    const wait = SYNC_DEBOUNCE_MS;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "every request schedules a sync of its own",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "|| !sessionActive || syncTimer) return;",
+    "replace": "|| !sessionActive) return;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a sync is scheduled without a signed-in session",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "|| !sessionActive || syncTimer) return;",
+    "replace": "|| syncTimer) return;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "only one sync is ever scheduled",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "      syncTimer = null;\n      void syncGoogleAnalyticsEvents();",
+    "replace": "      void syncGoogleAnalyticsEvents();",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a scheduled sync never runs",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "      syncTimer = null;\n      void syncGoogleAnalyticsEvents();",
+    "replace": "      syncTimer = null;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  },
+  {
+    "name": "signing out is not noticed",
+    "file": "src/lib/analytics/sync.ts",
+    "find": "  sessionActive = active;",
+    "replace": "  sessionActive = true;",
+    "tests": [
+      "tests/lib/googleAnalyticsSync.test.ts",
+      "tests/lib/googleAnalyticsSyncGuards.test.ts"
+    ]
+  }
+]

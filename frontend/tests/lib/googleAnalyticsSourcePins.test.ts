@@ -1,0 +1,286 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// ---------------------------------------------------------------------------
+// Google Analytics — what the source may and may not contain.
+//
+// These read the frontend source rather than run it. They hold the lines a
+// later change must not cross without somebody deciding to: one file speaks
+// to Google, business pages contain no measurement calls, nobody's identity
+// is named to Google, and the Meta Pixel integration is used only for its
+// two public questions ("is its prompt showing?").
+// ---------------------------------------------------------------------------
+
+const SRC = resolve(__dirname, '../../src');
+const LIB = 'lib/analytics';
+
+function walk(directory: string, out: string[] = []): string[] {
+  for (const name of readdirSync(directory)) {
+    const path = join(directory, name);
+    if (statSync(path).isDirectory()) walk(path, out);
+    else if (/\.(ts|tsx|js|jsx|mjs)$/.test(name)) out.push(path);
+  }
+  return out;
+}
+
+const files = walk(SRC).map((path) => ({ path: relative(SRC, path).split(sep).join('/'), source: readFileSync(path, 'utf8') }));
+const libFiles = files.filter((file) => file.path.startsWith(`${LIB}/`));
+const matching = (pattern: RegExp, among = files) => among.filter((file) => pattern.test(file.source)).map((file) => file.path).sort();
+
+/** Source with comments removed, so a rule about code is not tripped by its own explanation. */
+function code(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+}
+
+/** Every module specifier a file imports from, statically or dynamically. */
+function importsOf(source: string): string[] {
+  const found: string[] = [];
+  const stripped = code(source);
+  for (const match of stripped.matchAll(/\b(?:import|export)\s[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]/g)) found.push(match[1]);
+  for (const match of stripped.matchAll(/\bimport\s*['"]([^'"]+)['"]/g)) found.push(match[1]);
+  for (const match of stripped.matchAll(/\b(?:import|require)\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) found.push(match[1]);
+  return found;
+}
+
+/** Resolve a specifier to a path under `src`, or null for a package. */
+function resolved(from: string, specifier: string): string | null {
+  if (specifier.startsWith('@/')) return specifier.slice(2);
+  if (!specifier.startsWith('.')) return null;
+  const parts = from.split('/').slice(0, -1);
+  for (const part of specifier.split('/')) {
+    if (part === '.' || part === '') continue;
+    if (part === '..') parts.pop();
+    else parts.push(part);
+  }
+  return parts.join('/');
+}
+
+const importersOf = (prefix: string) =>
+  files
+    .filter((file) => !file.path.startsWith(prefix))
+    .filter((file) => importsOf(file.source).some((specifier) => (resolved(file.path, specifier) ?? '').startsWith(prefix)))
+    .map((file) => file.path)
+    .sort();
+
+describe('the source walker itself', () => {
+  it('sees the frontend source, including this integration', () => {
+    expect(files.length).toBeGreaterThan(500);
+    expect(libFiles.map((file) => file.path).sort()).toEqual([
+      'lib/analytics/cartObserver.ts', 'lib/analytics/config.ts', 'lib/analytics/consent.ts', 'lib/analytics/events.ts', 'lib/analytics/gtag.ts',
+      'lib/analytics/noticeVersion.ts', 'lib/analytics/observers.ts', 'lib/analytics/routes.ts', 'lib/analytics/screen.ts', 'lib/analytics/sync.ts',
+      'lib/analytics/tracker.ts',
+    ]);
+  });
+
+  it('reads imports in every form, and ignores comments', () => {
+    const sample = [
+      "import a from './a';", "import type { B } from '../b';", "export { c } from '@/lib/c';", "import './d';", "const e = await import('@/lib/e');",
+      "const f = require('./f');", "// import g from './g';", "/* import h from './h'; */", "import {\n  i,\n  j,\n} from './ij';",
+    ].join('\n');
+    expect(importsOf(sample).sort()).toEqual(['../b', './a', './d', './f', './ij', '@/lib/c', '@/lib/e']);
+    expect(resolved('lib/analytics/tracker.ts', './gtag')).toBe('lib/analytics/gtag');
+    expect(resolved('lib/analytics/routes.ts', '../pageRoutes.json')).toBe('lib/pageRoutes.json');
+    expect(resolved('components/analytics/GoogleAnalytics.tsx', '@/lib/analytics/sync')).toBe('lib/analytics/sync');
+    expect(resolved('lib/analytics/sync.ts', 'react')).toBeNull();
+  });
+});
+
+describe('one file speaks to Google', () => {
+  it('only lib/analytics/gtag.ts names Google\'s tag host, its queue, or its switches', () => {
+    expect(matching(/googletagmanager\.com/)).toEqual(['lib/analytics/gtag.ts']);
+    expect(matching(/\bdataLayer\b/)).toEqual(['lib/analytics/gtag.ts']);
+    expect(matching(/\bgtag\s*\(|window\.gtag\b|\['gtag'\]/)).toEqual(['lib/analytics/gtag.ts']);
+    expect(matching(/ga-disable-/)).toEqual(['lib/analytics/gtag.ts']);
+    expect(matching(/analytics_storage|ad_storage|ad_user_data|ad_personalization/)).toEqual(['lib/analytics/gtag.ts']);
+  });
+
+  it('nothing in the frontend names Google\'s collection endpoints: the browser tag is the only route to Google', () => {
+    expect(matching(/google-analytics\.com|\/g\/collect|\/mp\/collect|measurement_protocol|doubleclick\.net|stats\.g\./i)).toEqual([]);
+  });
+
+  it('the package @next/third-parties is not used: its component loads Google before any choice is made', () => {
+    expect(matching(/@next\/third-parties/)).toEqual([]);
+    const manifest = JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf8')) as Record<string, Record<string, string> | undefined>;
+    expect(Object.keys({ ...manifest.dependencies, ...manifest.devDependencies })).not.toContain('@next/third-parties');
+  });
+
+  it('Google\'s script is added as a script element with an address — never as inline or evaluated code', () => {
+    const gtag = code(libFiles.find((file) => file.path === 'lib/analytics/gtag.ts')!.source);
+    expect(gtag).toMatch(/document\.createElement\('script'\)/);
+    for (const file of libFiles) {
+      expect(code(file.source), file.path).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|new Function\b|dangerouslySetInnerHTML|\.textContent\s*=|\.text\s*=/);
+    }
+    expect(matching(/createElement\('script'\)/, libFiles)).toEqual(['lib/analytics/gtag.ts']);
+  });
+
+  it('the tag is configured to send nothing by itself and to keep advertising features off', () => {
+    const gtag = code(libFiles.find((file) => file.path === 'lib/analytics/gtag.ts')!.source);
+    expect(gtag).toMatch(/send_page_view:\s*false/);
+    expect(gtag).toMatch(/allow_google_signals:\s*false/);
+    expect(gtag).toMatch(/allow_ad_personalization_signals:\s*false/);
+    expect(gtag).not.toMatch(/send_page_view:\s*true|allow_google_signals:\s*true|allow_ad_personalization_signals:\s*true/);
+    expect(gtag).not.toMatch(/(ad_storage|ad_user_data|ad_personalization)['"]?\s*:\s*['"]granted/);
+  });
+});
+
+describe('nobody is named to Google', () => {
+  it('no user id, user properties or user data are ever set', () => {
+    for (const file of libFiles) {
+      const source = code(file.source);
+      expect(source, file.path).not.toMatch(/\buser_id\b|\buser_properties\b|['"]user_data['"]|\bclient_id\b|\bsha256_|\bemail_address\b|\bphone_number\b/);
+    }
+  });
+
+  it('the account id appears only in the consent record and in what our own server is shown', () => {
+    expect(matching(/\buserId\b/, libFiles)).toEqual(['lib/analytics/consent.ts', 'lib/analytics/sync.ts']);
+  });
+
+  it('the page title is never read from the browser, and neither is anything typed into it', () => {
+    for (const file of libFiles) {
+      const source = code(file.source);
+      // The one lookup allowed is for its own script element.
+      expect(source, file.path).not.toMatch(/document\.title|FormData|querySelector(All)?\s*\(|getElementById\((?!GOOGLE_TAG_SCRIPT_ID\))|getElementsBy|\.elements\b|HTMLInputElement|navigator\.(userAgent|geolocation|language)/);
+    }
+  });
+
+  it('cookies are touched in one place only: where Google\'s own are removed', () => {
+    expect(matching(/document\.cookie/, libFiles)).toEqual(['lib/analytics/gtag.ts']);
+  });
+});
+
+describe('it stays separate', () => {
+  it('uses its own requests, without the site\'s API client or its cookies', () => {
+    for (const file of libFiles) {
+      const targets = importsOf(file.source).map((specifier) => resolved(file.path, specifier));
+      expect(targets, file.path).not.toContain('lib/api');
+      expect(importsOf(file.source), file.path).not.toContain('axios');
+    }
+    const fetching = libFiles.filter((file) => /\bfetch\s*\(/.test(code(file.source)));
+    expect(fetching.map((file) => file.path).sort()).toEqual(['lib/analytics/screen.ts', 'lib/analytics/sync.ts']);
+    for (const file of fetching) {
+      const source = code(file.source);
+      expect((source.match(/\bfetch\s*\(/g) ?? []).length, file.path).toBe((source.match(/credentials:\s*'omit'/g) ?? []).length);
+    }
+  });
+
+  it('talks only to its own endpoints and the Consent Center', () => {
+    const paths = new Set<string>();
+    for (const file of libFiles.filter((candidate) => /\bfetch\s*\(/.test(code(candidate.source)))) {
+      for (const match of code(file.source).matchAll(/['"`](\/[a-z][^'"`?$\s]*)['"`]/g)) paths.add(match[1]);
+    }
+    expect([...paths].sort()).toEqual([
+      '/analytics/google-analytics/config',
+      '/analytics/google-analytics/events/claim',
+      '/analytics/google-analytics/products/screen',
+      '/api/v1', // the default API base, as everywhere else in the frontend
+      '/consent-center/consents',
+    ]);
+  });
+
+  it('writes nothing to the site\'s own behaviour log', () => {
+    expect(matching(/\/analytics\/track\b/, libFiles)).toEqual([]);
+  });
+
+  it('imports nothing from outside itself except the page list and the site catalogue', () => {
+    const outside = new Set<string>();
+    for (const file of libFiles) {
+      for (const specifier of importsOf(file.source)) {
+        const target = resolved(file.path, specifier);
+        if (target === null) outside.add(`package:${specifier}`);
+        else if (!target.startsWith(`${LIB}/`)) outside.add(target);
+      }
+    }
+    expect([...outside].sort()).toEqual(['lib/pageRoutes.json', 'lib/siteCatalog']);
+  });
+
+  it('the part the store loads imports nothing at all', () => {
+    const observer = libFiles.find((file) => file.path === 'lib/analytics/cartObserver.ts')!;
+    expect(importsOf(observer.source)).toEqual([]);
+  });
+
+  it('keeps its own storage, apart from the Meta Pixel\'s', () => {
+    const keys = (among: typeof files) => {
+      const found = new Set<string>();
+      for (const file of among) for (const match of code(file.source).matchAll(/['"`](wmpc:[^'"`]+)['"`]/g)) found.add(match[1]);
+      return [...found].sort();
+    };
+    const mine = keys(libFiles);
+    const theirs = keys(files.filter((file) => file.path.startsWith('lib/metaPixel/')));
+    expect(mine).toEqual([
+      'wmpc:analytics-measurement-consent-changed',
+      'wmpc:analytics-measurement-consent:v1',
+      'wmpc:google-analytics:debug',
+      'wmpc:google-analytics:product-currency:v1',
+    ]);
+    expect(theirs.length).toBeGreaterThan(0);
+    expect(mine.filter((key) => theirs.includes(key))).toEqual([]);
+    for (const key of mine) expect(key).not.toMatch(/marketing|meta|pixel/i);
+  });
+
+  it('the consent purpose is named in one library file', () => {
+    expect(matching(/['"]analytics_measurement['"]/, libFiles)).toEqual(['lib/analytics/sync.ts']);
+    expect(matching(/advertising_measurement/, libFiles)).toEqual([]);
+  });
+});
+
+describe('who may use it', () => {
+  const ALLOWED_IMPORTERS = [
+    'app/dashboard/admin/google-analytics/page.tsx',
+    'components/admin/GoogleAnalyticsSettingsCard.tsx',
+    'components/analytics/AnalyticsPreference.tsx',
+    'components/analytics/GoogleAnalytics.tsx',
+    'store/index.ts',
+  ];
+
+  it('only the integration\'s own components — no page or business component measures anything itself', () => {
+    const importers = importersOf(`${LIB}/`);
+    expect(importers.filter((path) => !ALLOWED_IMPORTERS.includes(path))).toEqual([]);
+  });
+
+  it('the store takes the cart observer and nothing else', () => {
+    const store = files.find((file) => file.path === 'store/index.ts')!;
+    const taken = importsOf(store.source).map((specifier) => resolved(store.path, specifier)).filter((target) => (target ?? '').startsWith(`${LIB}/`));
+    expect(taken).toEqual(['lib/analytics/cartObserver']);
+  });
+
+  it('the admin screens use its validators only — they never load or drive the tag', () => {
+    for (const path of ['app/dashboard/admin/google-analytics/page.tsx', 'components/admin/GoogleAnalyticsSettingsCard.tsx']) {
+      const file = files.find((candidate) => candidate.path === path);
+      if (!file) continue;
+      const taken = importsOf(file.source).map((specifier) => resolved(file.path, specifier)).filter((target) => (target ?? '').startsWith(`${LIB}/`));
+      for (const target of taken) expect(['lib/analytics/config', 'lib/analytics/gtag'], `${path} imports ${target}`).toContain(target);
+      expect(code(file.source), path).not.toMatch(/\b(loadGoogleTag|sendGoogleEvent|enterPage|setAnalyticsState|track[A-Z]\w*)\s*\(/);
+    }
+  });
+
+  it('the tracker is driven from one component', () => {
+    expect(importersOf(`${LIB}/tracker`).filter((path) => !path.startsWith(`${LIB}/`))).toEqual(
+      files.some((file) => file.path === 'components/analytics/GoogleAnalytics.tsx') ? ['components/analytics/GoogleAnalytics.tsx'] : [],
+    );
+  });
+
+  it('the Meta Pixel integration is asked two questions and otherwise left alone', () => {
+    const mine = files.filter((file) => file.path.startsWith(`${LIB}/`) || file.path.startsWith('components/analytics/') || file.path.includes('google-analytics') || file.path.includes('GoogleAnalytics'));
+    const taken = new Set<string>();
+    for (const file of mine) {
+      for (const specifier of importsOf(file.source)) {
+        const target = resolved(file.path, specifier) ?? '';
+        if (target.startsWith('lib/metaPixel/') || target.startsWith('components/marketing/')) taken.add(`${file.path} -> ${target}`);
+      }
+    }
+    for (const entry of taken) expect(entry).toMatch(/^components\/analytics\/GoogleAnalytics\.tsx -> lib\/metaPixel\/(consent|sync)$/);
+    // …and nothing of the Meta Pixel's imports anything of this integration's.
+    const theirs = files.filter((file) => file.path.startsWith('lib/metaPixel/') || file.path.startsWith('components/marketing/') || file.path === 'components/admin/MetaPixelSettingsCard.tsx');
+    expect(theirs.length).toBeGreaterThanOrEqual(7);
+    for (const file of theirs) {
+      const targets = importsOf(file.source).map((specifier) => resolved(file.path, specifier) ?? '');
+      expect(targets.filter((target) => target.startsWith(`${LIB}/`) || target.startsWith('components/analytics/')), file.path).toEqual([]);
+      expect(file.source, file.path).not.toMatch(/google[-_ ]?analytics|googletagmanager|analytics_measurement/i);
+    }
+  });
+
+  it('the Meta Pixel\'s own pin still holds: one file speaks to Meta', () => {
+    expect(matching(/fbq\('track'|fbevents\.js/)).toEqual(['lib/metaPixel/pixel.ts']);
+  });
+});

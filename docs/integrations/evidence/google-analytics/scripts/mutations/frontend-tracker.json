@@ -1,0 +1,1025 @@
+[
+  {
+    "name": "the account-wide choice is ignored",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  return config.enabled && permitted && getAnalyticsConsent() === 'granted';",
+    "replace": "  return config.enabled && getAnalyticsConsent() === 'granted';",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the choice on this device is ignored",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  return config.enabled && permitted && getAnalyticsConsent() === 'granted';",
+    "replace": "  return config.enabled && permitted;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an event from a reported page is sent while the visitor is on an excluded page",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (state.status !== 'open' || !state.page || !sendable()) return false;",
+    "replace": "  if (state.status !== 'open' || !state.page || !active()) return false;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the area rule is not applied",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (!eventAllowedIn(state.route.area, event)) return false;\n  return sendGoogleTagEvent(event, parameters, state.page);",
+    "replace": "  return sendGoogleTagEvent(event, parameters, state.page);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an excluded page does not stop the tag",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  setGoogleTagPage({ location: `${origin()}/`, referrer: '', title: '' });\n  stopGoogleTag();\n}",
+    "replace": "  setGoogleTagPage({ location: `${origin()}/`, referrer: '', title: '' });\n}",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an excluded page leaves the previous address with the tag",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  setGoogleTagPage({ location: `${origin()}/`, referrer: '', title: '' });\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "excluded areas are measured",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (state.route.area === 'excluded') { block(state); return; }\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a product page opens without being checked",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (productId === null) { open(state); return; }",
+    "replace": "  if (productId === null || productId > 0) { open(state); return; }",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a product page known to be a pharmacy product opens",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (known.has(productId)) block(state); else open(state);\n    return;",
+    "replace": "    open(state);\n    return;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a product page found to be a pharmacy product opens",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (restricted.has(productId)) block(state); else open(state);\n  }).catch",
+    "replace": "    open(state);\n  }).catch",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a product page opens when the check breaks",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  }).catch(() => { if (current === state && state.status === 'pending') block(state); });",
+    "replace": "  }).catch(() => { if (current === state && state.status === 'pending') open(state); });",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the tag is not held while a product page is checked",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  state.status = 'pending';\n  holdGoogleTag();",
+    "replace": "  state.status = 'pending';",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a check that returns after the visitor left opens the page anyway",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (current !== state || state.status !== 'pending') return;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a check that returns after consent ended opens the page anyway",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (!active()) { state.status = 'waiting'; return; }\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a change of query string is a new page",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (current && current.pathname === path) {",
+    "replace": "    if (current && current.pathname === path && current.search === search) {",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a changed query string is not kept for the page",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "      current.search = search;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the referrer skips over a page that was not reported",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    previousLocation = current && current.status === 'open' && current.page ? current.page.location : null;",
+    "replace": "    previousLocation = current && current.status === 'open' && current.page ? current.page.location : previousLocation;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the first referrer is passed on unsanitised",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "sanitizeReferrer(document.referrer, origin());\n  state.page",
+    "replace": "document.referrer;\n  state.page",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "every page view carries the browser referrer",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  const referrer = reportedBefore ? previousLocation ?? `${origin()}/` : sanitizeReferrer(document.referrer, origin());",
+    "replace": "  const referrer = sanitizeReferrer(document.referrer, origin());",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "no referrer after an unreported page",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "previousLocation ?? `${origin()}/`",
+    "replace": "previousLocation ?? ''",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the browser referrer is used again after the first page view",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (sendFrom(state, 'page_view', {})) reportedBefore = true;",
+    "replace": "  sendFrom(state, 'page_view', {});",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the title is read from the browser",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  state.page = { location, referrer, title: state.route.title };",
+    "replace": "  state.page = { location, referrer, title: document.title };",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the tag keeps running when consent ends",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    applyGoogleTagConsent();\n    stopGoogleTag();\n    releasedWaiting = [];",
+    "replace": "    applyGoogleTagConsent();\n    releasedWaiting = [];",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "cookies are not removed when consent ends",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    applyGoogleTagConsent();\n    stopGoogleTag();",
+    "replace": "    stopGoogleTag();",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "waiting purchases are kept for whoever comes next",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    stopGoogleTag();\n    releasedWaiting = [];",
+    "replace": "    stopGoogleTag();",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a second page view when consent is given again",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (state.status === 'open') {\n    // Permitted again on a page already reported: resume, no second page view.\n    if (state.page) void ensureGoogleTagLoaded(config, state.page);\n    return;\n  }",
+    "replace": "  if (state.status === 'open') state.status = 'waiting';",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the tag is not resumed when consent is given again",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (state.page) void ensureGoogleTagLoaded(config, state.page);\n    return;\n  }\n  if (state.status !== 'waiting') return;",
+    "replace": "    return;\n  }\n  if (state.status !== 'waiting') return;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the server is asked about products without consent",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (!active() || !started || (started.status !== 'open' && started.status !== 'pending')) return Promise.resolve(false);",
+    "replace": "  if (!started) return Promise.resolve(false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the server is asked about products from an excluded page",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (!active() || !started || (started.status !== 'open' && started.status !== 'pending')) return Promise.resolve(false);",
+    "replace": "  if (!active() || !started) return Promise.resolve(false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the server is asked about products for an event the page may not report",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (!eventAllowedIn(started.route.area, event) || products.length === 0) return Promise.resolve(false);",
+    "replace": "  if (products.length === 0) return Promise.resolve(false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "pharmacy products are not removed from an event",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    const allowed = products.filter((product) => !restricted.has(product.id));",
+    "replace": "    const allowed = products;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a remembered answer is not used: every event waits for the server",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (started.status === 'open') {\n      const known = restrictedProductsIfKnown(ids);\n      if (known) return Promise.resolve(finish(known));\n    }",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an event does not wait for its own page to be checked",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "      await started.settled;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an event does not wait for the page the visitor moved to",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "      if (now && now !== started) await now.settled;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a product view is reported twice",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (sent) state.productViewSent = true;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "two product views are requested at once",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  state.productViewInFlight = true;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a product loaded on another page is reported as this page",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (!state || state.route.productId !== product.id) return Promise.resolve(false);",
+    "replace": "    if (!state) return Promise.resolve(false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the product is not remembered for a later yes",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    state.product = product;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a search is reported from a page without a list",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (!state || !list || !active() || state.status !== 'open') return Promise.resolve(false);",
+    "replace": "    if (!state || !active() || state.status !== 'open') return Promise.resolve(false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a list seen before consent is reported afterwards",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (!state || !list || !active() || state.status !== 'open') return Promise.resolve(false);",
+    "replace": "    if (!state || !list) return Promise.resolve(false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a search that returned a pharmacy product is reported",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "      if (reportSearch && term !== null && restricted.size === 0) sent",
+    "replace": "      if (reportSearch && term !== null) sent",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "pharmacy products are not removed from a list",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "        const allowed = shown.filter((product) => !restricted.has(product.id));",
+    "replace": "        const allowed = shown;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "only the reported part of a response counts for the search rule",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    return restrictedProducts(products.map((product) => product.id)).then((restricted) => {",
+    "replace": "    return restrictedProducts(shown.map((product) => product.id)).then((restricted) => {",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a list is not limited to one page of products",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    const shown = products.slice(0, MAX_LIST_ITEMS);",
+    "replace": "    const shown = products;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the same list is reported again",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "shown.length > 0 && !state.listsSent.has(signature) && state.listsSent.size < MAX_LISTS_PER_PAGE;",
+    "replace": "shown.length > 0 && state.listsSent.size < MAX_LISTS_PER_PAGE;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "any number of lists per page",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "shown.length > 0 && !state.listsSent.has(signature) && state.listsSent.size < MAX_LISTS_PER_PAGE;",
+    "replace": "shown.length > 0 && !state.listsSent.has(signature);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the same search is reported again",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    const reportSearch = term !== null && !state.searchesSent.has(term);",
+    "replace": "    const reportSearch = term !== null;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a list that arrives after the visitor left is reported",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "      if (current !== state) return false;\n      let sent = false;",
+    "replace": "      let sent = false;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the search term is passed on unchecked",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    const term = search ? reportableSearchTerm(search.term) : null;",
+    "replace": "    const term = search && typeof search.term === 'string' ? search.term : null;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the list is reported without its name",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "sendFrom(state, 'view_item_list', { item_list_id: list.id, item_list_name: list.name, ...itemParameters(allowed) })",
+    "replace": "sendFrom(state, 'view_item_list', { ...itemParameters(allowed) })",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a link to the product of the open page is a selection",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (!state || state.route.productId === productId) return Promise.resolve(false);",
+    "replace": "    if (!state) return Promise.resolve(false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a selection carries no list name",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    return sendItems('select_item', [product], { extra: { item_list_name: listName } });",
+    "replace": "    return sendItems('select_item', [product]);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a cart change of no units is reported",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (!product || !Number.isInteger(units) || units <= 0) return Promise.resolve(false);",
+    "replace": "    if (!product) return Promise.resolve(false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a cart change reports the whole line instead of the units changed",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    return sendItems(event, [{ ...product, quantity: units }], { withQuantity: true });",
+    "replace": "    return sendItems(event, [product], { withQuantity: true });",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an empty cart uses up the page entry",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (products.length === 0) return;\n  state.entryEventSent = true;",
+    "replace": "  state.entryEventSent = true;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the cart is reported again on every restore",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  state.entryEventSent = true;\n  void sendItems(event, products, { withQuantity: true });",
+    "replace": "  void sendItems(event, products, { withQuantity: true });",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "checkout start is reported from every page",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "state.route.pattern === '/checkout' ? 'begin_checkout' : null;",
+    "replace": "'begin_checkout';",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the cart page is not reported as the cart",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  const event = state.route.pattern === '/cart' ? 'view_cart' : state.route.pattern",
+    "replace": "  const event = state.route.pattern === '/cart-page' ? 'view_cart' : state.route.pattern",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an order placed elsewhere is reported as payment info",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (!state || state.route.pattern !== '/checkout' || state.paymentInfoSent) return Promise.resolve(false);",
+    "replace": "    if (!state || state.paymentInfoSent) return Promise.resolve(false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "payment info is reported twice",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    state.paymentInfoSent = true;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the payment method is passed on unchecked",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    const type = typeof paymentType === 'string' && /^[A-Za-z_]{2,32}$/.test(paymentType) ? paymentType.toLowerCase() : null;",
+    "replace": "    const type = typeof paymentType === 'string' ? paymentType.toLowerCase() : null;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "payment info carries no quantities",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    return sendItems('add_payment_info', products, { withQuantity: true, extra: type ? { payment_type: type } : {} });",
+    "replace": "    return sendItems('add_payment_info', products, { extra: type ? { payment_type: type } : {} });",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a kept sign-in is reported however old it is",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (Date.now() - held.at > HELD_LOGIN_MAX_AGE_MS) return;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a sign-in from before the yes is reported",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (!record || Date.parse(record.at) > held.at) return;",
+    "replace": "  if (!record) return;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a kept sign-in is reported on every later page",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (!held) return;\n  heldLogin = null;",
+    "replace": "  if (!held) return;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a sign-in on a staff or health page is kept",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (state.route.area !== 'excluded' || state.route.excludedBecause === 'credential') {",
+    "replace": "    {",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a sign-in on the provider return page is not kept",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (state.route.area !== 'excluded' || state.route.excludedBecause === 'credential') {",
+    "replace": "    if (state.route.area !== 'excluded') {",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a sign-in that was reported is also kept",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (sendFrom(state, 'login', { method })) return true;",
+    "replace": "    sendFrom(state, 'login', { method });",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the sign-in after a registration is reported too",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    suppressLoginUntil = Date.now() + LOGIN_AFTER_SIGN_UP_WINDOW_MS;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "every sign-in for a minute after a registration is dropped",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "      suppressLoginUntil = 0;\n      return false;",
+    "replace": "      return false;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the dropped sign-in window never ends",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (Date.now() < suppressLoginUntil) {",
+    "replace": "    if (suppressLoginUntil > 0) {",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a released purchase is sent twice",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (releasedSent.has(released.eventId)) return false;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "any number of purchases wait",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "      if (active() && releasedWaiting.length < MAX_RELEASED_WAITING) releasedWaiting.push(released);",
+    "replace": "      if (active()) releasedWaiting.push(released);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a purchase waits in a browser that is not permitted",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "      if (active() && releasedWaiting.length < MAX_RELEASED_WAITING) releasedWaiting.push(released);",
+    "replace": "      if (releasedWaiting.length < MAX_RELEASED_WAITING) releasedWaiting.push(released);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a purchase that could not be sent is dropped",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "      if (active() && releasedWaiting.length < MAX_RELEASED_WAITING) releasedWaiting.push(released);\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "waiting purchases are never sent",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  flushHeldLogin(state);\n  flushReleasedWaiting();",
+    "replace": "  flushHeldLogin(state);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a kept sign-in is never sent",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  flushHeldLogin(state);\n  flushReleasedWaiting();",
+    "replace": "  flushReleasedWaiting();",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the open product page is not reported when consent is given",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  reportPageEntry();\n  void reportProductView(state);\n}",
+    "replace": "  reportPageEntry();\n}",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the open cart page is not reported when it opens",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  // What the open page is: the cart, the checkout, or a product.\n  reportPageEntry();",
+    "replace": "  // What the open page is: the cart, the checkout, or a product.",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a restored cart is not reported",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  try { reportPageEntry(); } catch { /* never affect the page */ }",
+    "replace": "  try { /* nothing */ } catch { /* never affect the page */ }",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "purchases are claimed from a page that cannot send",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  try { return sendable() && current !== null && eventAllowedIn(current.route.area, 'purchase'); } catch { return false; }",
+    "replace": "  try { return active() && current !== null; } catch { return false; }",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an unknown page address opens anyway",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  if (location === null) { block(state); return; }\n",
+    "replace": "  if (location === null) { state.status = 'open'; return; }\n",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the page is not handed to the tag before the page view",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  void ensureGoogleTagLoaded(config, state.page);\n  setGoogleTagPage(state.page);\n  if (sendFrom",
+    "replace": "  void ensureGoogleTagLoaded(config, state.page);\n  if (sendFrom",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a released purchase is recorded as sent only after sending",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    releasedSent.add(released.eventId);\n    return sendFrom(current, released.event, released.parameters);",
+    "replace": "    const handed = sendFrom(current, released.event, released.parameters);\n    if (handed) releasedSent.add(released.eventId);\n    return handed;",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a wishlist add for a product never seen is reported by id",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (!product) return Promise.resolve(false);\n    return sendItems('add_to_wishlist', [product]);",
+    "replace": "    return sendItems('add_to_wishlist', [product ?? { id: productId, name: '', price: null, currency: null, brand: null, category: null, quantity: null }]);",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "switched off is ignored",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  return config.enabled && permitted && getAnalyticsConsent() === 'granted';",
+    "replace": "  return permitted && getAnalyticsConsent() === 'granted';",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "when deciding what a page may do breaks, the tag keeps running",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    try { block(current); } catch { /* nothing more can be done here; the gate refuses to send from a blocked page */ }",
+    "replace": "    /* nothing */",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an address that cannot be classified is measured as the page before it",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    current = null;\n    try { block(null); }",
+    "replace": "    try { block(null); }",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "the tag keeps running on a page that cannot be classified",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    try { block(null); } catch { /* the gate refuses to send without a page */ }",
+    "replace": "    /* nothing */",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an address that is not text is measured as the home page",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "    if (typeof pathname !== 'string') throw new TypeError('not a page address');\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "an event that names products rejects when the check breaks",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "        return finish(restricted);\n      })\n      .catch(() => false);",
+    "replace": "        return finish(restricted);\n      });",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a list rejects when the check breaks",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "      return sent;\n    }).catch(() => false);",
+    "replace": "      return sent;\n    });",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  },
+  {
+    "name": "a check that cannot be started takes the page down with it",
+    "file": "src/lib/analytics/tracker.ts",
+    "find": "  } catch {\n    // The check could not even be started: no product is named.\n    return Promise.resolve(false);\n  }",
+    "replace": "  } catch (error) {\n    throw error;\n  }",
+    "tests": [
+      "tests/lib/googleAnalyticsTracker.test.ts",
+      "tests/lib/googleAnalyticsTrackerFailClosed.test.ts",
+      "tests/lib/googleAnalyticsTrackerRouteGuards.test.ts"
+    ]
+  }
+]

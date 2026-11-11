@@ -5,6 +5,7 @@ import walletReducer from './walletSlice';
 import orderReducer from './orderSlice';
 import cartReducer from './cartSlice';
 import productReactionsReducer from './productReactionsSlice';
+import { cartObserverMiddleware } from '@/lib/analytics/cartObserver';
 import {
   productReducer,
   wishlistReducer,
@@ -43,6 +44,10 @@ export const store = configureStore({
     reviews: reviewReducer,
     analytics: analyticsReducer,
   },
+  // Observation only: reports which cart lines gained or lost units to a
+  // listener, when one is registered (Google Analytics, after consent). It
+  // never changes an action and does nothing at all without a listener.
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(cartObserverMiddleware),
   devTools: process.env.NODE_ENV !== 'production',
 });
 
