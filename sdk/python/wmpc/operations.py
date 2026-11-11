@@ -493,6 +493,66 @@ class WmpcOperations:
         """POST /api/v1/admin/flights/transactions/{transactionId}/reconcile · operationId: adminFlight_reconcileTransaction · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/admin/flights/transactions/{transactionId}/reconcile", path_params={"transactionId": transactionId}, body=body)
 
+    def globalLogistics_get_country_agents(self, country: str) -> object:
+        """GET /api/v1/admin/global-logistics/{country}/agents · operationId: globalLogistics_get_country_agents · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/global-logistics/{country}/agents", path_params={"country": country})
+
+    def globalLogistics_post_country_agents(self, country: str, body: object) -> object:
+        """POST /api/v1/admin/global-logistics/{country}/agents · operationId: globalLogistics_post_country_agents · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/global-logistics/{country}/agents", path_params={"country": country}, body=body)
+
+    def globalLogistics_get_country_grants(self, country: str) -> object:
+        """GET /api/v1/admin/global-logistics/{country}/grants · operationId: globalLogistics_get_country_grants · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/global-logistics/{country}/grants", path_params={"country": country})
+
+    def globalLogistics_put_country_grants(self, country: str, body: object) -> object:
+        """PUT /api/v1/admin/global-logistics/{country}/grants · operationId: globalLogistics_put_country_grants · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/admin/global-logistics/{country}/grants", path_params={"country": country}, body=body)
+
+    def globalLogistics_get_country_rates(self, country: str) -> object:
+        """GET /api/v1/admin/global-logistics/{country}/rates · operationId: globalLogistics_get_country_rates · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/global-logistics/{country}/rates", path_params={"country": country})
+
+    def globalLogistics_post_country_rates(self, country: str, body: object) -> object:
+        """POST /api/v1/admin/global-logistics/{country}/rates · operationId: globalLogistics_post_country_rates · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/global-logistics/{country}/rates", path_params={"country": country}, body=body)
+
+    def globalLogistics_post_country_rates_id_deactivate(self, country: str, id: str, body: object) -> object:
+        """POST /api/v1/admin/global-logistics/{country}/rates/{id}/deactivate · operationId: globalLogistics_post_country_rates_id_deactivate · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/global-logistics/{country}/rates/{id}/deactivate", path_params={"country": country, "id": id}, body=body)
+
+    def admin_getGoogleAdsSettings(self) -> object:
+        """GET /api/v1/admin/google-ads · operationId: admin_getGoogleAdsSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/google-ads")
+
+    def admin_updateGoogleAdsSettings(self, body: object) -> object:
+        """PUT /api/v1/admin/google-ads · operationId: admin_updateGoogleAdsSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/admin/google-ads", body=body)
+
+    def admin_googleAdsEventBreakdown(self) -> object:
+        """GET /api/v1/admin/google-ads/events · operationId: admin_googleAdsEventBreakdown · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/google-ads/events")
+
+    def admin_disconnectGoogleAds(self) -> object:
+        """DELETE /api/v1/admin/google-ads/oauth · operationId: admin_disconnectGoogleAds · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/admin/google-ads/oauth")
+
+    def admin_googleAdsOAuthCallback(self) -> object:
+        """GET /api/v1/admin/google-ads/oauth/callback · operationId: admin_googleAdsOAuthCallback · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/google-ads/oauth/callback")
+
+    def admin_startGoogleAdsOAuth(self, body: object) -> object:
+        """POST /api/v1/admin/google-ads/oauth/start · operationId: admin_startGoogleAdsOAuth · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/google-ads/oauth/start", body=body)
+
+    def admin_googleAdsReport(self) -> object:
+        """GET /api/v1/admin/google-ads/report · operationId: admin_googleAdsReport · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/google-ads/report")
+
+    def admin_verifyGoogleAds(self, body: object) -> object:
+        """POST /api/v1/admin/google-ads/verify · operationId: admin_verifyGoogleAds · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/google-ads/verify", body=body)
+
     def adminKnowledge_get_history(self) -> object:
         """GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/knowledge/history")
@@ -1256,6 +1316,14 @@ class WmpcOperations:
     def analytics_adminPlatformStats(self) -> object:
         """GET /api/v1/analytics/admin/stats · operationId: analytics_adminPlatformStats · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/analytics/admin/stats")
+
+    def analytics_googleAdsConfig(self) -> object:
+        """GET /api/v1/analytics/google-ads/config · operationId: analytics_googleAdsConfig · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/analytics/google-ads/config")
+
+    def analytics_claimGoogleAdsConversions(self, body: object) -> object:
+        """POST /api/v1/analytics/google-ads/conversions/claim · operationId: analytics_claimGoogleAdsConversions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/analytics/google-ads/conversions/claim", body=body)
 
     def analytics_metaPixelConfig(self) -> object:
         """GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required)"""
@@ -5721,9 +5789,21 @@ class WmpcOperations:
         """GET /api/v1/livestreams/vendor/my · operationId: livestream_vendorStreams · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/livestreams/vendor/my")
 
+    def localization_context(self) -> object:
+        """GET /api/v1/localization/context · operationId: localization_context · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/localization/context")
+
+    def localization_countries(self) -> object:
+        """GET /api/v1/localization/countries · operationId: localization_countries · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/localization/countries")
+
     def localization_listCurrencies(self) -> object:
         """GET /api/v1/localization/currencies · operationId: localization_listCurrencies · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/localization/currencies")
+
+    def localization_displayCurrencies(self) -> object:
+        """GET /api/v1/localization/display-currencies · operationId: localization_displayCurrencies · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/localization/display-currencies")
 
     def localization_upsertFx(self, body: object) -> object:
         """POST /api/v1/localization/fx · operationId: localization_upsertFx · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -5744,6 +5824,14 @@ class WmpcOperations:
     def localization_createLanguage(self, body: object) -> object:
         """POST /api/v1/localization/languages · operationId: localization_createLanguage · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/localization/languages", body=body)
+
+    def localization_prices(self, body: object) -> object:
+        """POST /api/v1/localization/prices · operationId: localization_prices · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/localization/prices", body=body)
+
+    def localization_ratesHealth(self) -> object:
+        """GET /api/v1/localization/rates/health · operationId: localization_ratesHealth · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/localization/rates/health")
 
     def localization_checkRestriction(self, country: str, type: str) -> object:
         """GET /api/v1/localization/restrictions/{country}/{type} · operationId: localization_checkRestriction · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -7454,7 +7542,7 @@ class WmpcOperations:
         return self._client.request("POST", "/api/v1/recommendations/assistant", body=body)
 
     def aiRecommendation_forYou(self, userId: str) -> object:
-        """GET /api/v1/recommendations/for-you/{userId} · operationId: aiRecommendation_forYou · public endpoint (no bearer token required)"""
+        """GET /api/v1/recommendations/for-you/{userId} · operationId: aiRecommendation_forYou · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/recommendations/for-you/{userId}", path_params={"userId": userId})
 
     def aiRecommendation_frequentlyBought(self, productId: str) -> object:
@@ -8146,7 +8234,7 @@ class WmpcOperations:
         return self._client.request("POST", "/api/v1/shipments", body=body)
 
     def shipment_getShipment(self, id: str) -> object:
-        """GET /api/v1/shipments/{id} · operationId: shipment_getShipment · public endpoint (no bearer token required)"""
+        """GET /api/v1/shipments/{id} · operationId: shipment_getShipment · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/shipments/{id}", path_params={"id": id})
 
     def shipment_assignDriver(self, id: str, body: object) -> object:

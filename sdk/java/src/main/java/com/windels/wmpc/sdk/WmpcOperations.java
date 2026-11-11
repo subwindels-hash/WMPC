@@ -734,6 +734,96 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/admin/flights/transactions/{transactionId}/reconcile", WmpcClient.of("transactionId", transactionId), Map.of(), body);
     }
 
+    /** GET /api/v1/admin/global-logistics/{country}/agents · operationId: globalLogistics_get_country_agents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object globalLogistics_get_country_agents(String country)
+    {
+        return client.request("GET", "/api/v1/admin/global-logistics/{country}/agents", WmpcClient.of("country", country), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/global-logistics/{country}/agents · operationId: globalLogistics_post_country_agents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object globalLogistics_post_country_agents(String country, String body)
+    {
+        return client.request("POST", "/api/v1/admin/global-logistics/{country}/agents", WmpcClient.of("country", country), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/global-logistics/{country}/grants · operationId: globalLogistics_get_country_grants · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object globalLogistics_get_country_grants(String country)
+    {
+        return client.request("GET", "/api/v1/admin/global-logistics/{country}/grants", WmpcClient.of("country", country), Map.of(), null);
+    }
+
+    /** PUT /api/v1/admin/global-logistics/{country}/grants · operationId: globalLogistics_put_country_grants · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object globalLogistics_put_country_grants(String country, String body)
+    {
+        return client.request("PUT", "/api/v1/admin/global-logistics/{country}/grants", WmpcClient.of("country", country), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/global-logistics/{country}/rates · operationId: globalLogistics_get_country_rates · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object globalLogistics_get_country_rates(String country)
+    {
+        return client.request("GET", "/api/v1/admin/global-logistics/{country}/rates", WmpcClient.of("country", country), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/global-logistics/{country}/rates · operationId: globalLogistics_post_country_rates · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object globalLogistics_post_country_rates(String country, String body)
+    {
+        return client.request("POST", "/api/v1/admin/global-logistics/{country}/rates", WmpcClient.of("country", country), Map.of(), body);
+    }
+
+    /** POST /api/v1/admin/global-logistics/{country}/rates/{id}/deactivate · operationId: globalLogistics_post_country_rates_id_deactivate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object globalLogistics_post_country_rates_id_deactivate(String country, String id, String body)
+    {
+        return client.request("POST", "/api/v1/admin/global-logistics/{country}/rates/{id}/deactivate", WmpcClient.of("country", "id", country, id), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/google-ads · operationId: admin_getGoogleAdsSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_getGoogleAdsSettings()
+    {
+        return client.request("GET", "/api/v1/admin/google-ads", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/admin/google-ads · operationId: admin_updateGoogleAdsSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_updateGoogleAdsSettings(String body)
+    {
+        return client.request("PUT", "/api/v1/admin/google-ads", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/google-ads/events · operationId: admin_googleAdsEventBreakdown · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_googleAdsEventBreakdown()
+    {
+        return client.request("GET", "/api/v1/admin/google-ads/events", Map.of(), Map.of(), null);
+    }
+
+    /** DELETE /api/v1/admin/google-ads/oauth · operationId: admin_disconnectGoogleAds · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_disconnectGoogleAds()
+    {
+        return client.request("DELETE", "/api/v1/admin/google-ads/oauth", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/admin/google-ads/oauth/callback · operationId: admin_googleAdsOAuthCallback · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_googleAdsOAuthCallback()
+    {
+        return client.request("GET", "/api/v1/admin/google-ads/oauth/callback", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/google-ads/oauth/start · operationId: admin_startGoogleAdsOAuth · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_startGoogleAdsOAuth(String body)
+    {
+        return client.request("POST", "/api/v1/admin/google-ads/oauth/start", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/admin/google-ads/report · operationId: admin_googleAdsReport · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_googleAdsReport()
+    {
+        return client.request("GET", "/api/v1/admin/google-ads/report", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/admin/google-ads/verify · operationId: admin_verifyGoogleAds · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object admin_verifyGoogleAds(String body)
+    {
+        return client.request("POST", "/api/v1/admin/google-ads/verify", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object adminKnowledge_get_history()
     {
@@ -1878,6 +1968,18 @@ public final class WmpcOperations
     public Object analytics_adminPlatformStats()
     {
         return client.request("GET", "/api/v1/analytics/admin/stats", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/analytics/google-ads/config · operationId: analytics_googleAdsConfig · public endpoint (no bearer token required) */
+    public Object analytics_googleAdsConfig()
+    {
+        return client.request("GET", "/api/v1/analytics/google-ads/config", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/analytics/google-ads/conversions/claim · operationId: analytics_claimGoogleAdsConversions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object analytics_claimGoogleAdsConversions(String body)
+    {
+        return client.request("POST", "/api/v1/analytics/google-ads/conversions/claim", Map.of(), Map.of(), body);
     }
 
     /** GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required) */
@@ -8576,10 +8678,28 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/livestreams/vendor/my", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/localization/context · operationId: localization_context · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object localization_context()
+    {
+        return client.request("GET", "/api/v1/localization/context", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/localization/countries · operationId: localization_countries · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object localization_countries()
+    {
+        return client.request("GET", "/api/v1/localization/countries", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/localization/currencies · operationId: localization_listCurrencies · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object localization_listCurrencies()
     {
         return client.request("GET", "/api/v1/localization/currencies", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/localization/display-currencies · operationId: localization_displayCurrencies · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object localization_displayCurrencies()
+    {
+        return client.request("GET", "/api/v1/localization/display-currencies", Map.of(), Map.of(), null);
     }
 
     /** POST /api/v1/localization/fx · operationId: localization_upsertFx · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -8610,6 +8730,18 @@ public final class WmpcOperations
     public Object localization_createLanguage(String body)
     {
         return client.request("POST", "/api/v1/localization/languages", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/localization/prices · operationId: localization_prices · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object localization_prices(String body)
+    {
+        return client.request("POST", "/api/v1/localization/prices", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/localization/rates/health · operationId: localization_ratesHealth · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object localization_ratesHealth()
+    {
+        return client.request("GET", "/api/v1/localization/rates/health", Map.of(), Map.of(), null);
     }
 
     /** GET /api/v1/localization/restrictions/{country}/{type} · operationId: localization_checkRestriction · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -11174,7 +11306,7 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/recommendations/assistant", Map.of(), Map.of(), body);
     }
 
-    /** GET /api/v1/recommendations/for-you/{userId} · operationId: aiRecommendation_forYou · public endpoint (no bearer token required) */
+    /** GET /api/v1/recommendations/for-you/{userId} · operationId: aiRecommendation_forYou · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object aiRecommendation_forYou(String userId)
     {
         return client.request("GET", "/api/v1/recommendations/for-you/{userId}", WmpcClient.of("userId", userId), Map.of(), null);
@@ -12212,7 +12344,7 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/shipments", Map.of(), Map.of(), body);
     }
 
-    /** GET /api/v1/shipments/{id} · operationId: shipment_getShipment · public endpoint (no bearer token required) */
+    /** GET /api/v1/shipments/{id} · operationId: shipment_getShipment · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object shipment_getShipment(String id)
     {
         return client.request("GET", "/api/v1/shipments/{id}", WmpcClient.of("id", id), Map.of(), null);
