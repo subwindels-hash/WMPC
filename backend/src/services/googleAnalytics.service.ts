@@ -63,6 +63,11 @@
 //       must not name, before it reports a product view, a cart or a list.
 //   Both fail closed: if the pharmacy records cannot be read, nothing is
 //   released and every product asked about is answered "do not report".
+//   "Cannot be read" includes the case the database does not report as an
+//   error: it decides whose rows a lookup may see, and answers with fewer
+//   rows when it decides "not these". So the lookup first asks the database
+//   whether it may see every tenant's records, and stops if the answer is
+//   anything but yes (`assertScreeningSeesEveryTenant`).
 //
 // INDEPENDENT OF THE OTHER MEASUREMENT INTEGRATIONS
 //   This module imports nothing from the Meta Pixel, TikTok Pixel or Google
@@ -958,6 +963,26 @@ function healthScreeningContext(): RequestContext {
   };
 }
 
+/**
+ * Ask the database, inside the screening's own transaction, whether that
+ * transaction may see every tenant's rows — and refuse to go on if not.
+ *
+ * Why this is asked rather than assumed: the database enforces "whose rows may
+ * be read" itself (row-level security), and when it decides a transaction may
+ * not see a row it does not fail. It answers with fewer rows. A screening that
+ * could not see the pharmacy's records would find no medicine record and no
+ * pharmacy order, and everything would look reportable. So "nothing found" is
+ * accepted only from a transaction the database confirms can see everything.
+ * (Seen on a real database: with the screening's rights taken away on
+ * purpose, pharmacy orders were released without any error.)
+ */
+async function assertScreeningSeesEveryTenant(tx: Prisma.TransactionClient): Promise<void> {
+  const rows = await tx.$queryRaw<Array<{ sees_all: boolean | null }>>`SELECT app_is_super_admin() AS sees_all`;
+  if (rows[0]?.sees_all !== true) {
+    throw new Error('Google Analytics: the pharmacy screening cannot see every tenant\'s records, so nothing can be cleared for reporting');
+  }
+}
+
 function positiveIds(values: readonly unknown[]): number[] {
   return [...new Set(values.filter((value): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0))];
 }
@@ -968,13 +993,15 @@ function positiveIds(values: readonly unknown[]): number[] {
  * fulfilment record for the order, or a medicine record for a product in it.
  *
  * Every line of every order is looked at, not just the lines that would be
- * sent. Throws when the records cannot be read or there are too many lines to
- * be sure — the caller then releases nothing.
+ * sent. Throws when the records cannot be read, when the database does not
+ * confirm that this lookup may see every tenant's records, or when there are
+ * too many lines to be sure — the caller then releases nothing.
  */
 export async function healthRelatedOrderIds(orderIds: readonly number[]): Promise<Set<number>> {
   const ids = positiveIds(orderIds);
   if (ids.length === 0) return new Set();
   return withFreshTenantContext(healthScreeningContext(), async (tx) => {
+    await assertScreeningSeesEveryTenant(tx);
     const health = new Set<number>();
     const pharmacyOrders = await tx.healthcarePharmacyOrder.findMany({ where: { order_id: { in: ids } }, select: { order_id: true } });
     for (const row of pharmacyOrders) health.add(row.order_id);
@@ -1009,17 +1036,19 @@ export interface GoogleAnalyticsProductScreening {
  *
  * Public: whether a product is sold through the pharmacy is already public
  * (the pharmacy catalogue lists it). Answers "all of them" when tracking is
- * off or the records cannot be read, so a caller that reports only what is
- * NOT listed fails closed.
+ * off, when the records cannot be read, or when the database does not confirm
+ * that this lookup may see every tenant's records — so a caller that reports
+ * only what is NOT listed fails closed.
  */
 export async function screenGoogleAnalyticsProducts(productIds: readonly number[]): Promise<GoogleAnalyticsProductScreening> {
   const ids = positiveIds(productIds).slice(0, GOOGLE_ANALYTICS_SCREEN_MAX_PRODUCTS);
   if (ids.length === 0) return { restricted: [] };
   try {
     if (!isGoogleAnalyticsActive(await getGoogleAnalyticsSettings())) return { restricted: ids };
-    const medicines = await withFreshTenantContext(healthScreeningContext(), (tx) =>
-      tx.healthcareMedicine.findMany({ where: { product_id: { in: ids } }, select: { product_id: true } }),
-    );
+    const medicines = await withFreshTenantContext(healthScreeningContext(), async (tx) => {
+      await assertScreeningSeesEveryTenant(tx);
+      return tx.healthcareMedicine.findMany({ where: { product_id: { in: ids } }, select: { product_id: true } });
+    });
     const found = new Set(medicines.map((row) => row.product_id));
     return { restricted: ids.filter((id) => found.has(id)) };
   } catch {
@@ -1037,8 +1066,27 @@ export async function screenGoogleAnalyticsProducts(productIds: readonly number[
  * per-user lock, derive events from stored records dated on or after the
  * moment both consents were in place, leave out pharmacy and healthcare
  * orders, drop any already released, record the release, and return the
- * rest. Everything after the consent checks runs in one transaction, so a
- * failure releases nothing and records nothing.
+ * rest.
+ *
+ * Three short steps, one after the other, each on a database connection of
+ * its own that is given back before the next begins:
+ *
+ *   1. which orders could there be at all (ids only);
+ *   2. which of those are pharmacy or healthcare orders — this read needs
+ *      rights the customer's own context does not have;
+ *   3. under the per-user lock: read the orders again, release, record.
+ *
+ * Step 3 is one transaction: the consent is read in it again, value, currency
+ * and items are read in it, and the release is recorded in it — so a failure
+ * releases nothing and records nothing. Only an order that step 2 has screened
+ * can be released in step 3; one paid in between waits for the next claim.
+ *
+ * Why not one transaction for everything: the screening would then ask for a
+ * second connection while this request already holds one and, behind the
+ * lock, so do all the others waiting for the same user. With as many waiting
+ * requests as the pool has connections, the one holding the lock could never
+ * get its second connection, and every request — from anyone — stalled until
+ * the pool gave up. (Found by firing 40 claims at once at a real database.)
  */
 export async function claimGoogleAnalyticsEvents(
   userId: number,
@@ -1064,35 +1112,72 @@ export async function claimGoogleAnalyticsEvents(
   );
   if (!user) return claimResult('ok', 'unknown');
 
-  return withFreshTenantContext(googleAnalyticsUserContext(user.tenant_id ?? null, userId), async (tx) => {
+  const context = googleAnalyticsUserContext(user.tenant_id ?? null, userId);
+
+  /** The account's consent and the earliest moment that may be reported. Read at the start of step 1 and again in step 3. */
+  const readGate = async (tx: Prisma.TransactionClient) => {
     const consent = await tx.consentRecord.findFirst({
       where: { user_id: userId, consent_type: GOOGLE_ANALYTICS_CONSENT_TYPE },
       orderBy: { id: 'desc' },
       select: { id: true, status: true, expires_at: true, version: true, granted_at: true },
     });
-    if (!consent) return claimResult('consent_required', 'none');
-    if (!consentValid(consent, now)) return claimResult('consent_required', 'withdrawn');
+    if (!consent) return { stop: claimResult('consent_required', 'none') } as const;
+    if (!consentValid(consent, now)) return { stop: claimResult('consent_required', 'withdrawn') } as const;
     // Agreed to an older notice: the account must be asked again.
-    if (!(Number(consent.version) >= GOOGLE_ANALYTICS_CONSENT_POLICY_VERSION)) return claimResult('consent_required', 'outdated');
+    if (!(Number(consent.version) >= GOOGLE_ANALYTICS_CONSENT_POLICY_VERSION)) return { stop: claimResult('consent_required', 'outdated') } as const;
 
     // Prospective only: count from the moment both consents were in place.
     const consentFrom = consentEffectiveFrom(consent.granted_at, deviceConsent.grantedAt);
     const floor = googleAnalyticsEventFloor(settings, now, consentFrom);
-    if (floor === null || consentFrom === null) return claimResult('ok', 'granted');
+    if (floor === null || consentFrom === null) return { stop: claimResult('ok', 'granted') } as const;
+    return { stop: null, consent, consentFrom, floor } as const;
+  };
+  const paidOrders = (floor: Date) => ({
+    customer_id: userId,
+    is_demo: false,
+    status: { in: [...GOOGLE_ANALYTICS_PAID_ORDER_STATUSES] },
+    paid_at: { gte: floor },
+    cancelled_at: null,
+    refunds: { none: { status: { notIn: [...GOOGLE_ANALYTICS_NON_BLOCKING_REFUND_STATUSES] } } },
+  });
+  const completedRefunds = (floor: Date) => ({ status: 'COMPLETED' as const, updated_at: { gte: floor }, order: { customer_id: userId, is_demo: false } });
+
+  // Step 1 — which orders could there be? Ids only; nothing is locked.
+  const scan = await withFreshTenantContext(context, async (tx) => {
+    const gate = await readGate(tx);
+    if (gate.stop) return { stop: gate.stop, orderIds: [] as number[] };
+    const orders = await tx.order.findMany({ where: paidOrders(gate.floor), select: { id: true }, orderBy: { id: 'desc' }, take: GOOGLE_ANALYTICS_SCAN_LIMIT });
+    const refunds = await tx.refund.findMany({ where: completedRefunds(gate.floor), select: { order_id: true }, orderBy: { id: 'desc' }, take: GOOGLE_ANALYTICS_SCAN_LIMIT });
+    return { stop: null, orderIds: positiveIds([...orders.map((order) => order.id), ...refunds.map((refund) => refund.order_id)]) };
+  });
+  if (scan.stop) return scan.stop;
+
+  // Step 2 — pharmacy and healthcare purchases are never reported: not the
+  // items, not the value, not a later refund. If this cannot be established
+  // the lookup throws and nothing at all is released. It runs here, between
+  // the two other steps, so that it never asks for a database connection
+  // while this request is holding one. (With nothing to screen it reads
+  // nothing.)
+  const healthOrderIds = await healthRelatedOrderIds(scan.orderIds);
+  const screenedOrderIds = scan.orderIds.filter((id) => !healthOrderIds.has(id));
+  // Nothing to release — the usual answer. No lock is taken for it.
+  if (screenedOrderIds.length === 0) return claimResult('ok', 'granted');
+  const screened = new Set(screenedOrderIds);
+
+  // Step 3 — the release, in one transaction.
+  return withFreshTenantContext(context, async (tx) => {
+    // The consent may have been withdrawn since step 1.
+    const gate = await readGate(tx);
+    if (gate.stop) return gate.stop;
+    const { consent, consentFrom, floor } = gate;
 
     // Two tabs or two devices asking at once must not both be handed the same
     // event: one waits here until the other has recorded its release.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${GOOGLE_ANALYTICS_LOCK_NAMESPACE}::int, ${userId}::int)`;
 
     const foundOrders = await tx.order.findMany({
-      where: {
-        customer_id: userId,
-        is_demo: false,
-        status: { in: [...GOOGLE_ANALYTICS_PAID_ORDER_STATUSES] },
-        paid_at: { gte: floor },
-        cancelled_at: null,
-        refunds: { none: { status: { notIn: [...GOOGLE_ANALYTICS_NON_BLOCKING_REFUND_STATUSES] } } },
-      },
+      // Only what step 2 screened. An order paid since then waits for the next claim.
+      where: { ...paidOrders(floor), id: { in: screenedOrderIds } },
       // Value, currency and items are read here, from the stored order, in the
       // same transaction that records the release — never from the caller.
       select: {
@@ -1125,7 +1210,7 @@ export async function claimGoogleAnalyticsEvents(
     });
 
     const foundRefunds = await tx.refund.findMany({
-      where: { status: 'COMPLETED', updated_at: { gte: floor }, order: { customer_id: userId, is_demo: false } },
+      where: { ...completedRefunds(floor), order_id: { in: screenedOrderIds } },
       select: {
         id: true, order_id: true, status: true, amount: true, updated_at: true,
         order: { select: { id: true, currency: true, is_demo: true } },
@@ -1134,17 +1219,10 @@ export async function claimGoogleAnalyticsEvents(
       take: GOOGLE_ANALYTICS_SCAN_LIMIT,
     });
 
-    if (foundOrders.length === 0 && foundRefunds.length === 0) return claimResult('ok', 'granted');
-
-    // Pharmacy and healthcare purchases are never reported — not the items,
-    // not the value, not a later refund. If this cannot be established the
-    // lookup throws and nothing at all is released.
-    const healthOrderIds = await healthRelatedOrderIds([
-      ...foundOrders.map((order) => order.id),
-      ...foundRefunds.map((refund) => refund.order_id),
-    ]);
-    const orders = foundOrders.filter((order) => !healthOrderIds.has(order.id));
-    const refunds = foundRefunds.filter((refund) => !healthOrderIds.has(refund.order_id));
+    // Asked for by id above, and checked again here: nothing that was not
+    // screened is released, whatever the query returned.
+    const orders = foundOrders.filter((order) => screened.has(order.id));
+    const refunds = foundRefunds.filter((refund) => screened.has(refund.order_id));
     if (orders.length === 0 && refunds.length === 0) return claimResult('ok', 'granted');
 
     // What has been released before, for these orders and these refunds.

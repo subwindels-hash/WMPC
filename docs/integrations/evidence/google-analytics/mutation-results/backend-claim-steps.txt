@@ -1,0 +1,15 @@
+caught  the release goes on although the consent has gone since the first step  (1 failing of 159)
+caught  the per-user lock is not taken  (3 failing of 159)
+caught  the screening runs while the request holds a database connection  (3 failing of 159)
+caught  the screening runs inside the first step  (5 failing of 159)
+caught  a release transaction and a lock although nothing is left to release  (2 failing of 159)
+caught  the first step reads whole orders, not ids  (1 failing of 159)
+caught  the first step looks at one order only  (4 failing of 159)
+caught  the first step looks at one refund only  (1 failing of 159)
+caught  the first step ignores the consent  (6 failing of 159)
+caught  the first step looks for orders paid before the consent  (1 failing of 159)
+caught  the release looks for orders paid before the consent  (1 failing of 159)
+caught  the release looks for refunds completed before the consent  (1 failing of 159)
+caught  the release goes on asking the database although nothing is left after the lock  (1 failing of 159)
+
+all 13 changes were caught

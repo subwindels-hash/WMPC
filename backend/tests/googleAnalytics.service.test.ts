@@ -28,6 +28,7 @@ const store = vi.hoisted(() => ({
   auditLog: [] as Row[],
   calls: [] as string[],
   orderQueries: [] as Row[],
+  refundQueries: [] as Row[],
   /** When true the fake database ignores its filters (a "leaky" query). */
   leaky: false,
   failOn: null as null | string,
@@ -36,6 +37,20 @@ const store = vi.hoisted(() => ({
   medicineProductIds: [] as number[],
   /** Every query made while screening for pharmacy records, with the context it ran in. */
   screeningQueries: [] as Array<{ model: string; args: Row; context: Row | null }>,
+  /** Transactions open at this moment, and the most that were ever open at once. Each holds a database connection. */
+  open: 0,
+  maxOpen: 0,
+  /** The calls made inside each transaction, in the order the transactions were opened. */
+  transactions: [] as string[][],
+  /** Something that happens in the database at a given call, as if another request had done it. */
+  meanwhile: {} as Record<string, () => void>,
+  /**
+   * What the database answers when the screening asks whether its transaction
+   * may see every tenant's rows. `undefined` = answer from the context the
+   * transaction was opened with, as the real database does.
+   */
+  seesEveryTenant: undefined as unknown,
+  visibilityQueries: [] as Array<{ sql: string; context: Row | null }>,
 }));
 
 vi.mock('../src/services/platformSetting.service.js', () => ({
@@ -68,6 +83,13 @@ vi.mock('../src/services/consentPrivacy.service.js', () => ({
 
 vi.mock('../src/config/database.js', () => {
   const fail = (step: string) => { if (store.failOn === step) throw new Error(`simulated failure at ${step}`); };
+  // `store.calls.push` is wrapped below: each call is also filed under the
+  // transaction it was made in, and can set off a "meanwhile".
+  const note = (name: string) => {
+    store.transactions[store.transactions.length - 1]?.push(name);
+    const meanwhile = store.meanwhile[name];
+    if (meanwhile) { delete store.meanwhile[name]; meanwhile(); }
+  };
   const page = <T extends { id: number }>(rows: T[], args: Row): T[] => {
     const direction = args.orderBy?.id === 'desc' ? -1 : 1;
     const sorted = [...rows].sort((a, b) => (a.id - b.id) * direction);
@@ -75,19 +97,27 @@ vi.mock('../src/config/database.js', () => {
   };
   let current: Row | null = null;
   const tx = {
-    user: { findUnique: async () => { store.calls.push('user.findUnique'); return store.user; } },
+    user: { findUnique: async () => { store.calls.push('user.findUnique'); note('user.findUnique'); return store.user; } },
     consentRecord: {
       findFirst: async ({ where }: Row) => {
-        store.calls.push('consent.findFirst');
+        store.calls.push('consent.findFirst'); note('consent.findFirst');
         store.consentQueries.push(where);
         return store.consents[where.consent_type] ?? null;
       },
     },
-    $executeRaw: async () => { store.calls.push('advisory_lock'); fail('lock'); return 1; },
+    $executeRaw: async () => { store.calls.push('advisory_lock'); note('advisory_lock'); fail('lock'); return 1; },
+    // The one question the screening asks the database about itself.
+    $queryRaw: async (strings: TemplateStringsArray) => {
+      store.calls.push('visibility'); note('visibility');
+      store.visibilityQueries.push({ sql: strings.join('?'), context: current });
+      fail('visibility');
+      if (store.seesEveryTenant === 'no rows') return [];
+      return [{ sees_all: store.seesEveryTenant === undefined ? current?.platformRole === 'SUPER_ADMIN' : store.seesEveryTenant }];
+    },
     order: {
       findMany: async (args: Row) => {
         const { where } = args;
-        store.calls.push('order.findMany');
+        store.calls.push('order.findMany'); note('order.findMany');
         store.orderQueries.push(args);
         if (store.leaky) return page(store.orders, args);
         const blocking = (refund: Row) => !where.refunds.none.status.notIn.includes(refund.status);
@@ -96,17 +126,20 @@ vi.mock('../src/config/database.js', () => {
           && where.status.in.includes(o.status)
           && o.paid_at && o.paid_at >= where.paid_at.gte
           && (o.cancelled_at ?? null) === where.cancelled_at
+          && (where.id === undefined || where.id.in.includes(o.id))
           && !(o.refunds ?? []).some(blocking)), args);
       },
     },
     refund: {
       findMany: async (args: Row) => {
         const { where } = args;
-        store.calls.push('refund.findMany');
+        store.calls.push('refund.findMany'); note('refund.findMany');
+        store.refundQueries.push(args);
         if (store.leaky) return page(store.refunds, args);
         return page(store.refunds.filter((r) => r.status === where.status
           && r.updated_at >= where.updated_at.gte
           && r.order.customer_id === where.order.customer_id
+          && (where.order_id === undefined || where.order_id.in.includes(r.order_id))
           && r.order.is_demo === where.order.is_demo), args);
       },
     },
@@ -114,7 +147,7 @@ vi.mock('../src/config/database.js', () => {
     // (`allItems`), not only the ones the claim query selected (`items`).
     healthcarePharmacyOrder: {
       findMany: async (args: Row) => {
-        store.calls.push('pharmacyOrder.findMany');
+        store.calls.push('pharmacyOrder.findMany'); note('pharmacyOrder.findMany');
         store.screeningQueries.push({ model: 'healthcarePharmacyOrder', args, context: current });
         fail('pharmacyOrder.findMany');
         return store.pharmacyOrderIds.filter((id) => args.where.order_id.in.includes(id)).map((order_id) => ({ order_id }));
@@ -122,7 +155,7 @@ vi.mock('../src/config/database.js', () => {
     },
     orderItem: {
       findMany: async (args: Row) => {
-        store.calls.push('orderItem.findMany');
+        store.calls.push('orderItem.findMany'); note('orderItem.findMany');
         store.screeningQueries.push({ model: 'orderItem', args, context: current });
         fail('orderItem.findMany');
         const lines = store.orders
@@ -133,7 +166,7 @@ vi.mock('../src/config/database.js', () => {
     },
     healthcareMedicine: {
       findMany: async (args: Row) => {
-        store.calls.push('medicine.findMany');
+        store.calls.push('medicine.findMany'); note('medicine.findMany');
         store.screeningQueries.push({ model: 'healthcareMedicine', args, context: current });
         fail('medicine.findMany');
         return store.medicineProductIds.filter((id) => args.where.product_id.in.includes(id)).map((product_id) => ({ product_id }));
@@ -141,12 +174,12 @@ vi.mock('../src/config/database.js', () => {
     },
     auditLog: {
       findMany: async ({ where }: Row) => {
-        store.calls.push('audit.findMany');
+        store.calls.push('audit.findMany'); note('audit.findMany');
         return store.auditLog.filter((row) => row.action_type === where.action_type
           && where.OR.some((clause: Row) => clause.entity_type === row.entity_type && clause.entity_id.in.includes(row.entity_id)));
       },
       createMany: async ({ data }: Row) => {
-        store.calls.push('audit.createMany');
+        store.calls.push('audit.createMany'); note('audit.createMany');
         fail('audit.createMany');
         store.auditLog.push(...data);
         return { count: data.length };
@@ -158,6 +191,9 @@ vi.mock('../src/config/database.js', () => {
       store.contexts.push(ctx);
       const previous = current;
       current = ctx;
+      store.open += 1;
+      store.maxOpen = Math.max(store.maxOpen, store.open);
+      store.transactions.push([]);
       // A real transaction rolls back on error: restore the audit log.
       const snapshot = [...store.auditLog];
       try {
@@ -167,6 +203,7 @@ vi.mock('../src/config/database.js', () => {
         throw error;
       } finally {
         current = previous;
+        store.open -= 1;
       }
     },
     withTenantId: (data: Row) => (current?.tenantId != null && data.tenant_id === undefined ? { ...data, tenant_id: current.tenantId } : data),
@@ -256,11 +293,18 @@ beforeEach(() => {
   store.auditLog = [];
   store.calls = [];
   store.orderQueries = [];
+  store.refundQueries = [];
   store.leaky = false;
   store.failOn = null;
   store.pharmacyOrderIds = [];
   store.medicineProductIds = [];
   store.screeningQueries = [];
+  store.open = 0;
+  store.maxOpen = 0;
+  store.transactions = [];
+  store.meanwhile = {};
+  store.seesEveryTenant = undefined;
+  store.visibilityQueries = [];
 });
 
 describe('settings are off until an admin turns them on, and fail closed', () => {
@@ -794,15 +838,130 @@ describe('claim: each event is released exactly once', () => {
     expect(store.auditLog).toHaveLength(1);
   });
 
-  it('takes the per-user lock before it reads orders, and records the release in the same transaction', async () => {
+  it('takes the per-user lock before it reads the orders it releases, and records the release in the same transaction', async () => {
     store.orders = [order()];
     await claim();
-    expect(store.calls).toEqual([
-      'user.findUnique', 'consent.findFirst', 'advisory_lock', 'order.findMany', 'refund.findMany',
-      // pharmacy screening, before anything is looked up or recorded as released
-      'pharmacyOrder.findMany', 'orderItem.findMany', 'medicine.findMany',
-      'audit.findMany', 'audit.createMany',
+    expect(store.transactions).toEqual([
+      ['user.findUnique'],
+      // step 1: the consent, then which orders there could be at all
+      ['consent.findFirst', 'order.findMany', 'refund.findMany'],
+      // step 2: pharmacy screening, before anything is looked up or recorded as released —
+      // and before it reads anything, the question whether it can see every tenant's records
+      ['visibility', 'pharmacyOrder.findMany', 'orderItem.findMany', 'medicine.findMany'],
+      // step 3: the consent again, the lock, the orders, what was released before, the release
+      ['consent.findFirst', 'advisory_lock', 'order.findMany', 'refund.findMany', 'audit.findMany', 'audit.createMany'],
     ]);
+  });
+
+  // Each transaction holds a database connection. A request that asks for a
+  // second one while it holds the first can starve the pool: with as many
+  // requests waiting behind the per-user lock as the pool has connections,
+  // the one that holds the lock never gets its second connection. That
+  // happened when 40 claims were fired at a real database at once.
+  it('never has two transactions open at once — it does not ask for a second connection while it holds one', async () => {
+    store.orders = [order(), order({ id: 101, items: [{ id: 2, product_id: 77, product_name: 'Cough syrup', quantity: 1, unit_price: '900.00' }] })];
+    store.refunds = [refund()];
+    store.auditLog = [{ action_type: 'google_analytics_event_released', entity_type: 'order', entity_id: 100 }];
+    store.medicineProductIds = [77];
+    await claim();
+    expect(store.transactions.length).toBe(4);
+    expect(store.maxOpen).toBe(1);
+  });
+
+  it('…and not when the screening fails, or when nothing qualifies', async () => {
+    store.orders = [order()];
+    store.failOn = 'medicine.findMany';
+    await expect(claim()).rejects.toThrow('simulated failure');
+    expect(store.maxOpen).toBe(1);
+    store.failOn = null;
+    store.orders = [];
+    await claim();
+    expect(store.maxOpen).toBe(1);
+  });
+
+  it('reads only the screened orders in the transaction that releases them', async () => {
+    store.orders = [order(), order({ id: 101 }), order({ id: 102 })];
+    store.pharmacyOrderIds = [101];
+    await claim();
+    const [scan, release] = store.orderQueries;
+    expect(scan.where.id).toBeUndefined();
+    expect(scan.select).toEqual({ id: true });
+    expect([...release.where.id.in].sort()).toEqual([100, 102]);
+    // …and only refunds of screened orders.
+    const [refundScan, refundRelease] = store.refundQueries;
+    expect(refundScan.where.order_id).toBeUndefined();
+    expect(refundScan.select).toEqual({ order_id: true });
+    expect([...refundRelease.where.order_id.in].sort()).toEqual([100, 102]);
+    // Both steps ask for the same orders and refunds otherwise.
+    const { id: _id, ...releaseWhere } = release.where;
+    expect(releaseWhere).toEqual(scan.where);
+    const { order_id: _orderId, ...refundReleaseWhere } = refundRelease.where;
+    expect(refundReleaseWhere).toEqual(refundScan.where);
+  });
+
+  it('a refund whose order was not screened is not released, whatever the query returns', async () => {
+    store.orders = [order()];
+    store.auditLog = [{ action_type: 'google_analytics_event_released', entity_type: 'order', entity_id: 777 }];
+    // Another request, between step 2 and step 3: a completed refund appears for an order this claim never screened.
+    store.meanwhile['advisory_lock'] = () => {
+      store.refunds.push(refund({ id: 950, order_id: 777, order: { id: 777, currency: 'NGN', is_demo: false, customer_id: USER_ID } }));
+    };
+    store.leaky = true;
+    const { events } = await claim();
+    expect(events.map((event) => event.event)).toEqual(['purchase']);
+    expect(store.auditLog.map((row) => `${row.entity_type}:${row.entity_id}`)).toEqual(['order:777', 'order:100']);
+  });
+
+  it.each([
+    ['there is nothing to report', () => { /* no orders */ }],
+    ['every order found is a pharmacy order', () => { store.orders = [order({ id: 400 }), order({ id: 401 })]; store.pharmacyOrderIds = [400, 401]; }],
+  ])('takes no lock and opens no release transaction when %s', async (_label, arrange) => {
+    arrange();
+    expect(await claim()).toEqual({ status: 'ok', consent: 'granted', events: [] });
+    expect(store.calls).not.toContain('advisory_lock');
+    expect(store.calls.filter((call) => call === 'consent.findFirst')).toHaveLength(1);
+    expect(store.calls).not.toContain('audit.findMany');
+  });
+
+  it('an order paid after the screening is not released by this claim — it has not been screened — and is by the next', async () => {
+    store.orders = [order()];
+    // Another request, between step 2 and step 3: a new paid order appears.
+    store.meanwhile['advisory_lock'] = () => { store.orders.push(order({ id: 555 })); };
+    store.leaky = true; // whatever the query returns
+    const first = await claim();
+    expect(first.events.map((event) => event.transactionId)).toEqual([ga.googleAnalyticsTransactionId(100)]);
+    expect(store.auditLog.map((row) => row.entity_id)).toEqual([100]);
+    store.leaky = false;
+    const second = await claim();
+    expect(second.events.map((event) => event.transactionId)).toEqual([ga.googleAnalyticsTransactionId(555)]);
+  });
+
+  it('a pharmacy order paid after the screening is not released either — not by this claim, not by the next', async () => {
+    store.orders = [order()];
+    store.meanwhile['advisory_lock'] = () => { store.orders.push(order({ id: 556 })); store.pharmacyOrderIds = [556]; };
+    store.leaky = true;
+    expect((await claim()).events).toHaveLength(1);
+    store.leaky = false;
+    expect((await claim()).events).toEqual([]);
+    expect(store.auditLog.map((row) => row.entity_id)).toEqual([100]);
+  });
+
+  it('consent withdrawn while the orders were being screened: nothing is released and nothing recorded', async () => {
+    store.orders = [order()];
+    store.meanwhile['medicine.findMany'] = () => { store.consents.analytics_measurement = accountConsent({ status: 'REVOKED' }); };
+    const result = await claim();
+    expect(result).toEqual({ status: 'consent_required', consent: 'withdrawn', events: [] });
+    expect(store.auditLog).toEqual([]);
+    expect(store.calls).not.toContain('advisory_lock');
+  });
+
+  it('an order cancelled while the orders were being screened is not released', async () => {
+    store.orders = [order()];
+    store.meanwhile['medicine.findMany'] = () => { store.orders[0].cancelled_at = new Date('2026-11-10T11:59:00.000Z'); };
+    expect((await claim()).events).toEqual([]);
+    expect(store.auditLog).toEqual([]);
+    // The lock was taken and the orders read again; with nothing left, nothing more is asked of the database.
+    expect(store.transactions[store.transactions.length - 1]).toEqual(['consent.findFirst', 'advisory_lock', 'order.findMany', 'refund.findMany']);
   });
 
   it('releases nothing and records nothing if recording the release fails', async () => {
@@ -889,6 +1048,24 @@ describe('claim: refunds', () => {
       currency: 'NGN',
     }]);
     expect(JSON.stringify(result)).not.toContain('+2348012345678');
+  });
+
+  it('releases the refunds of several orders in one claim, oldest first — every refunded order is looked at, not just the latest', async () => {
+    const refunded = (id: number) => order({ id, status: 'REFUNDED', refunds: [{ status: 'COMPLETED' }] });
+    const refundOf = (id: number, orderId: number, at: string) => refund({ id, order_id: orderId, updated_at: new Date(at), order: { id: orderId, currency: 'NGN', is_demo: false, customer_id: USER_ID } });
+    store.orders = [refunded(100), refunded(101), refunded(102)];
+    store.auditLog = [100, 101, 102].map((entity_id) => ({ action_type: 'google_analytics_event_released', entity_type: 'order', entity_id }));
+    store.refunds = [refundOf(900, 100, '2026-11-10T10:00:00.000Z'), refundOf(901, 101, '2026-11-10T10:30:00.000Z'), refundOf(902, 102, '2026-11-10T11:00:00.000Z')];
+    const { events } = await claim();
+    expect(events.map((event) => [event.event, event.transactionId])).toEqual([
+      ['refund', ga.googleAnalyticsTransactionId(100)],
+      ['refund', ga.googleAnalyticsTransactionId(101)],
+      ['refund', ga.googleAnalyticsTransactionId(102)],
+    ]);
+    // Step 1 asked for the refunded orders' ids, up to the scan limit, and all three were screened.
+    expect(store.refundQueries[0].take).toBe(ga.GOOGLE_ANALYTICS_SCAN_LIMIT);
+    expect(store.orderQueries[0].take).toBe(ga.GOOGLE_ANALYTICS_SCAN_LIMIT);
+    expect([...store.screeningQueries[0].args.where.order_id.in].sort()).toEqual([100, 101, 102]);
   });
 
   it('never releases a refund for a purchase that was not reported: it would subtract revenue that was never added', async () => {
@@ -1033,6 +1210,58 @@ describe('pharmacy and healthcare purchases are never reported', () => {
   it('does not look anything up when there is nothing to report', async () => {
     expect((await claim()).events).toEqual([]);
     expect(store.screeningQueries).toEqual([]);
+    expect(store.visibilityQueries).toEqual([]);
+  });
+
+  // The database decides whose rows a transaction may read, and when it
+  // decides "not these" it does not fail: it returns fewer rows. A screening
+  // that could not see the pharmacy's records would find nothing and clear
+  // everything. On a real database, with the screening's rights taken away on
+  // purpose, that is what happened: pharmacy orders were released, no error.
+  describe('"nothing found" is accepted only from a lookup the database confirms can see every tenant', () => {
+    it('asks the database first, in the screening\'s own transaction, before it reads a single record', async () => {
+      store.orders = [order()];
+      await claim();
+      expect(store.visibilityQueries).toEqual([{
+        sql: 'SELECT app_is_super_admin() AS sees_all',
+        context: { tenantId: null, userId: null, platformRole: 'SUPER_ADMIN', tenantRole: null, serviceIdentity: 'googleAnalytics.healthScreening', requestId: undefined },
+      }]);
+      const screening = store.transactions.find((calls) => calls.includes('medicine.findMany'));
+      expect(screening?.[0]).toBe('visibility');
+    });
+
+    it.each([
+      ['says no', false],
+      ['does not know (null)', null],
+      ['answers with no row at all', 'no rows'],
+      ['answers with something that is not "true"', 'true'],
+      ['answers 1 instead of true', 1],
+    ])('when the database %s, nothing is released, nothing is recorded, and no pharmacy record was read', async (_label, answer) => {
+      store.orders = [order({ id: 301, items: [pharmacyLine] }), order({ id: 302 })];
+      store.medicineProductIds = [MEDICINE];
+      store.seesEveryTenant = answer;
+      await expect(claim()).rejects.toThrow(/cannot see every tenant/);
+      expect(store.auditLog).toEqual([]);
+      expect(store.screeningQueries).toEqual([]);
+      expect(store.calls).not.toContain('advisory_lock');
+      // …and the ordinary order is still there to be reported once the database confirms.
+      store.seesEveryTenant = undefined;
+      expect((await claim()).events.map((event) => event.transactionId)).toEqual([ga.googleAnalyticsTransactionId(302)]);
+    });
+
+    it('when the question itself fails, nothing is released', async () => {
+      store.orders = [order()];
+      store.failOn = 'visibility';
+      await expect(claim()).rejects.toThrow(/simulated failure/);
+      expect(store.auditLog).toEqual([]);
+    });
+
+    it('control: the database\'s answer follows the context the lookup runs in — which is why the context is pinned above', async () => {
+      store.orders = [order()];
+      store.seesEveryTenant = undefined;
+      expect((await claim()).events).toHaveLength(1);
+      expect(store.visibilityQueries[0].context?.platformRole).toBe('SUPER_ADMIN');
+    });
   });
 });
 
@@ -1058,6 +1287,34 @@ describe('which products a browser must not name', () => {
 
   it('fails closed — "all of them" — when the records cannot be read', async () => {
     store.failOn = 'medicine.findMany';
+    expect(await ga.screenGoogleAnalyticsProducts([55, 56])).toEqual({ restricted: [55, 56] });
+  });
+
+  it('asks the database whether this lookup may see every tenant\'s records, before it reads any', async () => {
+    store.medicineProductIds = [77];
+    await ga.screenGoogleAnalyticsProducts([55, 77]);
+    expect(store.visibilityQueries).toEqual([{
+      sql: 'SELECT app_is_super_admin() AS sees_all',
+      context: { tenantId: null, userId: null, platformRole: 'SUPER_ADMIN', tenantRole: null, serviceIdentity: 'googleAnalytics.healthScreening', requestId: undefined },
+    }]);
+    expect(store.calls).toEqual(['visibility', 'medicine.findMany']);
+    expect(store.maxOpen).toBe(1);
+  });
+
+  it.each([
+    ['says no', false],
+    ['does not know (null)', null],
+    ['answers with no row at all', 'no rows'],
+    ['answers 1 instead of true', 1],
+  ])('fails closed — "all of them" — when the database %s: a lookup that cannot see the pharmacy\'s records clears nothing', async (_label, answer) => {
+    store.medicineProductIds = [77];
+    store.seesEveryTenant = answer;
+    expect(await ga.screenGoogleAnalyticsProducts([55, 77, 56])).toEqual({ restricted: [55, 77, 56] });
+    expect(store.screeningQueries).toEqual([]);
+  });
+
+  it('fails closed when the question itself fails', async () => {
+    store.failOn = 'visibility';
     expect(await ga.screenGoogleAnalyticsProducts([55, 56])).toEqual({ restricted: [55, 56] });
   });
 
