@@ -29,7 +29,7 @@ caught  the server is asked about products without consent  (8 failing of 167)
 caught  the server is asked about products from an excluded page  (3 failing of 167)
 caught  the server is asked about products for an event the page may not report  (1 failing of 167)
 caught  pharmacy products are not removed from an event  (5 failing of 167)
-caught  a remembered answer is not used: every event waits for the server  (2 failing of 167)
+caught  a remembered answer is not used: every event waits for the server  (1 failing of 167)
 caught  an event does not wait for its own page to be checked  (1 failing of 167)
 caught  an event does not wait for the page the visitor moved to  (1 failing of 167)
 caught  a product view is reported twice  (1 failing of 167)
@@ -94,6 +94,6 @@ caught  a check that cannot be started takes the page down with it  (1 failing o
 caught  an excluded page: no off switch unless the tag was started here  (3 failing of 223)
 caught  not permitted: no off switch unless the tag was started here  (9 failing of 223)
 caught  a product page being checked: no off switch unless the tag was started here  (1 failing of 223)
-caught  an excluded page: the page is replaced before the tag is switched off  (3 failing of 223)
+caught  an excluded page: the page is replaced before the tag is switched off  (2 failing of 223)
 
 all 97 changes were caught

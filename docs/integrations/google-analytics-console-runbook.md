@@ -1,13 +1,14 @@
 # Google Analytics 4 — console set-up and test runbook
 
 **Status: NOT YET RUN.** No step on this page has been carried out by anyone.
-It needs a real Google Analytics property, a real browser and Google's
-servers, none of which the development environment can reach.
+It needs a real Google Analytics property and Google's servers, which the
+development environment cannot reach.
 
-The automated tests show what WMPC hands to Google's tag and what it asks of
-Google's reporting API. They used a stand-in for Google's tag and for Google's
-API. **A stand-in is not evidence for anything on this page.** Only this
-runbook shows what Google's real tag does and what Google records.
+The automated tests, and the development run in a real browser, show what
+WMPC hands to Google's tag and what it asks of Google's reporting API. They
+used a stand-in for Google's tag and for Google's API. **A stand-in is not
+evidence for anything on this page.** Only this runbook shows what Google's
+real tag does and what Google records.
 
 Do not enable Google Analytics in production until this has been run on
 staging and the evidence at the end of this page has been filled in and
@@ -61,7 +62,7 @@ The guide to the integration is [google-analytics.md](google-analytics.md).
 | --- | --- | --- | --- |
 | 2.1 | Open the staging home page in a fresh browser profile. | No analytics prompt. No request to `googletagmanager.com` or `google-analytics.com` on account of this integration (if Google Ads is on and advertising was allowed in this profile, its requests are its own). | |
 | 2.2 | In the console: `Object.keys(window).filter(k => k.startsWith('ga-disable-'))` | An empty list: a site with Google Analytics off sets nothing. | |
-| 2.3 | Sign in as a customer; open the Privacy page. | The "Analytics" section of the policy is there; no "Allow / Turn off" control is shown under it while Google Analytics is off. | |
+| 2.3 | Sign in as a customer; open the Privacy page. | The "Google Analytics" section of the policy is there; no "Allow / Turn off" control is shown under it while Google Analytics is off. | |
 
 ## Part 3 — Switch it on
 
@@ -78,12 +79,13 @@ The guide to the integration is [google-analytics.md](google-analytics.md).
 
 | # | Do this | Expected | Result |
 | --- | --- | --- | --- |
-| 4.1 | In the first profile, not signed in, load the home page with Tag Assistant attached. | The prompt "Allow analytics?" appears (after any Meta or TikTok question has been answered: one question at a time). No request to Google for the `G-` ID. No `_ga` cookie. | |
+| 4.1 | In the first profile, not signed in, load the home page with Tag Assistant attached. | The prompt "Allow Google Analytics?" appears — after any Meta or TikTok question has been answered (one question at a time), and about three seconds after the page where Visitor Intelligence is recording (Part 9b). No request to Google for the `G-` ID. No `_ga` cookie. | |
 | 4.2 | In the console: `window['ga-disable-G-…']` (your Measurement ID). | `true` — switched off for this property before anyone has answered. | |
 | 4.3 | Browse three pages without answering, one of them `/pharmacy`. | Still no request for the `G-` ID. The prompt is not shown on `/pharmacy`. | |
 | 4.4 | Click **No thanks**. Reload. | The prompt does not return. No request for the `G-` ID. No `_ga*` cookie. `ga-disable-G-…` is `true`. | |
-| 4.5 | Privacy page → "Analytics (Google Analytics)" → **Allow**. | One request to `googletagmanager.com/gtag/js?id=G-…`. Tag Assistant: a consent default with everything denied, then an update granting `analytics_storage` **only**; a `config` for the `G-` ID; one `page_view`. `_ga` and `_ga_<stream>` cookies now exist. `ga-disable-G-…` is `false`. | |
+| 4.5 | Privacy page → "Google Analytics" → **Allow**. | One request to `googletagmanager.com/gtag/js?id=G-…`. Tag Assistant, consent commands in this order: updates that deny all four types (Google Ads' code writes these on every page, even while Google Ads is switched off — they come first); one default with everything denied; then an update granting `analytics_storage` **only**. After them a `config` for the `G-` ID and one `page_view`. **Tag Assistant reports no consent error**, and the consent state on the `page_view` is analytics granted, the three advertising types denied. `_ga` and `_ga_<stream>` cookies now exist. `ga-disable-G-…` is `false`. | |
 | 4.6 | Look at that `page_view` hit. | `page_location` is the staging origin + `/privacy`, no query string. `page_title` is "Privacy policy" — the name WMPC gives the page, not the browser tab's title. Consent state on the hit: analytics granted, advertising denied (Tag Assistant → Consent; in the request, `gcs=G101` as Google documented that parameter when this was written). No user id (`uid`) parameter. | |
+| 4.7 | Repeat 4.1 on a phone, or in a phone-sized window with touch emulation (so that the site's bottom navigation bar shows). | The question stands **above** the navigation bar. Both buttons are on the screen and can be tapped. On a short screen the text of the notice scrolls inside the box; the buttons stay in view. | |
 
 ## Part 5 — Pages
 
@@ -145,7 +147,7 @@ analytics on this device and for this account.
 | --- | --- | --- | --- |
 | 8.1 | In the first profile, sign out and sign in as another existing customer — **customer B** — who has never been asked on this device. | The prompt appears for B, although this browser said yes earlier as somebody else. No request for the `G-` ID, and the `_ga*` cookies are gone, until B answers. Leave it unanswered. | |
 | 8.2 | In the second profile, as customer A, open the Privacy page and click **Turn off**. | No further request for the `G-` ID. `_ga*` cookies removed. `ga-disable-G-…` is `true`. | |
-| 8.3 | Open the Consent Center as customer A. | `analytics_measurement` is revoked. `marketing`, `advertising_measurement`, `tiktok_measurement` and the channel consents are exactly as they were. | |
+| 8.3 | Open the Consent Center as customer A. | `google_analytics_measurement` is revoked. `marketing`, `advertising_measurement`, `tiktok_measurement` and the channel consents are exactly as they were. | |
 | 8.4 | In the first profile, sign in as customer A again (A allowed analytics on that device in 7.5). | That device turns itself off for A: no request for the `G-` ID; its Privacy page shows "Turned off on this device". | |
 | 8.5 | As customer A, make a paid order during the withdrawn period. Then click **Allow** again on the Privacy page, wait a minute, reload. | No `purchase` for that order, before or after allowing again. | |
 | 8.6 | As customer A, make one more paid order. | `purchase` once, for this order only. | |
@@ -157,7 +159,17 @@ platform. Google Ads uses the same Google tag on the page, under the
 advertising permission. This part checks that each integration reaches only
 its own destination and that each permission governs only its own data. It is
 the part of the design that rests most on how Google's tag behaves, and it has
-never been run.
+never been run. (In development the same combinations were run in a real
+browser on a stand-in for Google's tag. That shows what WMPC's code hands
+over; it does not show what Google's tag does with it, and it is not evidence
+for any row below.)
+
+**On a phone, as `main` stands, the advertising question cannot be answered:**
+it sits at the very bottom of the screen, under the site's navigation bar
+(seen in the development run). While the Meta Pixel is switched on, the Google
+Analytics question waits for that one — so on a phone it is then never asked.
+Do this part on a desktop browser, and note for the owner whether a phone
+behaves as described.
 
 Set-up: Google Ads switched on in Dashboard → Admin → Marketing → Google Ads
 with its **own** Google tag ID (`AW-…` or `GT-…`). **Never enter the Google
@@ -179,7 +191,7 @@ ID and Google Ads'.
 | 9.8 | Same profile: in DebugView, open several Google Analytics events → user properties and parameters. | No e-mail address, phone number or hashed value. Then register a new account with advertising allowed and enhanced conversions on in Google Ads, and look again: still none on the `G-` hits (step 1.6). | |
 | 9.9 | Same profile: Network panel, any `G-` hit after a navigation. | `page_location` is Google Analytics' sanitised address — not the address Google Ads' `page_view` carried. | |
 | 9.10 | Refuse both. Browse. | No request to `googletagmanager.com` at all on account of either integration. | |
-| 9.11 | Allow analytics, refuse advertising; leave a page open for a minute and click around quickly through ten pages. | No runaway: a handful of consent updates per navigation, not a stream of them. | |
+| 9.11 | Allow Google Analytics, refuse advertising; leave a page open for a minute and click around quickly through ten pages. | No runaway: a handful of consent updates per navigation, not a stream of them. | |
 
 If 9.1 fails — page views after the first arrive without the client id or
 with analytics denied — Google's tag reads consent at a moment this design
@@ -189,6 +201,27 @@ both integrations together.
 If 9.5 shows events twice, Google's tag does not route by `groups` and
 `send_to` as documented, or the two tags are combined in Google's settings
 (step 1.4).
+
+## Part 9b — Beside Visitor Intelligence
+
+Visitor Intelligence is the site's own visitor statistics (Super Admin →
+Analytics Configuration). It is on by default and by default asks nobody. It
+has nothing to do with Google, but it calls itself analytics and can ask a
+question of its own, so the two must not be taken for each other on the
+screen. Do this part with Google Analytics switched on and a fresh browser
+profile for each row.
+
+| # | Do this | Expected | Result |
+| --- | --- | --- | --- |
+| 9b.1 | Visitor Intelligence as delivered (tracking on, consent not required). Load the home page. | The prompt "Allow Google Analytics?" appears about three seconds after the page. No bar across the bottom. | |
+| 9b.2 | In Analytics Configuration, switch "consent required" on. Fresh profile, load the home page, wait ten seconds. | A bar across the bottom with the button "Allow analytics". **No** Google Analytics prompt while it is there. | |
+| 9b.3 | Click **Decline** on the bar. | The bar goes; the prompt "Allow Google Analytics?" appears within a second. No request for the `G-` ID: the answer to the bar was not an answer to the prompt. | |
+| 9b.4 | Fresh profile; this time click **Allow analytics** on the bar. | Again the prompt appears, unanswered, and no request for the `G-` ID has been made. | |
+| 9b.5 | Answer the prompt with **No thanks**. Look at the network log for `/visitor-intelligence/track`. | Requests to it continue or not exactly as the bar's answer decided; they are not affected by the prompt's answer. | |
+| 9b.6 | Read the prompt and the bar side by side (a screenshot of each). | The prompt names Google Analytics in its heading and in every sentence. A person can tell which question is which. | |
+| 9b.7 | On a phone (or phone-sized window with touch emulation), repeat 9b.2. | **Read this row before relying on phones.** Visitor Intelligence's bar sits at the very bottom of the screen, where the site's navigation bar is. In the development run its two buttons could not be tapped there, so the bar could not be answered — and the Google Analytics question, which waits for it, was never asked. Note what you see: if the bar cannot be answered on a phone, Google Analytics measures nobody on a phone while "consent required" is on. That is for the owner of Visitor Intelligence to fix. | |
+| 9b.7a | Same window, a throttled connection ("Slow 3G"). | If both are ever on the screen together, the Google Analytics question lies above the bar and both of its buttons can be tapped; it does not disappear by itself. | |
+| 9b.8 | Switch Visitor Intelligence's tracking off. Fresh profile. | The prompt appears as soon as Visitor Intelligence's server has said that it is off — within about a second of the page, not after three. | |
 
 ## Part 10 — Tag Manager (only if a container will be used)
 
@@ -207,7 +240,7 @@ objects and the container holds the Google Analytics tag. The container must:
 
 | # | Do this | Expected | Result |
 | --- | --- | --- | --- |
-| 10.1 | As SUPER_ADMIN, enter the container ID and save. Allow analytics in a fresh profile. | One request to `googletagmanager.com/gtm.js?id=GTM-…`; **no** request to `gtag/js`. | |
+| 10.1 | As SUPER_ADMIN, enter the container ID and save. Allow Google Analytics in a fresh profile. | One request to `googletagmanager.com/gtm.js?id=GTM-…`; **no** request to `gtag/js`. | |
 | 10.2 | Repeat 5.1–5.8 and 6.6. | The same results. In particular: one `page_view` per navigation, sanitised addresses, nothing in excluded areas or on a pharmacy product's page. | |
 | 10.3 | Repeat 4.4 and 8.2. | The container's tags stop: nothing is sent after "No thanks" or "Turn off". | |
 

@@ -17,6 +17,8 @@ been run.
 | `mutation-results/*.txt` | The output of the last full run of each list. |
 | `scripts/e2e/` | The run against a real API and a real PostgreSQL, and the race check (further below). |
 | `real-database/*.json` | The results of those runs, and of the control runs made against server code broken on purpose. |
+| `scripts/browser/` | The run in a real browser, and the stand-in for Google's tag that it uses (last section). |
+| `real-browser/` | The results of that run, its network log and its screenshots. |
 
 ## Deliberate-break check
 
@@ -60,10 +62,8 @@ against known rules, not a proof that no defect exists.
 
 ### Result of the last full run
 
-Every list was run again in full on 11 November 2026, after the last change
-to the code it tests: the browser lists at commit `772e4fb` and later, the
-three server lists that test the release service after its last change that
-afternoon. The output of each run is in `mutation-results/`.
+Every list was run again in full on 12 November 2026, on the code as it is
+at the head of this branch, one list at a time and with nothing else running. The output of each run is in `mutation-results/`.
 
 | List | Source under test | Changes | Caught |
 |---|---|---:|---:|
@@ -75,14 +75,14 @@ afternoon. The output of each run is in `mutation-results/`.
 | `frontend-tracker.json` | `lib/analytics/tracker.ts` | 97 | 97 |
 | `frontend-sync.json` | `lib/analytics/sync.ts` | 94 | 94 |
 | `frontend-consent.json` | `lib/analytics/consent.ts`, `config.ts` | 71 | 71 |
-| `frontend-components.json` | `components/analytics/GoogleAnalytics.tsx`, `AnalyticsPreference.tsx` | 68 | 68 |
-| `frontend-admin.json` | `components/admin/GoogleAnalyticsSettingsCard.tsx`, the dashboard page | 63 | 63 |
+| `frontend-components.json` | `components/analytics/GoogleAnalytics.tsx`, `AnalyticsPreference.tsx` | 103 | 103 |
+| `frontend-admin.json` | `components/admin/GoogleAnalyticsSettingsCard.tsx`, the dashboard page | 68 | 68 |
 | `backend-consent-separation.json` | consent types, imports and database locks on the server | 16 | 16 |
 | `backend-health-screening.json` | pharmacy / healthcare screening on the server, and its question to the database | 31 | 31 |
 | `backend-claim-steps.json` | the three steps of a claim: one database connection at a time, the lock, the consent read again | 13 | 13 |
 | `backend-legal-pages.json` | the generator of the assistant's snapshot of the legal pages | 11 | 11 |
 
-756 changes in fourteen lists: 685 in the browser code, 71 on the server.
+796 changes in fourteen lists: 725 in the browser code, 71 on the server.
 Every change was caught by a failing test; none was counted because a test
 file could not load or a run did not finish.
 
@@ -238,14 +238,50 @@ Two conditions that did nothing were removed from the new code before the
 lists were run: a second "is there exactly one row" beside the check of the
 answer itself, and a second early return for "nothing to screen".
 
+### After `main` moved a third time, and after the run in a real browser
+
+Visitor Intelligence reached `main` on 11 November, and the first run in a
+real browser followed the same day (further below). Both changed the two
+components, and each change added entries:
+
+| What changed | Entries | First run |
+|---|---|---|
+| The wait for Visitor Intelligence's bar; the question stays once it is shown; every notice names Google Analytics (`components`) | 68 → 95 | 25 of 27 |
+| Where the question stands on a phone, and that it scrolls instead of growing (`components`) | 95 → 103 | all caught |
+| The admin card and the reports page name Google Analytics, and say that Visitor Analytics is a separate feature (`admin`) | 63 → 68 | all caught |
+
+These 40 entries were written with the code and first run together, after
+both changes. The two misses:
+
+- **Nobody had answered before the bar appeared.** When a person answers the
+  question, what was known about Visitor Intelligence's bar at that moment is
+  thrown away, so that the next person on the browser is not asked on it.
+  Removing that line was not noticed: in every test where a second person
+  followed, the first had not answered, and the bar had been seen in the
+  meantime. A test was added in which a visitor answers before Visitor
+  Intelligence's server has said anything, the bar then appears, and an
+  account signs in: the account must not be asked over the open bar, not even
+  for an instant — and with the line removed it is, and stays asked.
+- **One entry changed nothing.** It was meant to make the question, once
+  asked of one person, count as asked of anybody. As written it altered a
+  value in a case that cannot occur (the value is only set while a person is
+  known), so the changed code behaved exactly like the original. It was
+  rewritten to make the break its name describes; the test that already
+  covered the next person on the browser catches that.
+
+The eight entries about the phone change a list of style names, and the tests
+that catch them expect those names. That is as far as a simulated browser
+goes: it has no layout. What the names do on a screen is checked by the
+browser run, by where a tap lands.
+
 ## The run against a real database
 
 The tests replace the database with a stand-in. These scripts do not: they
 drive the real API of this branch, started against a real PostgreSQL with the
 full schema and its row-level security, and then read the database to see
 what the server wrote. No browser. Described in the
-[verification report](../../google-analytics-verification.md), sections 4
-and 5.
+[verification report](../../google-analytics-verification.md), sections 5
+and 6.
 
 | File | What it is |
 |---|---|
@@ -253,23 +289,23 @@ and 5.
 | `scripts/e2e/race.cjs` | The race check: 40 claims at the same instant, three rounds, one order paid before consent that must never be handed out, and a fourth burst during which another person's request is timed. |
 | `scripts/e2e/google-api-stand-in.cjs` | **A stand-in for Google's reporting APIs.** It answers the five requests the reporting service makes and records what it was asked. It is not Google and proves nothing about Google. |
 | `scripts/e2e/db.cjs`, `scripts/e2e/reset-db.cjs` | Connection to, and re-creation of, the verification database. |
-| `scripts/e2e/migrate-fresh-db.mjs` | Builds the schema on a fresh database. Needed because the repository's own runner stops there, on `main` as well ([baseline failures](../../google-analytics-baseline-failures.md), section 8). |
 | `real-database/results.json` | Every check of the run with its result and the data it was judged on. |
 | `real-database/release-ledger.json` | The orders that were released and those that were withheld, with the reason; the server's release records as read from the database; the payment time of each released order beside the consent moment written in its record. |
 | `real-database/race-results.json` | The race check. |
 
 ### The runs recorded here
 
-All on 11 November 2026, 13:10 to 13:13 UTC, one after the other, each on a
+All on 12 November 2026, 09:13 to 09:15 UTC, one after the other, each on a
 fresh copy of the database and a freshly started API. PostgreSQL 17 (the
-repository's embedded one), the API of this branch, Node 22.
+repository's embedded one) with the schema built by the repository's own
+migration runner, the API of this branch, Node 22.
 
 | File | Server code | Result |
 |---|---|---|
 | `results.json` | as it is | 112 of 112 |
 | `race-results.json` | as it is | 24 of 24 |
-| `race-before-fix-results.json` | **as it was at commit `99890e1`**, before the claim was split into three steps | 19 of 24: 30 or 31 of every 40 claims answered with an error after five seconds, and so was the other person's request |
-| `race-control-results.json` | **the per-user lock removed on purpose** | 15 of 24: purchases handed out two and four times over |
+| `race-before-fix-results.json` | **as it was at commit `99890e1`**, before the claim was split into three steps. One line of it was changed for the run: the name of the consent type, which was renamed after that commit and under which the script grants consent | 19 of 24: 30 or 31 of every 40 claims answered with an error after five seconds, and so was the other person's request |
+| `race-control-results.json` | **the per-user lock removed on purpose** | 15 of 24: purchases handed out two and three times over |
 | `screening-control-not-asked-results.json` | **the pharmacy lookup's right to see other tenants' records removed, and its question to the database taken out** — the code as it was | 101 of 112: four pharmacy orders and refunds released, no error |
 | `screening-control-results.json` | **that right removed** — the code as it is | 91 of 112: nothing released at all |
 
@@ -277,6 +313,10 @@ The four files in bold rows are control runs. **They are meant to show
 failures.** Each has a `control` field saying what was broken. They show that
 the checks notice the defect, and what the fix prevents. After each one the
 server file was put back and its checksum compared with the one before.
+
+These six replace the runs of 11 November, which were made before `main`
+moved for the third time and before the consent type was renamed. In all six
+the same checks pass and the same checks fail as then, check for check.
 
 ### What these runs do not show
 
@@ -298,9 +338,7 @@ You need the backend dependencies installed (`npm ci` in `backend`).
 
 1. Start the local database: `npm run db:local` in `backend` (leave it
    running).
-2. Build the schema: `npm run db:local:migrate` in `backend`. On a fresh
-   database it stops at one migration (see above); then, still in `backend`:
-   `node --env-file=.env.local ../docs/integrations/evidence/google-analytics/scripts/e2e/migrate-fresh-db.mjs`
+2. Build the schema: `npm run db:local:migrate` in `backend`.
 3. Load the reference data and the demo accounts: `npm run db:local:reference`
    and `npm run db:seed:demo` in `backend`.
 4. Make sure nothing is connected to the demo database, then create the
@@ -319,3 +357,178 @@ Repeat steps 4 and 6 before every run, and before `node scripts/e2e/race.cjs`:
 both scripts assume a database in which Google Analytics has never been
 switched on, and refuse to start otherwise. Each exits with code 0 only if
 every check passed.
+
+## The run in a real browser
+
+The tests run the website's code in a simulated browser. That has no layout,
+no real cookie store and no real navigation. This run has all three: Chromium,
+driven by Playwright, opens the built website of this branch — a production
+build — against the real API of this branch on a real PostgreSQL, and people
+act through the site's own pages: the sign-in form, the question, the Privacy
+page, the admin settings card. Described in the
+[verification report](../../google-analytics-verification.md), section 7.
+
+**Google is not involved.** Google's hosts cannot be reached from the
+development environment, and this run must not reach them. Every request a
+page makes to a host of Google's tag is answered by the harness — the script
+with a stand-in, anything the stand-in "sends" with an empty answer — and
+written to the log, whichever code made the request. So the run shows what
+WMPC's pages ask of Google's tag in a real browser: when the script is
+requested, what is handed over, and what is not. It shows nothing about
+Google's own tag, and nothing about what Google records.
+
+| File | What it is |
+|---|---|
+| `scripts/browser/verify-browser.cjs` | 128 checks: a control (C0), ten scenarios (B1 to B10) and 15 totals over the whole run. |
+| `scripts/browser/harness.cjs` | Starts Chromium; gives each "device" a browser profile of its own; answers and logs every request to a host of Google's tag; refuses and lists requests to any other outside host; records the calls to WMPC's own API that matter here; takes the screenshots; works out what a tap on a button would land on. |
+| `scripts/browser/google-tag-stand-in.js` | **A stand-in for Google's tag. It is not Google's code.** It works through Google's queue the way Google's documentation says the tag does — consent, destinations and groups, the off switch, the two cookies — and its header lists each thing it assumes. Whether Google's tag behaves that way is what the console runbook is for. |
+| `real-browser/results.json` | Every check with its result and the data it was judged on. Things that were seen and not judged are under `observations`; what each device requested and sent under `devices`. |
+| `real-browser/network-log.json` | Every request to a host of Google's tag and every watched call to WMPC's API, in the order they were made, by device and scenario. |
+| `real-browser/screenshots/` | Sixteen screenshots: the question on a desktop and on a phone, the admin card and the dashboard, the Privacy page, the question beside Visitor Intelligence's bar, beside the Meta Pixel's question and with Google Ads switched on. |
+
+### The run recorded here
+
+12 November 2026, 09:20 to 09:25 UTC. Chromium 153 (headless) driven by
+Playwright 1.63; the production build of this branch served by `next start`;
+the API of this branch; PostgreSQL 17; a fresh copy of the demo database.
+"Desktop" is a window of 1280 × 860; "phone" is 390 × 844 with touch and a
+phone's way of laying out a page.
+
+Google Ads, the Meta Pixel and the TikTok Pixel are off, as `main` delivers
+them, except where a scenario is about one of them: it is then switched on
+through its own API with a placeholder ID, and switched off again.
+
+| Scenario | Checks | What it shows |
+|---|---:|---|
+| C0 Control | 3 | A page that loads Google's tag unasked, and lets it report by itself, is noticed: the harness sees the script request and the page view with the browser's own address, and recognises the personal data in it. Without this, "no request was seen" would prove nothing |
+| B1 Before it is switched on | 7 | Three pages: no request to any host of Google's tag, nothing of this integration on the page, nobody asked. The page asked whether it is on, was told no, and asked for nothing else |
+| B2 An admin switches it on | 9 | The card is on Admin → Settings. An id that is not a GA4 Measurement ID is refused. Saving through the page switches it on; the public answer holds four things. On the admin's own pages nothing is asked and nothing is requested from Google |
+| B3 A visitor says "No thanks" | 9 | The question appears, by name. Before any answer: no request to Google, no cookie, no script tag, the property already switched off. Nobody is asked on a pharmacy page. "No thanks" is kept; nothing is stored on the server for a visitor who is not signed in |
+| B4 A visitor allows | 22 | Google's script is requested once, after "Allow". One consent default, everything denied; then this integration grants analytics storage and nothing else. The page is reported once, with a cleaned address: the campaign tag is kept, an email address and a token in the address are not. A search for an email address is reported without the term. Nothing from a pharmacy page or from a page opened through a personal link. "Turn off" stops it at once and removes the cookies |
+| B5 A signed-in customer | 9 | Asked for themselves. "Allow" is stored with the account, and creates no other permission. The order paid before "Allow" is never released; the one paid after is reported once, with value, currency and items, under an id that is not the order number; the pharmacy order is not reported. A reload does not report it again |
+| B6 The same customer on a phone | 14 | A "yes" on the laptop is not a "yes" on the phone. **Both buttons of the question are on the screen and a tap lands on them.** Each purchase is reported by one device only: three purchases, each once. "Turn off" on the phone withdraws the account's consent, and the laptop finds out on its next page load, before Google's script |
+| B7 Beside Visitor Intelligence's bar | 15 | While the bar is on the screen the question is not (nine seconds watched). Once the bar is answered the question appears. Neither answer is the other's, in both directions. With a server that takes six seconds the question is asked first and stays when the bar appears; a tap on either of its buttons still lands on that button, on a desktop and on a phone |
+| B9 Beside the Meta Pixel's question | 5 | The Meta Pixel's question is asked first and this one waits, on a desktop and on a phone; "No thanks" to marketing is not an answer here |
+| B10 Beside Google Ads, switched on | 14 | Google Ads' own code from `main`, switched on, so that Google's tag is on the page for two destinations under two permissions. The advertising permission is given or refused through the Meta Pixel's question. Advertising allowed and this question still open: Google's tag is on the page for Google Ads, and the Google Analytics property is switched off on it, not configured, without a cookie. Both allowed: each destination in a group of its own, neither receives the other's events, and nothing from the pharmacy page reaches the Google Analytics property. Advertising allowed and "No thanks" here: the property is never configured and receives nothing. Advertising refused and "Allow" here: one script; Google Ads' code denies analytics storage again on every page, and every page view still goes out with it allowed |
+| B8 An admin switches it off | 6 | A browser that had allowed it requests nothing more on its next page load, is not asked, and has its cookies removed. The server releases nothing |
+| Totals | 15 | Over all seventeen browser profiles: every request for Google's script for the Google Analytics ID came from a browser whose user had chosen "Allow" here before it; the only others were Google Ads' own, after the advertising "Allow". No hit to the Google Analytics property names an excluded page, as address or as referrer; none carries an email address, a token, an order number, the pharmacy product's name or a user id. Nothing went anywhere else except Google Ads' own events to its own destination. Six orders paid, three reported, each once, three rows in the release record |
+
+128 of 128.
+
+### What the first run found
+
+The first run was not clean: 70 of the 83 checks it then had passed. Most of
+what failed was the script's own mistake. It expected Google's queue to be
+empty until this integration wrote to it; Google Ads' code from `main` writes
+to it on every page, switched on or not. The checks now judge only what this
+integration wrote, and say so. (The split of those thirteen was not kept, and
+neither was that run's output.)
+
+One failure was real. **On a phone the question could not be answered.** The
+site has a navigation bar fixed to the bottom of the screen on phones; the
+question sat at the very bottom too, underneath it. A tap on "Allow" landed on
+the bar's "Categories", a tap on "No thanks" on "Search". The question could
+be neither answered nor closed, and covered every page. No test could have
+shown it: a simulated browser has no layout, so nothing there is on top of
+anything. It is fixed, tests pin what the fix relies on, and scenario B6
+checks it the only way it can be checked — by asking the browser what lies
+under the middle of each button.
+
+With the fix in the build, three more runs were needed before every check
+passed. What those found were mistakes in the script, not in the site: a
+laptop left on a page that may be measured claimed a purchase before the
+phone could; an order was needed that was paid after the phone's own yes; and
+the Meta Pixel has to be switched on with at least one of its events.
+
+Three sentences on the admin screens that still said "allow analytics" were
+changed in the same commit as the fix; they now name Google Analytics.
+
+Scenario B10 — Google Ads switched on beside it — was added on 12 November,
+because the shared Google tag is where the two integrations can do each other
+the most harm, and until then it had only been run in a simulated browser.
+Every check of it passed on its first run. The stand-in was changed in two
+places for it: it sets Google Analytics' cookies for a Google Analytics
+destination only, and it keeps a `set` command's value when that value is
+`false`.
+
+### Seen in this run, and not judged
+
+`results.json` lists these under `observations`. They concern `main`'s code,
+which this change does not own:
+
+- **Google Ads' code, switched off, writes to Google's queue on every page**:
+  five consent updates on the home page, each denying all four types, each
+  followed by its own advertising switch set to false — all before anybody
+  set a default.
+- **Visitor Intelligence stored every page visit it was sent without asking**:
+  six of six in the scenario that counted them, as it is delivered.
+- **On a phone, Visitor Intelligence's bar and the Meta Pixel's question
+  cannot be tapped**, for the reason this integration's question could not: a
+  tap on "Decline" lands on "Home", on "Allow analytics" on "Search"; on the
+  Meta Pixel's "Allow" on "Categories", on its "No thanks" on "Search". The
+  TikTok Pixel's question is placed the same way; it was not run.
+- **Google Ads has no excluded areas.** With the advertising permission its
+  page view was sent from the pharmacy page as from any other, with that
+  page's path.
+- **With advertising allowed and Google Analytics refused, analytics storage
+  on the shared tag is granted** — by Google Ads' own setting. The Google
+  Analytics property is switched off for that person and receives nothing;
+  the consent state itself is Google Ads' to write (owner decision 3 in the
+  guide).
+
+### What this run does not show
+
+- **Nothing about Google.** The stand-in follows Google's documentation as
+  this integration reads it. Where that reading is wrong, the stand-in is
+  wrong in the same way, and cannot say so.
+- **One browser engine, in one environment.** Headless Chromium. Not Safari,
+  not Firefox, not a real phone: the "phone" is Chromium in a phone-sized
+  window with touch. It has no notch, no on-screen keyboard and no tracking
+  protection of its own.
+- **Orders, products and the medicine record were written straight into the
+  database**, because paying for an order needs a payment provider.
+  Everything a person does went through the site's pages.
+- **The site ran on `127.0.0.1` without TLS.** There is no parent domain
+  there, so the removal of cookies on parent domains was not exercised.
+- **"Before" and "after" are seconds apart**, and every device had the same
+  IP address.
+- **The TikTok Pixel's question and Tag Manager mode were not run.** Of
+  Google Ads only its page view was switched on: no conversion, no enhanced
+  conversions, no remarketing. What Google's own tag does with two
+  destinations on it is the runbook's Part 9.
+- The Measurement ID (`G-VERIFY00001`), the Google Ads ID (`AW-123456789`)
+  and the Meta Pixel id are placeholders.
+
+### Running it again
+
+You need the dependencies of both packages (`npm ci` in `backend` and in
+`frontend`) and a Chromium that Playwright can drive: `npx playwright install
+chromium` in `frontend`, or any Chromium binary named in `WMPC_CHROMIUM`. The
+run recorded here used the Chromium of the npm package `@sparticuz/chromium`,
+unpacked by hand, because Playwright's download host cannot be reached from
+the development environment.
+
+1. Steps 1 to 4 of "Running them again" above: the local database, its
+   schema and demo accounts, and the verification copy.
+2. Start the API against the copy as in step 6 there, with one more
+   environment variable: `VISITOR_TRACK_RATE_LIMIT_MAX=100000`. Every device
+   in the run has the same IP address, and Visitor Intelligence stops
+   answering an address after 60 page records in a minute. (The stand-in for
+   Google's reporting API is not needed: no key is uploaded in this run.)
+3. Build the website and start it: `npm run build` in `frontend` (about five
+   minutes), then `npx next start -p 3000 -H 127.0.0.1` there. It reaches the
+   API at `127.0.0.1:5000`.
+4. `node scripts/browser/verify-browser.cjs` from this folder; about five
+   minutes. `WMPC_EVIDENCE` names the folder the results are written to;
+   without it they replace the files in `real-browser/`. `WMPC_CHROMIUM_LIB`
+   and `WMPC_FONTCONFIG` are for a Chromium that brings its own libraries and
+   fonts.
+
+Repeat steps 1 (the verification copy only) and 2 before every run: the
+script refuses a database in which Google Analytics has been switched on
+before. It exits with code 0 only if every check passed.
+
+To work on one scenario, `WMPC_ONLY=B2,B10` runs only the scenarios whose
+names start that way (B2 switches Google Analytics on; most others need it).
+Such a run is marked `partial` in its results and exits with code 3 whatever
+it found: its totals do not hold, and it is not evidence.

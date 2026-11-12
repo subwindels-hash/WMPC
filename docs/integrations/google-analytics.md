@@ -6,9 +6,10 @@ nothing is sent until it is switched on with a valid Measurement ID **and** the
 person using the browser has chosen "Allow".
 
 **Status: not approved for production.** Nothing here has been run against a
-real Google Analytics property or in a real browser. What was verified, and how,
-is in [the verification report](google-analytics-verification.md); what the
-owner still has to do in Google's console is in
+real Google Analytics property or with Google's own tag. The website has been
+run in a real browser, with a stand-in for Google's tag. What was verified, and
+how, is in [the verification report](google-analytics-verification.md); what
+the owner still has to do in Google's console is in
 [the console runbook](google-analytics-console-runbook.md).
 
 Related documents:
@@ -20,8 +21,9 @@ Related documents:
 - [Security and privacy review](google-analytics-security-privacy-review.md).
 - [Baseline failures](google-analytics-baseline-failures.md) — tests and checks
   that fail on `main` as well and are not caused by this change.
-- [Evidence](evidence/google-analytics/README.md) — the deliberate-break lists
-  and their results.
+- [Evidence](evidence/google-analytics/README.md) — the deliberate-break lists,
+  the run against a real database and the run in a real browser, with their
+  results.
 - Owner ticket: `docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md`.
 - The other measurement integrations, which this one sits next to and does not
   depend on: [Meta Pixel](meta-pixel.md), [TikTok Pixel](tiktok-pixel.md),
@@ -67,12 +69,12 @@ an address, an order number or a payment reference. No user id is ever set.
 Google's tag would report the browser's address and title on its own — order
 ids, invoice tokens, search text and all. Nothing here trusts the browser's
 address. Every path is matched against the generated list of the site's pages
-(`frontend/src/lib/pageRoutes.json`, 328 patterns) and placed in one of three
+(`frontend/src/lib/pageRoutes.json`, 339 patterns) and placed in one of three
 areas.
 
 | Area | Pages | What is reported |
 | --- | ---: | --- |
-| **excluded** | 156 | Nothing. Google Analytics is not loaded on a direct visit, and is switched off if it was loaded earlier |
+| **excluded** | 167 | Nothing. Google Analytics is not loaded on a direct visit, and is switched off if it was loaded earlier |
 | **standard** (the default) | 138 | A page view under the page's *pattern* — `/dashboard/invoices/[id]`, never the real address — and only shopping and sign-in events: cart, checkout, payment, purchase, refund, `login`, `sign_up` |
 | **catalogue** (an explicit list) | 34 | Also product, list, search and enquiry events. Ten of these report their real address, because it names public content and nothing about the visitor |
 
@@ -101,7 +103,7 @@ Further rules:
   page views are reported under its pattern and it can report no product,
   search or enquiry event. Whether a new page belongs in an excluded section
   is a decision to make when it is added; the admin dashboard lists every page
-  with its area ("All 328 pages").
+  with its area ("All 339 pages").
 - **The page title is never read from the browser.** It comes from the site
   catalogue or from a table in the code, so a title such as "Order 1234"
   cannot reach Google.
@@ -237,28 +239,42 @@ consent. Consent has two parts.
    browser's default, so the same person is not asked again after signing in
    or out. Each record keeps the time and the version of the notice.
 2. **The account.** For a signed-in person, "Allow" also stores a consent of
-   type `analytics_measurement` in the Consent Center, with the notice
+   type `google_analytics_measurement` in the Consent Center, with the notice
    version. Withdrawing it — on the Privacy page of any device, or in the
    Consent Center — stops measurement for that account everywhere.
 
-`analytics_measurement` is its own consent type. It is **not** `marketing`
+`google_analytics_measurement` is its own consent type. It is **not** `marketing`
 (permission to send messages), **not** `advertising_measurement` (the Meta
 Pixel and Google Ads), **not** `tiktok_measurement`, and not the generic
-`cookie` type. Allowing analytics allows none of those, and none of those
-allows analytics.
+`cookie` type. Allowing Google Analytics allows none of those, and none of
+those allows Google Analytics.
+
+It is named for Google Analytics, not for "analytics", because the Consent
+Center shows the name to the customer as it is, and because the site also
+keeps visitor statistics of its own — Visitor Intelligence, see "Beside the
+other integrations" — which this consent does not cover and which do not ask
+for it. (Until 11 November the type was called `analytics_measurement`. It was
+renamed before any release, so no stored record carries the old name.)
 
 | Choice | On this device | On the account |
 | --- | --- | --- |
-| "Allow" (prompt or Privacy page) | recorded as allowed for this person; Google Analytics starts with the page that is open | `analytics_measurement` GRANTED (stored first) |
+| "Allow" (prompt or Privacy page) | recorded as allowed for this person; Google Analytics starts with the page that is open | `google_analytics_measurement` GRANTED (stored first) |
 | "No thanks" (prompt) | recorded as declined; also the browser's default | nothing is stored |
-| "Turn off" (Privacy page) | recorded as declined; Google Analytics is switched off; its cookies are removed | `analytics_measurement` REVOKED |
+| "Turn off" (Privacy page) | recorded as declined; Google Analytics is switched off; its cookies are removed | `google_analytics_measurement` REVOKED |
 
 Further rules:
 
 - **One question at a time.** The prompt is shown only when Google Analytics
   is switched on, it is known who is using the browser, that person has not
-  answered, the page may be measured, and neither the Meta Pixel's nor the
-  TikTok Pixel's question is on the screen.
+  answered, the page may be measured, and no other question is on the screen:
+  not the Meta Pixel's, not the TikTok Pixel's, and not Visitor Intelligence's
+  bar (see "Beside the other integrations" for how that last one is waited
+  for).
+- **On a phone the question stands above the site's bottom navigation bar**,
+  and it is never taller than the screen: the notice scrolls inside it and the
+  two buttons stay in view. Until the first run in a real browser at a
+  phone's size (11 November 2026) both buttons lay under that bar, and on a
+  phone the question could be neither answered nor closed.
 - **A signed-in account is checked with the server before Google's script
   loads.** If the account's consent was withdrawn on another device, this
   device turns itself off. If it cannot be read, nothing is loaded.
@@ -276,17 +292,22 @@ Further rules:
   `ANALYTICS_CONSENT_NOTICE_VERSION` in
   `frontend/src/lib/analytics/noticeVersion.ts` and
   `GOOGLE_ANALYTICS_CONSENT_POLICY_VERSION` in the backend service. Raise both
-  when the prompt or the Privacy Policy's "Analytics" section changes in
-  substance.
+  when the prompt or the Privacy Policy's "Google Analytics" section changes
+  in substance.
 - **The notice version is 1 and has never been shown to anyone.** Its wording
-  was last changed on 11 November 2026 (see "Beside the other integrations").
+  was changed twice on 11 November 2026, each time because of something that
+  had arrived on `main` (see "Beside the other integrations").
   If any environment did run an earlier build of this branch with Google
   Analytics switched on, raise the version to 2 in both places before using
   this build there.
-- **The notice speaks for analytics only** — "For analytics we do not send
-  Google…", "left out of analytics altogether", "Google Analytics stays off
-  unless you choose Allow". Other integrations have their own question and
-  their own notice.
+- **The notice speaks for Google Analytics only, and by name** — "Allow Google
+  Analytics?", "For Google Analytics we do not send Google…", "left out of
+  Google Analytics altogether", "Google Analytics measures only what you do
+  after you choose Allow", "Your answer is about Google Analytics only". The
+  word "analytics" never stands alone in the prompt, in the control on the
+  Privacy page or in the policy's section; tests check that. Other
+  integrations have their own question and their own notice, and the site's
+  own visitor statistics are called analytics too.
 
 ### Purchases and refunds: consent is prospective only
 
@@ -306,7 +327,7 @@ reported late.
 browser                                        server
   │  GET  /api/v1/analytics/google-analytics/config          (public, cached 30 s)
   │  ── the person chooses "Allow" ──
-  │  POST /api/v1/consent-center/consents                    analytics_measurement GRANTED
+  │  POST /api/v1/consent-center/consents                    google_analytics_measurement GRANTED
   │  GET  /api/v1/consent-center/consents                    is the account's consent still valid?
   │  ── the page is classified; only now is Google's script requested ──
   │  gtag: consent default (all denied) → analytics_storage granted → config → page_view
@@ -394,7 +415,7 @@ transaction, on a second connection. With as many requests waiting behind the
 lock as the pool has connections, the one holding the lock could not get its
 second connection, and every request to the API — from anyone — stalled for
 five seconds and then failed. See the
-[verification report](google-analytics-verification.md), section 5.
+[verification report](google-analytics-verification.md), section 6.
 
 A released event waits in the page (at most 40) if the visitor has just moved
 into an excluded area, and is handed over from the next page that may report
@@ -421,6 +442,19 @@ nothing breaks.
 
 Google Analytics shares nothing with the Meta Pixel and the TikTok Pixel
 except the screen: only one consent question is shown at a time.
+
+**On a phone that rule has a consequence on `main` as it stands.** The Meta
+Pixel's question sits at the very bottom of the screen, under the site's
+navigation bar, and cannot be answered there: in the browser run a tap on
+either of its buttons landed on the navigation bar. The TikTok Pixel's question
+is placed in the same way, and so was this integration's until that run. The
+Google Analytics question waits for theirs — so while the Meta Pixel (or the
+TikTok Pixel) is switched on, a phone user who has not answered it elsewhere
+is never asked about Google Analytics, and Google Analytics measures nobody on
+a phone. The same holds for Visitor Intelligence's bar where an admin has made
+it need consent (below). Each is a small change in another feature's file, and
+is left to that feature's owner; all three are listed in the
+[review](google-analytics-security-privacy-review.md).
 
 **Google Ads is different: it uses the same Google tag.** One queue
 (`window.dataLayer`), one `gtag`, one Consent Mode state per page — under two
@@ -479,8 +513,65 @@ What follows for admins who use both:
 
 None of this can be shown without a real property: how Google's tag itself
 behaves is Google's code. The tests check what is handed to it, against a
-stand-in that follows Google's documentation. The runbook lists the checks to
-make with both integrations switched on.
+stand-in that follows Google's documentation — in a simulated browser, and,
+with Google Ads' own code switched on, in a real one. The runbook lists the
+checks to make with both integrations switched on and Google's real tag.
+
+### Visitor Intelligence: the site's own visitor statistics
+
+Since 11 November `main` has a second thing that calls itself analytics:
+Visitor Intelligence (`frontend/src/lib/visitorTracker.ts`, admin pages
+"Visitor Analytics", "Who's online", "Live Visitor Map" and others). It is
+WMPC's own: it sends nothing to Google and loads nothing from Google. Google
+Analytics and Visitor Intelligence share **nothing** — no consent, no storage,
+no setting, no table, no code beyond the two readers named below — and each
+is unaware of the other. Tests pin that in both directions.
+
+What an admin should know, because the two are easy to take for one:
+
+| | Google Analytics (this integration) | Visitor Intelligence (on `main`, not part of this change) |
+| --- | --- | --- |
+| Out of the box | Off | **On** |
+| Asks the visitor | Always, before anything is loaded | Only if an admin switches "consent required" on; off by default |
+| Pharmacy, health, identity and personal-link pages | Left out | Not left out by anything in this change |
+| Recorded where | In the Google Analytics property | In WMPC's own database |
+| Figures | Only people who allowed it, only measured pages | Its own rules; the two dashboards will not agree |
+
+So the rules on this page are Google Analytics' rules. **Switching Google
+Analytics off, or a visitor refusing it, does not stop Visitor Intelligence,**
+and nothing a visitor answers to one is an answer to the other.
+
+Three things in this integration exist because of it:
+
+1. **Its wording names Google Analytics every time.** "Left out of analytics"
+   or "only what you do after Allow is measured" would be read as covering
+   the site's own statistics, and would not be true. The prompt's heading is
+   "Allow Google Analytics?"; Visitor Intelligence's own bar has a button that
+   reads "Allow analytics".
+2. **One question at a time.** Where an admin has made Visitor Intelligence
+   need consent, it asks in a bar across the bottom of the page, about two
+   seconds after the page appears. The Google Analytics prompt waits while
+   that bar is on the screen and appears once it has been answered. Because
+   the bar comes late, and nothing announces it, the prompt also waits up to
+   three seconds for Visitor Intelligence's server to say whether a bar is
+   coming. It does not wait when the bar was answered on this device before,
+   and it stops waiting as soon as that server says that Visitor Intelligence
+   is switched off or will not record this visitor.
+3. **Once on the screen, the prompt stays.** If Visitor Intelligence's server
+   takes longer than those three seconds, its bar can still appear while the
+   prompt is open. The prompt does not step aside then: a question that
+   vanishes under somebody's finger hands the tap to whatever lies beneath,
+   and beneath would be "Allow analytics". The prompt lies above the bar, so
+   its buttons stay reachable; both are on the screen until one is answered.
+
+The consent type was renamed for the same reason (see "Consent").
+
+Seen in Visitor Intelligence and left as it is — it is not this change's code
+— but listed for the owner in the
+[review](google-analytics-security-privacy-review.md): it is on by default and
+by default asks nobody; the Privacy Policy does not describe it; and its
+browser code sends the page's full address with every page view, on every
+page.
 
 ## API
 
@@ -524,14 +615,15 @@ authoritative response-code note.
 | `backend/src/services/googleAnalytics.service.ts` | Settings, public configuration, product screening, the release of purchases and refunds |
 | `backend/src/services/googleAnalyticsReporting.service.ts` | Service-account key, Google's Data and Admin APIs, the dashboard report, "Test connection" |
 | `backend/src/controllers/{admin,analytics}.controller.ts`, `backend/src/routes/{admin,analytics}.routes.ts` | The nine operations |
-| `backend/src/services/consentPrivacy.service.ts` | `analytics_measurement` registered as a consent type |
+| `backend/src/services/consentPrivacy.service.ts` | `google_analytics_measurement` registered as a consent type |
 | `frontend/src/lib/analytics/` | Eleven files: `noticeVersion`, `config`, `consent`, `routes`, `screen`, `gtag`, `events`, `tracker`, `sync`, `observers`, `cartObserver` |
 | `frontend/src/components/analytics/GoogleAnalytics.tsx` | Mounted once in `app/Providers.tsx`: the prompt, and the wiring of the observers |
 | `frontend/src/components/analytics/AnalyticsPreference.tsx` | The control on the Privacy page |
 | `frontend/src/components/admin/GoogleAnalyticsSettingsCard.tsx` | The admin card |
 | `frontend/src/app/dashboard/admin/google-analytics/page.tsx` | The dashboard |
 | `frontend/src/store/index.ts` | `cartObserverMiddleware`, after Google Ads' own middleware |
-| `frontend/src/app/privacy/page.tsx` | The "Analytics" section of the Privacy Policy |
+| `frontend/src/app/privacy/page.tsx` | The "Google Analytics" section of the Privacy Policy |
+| `frontend/src/lib/pageRoutes.json` | The site's page list (generated): every one of its 339 patterns is classified by `routes.ts`, and a page that is not in it is not measured |
 
 Structural rules that tests enforce (`frontend/tests/lib/googleAnalyticsSourcePins.test.ts`,
 `backend/tests/googleAnalyticsConsentSeparation.test.ts`): only five files may
@@ -542,13 +634,18 @@ consent type or takes another's database lock.
 
 ## Known limits
 
-- **Not run against Google.** No real property, no real browser. The first
-  real request to Google's reporting APIs will be the owner's "Test
-  connection"; the first real event, the owner's check in DebugView.
+- **Not run against Google.** No real property, and Google's own tag has
+  never been loaded: in the tests and in the run in a real browser a stand-in
+  written from Google's documentation took its place. The first real request
+  to Google's reporting APIs will be the owner's "Test connection"; the first
+  real event, the owner's check in DebugView.
+- **One browser.** The browser run used Chromium, at a desktop's and at a
+  phone's size. Safari, Firefox and a real phone — with its own safe area,
+  keyboard and tracking protection — have not been tried.
 - **A burst of claims from one account uses database connections while it
   lasts.** Claims for the same account are answered one after the other; each
   one that is waiting its turn holds a connection. They are short (40 at once
-  were answered in about 1.3 seconds on a development machine, and another
+  were answered in about a second and a half on a development machine, and another
   person's request during the burst in half a second), and the API's general
   rate limit applies, but a signed-in account can slow the API down for the
   length of such a burst. The Meta Pixel's and the TikTok Pixel's claims work
@@ -563,6 +660,18 @@ consent type or takes another's database lock.
   navigation, with the browser's full address — which this code cannot clean
   or stop. "Test connection" reports whether it is on; the runbook says where
   to switch it off.
+- **On a phone, Google Analytics depends on other features' questions being
+  answerable — and on `main` three of them are not.** See "Beside the other
+  integrations". With the Meta Pixel and the TikTok Pixel off and Visitor
+  Intelligence not asking for consent — the state `main` is delivered in —
+  nothing stands in the way.
+- **The wait for Visitor Intelligence's bar is a guess about its server.** The
+  prompt gives that server three seconds to say that a bar is coming. If it
+  takes longer, both questions can be on the screen together (the prompt
+  above the bar). Visitor Intelligence announces nothing, so its state is
+  looked at twice a second while the prompt is waiting or open. And where
+  Visitor Intelligence records without asking — the default — everybody who
+  has not answered sees the prompt three seconds later than before.
 - **Consent Mode is shared with Google Ads.** While advertising is refused and
   analytics allowed, `analytics_storage` is taken away and restored on every
   navigation. What Google's tag does in that instant cannot be observed from
@@ -574,7 +683,9 @@ consent type or takes another's database lock.
   more digits). Free text that identifies somebody in another way would be
   reported.
 - **Cookie removal** covers the site's own host and its parent domains.
-  Removal on parent domains could not be exercised in the test environment.
+  Removal on the site's own host was seen in a real browser's cookie store;
+  removal on parent domains could not be exercised, because the site under
+  test had no parent domain.
 - **A cart line does not record its currency.** It is taken from the product
   as last seen on this browser (500 products, for the session); when it is not
   known, the event goes without value, currency and prices.
@@ -594,8 +705,8 @@ consent type or takes another's database lock.
 
 ## Decisions that need an owner
 
-1. **The consent wording** — the prompt and the Privacy Policy's "Analytics"
-   section. Not approved. Notice version 1.
+1. **The consent wording** — the prompt and the Privacy Policy's "Google
+   Analytics" section. Not approved. Notice version 1.
 2. **The feature-freeze exception** —
    `docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md`.
 3. **`analytics_storage` under the advertising permission.** Google Ads grants
@@ -613,12 +724,30 @@ consent type or takes another's database lock.
 6. **Settings in Google Analytics itself** — data retention, Google signals,
    user-provided data, the linked products. They decide what Google does with
    what it receives, and are not in this repository. The runbook lists them.
+7. **Two things called analytics.** Visitor Intelligence arrived on `main`
+   while this was being built; it is on by default, by default asks nobody,
+   records the pages this integration leaves out, and is not described in the
+   Privacy Policy. This integration now says "Google Analytics" wherever it
+   said "analytics" and keeps the two questions apart, but it cannot make the
+   site's privacy statement complete. What the Privacy Policy says about the
+   site's own statistics, whether they should observe the same excluded
+   areas, and whether a visitor should be asked once for both, are decisions
+   about Visitor Intelligence and about the site as a whole.
 
 ## Verification status
 
 See [the verification report](google-analytics-verification.md). In short:
-the code is covered by tests that were themselves checked by deliberately
-breaking the code; the server's rules were also run against a real API and a
-real PostgreSQL, which found two defects the tests could not; every test and
-check that fails on this branch also fails on `main`; nothing has been
-confirmed against Google.
+
+- the code is covered by tests that were themselves checked by deliberately
+  breaking the code;
+- the server's rules were run against a real API and a real PostgreSQL, which
+  found two defects the tests could not;
+- the website was run in a real browser against that API, with a stand-in for
+  Google's tag, which found a third: on a phone the question could not be
+  answered;
+- in that browser Google Ads' own code was switched on beside it, and the two
+  stayed apart on the shared tag in every combination of the two permissions;
+- every test that fails on this branch also fails on `main`, with the same
+  message;
+- nothing has been confirmed against Google, and nobody but the author has
+  reviewed it.
