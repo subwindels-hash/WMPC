@@ -1,11 +1,11 @@
 {
- "ranAt": "2026-11-11T13:12:05.052Z",
+ "ranAt": "2026-11-12T09:14:26.015Z",
  "database": "wmpc_verify",
  "api": "http://127.0.0.1:5000/api/v1",
  "sessions": 2,
  "consent": "prospective only: account consent and both device opt-ins precede every counted order",
  "orderPaidBeforeConsent": 1,
- "control": "run against the service as it was at commit 99890e1, before the claim was split into three steps: this run is meant to fail",
+ "control": "run against the service as it was at commit 99890e1, before the claim was split into three steps (one line of it changed: the name of the consent type, which was renamed after that commit): this run is meant to fail",
  "total": 24,
  "passed": 19,
  "failed": 5,
@@ -14,7 +14,7 @@
    "round": 1,
    "orders": 12,
    "claims": 40,
-   "elapsedMs": 5695,
+   "elapsedMs": 5768,
    "httpStatuses": {
     "200": 10,
     "500": 30
@@ -30,7 +30,7 @@
    "round": 2,
    "orders": 12,
    "claims": 40,
-   "elapsedMs": 5751,
+   "elapsedMs": 5719,
    "httpStatuses": {
     "200": 9,
     "500": 31
@@ -46,7 +46,7 @@
    "round": 3,
    "orders": 12,
    "claims": 40,
-   "elapsedMs": 6181,
+   "elapsedMs": 11071,
    "httpStatuses": {
     "200": 9,
     "500": 31
@@ -67,7 +67,7 @@
     "500": 31
    },
    "bystanderStatus": 500,
-   "bystanderMs": 5282,
+   "bystanderMs": 5432,
    "eventsHandedOut": 12,
    "distinctEventIds": 12
   }
@@ -88,7 +88,7 @@
     "round": 1,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 5695,
+    "elapsedMs": 5768,
     "httpStatuses": {
      "200": 10,
      "500": 30
@@ -108,7 +108,7 @@
     "round": 1,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 5695,
+    "elapsedMs": 5768,
     "httpStatuses": {
      "200": 10,
      "500": 30
@@ -188,7 +188,7 @@
     "round": 1,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 5695,
+    "elapsedMs": 5768,
     "httpStatuses": {
      "200": 10,
      "500": 30
@@ -223,7 +223,7 @@
     "round": 2,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 5751,
+    "elapsedMs": 5719,
     "httpStatuses": {
      "200": 9,
      "500": 31
@@ -243,7 +243,7 @@
     "round": 2,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 5751,
+    "elapsedMs": 5719,
     "httpStatuses": {
      "200": 9,
      "500": 31
@@ -323,7 +323,7 @@
     "round": 2,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 5751,
+    "elapsedMs": 5719,
     "httpStatuses": {
      "200": 9,
      "500": 31
@@ -358,7 +358,7 @@
     "round": 3,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 6181,
+    "elapsedMs": 11071,
     "httpStatuses": {
      "200": 9,
      "500": 31
@@ -378,7 +378,7 @@
     "round": 3,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 6181,
+    "elapsedMs": 11071,
     "httpStatuses": {
      "200": 9,
      "500": 31
@@ -458,7 +458,7 @@
     "round": 3,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 6181,
+    "elapsedMs": 11071,
     "httpStatuses": {
      "200": 9,
      "500": 31
@@ -492,7 +492,7 @@
    "pass": false,
    "detail": {
     "status": 500,
-    "ms": 5282
+    "ms": 5432
    }
   },
   {

@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-11-11T13:11:08.422Z",
+ "ranAt": "2026-11-12T09:13:26.541Z",
  "database": "wmpc_verify",
  "api": "http://127.0.0.1:5000/api/v1",
  "sessions": 2,
@@ -14,7 +14,7 @@
    "round": 1,
    "orders": 12,
    "claims": 40,
-   "elapsedMs": 1524,
+   "elapsedMs": 1567,
    "httpStatuses": {
     "200": 40
    },
@@ -29,7 +29,7 @@
    "round": 2,
    "orders": 12,
    "claims": 40,
-   "elapsedMs": 1395,
+   "elapsedMs": 1443,
    "httpStatuses": {
     "200": 40
    },
@@ -44,7 +44,7 @@
    "round": 3,
    "orders": 12,
    "claims": 40,
-   "elapsedMs": 1232,
+   "elapsedMs": 1321,
    "httpStatuses": {
     "200": 40
    },
@@ -63,7 +63,7 @@
     "200": 40
    },
    "bystanderStatus": 200,
-   "bystanderMs": 448,
+   "bystanderMs": 447,
    "eventsHandedOut": 12,
    "distinctEventIds": 12
   }
@@ -83,7 +83,7 @@
     "round": 1,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 1524,
+    "elapsedMs": 1567,
     "httpStatuses": {
      "200": 40
     },
@@ -102,7 +102,7 @@
     "round": 1,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 1524,
+    "elapsedMs": 1567,
     "httpStatuses": {
      "200": 40
     },
@@ -181,7 +181,7 @@
     "round": 1,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 1524,
+    "elapsedMs": 1567,
     "httpStatuses": {
      "200": 40
     },
@@ -214,7 +214,7 @@
     "round": 2,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 1395,
+    "elapsedMs": 1443,
     "httpStatuses": {
      "200": 40
     },
@@ -233,7 +233,7 @@
     "round": 2,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 1395,
+    "elapsedMs": 1443,
     "httpStatuses": {
      "200": 40
     },
@@ -312,7 +312,7 @@
     "round": 2,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 1395,
+    "elapsedMs": 1443,
     "httpStatuses": {
      "200": 40
     },
@@ -345,7 +345,7 @@
     "round": 3,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 1232,
+    "elapsedMs": 1321,
     "httpStatuses": {
      "200": 40
     },
@@ -364,7 +364,7 @@
     "round": 3,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 1232,
+    "elapsedMs": 1321,
     "httpStatuses": {
      "200": 40
     },
@@ -443,7 +443,7 @@
     "round": 3,
     "orders": 12,
     "claims": 40,
-    "elapsedMs": 1232,
+    "elapsedMs": 1321,
     "httpStatuses": {
      "200": 40
     },
@@ -476,7 +476,7 @@
    "pass": true,
    "detail": {
     "status": 200,
-    "ms": 448
+    "ms": 447
    }
   },
   {

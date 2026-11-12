@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-11-11T13:12:36.695Z",
+ "ranAt": "2026-11-12T09:14:48.241Z",
  "api": "http://127.0.0.1:5000/api/v1",
  "database": "wmpc_verify (PostgreSQL, full schema, row-level security on)",
  "google": "NOT INVOLVED — reporting requests went to the local stand-in",
@@ -46,7 +46,7 @@
     "active": false,
     "trackingStatus": "not_configured",
     "consentPolicyVersion": 1,
-    "consentType": "analytics_measurement",
+    "consentType": "google_analytics_measurement",
     "serverEvents": [
      "purchase",
      "refund"
@@ -87,7 +87,7 @@
     "paid": {
      "id": 1,
      "total": 2500,
-     "number": "GA-VERIFY-1794402743252-1"
+     "number": "GA-VERIFY-1794474874750-1"
     }
    }
   },
@@ -195,7 +195,7 @@
     "measurementId": "G-VERIFY00001",
     "gtmContainerId": "",
     "propertyId": "123456789",
-    "activatedAt": "2026-11-11T13:12:23.427Z",
+    "activatedAt": "2026-11-12T09:14:34.929Z",
     "verification": {
      "lastTestedAt": null,
      "lastTestOk": null,
@@ -211,7 +211,7 @@
     "active": true,
     "trackingStatus": "enabled_unverified",
     "consentPolicyVersion": 1,
-    "consentType": "analytics_measurement",
+    "consentType": "google_analytics_measurement",
     "serverEvents": [
      "purchase",
      "refund"
@@ -232,7 +232,7 @@
    "scenario": "S2 who may configure it, and what is accepted",
    "name": "the activation time is the server's \"now\"",
    "pass": true,
-   "detail": "2026-11-11T13:12:23.427Z"
+   "detail": "2026-11-12T09:14:34.929Z"
   },
   {
    "scenario": "S2 who may configure it, and what is accepted",
@@ -248,7 +248,7 @@
     "value": {
      "enabled": true,
      "propertyId": "123456789",
-     "activatedAt": "2026-11-11T13:12:23.427Z",
+     "activatedAt": "2026-11-12T09:14:34.929Z",
      "verification": {
       "lastTestOk": null,
       "propertyId": "123456789",
@@ -281,7 +281,7 @@
       "newValue": {
        "enabled": true,
        "propertyId": "123456789",
-       "activatedAt": "2026-11-11T13:12:23.427Z",
+       "activatedAt": "2026-11-12T09:14:34.929Z",
        "measurementId": "G-VERIFY00001",
        "gtmContainerId": ""
       },
@@ -321,8 +321,8 @@
    "name": "the activation time did not move while the Measurement ID stayed the same",
    "pass": true,
    "detail": {
-    "first": "2026-11-11T13:12:23.427Z",
-    "now": "2026-11-11T13:12:23.427Z"
+    "first": "2026-11-12T09:14:34.929Z",
+    "now": "2026-11-12T09:14:34.929Z"
    }
   },
   {
@@ -360,7 +360,7 @@
     "clientEmail": "wmpc-verify@wmpc-verify.iam.gserviceaccount.com",
     "projectId": "wmpc-verify",
     "keyIdTail": "7f3a",
-    "updatedAt": "2026-11-11T13:12:23.650Z"
+    "updatedAt": "2026-11-12T09:14:35.158Z"
    }
   },
   {
@@ -379,7 +379,7 @@
     "clientEmail": "wmpc-verify@wmpc-verify.iam.gserviceaccount.com",
     "projectId": "wmpc-verify",
     "keyIdTail": "7f3a",
-    "updatedAt": "2026-11-11T13:12:23.650Z"
+    "updatedAt": "2026-11-12T09:14:35.158Z"
    }
   },
   {
@@ -388,8 +388,8 @@
    "pass": true,
    "detail": {
     "key": "google_analytics_service_account",
-    "length": 3834,
-    "sample": "4e0923c57fbbc99605366d4a1c62ec42:7240b4b"
+    "length": 3826,
+    "sample": "15008a72b4a9b3d03fc805a6268470c8:e1e5e37"
    }
   },
   {
@@ -585,11 +585,11 @@
    "detail": {
     "status": "enabled_connected",
     "verification": {
-     "lastTestedAt": "2026-11-11T13:12:23.740Z",
+     "lastTestedAt": "2026-11-12T09:14:35.252Z",
      "lastTestOk": true,
      "lastTestCode": "connected_no_recent_data",
      "lastTestMessage": "Connected to the property. Google has not recorded activity on G-VERIFY00001's stream in the last 30 minutes.",
-     "lastVerifiedAt": "2026-11-11T13:12:23.740Z",
+     "lastVerifiedAt": "2026-11-12T09:14:35.252Z",
      "streamMatched": true,
      "lastDeliverySeenAt": null,
      "googlePageChangeTracking": false,
@@ -624,11 +624,11 @@
      "message": "Google's own page-change tracking is ON for this stream. Google's tag will record an extra page view on every navigation, with the page's full address, which WMPC cannot clean. In Google Analytics → Admin → Data streams → your web stream → Enhanced measurement → Page views → advanced settings, make sure \"Page changes based on browser history events\" is switched off."
     },
     "stored": {
-     "lastTestedAt": "2026-11-11T13:12:23.810Z",
+     "lastTestedAt": "2026-11-12T09:14:35.321Z",
      "lastTestOk": true,
      "lastTestCode": "connected_no_recent_data",
      "lastTestMessage": "Connected to the property. Google has not recorded activity on G-VERIFY00001's stream in the last 30 minutes.",
-     "lastVerifiedAt": "2026-11-11T13:12:23.810Z",
+     "lastVerifiedAt": "2026-11-12T09:14:35.321Z",
      "streamMatched": true,
      "lastDeliverySeenAt": null,
      "googlePageChangeTracking": true,
@@ -813,7 +813,7 @@
      "tenant_id": 1,
      "status": "GRANTED",
      "version": 1,
-     "granted_at": "2026-11-11T13:12:26.246Z"
+     "granted_at": "2026-11-12T09:14:37.767Z"
     }
    }
   },
@@ -1258,7 +1258,7 @@
    "detail": [
     {
      "user_id": 1,
-     "consent_type": "analytics_measurement",
+     "consent_type": "google_analytics_measurement",
      "status": "GRANTED"
     },
     {

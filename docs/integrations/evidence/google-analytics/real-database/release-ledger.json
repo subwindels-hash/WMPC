@@ -89,17 +89,17 @@
     "event": "purchase",
     "value": 4900,
     "consent": {
-     "type": "analytics_measurement",
+     "type": "google_analytics_measurement",
      "device": {
-      "grantedAt": "2026-11-11T13:10:40.812Z",
+      "grantedAt": "2026-11-12T09:12:57.779Z",
       "policyVersion": 1
      },
      "account": {
       "version": 1,
       "recordId": 1,
-      "grantedAt": "2026-11-11T13:10:40.806Z"
+      "grantedAt": "2026-11-12T09:12:57.772Z"
      },
-     "effectiveFrom": "2026-11-11T13:10:40.812Z",
+     "effectiveFrom": "2026-11-12T09:12:57.779Z",
      "policyVersion": 1
     },
     "eventId": "wmpc.purchase.996eb4ecab844607f100dd6b",
@@ -120,17 +120,17 @@
     "event": "purchase",
     "value": 2500,
     "consent": {
-     "type": "analytics_measurement",
+     "type": "google_analytics_measurement",
      "device": {
-      "grantedAt": "2026-11-11T13:10:40.812Z",
+      "grantedAt": "2026-11-12T09:12:57.779Z",
       "policyVersion": 1
      },
      "account": {
       "version": 1,
       "recordId": 1,
-      "grantedAt": "2026-11-11T13:10:40.806Z"
+      "grantedAt": "2026-11-12T09:12:57.772Z"
      },
-     "effectiveFrom": "2026-11-11T13:10:40.812Z",
+     "effectiveFrom": "2026-11-12T09:12:57.779Z",
      "policyVersion": 1
     },
     "eventId": "wmpc.purchase.736098b2ecef5152831b61d0",
@@ -151,17 +151,17 @@
     "event": "purchase",
     "value": 2400,
     "consent": {
-     "type": "analytics_measurement",
+     "type": "google_analytics_measurement",
      "device": {
-      "grantedAt": "2026-11-11T13:10:40.812Z",
+      "grantedAt": "2026-11-12T09:12:57.779Z",
       "policyVersion": 1
      },
      "account": {
       "version": 1,
       "recordId": 1,
-      "grantedAt": "2026-11-11T13:10:40.806Z"
+      "grantedAt": "2026-11-12T09:12:57.772Z"
      },
-     "effectiveFrom": "2026-11-11T13:10:40.812Z",
+     "effectiveFrom": "2026-11-12T09:12:57.779Z",
      "policyVersion": 1
     },
     "eventId": "wmpc.purchase.fb763c368d566986077250d4",
@@ -182,17 +182,17 @@
     "event": "refund",
     "value": 1200,
     "consent": {
-     "type": "analytics_measurement",
+     "type": "google_analytics_measurement",
      "device": {
-      "grantedAt": "2026-11-11T13:10:40.812Z",
+      "grantedAt": "2026-11-12T09:12:57.779Z",
       "policyVersion": 1
      },
      "account": {
       "version": 1,
       "recordId": 1,
-      "grantedAt": "2026-11-11T13:10:40.806Z"
+      "grantedAt": "2026-11-12T09:12:57.772Z"
      },
-     "effectiveFrom": "2026-11-11T13:10:40.812Z",
+     "effectiveFrom": "2026-11-12T09:12:57.779Z",
      "policyVersion": 1
     },
     "eventId": "wmpc.refund.61d425ac7c0e332b95059dac",
@@ -212,17 +212,17 @@
     "event": "purchase",
     "value": 2400,
     "consent": {
-     "type": "analytics_measurement",
+     "type": "google_analytics_measurement",
      "device": {
-      "grantedAt": "2026-11-11T13:10:47.595Z",
+      "grantedAt": "2026-11-12T09:13:04.590Z",
       "policyVersion": 1
      },
      "account": {
       "version": 1,
       "recordId": 1,
-      "grantedAt": "2026-11-11T13:10:47.591Z"
+      "grantedAt": "2026-11-12T09:13:04.582Z"
      },
-     "effectiveFrom": "2026-11-11T13:10:47.595Z",
+     "effectiveFrom": "2026-11-12T09:13:04.590Z",
      "policyVersion": 1
     },
     "eventId": "wmpc.purchase.efa1409b6a82d3d90a9e928e",
@@ -243,17 +243,17 @@
     "event": "purchase",
     "value": 2400,
     "consent": {
-     "type": "analytics_measurement",
+     "type": "google_analytics_measurement",
      "device": {
-      "grantedAt": "2026-11-11T13:10:47.595Z",
+      "grantedAt": "2026-11-12T09:13:04.590Z",
       "policyVersion": 1
      },
      "account": {
       "version": 1,
       "recordId": 1,
-      "grantedAt": "2026-11-11T13:10:47.591Z"
+      "grantedAt": "2026-11-12T09:13:04.582Z"
      },
-     "effectiveFrom": "2026-11-11T13:10:47.595Z",
+     "effectiveFrom": "2026-11-12T09:13:04.590Z",
      "policyVersion": 1
     },
     "eventId": "wmpc.purchase.e82a5b90a0dc9d97d1d3bb29",
@@ -267,32 +267,32 @@
  "paidAtAgainstConsent": [
   {
    "entity_id": 3,
-   "paid_at": "2026-11-11T13:10:41.977Z",
-   "effective_from": "2026-11-11T13:10:40.812Z",
+   "paid_at": "2026-11-12T09:12:58.958Z",
+   "effective_from": "2026-11-12T09:12:57.779Z",
    "after_consent": true
   },
   {
    "entity_id": 4,
-   "paid_at": "2026-11-11T13:10:43.617Z",
-   "effective_from": "2026-11-11T13:10:40.812Z",
+   "paid_at": "2026-11-12T09:13:00.596Z",
+   "effective_from": "2026-11-12T09:12:57.779Z",
    "after_consent": true
   },
   {
    "entity_id": 12,
-   "paid_at": "2026-11-11T13:10:46.313Z",
-   "effective_from": "2026-11-11T13:10:40.812Z",
+   "paid_at": "2026-11-12T09:13:03.289Z",
+   "effective_from": "2026-11-12T09:12:57.779Z",
    "after_consent": true
   },
   {
    "entity_id": 14,
-   "paid_at": "2026-11-11T13:10:48.740Z",
-   "effective_from": "2026-11-11T13:10:47.595Z",
+   "paid_at": "2026-11-12T09:13:05.734Z",
+   "effective_from": "2026-11-12T09:13:04.590Z",
    "after_consent": true
   },
   {
    "entity_id": 17,
-   "paid_at": "2026-11-11T13:10:51.197Z",
-   "effective_from": "2026-11-11T13:10:47.595Z",
+   "paid_at": "2026-11-12T09:13:08.346Z",
+   "effective_from": "2026-11-12T09:13:04.590Z",
    "after_consent": true
   }
  ]

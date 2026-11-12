@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-11-11T13:12:59.134Z",
+ "ranAt": "2026-11-12T09:15:11.162Z",
  "api": "http://127.0.0.1:5000/api/v1",
  "database": "wmpc_verify (PostgreSQL, full schema, row-level security on)",
  "google": "NOT INVOLVED — reporting requests went to the local stand-in",
@@ -46,7 +46,7 @@
     "active": false,
     "trackingStatus": "not_configured",
     "consentPolicyVersion": 1,
-    "consentType": "analytics_measurement",
+    "consentType": "google_analytics_measurement",
     "serverEvents": [
      "purchase",
      "refund"
@@ -87,7 +87,7 @@
     "paid": {
      "id": 1,
      "total": 2500,
-     "number": "GA-VERIFY-1794402765497-1"
+     "number": "GA-VERIFY-1794474897374-1"
     }
    }
   },
@@ -195,7 +195,7 @@
     "measurementId": "G-VERIFY00001",
     "gtmContainerId": "",
     "propertyId": "123456789",
-    "activatedAt": "2026-11-11T13:12:45.664Z",
+    "activatedAt": "2026-11-12T09:14:57.548Z",
     "verification": {
      "lastTestedAt": null,
      "lastTestOk": null,
@@ -211,7 +211,7 @@
     "active": true,
     "trackingStatus": "enabled_unverified",
     "consentPolicyVersion": 1,
-    "consentType": "analytics_measurement",
+    "consentType": "google_analytics_measurement",
     "serverEvents": [
      "purchase",
      "refund"
@@ -232,7 +232,7 @@
    "scenario": "S2 who may configure it, and what is accepted",
    "name": "the activation time is the server's \"now\"",
    "pass": true,
-   "detail": "2026-11-11T13:12:45.664Z"
+   "detail": "2026-11-12T09:14:57.548Z"
   },
   {
    "scenario": "S2 who may configure it, and what is accepted",
@@ -248,7 +248,7 @@
     "value": {
      "enabled": true,
      "propertyId": "123456789",
-     "activatedAt": "2026-11-11T13:12:45.664Z",
+     "activatedAt": "2026-11-12T09:14:57.548Z",
      "verification": {
       "lastTestOk": null,
       "propertyId": "123456789",
@@ -281,7 +281,7 @@
       "newValue": {
        "enabled": true,
        "propertyId": "123456789",
-       "activatedAt": "2026-11-11T13:12:45.664Z",
+       "activatedAt": "2026-11-12T09:14:57.548Z",
        "measurementId": "G-VERIFY00001",
        "gtmContainerId": ""
       },
@@ -321,8 +321,8 @@
    "name": "the activation time did not move while the Measurement ID stayed the same",
    "pass": true,
    "detail": {
-    "first": "2026-11-11T13:12:45.664Z",
-    "now": "2026-11-11T13:12:45.664Z"
+    "first": "2026-11-12T09:14:57.548Z",
+    "now": "2026-11-12T09:14:57.548Z"
    }
   },
   {
@@ -360,7 +360,7 @@
     "clientEmail": "wmpc-verify@wmpc-verify.iam.gserviceaccount.com",
     "projectId": "wmpc-verify",
     "keyIdTail": "7f3a",
-    "updatedAt": "2026-11-11T13:12:45.887Z"
+    "updatedAt": "2026-11-12T09:14:57.869Z"
    }
   },
   {
@@ -379,7 +379,7 @@
     "clientEmail": "wmpc-verify@wmpc-verify.iam.gserviceaccount.com",
     "projectId": "wmpc-verify",
     "keyIdTail": "7f3a",
-    "updatedAt": "2026-11-11T13:12:45.887Z"
+    "updatedAt": "2026-11-12T09:14:57.869Z"
    }
   },
   {
@@ -389,7 +389,7 @@
    "detail": {
     "key": "google_analytics_service_account",
     "length": 3826,
-    "sample": "470a09972d6b5e08056a1d6ce51591a1:3d61393"
+    "sample": "986a4f3f32366e74d1a06a35f4b0e609:216084e"
    }
   },
   {
@@ -585,11 +585,11 @@
    "detail": {
     "status": "enabled_connected",
     "verification": {
-     "lastTestedAt": "2026-11-11T13:12:45.974Z",
+     "lastTestedAt": "2026-11-12T09:14:57.967Z",
      "lastTestOk": true,
      "lastTestCode": "connected_no_recent_data",
      "lastTestMessage": "Connected to the property. Google has not recorded activity on G-VERIFY00001's stream in the last 30 minutes.",
-     "lastVerifiedAt": "2026-11-11T13:12:45.974Z",
+     "lastVerifiedAt": "2026-11-12T09:14:57.967Z",
      "streamMatched": true,
      "lastDeliverySeenAt": null,
      "googlePageChangeTracking": false,
@@ -624,11 +624,11 @@
      "message": "Google's own page-change tracking is ON for this stream. Google's tag will record an extra page view on every navigation, with the page's full address, which WMPC cannot clean. In Google Analytics → Admin → Data streams → your web stream → Enhanced measurement → Page views → advanced settings, make sure \"Page changes based on browser history events\" is switched off."
     },
     "stored": {
-     "lastTestedAt": "2026-11-11T13:12:46.041Z",
+     "lastTestedAt": "2026-11-12T09:14:58.038Z",
      "lastTestOk": true,
      "lastTestCode": "connected_no_recent_data",
      "lastTestMessage": "Connected to the property. Google has not recorded activity on G-VERIFY00001's stream in the last 30 minutes.",
-     "lastVerifiedAt": "2026-11-11T13:12:46.041Z",
+     "lastVerifiedAt": "2026-11-12T09:14:58.038Z",
      "streamMatched": true,
      "lastDeliverySeenAt": null,
      "googlePageChangeTracking": true,
@@ -804,7 +804,7 @@
      "tenant_id": 1,
      "status": "GRANTED",
      "version": 1,
-     "granted_at": "2026-11-11T13:12:48.468Z"
+     "granted_at": "2026-11-12T09:15:00.486Z"
     }
    }
   },
@@ -1672,17 +1672,17 @@
    "name": "every row records the two consents it relied on",
    "pass": true,
    "detail": {
-    "type": "analytics_measurement",
+    "type": "google_analytics_measurement",
     "device": {
-     "grantedAt": "2026-11-11T13:12:48.473Z",
+     "grantedAt": "2026-11-12T09:15:00.492Z",
      "policyVersion": 1
     },
     "account": {
      "version": 1,
      "recordId": 1,
-     "grantedAt": "2026-11-11T13:12:48.468Z"
+     "grantedAt": "2026-11-12T09:15:00.486Z"
     },
-    "effectiveFrom": "2026-11-11T13:12:48.473Z",
+    "effectiveFrom": "2026-11-12T09:15:00.492Z",
     "policyVersion": 1
    }
   },
@@ -1694,17 +1694,17 @@
     "event": "purchase",
     "value": 4900,
     "consent": {
-     "type": "analytics_measurement",
+     "type": "google_analytics_measurement",
      "device": {
-      "grantedAt": "2026-11-11T13:12:48.473Z",
+      "grantedAt": "2026-11-12T09:15:00.492Z",
       "policyVersion": 1
      },
      "account": {
       "version": 1,
       "recordId": 1,
-      "grantedAt": "2026-11-11T13:12:48.468Z"
+      "grantedAt": "2026-11-12T09:15:00.486Z"
      },
-     "effectiveFrom": "2026-11-11T13:12:48.473Z",
+     "effectiveFrom": "2026-11-12T09:15:00.492Z",
      "policyVersion": 1
     },
     "eventId": "wmpc.purchase.996eb4ecab844607f100dd6b",
@@ -1721,50 +1721,50 @@
    "detail": [
     {
      "entity_id": 3,
-     "paid_at": "2026-11-11T13:12:49.638Z",
-     "effective_from": "2026-11-11T13:12:48.473Z",
+     "paid_at": "2026-11-12T09:15:01.664Z",
+     "effective_from": "2026-11-12T09:15:00.492Z",
      "after_consent": true
     },
     {
      "entity_id": 4,
-     "paid_at": "2026-11-11T13:12:51.267Z",
-     "effective_from": "2026-11-11T13:12:48.473Z",
+     "paid_at": "2026-11-12T09:15:03.312Z",
+     "effective_from": "2026-11-12T09:15:00.492Z",
      "after_consent": true
     },
     {
      "entity_id": 8,
-     "paid_at": "2026-11-11T13:12:53.946Z",
-     "effective_from": "2026-11-11T13:12:48.473Z",
+     "paid_at": "2026-11-12T09:15:06.004Z",
+     "effective_from": "2026-11-12T09:15:00.492Z",
      "after_consent": true
     },
     {
      "entity_id": 9,
-     "paid_at": "2026-11-11T13:12:53.947Z",
-     "effective_from": "2026-11-11T13:12:48.473Z",
+     "paid_at": "2026-11-12T09:15:06.006Z",
+     "effective_from": "2026-11-12T09:15:00.492Z",
      "after_consent": true
     },
     {
      "entity_id": 10,
-     "paid_at": "2026-11-11T13:12:53.949Z",
-     "effective_from": "2026-11-11T13:12:48.473Z",
+     "paid_at": "2026-11-12T09:15:06.008Z",
+     "effective_from": "2026-11-12T09:15:00.492Z",
      "after_consent": true
     },
     {
      "entity_id": 12,
-     "paid_at": "2026-11-11T13:12:53.954Z",
-     "effective_from": "2026-11-11T13:12:48.473Z",
+     "paid_at": "2026-11-12T09:15:06.013Z",
+     "effective_from": "2026-11-12T09:15:00.492Z",
      "after_consent": true
     },
     {
      "entity_id": 14,
-     "paid_at": "2026-11-11T13:12:56.448Z",
-     "effective_from": "2026-11-11T13:12:55.303Z",
+     "paid_at": "2026-11-12T09:15:08.447Z",
+     "effective_from": "2026-11-12T09:15:07.301Z",
      "after_consent": true
     },
     {
      "entity_id": 17,
-     "paid_at": "2026-11-11T13:12:58.945Z",
-     "effective_from": "2026-11-11T13:12:55.303Z",
+     "paid_at": "2026-11-12T09:15:10.953Z",
+     "effective_from": "2026-11-12T09:15:07.301Z",
      "after_consent": true
     }
    ]
@@ -1776,12 +1776,12 @@
    "detail": [
     {
      "entity_id": 3,
-     "updated_at": "2026-11-11T13:12:54.037Z",
+     "updated_at": "2026-11-12T09:15:06.061Z",
      "after_consent": true
     },
     {
      "entity_id": 5,
-     "updated_at": "2026-11-11T13:12:54.113Z",
+     "updated_at": "2026-11-12T09:15:06.103Z",
      "after_consent": true
     }
    ]
@@ -1801,7 +1801,7 @@
    "detail": [
     {
      "user_id": 1,
-     "consent_type": "analytics_measurement",
+     "consent_type": "google_analytics_measurement",
      "status": "GRANTED"
     },
     {
