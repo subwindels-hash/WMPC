@@ -632,8 +632,8 @@
   {
     "name": "having been asked once, anybody on this browser is asked over an open bar",
     "file": "src/components/analytics/GoogleAnalytics.tsx",
-    "find": "    if (asking) askedOf.current = subject;\n",
-    "replace": "    if (asking) askedOf.current = subject ?? 'anybody';\n",
+    "find": "  const asking = unanswered && !otherPromptOpen && measurablePage && (visitorNoticeClear || askedOf.current === subject);\n",
+    "replace": "  const asking = unanswered && !otherPromptOpen && measurablePage && (visitorNoticeClear || askedOf.current !== null);\n",
     "tests": [
       "tests/components/GoogleAnalytics.test.tsx"
     ]

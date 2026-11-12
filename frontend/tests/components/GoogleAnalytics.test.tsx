@@ -1006,6 +1006,35 @@ describe('<GoogleAnalytics /> beside Visitor Intelligence, the site\'s own visit
     expect(prompt()).toBeInTheDocument();
   });
 
+  it('…nor on what was known about the bar when the person before them was asked', async () => {
+    // The visitor is asked, and answers, before that server has said anything. Then its bar appears.
+    stubServer({ config: ENABLED, visitor: 'consent_required', visitorDelayMs: 5_000 });
+    const view = await both();
+    await pass(VISITOR_NOTICE_SETTLE_MS + VISITOR_NOTICE_POLL_MS);
+    fireEvent.click(within(prompt() as HTMLElement).getByRole('button', { name: 'Allow' }));
+    await pass(4_000);
+    expect(visitorBar()).toBeInTheDocument();
+    expect(prompt()).toBeNull();
+
+    // An account signs in on this browser and has to be asked for itself — but not over the open
+    // bar, and not for an instant either: "no bar is coming" was true when the visitor was asked,
+    // and is not carried over to the next person. (Shown once on that old answer, the question
+    // would then stay, as every question does once it is on the screen.)
+    window.localStorage.setItem('wmpc_access_token', 'token-abc');
+    await view.setAuth(signedInAs(USER_ID));
+    const seen: boolean[] = [prompt() !== null];
+    for (let elapsed = 0; elapsed < 10_000; elapsed += 250) {
+      await pass(250);
+      seen.push(prompt() !== null);
+    }
+    expect(seen).not.toContain(true);
+    expect(visitorBar()).toBeInTheDocument();
+
+    fireEvent.click(within(visitorBar() as HTMLElement).getByRole('button', { name: 'Decline' }));
+    await pass(VISITOR_NOTICE_POLL_MS);
+    expect(prompt()).toBeInTheDocument();
+  });
+
   it('keeps no timer running while Google Analytics is switched off', async () => {
     stubServer({ config: { enabled: false } });
     renderWithStore(<GoogleAnalytics />);
