@@ -26,6 +26,16 @@ router.get('/tiktok-pixel/config', analyticsController.tiktokPixelConfig);
 router.post('/tiktok-pixel/conversions/claim', authenticate, analyticsController.claimTikTokPixelConversions);
 router.post('/tiktok-pixel/diagnostics', analyticsController.reportTikTokPixelDiagnostics);
 
+// Google Analytics 4 — public, read-only configuration ({ enabled: false }
+// unless an admin has switched it on); the signed-in user's own unreported
+// purchase / refund events (the server decides what a purchase is; the client
+// cannot submit one); and a public lookup of which product ids are pharmacy
+// or healthcare products and so must never be reported.
+// See services/googleAnalytics.service.ts.
+router.get('/google-analytics/config', analyticsController.googleAnalyticsConfig);
+router.get('/google-analytics/products/screen', analyticsController.screenGoogleAnalyticsProducts);
+router.post('/google-analytics/events/claim', authenticate, analyticsController.claimGoogleAnalyticsEvents);
+
 // Vendor analytics
 router.get('/vendor/dashboard', authenticate, requirePermission('products', 'read'), analyticsController.vendorDashboard);
 router.get('/vendor/products/:productId', authenticate, requirePermission('products', 'read'), analyticsController.productPerformance);

@@ -188,3 +188,62 @@ export async function reportTikTokPixelDiagnostics(req: Request, res: Response, 
     next(error);
   }
 }
+
+// ---- Google Analytics 4 ----
+// The browser side of the Google Analytics integration. As with the Meta
+// Pixel, no handler accepts an event from the client: the configuration is
+// read-only, purchase / refund events are derived on the server from the
+// caller's own stored orders and refunds, and the product screen only answers
+// which catalogue ids must not be reported.
+
+export async function googleAnalyticsConfig(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const { getPublicGoogleAnalyticsConfig } = await import('../services/googleAnalytics.service.js');
+    res.set('Cache-Control', 'public, max-age=30');
+    successResponse(res, await getPublicGoogleAnalyticsConfig());
+  } catch (error) {
+    next(error);
+  }
+}
+
+// The caller supplies two things only: which Measurement ID the browser
+// loaded, and the opt-in that browser holds for itself. No event, value,
+// currency, item or order reference is accepted — those come from stored records.
+const googleAnalyticsClaimSchema = z.object({
+  measurementId: z.string().regex(/^G-[A-Z0-9]{6,20}$/),
+  deviceConsent: z.object({
+    userId: z.number().int().positive(),
+    grantedAt: z.string().datetime(),
+    policyVersion: z.number().int().min(1).max(100_000),
+  }).strict(),
+}).strict();
+
+export async function claimGoogleAnalyticsEvents(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const { measurementId, deviceConsent } = googleAnalyticsClaimSchema.parse(req.body);
+    const { claimGoogleAnalyticsEvents: claim } = await import('../services/googleAnalytics.service.js');
+    res.set('Cache-Control', 'no-store');
+    successResponse(res, await claim(req.user.userId, { measurementId, deviceConsent }));
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Which of these products must the browser never name to Google Analytics
+// (pharmacy and healthcare products). Ids only, in and out. A browser that
+// gets no usable answer reports none of the products it asked about.
+const googleAnalyticsScreenSchema = z.object({
+  ids: z.string().regex(/^[1-9]\d{0,11}(,[1-9]\d{0,11}){0,99}$/),
+}).strict();
+
+export async function screenGoogleAnalyticsProducts(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { ids } = googleAnalyticsScreenSchema.parse(req.query);
+    const { screenGoogleAnalyticsProducts: screen } = await import('../services/googleAnalytics.service.js');
+    res.set('Cache-Control', 'public, max-age=120');
+    successResponse(res, await screen(ids.split(',').map(Number)));
+  } catch (error) {
+    next(error);
+  }
+}

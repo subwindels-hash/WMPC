@@ -1,0 +1,950 @@
+[
+  {
+    "name": "ad storage granted by default",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  ad_storage: 'denied',",
+    "replace": "  ad_storage: 'granted',",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "ad user data granted by default",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  ad_user_data: 'denied',",
+    "replace": "  ad_user_data: 'granted',",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "ad personalisation granted by default",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  ad_personalization: 'denied',",
+    "replace": "  ad_personalization: 'granted',",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "analytics storage granted by default",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  analytics_storage: 'denied',\n});",
+    "replace": "  analytics_storage: 'granted',\n});",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "automatic page views on",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    send_page_view: false,",
+    "replace": "    send_page_view: true,",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "Google signals on",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    allow_google_signals: false,",
+    "replace": "    allow_google_signals: true,",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "ad personalisation signals on",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    allow_ad_personalization_signals: false,",
+    "replace": "    allow_ad_personalization_signals: true,",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "tag loads without consent",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (getAnalyticsConsent() !== 'granted') return Promise.resolve(false);\n    if (state.measurementId !== null) {",
+    "replace": "    if (state.measurementId !== null) {",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "tag loads with an invalid Measurement ID",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (!config.enabled || !isValidMeasurementId(config.measurementId)) return Promise.resolve(false);",
+    "replace": "    if (!config.enabled) return Promise.resolve(false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "tag loads while disabled",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (!config.enabled || !isValidMeasurementId(config.measurementId)) return Promise.resolve(false);",
+    "replace": "    if (!isValidMeasurementId(config.measurementId)) return Promise.resolve(false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "tag loads with a malformed container",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (config.gtmContainerId !== null && !isValidGtmContainerId(config.gtmContainerId)) return Promise.resolve(false);\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "a second property accepted on one page",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      if (state.measurementId !== config.measurementId || state.containerId !== config.gtmContainerId) return Promise.resolve(false);\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "gtag pushes an array instead of arguments",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      (window.dataLayer as unknown[]).push(arguments);",
+    "replace": "      (window.dataLayer as unknown[]).push(Array.from(arguments));",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "consent default not queued first",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (!consentDefaultQueued()) gtag('consent', 'default', { ...CONSENT_DEFAULT });\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "analytics storage never granted",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    grantAnalyticsStorage();\n    state.measurementId = config.measurementId;",
+    "replace": "    state.measurementId = config.measurementId;",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "event sent without consent",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (getAnalyticsConsent() !== 'granted') return false;\n    restoreAnalyticsStorage();",
+    "replace": "    restoreAnalyticsStorage();",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "event sent while stopped or held",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (state.measurementId === null || state.mode !== 'sending' || typeof window.gtag !== 'function') return false;",
+    "replace": "    if (state.measurementId === null || typeof window.gtag !== 'function') return false;",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "send_to missing",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "...pageParameters(page), send_to: state.measurementId });",
+    "replace": "...pageParameters(page) });",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "event parameters can override the page",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    window.gtag('event', name, { ...parameters, ...pageParameters(page), send_to: state.measurementId });",
+    "replace": "    window.gtag('event', name, { ...pageParameters(page), ...parameters, send_to: state.measurementId });",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "stop does not set the off switch",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    state.mode = 'stopped';\n    setDisabled(state.measurementId, true);",
+    "replace": "    state.mode = 'stopped';",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "stop does not deny consent",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (was !== 'stopped' && typeof window.gtag === 'function') window.gtag('consent', 'update', { ...ANALYTICS_DENIED });\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "stop does not record that it stopped",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    state.mode = 'stopped';\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "hold does not set the off switch",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    setDisabled(state.measurementId, true);\n    if (state.mode === 'sending') state.mode = 'held';",
+    "replace": "    if (state.mode === 'sending') state.mode = 'held';",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "hold does not block sending",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (state.mode === 'sending') state.mode = 'held';\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "hold weakens a stop",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (state.mode === 'sending') state.mode = 'held';",
+    "replace": "    state.mode = 'held';",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "resume without consent",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (getAnalyticsConsent() !== 'granted') return;\n    const was = state.mode;",
+    "replace": "    const was = state.mode;",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "resume does not lift the off switch",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      setDisabled(state.measurementId, false);\n    } catch (error) {",
+    "replace": "    } catch (error) {",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "resume does not grant consent again",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      if (was === 'stopped') grantAnalyticsStorage();\n      else restoreAnalyticsStorage();",
+    "replace": "      restoreAnalyticsStorage();",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "resume grants advertising consent too",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "const ANALYTICS_GRANTED = Object.freeze({ analytics_storage: 'granted' });",
+    "replace": "const ANALYTICS_GRANTED = Object.freeze({ analytics_storage: 'granted', ad_storage: 'granted' });",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "a \"no\" does not stop the tag",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (consent !== 'granted') stopGoogleTag();\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "cookies kept after a \"no\"",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (consent === 'denied' || (consent === 'unknown' && getAnalyticsConsentSubject() !== null)) clearGoogleAnalyticsCookies();",
+    "replace": "    if (consent === 'unknown' && getAnalyticsConsentSubject() !== null) clearGoogleAnalyticsCookies();",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "cookies kept for a known person who has not answered",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (consent === 'denied' || (consent === 'unknown' && getAnalyticsConsentSubject() !== null)) clearGoogleAnalyticsCookies();",
+    "replace": "    if (consent === 'denied') clearGoogleAnalyticsCookies();",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "cookies removed while the session is still unknown",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "(consent === 'unknown' && getAnalyticsConsentSubject() !== null)",
+    "replace": "(consent === 'unknown')",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "cookies removed while consent is granted",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (consent === 'denied' || (consent === 'unknown' && getAnalyticsConsentSubject() !== null)) clearGoogleAnalyticsCookies();",
+    "replace": "    clearGoogleAnalyticsCookies();",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "other cookies removed too",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "const GA_COOKIE_PATTERN = /^(_ga|_ga_.+|_gid|_gat|_gat_.+|_gac_(?!gb_).+)$/;",
+    "replace": "const GA_COOKIE_PATTERN = /^_/;",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "stream cookie left behind",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "const GA_COOKIE_PATTERN = /^(_ga|_ga_.+|_gid|_gat|_gat_.+|_gac_(?!gb_).+)$/;",
+    "replace": "const GA_COOKIE_PATTERN = /^(_ga|_gid|_gat|_gat_.+|_gac_(?!gb_).+)$/;",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "DebugView on for everyone",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    ...(isGoogleAnalyticsDebugEnabled() ? { debug_mode: true } : {}),",
+    "replace": "    debug_mode: true,",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "DebugView switch ignored",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    ...(isGoogleAnalyticsDebugEnabled() ? { debug_mode: true } : {}),\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "container ignored: gtag.js loaded instead",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (config.gtmContainerId) {\n      // Tag Manager: the container holds",
+    "replace": "    if (config.gtmContainerId && false) {\n      // Tag Manager: the container holds",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "container mode: page not pushed first",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      (window.dataLayer as unknown[]).push({ ...pageParameters(page), wmpc_measurement_id: config.measurementId });\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "container mode: previous e-commerce object not cleared",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      if (Object.keys(ecommerce).length > 0) dataLayer.push({ ecommerce: null });\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "container mode: e-commerce data not nested",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "...(Object.keys(ecommerce).length > 0 ? { ecommerce } : {}) });",
+    "replace": "...ecommerce });",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "container mode: page set through gtag",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (state.containerId) (window.dataLayer as unknown[]).push(pageParameters(page));\n    else window.gtag('config', state.measurementId, tagConfig(page));",
+    "replace": "    window.gtag('config', state.measurementId, tagConfig(page));",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "sending reported for another property",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    && state.measurementId === config.measurementId\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "sending reported for another container",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    && state.containerId === config.gtmContainerId;",
+    "replace": ";",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "sending reported while held or stopped",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    && state.mode === 'sending'\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "sending reported while disabled",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    && config.enabled\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "a second script injected",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (document.getElementById(GOOGLE_TAG_SCRIPT_ID)) {",
+    "replace": "    if (false) {",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "ready resolves true when the script failed",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    script.onerror = () => resolve(false);",
+    "replace": "    script.onerror = () => resolve(true);",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "same-property reload does not resume",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      resumeGoogleTag();\n      return state.ready ?? Promise.resolve(false);",
+    "replace": "      return state.ready ?? Promise.resolve(false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "debug switch stored under another value",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "return window.localStorage.getItem(GOOGLE_ANALYTICS_DEBUG_STORAGE_KEY) === '1';",
+    "replace": "return window.localStorage.getItem(GOOGLE_ANALYTICS_DEBUG_STORAGE_KEY) !== null;",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "off switch not cleared when loading",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    setDisabled(config.measurementId, false);\n    // One default per page",
+    "replace": "    // One default per page",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "no routing group: configured in Google's default group",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    groups: GOOGLE_ANALYTICS_TAG_GROUP,\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "routing group is Google's default group",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "export const GOOGLE_ANALYTICS_TAG_GROUP = 'wmpc_analytics';",
+    "replace": "export const GOOGLE_ANALYTICS_TAG_GROUP = 'default';",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "event addressed to nobody in particular (send_to dropped), beside Google Ads",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "...pageParameters(page), send_to: state.measurementId });",
+    "replace": "...pageParameters(page) });",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "default repeated when one is already queued",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (!consentDefaultQueued()) gtag('consent', 'default', { ...CONSENT_DEFAULT });",
+    "replace": "    gtag('consent', 'default', { ...CONSENT_DEFAULT });",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "any consent command counts as the default",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "consentCommand(entry)?.kind === 'default'",
+    "replace": "consentCommand(entry) !== null",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "stop denies the advertising settings too",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "window.gtag('consent', 'update', { ...ANALYTICS_DENIED });",
+    "replace": "window.gtag('consent', 'update', { ...CONSENT_DEFAULT });",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "stop denies again although already stopped",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (was !== 'stopped' && typeof window.gtag === 'function') window.gtag('consent', 'update', { ...ANALYTICS_DENIED });",
+    "replace": "    if (typeof window.gtag === 'function') window.gtag('consent', 'update', { ...ANALYTICS_DENIED });",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "page given with a global set",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    else window.gtag('config', state.measurementId, tagConfig(page));",
+    "replace": "    else window.gtag('set', pageParameters(page));",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "configuration repeated for an unchanged page",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (state.page !== null && state.page.location === page.location && state.page.referrer === page.referrer && state.page.title === page.title) return;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "unchanged page: title not compared",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": " && state.page.title === page.title) return;",
+    "replace": ") return;",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "unchanged page: referrer not compared",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": " && state.page.referrer === page.referrer",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "unchanged page: address not compared",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "state.page.location === page.location && ",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "new page not remembered",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    state.page = page;\n    restoreAnalyticsStorage();",
+    "replace": "    restoreAnalyticsStorage();",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "first page not remembered",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    state.mode = 'sending';\n    state.page = page;\n",
+    "replace": "    state.mode = 'sending';\n",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "guard not put on the queue at start",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    const gtag = installGtag();\n    installConsentGuard();",
+    "replace": "    const gtag = installGtag();",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard not put on a queue that replaced the first",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      installConsentGuard();\n      resumeGoogleTag();",
+    "replace": "      resumeGoogleTag();",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard put on the queue again and again",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if ((queue as unknown as Record<string, unknown>)[CONSENT_GUARD_MARK] === true) return;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard answers from inside the push",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "          state.overruled = true;\n          answerLater();",
+    "replace": "          grantAnalyticsStorage();",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard does not note that the setting was taken away",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "          state.overruled = true;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard never answers on its own",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "          answerLater();\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "setting not restored before an event",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    if (getAnalyticsConsent() !== 'granted') return false;\n    restoreAnalyticsStorage();",
+    "replace": "    if (getAnalyticsConsent() !== 'granted') return false;",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "setting not restored before a new page is configured",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    state.page = page;\n    restoreAnalyticsStorage();",
+    "replace": "    state.page = page;",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "setting not restored when a held page is released",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      else restoreAnalyticsStorage();\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "setting restored although Google Analytics has no say",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  if (state.overruled && analyticsStorageWanted()) grantAnalyticsStorage();",
+    "replace": "  if (state.overruled) grantAnalyticsStorage();",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "grant does not clear the note",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  state.overruled = false;\n  if (typeof window.gtag === 'function') window.gtag('consent', 'update', { ...ANALYTICS_GRANTED });",
+    "replace": "  if (typeof window.gtag === 'function') window.gtag('consent', 'update', { ...ANALYTICS_GRANTED });",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "grant clears the note after writing instead of before",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  state.overruled = false;\n  if (typeof window.gtag === 'function') window.gtag('consent', 'update', { ...ANALYTICS_GRANTED });",
+    "replace": "  if (typeof window.gtag === 'function') window.gtag('consent', 'update', { ...ANALYTICS_GRANTED });\n  state.overruled = false;",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard speaks while Google Analytics is stopped",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  return state.measurementId !== null && state.mode !== 'stopped' && getAnalyticsConsent() === 'granted';",
+    "replace": "  return state.measurementId !== null && getAnalyticsConsent() === 'granted';",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard speaks without the analytics permission",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  return state.measurementId !== null && state.mode !== 'stopped' && getAnalyticsConsent() === 'granted';",
+    "replace": "  return state.measurementId !== null && state.mode !== 'stopped';",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard speaks although the tag never started",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  return state.measurementId !== null && state.mode !== 'stopped' && getAnalyticsConsent() === 'granted';",
+    "replace": "  return state.mode !== 'stopped' && getAnalyticsConsent() === 'granted';",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard overlooks a default",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  if (command === null || (command.kind !== 'update' && command.kind !== 'default')) return false;",
+    "replace": "  if (command === null || command.kind !== 'update') return false;",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard overlooks an update",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  if (command === null || (command.kind !== 'update' && command.kind !== 'default')) return false;",
+    "replace": "  if (command === null || command.kind !== 'default') return false;",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard reacts to commands that do not mention analytics storage",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  if (!('analytics_storage' in command.settings) || command.settings.analytics_storage === 'granted') return false;",
+    "replace": "  if (command.settings.analytics_storage === 'granted') return false;",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard reacts to a grant, its own included",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  if (!('analytics_storage' in command.settings) || command.settings.analytics_storage === 'granted') return false;",
+    "replace": "  if (!('analytics_storage' in command.settings)) return false;",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard changes what push returns",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      return length;\n    };\n    Object.defineProperty(queue, 'push'",
+    "replace": "      return 0;\n    };\n    Object.defineProperty(queue, 'push'",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard hands on only the first entry",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      const length = inner.apply(this, entries);",
+    "replace": "      const length = inner.call(this, entries[0]);",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard visible to code that walks the queue (push)",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "{ value: guarded, writable: true, configurable: true, enumerable: false }",
+    "replace": "{ value: guarded, writable: true, configurable: true, enumerable: true }",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard visible to code that walks the queue (mark)",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "{ value: true, writable: false, configurable: true, enumerable: false }",
+    "replace": "{ value: true, writable: false, configurable: true, enumerable: true }",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "nobody else can wrap the queue after the guard",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "{ value: guarded, writable: true, configurable: true, enumerable: false }",
+    "replace": "{ value: guarded, writable: false, configurable: true, enumerable: false }",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard answers one time too many before standing down",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      if (state.answers.length >= CONSENT_GUARD_LIMIT) {",
+    "replace": "      if (state.answers.length > CONSENT_GUARD_LIMIT) {",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard limit raised",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "export const CONSENT_GUARD_LIMIT = 20;",
+    "replace": "export const CONSENT_GUARD_LIMIT = 200;",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard window widened",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "export const CONSENT_GUARD_WINDOW_MS = 10_000;",
+    "replace": "export const CONSENT_GUARD_WINDOW_MS = 10_000_000;",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard counts answers however old",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      state.answers = state.answers.filter((at) => now - at < CONSENT_GUARD_WINDOW_MS);\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "standing down is not recorded",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "        state.guardTripped = true;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "guard starts answering again after standing down",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  if (state.guardTripped) return;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "a failed resume leaves the tag marked as sending",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "      state.mode = was;\n      throw error;",
+    "replace": "      throw error;",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "resume does not record that it resumed",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    state.mode = 'sending';\n    try {",
+    "replace": "    try {",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  },
+  {
+    "name": "stop: no off switch for the configured property unless its tag was started here",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    switchOffConfigured(config);\n    if (state.measurementId === null) return;\n    const was = state.mode;",
+    "replace": "    if (state.measurementId === null) return;\n    const was = state.mode;",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "hold: no off switch for the configured property unless its tag was started here",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "    switchOffConfigured(config);\n    if (state.measurementId === null) return;\n    setDisabled(state.measurementId, true);",
+    "replace": "    if (state.measurementId === null) return;\n    setDisabled(state.measurementId, true);",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "off switch set although the site has Google Analytics switched off",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  if (config && config.enabled && isValidMeasurementId(config.measurementId)) setDisabled(config.measurementId, true);",
+    "replace": "  if (config && isValidMeasurementId(config.measurementId)) setDisabled(config.measurementId, true);",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "off switch set under a malformed Measurement ID",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "  if (config && config.enabled && isValidMeasurementId(config.measurementId)) setDisabled(config.measurementId, true);",
+    "replace": "  if (config && config.enabled) setDisabled(config.measurementId, true);",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "the configured property is switched on instead of off",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "isValidMeasurementId(config.measurementId)) setDisabled(config.measurementId, true);",
+    "replace": "isValidMeasurementId(config.measurementId)) setDisabled(config.measurementId, false);",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts",
+      "tests/lib/googleAnalyticsBesideGoogleAds.test.tsx"
+    ]
+  },
+  {
+    "name": "Google Ads' campaign cookie removed with Google Analytics' cookies",
+    "file": "src/lib/analytics/gtag.ts",
+    "find": "const GA_COOKIE_PATTERN = /^(_ga|_ga_.+|_gid|_gat|_gat_.+|_gac_(?!gb_).+)$/;",
+    "replace": "const GA_COOKIE_PATTERN = /^(_ga|_ga_.+|_gid|_gat|_gat_.+|_gac_.+)$/;",
+    "tests": [
+      "tests/lib/googleAnalyticsTag.test.ts"
+    ]
+  }
+]

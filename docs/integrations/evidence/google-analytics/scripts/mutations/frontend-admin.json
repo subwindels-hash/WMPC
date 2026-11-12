@@ -1,0 +1,614 @@
+[
+  {
+    "name": "a malformed Measurement ID is sent to the server",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "  if (measurementId !== '' && !isValidMeasurementId(measurementId)) {",
+    "replace": "  if (false) {",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a malformed property ID is sent to the server",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "  if (propertyId !== '' && !isValidPropertyId(propertyId)) {",
+    "replace": "  if (false) {",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a malformed container is sent to the server",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "  if (gtmContainerId !== '' && !isValidGtmContainerId(gtmContainerId)) {",
+    "replace": "  if (false) {",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "it can be switched on without a Measurement ID",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "  if (form.enabled && measurementId === '') return 'Enter a Measurement ID before switching Google Analytics on.';\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "an empty field is refused while switched off",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "  if (measurementId !== '' && !isValidMeasurementId(measurementId)) {",
+    "replace": "  if (!isValidMeasurementId(measurementId)) {",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "IDs are validated untrimmed",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "  const measurementId = form.measurementId.trim();\n  const propertyId = form.propertyId.trim();",
+    "replace": "  const measurementId = form.measurementId;\n  const propertyId = form.propertyId;",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a save goes out despite a validation problem",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "    setError(problem);\n    if (problem) return;\n    setSaving(true);",
+    "replace": "    setError(problem);\n    setSaving(true);",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the Measurement ID is sent untrimmed",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "        measurementId: form.measurementId.trim(),",
+    "replace": "        measurementId: form.measurementId,",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the switch is always sent as on",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "        enabled: form.enabled,",
+    "replace": "        enabled: true,",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the container is not sent",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "        gtmContainerId: form.gtmContainerId.trim(),\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the property ID is not sent",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "        propertyId: form.propertyId.trim(),\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the status shown after a save is the form's, not the server's",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "      adopt(res.data?.data);\n      setTestResult(null);\n      toast.success('Google Analytics settings saved');",
+    "replace": "      setTestResult(null);\n      toast.success('Google Analytics settings saved');",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a refused save is reported as saved",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "      setError(errorMessage(e, 'Google Analytics settings could not be saved.'));",
+    "replace": "      toast.success('Google Analytics settings saved');",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the server's reason for a refusal is not shown",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "  return typeof message === 'string' && message ? message : fallback;",
+    "replace": "  return fallback;",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "\"enabled\" that is not exactly true shows as on",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "      enabled: data.enabled === true,",
+    "replace": "      enabled: Boolean(data.enabled),",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "an unknown status is shown as it came",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "  const status = STATUSES.find((candidate) => candidate === data.trackingStatus) ?? 'not_configured';",
+    "replace": "  const status = (data.trackingStatus ?? 'not_configured') as TrackingStatus;",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "switched on is shown as verified",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "  enabled_unverified: { label: 'Switched on, not verified — loads for visitors who allow Google Analytics. Run \"Test connection\".', tone: 'warn' },",
+    "replace": "  enabled_unverified: { label: 'Switched on — working', tone: 'ok' },",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a stream mismatch is not shown",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "          {verification.streamMatched === false && (",
+    "replace": "          {false && (",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a stream mismatch is shown when the check could not run",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "          {verification.streamMatched === false && (",
+    "replace": "          {verification.streamMatched !== true && (",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "Google's own page tracking being on is not shown",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "          {verification.googlePageChangeTracking === true && (",
+    "replace": "          {false && (",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "Google's own page tracking is flagged when it could not be checked",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "          {verification.googlePageChangeTracking === true && (",
+    "replace": "          {verification.googlePageChangeTracking !== false && (",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "an admin can edit the Tag Manager container",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "  const mayEditContainer = role === 'SUPER_ADMIN';",
+    "replace": "  const mayEditContainer = role !== null;",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a super admin cannot edit the Tag Manager container",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "  const mayEditContainer = role === 'SUPER_ADMIN';",
+    "replace": "  const mayEditContainer = false;",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the controls are editable before the stored settings arrive",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "                disabled={loading}\n                value={form.measurementId}",
+    "replace": "                value={form.measurementId}",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a failed load shows an editable empty form",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "      setLoadError('Google Analytics settings could not be loaded.');",
+    "replace": "      setLoadError('');",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the build-time ID replaces what an admin configured",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "    setForm(next.form.measurementId === '' && isValidMeasurementId(suggested) ? { ...next.form, measurementId: suggested } : next.form);",
+    "replace": "    setForm(isValidMeasurementId(suggested) ? { ...next.form, measurementId: suggested } : next.form);",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a malformed build-time ID is offered",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "    setForm(next.form.measurementId === '' && isValidMeasurementId(suggested) ? { ...next.form, measurementId: suggested } : next.form);",
+    "replace": "    setForm(next.form.measurementId === '' && suggested ? { ...next.form, measurementId: suggested } : next.form);",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the build-time ID is never offered",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "    setForm(next.form.measurementId === '' && isValidMeasurementId(suggested) ? { ...next.form, measurementId: suggested } : next.form);",
+    "replace": "    setForm(next.form);",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the key stays in the form after it was stored",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "      // The key leaves this form the moment the server has it.\n      setKeyText('');\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "an empty key is sent",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "    if (serviceAccountJson === '') { setKeyError('Paste the contents of the service-account key file (JSON).'); return; }\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "an oversized key is sent",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "    if (serviceAccountJson.length > MAX_KEY_LENGTH) { setKeyError('That is too long to be a service-account key file.'); return; }\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the key is sent with the settings",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "      const res = await api.put('/admin/google-analytics/credentials', { serviceAccountJson });",
+    "replace": "      const res = await api.put('/admin/google-analytics', { serviceAccountJson });",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the key status is not updated after storing",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "      setView((previous) => ({ ...previous, credentials: toAdminView({ credentials: res.data?.data }).credentials }));\n      // The key leaves",
+    "replace": "      // The key leaves",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "removing the key does not ask the server",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "      const res = await api.delete('/admin/google-analytics/credentials');",
+    "replace": "      const res = { data: { data: null } };",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Remove key\" is offered when no key is stored",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "              {(credentials.configured || credentials.unreadable) && (",
+    "replace": "              {(",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "an unreadable key is shown as a working one",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "            {credentials.unreadable ? (",
+    "replace": "            {false ? (",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the test runs against unsaved changes",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "disabled={testing || loading || unsaved} isLoading={testing}>",
+    "replace": "disabled={testing || loading} isLoading={testing}>",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a failed test is shown as passed",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "    ok: outcome.ok === true,",
+    "replace": "    ok: outcome.ok !== false,",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the status is not updated after a test",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "      if (settings) setView(toAdminView(settings));",
+    "replace": "      /* kept */",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a stand-in answer is not marked",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "                {testResult.standIn && (",
+    "replace": "                {false && (",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a step that could not be checked is shown as passed",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "{step.ok === true ? '✓' : step.ok === false ? '✗' : '–'}",
+    "replace": "{step.ok === false ? '✗' : '✓'}",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a failed step is shown as passed",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "{step.ok === true ? ' — passed' : step.ok === false ? ' — failed' : ' — could not be checked'}",
+    "replace": "{' — passed'}",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "a test that could not be run shows nothing",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "      setTestError(errorMessage(e, 'The test could not be run.'));",
+    "replace": "      /* silent */",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "there are unsaved changes that are not flagged",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "            {unsaved && !loading && <span",
+    "replace": "            {false && <span",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the reports are asked of another endpoint",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "      const response = await api.get('/admin/google-analytics/report', { params: { days: range } });",
+    "replace": "      const response = await api.get('/admin/reports', { params: { days: range } });",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "the period is not sent",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "      const response = await api.get('/admin/google-analytics/report', { params: { days: range } });",
+    "replace": "      const response = await api.get('/admin/google-analytics/report', { params: { days: 28 } });",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "an unexpected answer is drawn as a report",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "  if (data.available !== true) return { available: false, message: text(data.message) || 'Reports are not available.' };",
+    "replace": "  if (data.available === false) return { available: false, message: text(data.message) || 'Reports are not available.' };",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "the server's reason for \"not available\" is not shown",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "  if (data.available !== true) return { available: false, message: text(data.message) || 'Reports are not available.' };",
+    "replace": "  if (data.available !== true) return { available: false, message: 'Reports are not available.' };",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "a refused report is drawn as a table",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "  if (data.ok !== true) return { ok: false, message: text(data.message) || 'This report is not available.' };",
+    "replace": "  if (data.ok === undefined) return { ok: false, message: text(data.message) || 'This report is not available.' };",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "stand-in figures are not marked",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "            {report.standIn && (",
+    "replace": "            {false && (",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "figures from Google are marked as a stand-in",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "    standIn: data.standIn === true,",
+    "replace": "    standIn: data.standIn !== false || true,",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "a rate is shown as a raw number",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "  if (column === 'engagementRate') return `${(number * 100).toFixed(1)}%`;\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "revenue is shown without its currency",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "      if (currencyCode) return new Intl.NumberFormat(undefined, { style: 'currency', currency: currencyCode }).format(number);",
+    "replace": "      /* plain */",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "dates are shown as Google sends them",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "  if (column === 'date' && /^\\d{8}$/.test(value)) return `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`;\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "realtime is shown as zero when it is not available",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "    realtime: realtime.ok === true && typeof realtime.activeUsers === 'number'\n      ? { ok: true, activeUsers: realtime.activeUsers }\n      : { ok: false, message: text(realtime.message) || 'Not available.' },",
+    "replace": "    realtime: { ok: true, activeUsers: typeof realtime.activeUsers === 'number' ? realtime.activeUsers : 0 },",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "an empty report is drawn as an empty table",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "  if (section.rows.length === 0) return <p className=\"text-sm text-gray-500\">No data for this period yet.</p>;\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "a failed request shows nothing",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "      setError(typeof message === 'string' && message ? message : 'The reports could not be loaded.');",
+    "replace": "      /* silent */",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "the excluded pages are counted as measured",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "      const key = page.area === 'excluded' ? `excluded:${page.excludedBecause}` : page.area;",
+    "replace": "      const key = page.area === 'excluded' ? 'standard' : page.area;",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "the DebugView switch does not store anything",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "    if (setGoogleAnalyticsDebugEnabled(next)) { setEnabled(next); setFailed(false); } else setFailed(true);",
+    "replace": "    setEnabled(next);",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "the DebugView switch ignores what is stored",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "  useEffect(() => { setEnabled(isGoogleAnalyticsDebugEnabled()); }, []);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "a browser that will not store the setting shows it as switched",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "    if (setGoogleAnalyticsDebugEnabled(next)) { setEnabled(next); setFailed(false); } else setFailed(true);",
+    "replace": "    setGoogleAnalyticsDebugEnabled(next); setEnabled(next);",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "the page is open to every signed-in role",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "    <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>",
+    "replace": "    <ProtectedRoute>",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "the coverage list is hidden when reports are not available",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "      <Coverage />\n      <DebugSwitch />",
+    "replace": "      {report && report.available && <Coverage />}\n      <DebugSwitch />",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "the settings card says it loads for visitors who allow \"analytics\"",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "loads only for visitors who allow Google Analytics.\"",
+    "replace": "loads only for visitors who allow analytics.\"",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the status says it loads for visitors who allow \"analytics\"",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "label: 'Switched on, not verified — loads for visitors who allow Google Analytics. Run",
+    "replace": "label: 'Switched on, not verified — loads for visitors who allow analytics. Run",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the settings card does not say that Visitor Analytics is a separate feature",
+    "file": "src/components/admin/GoogleAnalyticsSettingsCard.tsx",
+    "find": "            These rules are Google Analytics&apos; own: Visitor Analytics, the site&apos;s own statistics, is a separate\n            feature with its own settings and its own rules.\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalyticsSettingsCard.test.tsx"
+    ]
+  },
+  {
+    "name": "the dashboard tells the admin to \"allow analytics\" on the public site",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "Then open the public site in this browser, allow Google\n          Analytics there, and watch",
+    "replace": "Then open the public site in this browser, allow analytics\n          there, and watch",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  },
+  {
+    "name": "the dashboard does not say that its figures will not match Visitor Analytics",
+    "file": "src/app/dashboard/admin/google-analytics/page.tsx",
+    "find": "counted, so these figures are lower than the site&apos;s real traffic, and they will not match Visitor\n            Analytics, the site&apos;s own statistics, which counts by its own rules.{' '}",
+    "replace": "counted, so these figures are lower than the site&apos;s real traffic.{' '}",
+    "tests": [
+      "tests/components/GoogleAnalyticsDashboard.test.tsx"
+    ]
+  }
+]

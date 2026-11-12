@@ -817,6 +817,42 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/admin/google-ads/verify', body: $body);
     }
 
+    /** GET /api/v1/admin/google-analytics · operationId: admin_getGoogleAnalyticsSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_getGoogleAnalyticsSettings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/google-analytics');
+    }
+
+    /** PUT /api/v1/admin/google-analytics · operationId: admin_updateGoogleAnalyticsSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_updateGoogleAnalyticsSettings(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/admin/google-analytics', body: $body);
+    }
+
+    /** PUT /api/v1/admin/google-analytics/credentials · operationId: admin_saveGoogleAnalyticsCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_saveGoogleAnalyticsCredentials(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/admin/google-analytics/credentials', body: $body);
+    }
+
+    /** DELETE /api/v1/admin/google-analytics/credentials · operationId: admin_removeGoogleAnalyticsCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_removeGoogleAnalyticsCredentials(): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/admin/google-analytics/credentials');
+    }
+
+    /** GET /api/v1/admin/google-analytics/report · operationId: admin_getGoogleAnalyticsReport · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_getGoogleAnalyticsReport(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/admin/google-analytics/report');
+    }
+
+    /** POST /api/v1/admin/google-analytics/test · operationId: admin_testGoogleAnalyticsConnection · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function admin_testGoogleAnalyticsConnection(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/admin/google-analytics/test', body: $body);
+    }
+
     /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
     public function adminKnowledge_get_history(): mixed
     {
@@ -1973,6 +2009,24 @@ final class WmpcOperations
     public function analytics_claimGoogleAdsConversions(array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/analytics/google-ads/conversions/claim', body: $body);
+    }
+
+    /** GET /api/v1/analytics/google-analytics/config · operationId: analytics_googleAnalyticsConfig · public endpoint (no bearer token required) */
+    public function analytics_googleAnalyticsConfig(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/analytics/google-analytics/config');
+    }
+
+    /** POST /api/v1/analytics/google-analytics/events/claim · operationId: analytics_claimGoogleAnalyticsEvents · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function analytics_claimGoogleAnalyticsEvents(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/analytics/google-analytics/events/claim', body: $body);
+    }
+
+    /** GET /api/v1/analytics/google-analytics/products/screen · operationId: analytics_screenGoogleAnalyticsProducts · public endpoint (no bearer token required) */
+    public function analytics_screenGoogleAnalyticsProducts(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/analytics/google-analytics/products/screen');
     }
 
     /** GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required) */

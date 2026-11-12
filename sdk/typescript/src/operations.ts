@@ -682,6 +682,36 @@ export class WmpcOperations {
     return this.client.request('/api/v1/admin/google-ads/verify', { method: 'POST', body });
   }
 
+  /** GET /api/v1/admin/google-analytics · operationId: admin_getGoogleAnalyticsSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_getGoogleAnalyticsSettings(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-analytics', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/admin/google-analytics · operationId: admin_updateGoogleAnalyticsSettings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_updateGoogleAnalyticsSettings(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-analytics', { method: 'PUT', body });
+  }
+
+  /** PUT /api/v1/admin/google-analytics/credentials · operationId: admin_saveGoogleAnalyticsCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_saveGoogleAnalyticsCredentials(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-analytics/credentials', { method: 'PUT', body });
+  }
+
+  /** DELETE /api/v1/admin/google-analytics/credentials · operationId: admin_removeGoogleAnalyticsCredentials · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_removeGoogleAnalyticsCredentials(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-analytics/credentials', { method: 'DELETE' });
+  }
+
+  /** GET /api/v1/admin/google-analytics/report · operationId: admin_getGoogleAnalyticsReport · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_getGoogleAnalyticsReport(): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-analytics/report', { method: 'GET' });
+  }
+
+  /** POST /api/v1/admin/google-analytics/test · operationId: admin_testGoogleAnalyticsConnection · requires bearer JWT (tenant scoping server-side via RLS) */
+  async admin_testGoogleAnalyticsConnection(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/admin/google-analytics/test', { method: 'POST', body });
+  }
+
   /** GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS) */
   async adminKnowledge_get_history(): Promise<unknown> {
     return this.client.request('/api/v1/admin/knowledge/history', { method: 'GET' });
@@ -1645,6 +1675,21 @@ export class WmpcOperations {
   /** POST /api/v1/analytics/google-ads/conversions/claim · operationId: analytics_claimGoogleAdsConversions · requires bearer JWT (tenant scoping server-side via RLS) */
   async analytics_claimGoogleAdsConversions(body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/analytics/google-ads/conversions/claim', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/analytics/google-analytics/config · operationId: analytics_googleAnalyticsConfig · public endpoint (no bearer token required) */
+  async analytics_googleAnalyticsConfig(): Promise<unknown> {
+    return this.client.request('/api/v1/analytics/google-analytics/config', { method: 'GET' });
+  }
+
+  /** POST /api/v1/analytics/google-analytics/events/claim · operationId: analytics_claimGoogleAnalyticsEvents · requires bearer JWT (tenant scoping server-side via RLS) */
+  async analytics_claimGoogleAnalyticsEvents(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/analytics/google-analytics/events/claim', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/analytics/google-analytics/products/screen · operationId: analytics_screenGoogleAnalyticsProducts · public endpoint (no bearer token required) */
+  async analytics_screenGoogleAnalyticsProducts(): Promise<unknown> {
+    return this.client.request('/api/v1/analytics/google-analytics/products/screen', { method: 'GET' });
   }
 
   /** GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required) */

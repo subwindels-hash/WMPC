@@ -558,6 +558,30 @@ public sealed class WmpcOperations
     public Task<object?> AdminVerifyGoogleAds(object? body) =>
         _client.Request("POST", "/api/v1/admin/google-ads/verify", body: body);
 
+    /// <summary>GET /api/v1/admin/google-analytics · operationId: admin_getGoogleAnalyticsSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetGoogleAnalyticsSettings() =>
+        _client.Request("GET", "/api/v1/admin/google-analytics");
+
+    /// <summary>PUT /api/v1/admin/google-analytics · operationId: admin_updateGoogleAnalyticsSettings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminUpdateGoogleAnalyticsSettings(object? body) =>
+        _client.Request("PUT", "/api/v1/admin/google-analytics", body: body);
+
+    /// <summary>PUT /api/v1/admin/google-analytics/credentials · operationId: admin_saveGoogleAnalyticsCredentials · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminSaveGoogleAnalyticsCredentials(object? body) =>
+        _client.Request("PUT", "/api/v1/admin/google-analytics/credentials", body: body);
+
+    /// <summary>DELETE /api/v1/admin/google-analytics/credentials · operationId: admin_removeGoogleAnalyticsCredentials · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminRemoveGoogleAnalyticsCredentials() =>
+        _client.Request("DELETE", "/api/v1/admin/google-analytics/credentials");
+
+    /// <summary>GET /api/v1/admin/google-analytics/report · operationId: admin_getGoogleAnalyticsReport · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminGetGoogleAnalyticsReport() =>
+        _client.Request("GET", "/api/v1/admin/google-analytics/report");
+
+    /// <summary>POST /api/v1/admin/google-analytics/test · operationId: admin_testGoogleAnalyticsConnection · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AdminTestGoogleAnalyticsConnection(object? body) =>
+        _client.Request("POST", "/api/v1/admin/google-analytics/test", body: body);
+
     /// <summary>GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AdminKnowledgeGetHistory() =>
         _client.Request("GET", "/api/v1/admin/knowledge/history");
@@ -1329,6 +1353,18 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/analytics/google-ads/conversions/claim · operationId: analytics_claimGoogleAdsConversions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AnalyticsClaimGoogleAdsConversions(object? body) =>
         _client.Request("POST", "/api/v1/analytics/google-ads/conversions/claim", body: body);
+
+    /// <summary>GET /api/v1/analytics/google-analytics/config · operationId: analytics_googleAnalyticsConfig · public endpoint (no bearer token required)</summary>
+    public Task<object?> AnalyticsGoogleAnalyticsConfig() =>
+        _client.Request("GET", "/api/v1/analytics/google-analytics/config");
+
+    /// <summary>POST /api/v1/analytics/google-analytics/events/claim · operationId: analytics_claimGoogleAnalyticsEvents · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AnalyticsClaimGoogleAnalyticsEvents(object? body) =>
+        _client.Request("POST", "/api/v1/analytics/google-analytics/events/claim", body: body);
+
+    /// <summary>GET /api/v1/analytics/google-analytics/products/screen · operationId: analytics_screenGoogleAnalyticsProducts · public endpoint (no bearer token required)</summary>
+    public Task<object?> AnalyticsScreenGoogleAnalyticsProducts() =>
+        _client.Request("GET", "/api/v1/analytics/google-analytics/products/screen");
 
     /// <summary>GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required)</summary>
     public Task<object?> AnalyticsMetaPixelConfig() =>

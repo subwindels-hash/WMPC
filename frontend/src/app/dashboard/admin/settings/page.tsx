@@ -9,9 +9,10 @@ import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import MetaPixelSettingsCard from '@/components/admin/MetaPixelSettingsCard';
 import TikTokPixelAdminPanel from '@/components/admin/TikTokPixelAdminPanel';
+import GoogleAnalyticsSettingsCard from '@/components/admin/GoogleAnalyticsSettingsCard';
 
 /** Settings with their own validated form; hidden from the raw JSON editor. */
-const DEDICATED_SETTING_KEYS = new Set(['meta_pixel', 'tiktok_pixel']);
+const DEDICATED_SETTING_KEYS = new Set(['meta_pixel', 'tiktok_pixel', 'google_analytics']);
 
 interface Setting {
   id: number;
@@ -157,6 +158,8 @@ function Settings() {
       <MetaPixelSettingsCard />
 
       <TikTokPixelAdminPanel />
+
+      <GoogleAnalyticsSettingsCard />
 
       <Card title="Email templates" subtitle="Subject + body with {{token}} placeholders">
         {templates.length === 0 && <p className="text-sm text-gray-500">No email templates found.</p>}

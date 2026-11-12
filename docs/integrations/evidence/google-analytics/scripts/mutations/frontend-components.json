@@ -1,0 +1,929 @@
+[
+  {
+    "name": "the question is asked while switched off",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  const unanswered = config.enabled && subject !== null && consent === 'unknown';\n",
+    "replace": "  const unanswered = subject !== null && consent === 'unknown';\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question is asked before it is known who is asked",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  const unanswered = config.enabled && subject !== null && consent === 'unknown';\n",
+    "replace": "  const unanswered = config.enabled && consent === 'unknown';\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question is asked again after it was answered",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  const unanswered = config.enabled && subject !== null && consent === 'unknown';\n",
+    "replace": "  const unanswered = config.enabled && subject !== null;\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "two questions are on screen at once",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  const asking = unanswered && !otherPromptOpen && measurablePage && (visitorNoticeClear || askedOf.current === subject);\n",
+    "replace": "  const asking = unanswered && measurablePage && (visitorNoticeClear || askedOf.current === subject);\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question is asked on a page where nothing is measured",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  const asking = unanswered && !otherPromptOpen && measurablePage && (visitorNoticeClear || askedOf.current === subject);\n",
+    "replace": "  const asking = unanswered && !otherPromptOpen && (visitorNoticeClear || askedOf.current === subject);\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question does not wait to learn whether the other one will be asked",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "const [otherPromptOpen, setOtherPromptOpen] = useState(true);",
+    "replace": "const [otherPromptOpen, setOtherPromptOpen] = useState(false);",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Allow\" from an account is not stored with the account",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentGrant();\n    setAnalyticsConsent('granted');",
+    "replace": "    setAnalyticsConsent('granted');",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Allow\" is recorded as a no",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentGrant();\n    setAnalyticsConsent('granted');",
+    "replace": "    if (isAuthenticated) void recordAnalyticsConsentGrant();\n    setAnalyticsConsent('denied');",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"No thanks\" is recorded as a yes",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "          onClick={() => setAnalyticsConsent('denied')}",
+    "replace": "          onClick={() => setAnalyticsConsent('granted')}",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"No thanks\" from an account withdraws on the server",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "          onClick={() => setAnalyticsConsent('denied')}",
+    "replace": "          onClick={() => { void recordAnalyticsConsentGrant({ replaceOutdated: true }); setAnalyticsConsent('denied'); }}",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the library is not told who is using the browser",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    setAnalyticsConsentSubject(subject);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a choice made elsewhere is not noticed",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    window.addEventListener(ANALYTICS_CONSENT_CHANGED_EVENT, read);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the tracker is not told which page is open",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    enterPage(pathname, typeof window === 'undefined' ? '' : window.location.search);",
+    "replace": "    /* nothing */",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the tracker never gets the query string",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    enterPage(pathname, typeof window === 'undefined' ? '' : window.location.search);",
+    "replace": "    enterPage(pathname, '');",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an account is permitted without asking the server",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    void resolveAnalyticsPermission(config).then((permitted) => {",
+    "replace": "    void Promise.resolve(true).then((permitted) => {",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the tracker is not told the answer",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      permittedFor.current = permitted ? who : null;\n      setAnalyticsState({ config, permitted });",
+    "replace": "      permittedFor.current = permitted ? who : null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the next person is measured under the previous permission until checked",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (permittedFor.current !== who) setAnalyticsState({ config, permitted: false });\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the tag is not stopped when the choice ends",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      permittedFor.current = null;\n      setAnalyticsState({ config, permitted: false });",
+    "replace": "      permittedFor.current = null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an answer for an earlier person is applied to the next",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      if (!alive) return;\n      permittedFor.current = permitted ? who : null;",
+    "replace": "      permittedFor.current = permitted ? who : null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an account that could not be checked is not asked about again",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  }, [config, subject, consent, pathname]);\n\n  // An explicit",
+    "replace": "  }, [config, subject, consent]);\n\n  // An explicit",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "cookies are removed when the server could not be asked",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (answer.answered && !answer.config.enabled) clearGoogleAnalyticsCookies();",
+    "replace": "    if (!answer.config.enabled) clearGoogleAnalyticsCookies();",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "cookies stay when the server says it is switched off",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (answer.answered && !answer.config.enabled) clearGoogleAnalyticsCookies();",
+    "replace": "    /* nothing */",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "purchases are never asked for",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (active && consent === 'granted') requestGoogleAnalyticsSync();",
+    "replace": "    /* nothing */",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "purchases are asked for before the customer answered",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (active && consent === 'granted') requestGoogleAnalyticsSync();",
+    "replace": "    if (active) requestGoogleAnalyticsSync();",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the signed-in session is never reported to the sync",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    setGoogleAnalyticsSessionActive(active);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the observers are attached while switched off",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (!config.enabled) return undefined;\n    let interceptorId",
+    "replace": "    let interceptorId",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "API responses are not observed",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      interceptorId = api.interceptors?.response?.use(observeAnalyticsApiResponse) ?? null;",
+    "replace": "      interceptorId = null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the API observer is left behind on unmount",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "        if (interceptorId !== null) api.interceptors.response.eject(interceptorId);",
+    "replace": "        /* left */",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an API client that cannot be observed breaks the page",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    try {\n      interceptorId = api.interceptors?.response?.use(observeAnalyticsApiResponse) ?? null;\n    } catch { /* observation is optional */ }",
+    "replace": "    interceptorId = api.interceptors?.response?.use(observeAnalyticsApiResponse) ?? null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "cart changes are not observed",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    setCartObserver({ onChange: observeCartChange, onRestored: observeCartRestored });\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the cart observer is left behind on unmount",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      setCartObserver(null);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the cart cannot be read",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    setAnalyticsCartReader(() => store.getState().cart?.items);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "clicks are not observed",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    document.addEventListener('click', observeAnalyticsClick, true);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the click observer is left behind on unmount",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      document.removeEventListener('click', observeAnalyticsClick, true);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the configuration is never read again",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      if (document.visibilityState === 'visible' && Date.now() - loadedAt >= CONFIG_MAX_AGE_MS) load(true);",
+    "replace": "      /* nothing */",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the configuration is read again on every return to the tab",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      if (document.visibilityState === 'visible' && Date.now() - loadedAt >= CONFIG_MAX_AGE_MS) load(true);",
+    "replace": "      if (document.visibilityState === 'visible') load(true);",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "reading again returns the copy already held",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      if (document.visibilityState === 'visible' && Date.now() - loadedAt >= CONFIG_MAX_AGE_MS) load(true);",
+    "replace": "      if (document.visibilityState === 'visible' && Date.now() - loadedAt >= CONFIG_MAX_AGE_MS) load(false);",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the configuration is read again while the tab is hidden",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      if (document.visibilityState === 'visible' && Date.now() - loadedAt >= CONFIG_MAX_AGE_MS) load(true);",
+    "replace": "      if (document.visibilityState !== 'visible' && Date.now() - loadedAt >= CONFIG_MAX_AGE_MS) load(true);",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the configuration is never loaded",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    load(false);\n    const onVisible",
+    "replace": "    const onVisible",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference is shown while switched off",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "  if (!config.enabled || subject === null) return null;",
+    "replace": "  if (subject === null) return null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference is shown before it is known whose choice it is",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "  if (!config.enabled || subject === null) return null;",
+    "replace": "  if (!config.enabled) return null;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Turn off\" from an account does not withdraw the stored permission",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentWithdrawal();\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Turn off\" is recorded as a yes",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentWithdrawal();\n    setAnalyticsConsent('denied');",
+    "replace": "    if (isAuthenticated) void recordAnalyticsConsentWithdrawal();\n    setAnalyticsConsent('granted');",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Turn off\" from an account stores an Allow",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentWithdrawal();",
+    "replace": "    if (isAuthenticated) void recordAnalyticsConsentGrant();",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Allow\" from an account is not stored with the account (preference)",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentGrant();\n    setAnalyticsConsent('granted');",
+    "replace": "    setAnalyticsConsent('granted');",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Allow\" is recorded as a no (preference)",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    if (isAuthenticated) void recordAnalyticsConsentGrant();\n    setAnalyticsConsent('granted');",
+    "replace": "    if (isAuthenticated) void recordAnalyticsConsentGrant();\n    setAnalyticsConsent('denied');",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference does not follow a change of choice",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    window.addEventListener(ANALYTICS_CONSENT_CHANGED_EVENT, read);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference shows another person's choice",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "    setAnalyticsConsentSubject(subject);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Allow\" is offered when already allowed",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "        {consent !== 'granted' && (",
+    "replace": "        {(",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "\"Turn off\" is offered when already off",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "        {consent !== 'denied' && (",
+    "replace": "        {(",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the time and notice version of the choice are not shown",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "      {record && record.status === consent && (",
+    "replace": "      {false && (",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a signed-in customer is not told the withdrawal covers the account",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "{isAuthenticated ? ', and withdraws the permission stored with your account so that it stops on your other devices too' : ''}",
+    "replace": "{''}",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a visitor is told about an account",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "{isAuthenticated ? ', and withdraws the permission stored with your account so that it stops on your other devices too' : ''}",
+    "replace": "{', and withdraws the permission stored with your account so that it stops on your other devices too'}",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "another question being answered is not noticed",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      window.addEventListener(other.changed, read);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "another question counts as open even when it was answered",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "on[index] === true && other.choice() === 'unknown'",
+    "replace": "on[index] === true",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "another question counts as open while that integration is off",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "on[index] === true && other.choice() === 'unknown'",
+    "replace": "other.choice() === 'unknown'",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "only Meta's question is waited for, not TikTok's",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "setOtherPromptOpen(OTHER_PROMPTS.some(",
+    "replace": "setOtherPromptOpen(OTHER_PROMPTS.slice(0, 1).some(",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "only TikTok's question is waited for, not Meta's",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "setOtherPromptOpen(OTHER_PROMPTS.some((other, index) => on[index] === true && other.choice() === 'unknown'));",
+    "replace": "setOtherPromptOpen(OTHER_PROMPTS.some((other, index) => index > 0 && on[index] === true && other.choice() === 'unknown'));",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question is asked before every other integration has said whether it is on",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      if (!alive || on.includes(null)) return;\n",
+    "replace": "      if (!alive) return;\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "TikTok is taken to be switched off without asking",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "isOn: () => loadTikTokPixelConfig().then((loaded) => loaded.enabled === true)",
+    "replace": "isOn: () => loadTikTokPixelConfig().then(() => false)",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "Meta is taken to be switched off without asking",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "isOn: () => loadMetaPixelConfig().then((loaded) => loaded.enabled === true)",
+    "replace": "isOn: () => loadMetaPixelConfig().then(() => false)",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "TikTok is taken to be switched on whatever its configuration says",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "isOn: () => loadTikTokPixelConfig().then((loaded) => loaded.enabled === true)",
+    "replace": "isOn: () => loadTikTokPixelConfig().then(() => true)",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "TikTok's question is judged by the answer given to Meta",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "choice: getTikTokMeasurementConsent, changed:",
+    "replace": "choice: getMarketingConsent, changed:",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "Meta's question is judged by the answer given to TikTok",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "choice: getMarketingConsent, changed:",
+    "replace": "choice: getTikTokMeasurementConsent, changed:",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an answer to TikTok's question is listened for on Meta's event",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "changed: TIKTOK_MEASUREMENT_CONSENT_CHANGED_EVENT }",
+    "replace": "changed: MARKETING_CONSENT_CHANGED_EVENT }",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an answer to Meta's question is listened for on TikTok's event",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "changed: MARKETING_CONSENT_CHANGED_EVENT }",
+    "replace": "changed: TIKTOK_MEASUREMENT_CONSENT_CHANGED_EVENT }",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a configuration that cannot be read holds the question up for good",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "        // An integration whose configuration cannot be read asks nothing.\n        .catch(() => { on[index] = false; })\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a configuration that cannot be read counts as a question on screen",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": ".catch(() => { on[index] = false; })",
+    "replace": ".catch(() => { on[index] = true; })",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "Visitor Intelligence's bar is not waited for at all",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  const asking = unanswered && !otherPromptOpen && measurablePage && (visitorNoticeClear || askedOf.current === subject);\n",
+    "replace": "  const asking = unanswered && !otherPromptOpen && measurablePage;\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question steps back when Visitor Intelligence's bar appears late (it vanishes under a finger)",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  const asking = unanswered && !otherPromptOpen && measurablePage && (visitorNoticeClear || askedOf.current === subject);\n",
+    "replace": "  const asking = unanswered && !otherPromptOpen && measurablePage && visitorNoticeClear;\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "having been asked once, anybody on this browser is asked over an open bar",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  const asking = unanswered && !otherPromptOpen && measurablePage && (visitorNoticeClear || askedOf.current === subject);\n",
+    "replace": "  const asking = unanswered && !otherPromptOpen && measurablePage && (visitorNoticeClear || askedOf.current !== null);\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question is remembered as asked before it was (no waiting at all)",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (asking) askedOf.current = subject;\n",
+    "replace": "    askedOf.current = subject;\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a bar that is on the screen is read as no bar",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  if (stopped === 'consent_required') return 'showing';\n",
+    "replace": "  if (stopped === 'consent_required') return 'not-showing';\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a bar that is on the screen is read as not known: the question appears after the waiting time",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  if (stopped === 'consent_required') return 'showing';\n",
+    "replace": "  if (stopped === 'consent_required') return 'not-known';\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a bar answered before on this device still holds the question back",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  if (hasDismissedConsentNotice()) return 'not-showing';\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "a bar answered before is read as still showing",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  if (hasDismissedConsentNotice()) return 'not-showing';\n",
+    "replace": "  if (hasDismissedConsentNotice()) return 'showing';\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "Visitor Intelligence stopped for another reason: the question waits all the same",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  return stopped === null ? 'not-known' : 'not-showing';\n",
+    "replace": "  return 'not-known';\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "Visitor Intelligence recording, or not answered yet, is read as no bar: no waiting",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  return stopped === null ? 'not-known' : 'not-showing';\n",
+    "replace": "  return 'not-showing';\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the waiting time is not waited",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "(notice === 'not-known' && Date.now() - since >= VISITOR_NOTICE_SETTLE_MS)",
+    "replace": "(notice === 'not-known')",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the waiting time never ends",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "(notice === 'not-known' && Date.now() - since >= VISITOR_NOTICE_SETTLE_MS)",
+    "replace": "(notice === 'not-known' && false)",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the waiting time is a tenth of what it says",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "export const VISITOR_NOTICE_SETTLE_MS = 3_000;",
+    "replace": "export const VISITOR_NOTICE_SETTLE_MS = 300;",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "an open bar is waited out like an unknown one: the question appears over it after the waiting time",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "setVisitorNoticeClear(notice === 'not-showing' || (notice",
+    "replace": "setVisitorNoticeClear(notice !== 'not-known' || (notice",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the bar is looked at once and never again",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    const timer = window.setInterval(read, VISITOR_NOTICE_POLL_MS);\n",
+    "replace": "    const timer = window.setInterval(() => undefined, VISITOR_NOTICE_POLL_MS);\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the timer is left running after the question is answered or the page has gone",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      window.clearInterval(timer);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the timer runs although there is nothing to ask",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "    if (!unanswered) return undefined;\n    const since = Date.now();\n",
+    "replace": "    const since = Date.now();\n",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the old answer about the bar is kept for the next person",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      setVisitorNoticeClear(false);\n",
+    "replace": "",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the heading asks about \"analytics\", like Visitor Intelligence's button",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": ">Allow Google Analytics?</h2>",
+    "replace": ">Allow analytics?</h2>",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the landmark is named like Visitor Intelligence's",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "aria-label=\"Google Analytics consent\"",
+    "replace": "aria-label=\"Analytics consent\"",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the notice says what is left out of \"analytics\"",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "link (such as a password reset, an invoice or a parcel-tracking link) are left out of Google Analytics\n          altogether.",
+    "replace": "link (such as a password reset, an invoice or a parcel-tracking link) are left out of analytics\n          altogether.",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the notice says \"only what you do after Allow is measured\" — by anything",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "Google Analytics measures only what you do after you choose Allow.",
+    "replace": "Only what you do after you choose Allow is measured.",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the notice does not say that the answer is about Google Analytics only",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "Your answer is about Google Analytics only and\n          applies to this device only.",
+    "replace": "Your answer\n          applies to this device only.",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the notice says \"For analytics we do not send…\"",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "For Google Analytics we do not send Google your name",
+    "replace": "For analytics we do not send Google your name",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference control is headed \"Analytics\"",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "<h2 className=\"text-base font-bold text-gray-900\">Google Analytics</h2>",
+    "replace": "<h2 className=\"text-base font-bold text-gray-900\">Analytics</h2>",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference control says \"only what you do after allowing it is measured\"",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "It measures\n        only what you do after allowing it; nothing from before.",
+    "replace": "Only what you do after allowing it is measured; nothing from before.",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the preference control's landmark is named for \"analytics\"",
+    "file": "src/components/analytics/AnalyticsPreference.tsx",
+    "find": "aria-label=\"Google Analytics preference\"",
+    "replace": "aria-label=\"Analytics preference\"",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "on a phone the question sits at the very bottom, under the site's navigation bar (as before the browser run)",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] xl:bottom-4 [@media(hover:hover)_and_(pointer:fine)]:bottom-4',",
+    "replace": "  'bottom-3 sm:bottom-4',",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question is lifted by less than the navigation bar is tall",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] xl:bottom-4 [@media(hover:hover)_and_(pointer:fine)]:bottom-4',",
+    "replace": "  'bottom-[calc(3rem+env(safe-area-inset-bottom))] xl:bottom-4 [@media(hover:hover)_and_(pointer:fine)]:bottom-4',",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question goes back into the corner at lg, where one of the navigation bars is still showing",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] xl:bottom-4 [@media(hover:hover)_and_(pointer:fine)]:bottom-4',",
+    "replace": "  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-4 [@media(hover:hover)_and_(pointer:fine)]:bottom-4',",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question stays lifted on a device with a mouse",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] xl:bottom-4 [@media(hover:hover)_and_(pointer:fine)]:bottom-4',",
+    "replace": "  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] xl:bottom-4',",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the question may grow taller than the screen",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "  'flex max-h-[calc(100dvh_-_6rem_-_env(safe-area-inset-bottom))] flex-col',",
+    "replace": "  'flex flex-col',",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the notice does not scroll: on a short screen the buttons are pushed off it",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      <div className=\"min-h-0 overflow-y-auto\" data-testid=\"google-analytics-notice\">",
+    "replace": "      <div data-testid=\"google-analytics-notice\">",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the buttons may be squeezed out of the box",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      <div className=\"mt-3 flex shrink-0 flex-wrap gap-2\">",
+    "replace": "      <div className=\"mt-3 flex flex-wrap gap-2\">",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  },
+  {
+    "name": "the placement is not applied to the question at all",
+    "file": "src/components/analytics/GoogleAnalytics.tsx",
+    "find": "      className={`${PROMPT_PLACEMENT} rounded-xl border",
+    "replace": "      className={`fixed inset-x-3 bottom-3 z-[60] rounded-xl border",
+    "tests": [
+      "tests/components/GoogleAnalytics.test.tsx"
+    ]
+  }
+]

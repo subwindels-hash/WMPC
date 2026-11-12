@@ -6,6 +6,7 @@ import walletReducer from './walletSlice';
 import orderReducer from './orderSlice';
 import cartReducer from './cartSlice';
 import productReactionsReducer from './productReactionsSlice';
+import { cartObserverMiddleware } from '@/lib/analytics/cartObserver';
 import {
   productReducer,
   wishlistReducer,
@@ -44,7 +45,12 @@ export const store = configureStore({
     reviews: reviewReducer,
     analytics: analyticsReducer,
   },
-  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(googleAdsMiddleware),
+  // Two independent observers, main's first. Neither changes an action.
+  //  - googleAdsMiddleware: Google Ads "add to cart" (advertising consent).
+  //  - cartObserverMiddleware: reports which cart lines gained or lost units
+  //    to a listener, when one is registered (Google Analytics, after the
+  //    separate analytics consent). It does nothing at all without a listener.
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(googleAdsMiddleware, cartObserverMiddleware),
   devTools: process.env.NODE_ENV !== 'production',
 });
 

@@ -1,0 +1,119 @@
+[
+ {
+  "name": "the release goes on although the consent has gone since the first step",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    const gate = await readGate(tx);\n    if (gate.stop) return gate.stop;\n    const { consent, consentFrom, floor } = gate;",
+  "replace": "    const gate = await readGate(tx);\n    const { consent, consentFrom, floor } = gate as unknown as { consent: { id: number; version: number; granted_at: Date }; consentFrom: Date; floor: Date };",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the per-user lock is not taken",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${GOOGLE_ANALYTICS_LOCK_NAMESPACE}::int, ${userId}::int)`;\n",
+  "replace": "",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the screening runs while the request holds a database connection",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "  const healthOrderIds = await healthRelatedOrderIds(scan.orderIds);",
+  "replace": "  const healthOrderIds = await withFreshTenantContext(context, () => healthRelatedOrderIds(scan.orderIds));",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the screening runs inside the first step",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    return { stop: null, orderIds: positiveIds([...orders.map((order) => order.id), ...refunds.map((refund) => refund.order_id)]) };",
+  "replace": "    const ids = positiveIds([...orders.map((order) => order.id), ...refunds.map((refund) => refund.order_id)]);\n    await healthRelatedOrderIds(ids);\n    return { stop: null, orderIds: ids };",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "a release transaction and a lock although nothing is left to release",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "  if (screenedOrderIds.length === 0) return claimResult('ok', 'granted');\n",
+  "replace": "",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the first step reads whole orders, not ids",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "where: paidOrders(gate.floor), select: { id: true }, orderBy",
+  "replace": "where: paidOrders(gate.floor), orderBy",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the first step looks at one order only",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "where: paidOrders(gate.floor), select: { id: true }, orderBy: { id: 'desc' }, take: GOOGLE_ANALYTICS_SCAN_LIMIT });",
+  "replace": "where: paidOrders(gate.floor), select: { id: true }, orderBy: { id: 'desc' }, take: 1 });",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the first step looks at one refund only",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "where: completedRefunds(gate.floor), select: { order_id: true }, orderBy: { id: 'desc' }, take: GOOGLE_ANALYTICS_SCAN_LIMIT });",
+  "replace": "where: completedRefunds(gate.floor), select: { order_id: true }, orderBy: { id: 'desc' }, take: 1 });",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the first step ignores the consent",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    if (gate.stop) return { stop: gate.stop, orderIds: [] as number[] };\n",
+  "replace": "",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the first step looks for orders paid before the consent",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    const orders = await tx.order.findMany({ where: paidOrders(gate.floor), select",
+  "replace": "    const orders = await tx.order.findMany({ where: paidOrders(new Date(0)), select",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the release looks for orders paid before the consent",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "      where: { ...paidOrders(floor), id: { in: screenedOrderIds } },",
+  "replace": "      where: { ...paidOrders(new Date(0)), id: { in: screenedOrderIds } },",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the release looks for refunds completed before the consent",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "      where: { ...completedRefunds(floor), order_id: { in: screenedOrderIds } },",
+  "replace": "      where: { ...completedRefunds(new Date(0)), order_id: { in: screenedOrderIds } },",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the release goes on asking the database although nothing is left after the lock",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    if (orders.length === 0 && refunds.length === 0) return claimResult('ok', 'granted');\n",
+  "replace": "",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ }
+]

@@ -60,6 +60,7 @@ import Page47 from '@/app/dashboard/super-admin/gift-cards/page';
 import Page48 from '@/app/dashboard/vendor/page';
 import Page49 from '@/app/dashboard/vendor/location/page';
 import Page50 from '@/app/dashboard/vendor/services/page';
+import Page51 from '@/app/dashboard/admin/google-analytics/page';
 import userReducer from '@/store/userSlice';
 import walletReducer from '@/store/walletSlice';
 import orderReducer from '@/store/orderSlice';
@@ -98,7 +99,7 @@ vi.mock('react-hot-toast', () => ({
   Toaster: () => null,
 }));
 // Dashboard chrome (Navbar/Sidebar) is swept separately; here we isolate the
-// page bodies so one chrome change cannot mask 51 page results.
+// page bodies so one chrome change cannot mask 52 page results.
 vi.mock('@/components/layout/DashboardLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
@@ -155,6 +156,7 @@ const PAGES: Array<{ page: string; primary: string; allowed: string[]; Component
   { page: '/dashboard/vendor', primary: 'VENDOR', allowed: ["VENDOR"], Component: Page48 },
   { page: '/dashboard/vendor/location', primary: 'VENDOR', allowed: ["VENDOR","SUPER_ADMIN"], Component: Page49 },
   { page: '/dashboard/vendor/services', primary: 'VENDOR', allowed: ["VENDOR"], Component: Page50 },
+  { page: '/dashboard/admin/google-analytics', primary: 'ADMIN', allowed: ["ADMIN","SUPER_ADMIN"], Component: Page51 },
 ];
 
 const ROLE_USER: Record<string, { id: number; roleName: string }> = {

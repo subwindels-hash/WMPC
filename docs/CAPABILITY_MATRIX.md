@@ -103,12 +103,12 @@ which is the correct reading while hosted blockers remain open.
 | Migrations | 154 | `backend/prisma/migrations/` |
 | Mounted API route groups | 238 | `backend/src/routes/index.ts` |
 | Route modules | 237 | `backend/src/routes/*.routes.ts` |
-| Service modules | 510 | `backend/src/services/` |
+| Service modules | 512 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 513 | `backend/tests/` |
-| Frontend test files | 195 | `frontend/tests/` |
+| Backend test files | 518 | `backend/tests/` |
+| Frontend test files | 213 | `frontend/tests/` |
 | Browser E2E specs | 10 | `frontend/e2e/` |
-| Frontend pages | 338 | `frontend/src/app/**/page.tsx` |
+| Frontend pages | 339 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 9 | `.github/workflows/` |
 | Operational runbooks | 15 | `docs/ops/*-runbook.md` |
 

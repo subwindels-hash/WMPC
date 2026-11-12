@@ -553,6 +553,30 @@ class WmpcOperations:
         """POST /api/v1/admin/google-ads/verify · operationId: admin_verifyGoogleAds · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/admin/google-ads/verify", body=body)
 
+    def admin_getGoogleAnalyticsSettings(self) -> object:
+        """GET /api/v1/admin/google-analytics · operationId: admin_getGoogleAnalyticsSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/google-analytics")
+
+    def admin_updateGoogleAnalyticsSettings(self, body: object) -> object:
+        """PUT /api/v1/admin/google-analytics · operationId: admin_updateGoogleAnalyticsSettings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/admin/google-analytics", body=body)
+
+    def admin_saveGoogleAnalyticsCredentials(self, body: object) -> object:
+        """PUT /api/v1/admin/google-analytics/credentials · operationId: admin_saveGoogleAnalyticsCredentials · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/admin/google-analytics/credentials", body=body)
+
+    def admin_removeGoogleAnalyticsCredentials(self) -> object:
+        """DELETE /api/v1/admin/google-analytics/credentials · operationId: admin_removeGoogleAnalyticsCredentials · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/admin/google-analytics/credentials")
+
+    def admin_getGoogleAnalyticsReport(self) -> object:
+        """GET /api/v1/admin/google-analytics/report · operationId: admin_getGoogleAnalyticsReport · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/admin/google-analytics/report")
+
+    def admin_testGoogleAnalyticsConnection(self, body: object) -> object:
+        """POST /api/v1/admin/google-analytics/test · operationId: admin_testGoogleAnalyticsConnection · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/admin/google-analytics/test", body=body)
+
     def adminKnowledge_get_history(self) -> object:
         """GET /api/v1/admin/knowledge/history · operationId: adminKnowledge_get_history · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/admin/knowledge/history")
@@ -1324,6 +1348,18 @@ class WmpcOperations:
     def analytics_claimGoogleAdsConversions(self, body: object) -> object:
         """POST /api/v1/analytics/google-ads/conversions/claim · operationId: analytics_claimGoogleAdsConversions · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/analytics/google-ads/conversions/claim", body=body)
+
+    def analytics_googleAnalyticsConfig(self) -> object:
+        """GET /api/v1/analytics/google-analytics/config · operationId: analytics_googleAnalyticsConfig · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/analytics/google-analytics/config")
+
+    def analytics_claimGoogleAnalyticsEvents(self, body: object) -> object:
+        """POST /api/v1/analytics/google-analytics/events/claim · operationId: analytics_claimGoogleAnalyticsEvents · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/analytics/google-analytics/events/claim", body=body)
+
+    def analytics_screenGoogleAnalyticsProducts(self) -> object:
+        """GET /api/v1/analytics/google-analytics/products/screen · operationId: analytics_screenGoogleAnalyticsProducts · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/analytics/google-analytics/products/screen")
 
     def analytics_metaPixelConfig(self) -> object:
         """GET /api/v1/analytics/meta-pixel/config · operationId: analytics_metaPixelConfig · public endpoint (no bearer token required)"""

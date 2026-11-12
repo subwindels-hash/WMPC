@@ -68,3 +68,7 @@ backend/uploads-private/
 
 # CI-generated inventory evidence (run output, not source)
 operations/evidence/
+
+# Deliberate-break check (docs/integrations/evidence/google-analytics/scripts/mutate.mjs): files that exist only while it runs
+.mutation-report-*.json
+.mutation-restore.json

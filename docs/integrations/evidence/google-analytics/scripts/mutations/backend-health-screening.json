@@ -1,0 +1,281 @@
+[
+ {
+  "name": "pharmacy fulfilment record ignored",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    for (const row of pharmacyOrders) health.add(row.order_id);\n",
+  "replace": "",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "medicine record ignored",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "      for (const line of lines) if (medicineIds.has(line.product_id)) health.add(line.order_id);\n",
+  "replace": "",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "pharmacy orders not removed before the release",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "  const screenedOrderIds = scan.orderIds.filter((id) => !healthOrderIds.has(id));",
+  "replace": "  const screenedOrderIds = scan.orderIds;",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the release reads refunds of orders that were not screened",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "      where: { ...completedRefunds(floor), order_id: { in: screenedOrderIds } },",
+  "replace": "      where: completedRefunds(floor),",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "refund order ids not screened",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "orderIds: positiveIds([...orders.map((order) => order.id), ...refunds.map((refund) => refund.order_id)]) };",
+  "replace": "orderIds: positiveIds([...orders.map((order) => order.id)]) };",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "too-many-lines guard removed",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    if (lines.length >= HEALTH_SCREEN_MAX_ORDER_LINES) {\n      throw new Error('Google Analytics: too many order lines to screen for pharmacy products');\n    }\n",
+  "replace": "",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "screening runs in the customer's tenant context",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    platformRole: 'SUPER_ADMIN',\n    tenantRole: null,\n    serviceIdentity: 'googleAnalytics.healthScreening',",
+  "replace": "    platformRole: null,\n    tenantRole: null,\n    serviceIdentity: 'googleAnalytics.healthScreening',",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "screening selects whole medicine rows",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "      const medicines = await tx.healthcareMedicine.findMany({ where: { product_id: { in: productIds } }, select: { product_id: true } });",
+  "replace": "      const medicines = await tx.healthcareMedicine.findMany({ where: { product_id: { in: productIds } } });",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "screening failure swallowed in the claim (fail open)",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "  const healthOrderIds = await healthRelatedOrderIds(scan.orderIds);",
+  "replace": "  const healthOrderIds = await healthRelatedOrderIds(scan.orderIds).catch(() => new Set<number>());",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "product screen fails open on error",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    return { restricted: ids.filter((id) => found.has(id)) };\n  } catch {\n    return { restricted: ids };\n  }",
+  "replace": "    return { restricted: ids.filter((id) => found.has(id)) };\n  } catch {\n    return { restricted: [] };\n  }",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "product screen answers 'none' when tracking is off",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    if (!isGoogleAnalyticsActive(await getGoogleAnalyticsSettings())) return { restricted: ids };",
+  "replace": "    if (!isGoogleAnalyticsActive(await getGoogleAnalyticsSettings())) return { restricted: [] };",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "product screen reads the database while tracking is off",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    if (!isGoogleAnalyticsActive(await getGoogleAnalyticsSettings())) return { restricted: ids };\n",
+  "replace": "",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "product screen inverted",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    return { restricted: ids.filter((id) => found.has(id)) };",
+  "replace": "    return { restricted: ids.filter((id) => !found.has(id)) };",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "product screen cap removed",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "  const ids = positiveIds(productIds).slice(0, GOOGLE_ANALYTICS_SCREEN_MAX_PRODUCTS);",
+  "replace": "  const ids = positiveIds(productIds);",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "product screen filters by listing state",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "      return tx.healthcareMedicine.findMany({ where: { product_id: { in: ids } }, select: { product_id: true } });",
+  "replace": "      return tx.healthcareMedicine.findMany({ where: { product_id: { in: ids }, listing_status: 'PUBLISHED' }, select: { product_id: true } });",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "junk ids reach the query",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "  return [...new Set(values.filter((value): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0))];",
+  "replace": "  return [...new Set(values.filter((value): value is number => typeof value === 'number'))];",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "HTTP: screen accepts extra query fields",
+  "file": "src/controllers/analytics.controller.ts",
+  "find": "  ids: z.string().regex(/^[1-9]\\d{0,11}(,[1-9]\\d{0,11}){0,99}$/),\n}).strict();",
+  "replace": "  ids: z.string().regex(/^[1-9]\\d{0,11}(,[1-9]\\d{0,11}){0,99}$/),\n});",
+  "tests": [
+   "tests/googleAnalytics.http.test.ts"
+  ]
+ },
+ {
+  "name": "HTTP: screen accepts more than 100 ids",
+  "file": "src/controllers/analytics.controller.ts",
+  "find": "(,[1-9]\\d{0,11}){0,99}$/),\n}).strict();",
+  "replace": "(,[1-9]\\d{0,11}){0,999}$/),\n}).strict();",
+  "tests": [
+   "tests/googleAnalytics.http.test.ts"
+  ]
+ },
+ {
+  "name": "HTTP: screen accepts leading zeros",
+  "file": "src/controllers/analytics.controller.ts",
+  "find": "  ids: z.string().regex(/^[1-9]\\d{0,11}(,[1-9]\\d{0,11}){0,99}$/),",
+  "replace": "  ids: z.string().regex(/^\\d{1,12}(,\\d{1,12}){0,99}$/),",
+  "tests": [
+   "tests/googleAnalytics.http.test.ts"
+  ]
+ },
+ {
+  "name": "HTTP: screen answer not cacheable as documented",
+  "file": "src/controllers/analytics.controller.ts",
+  "find": "    res.set('Cache-Control', 'public, max-age=120');",
+  "replace": "    res.set('Cache-Control', 'no-store');",
+  "tests": [
+   "tests/googleAnalytics.http.test.ts"
+  ]
+ },
+ {
+  "name": "HTTP: screen passes the account on",
+  "file": "src/controllers/analytics.controller.ts",
+  "find": "    successResponse(res, await screen(ids.split(',').map(Number)));",
+  "replace": "    successResponse(res, await (screen as (...args: unknown[]) => Promise<unknown>)(ids.split(',').map(Number), req.user?.userId));",
+  "tests": [
+   "tests/googleAnalytics.http.test.ts"
+  ]
+ },
+ {
+  "name": "HTTP: screen route requires a session",
+  "file": "src/routes/analytics.routes.ts",
+  "find": "router.get('/google-analytics/products/screen', analyticsController.screenGoogleAnalyticsProducts);",
+  "replace": "router.get('/google-analytics/products/screen', authenticate, analyticsController.screenGoogleAnalyticsProducts);",
+  "tests": [
+   "tests/googleAnalytics.http.test.ts"
+  ]
+ },
+ {
+  "name": "HTTP: screen route removed",
+  "file": "src/routes/analytics.routes.ts",
+  "find": "router.get('/google-analytics/products/screen', analyticsController.screenGoogleAnalyticsProducts);\n",
+  "replace": "",
+  "tests": [
+   "tests/googleAnalytics.http.test.ts"
+  ]
+ },
+ {
+  "name": "claim screening does not ask whether it can see every tenant",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    await assertScreeningSeesEveryTenant(tx);\n    const health = new Set<number>();",
+  "replace": "    const health = new Set<number>();",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "product screen does not ask whether it can see every tenant",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "      await assertScreeningSeesEveryTenant(tx);\n      return tx.healthcareMedicine",
+  "replace": "      return tx.healthcareMedicine",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the answer 'not known' is taken for yes",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "  if (rows[0]?.sees_all !== true) {",
+  "replace": "  if (rows[0]?.sees_all === false) {",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "any answer that is not empty is taken for yes",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "  if (rows[0]?.sees_all !== true) {",
+  "replace": "  if (!rows[0]?.sees_all) {",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the screening asks a question whose answer is always yes",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "`SELECT app_is_super_admin() AS sees_all`",
+  "replace": "`SELECT true AS sees_all`",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "the release reads orders that were not screened",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "      where: { ...paidOrders(floor), id: { in: screenedOrderIds } },",
+  "replace": "      where: paidOrders(floor),",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "an order the release query returned without having been screened is released",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    const orders = foundOrders.filter((order) => screened.has(order.id));",
+  "replace": "    const orders = foundOrders;",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ },
+ {
+  "name": "a refund the release query returned for an order that was not screened is released",
+  "file": "src/services/googleAnalytics.service.ts",
+  "find": "    const refunds = foundRefunds.filter((refund) => screened.has(refund.order_id));",
+  "replace": "    const refunds = foundRefunds;",
+  "tests": [
+   "tests/googleAnalytics.service.test.ts"
+  ]
+ }
+]

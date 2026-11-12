@@ -16508,6 +16508,10 @@ type Query {
   admin_googleAdsOAuthCallback: JSON
   """GET /api/v1/admin/google-ads/report · operationId `admin_googleAdsReport` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_googleAdsReport: JSON
+  """GET /api/v1/admin/google-analytics · operationId `admin_getGoogleAnalyticsSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_getGoogleAnalyticsSettings: JSON
+  """GET /api/v1/admin/google-analytics/report · operationId `admin_getGoogleAnalyticsReport` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_getGoogleAnalyticsReport: JSON
   """GET /api/v1/admin/knowledge/history · operationId `adminKnowledge_get_history` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminKnowledge_get_history: JSON
   """GET /api/v1/admin/knowledge/ledger · operationId `adminKnowledge_get_ledger` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -16696,6 +16700,10 @@ type Query {
   analytics_adminPlatformStats: JSON
   """GET /api/v1/analytics/google-ads/config · operationId `analytics_googleAdsConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   analytics_googleAdsConfig: JSON
+  """GET /api/v1/analytics/google-analytics/config · operationId `analytics_googleAnalyticsConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  analytics_googleAnalyticsConfig: JSON
+  """GET /api/v1/analytics/google-analytics/products/screen · operationId `analytics_screenGoogleAnalyticsProducts` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  analytics_screenGoogleAnalyticsProducts: JSON
   """GET /api/v1/analytics/meta-pixel/config · operationId `analytics_metaPixelConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   analytics_metaPixelConfig: JSON
   """GET /api/v1/analytics/tiktok-pixel/config · operationId `analytics_tiktokPixelConfig` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -18721,6 +18729,14 @@ type Mutation {
   admin_startGoogleAdsOAuth(input: JSON!): JSON
   """POST /api/v1/admin/google-ads/verify · operationId `admin_verifyGoogleAds` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   admin_verifyGoogleAds(input: JSON!): JSON
+  """PUT /api/v1/admin/google-analytics · operationId `admin_updateGoogleAnalyticsSettings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_updateGoogleAnalyticsSettings(input: JSON!): JSON
+  """PUT /api/v1/admin/google-analytics/credentials · operationId `admin_saveGoogleAnalyticsCredentials` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_saveGoogleAnalyticsCredentials(input: JSON!): JSON
+  """DELETE /api/v1/admin/google-analytics/credentials · operationId `admin_removeGoogleAnalyticsCredentials` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_removeGoogleAnalyticsCredentials: JSON
+  """POST /api/v1/admin/google-analytics/test · operationId `admin_testGoogleAnalyticsConnection` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  admin_testGoogleAnalyticsConnection(input: JSON!): JSON
   """POST /api/v1/admin/knowledge/query-insights/synonym · operationId `adminKnowledge_post_query_insights_synonym` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   adminKnowledge_post_query_insights_synonym(input: JSON!): JSON
   """POST /api/v1/admin/knowledge/rebuild · operationId `adminKnowledge_post_rebuild` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18919,6 +18935,8 @@ type Mutation {
   amlTransactionMonitoring_delete_id(id: String!): JSON
   """POST /api/v1/analytics/google-ads/conversions/claim · operationId `analytics_claimGoogleAdsConversions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   analytics_claimGoogleAdsConversions(input: JSON!): JSON
+  """POST /api/v1/analytics/google-analytics/events/claim · operationId `analytics_claimGoogleAnalyticsEvents` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  analytics_claimGoogleAnalyticsEvents(input: JSON!): JSON
   """POST /api/v1/analytics/meta-pixel/conversions/claim · operationId `analytics_claimMetaPixelConversions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   analytics_claimMetaPixelConversions(input: JSON!): JSON
   """POST /api/v1/analytics/tiktok-pixel/conversions/claim · operationId `analytics_claimTikTokPixelConversions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

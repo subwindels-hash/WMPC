@@ -1,0 +1,515 @@
+[
+ {
+  "name": "a product sub-resource read as a product view",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "  if (/^\\/products\\/[1-9]\\d{0,11}$/.test(path)) {",
+  "replace": "  if (/^\\/products\\/[1-9]\\d{0,11}/.test(path)) {",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "a medicine record read as a product view",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "  if (/^\\/products\\/[1-9]\\d{0,11}$/.test(path)) {",
+  "replace": "  if (/\\/(products|medicines)\\/[1-9]\\d{0,11}$/.test(path)) {",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "later pages of a list reported again",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "  if (!(page === undefined || page === null || page === '' || Number(page) === 1)) return false;\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "previews reported as lists",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "  return Number(limit) >= MIN_LIST_REQUEST_SIZE;",
+  "replace": "  return true;",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "preview threshold lowered",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "export const MIN_LIST_REQUEST_SIZE = 12;",
+  "replace": "export const MIN_LIST_REQUEST_SIZE = 3;",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "search helpers read as searches",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "  if (path === '/search' || path === '/products') {",
+  "replace": "  if (path.startsWith('/search') || path.startsWith('/products')) {",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "services and food read as products",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "    const products = productsFrom(isRecord(data) ? data.products : null);",
+  "replace": "    const products = productsFrom(isRecord(data) ? [data.products, data.services, data.food].flat() : null);",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "unified search not observed",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "  if (path === '/search/unified') {",
+  "replace": "  if (path === '/search/unified' && false) {",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "list products not remembered",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "    rememberProduct(product);\n    products.push(product);",
+  "replace": "    products.push(product);",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "viewed product not remembered",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "    rememberProduct(product);\n    void trackProductView(product);",
+  "replace": "    void trackProductView(product);",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "search term dropped",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "  if (path === '/search' || path === '/products') {\n    const products = productsFrom(data);\n    if (!reportableList(params)) return;\n    void trackProductList(products, isRecord(params) && params.q !== undefined ? { term: params.q } : null);",
+  "replace": "  if (path === '/search' || path === '/products') {\n    const products = productsFrom(data);\n    if (!reportableList(params)) return;\n    void trackProductList(products, null);",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "a sign-in step without a session reported",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "      if (hasAccessToken(payload)) trackLogin('password');",
+  "replace": "      trackLogin('password');",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "provider sign-in without a session reported",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "      if (hasAccessToken(payload)) trackLogin('oauth');",
+  "replace": "      trackLogin('oauth');",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "provider sign-in reported as a password sign-in",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "      if (hasAccessToken(payload)) trackLogin('oauth');",
+  "replace": "      if (hasAccessToken(payload)) trackLogin('password');",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "second sign-in step not observed",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "    case '/auth/2fa/verify':\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "an empty token counts as a session",
+  "file": "src/lib/analytics/observers.ts",
+  "find": " && payload.data.accessToken !== '';",
+  "replace": ";",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "registration not observed",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "      trackSignUp('password');\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "wishlist id taken from text",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "      if (typeof body?.productId === 'number') void trackWishlistAdd(body.productId);",
+  "replace": "      if (body?.productId !== undefined) void trackWishlistAdd(Number(body.productId));",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "any booking reported",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "      if (/^\\/professional-services\\/listings\\/[1-9]\\d{0,11}\\/book$/.test(path)) trackAction('service_booking_requested');",
+  "replace": "      if (/\\/book$/.test(path)) trackAction('service_booking_requested');",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "booking sub-requests reported",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "      if (/^\\/professional-services\\/listings\\/[1-9]\\d{0,11}\\/book$/.test(path)) trackAction('service_booking_requested');",
+  "replace": "      if (/^\\/professional-services\\/listings\\/[1-9]\\d{0,11}\\/book/.test(path)) trackAction('service_booking_requested');",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "actions read from any write, not only POST",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "      if (method === 'post') observeWrite(path, requestBody(config?.data), payload);",
+  "replace": "      observeWrite(path, requestBody(config?.data), payload);",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "actions read from DELETE and other methods",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "    } else if (method === 'post' || method === 'put' || method === 'patch') {",
+  "replace": "    } else {",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "its own requests schedule another sync",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "      if (!path.startsWith('/analytics/google-analytics')) requestGoogleAnalyticsSync();",
+  "replace": "      requestGoogleAnalyticsSync();",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "writes do not schedule a sync",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "      if (!path.startsWith('/analytics/google-analytics')) requestGoogleAnalyticsSync();\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "the response is replaced by a copy",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "  } catch { /* observation only */ }\n  return response;\n}",
+  "replace": "  } catch { /* observation only */ }\n  return { ...(response as object) } as T;\n}",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "links to other sites read as product links",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "    if (url.origin !== window.location.origin) return;\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "any numbered link read as a product link",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "    const match = /^\\/products\\/([1-9]\\d{0,11})\\/?$/.exec(url.pathname);",
+  "replace": "    const match = /\\/([1-9]\\d{0,11})\\/?$/.exec(url.pathname);",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "product sub-pages read as product links",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "    const match = /^\\/products\\/([1-9]\\d{0,11})\\/?$/.exec(url.pathname);",
+  "replace": "    const match = /^\\/products\\/([1-9]\\d{0,11})/.exec(url.pathname);",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "only the clicked element itself is checked",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "    const link = target.closest('a[href]');",
+  "replace": "    const link = target.matches('a[href]') ? target : null;",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "cart additions and removals swapped",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "change.units > 0 ? 'add_to_cart' : 'remove_from_cart'",
+  "replace": "change.units > 0 ? 'remove_from_cart' : 'add_to_cart'",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "negative units passed on",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "Math.abs(change.units));",
+  "replace": "change.units);",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "a change of zero units passed on",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "    if (!Number.isFinite(change.units) || change.units === 0) return;\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "API version prefix not removed",
+  "file": "src/lib/analytics/observers.ts",
+  "find": ".replace(/^\\/api\\/v\\d+(?=\\/|$)/, '')",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "absolute API addresses not reduced to a path",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "  if (/^https?:\\/\\//i.test(path)) {",
+  "replace": "  if (false) {",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "payment method read from another field",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "      void trackPaymentInfo(body?.paymentMethod);",
+  "replace": "      void trackPaymentInfo(body?.paymentReference);",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "enquiry not observed",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "      trackAction('generate_lead');\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "review not observed",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "      trackAction('review_submitted');\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "cart restore not passed on",
+  "file": "src/lib/analytics/observers.ts",
+  "find": "export function observeCartRestored(): void {\n  notifyCartRestored();\n}",
+  "replace": "export function observeCartRestored(): void {\n}",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "adding to the cart not observed",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "  'cart/addToCart',\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "quantity changes not observed",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "  'cart/setQuantity',\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "the minus button not observed",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "  'cart/decrementItem',\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "emptying the cart after an order read as removals",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "  'cart/removeItem',\n]);",
+  "replace": "  'cart/removeItem',\n  'cart/clearCart',\n]);",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "restoring the cart read as additions",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "  'cart/removeItem',\n]);",
+  "replace": "  'cart/removeItem',\n  'cart/hydrateCart',\n]);",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "the store state is read without a listener",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "    if (changeListener || restoredListener) {\n      type = isRecord(action) && typeof action.type === 'string' ? action.type : '';\n      if (changeListener && OBSERVED_CART_ACTIONS.has(type)) before = store.getState();\n    }",
+  "replace": "    type = isRecord(action) && typeof action.type === 'string' ? action.type : '';\n    if (OBSERVED_CART_ACTIONS.has(type)) before = store.getState();",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "options ignored when telling lines apart",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "  return [line.productId, options.variationId ?? '', options.color ?? '', options.size ?? '', options.weight ?? ''].join('|');",
+  "replace": "  return String(line.productId);",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "the action result is replaced",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "  } catch { /* observation only */ }\n  return result;\n};",
+  "replace": "  } catch { /* observation only */ }\n  return undefined;\n};",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "the action never reaches the store",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "  const result = next(action);",
+  "replace": "  const result = action;",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "a removed line reported as one unit",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "changes.push({ line: was.line, units: -was.quantity });",
+  "replace": "changes.push({ line: was.line, units: -1 });",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "a removed line not reported",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "    if (!later.has(key) && was.quantity > 0) changes.push({ line: was.line, units: -was.quantity });\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "the whole quantity reported instead of the change",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "    const units = now.quantity - (earlier.get(key)?.quantity ?? 0);",
+  "replace": "    const units = now.quantity;",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "unchanged lines reported",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "    if (units !== 0) changes.push({ line: now.line, units });",
+  "replace": "    changes.push({ line: now.line, units });",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "restore listener not called",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "      restoredListener?.();\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "a failing listener breaks the store",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "  } catch { /* observation only */ }\n  return result;\n};",
+  "replace": "  } finally { /* nothing */ }\n  return result;\n};",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "one failing listener call hides the later changes",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "        try { changeListener(change); } catch { /* one listener failure must not hide the next change */ }",
+  "replace": "        changeListener(change);",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "a broken state breaks the store",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "  } catch { type = ''; }",
+  "replace": "  } finally { /* nothing */ }",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "lines without a numeric product id counted",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "  if (typeof line.productId !== 'number') return null;\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ },
+ {
+  "name": "removing the listeners does nothing",
+  "file": "src/lib/analytics/cartObserver.ts",
+  "find": "  changeListener = listeners?.onChange ?? null;",
+  "replace": "  changeListener = listeners?.onChange ?? changeListener;",
+  "tests": [
+   "tests/lib/googleAnalyticsObservers.test.ts"
+  ]
+ }
+]

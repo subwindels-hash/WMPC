@@ -113,7 +113,21 @@ describe('batch auditLog stamps', () => {
     // The pixel markers stamp withTenantId() inside the signed-in user's
     // tenant-scoped transaction and write event names, opaque ids, the Pixel
     // ID, consent and (for a purchase) value/currency — no personal data.
-    expect(sites.length).toBe(70);
+    //
+    // 2026-11-11 (Google Analytics 4 integration, PR #190): 70 -> 71.
+    // services/googleAnalytics.service.ts adds exactly one writer: the
+    // `google_analytics_event_released` marker (createMany) that makes each
+    // purchase / refund event releasable exactly once. It stamps
+    // withTenantId() inside the signed-in user's tenant-scoped transaction and
+    // writes the event name, an opaque event id, a digest of the order id, the
+    // Measurement ID, the consent it relied on, value, currency and an item
+    // count — no personal data, no order number, no payment reference.
+    // (services/googleAnalyticsReporting.service.ts adds no writer: its audit
+    // entries go through recordAdminAudit, which is already counted.)
+    // Until main's re-pin above this number stood two below what was
+    // measured, on main and here alike; it now equals it, so the attribution
+    // checks below run for the new writer too.
+    expect(sites.length).toBe(71);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

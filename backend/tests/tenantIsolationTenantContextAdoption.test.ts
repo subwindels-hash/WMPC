@@ -648,8 +648,20 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // the pin read 1211). No file changed by the Visitor Intelligence work
     // matches the `withTenantContext(getServiceContext` form: those services
     // deliberately use the withFreshTenantContext(platform-context) form.
-    expect(spans).toBe(1213);
-    expect(files).toBe(252);
+    //
+    // 2026-11-11 (Google Analytics 4 integration, PR #190): 1213 -> 1214 spans,
+    // 252 -> 253 files. services/googleAnalyticsReporting.service.ts adds one
+    // wrapper, getServiceContext('googleAnalyticsReporting.service'), around
+    // the single read of its own `secret_entries` row (the service-account key
+    // for the admin reporting dashboard). The vault's own write and delete
+    // paths, which it calls, were already counted.
+    // services/googleAnalytics.service.ts adds none: it reads through
+    // withFreshTenantContext with an explicit identity / user context.
+    // (Before main's re-pin this branch pinned 1212 / 252 — main's old pin
+    // plus its own one — so the file count read 252 on both sides for two
+    // different reasons and merged without a conflict. It is 253.)
+    expect(spans).toBe(1214);
+    expect(files).toBe(253);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {

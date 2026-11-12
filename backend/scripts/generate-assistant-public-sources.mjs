@@ -204,10 +204,10 @@ function cleanJsxText(raw) {
     .trim();
 }
 
-function extractAppPageDetails(routeHref, bodyCap = 2400) {
+function extractAppPageDetails(routeHref, bodyCap = 2400, snippetCap = 18) {
   const relDir = routeHref === '/' ? '' : routeHref.slice(1);
   const pageFile = path.join(frontendApp, relDir, 'page.tsx');
-  if (!fs.existsSync(pageFile)) return { title: null, description: null, body: '', links: [] };
+  if (!fs.existsSync(pageFile)) return { title: null, description: null, body: '', links: [], truncated: false };
   const src = fs.readFileSync(pageFile, 'utf8');
 
   const titleMatch =
@@ -241,14 +241,21 @@ function extractAppPageDetails(routeHref, bodyCap = 2400) {
     }
   }
 
-  const dedupedSnippets = [...new Set(snippets)].slice(0, 18);
+  const allSnippets = [...new Set(snippets)];
+  const dedupedSnippets = allSnippets.slice(0, snippetCap);
+  const fullBody = dedupedSnippets.join(' ');
   return {
     title: titleMatch ? cleanJsxText(titleMatch[1]) : null,
     description: descMatch ? cleanJsxText(descMatch[1]) : null,
     // Legal pages carry mandated wording; truncating it makes the assistant
     // misstate the policy, so they get more room than ordinary pages.
-    body: dedupedSnippets.join(' ').slice(0, bodyCap),
+    body: fullBody.slice(0, bodyCap),
     links,
+    // Text is lost in two ways: more passages than `snippetCap`, or more
+    // characters than `bodyCap`. Callers that must not lose any check this.
+    truncated: allSnippets.length > snippetCap || fullBody.length > bodyCap,
+    passages: allSnippets.length,
+    characters: fullBody.length,
   };
 }
 
@@ -402,12 +409,40 @@ function inferParentHref(href) {
   return '/';
 }
 
+// Legal pages are kept whole. The limits only exist to notice a runaway
+// extraction; a page that reaches either one stops the generator (below).
+// 2026-11-11: the Privacy Policy grew past the previous 18 passages / 5,000
+// characters when its "Analytics" section was added, which silently dropped
+// the paragraphs saying what is not measured and how to withdraw.
+//
+// The two environment variables let a test lower a limit to prove that the
+// generator stops. They are read only together with --check, which never
+// writes the file, so they cannot produce a shortened snapshot.
+function legalPageLimit(variable, fallback) {
+  const raw = process.argv.includes('--check') ? process.env[variable] : undefined;
+  const value = raw === undefined ? Number.NaN : Number(raw);
+  return Number.isInteger(value) && value > 0 ? value : fallback;
+}
+const LEGAL_PAGE_SNIPPET_CAP = legalPageLimit('WMPC_LEGAL_PAGE_SNIPPET_CAP', 60);
+const LEGAL_PAGE_BODY_CAP = legalPageLimit('WMPC_LEGAL_PAGE_BODY_CAP', 12000);
+
 const rawPages = allKnownHrefs.map((href) => {
   const sitePage = sitePageByHref.get(href);
   const discoveryRow = discoveryByRoute.get(href);
   const cleanHref = href.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
   const isLegalPage = ['/terms', '/privacy', '/accessibility', '/governance-charter'].includes(cleanHref);
-  const extracted = extractAppPageDetails(href, isLegalPage ? 5000 : 2400);
+  const extracted = extractAppPageDetails(href, isLegalPage ? LEGAL_PAGE_BODY_CAP : 2400, isLegalPage ? LEGAL_PAGE_SNIPPET_CAP : 18);
+  if (isLegalPage && extracted.truncated) {
+    // A cut-off policy is worse than none: the assistant would describe what a
+    // notice allows and leave out what it promises. Refuse to write the file.
+    console.error(
+      `generate-assistant-public-sources: the text of ${cleanHref} no longer fits `
+      + `(${extracted.passages} passages, ${extracted.characters} characters; `
+      + `limits ${LEGAL_PAGE_SNIPPET_CAP} and ${LEGAL_PAGE_BODY_CAP}). `
+      + 'Raise LEGAL_PAGE_SNIPPET_CAP / LEGAL_PAGE_BODY_CAP in this script so the whole page is kept.',
+    );
+    process.exit(1);
+  }
   const access = classifyAccess(href, sitePage, discoveryRow);
   const title = sitePage?.label ?? discoveryRow?.name ?? extracted.title ?? humanizeHref(href);
   const description =

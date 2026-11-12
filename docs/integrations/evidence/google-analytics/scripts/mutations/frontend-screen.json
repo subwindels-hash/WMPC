@@ -1,0 +1,182 @@
+[
+ {
+  "name": "a failed check means \"not a pharmacy product\"",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "    else remember(id, true, FAILURE_TTL_MS);",
+  "replace": "    else remember(id, false, FAILURE_TTL_MS);",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "an answer naming other ids accepted",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "      if (Array.isArray(list) && list.every((id) => validId(id) && ids.includes(id))) restricted = new Set(list as number[]);",
+  "replace": "      if (Array.isArray(list)) restricted = new Set(list as number[]);",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "an answer without a list read as \"none\"",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "      if (Array.isArray(list) && list.every((id) => validId(id) && ids.includes(id))) restricted = new Set(list as number[]);",
+  "replace": "      restricted = new Set(Array.isArray(list) ? (list as number[]) : []);",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "a refused request read as an answer",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "    if (response.ok) {",
+  "replace": "    {",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "answers never expire",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "  if (answer.expires <= Date.now()) {",
+  "replace": "  if (false) {",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "an id never answered for counts as fine",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "      if (!answer || answer.restricted) restricted.add(id);",
+  "replace": "      if (answer?.restricted) restricted.add(id);",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "an unexpected error means \"none\"",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "  } catch {\n    return new Set(wanted);\n  }",
+  "replace": "  } catch {\n    return new Set();\n  }",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "cookies sent with the check",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "      credentials: 'omit',",
+  "replace": "      credentials: 'include',",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "unknown ids read as known and fine",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "    if (!answer) return null;\n    if (answer.restricted) restricted.add(id);",
+  "replace": "    if (!answer) continue;\n    if (answer.restricted) restricted.add(id);",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "known restricted ids read as fine",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "    if (answer.restricted) restricted.add(id);\n  }\n  return restricted;\n}",
+  "replace": "  }\n  return restricted;\n}",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "too many ids in one request",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "const MAX_IDS_PER_REQUEST = 100;",
+  "replace": "const MAX_IDS_PER_REQUEST = 1000;",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "answers trusted for hours",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "const ANSWER_TTL_MS = 10 * 60_000;",
+  "replace": "const ANSWER_TTL_MS = 600 * 60_000;",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "failures remembered for half an hour",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "const FAILURE_TTL_MS = 30_000;",
+  "replace": "const FAILURE_TTL_MS = 30 * 60_000;",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "failures not remembered at all",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "    else remember(id, true, FAILURE_TTL_MS);",
+  "replace": "    else remember(id, true, 0);",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "the same id asked about twice at once",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "    const unknown = wanted.filter((id) => !known(id) && !inFlight.has(id));",
+  "replace": "    const unknown = wanted.filter((id) => !known(id));",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "known ids asked about again",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "    const unknown = wanted.filter((id) => !known(id) && !inFlight.has(id));",
+  "replace": "    const unknown = wanted.filter((id) => !inFlight.has(id));",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "does not wait for a check already under way",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "    await Promise.all(wanted.map((id) => inFlight.get(id)).filter(Boolean));\n",
+  "replace": "",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "malformed ids sent to the server",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "  const wanted = [...new Set(ids.filter(validId))];",
+  "replace": "  const wanted = [...new Set(ids as number[])];",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "remembered answers not limited",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "  if (answers.size >= MAX_REMEMBERED_IDS && !answers.has(id)) {",
+  "replace": "  if (false) {",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ },
+ {
+  "name": "restricted answer stored as fine",
+  "file": "src/lib/analytics/screen.ts",
+  "find": "    if (restricted) remember(id, restricted.has(id), ANSWER_TTL_MS);",
+  "replace": "    if (restricted) remember(id, false, ANSWER_TTL_MS);",
+  "tests": [
+   "tests/lib/googleAnalyticsScreen.test.ts"
+  ]
+ }
+]

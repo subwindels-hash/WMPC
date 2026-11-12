@@ -1,0 +1,6467 @@
+[
+ {
+  "t": 1505,
+  "device": "control",
+  "scenario": "C0 Control: the harness notices a page that loads Google's tag unasked and lets it report by itself",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-CONTROL00001",
+  "resourceType": "script",
+  "page": "/",
+  "what": "script",
+  "id": "G-CONTROL00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 1768,
+  "tResponse": null,
+  "device": "control",
+  "scenario": "C0 Control: the harness notices a page that loads Google's tag unasked and lets it report by itself",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": null,
+  "body": {
+   "sessionKey": "9c85c780-3b5e-40c4-80b4-34880ad8fbfc",
+   "visitorKey": "7218713e-123e-4971-ab27-4317b0707d37",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/?email=someone%40example.test",
+   "activity": "pageview"
+  },
+  "answer": null,
+  "done": false
+ },
+ {
+  "t": 1772,
+  "tResponse": null,
+  "device": "control",
+  "scenario": "C0 Control: the harness notices a page that loads Google's tag unasked and lets it report by itself",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": null,
+  "body": null,
+  "answer": null,
+  "done": false
+ },
+ {
+  "t": 1775,
+  "tResponse": null,
+  "device": "control",
+  "scenario": "C0 Control: the harness notices a page that loads Google's tag unasked and lets it report by itself",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": null,
+  "body": {
+   "sessionKey": "9c85c780-3b5e-40c4-80b4-34880ad8fbfc",
+   "visitorKey": "7218713e-123e-4971-ab27-4317b0707d37",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/?email=someone%40example.test",
+   "activity": "pageview"
+  },
+  "answer": null,
+  "done": false
+ },
+ {
+  "t": 2215,
+  "tResponse": null,
+  "device": "control",
+  "scenario": "C0 Control: the harness notices a page that loads Google's tag unasked and lets it report by itself",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": null,
+  "body": {
+   "sessionKey": "9c85c780-3b5e-40c4-80b4-34880ad8fbfc",
+   "visitorKey": "7218713e-123e-4971-ab27-4317b0707d37",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/?email=someone%40example.test",
+   "activity": "pageview"
+  },
+  "answer": null,
+  "done": false
+ },
+ {
+  "t": 2321,
+  "device": "control",
+  "scenario": "C0 Control: the harness notices a page that loads Google's tag unasked and lets it report by itself",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-CONTROL00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2F%3Femail%3Dsomeone%2540example.test&dr=&dt=WINDELS%20Marketplace%20Community%20%E2%80%94%20Shop.%20Sell.%20Succeed.&gcs=G111&auto=1",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-CONTROL00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/?email=someone%40example.test",
+  "referrer": "",
+  "title": "WINDELS Marketplace Community — Shop. Sell. Succeed.",
+  "gcs": "G111",
+  "automatic": true,
+  "params": {
+   "page_location": "http://127.0.0.1:3000/?email=someone%40example.test",
+   "page_title": "WINDELS Marketplace Community — Shop. Sell. Succeed.",
+   "page_referrer": ""
+  },
+  "consent": {
+   "ad_storage": "granted",
+   "ad_user_data": "granted",
+   "ad_personalization": "granted",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 3500,
+  "tResponse": 3601,
+  "device": "visitor (Google Analytics off)",
+  "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "2495099b-f400-48f3-86a5-18a287af7a6a",
+   "visitorKey": "139586af-554e-4136-bcd9-3d013630e874",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 3500,
+  "tResponse": 3836,
+  "device": "visitor (Google Analytics off)",
+  "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": false
+  },
+  "done": true
+ },
+ {
+  "t": 3501,
+  "tResponse": 3862,
+  "device": "visitor (Google Analytics off)",
+  "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "2495099b-f400-48f3-86a5-18a287af7a6a",
+   "visitorKey": "139586af-554e-4136-bcd9-3d013630e874",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 4004,
+  "tResponse": 4404,
+  "device": "visitor (Google Analytics off)",
+  "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "2495099b-f400-48f3-86a5-18a287af7a6a",
+   "visitorKey": "139586af-554e-4136-bcd9-3d013630e874",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 9655,
+  "tResponse": 9840,
+  "device": "visitor (Google Analytics off)",
+  "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "2495099b-f400-48f3-86a5-18a287af7a6a",
+   "visitorKey": "139586af-554e-4136-bcd9-3d013630e874",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 12064,
+  "tResponse": 12384,
+  "device": "visitor (Google Analytics off)",
+  "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "2495099b-f400-48f3-86a5-18a287af7a6a",
+   "visitorKey": "139586af-554e-4136-bcd9-3d013630e874",
+   "path": "/privacy",
+   "pageUrl": "http://127.0.0.1:3000/privacy",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 12066,
+  "tResponse": 12288,
+  "device": "visitor (Google Analytics off)",
+  "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": false
+  },
+  "done": true
+ },
+ {
+  "t": 12322,
+  "tResponse": 12419,
+  "device": "visitor (Google Analytics off)",
+  "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "2495099b-f400-48f3-86a5-18a287af7a6a",
+   "visitorKey": "139586af-554e-4136-bcd9-3d013630e874",
+   "path": "/privacy",
+   "pageUrl": "http://127.0.0.1:3000/privacy",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 15403,
+  "tResponse": 15864,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/admin/login",
+   "pageUrl": "http://127.0.0.1:3000/admin/login",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 15412,
+  "tResponse": 15684,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": false
+  },
+  "done": true
+ },
+ {
+  "t": 15412,
+  "tResponse": 15912,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/admin/login",
+   "pageUrl": "http://127.0.0.1:3000/admin/login",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 15586,
+  "tResponse": 15901,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/admin/login",
+   "pageUrl": "http://127.0.0.1:3000/admin/login",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 16852,
+  "tResponse": null,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": null,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/dashboard/admin",
+   "pageUrl": "http://127.0.0.1:3000/dashboard/admin",
+   "activity": "pageview"
+  },
+  "answer": null,
+  "done": false
+ },
+ {
+  "t": 17555,
+  "tResponse": 17683,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/dashboard/admin/settings",
+   "pageUrl": "http://127.0.0.1:3000/dashboard/admin/settings",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 17575,
+  "tResponse": 17768,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": false
+  },
+  "done": true
+ },
+ {
+  "t": 17699,
+  "tResponse": 17857,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/dashboard/admin/settings",
+   "pageUrl": "http://127.0.0.1:3000/dashboard/admin/settings",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 18359,
+  "tResponse": 18523,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/admin/google-analytics",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": false,
+   "measurementId": "",
+   "gtmContainerId": "",
+   "propertyId": "",
+   "activatedAt": null,
+   "verification": {
+    "lastTestedAt": null,
+    "lastTestOk": null,
+    "lastTestCode": null,
+    "lastTestMessage": null,
+    "lastVerifiedAt": null,
+    "streamMatched": null,
+    "lastDeliverySeenAt": null,
+    "googlePageChangeTracking": null,
+    "measurementId": "",
+    "propertyId": ""
+   },
+   "active": false,
+   "trackingStatus": "not_configured",
+   "consentPolicyVersion": 1,
+   "consentType": "google_analytics_measurement",
+   "serverEvents": [
+    "purchase",
+    "refund"
+   ],
+   "eventMaxAgeHours": 72,
+   "prospectiveConsentOnly": true,
+   "credentials": {
+    "configured": false,
+    "unreadable": false,
+    "clientEmail": null,
+    "projectId": null,
+    "keyIdTail": null,
+    "updatedAt": null
+   }
+  },
+  "done": true
+ },
+ {
+  "t": 20465,
+  "tResponse": 20611,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "PUT",
+  "path": "/api/v1/admin/google-analytics",
+  "status": 200,
+  "body": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": "",
+   "propertyId": ""
+  },
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": "",
+   "propertyId": "",
+   "activatedAt": "2026-11-12T09:20:40.180Z",
+   "verification": {
+    "lastTestedAt": null,
+    "lastTestOk": null,
+    "lastTestCode": null,
+    "lastTestMessage": null,
+    "lastVerifiedAt": null,
+    "streamMatched": null,
+    "lastDeliverySeenAt": null,
+    "googlePageChangeTracking": null,
+    "measurementId": "G-VERIFY00001",
+    "propertyId": ""
+   },
+   "active": true,
+   "trackingStatus": "enabled_unverified",
+   "consentPolicyVersion": 1,
+   "consentType": "google_analytics_measurement",
+   "serverEvents": [
+    "purchase",
+    "refund"
+   ],
+   "eventMaxAgeHours": 72,
+   "prospectiveConsentOnly": true,
+   "credentials": {
+    "configured": false,
+    "unreadable": false,
+    "clientEmail": null,
+    "projectId": null,
+    "keyIdTail": null,
+    "updatedAt": null
+   }
+  },
+  "done": true
+ },
+ {
+  "t": 22125,
+  "tResponse": 22341,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/dashboard/admin/settings",
+   "pageUrl": "http://127.0.0.1:3000/dashboard/admin/settings",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 22142,
+  "tResponse": 22304,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 22195,
+  "tResponse": 22402,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/dashboard/admin/settings",
+   "pageUrl": "http://127.0.0.1:3000/dashboard/admin/settings",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 22758,
+  "tResponse": 22943,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/admin/google-analytics",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": "",
+   "propertyId": "",
+   "activatedAt": "2026-11-12T09:20:40.180Z",
+   "verification": {
+    "lastTestedAt": null,
+    "lastTestOk": null,
+    "lastTestCode": null,
+    "lastTestMessage": null,
+    "lastVerifiedAt": null,
+    "streamMatched": null,
+    "lastDeliverySeenAt": null,
+    "googlePageChangeTracking": null,
+    "measurementId": "G-VERIFY00001",
+    "propertyId": ""
+   },
+   "active": true,
+   "trackingStatus": "enabled_unverified",
+   "consentPolicyVersion": 1,
+   "consentType": "google_analytics_measurement",
+   "serverEvents": [
+    "purchase",
+    "refund"
+   ],
+   "eventMaxAgeHours": 72,
+   "prospectiveConsentOnly": true,
+   "credentials": {
+    "configured": false,
+    "unreadable": false,
+    "clientEmail": null,
+    "projectId": null,
+    "keyIdTail": null,
+    "updatedAt": null
+   }
+  },
+  "done": true
+ },
+ {
+  "t": 27156,
+  "tResponse": 27302,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/dashboard/admin/google-analytics",
+   "pageUrl": "http://127.0.0.1:3000/dashboard/admin/google-analytics",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 27163,
+  "tResponse": 27357,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 27278,
+  "tResponse": 27413,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/dashboard/admin/google-analytics",
+   "pageUrl": "http://127.0.0.1:3000/dashboard/admin/google-analytics",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 27436,
+  "tResponse": 27527,
+  "device": "admin",
+  "scenario": "B2 An admin switches it on, on the settings page",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/admin/google-analytics/report",
+  "query": "?days=28",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "available": false,
+   "reason": "property_id_missing",
+   "message": "Enter the numeric GA4 Property ID in Admin → Settings → Google Analytics to see reports here."
+  },
+  "done": true
+ },
+ {
+  "t": 28931,
+  "tResponse": 29206,
+  "device": "visitor who says no",
+  "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "ff741787-9e7d-4dbe-a323-e23d2073eacf",
+   "visitorKey": "e0ff547a-726b-49ba-8542-b191debaa105",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 28931,
+  "tResponse": 29149,
+  "device": "visitor who says no",
+  "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 28932,
+  "tResponse": 29213,
+  "device": "visitor who says no",
+  "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "ff741787-9e7d-4dbe-a323-e23d2073eacf",
+   "visitorKey": "e0ff547a-726b-49ba-8542-b191debaa105",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 29628,
+  "tResponse": 29817,
+  "device": "visitor who says no",
+  "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "ff741787-9e7d-4dbe-a323-e23d2073eacf",
+   "visitorKey": "e0ff547a-726b-49ba-8542-b191debaa105",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 33095,
+  "tResponse": 33200,
+  "device": "visitor who says no",
+  "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "ff741787-9e7d-4dbe-a323-e23d2073eacf",
+   "visitorKey": "e0ff547a-726b-49ba-8542-b191debaa105",
+   "path": "/pharmacy",
+   "pageUrl": "http://127.0.0.1:3000/pharmacy",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 33550,
+  "tResponse": 33624,
+  "device": "visitor who says no",
+  "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "ff741787-9e7d-4dbe-a323-e23d2073eacf",
+   "visitorKey": "e0ff547a-726b-49ba-8542-b191debaa105",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 34910,
+  "tResponse": 35041,
+  "device": "visitor who says no",
+  "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "ff741787-9e7d-4dbe-a323-e23d2073eacf",
+   "visitorKey": "e0ff547a-726b-49ba-8542-b191debaa105",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 34935,
+  "tResponse": 35166,
+  "device": "visitor who says no",
+  "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 35531,
+  "tResponse": 35637,
+  "device": "visitor who says no",
+  "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "ff741787-9e7d-4dbe-a323-e23d2073eacf",
+   "visitorKey": "e0ff547a-726b-49ba-8542-b191debaa105",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 42430,
+  "tResponse": 42453,
+  "device": "visitor (Google Analytics off)",
+  "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "2495099b-f400-48f3-86a5-18a287af7a6a",
+   "visitorKey": "139586af-554e-4136-bcd9-3d013630e874",
+   "path": "/privacy",
+   "pageUrl": "http://127.0.0.1:3000/privacy",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 42956,
+  "tResponse": 43014,
+  "device": "visitor who says no",
+  "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "ff741787-9e7d-4dbe-a323-e23d2073eacf",
+   "visitorKey": "e0ff547a-726b-49ba-8542-b191debaa105",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 46307,
+  "tResponse": 46507,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/?utm_source=newsletter&email=someone%40example.test&token=abc123token",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 46314,
+  "tResponse": 46508,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 46319,
+  "tResponse": 46516,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/?utm_source=newsletter&email=someone%40example.test&token=abc123token",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 47079,
+  "tResponse": 47286,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/?utm_source=newsletter&email=someone%40example.test&token=abc123token",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 50293,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+  "resourceType": "script",
+  "page": "/",
+  "what": "script",
+  "id": "G-VERIFY00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 50315,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2F%3Futm_source%3Dnewsletter&dr=&dt=Home&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/?utm_source=newsletter",
+  "referrer": "",
+  "title": "Home",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/?utm_source=newsletter",
+   "page_referrer": "",
+   "page_title": "Home"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 51980,
+  "tResponse": 52074,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 52004,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2Fproducts&dr=http%3A%2F%2F127.0.0.1%3A3000%2F%3Futm_source%3Dnewsletter&dt=Shop%20all%20products&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/products",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/products",
+  "referrer": "http://127.0.0.1:3000/?utm_source=newsletter",
+  "title": "Shop all products",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/products",
+   "page_referrer": "http://127.0.0.1:3000/?utm_source=newsletter",
+   "page_title": "Shop all products"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 53733,
+  "tResponse": 53815,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/search",
+   "pageUrl": "http://127.0.0.1:3000/search?q=someone%40example.test",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 53771,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2Fsearch&dr=http%3A%2F%2F127.0.0.1%3A3000%2Fproducts&dt=Search&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/search",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/search",
+  "referrer": "http://127.0.0.1:3000/products",
+  "title": "Search",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/search",
+   "page_referrer": "http://127.0.0.1:3000/products",
+   "page_title": "Search"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 56678,
+  "tResponse": 56761,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/pharmacy",
+   "pageUrl": "http://127.0.0.1:3000/pharmacy",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 57331,
+  "tResponse": 57357,
+  "device": "admin",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/dashboard/admin/google-analytics",
+   "pageUrl": "http://127.0.0.1:3000/dashboard/admin/google-analytics",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 59730,
+  "tResponse": 59790,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 59755,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2Fproducts&dr=http%3A%2F%2F127.0.0.1%3A3000%2F&dt=Shop%20all%20products&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/products",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/products",
+  "referrer": "http://127.0.0.1:3000/",
+  "title": "Shop all products",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/products",
+   "page_referrer": "http://127.0.0.1:3000/",
+   "page_title": "Shop all products"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 60676,
+  "tResponse": 60811,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/reset-password",
+   "pageUrl": "http://127.0.0.1:3000/reset-password?token=SECRET123",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 60692,
+  "tResponse": 60877,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 60784,
+  "tResponse": 60910,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/reset-password",
+   "pageUrl": "http://127.0.0.1:3000/reset-password?token=SECRET123",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 65538,
+  "tResponse": 65654,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/privacy",
+   "pageUrl": "http://127.0.0.1:3000/privacy",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 65539,
+  "tResponse": 65803,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 65713,
+  "tResponse": 65775,
+  "device": "visitor who says no",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "ff741787-9e7d-4dbe-a323-e23d2073eacf",
+   "visitorKey": "e0ff547a-726b-49ba-8542-b191debaa105",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 65778,
+  "tResponse": 65913,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/privacy",
+   "pageUrl": "http://127.0.0.1:3000/privacy",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 65970,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+  "resourceType": "script",
+  "page": "/privacy",
+  "what": "script",
+  "id": "G-VERIFY00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 65991,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2Fprivacy&dr=&dt=Privacy%20policy&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/privacy",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/privacy",
+  "referrer": "",
+  "title": "Privacy policy",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/privacy",
+   "page_referrer": "",
+   "page_title": "Privacy policy"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 67324,
+  "tResponse": 67416,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 71158,
+  "tResponse": 71510,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 71160,
+  "tResponse": 71507,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 71630,
+  "tResponse": 71736,
+  "device": "visitor who allows",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 72427,
+  "tResponse": 72447,
+  "device": "visitor (Google Analytics off)",
+  "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "2495099b-f400-48f3-86a5-18a287af7a6a",
+   "visitorKey": "139586af-554e-4136-bcd9-3d013630e874",
+   "path": "/privacy",
+   "pageUrl": "http://127.0.0.1:3000/privacy",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 76909,
+  "tResponse": 77210,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/login",
+   "pageUrl": "http://127.0.0.1:3000/login",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 76914,
+  "tResponse": 77160,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 76914,
+  "tResponse": 77251,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/login",
+   "pageUrl": "http://127.0.0.1:3000/login",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 77090,
+  "tResponse": 77278,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/login",
+   "pageUrl": "http://127.0.0.1:3000/login",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 78410,
+  "tResponse": 78479,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/dashboard",
+   "pageUrl": "http://127.0.0.1:3000/dashboard",
+   "activity": "pageview"
+  },
+  "answer": null,
+  "done": true
+ },
+ {
+  "t": 79282,
+  "tResponse": 79435,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 79302,
+  "tResponse": 79435,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 80144,
+  "tResponse": 80393,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 84598,
+  "tResponse": 84628,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/consent-center/consents",
+  "status": 201,
+  "body": {
+   "consentType": "google_analytics_measurement",
+   "status": "GRANTED",
+   "version": 1,
+   "source": "user"
+  },
+  "answer": {
+   "id": 1,
+   "tenant_id": 1,
+   "user_id": 1,
+   "consent_type": "google_analytics_measurement",
+   "status": "GRANTED",
+   "source": "user",
+   "version": 1,
+   "granted_at": "2026-11-12T09:21:44.265Z",
+   "revoked_at": null,
+   "expires_at": null,
+   "created_at": "2026-11-12T09:21:44.265Z"
+  },
+  "done": true
+ },
+ {
+  "t": 84634,
+  "tResponse": 84665,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "google_analytics_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-12T09:21:44.265Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-12T09:21:44.265Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 84674,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+  "resourceType": "script",
+  "page": "/",
+  "what": "script",
+  "id": "G-VERIFY00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 84688,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2F&dr=&dt=Home&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/",
+  "referrer": "",
+  "title": "Home",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/",
+   "page_referrer": "",
+   "page_title": "Home"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 86098,
+  "tResponse": 86157,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/google-analytics/events/claim",
+  "status": 200,
+  "body": {
+   "measurementId": "G-VERIFY00001",
+   "deviceConsent": {
+    "userId": 1,
+    "grantedAt": "2026-11-12T09:21:44.239Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": []
+  },
+  "done": true
+ },
+ {
+  "t": 87334,
+  "tResponse": 87369,
+  "device": "admin",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/dashboard/admin/google-analytics",
+   "pageUrl": "http://127.0.0.1:3000/dashboard/admin/google-analytics",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 88700,
+  "tResponse": 88948,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 88721,
+  "tResponse": 88935,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 89931,
+  "tResponse": 90033,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 90014,
+  "tResponse": 90374,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "google_analytics_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-12T09:21:44.265Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-12T09:21:44.265Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 90659,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+  "resourceType": "script",
+  "page": "/",
+  "what": "script",
+  "id": "G-VERIFY00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 90745,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2F&dr=&dt=Home&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/",
+  "referrer": "",
+  "title": "Home",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/",
+   "page_referrer": "",
+   "page_title": "Home"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 91509,
+  "tResponse": 91636,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/google-analytics/events/claim",
+  "status": 200,
+  "body": {
+   "measurementId": "G-VERIFY00001",
+   "deviceConsent": {
+    "userId": 1,
+    "grantedAt": "2026-11-12T09:21:44.239Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.6bd546cefcae20dedf43c0d9",
+     "transactionId": "wmpc.a5c3b4a4264c7675b8ad7fee",
+     "value": 4900,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "1",
+       "itemName": "Browser Run Kettle",
+       "quantity": 1,
+       "price": 2500,
+       "itemBrand": "Demo Vendor Store"
+      },
+      {
+       "itemId": "2",
+       "itemName": "Browser Run Desk Lamp",
+       "quantity": 2,
+       "price": 1200,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    }
+   ]
+  },
+  "done": true
+ },
+ {
+  "t": 91643,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=purchase&dl=http%3A%2F%2F127.0.0.1%3A3000%2F&dr=&dt=Home&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "purchase",
+  "location": "http://127.0.0.1:3000/",
+  "referrer": "",
+  "title": "Home",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/",
+   "page_referrer": "",
+   "page_title": "Home",
+   "transaction_id": "wmpc.a5c3b4a4264c7675b8ad7fee",
+   "value": 4900,
+   "currency": "NGN",
+   "tax": 0,
+   "shipping": 0,
+   "items": [
+    {
+     "item_id": "1",
+     "item_name": "Browser Run Kettle",
+     "price": 2500,
+     "quantity": 1,
+     "item_brand": "Demo Vendor Store"
+    },
+    {
+     "item_id": "2",
+     "item_name": "Browser Run Desk Lamp",
+     "price": 1200,
+     "quantity": 2,
+     "item_brand": "Demo Vendor Store"
+    }
+   ]
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 94539,
+  "tResponse": 94847,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 94542,
+  "tResponse": 94846,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 94823,
+  "tResponse": 95197,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 94907,
+  "tResponse": 95208,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "google_analytics_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-12T09:21:44.265Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-12T09:21:44.265Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 95227,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+  "resourceType": "script",
+  "page": "/products",
+  "what": "script",
+  "id": "G-VERIFY00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 95239,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2Fproducts&dr=&dt=Shop%20all%20products&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/products",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/products",
+  "referrer": "",
+  "title": "Shop all products",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/products",
+   "page_referrer": "",
+   "page_title": "Shop all products"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 95725,
+  "tResponse": 95787,
+  "device": "visitor who says no",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "ff741787-9e7d-4dbe-a323-e23d2073eacf",
+   "visitorKey": "e0ff547a-726b-49ba-8542-b191debaa105",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 96408,
+  "tResponse": 96484,
+  "device": "customer A, laptop",
+  "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/google-analytics/events/claim",
+  "status": 200,
+  "body": {
+   "measurementId": "G-VERIFY00001",
+   "deviceConsent": {
+    "userId": 1,
+    "grantedAt": "2026-11-12T09:21:44.239Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": []
+  },
+  "done": true
+ },
+ {
+  "t": 99455,
+  "tResponse": 99943,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "6ad69657-c34d-4f65-821e-d660b5478e44",
+   "visitorKey": "63471b4f-341a-4f97-93ab-95373efce5cb",
+   "path": "/login",
+   "pageUrl": "http://127.0.0.1:3000/login",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 99474,
+  "tResponse": 99900,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 99474,
+  "tResponse": 99984,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "6ad69657-c34d-4f65-821e-d660b5478e44",
+   "visitorKey": "63471b4f-341a-4f97-93ab-95373efce5cb",
+   "path": "/login",
+   "pageUrl": "http://127.0.0.1:3000/login",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 99736,
+  "tResponse": 100032,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "6ad69657-c34d-4f65-821e-d660b5478e44",
+   "visitorKey": "63471b4f-341a-4f97-93ab-95373efce5cb",
+   "path": "/login",
+   "pageUrl": "http://127.0.0.1:3000/login",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 101151,
+  "tResponse": 101682,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "6ad69657-c34d-4f65-821e-d660b5478e44",
+   "visitorKey": "63471b4f-341a-4f97-93ab-95373efce5cb",
+   "path": "/dashboard",
+   "pageUrl": "http://127.0.0.1:3000/dashboard",
+   "activity": "pageview"
+  },
+  "answer": null,
+  "done": true
+ },
+ {
+  "t": 101741,
+  "tResponse": 102115,
+  "device": "visitor who allows",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 102432,
+  "tResponse": 102518,
+  "device": "visitor (Google Analytics off)",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "2495099b-f400-48f3-86a5-18a287af7a6a",
+   "visitorKey": "139586af-554e-4136-bcd9-3d013630e874",
+   "path": "/privacy",
+   "pageUrl": "http://127.0.0.1:3000/privacy",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 103062,
+  "tResponse": 103629,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "6ad69657-c34d-4f65-821e-d660b5478e44",
+   "visitorKey": "63471b4f-341a-4f97-93ab-95373efce5cb",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 103081,
+  "tResponse": 103184,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 103843,
+  "tResponse": 104008,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "6ad69657-c34d-4f65-821e-d660b5478e44",
+   "visitorKey": "63471b4f-341a-4f97-93ab-95373efce5cb",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 107548,
+  "tResponse": 107629,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/pharmacy",
+   "pageUrl": "http://127.0.0.1:3000/pharmacy",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 110040,
+  "tResponse": 110182,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "6ad69657-c34d-4f65-821e-d660b5478e44",
+   "visitorKey": "63471b4f-341a-4f97-93ab-95373efce5cb",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 110041,
+  "tResponse": 110327,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 111190,
+  "tResponse": 111272,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "6ad69657-c34d-4f65-821e-d660b5478e44",
+   "visitorKey": "63471b4f-341a-4f97-93ab-95373efce5cb",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 117086,
+  "tResponse": 117132,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/consent-center/consents",
+  "status": 400,
+  "body": {
+   "consentType": "google_analytics_measurement",
+   "status": "GRANTED",
+   "version": 1,
+   "source": "user"
+  },
+  "answer": null,
+  "done": true
+ },
+ {
+  "t": 117137,
+  "tResponse": 117187,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "google_analytics_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-12T09:21:44.265Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-12T09:21:44.265Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 117190,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+  "resourceType": "script",
+  "page": "/",
+  "what": "script",
+  "id": "G-VERIFY00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 117198,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2F&dr=&dt=Home&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/",
+  "referrer": "",
+  "title": "Home",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/",
+   "page_referrer": "",
+   "page_title": "Home"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 117331,
+  "tResponse": 117384,
+  "device": "admin",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/dashboard/admin/google-analytics",
+   "pageUrl": "http://127.0.0.1:3000/dashboard/admin/google-analytics",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 118587,
+  "tResponse": 118644,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/google-analytics/events/claim",
+  "status": 200,
+  "body": {
+   "measurementId": "G-VERIFY00001",
+   "deviceConsent": {
+    "userId": 1,
+    "grantedAt": "2026-11-12T09:22:16.726Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": []
+  },
+  "done": true
+ },
+ {
+  "t": 121171,
+  "tResponse": 121312,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "6ad69657-c34d-4f65-821e-d660b5478e44",
+   "visitorKey": "63471b4f-341a-4f97-93ab-95373efce5cb",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 121172,
+  "tResponse": 121750,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 121902,
+  "tResponse": 122017,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "6ad69657-c34d-4f65-821e-d660b5478e44",
+   "visitorKey": "63471b4f-341a-4f97-93ab-95373efce5cb",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 122061,
+  "tResponse": 122357,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "google_analytics_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-12T09:21:44.265Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-12T09:21:44.265Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 122487,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+  "resourceType": "script",
+  "page": "/",
+  "what": "script",
+  "id": "G-VERIFY00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 122523,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2F&dr=&dt=Home&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/",
+  "referrer": "",
+  "title": "Home",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/",
+   "page_referrer": "",
+   "page_title": "Home"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 123557,
+  "tResponse": 123647,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/google-analytics/events/claim",
+  "status": 200,
+  "body": {
+   "measurementId": "G-VERIFY00001",
+   "deviceConsent": {
+    "userId": 1,
+    "grantedAt": "2026-11-12T09:22:16.726Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.b2740074b972ecc795e633ee",
+     "transactionId": "wmpc.e2272e8df2339e37badf5c01",
+     "value": 4900,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "1",
+       "itemName": "Browser Run Kettle",
+       "quantity": 1,
+       "price": 2500,
+       "itemBrand": "Demo Vendor Store"
+      },
+      {
+       "itemId": "2",
+       "itemName": "Browser Run Desk Lamp",
+       "quantity": 2,
+       "price": 1200,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    }
+   ]
+  },
+  "done": true
+ },
+ {
+  "t": 123661,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=purchase&dl=http%3A%2F%2F127.0.0.1%3A3000%2F&dr=&dt=Home&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "purchase",
+  "location": "http://127.0.0.1:3000/",
+  "referrer": "",
+  "title": "Home",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/",
+   "page_referrer": "",
+   "page_title": "Home",
+   "transaction_id": "wmpc.e2272e8df2339e37badf5c01",
+   "value": 4900,
+   "currency": "NGN",
+   "tax": 0,
+   "shipping": 0,
+   "items": [
+    {
+     "item_id": "1",
+     "item_name": "Browser Run Kettle",
+     "price": 2500,
+     "quantity": 1,
+     "item_brand": "Demo Vendor Store"
+    },
+    {
+     "item_id": "2",
+     "item_name": "Browser Run Desk Lamp",
+     "price": 1200,
+     "quantity": 2,
+     "item_brand": "Demo Vendor Store"
+    }
+   ]
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 124911,
+  "tResponse": 124939,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/pharmacy",
+   "pageUrl": "http://127.0.0.1:3000/pharmacy",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 125714,
+  "tResponse": 125818,
+  "device": "visitor who says no",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "ff741787-9e7d-4dbe-a323-e23d2073eacf",
+   "visitorKey": "e0ff547a-726b-49ba-8542-b191debaa105",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 126434,
+  "tResponse": 126583,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 126496,
+  "tResponse": 127053,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 127311,
+  "tResponse": 127488,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 127596,
+  "tResponse": 128187,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "google_analytics_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-12T09:21:44.265Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-12T09:21:44.265Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 128354,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+  "resourceType": "script",
+  "page": "/",
+  "what": "script",
+  "id": "G-VERIFY00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 128442,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2F&dr=&dt=Home&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/",
+  "referrer": "",
+  "title": "Home",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/",
+   "page_referrer": "",
+   "page_title": "Home"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 129089,
+  "tResponse": 129179,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/analytics/google-analytics/events/claim",
+  "status": 200,
+  "body": {
+   "measurementId": "G-VERIFY00001",
+   "deviceConsent": {
+    "userId": 1,
+    "grantedAt": "2026-11-12T09:21:44.239Z",
+    "policyVersion": 1
+   }
+  },
+  "answer": {
+   "status": "ok",
+   "consent": "granted",
+   "events": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.736098b2ecef5152831b61d0",
+     "transactionId": "wmpc.6a861ba0dcdb3dcc364a5721",
+     "value": 2400,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "2",
+       "itemName": "Browser Run Desk Lamp",
+       "quantity": 2,
+       "price": 1200,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    }
+   ]
+  },
+  "done": true
+ },
+ {
+  "t": 129187,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=purchase&dl=http%3A%2F%2F127.0.0.1%3A3000%2F&dr=&dt=Home&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "purchase",
+  "location": "http://127.0.0.1:3000/",
+  "referrer": "",
+  "title": "Home",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/",
+   "page_referrer": "",
+   "page_title": "Home",
+   "transaction_id": "wmpc.6a861ba0dcdb3dcc364a5721",
+   "value": 2400,
+   "currency": "NGN",
+   "tax": 0,
+   "shipping": 0,
+   "items": [
+    {
+     "item_id": "2",
+     "item_name": "Browser Run Desk Lamp",
+     "price": 1200,
+     "quantity": 2,
+     "item_brand": "Demo Vendor Store"
+    }
+   ]
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 131746,
+  "tResponse": 131771,
+  "device": "visitor who allows",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 132045,
+  "tResponse": 132379,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "6ad69657-c34d-4f65-821e-d660b5478e44",
+   "visitorKey": "63471b4f-341a-4f97-93ab-95373efce5cb",
+   "path": "/privacy",
+   "pageUrl": "http://127.0.0.1:3000/privacy",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 132047,
+  "tResponse": 132374,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 132417,
+  "tResponse": 132509,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "6ad69657-c34d-4f65-821e-d660b5478e44",
+   "visitorKey": "63471b4f-341a-4f97-93ab-95373efce5cb",
+   "path": "/privacy",
+   "pageUrl": "http://127.0.0.1:3000/privacy",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 132429,
+  "tResponse": 132494,
+  "device": "visitor (Google Analytics off)",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "2495099b-f400-48f3-86a5-18a287af7a6a",
+   "visitorKey": "139586af-554e-4136-bcd9-3d013630e874",
+   "path": "/privacy",
+   "pageUrl": "http://127.0.0.1:3000/privacy",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 132500,
+  "tResponse": 132543,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "google_analytics_measurement",
+    "status": "GRANTED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-12T09:21:44.265Z",
+    "revoked_at": null,
+    "expires_at": null,
+    "created_at": "2026-11-12T09:21:44.265Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 132543,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+  "resourceType": "script",
+  "page": "/privacy",
+  "what": "script",
+  "id": "G-VERIFY00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 132559,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2Fprivacy&dr=&dt=Privacy%20policy&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/privacy",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/privacy",
+  "referrer": "",
+  "title": "Privacy policy",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/privacy",
+   "page_referrer": "",
+   "page_title": "Privacy policy"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 132736,
+  "tResponse": 132872,
+  "device": "customer A, phone",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/consent-center/consents",
+  "status": 201,
+  "body": {
+   "consentType": "google_analytics_measurement",
+   "status": "REVOKED",
+   "version": 1,
+   "source": "user"
+  },
+  "answer": {
+   "id": 1,
+   "tenant_id": 1,
+   "user_id": 1,
+   "consent_type": "google_analytics_measurement",
+   "status": "REVOKED",
+   "source": "user",
+   "version": 1,
+   "granted_at": "2026-11-12T09:21:44.265Z",
+   "revoked_at": "2026-11-12T09:22:32.512Z",
+   "expires_at": null,
+   "created_at": "2026-11-12T09:21:44.265Z"
+  },
+  "done": true
+ },
+ {
+  "t": 134712,
+  "tResponse": 134820,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 134713,
+  "tResponse": 135224,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 135453,
+  "tResponse": 135599,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 135541,
+  "tResponse": 135866,
+  "device": "customer A, laptop",
+  "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/consent-center/consents",
+  "status": 200,
+  "body": null,
+  "answer": [
+   {
+    "id": 1,
+    "tenant_id": 1,
+    "user_id": 1,
+    "consent_type": "google_analytics_measurement",
+    "status": "REVOKED",
+    "source": "user",
+    "version": 1,
+    "granted_at": "2026-11-12T09:21:44.265Z",
+    "revoked_at": "2026-11-12T09:22:32.512Z",
+    "expires_at": null,
+    "created_at": "2026-11-12T09:21:44.265Z"
+   }
+  ],
+  "done": true
+ },
+ {
+  "t": 143179,
+  "tResponse": 143410,
+  "device": "visitor, Visitor Intelligence asks (declines its bar)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "7a95a42b-9d6c-4734-a124-70d559d60424",
+   "visitorKey": "2e5e9eea-7a43-46ab-ad57-ffd94bd93ef1",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 143184,
+  "tResponse": 143418,
+  "device": "visitor, Visitor Intelligence asks (declines its bar)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 143188,
+  "tResponse": 143411,
+  "device": "visitor, Visitor Intelligence asks (declines its bar)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "7a95a42b-9d6c-4734-a124-70d559d60424",
+   "visitorKey": "2e5e9eea-7a43-46ab-ad57-ffd94bd93ef1",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 143942,
+  "tResponse": 144063,
+  "device": "visitor, Visitor Intelligence asks (declines its bar)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "7a95a42b-9d6c-4734-a124-70d559d60424",
+   "visitorKey": "2e5e9eea-7a43-46ab-ad57-ffd94bd93ef1",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 147331,
+  "tResponse": 147371,
+  "device": "admin",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/dashboard/admin/google-analytics",
+   "pageUrl": "http://127.0.0.1:3000/dashboard/admin/google-analytics",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 155674,
+  "device": "visitor, Visitor Intelligence asks (declines its bar)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+  "resourceType": "script",
+  "page": "/",
+  "what": "script",
+  "id": "G-VERIFY00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 155712,
+  "device": "visitor, Visitor Intelligence asks (declines its bar)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2F&dr=&dt=Home&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/",
+  "referrer": "",
+  "title": "Home",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/",
+   "page_referrer": "",
+   "page_title": "Home"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 155718,
+  "tResponse": 155737,
+  "device": "visitor who says no",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "ff741787-9e7d-4dbe-a323-e23d2073eacf",
+   "visitorKey": "e0ff547a-726b-49ba-8542-b191debaa105",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 159134,
+  "tResponse": 159294,
+  "device": "visitor, Visitor Intelligence asks (allows its bar)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "e88f7359-fc9a-4aef-833e-cd6e47c824cd",
+   "visitorKey": "29153cfd-00d1-44fb-8bee-2c95dbf4b393",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 159135,
+  "tResponse": 159310,
+  "device": "visitor, Visitor Intelligence asks (allows its bar)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 159135,
+  "tResponse": 159294,
+  "device": "visitor, Visitor Intelligence asks (allows its bar)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "e88f7359-fc9a-4aef-833e-cd6e47c824cd",
+   "visitorKey": "29153cfd-00d1-44fb-8bee-2c95dbf4b393",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 159898,
+  "tResponse": 160081,
+  "device": "visitor, Visitor Intelligence asks (allows its bar)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "e88f7359-fc9a-4aef-833e-cd6e47c824cd",
+   "visitorKey": "29153cfd-00d1-44fb-8bee-2c95dbf4b393",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 161742,
+  "tResponse": 161753,
+  "device": "visitor who allows",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "12a508bf-8733-484c-b403-e3b695c2a81a",
+   "visitorKey": "e701edf6-bb8a-4737-a6ed-f4c24811be38",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 162248,
+  "tResponse": 162307,
+  "device": "visitor, Visitor Intelligence asks (allows its bar)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "e88f7359-fc9a-4aef-833e-cd6e47c824cd",
+   "visitorKey": "29153cfd-00d1-44fb-8bee-2c95dbf4b393",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "consent": "granted",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 162433,
+  "tResponse": 162451,
+  "device": "visitor (Google Analytics off)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "2495099b-f400-48f3-86a5-18a287af7a6a",
+   "visitorKey": "139586af-554e-4136-bcd9-3d013630e874",
+   "path": "/privacy",
+   "pageUrl": "http://127.0.0.1:3000/privacy",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 162462,
+  "tResponse": 162489,
+  "device": "customer A, phone",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "6ad69657-c34d-4f65-821e-d660b5478e44",
+   "visitorKey": "63471b4f-341a-4f97-93ab-95373efce5cb",
+   "path": "/privacy",
+   "pageUrl": "http://127.0.0.1:3000/privacy",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 165041,
+  "tResponse": 165132,
+  "device": "visitor, Visitor Intelligence asks (allows its bar)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "e88f7359-fc9a-4aef-833e-cd6e47c824cd",
+   "visitorKey": "29153cfd-00d1-44fb-8bee-2c95dbf4b393",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "consent": "granted",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 165605,
+  "tResponse": 165619,
+  "device": "customer A, laptop",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "8400548c-75d7-4195-b71e-e86d0798bb8e",
+   "visitorKey": "cdfc4e5e-2b44-4405-a2e1-4a78a71e6f41",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 169642,
+  "tResponse": 175682,
+  "device": "visitor, slow Visitor Intelligence server (desktop)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "0bf4767c-ac20-451e-ab79-82459d84a382",
+   "visitorKey": "a06172a3-7380-49ae-97f4-c356e7a8890d",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 169651,
+  "tResponse": 170052,
+  "device": "visitor, slow Visitor Intelligence server (desktop)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 169652,
+  "tResponse": 175686,
+  "device": "visitor, slow Visitor Intelligence server (desktop)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "0bf4767c-ac20-451e-ab79-82459d84a382",
+   "visitorKey": "a06172a3-7380-49ae-97f4-c356e7a8890d",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 170612,
+  "tResponse": 176628,
+  "device": "visitor, slow Visitor Intelligence server (desktop)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "0bf4767c-ac20-451e-ab79-82459d84a382",
+   "visitorKey": "a06172a3-7380-49ae-97f4-c356e7a8890d",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 181490,
+  "tResponse": 187499,
+  "device": "visitor, slow Visitor Intelligence server (phone)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "15f7e96c-31de-4d3d-98a3-033e8a69a20a",
+   "visitorKey": "a394d6de-c446-417c-bc08-7410888be881",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 181491,
+  "tResponse": 181808,
+  "device": "visitor, slow Visitor Intelligence server (phone)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 181494,
+  "tResponse": 187507,
+  "device": "visitor, slow Visitor Intelligence server (phone)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "15f7e96c-31de-4d3d-98a3-033e8a69a20a",
+   "visitorKey": "a394d6de-c446-417c-bc08-7410888be881",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 182310,
+  "tResponse": 188338,
+  "device": "visitor, slow Visitor Intelligence server (phone)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "15f7e96c-31de-4d3d-98a3-033e8a69a20a",
+   "visitorKey": "a394d6de-c446-417c-bc08-7410888be881",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 192318,
+  "tResponse": 192369,
+  "device": "visitor, Visitor Intelligence asks (allows its bar)",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "e88f7359-fc9a-4aef-833e-cd6e47c824cd",
+   "visitorKey": "29153cfd-00d1-44fb-8bee-2c95dbf4b393",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "consent": "granted",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 193713,
+  "tResponse": 193836,
+  "device": "visitor on a phone, Visitor Intelligence asks",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "adac1a54-7ed4-42c5-a74e-2893e4f72c8e",
+   "visitorKey": "0bcb1e54-d315-4967-b841-752ca0f9b0da",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 193714,
+  "tResponse": 194042,
+  "device": "visitor on a phone, Visitor Intelligence asks",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 193723,
+  "tResponse": 193837,
+  "device": "visitor on a phone, Visitor Intelligence asks",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "adac1a54-7ed4-42c5-a74e-2893e4f72c8e",
+   "visitorKey": "0bcb1e54-d315-4967-b841-752ca0f9b0da",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 194527,
+  "tResponse": 194616,
+  "device": "visitor on a phone, Visitor Intelligence asks",
+  "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 200,
+  "body": {
+   "sessionKey": "adac1a54-7ed4-42c5-a74e-2893e4f72c8e",
+   "visitorKey": "0bcb1e54-d315-4967-b841-752ca0f9b0da",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": false,
+   "consentRequired": true,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null,
+   "reason": "consent_required"
+  },
+  "done": true
+ },
+ {
+  "t": 205720,
+  "tResponse": 206029,
+  "device": "visitor, the Meta Pixel asks too (desktop)",
+  "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "e83ce4fe-cf4b-4a29-85b6-25bb4465fcf8",
+   "visitorKey": "40544e2c-beec-4758-a0e9-4ee838c7c377",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 205722,
+  "tResponse": 206044,
+  "device": "visitor, the Meta Pixel asks too (desktop)",
+  "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 205722,
+  "tResponse": 206108,
+  "device": "visitor, the Meta Pixel asks too (desktop)",
+  "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "e83ce4fe-cf4b-4a29-85b6-25bb4465fcf8",
+   "visitorKey": "40544e2c-beec-4758-a0e9-4ee838c7c377",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 206649,
+  "tResponse": 206793,
+  "device": "visitor, the Meta Pixel asks too (desktop)",
+  "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "e83ce4fe-cf4b-4a29-85b6-25bb4465fcf8",
+   "visitorKey": "40544e2c-beec-4758-a0e9-4ee838c7c377",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 216286,
+  "tResponse": 216568,
+  "device": "visitor, the Meta Pixel asks too (phone)",
+  "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "bfa2f2b3-15de-47a5-9565-7b58dcc0d6ce",
+   "visitorKey": "08bb46b6-67a8-48ff-9e02-449196fa1490",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 216290,
+  "tResponse": 216573,
+  "device": "visitor, the Meta Pixel asks too (phone)",
+  "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 216290,
+  "tResponse": 216933,
+  "device": "visitor, the Meta Pixel asks too (phone)",
+  "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "bfa2f2b3-15de-47a5-9565-7b58dcc0d6ce",
+   "visitorKey": "08bb46b6-67a8-48ff-9e02-449196fa1490",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 217102,
+  "tResponse": 217254,
+  "device": "visitor, the Meta Pixel asks too (phone)",
+  "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "bfa2f2b3-15de-47a5-9565-7b58dcc0d6ce",
+   "visitorKey": "08bb46b6-67a8-48ff-9e02-449196fa1490",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 222315,
+  "tResponse": 222374,
+  "device": "visitor, Visitor Intelligence asks (allows its bar)",
+  "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "e88f7359-fc9a-4aef-833e-cd6e47c824cd",
+   "visitorKey": "29153cfd-00d1-44fb-8bee-2c95dbf4b393",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "consent": "granted",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 227373,
+  "tResponse": 228236,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3b3ae35a-ec5b-43e0-b78a-e1ac55b725e5",
+   "visitorKey": "bc569d77-f75a-41c0-b54c-30343387e35e",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 227378,
+  "tResponse": 227671,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 227379,
+  "tResponse": 228238,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3b3ae35a-ec5b-43e0-b78a-e1ac55b725e5",
+   "visitorKey": "bc569d77-f75a-41c0-b54c-30343387e35e",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 228465,
+  "tResponse": 228648,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3b3ae35a-ec5b-43e0-b78a-e1ac55b725e5",
+   "visitorKey": "bc569d77-f75a-41c0-b54c-30343387e35e",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 229483,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=AW-123456789",
+  "resourceType": "script",
+  "page": "/",
+  "what": "script",
+  "id": "AW-123456789",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 229504,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=AW-123456789&en=page_view&dl=&dr=&dt=&gcs=G111&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "AW-123456789",
+  "event": "page_view",
+  "location": "",
+  "referrer": "",
+  "title": "",
+  "gcs": "G111",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "page_path": "/",
+   "debug_mode": true
+  },
+  "consent": {
+   "ad_storage": "granted",
+   "ad_user_data": "granted",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 232231,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+  "resourceType": "script",
+  "page": "/",
+  "what": "script",
+  "id": "G-VERIFY00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 232234,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2F&dr=&dt=Home&gcs=G111&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/",
+  "referrer": "",
+  "title": "Home",
+  "gcs": "G111",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/",
+   "page_referrer": "",
+   "page_title": "Home"
+  },
+  "consent": {
+   "ad_storage": "granted",
+   "ad_user_data": "granted",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 233849,
+  "tResponse": 233953,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3b3ae35a-ec5b-43e0-b78a-e1ac55b725e5",
+   "visitorKey": "bc569d77-f75a-41c0-b54c-30343387e35e",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products?email=someone%40example.test",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 233861,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2Fproducts&dr=http%3A%2F%2F127.0.0.1%3A3000%2F&dt=Shop%20all%20products&gcs=G111&auto=0",
+  "resourceType": "fetch",
+  "page": "/products",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/products",
+  "referrer": "http://127.0.0.1:3000/",
+  "title": "Shop all products",
+  "gcs": "G111",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/products",
+   "page_referrer": "http://127.0.0.1:3000/",
+   "page_title": "Shop all products"
+  },
+  "consent": {
+   "ad_storage": "granted",
+   "ad_user_data": "granted",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 233863,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=AW-123456789&en=page_view&dl=&dr=&dt=&gcs=G111&auto=0",
+  "resourceType": "fetch",
+  "page": "/products",
+  "what": "hit",
+  "to": "AW-123456789",
+  "event": "page_view",
+  "location": "",
+  "referrer": "",
+  "title": "",
+  "gcs": "G111",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "page_path": "/products",
+   "debug_mode": true
+  },
+  "consent": {
+   "ad_storage": "granted",
+   "ad_user_data": "granted",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 234547,
+  "tResponse": 234828,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3b3ae35a-ec5b-43e0-b78a-e1ac55b725e5",
+   "visitorKey": "bc569d77-f75a-41c0-b54c-30343387e35e",
+   "path": "/pharmacy",
+   "pageUrl": "http://127.0.0.1:3000/pharmacy",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 234637,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=AW-123456789&en=page_view&dl=&dr=&dt=&gcs=G110&auto=0",
+  "resourceType": "fetch",
+  "page": "/pharmacy",
+  "what": "hit",
+  "to": "AW-123456789",
+  "event": "page_view",
+  "location": "",
+  "referrer": "",
+  "title": "",
+  "gcs": "G110",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "page_path": "/pharmacy",
+   "debug_mode": true
+  },
+  "consent": {
+   "ad_storage": "granted",
+   "ad_user_data": "granted",
+   "ad_personalization": "denied",
+   "analytics_storage": "denied"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 236823,
+  "tResponse": 236860,
+  "device": "visitor, the Meta Pixel asks too (desktop)",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "e83ce4fe-cf4b-4a29-85b6-25bb4465fcf8",
+   "visitorKey": "40544e2c-beec-4758-a0e9-4ee838c7c377",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 238078,
+  "tResponse": 238174,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3b3ae35a-ec5b-43e0-b78a-e1ac55b725e5",
+   "visitorKey": "bc569d77-f75a-41c0-b54c-30343387e35e",
+   "path": "/about",
+   "pageUrl": "http://127.0.0.1:3000/about",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 238088,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2Fabout&dr=http%3A%2F%2F127.0.0.1%3A3000%2F&dt=About%20WMPC&gcs=G111&auto=0",
+  "resourceType": "fetch",
+  "page": "/about",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/about",
+  "referrer": "http://127.0.0.1:3000/",
+  "title": "About WMPC",
+  "gcs": "G111",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/about",
+   "page_referrer": "http://127.0.0.1:3000/",
+   "page_title": "About WMPC"
+  },
+  "consent": {
+   "ad_storage": "granted",
+   "ad_user_data": "granted",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 238090,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=AW-123456789&en=page_view&dl=&dr=&dt=&gcs=G111&auto=0",
+  "resourceType": "fetch",
+  "page": "/about",
+  "what": "hit",
+  "to": "AW-123456789",
+  "event": "page_view",
+  "location": "",
+  "referrer": "",
+  "title": "",
+  "gcs": "G111",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "page_path": "/about",
+   "debug_mode": true
+  },
+  "consent": {
+   "ad_storage": "granted",
+   "ad_user_data": "granted",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 241953,
+  "tResponse": 242287,
+  "device": "visitor, Google Ads on: allows advertising, says no to Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "828424ef-17ec-4576-8940-f8b08af4ca08",
+   "visitorKey": "ec7d2419-85b7-4875-9609-7831852d0b2b",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 241956,
+  "tResponse": 242148,
+  "device": "visitor, Google Ads on: allows advertising, says no to Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 241961,
+  "tResponse": 242476,
+  "device": "visitor, Google Ads on: allows advertising, says no to Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "828424ef-17ec-4576-8940-f8b08af4ca08",
+   "visitorKey": "ec7d2419-85b7-4875-9609-7831852d0b2b",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 242856,
+  "tResponse": 243143,
+  "device": "visitor, Google Ads on: allows advertising, says no to Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "828424ef-17ec-4576-8940-f8b08af4ca08",
+   "visitorKey": "ec7d2419-85b7-4875-9609-7831852d0b2b",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 243950,
+  "device": "visitor, Google Ads on: allows advertising, says no to Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=AW-123456789",
+  "resourceType": "script",
+  "page": "/",
+  "what": "script",
+  "id": "AW-123456789",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 244011,
+  "device": "visitor, Google Ads on: allows advertising, says no to Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=AW-123456789&en=page_view&dl=&dr=&dt=&gcs=G111&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "AW-123456789",
+  "event": "page_view",
+  "location": "",
+  "referrer": "",
+  "title": "",
+  "gcs": "G111",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "page_path": "/",
+   "debug_mode": true
+  },
+  "consent": {
+   "ad_storage": "granted",
+   "ad_user_data": "granted",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 246696,
+  "tResponse": 246739,
+  "device": "visitor, Google Ads on: allows advertising, says no to Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "828424ef-17ec-4576-8940-f8b08af4ca08",
+   "visitorKey": "ec7d2419-85b7-4875-9609-7831852d0b2b",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 246733,
+  "device": "visitor, Google Ads on: allows advertising, says no to Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=AW-123456789&en=page_view&dl=&dr=&dt=&gcs=G111&auto=0",
+  "resourceType": "fetch",
+  "page": "/products",
+  "what": "hit",
+  "to": "AW-123456789",
+  "event": "page_view",
+  "location": "",
+  "referrer": "",
+  "title": "",
+  "gcs": "G111",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "page_path": "/products",
+   "debug_mode": true
+  },
+  "consent": {
+   "ad_storage": "granted",
+   "ad_user_data": "granted",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 247211,
+  "tResponse": 247239,
+  "device": "visitor, the Meta Pixel asks too (phone)",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "bfa2f2b3-15de-47a5-9565-7b58dcc0d6ce",
+   "visitorKey": "08bb46b6-67a8-48ff-9e02-449196fa1490",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 249375,
+  "tResponse": 249436,
+  "device": "visitor, Google Ads on: allows advertising, says no to Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "828424ef-17ec-4576-8940-f8b08af4ca08",
+   "visitorKey": "ec7d2419-85b7-4875-9609-7831852d0b2b",
+   "path": "/about",
+   "pageUrl": "http://127.0.0.1:3000/about",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 249414,
+  "device": "visitor, Google Ads on: allows advertising, says no to Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=AW-123456789&en=page_view&dl=&dr=&dt=&gcs=G111&auto=0",
+  "resourceType": "fetch",
+  "page": "/about",
+  "what": "hit",
+  "to": "AW-123456789",
+  "event": "page_view",
+  "location": "",
+  "referrer": "",
+  "title": "",
+  "gcs": "G111",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "page_path": "/about",
+   "debug_mode": true
+  },
+  "consent": {
+   "ad_storage": "granted",
+   "ad_user_data": "granted",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 252312,
+  "tResponse": 252342,
+  "device": "visitor, Visitor Intelligence asks (allows its bar)",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "e88f7359-fc9a-4aef-833e-cd6e47c824cd",
+   "visitorKey": "29153cfd-00d1-44fb-8bee-2c95dbf4b393",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "consent": "granted",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 254011,
+  "tResponse": 254223,
+  "device": "visitor, Google Ads on: says no to advertising, allows Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "09abc505-a7da-42b2-a9c0-14135257ae6c",
+   "visitorKey": "c6717318-18e5-4072-9ecf-ec94cf338c97",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 254014,
+  "tResponse": 254610,
+  "device": "visitor, Google Ads on: says no to advertising, allows Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 254014,
+  "tResponse": 254603,
+  "device": "visitor, Google Ads on: says no to advertising, allows Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "09abc505-a7da-42b2-a9c0-14135257ae6c",
+   "visitorKey": "c6717318-18e5-4072-9ecf-ec94cf338c97",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 254910,
+  "tResponse": 255120,
+  "device": "visitor, Google Ads on: says no to advertising, allows Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "09abc505-a7da-42b2-a9c0-14135257ae6c",
+   "visitorKey": "c6717318-18e5-4072-9ecf-ec94cf338c97",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 258663,
+  "tResponse": 258698,
+  "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3b3ae35a-ec5b-43e0-b78a-e1ac55b725e5",
+   "visitorKey": "bc569d77-f75a-41c0-b54c-30343387e35e",
+   "path": "/about",
+   "pageUrl": "http://127.0.0.1:3000/about",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 258844,
+  "device": "visitor, Google Ads on: says no to advertising, allows Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+  "resourceType": "script",
+  "page": "/",
+  "what": "script",
+  "id": "G-VERIFY00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 258916,
+  "device": "visitor, Google Ads on: says no to advertising, allows Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2F&dr=&dt=Home&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/",
+  "referrer": "",
+  "title": "Home",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/",
+   "page_referrer": "",
+   "page_title": "Home"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 259029,
+  "tResponse": 259095,
+  "device": "visitor, Google Ads on: says no to advertising, allows Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "09abc505-a7da-42b2-a9c0-14135257ae6c",
+   "visitorKey": "c6717318-18e5-4072-9ecf-ec94cf338c97",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 259055,
+  "device": "visitor, Google Ads on: says no to advertising, allows Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2Fproducts&dr=http%3A%2F%2F127.0.0.1%3A3000%2F&dt=Shop%20all%20products&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/products",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/products",
+  "referrer": "http://127.0.0.1:3000/",
+  "title": "Shop all products",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/products",
+   "page_referrer": "http://127.0.0.1:3000/",
+   "page_title": "Shop all products"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 259655,
+  "tResponse": 259694,
+  "device": "visitor, Google Ads on: says no to advertising, allows Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "09abc505-a7da-42b2-a9c0-14135257ae6c",
+   "visitorKey": "c6717318-18e5-4072-9ecf-ec94cf338c97",
+   "path": "/about",
+   "pageUrl": "http://127.0.0.1:3000/about",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 259662,
+  "device": "visitor, Google Ads on: says no to advertising, allows Google Analytics",
+  "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2Fabout&dr=http%3A%2F%2F127.0.0.1%3A3000%2Fproducts&dt=About%20WMPC&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/about",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/about",
+  "referrer": "http://127.0.0.1:3000/products",
+  "title": "About WMPC",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/about",
+   "page_referrer": "http://127.0.0.1:3000/products",
+   "page_title": "About WMPC"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 264177,
+  "tResponse": 265521,
+  "device": "visitor who allowed, then it is switched off",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "cc42df61-d685-49b9-9dd6-f953ac33ee9e",
+   "visitorKey": "b270849d-9cfd-423c-bd91-c581e971f17b",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 264178,
+  "tResponse": 265161,
+  "device": "visitor who allowed, then it is switched off",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 264178,
+  "tResponse": 265573,
+  "device": "visitor who allowed, then it is switched off",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "cc42df61-d685-49b9-9dd6-f953ac33ee9e",
+   "visitorKey": "b270849d-9cfd-423c-bd91-c581e971f17b",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 265435,
+  "tResponse": 265654,
+  "device": "visitor who allowed, then it is switched off",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "cc42df61-d685-49b9-9dd6-f953ac33ee9e",
+   "visitorKey": "b270849d-9cfd-423c-bd91-c581e971f17b",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 266833,
+  "tResponse": 266873,
+  "device": "visitor, the Meta Pixel asks too (desktop)",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "e83ce4fe-cf4b-4a29-85b6-25bb4465fcf8",
+   "visitorKey": "40544e2c-beec-4758-a0e9-4ee838c7c377",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 269168,
+  "device": "visitor who allowed, then it is switched off",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "google",
+  "method": "GET",
+  "host": "www.googletagmanager.com",
+  "path": "/gtag/js",
+  "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+  "resourceType": "script",
+  "page": "/",
+  "what": "script",
+  "id": "G-VERIFY00001",
+  "answer": "stand-in script served"
+ },
+ {
+  "t": 269211,
+  "device": "visitor who allowed, then it is switched off",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "google",
+  "method": "POST",
+  "host": "www.google-analytics.com",
+  "path": "/g/collect",
+  "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-VERIFY00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2F&dr=&dt=Home&gcs=G101&auto=0",
+  "resourceType": "fetch",
+  "page": "/",
+  "what": "hit",
+  "to": "G-VERIFY00001",
+  "event": "page_view",
+  "location": "http://127.0.0.1:3000/",
+  "referrer": "",
+  "title": "Home",
+  "gcs": "G101",
+  "automatic": false,
+  "params": {
+   "allow_ad_personalization_signals": false,
+   "allow_google_signals": false,
+   "page_location": "http://127.0.0.1:3000/",
+   "page_referrer": "",
+   "page_title": "Home"
+  },
+  "consent": {
+   "ad_storage": "denied",
+   "ad_user_data": "denied",
+   "ad_personalization": "denied",
+   "analytics_storage": "granted"
+  },
+  "answer": "answered locally (empty)"
+ },
+ {
+  "t": 271245,
+  "tResponse": 271896,
+  "device": "admin",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/dashboard/admin/settings",
+   "pageUrl": "http://127.0.0.1:3000/dashboard/admin/settings",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 271246,
+  "tResponse": 271783,
+  "device": "admin",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": null,
+   "consentVersion": 1
+  },
+  "done": true
+ },
+ {
+  "t": 271360,
+  "tResponse": 271999,
+  "device": "admin",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "3ee44f4f-e809-48a9-8136-3c302cc4e30d",
+   "visitorKey": "16374e4c-6332-4ccb-9aa6-0d459c860631",
+   "path": "/dashboard/admin/settings",
+   "pageUrl": "http://127.0.0.1:3000/dashboard/admin/settings",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 272216,
+  "tResponse": 272528,
+  "device": "admin",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/admin/google-analytics",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": true,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": "",
+   "propertyId": "",
+   "activatedAt": "2026-11-12T09:20:40.180Z",
+   "verification": {
+    "lastTestedAt": null,
+    "lastTestOk": null,
+    "lastTestCode": null,
+    "lastTestMessage": null,
+    "lastVerifiedAt": null,
+    "streamMatched": null,
+    "lastDeliverySeenAt": null,
+    "googlePageChangeTracking": null,
+    "measurementId": "G-VERIFY00001",
+    "propertyId": ""
+   },
+   "active": true,
+   "trackingStatus": "enabled_unverified",
+   "consentPolicyVersion": 1,
+   "consentType": "google_analytics_measurement",
+   "serverEvents": [
+    "purchase",
+    "refund"
+   ],
+   "eventMaxAgeHours": 72,
+   "prospectiveConsentOnly": true,
+   "credentials": {
+    "configured": false,
+    "unreadable": false,
+    "clientEmail": null,
+    "projectId": null,
+    "keyIdTail": null,
+    "updatedAt": null
+   }
+  },
+  "done": true
+ },
+ {
+  "t": 273069,
+  "tResponse": 273145,
+  "device": "visitor, Google Ads on: allows advertising, says no to Google Analytics",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "828424ef-17ec-4576-8940-f8b08af4ca08",
+   "visitorKey": "ec7d2419-85b7-4875-9609-7831852d0b2b",
+   "path": "/about",
+   "pageUrl": "http://127.0.0.1:3000/about",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 274333,
+  "tResponse": 274642,
+  "device": "admin",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "PUT",
+  "path": "/api/v1/admin/google-analytics",
+  "status": 200,
+  "body": {
+   "enabled": false,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": "",
+   "propertyId": ""
+  },
+  "answer": {
+   "enabled": false,
+   "measurementId": "G-VERIFY00001",
+   "gtmContainerId": "",
+   "propertyId": "",
+   "activatedAt": null,
+   "verification": {
+    "lastTestedAt": null,
+    "lastTestOk": null,
+    "lastTestCode": null,
+    "lastTestMessage": null,
+    "lastVerifiedAt": null,
+    "streamMatched": null,
+    "lastDeliverySeenAt": null,
+    "googlePageChangeTracking": null,
+    "measurementId": "G-VERIFY00001",
+    "propertyId": ""
+   },
+   "active": false,
+   "trackingStatus": "disabled",
+   "consentPolicyVersion": 1,
+   "consentType": "google_analytics_measurement",
+   "serverEvents": [
+    "purchase",
+    "refund"
+   ],
+   "eventMaxAgeHours": 72,
+   "prospectiveConsentOnly": true,
+   "credentials": {
+    "configured": false,
+    "unreadable": false,
+    "clientEmail": null,
+    "projectId": null,
+    "keyIdTail": null,
+    "updatedAt": null
+   }
+  },
+  "done": true
+ },
+ {
+  "t": 277138,
+  "tResponse": 277355,
+  "device": "visitor who allowed, then it is switched off",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "cc42df61-d685-49b9-9dd6-f953ac33ee9e",
+   "visitorKey": "b270849d-9cfd-423c-bd91-c581e971f17b",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 277139,
+  "tResponse": 277355,
+  "device": "visitor who allowed, then it is switched off",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "GET",
+  "path": "/api/v1/analytics/google-analytics/config",
+  "status": 200,
+  "body": null,
+  "answer": {
+   "enabled": false
+  },
+  "done": true
+ },
+ {
+  "t": 277209,
+  "tResponse": 277333,
+  "device": "visitor, the Meta Pixel asks too (phone)",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "bfa2f2b3-15de-47a5-9565-7b58dcc0d6ce",
+   "visitorKey": "08bb46b6-67a8-48ff-9e02-449196fa1490",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 277537,
+  "tResponse": 277654,
+  "device": "visitor who allowed, then it is switched off",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "cc42df61-d685-49b9-9dd6-f953ac33ee9e",
+   "visitorKey": "b270849d-9cfd-423c-bd91-c581e971f17b",
+   "path": "/",
+   "pageUrl": "http://127.0.0.1:3000/",
+   "activity": "pageview"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ },
+ {
+  "t": 282361,
+  "tResponse": 282428,
+  "device": "visitor, Visitor Intelligence asks (allows its bar)",
+  "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+  "kind": "api",
+  "method": "POST",
+  "path": "/api/v1/visitor-intelligence/track",
+  "status": 201,
+  "body": {
+   "sessionKey": "e88f7359-fc9a-4aef-833e-cd6e47c824cd",
+   "visitorKey": "29153cfd-00d1-44fb-8bee-2c95dbf4b393",
+   "path": "/products",
+   "pageUrl": "http://127.0.0.1:3000/products",
+   "consent": "granted",
+   "activity": "heartbeat"
+  },
+  "answer": {
+   "trackingEnabled": true,
+   "stored": true,
+   "consentRequired": false,
+   "heartbeatIntervalSeconds": 30,
+   "sessionTimeoutSeconds": 300,
+   "privacyNotice": null
+  },
+  "done": true
+ }
+]

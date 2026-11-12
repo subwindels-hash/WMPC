@@ -1,0 +1,2209 @@
+{
+ "ranAt": "2026-11-12T09:25:04.344Z",
+ "base": "http://127.0.0.1:3000",
+ "total": 128,
+ "passed": 128,
+ "failed": 0,
+ "googleReached": false,
+ "note": "Google was not involved. Its tag was replaced by the stand-in in scripts/browser/google-tag-stand-in.js and every request to its hosts was answered locally.",
+ "checks": [
+  {
+   "scenario": "C0 Control: the harness notices a page that loads Google's tag unasked and lets it report by itself",
+   "name": "a request for Google's script is seen and logged",
+   "pass": true,
+   "detail": [
+    {
+     "t": 1505,
+     "device": "control",
+     "scenario": "C0 Control: the harness notices a page that loads Google's tag unasked and lets it report by itself",
+     "kind": "google",
+     "method": "GET",
+     "host": "www.googletagmanager.com",
+     "path": "/gtag/js",
+     "url": "https://www.googletagmanager.com/gtag/js?id=G-CONTROL00001",
+     "resourceType": "script",
+     "page": "/",
+     "what": "script",
+     "id": "G-CONTROL00001",
+     "answer": "stand-in script served"
+    }
+   ]
+  },
+  {
+   "scenario": "C0 Control: the harness notices a page that loads Google's tag unasked and lets it report by itself",
+   "name": "a page view that Google's tag sends by itself is seen, with the browser's own address — query string included",
+   "pass": true,
+   "detail": {
+    "t": 2321,
+    "device": "control",
+    "scenario": "C0 Control: the harness notices a page that loads Google's tag unasked and lets it report by itself",
+    "kind": "google",
+    "method": "POST",
+    "host": "www.google-analytics.com",
+    "path": "/g/collect",
+    "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-CONTROL00001&en=page_view&dl=http%3A%2F%2F127.0.0.1%3A3000%2F%3Femail%3Dsomeone%2540example.test&dr=&dt=WINDELS%20Marketplace%20Community%20%E2%80%94%20Shop.%20Sell.%20Succeed.&gcs=G111&auto=1",
+    "resourceType": "fetch",
+    "page": "/",
+    "what": "hit",
+    "to": "G-CONTROL00001",
+    "event": "page_view",
+    "location": "http://127.0.0.1:3000/?email=someone%40example.test",
+    "referrer": "",
+    "title": "WINDELS Marketplace Community — Shop. Sell. Succeed.",
+    "gcs": "G111",
+    "automatic": true,
+    "params": {
+     "page_location": "http://127.0.0.1:3000/?email=someone%40example.test",
+     "page_title": "WINDELS Marketplace Community — Shop. Sell. Succeed.",
+     "page_referrer": ""
+    },
+    "consent": {
+     "ad_storage": "granted",
+     "ad_user_data": "granted",
+     "ad_personalization": "granted",
+     "analytics_storage": "granted"
+    },
+    "answer": "answered locally (empty)"
+   }
+  },
+  {
+   "scenario": "C0 Control: the harness notices a page that loads Google's tag unasked and lets it report by itself",
+   "name": "…and is recognised as carrying personal data",
+   "pass": true,
+   "detail": "http://127.0.0.1:3000/?email=someone%40example.test"
+  },
+  {
+   "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+   "name": "no request to any host of Google's tag on three pages",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+   "name": "nothing of this integration exists on the page: no command in Google's queue, no off switch, no Google Analytics cookie",
+   "pass": true,
+   "detail": {
+    "home": {
+     "ours": [],
+     "switches": {},
+     "cookies": [
+      "wmpc_display_currency",
+      "wmpc_display_source"
+     ]
+    },
+    "privacy": {
+     "ours": [],
+     "switches": {}
+    }
+   }
+  },
+  {
+   "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+   "name": "…and what it writes there while switched off grants nothing: every entry denies all four consent types or sets its own advertising switch to false",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+   "name": "nobody is asked",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+   "name": "the page asked whether it is on, was told no, and asked for nothing else",
+   "pass": true,
+   "detail": [
+    {
+     "enabled": false
+    },
+    {
+     "enabled": false
+    }
+   ]
+  },
+  {
+   "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+   "name": "the Privacy Policy has its Google Analytics section, and says it is about Google Analytics only",
+   "pass": true,
+   "detail": "Pause Welcome to WINDELS MarketPlace Community — shop, sell, succeed. • Discover products and services from vendors worldwide. • Compare published products • Check supplier information • Review order "
+  },
+  {
+   "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+   "name": "…and shows no Allow / Turn off control while it is off",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "B2 An admin switches it on, on the settings page",
+   "name": "the settings card is on Admin → Settings and says nothing is loaded for anyone",
+   "pass": true,
+   "detail": "Not configured — nothing is loaded for anyone"
+  },
+  {
+   "scenario": "B2 An admin switches it on, on the settings page",
+   "name": "an ID that is not a GA4 Measurement ID is refused: nothing is switched on",
+   "pass": true,
+   "detail": {
+    "config": {
+     "enabled": false
+    },
+    "alert": [
+     "Enter the Measurement ID from Google Analytics: \"G-\" followed by letters and digits, for example G-AB12CD34EF.",
+     ""
+    ]
+   }
+  },
+  {
+   "scenario": "B2 An admin switches it on, on the settings page",
+   "name": "saving through the page switches it on for the site",
+   "pass": true,
+   "detail": {
+    "status": 200,
+    "config": {
+     "enabled": true,
+     "measurementId": "G-VERIFY00001",
+     "gtmContainerId": null,
+     "consentVersion": 1
+    }
+   }
+  },
+  {
+   "scenario": "B2 An admin switches it on, on the settings page",
+   "name": "the public configuration holds four things and nothing else",
+   "pass": true,
+   "detail": [
+    "enabled",
+    "measurementId",
+    "gtmContainerId",
+    "consentVersion"
+   ]
+  },
+  {
+   "scenario": "B2 An admin switches it on, on the settings page",
+   "name": "the card then says it loads for visitors who allow Google Analytics, and that Visitor Analytics is a separate feature",
+   "pass": true,
+   "detail": {
+    "status": "Switched on, not verified — loads for visitors who allow Google Analytics. Run \"Test connection\".",
+    "card": "ame, email address, phone number or account number is sent to it. Reports are on the Google Analytics dashboard. These rules are Google Analytics' own: Visitor Analytics, the site's own statistics, is a separate feature with its own settings and its own rules."
+   }
+  },
+  {
+   "scenario": "B2 An admin switches it on, on the settings page",
+   "name": "on the admin's own pages nothing is asked and nothing of Google is requested",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "B2 An admin switches it on, on the settings page",
+   "name": "…and the property is switched off there for this browser",
+   "pass": true,
+   "detail": {
+    "ga-disable-G-VERIFY00001": true
+   }
+  },
+  {
+   "scenario": "B2 An admin switches it on, on the settings page",
+   "name": "the dashboard page says how every page of the site is treated",
+   "pass": true,
+   "detail": "34 Measured with their address. Public catalogue pages: home, products, stores, search, blog, help. Product lists, product views and searches are reported from these. 138 Measured as a kind of page. Account, cart, checkout, order and vendor pages. Only the page pattern is reported — never an order n"
+  },
+  {
+   "scenario": "B2 An admin switches it on, on the settings page",
+   "name": "…that reports need a property ID and a key, and that its figures will not match Visitor Analytics",
+   "pass": true,
+   "detail": "Google Analytics ⚙️ Settings 🚩 Feature Flags 🎛️ Platform Controls 📣 Monetization 🛡️ Moderation ⚖️ Compliance 📝 Blog 🛰️ AI-SOC 🤖 AI Workforce 🔍 SEO & Security 📣 Campaigns 🎯 Google Ads ✉️ Newsletter Builder 🔑 Access ↩️ Refunds 💳 Gift Card Trading 🛡️ Security Review 💳 Plans ⭐ Subscription"
+  },
+  {
+   "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+   "name": "the question appears — after Visitor Intelligence has had its three seconds to say whether it asks first",
+   "pass": true,
+   "detail": 5033
+  },
+  {
+   "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+   "name": "it asks about Google Analytics by name, and \"analytics\" never stands alone in it",
+   "pass": true,
+   "detail": "Allow Google Analytics? With your permission we use Google Analytics to see how this site is used — which pages are visited, what is searched for, which product"
+  },
+  {
+   "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+   "name": "Visitor Intelligence's own bar is not on the screen (it records without asking)",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+   "name": "before any answer: no request to Google, no Google Analytics cookie, no script tag, and nothing of this integration in Google's queue",
+   "pass": true,
+   "detail": {
+    "google": 0,
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source"
+    ],
+    "ours": []
+   }
+  },
+  {
+   "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+   "name": "…and the property is already switched off for this browser",
+   "pass": true,
+   "detail": {
+    "ga-disable-G-VERIFY00001": true
+   }
+  },
+  {
+   "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+   "name": "nobody is asked on a pharmacy page; the question is back on the next page that may be measured",
+   "pass": true,
+   "detail": {
+    "goneOnPharmacy": true,
+    "back": true,
+    "backAfterMs": 8
+   }
+  },
+  {
+   "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+   "name": "\"No thanks\" closes the question and is kept on this device",
+   "pass": true,
+   "detail": {
+    "v": 1,
+    "subjects": {
+     "anon": {
+      "status": "denied",
+      "at": "2026-11-12T09:20:53.684Z",
+      "policyVersion": 1
+     }
+    }
+   }
+  },
+  {
+   "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+   "name": "after a reload and another page: not asked again, nothing requested from Google, still switched off",
+   "pass": true,
+   "detail": {
+    "again": false,
+    "google": 0,
+    "switches": {
+     "ga-disable-G-VERIFY00001": true
+    }
+   }
+  },
+  {
+   "scenario": "B3 A visitor is asked first, and \"No thanks\" is the end of it",
+   "name": "nothing was stored on the server for a visitor who is not signed in",
+   "pass": true,
+   "detail": 0
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "nothing was requested from Google before \"Allow\"; after it, Google's script is requested once, for the configured ID",
+   "pass": true,
+   "detail": {
+    "beforeAllow": 0,
+    "loaded": [
+     {
+      "t": 50293,
+      "device": "visitor who allows",
+      "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+      "kind": "google",
+      "method": "GET",
+      "host": "www.googletagmanager.com",
+      "path": "/gtag/js",
+      "url": "https://www.googletagmanager.com/gtag/js?id=G-VERIFY00001",
+      "resourceType": "script",
+      "page": "/",
+      "what": "script",
+      "id": "G-VERIFY00001",
+      "answer": "stand-in script served"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "the question closes",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "Consent Mode: one default, with everything denied; after it this integration grants analytics storage, and writes no other type",
+   "pass": true,
+   "detail": {
+    "defaults": [
+     [
+      "consent",
+      "default",
+      {
+       "ad_storage": "denied",
+       "ad_user_data": "denied",
+       "ad_personalization": "denied",
+       "analytics_storage": "denied"
+      }
+     ]
+    ],
+    "own": [
+     [
+      "consent",
+      "update",
+      {
+       "analytics_storage": "granted"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "no command from anybody grants an advertising type",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "Google Ads' code, although switched off, has denied analytics storage in the shared queue; the last word there is nevertheless this integration's grant",
+   "pass": true,
+   "detail": {
+    "theirs": 5,
+    "own": 1,
+    "last": [
+     "consent",
+     "update",
+     {
+      "analytics_storage": "granted"
+     }
+    ],
+    "now": {
+     "ad_storage": "denied",
+     "ad_user_data": "denied",
+     "ad_personalization": "denied",
+     "analytics_storage": "granted"
+    }
+   }
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "the property is configured in its own group, told not to send page views itself, with Google's advertising features off",
+   "pass": true,
+   "detail": [
+    [
+     "config",
+     "G-VERIFY00001",
+     {
+      "groups": "wmpc_analytics",
+      "send_page_view": false,
+      "allow_google_signals": false,
+      "allow_ad_personalization_signals": false,
+      "page_location": "http://127.0.0.1:3000/?utm_source=newsletter",
+      "page_referrer": "",
+      "page_title": "Home"
+     }
+    ]
+   ]
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "no user id is set, and nothing global except Google Ads' own advertising switch (main), set to false",
+   "pass": true,
+   "detail": [
+    [
+     "set",
+     "allow_ad_personalization_signals",
+     false
+    ],
+    [
+     "set",
+     "allow_ad_personalization_signals",
+     false
+    ],
+    [
+     "set",
+     "allow_ad_personalization_signals",
+     false
+    ],
+    [
+     "set",
+     "allow_ad_personalization_signals",
+     false
+    ],
+    [
+     "set",
+     "allow_ad_personalization_signals",
+     false
+    ]
+   ]
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "the page that is open is reported once, as a cleaned address: the campaign tag is kept, the email address and the token are not",
+   "pass": true,
+   "detail": [
+    {
+     "location": "http://127.0.0.1:3000/?utm_source=newsletter",
+     "title": "Home",
+     "referrer": ""
+    }
+   ]
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "the hit goes out with analytics allowed and advertising denied",
+   "pass": true,
+   "detail": {
+    "gcs": "G101",
+    "consent": {
+     "ad_storage": "denied",
+     "ad_user_data": "denied",
+     "ad_personalization": "denied",
+     "analytics_storage": "granted"
+    }
+   }
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "Google Analytics' cookies exist now, and the property is no longer switched off",
+   "pass": true,
+   "detail": {
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source",
+     "_ga",
+     "_ga_VERIFY00001"
+    ],
+    "switches": {
+     "ga-disable-G-VERIFY00001": false
+    }
+   }
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "moving to another page reports that page once — and requests no second script",
+   "pass": true,
+   "detail": {
+    "views": [
+     "http://127.0.0.1:3000/products"
+    ],
+    "scripts": 1
+   }
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "…with the previous page as the referrer, exactly as that page was reported",
+   "pass": true,
+   "detail": "http://127.0.0.1:3000/?utm_source=newsletter"
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "a search for an email address: the page is reported without the query, and the search term is not reported at all",
+   "pass": true,
+   "detail": [
+    {
+     "event": "page_view",
+     "location": "http://127.0.0.1:3000/search"
+    }
+   ]
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "on a pharmacy page nothing is reported and the property is switched off",
+   "pass": true,
+   "detail": {
+    "hits": [],
+    "switches": {
+     "ga-disable-G-VERIFY00001": true
+    }
+   }
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "leaving it switches the property back on; the pharmacy page is not named as the referrer",
+   "pass": true,
+   "detail": [
+    {
+     "location": "http://127.0.0.1:3000/products",
+     "referrer": "http://127.0.0.1:3000/"
+    }
+   ]
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "over these pages Google Ads' code took analytics storage away again on every one of them, and every hit still went out with it granted",
+   "pass": true,
+   "detail": {
+    "denialsAtFirst": 5,
+    "denialsNow": 9,
+    "hits": 4
+   }
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "a page opened from a personal link: Google's script is not even requested, nothing is reported, the property is switched off",
+   "pass": true,
+   "detail": {
+    "scripts": 0,
+    "switches": {
+     "ga-disable-G-VERIFY00001": true
+    }
+   }
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "a full page load with a \"yes\" on record loads the script at once and reports the page",
+   "pass": true,
+   "detail": [
+    "http://127.0.0.1:3000/privacy"
+   ]
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "the Privacy page shows the choice, by name",
+   "pass": true,
+   "detail": "Google Analytics If you allow it, Google's script loads in this browser and Google Analytics measures how the site is us"
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "\"Turn off\" switches the property off at once and removes Google Analytics' cookies from the browser",
+   "pass": true,
+   "detail": {
+    "switches": {
+     "ga-disable-G-VERIFY00001": true
+    },
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source"
+    ]
+   }
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "…and tells Google's tag that analytics storage is denied",
+   "pass": true,
+   "detail": [
+    "consent",
+    "update",
+    {
+     "analytics_storage": "denied"
+    }
+   ]
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "after it nothing more is reported — on the open page, on the next one, or after a reload, which requests no script",
+   "pass": true,
+   "detail": {
+    "hitsAfterOff": [],
+    "afterReload": 0
+   }
+  },
+  {
+   "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+   "name": "the customer is asked, and nothing was requested from Google before the answer",
+   "pass": true,
+   "detail": 0
+  },
+  {
+   "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+   "name": "\"Allow\" is stored with the account, as consent to Google Analytics and under the notice version shown",
+   "pass": true,
+   "detail": {
+    "sent": [
+     {
+      "consentType": "google_analytics_measurement",
+      "status": "GRANTED",
+      "version": 1,
+      "source": "user"
+     }
+    ],
+    "stored": {
+     "status": "GRANTED",
+     "version": 1,
+     "tenant_id": 1
+    }
+   }
+  },
+  {
+   "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+   "name": "…and no other permission of this person was created by it",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+   "name": "the order paid before \"Allow\" is not released, then or later",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+   "name": "the claim is made only after the consent has been stored",
+   "pass": true,
+   "detail": {
+    "stored": 84628,
+    "claimed": 86098
+   }
+  },
+  {
+   "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+   "name": "the order paid after \"Allow\" is reported: one purchase, with its value, currency and two items",
+   "pass": true,
+   "detail": {
+    "allow_ad_personalization_signals": false,
+    "allow_google_signals": false,
+    "page_location": "http://127.0.0.1:3000/",
+    "page_referrer": "",
+    "page_title": "Home",
+    "transaction_id": "wmpc.a5c3b4a4264c7675b8ad7fee",
+    "value": 4900,
+    "currency": "NGN",
+    "tax": 0,
+    "shipping": 0,
+    "items": [
+     {
+      "item_id": "1",
+      "item_name": "Browser Run Kettle",
+      "price": 2500,
+      "quantity": 1,
+      "item_brand": "Demo Vendor Store"
+     },
+     {
+      "item_id": "2",
+      "item_name": "Browser Run Desk Lamp",
+      "price": 1200,
+      "quantity": 2,
+      "item_brand": "Demo Vendor Store"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+   "name": "…from a page that may be measured, with a cleaned address, under an id that is not the order number",
+   "pass": true,
+   "detail": {
+    "location": "http://127.0.0.1:3000/",
+    "id": "wmpc.a5c3b4a4264c7675b8ad7fee"
+   }
+  },
+  {
+   "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+   "name": "the pharmacy order is not reported, and its product is named nowhere",
+   "pass": true,
+   "detail": 1
+  },
+  {
+   "scenario": "B5 A signed-in customer: asked for themselves, the choice kept with the account, a purchase reported once",
+   "name": "a reload asks again and gets nothing: the purchase is not reported twice",
+   "pass": true,
+   "detail": {
+    "purchasesNow": 0,
+    "ledger": 1
+   }
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "a \"yes\" on the laptop is not a \"yes\" on the phone: the customer is asked again, and nothing is requested from Google meanwhile",
+   "pass": true,
+   "detail": {
+    "asked": true,
+    "google": 0
+   }
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "on a phone-sized screen both buttons of the question are on the screen and can be tapped",
+   "pass": true,
+   "detail": {
+    "allow": {
+     "reachable": true,
+     "inView": true,
+     "lands": "button: Allow",
+     "box": {
+      "left": 29,
+      "top": 719,
+      "width": 71,
+      "height": 36
+     }
+    },
+    "no": {
+     "reachable": true,
+     "inView": true,
+     "lands": "button: No thanks",
+     "box": {
+      "left": 108,
+      "top": 719,
+      "width": 103,
+      "height": 36
+     }
+    }
+   }
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "the unanswered phone does not ask the server for purchases",
+   "pass": true,
+   "detail": 0
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "\"Allow\" on the phone does not reach back: the order paid before the phone's own yes is not reported from the phone",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "the account already held the consent: it is not stored a second time as a new grant",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "an order paid after the phone's yes is reported from the phone: one purchase",
+   "pass": true,
+   "detail": [
+    {
+     "allow_ad_personalization_signals": false,
+     "allow_google_signals": false,
+     "page_location": "http://127.0.0.1:3000/",
+     "page_referrer": "",
+     "page_title": "Home",
+     "transaction_id": "wmpc.e2272e8df2339e37badf5c01",
+     "value": 4900,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "item_id": "1",
+       "item_name": "Browser Run Kettle",
+       "price": 2500,
+       "quantity": 1,
+       "item_brand": "Demo Vendor Store"
+      },
+      {
+       "item_id": "2",
+       "item_name": "Browser Run Desk Lamp",
+       "price": 1200,
+       "quantity": 2,
+       "item_brand": "Demo Vendor Store"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "meanwhile the laptop, open on a pharmacy page, asked for nothing and reported nothing: a page that may not be measured does not use up a purchase",
+   "pass": true,
+   "detail": {
+    "claims": 0,
+    "hits": 0
+   }
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "the laptop, whose yes came before that earlier payment, reports it — and not the one the phone has already reported",
+   "pass": true,
+   "detail": {
+    "laptopNow": [
+     2400
+    ],
+    "laptop": 2,
+    "phone": 1,
+    "ledger": 3
+   }
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "three purchases reached Google's tag, each once, under three different ids",
+   "pass": true,
+   "detail": [
+    "wmpc.a5c3b4a4264c7675b8ad7fee",
+    "wmpc.6a861ba0dcdb3dcc364a5721",
+    "wmpc.e2272e8df2339e37badf5c01"
+   ]
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "\"Turn off\" by a signed-in customer withdraws the consent kept with the account",
+   "pass": true,
+   "detail": {
+    "sent": [
+     {
+      "consentType": "google_analytics_measurement",
+      "status": "REVOKED",
+      "version": 1,
+      "source": "user"
+     }
+    ],
+    "stored": {
+     "status": "REVOKED"
+    }
+   }
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "…and stops it on the phone: switched off, cookies gone",
+   "pass": true,
+   "detail": {
+    "switches": {
+     "ga-disable-G-VERIFY00001": true
+    },
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source"
+    ]
+   }
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "the laptop finds out on its next page load, before Google's script: no script is requested and nothing is reported",
+   "pass": true,
+   "detail": {
+    "cookiesBefore": [
+     "_ga",
+     "_ga_VERIFY00001"
+    ],
+    "google": []
+   }
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "…it switches itself off and removes Google Analytics' cookies",
+   "pass": true,
+   "detail": {
+    "switches": {
+     "ga-disable-G-VERIFY00001": true
+    },
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source"
+    ]
+   }
+  },
+  {
+   "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+   "name": "the order paid after the withdrawal is released to nobody",
+   "pass": true,
+   "detail": 3
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "Visitor Intelligence is set to ask for consent, through its own API",
+   "pass": true,
+   "detail": {
+    "status": 200
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "Visitor Intelligence's bar appears, and the Google Analytics question does not appear while it is there — nine seconds watched",
+   "pass": true,
+   "detail": {
+    "barShown": true,
+    "promptMeanwhile": false
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "once the bar is answered the Google Analytics question appears, within a second or so",
+   "pass": true,
+   "detail": 223
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "\"Decline\" on the bar is not an answer to this question: nothing recorded, nothing requested from Google",
+   "pass": true,
+   "detail": {
+    "consent": null,
+    "visitorConsent": "denied"
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "\"Allow\" here starts Google Analytics and leaves Visitor Intelligence's refusal as it was: nothing more is sent to its server",
+   "pass": true,
+   "detail": {
+    "visitorConsent": "denied",
+    "tracked": 0
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "\"Allow analytics\" on the bar is not \"Allow\" here: the question appears, unanswered; no script, no cookie, the property switched off",
+   "pass": true,
+   "detail": {
+    "consent": null,
+    "google": 0
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "\"No thanks\" here leaves Visitor Intelligence as its own answer set it: it goes on recording, and Google gets nothing",
+   "pass": true,
+   "detail": {
+    "visitorConsent": "granted",
+    "tracked": [
+     {
+      "consent": "granted",
+      "stored": true
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "desktop: with a server that takes six seconds, the question is asked first and stays when the bar then appears — it does not vanish under a finger",
+   "pass": true,
+   "detail": {
+    "promptFirst": true,
+    "barAtThatTime": false,
+    "barLater": true,
+    "still": true
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "desktop: with both on the page, a tap on either button of the question lands on that button",
+   "pass": true,
+   "detail": {
+    "allow": {
+     "reachable": true,
+     "inView": true,
+     "lands": "button: Allow",
+     "box": {
+      "left": 33,
+      "top": 791,
+      "width": 71,
+      "height": 36
+     }
+    },
+    "no": {
+     "reachable": true,
+     "inView": true,
+     "lands": "button: No thanks",
+     "box": {
+      "left": 112,
+      "top": 791,
+      "width": 103,
+      "height": 36
+     }
+    }
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "phone: with a server that takes six seconds, the question is asked first and stays when the bar then appears — it does not vanish under a finger",
+   "pass": true,
+   "detail": {
+    "promptFirst": true,
+    "barAtThatTime": false,
+    "barLater": true,
+    "still": true
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "phone: with both on the page, a tap on either button of the question lands on that button",
+   "pass": true,
+   "detail": {
+    "allow": {
+     "reachable": true,
+     "inView": true,
+     "lands": "button: Allow",
+     "box": {
+      "left": 29,
+      "top": 719,
+      "width": 71,
+      "height": 36
+     }
+    },
+    "no": {
+     "reachable": true,
+     "inView": true,
+     "lands": "button: No thanks",
+     "box": {
+      "left": 108,
+      "top": 719,
+      "width": 103,
+      "height": 36
+     }
+    }
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "phone: the question can be answered with a real tap, and that leaves the bar open and unanswered",
+   "pass": true,
+   "detail": {
+    "closed": true,
+    "consent": {
+     "v": 1,
+     "subjects": {
+      "anon": {
+       "status": "denied",
+       "at": "2026-11-12T09:23:31.649Z",
+       "policyVersion": 1
+      }
+     }
+    },
+    "visitorNoticeAnswered": null
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "phone: nothing was requested from Google",
+   "pass": true,
+   "detail": 0
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "phone: the question waits for the bar here too",
+   "pass": true,
+   "detail": {
+    "smallBar": true,
+    "smallPrompt": false
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "Visitor Intelligence is put back as delivered",
+   "pass": true,
+   "detail": 200
+  },
+  {
+   "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+   "name": "the Meta Pixel is switched on, through its own API",
+   "pass": true,
+   "detail": {
+    "status": 200,
+    "config": {
+     "enabled": true,
+     "pixelId": "123456789012345",
+     "events": {
+      "sign_up": false,
+      "lead": false,
+      "purchase": true,
+      "booking": false
+     },
+     "consentVersion": 2
+    }
+   }
+  },
+  {
+   "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+   "name": "the Meta Pixel's question is asked first; the Google Analytics question waits while it is there",
+   "pass": true,
+   "detail": {
+    "metaShown": true,
+    "oursMeanwhile": false
+   }
+  },
+  {
+   "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+   "name": "once it is answered, the Google Analytics question appears — unanswered: \"No thanks\" to marketing is not an answer here",
+   "pass": true,
+   "detail": {
+    "then": true,
+    "consent": null
+   }
+  },
+  {
+   "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+   "name": "phone: the Google Analytics question waits for the Meta Pixel's here too",
+   "pass": true,
+   "detail": {
+    "smallMeta": true,
+    "smallOurs": false
+   }
+  },
+  {
+   "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+   "name": "the Meta Pixel is switched off again",
+   "pass": true,
+   "detail": {
+    "status": 200,
+    "config": {
+     "enabled": false
+    }
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "Google Ads is switched on through its own API, and the Meta Pixel with it (its question asks for the advertising permission)",
+   "pass": true,
+   "detail": {
+    "adsOn": {
+     "status": 200,
+     "config": {
+      "enabled": true,
+      "conversionId": "AW-123456789",
+      "googleTagId": "AW-123456789",
+      "tagManagerId": "",
+      "remarketing": false,
+      "enhancedConversions": false,
+      "testMode": true,
+      "crossDomains": [],
+      "consent": {
+       "adStorage": true,
+       "analyticsStorage": true,
+       "adUserData": true,
+       "adPersonalization": true
+      },
+      "events": {
+       "page_view": {
+        "enabled": true,
+        "label": ""
+       },
+       "view_item": {
+        "enabled": false,
+        "label": ""
+       },
+       "search": {
+        "enabled": false,
+        "label": ""
+       },
+       "add_to_cart": {
+        "enabled": false,
+        "label": ""
+       },
+       "begin_checkout": {
+        "enabled": false,
+        "label": ""
+       },
+       "purchase": {
+        "enabled": false,
+        "label": ""
+       },
+       "sign_up": {
+        "enabled": false,
+        "label": ""
+       },
+       "generate_lead": {
+        "enabled": false,
+        "label": ""
+       },
+       "contact": {
+        "enabled": false,
+        "label": ""
+       },
+       "add_payment_info": {
+        "enabled": false,
+        "label": ""
+       },
+       "service_purchase": {
+        "enabled": false,
+        "label": ""
+       },
+       "gift_card_purchase": {
+        "enabled": false,
+        "label": ""
+       },
+       "travel_booking": {
+        "enabled": false,
+        "label": ""
+       }
+      }
+     }
+    },
+    "metaOn": 200
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "advertising allowed, this question still open: Google's tag is on the page for Google Ads — and the Google Analytics property is switched off on it, is not configured, has no cookie and receives nothing",
+   "pass": true,
+   "detail": {
+    "asked": {
+     "shown": true,
+     "before": 0
+    },
+    "adsScript": true,
+    "ourQuestion": true,
+    "scripts": [
+     "AW-123456789"
+    ],
+    "switches": {
+     "ga-disable-G-VERIFY00001": true
+    },
+    "targets": [
+     "AW-123456789"
+    ],
+    "toUs": 0,
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source"
+    ],
+    "consent": null
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "\"Allow\" here puts the Google Analytics property on the same tag in a group of its own; Google Ads' destination stays where it was, in the default group",
+   "pass": true,
+   "detail": {
+    "firstView": true,
+    "groups": {
+     "AW-123456789": [
+      "default"
+     ],
+     "G-VERIFY00001": [
+      "wmpc_analytics"
+     ]
+    },
+    "switches": {
+     "ga-disable-G-VERIFY00001": false
+    }
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "Google's script was asked for twice — by Google Ads after the advertising \"Allow\", by this integration after its own — and worked through one queue",
+   "pass": true,
+   "detail": {
+    "scripts": [
+     {
+      "id": "AW-123456789",
+      "t": 229483
+     },
+     {
+      "id": "G-VERIFY00001",
+      "t": 232231
+     }
+    ],
+    "allowedAt": 232109,
+    "loads": 2
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "one consent default on the page, with everything denied — it was Google Ads' and is not repeated; this integration's commands name analytics storage and nothing else",
+   "pass": true,
+   "detail": {
+    "defaults": [
+     [
+      "consent",
+      "default",
+      {
+       "ad_storage": "denied",
+       "analytics_storage": "denied",
+       "ad_user_data": "denied",
+       "ad_personalization": "denied",
+       "wait_for_update": 500
+      }
+     ]
+    ],
+    "single": [
+     [
+      "consent",
+      "update",
+      {
+       "analytics_storage": "granted"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "Google Analytics' cookies exist now, and the page is reported to the Google Analytics property with analytics and advertising storage both allowed — each by its own permission",
+   "pass": true,
+   "detail": {
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source",
+     "_ga",
+     "_ga_VERIFY00001"
+    ],
+    "hits": [
+     {
+      "event": "page_view",
+      "gcs": "G111",
+      "location": "http://127.0.0.1:3000/"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "three pages reported to the Google Analytics property, once each, as cleaned addresses; nothing from the pharmacy page, which is not named as a referrer either",
+   "pass": true,
+   "detail": [
+    {
+     "event": "page_view",
+     "location": "http://127.0.0.1:3000/",
+     "referrer": "",
+     "gcs": "G111"
+    },
+    {
+     "event": "page_view",
+     "location": "http://127.0.0.1:3000/products",
+     "referrer": "http://127.0.0.1:3000/",
+     "gcs": "G111"
+    },
+    {
+     "event": "page_view",
+     "location": "http://127.0.0.1:3000/about",
+     "referrer": "http://127.0.0.1:3000/",
+     "gcs": "G111"
+    }
+   ]
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "on the pharmacy page the Google Analytics property is switched off, while Google's tag stays on the page for Google Ads",
+   "pass": true,
+   "detail": {
+    "switches": {
+     "ga-disable-G-VERIFY00001": true
+    }
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "neither receives the other's events: nothing of Google Ads' reaches the Google Analytics property, and nothing of this integration's reaches Google Ads' destination",
+   "pass": true,
+   "detail": {
+    "toGoogleAds": [
+     {
+      "event": "page_view",
+      "params": {
+       "allow_ad_personalization_signals": false,
+       "page_path": "/",
+       "debug_mode": true
+      }
+     },
+     {
+      "event": "page_view",
+      "params": {
+       "allow_ad_personalization_signals": false,
+       "page_path": "/products",
+       "debug_mode": true
+      }
+     },
+     {
+      "event": "page_view",
+      "params": {
+       "allow_ad_personalization_signals": false,
+       "page_path": "/pharmacy",
+       "debug_mode": true
+      }
+     },
+     {
+      "event": "page_view",
+      "params": {
+       "allow_ad_personalization_signals": false,
+       "page_path": "/about",
+       "debug_mode": true
+      }
+     }
+    ],
+    "toGoogleAnalytics": [
+     [
+      "allow_ad_personalization_signals",
+      "allow_google_signals",
+      "page_location",
+      "page_referrer",
+      "page_title"
+     ],
+     [
+      "allow_ad_personalization_signals",
+      "allow_google_signals",
+      "page_location",
+      "page_referrer",
+      "page_title"
+     ],
+     [
+      "allow_ad_personalization_signals",
+      "allow_google_signals",
+      "page_location",
+      "page_referrer",
+      "page_title"
+     ]
+    ]
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "\"No thanks\" here with advertising allowed: Google's tag is on the page and reports for Google Ads; the Google Analytics property stays switched off on it, is never configured, gets no cookie and receives nothing",
+   "pass": true,
+   "detail": {
+    "askedToo": true,
+    "switches": {
+     "ga-disable-G-VERIFY00001": true
+    },
+    "targets": [
+     "AW-123456789"
+    ],
+    "toUs": 0,
+    "toAds": 3,
+    "scripts": [
+     "AW-123456789"
+    ],
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source"
+    ]
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "…and this integration wrote no consent command at all there: what Google's tag is told is Google Ads' to say",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "advertising refused, \"Allow\" here: one script, for the Google Analytics ID; Google Ads has no destination on the tag and receives nothing",
+   "pass": true,
+   "detail": {
+    "beforeAllow": 0,
+    "scripts": [
+     "G-VERIFY00001"
+    ],
+    "targets": [
+     "G-VERIFY00001"
+    ],
+    "toAds": 0
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "Google Ads' code, switched on and refused, denies analytics storage again on every page — and every one of the three page views still goes out with analytics allowed and advertising denied",
+   "pass": true,
+   "detail": {
+    "denials": 10,
+    "hits": [
+     "G101",
+     "G101",
+     "G101"
+    ],
+    "consent": {
+     "ad_storage": "denied",
+     "ad_user_data": "denied",
+     "ad_personalization": "denied",
+     "analytics_storage": "granted"
+    }
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "Google Ads and the Meta Pixel are switched off again",
+   "pass": true,
+   "detail": {
+    "adsOff": 200,
+    "metaOff": 200
+   }
+  },
+  {
+   "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+   "name": "before: allowed, the script loaded, a page view sent, cookies set",
+   "pass": true,
+   "detail": {
+    "cookies": [
+     "wmpc_display_currency",
+     "wmpc_display_source",
+     "_ga",
+     "_ga_VERIFY00001"
+    ]
+   }
+  },
+  {
+   "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+   "name": "the admin switches it off on the settings page",
+   "pass": true,
+   "detail": {
+    "enabled": false
+   }
+  },
+  {
+   "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+   "name": "on the visitor's next page load nothing is requested from Google and nobody is asked",
+   "pass": true,
+   "detail": 0
+  },
+  {
+   "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+   "name": "…Google Analytics' cookies are removed from that browser",
+   "pass": true,
+   "detail": [
+    "wmpc_display_currency",
+    "wmpc_display_source"
+   ]
+  },
+  {
+   "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+   "name": "…and a site with Google Analytics off sets nothing: no off switch, and nothing of this integration in Google's queue",
+   "pass": true,
+   "detail": {
+    "switches": {},
+    "ours": []
+   }
+  },
+  {
+   "scenario": "B8 An admin switches it off: browsers that had allowed it stop, and keep nothing",
+   "name": "…and the server releases nothing while it is off",
+   "pass": true,
+   "detail": {
+    "status": "disabled",
+    "consent": "unknown",
+    "events": []
+   }
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "every request for Google's script for the Google Analytics ID came from a browser whose user had chosen \"Allow\" here before it",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "the only other requests for Google's script were Google Ads' own (main), for its ID, after the advertising \"Allow\"",
+   "pass": true,
+   "detail": [
+    {
+     "device": "visitor, Google Ads on: allows advertising, then Google Analytics",
+     "id": "AW-123456789",
+     "t": 229483,
+     "adsAllowedAt": 229104
+    },
+    {
+     "device": "visitor, Google Ads on: allows advertising, says no to Google Analytics",
+     "id": "AW-123456789",
+     "t": 243950,
+     "adsAllowedAt": 243575
+    }
+   ]
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "browsers whose users allowed neither made no request to any host of Google's tag",
+   "pass": true,
+   "detail": [
+    {
+     "device": "visitor (Google Analytics off)",
+     "google": 0
+    },
+    {
+     "device": "admin",
+     "google": 0
+    },
+    {
+     "device": "visitor who says no",
+     "google": 0
+    },
+    {
+     "device": "visitor, Visitor Intelligence asks (allows its bar)",
+     "google": 0
+    },
+    {
+     "device": "visitor, slow Visitor Intelligence server (desktop)",
+     "google": 0
+    },
+    {
+     "device": "visitor, slow Visitor Intelligence server (phone)",
+     "google": 0
+    },
+    {
+     "device": "visitor on a phone, Visitor Intelligence asks",
+     "google": 0
+    },
+    {
+     "device": "visitor, the Meta Pixel asks too (desktop)",
+     "google": 0
+    },
+    {
+     "device": "visitor, the Meta Pixel asks too (phone)",
+     "google": 0
+    }
+   ]
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "browsers whose users never chose \"Allow\" here asked for no script for the Google Analytics ID and sent nothing to its property, whatever else was on the page",
+   "pass": true,
+   "detail": [
+    {
+     "device": "visitor (Google Analytics off)",
+     "hitsToTheProperty": 0
+    },
+    {
+     "device": "admin",
+     "hitsToTheProperty": 0
+    },
+    {
+     "device": "visitor who says no",
+     "hitsToTheProperty": 0
+    },
+    {
+     "device": "visitor, Visitor Intelligence asks (allows its bar)",
+     "hitsToTheProperty": 0
+    },
+    {
+     "device": "visitor, slow Visitor Intelligence server (desktop)",
+     "hitsToTheProperty": 0
+    },
+    {
+     "device": "visitor, slow Visitor Intelligence server (phone)",
+     "hitsToTheProperty": 0
+    },
+    {
+     "device": "visitor on a phone, Visitor Intelligence asks",
+     "hitsToTheProperty": 0
+    },
+    {
+     "device": "visitor, the Meta Pixel asks too (desktop)",
+     "hitsToTheProperty": 0
+    },
+    {
+     "device": "visitor, the Meta Pixel asks too (phone)",
+     "hitsToTheProperty": 0
+    },
+    {
+     "device": "visitor, Google Ads on: allows advertising, says no to Google Analytics",
+     "hitsToTheProperty": 0
+    }
+   ]
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "nothing but the script and the hits was requested from Google's hosts",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "every hit to the Google Analytics property went out with analytics allowed — and advertising denied, unless that person had allowed advertising as well — and none was sent by Google's tag on its own",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "nothing went anywhere else, except Google Ads' own events (main) to Google Ads' destination, from browsers whose users had allowed advertising — and none of those carries anything of this integration's",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "every address handed to Google is this site's, with no query string beyond campaign tags",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "no hit names a page in an excluded area, as its address or as its referrer",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "no hit was sent from an excluded page",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "no hit contains an email address, a token from an address, an order number, or the name of the pharmacy product",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "no hit carries a user id",
+   "pass": true,
+   "detail": 0
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "only events from the integration's list of eighteen were sent",
+   "pass": true,
+   "detail": {
+    "page_view": 20,
+    "purchase": 3
+   }
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "six orders were paid; three were reported, each once; the release record has one row for each",
+   "pass": true,
+   "detail": {
+    "purchases": 3,
+    "ledger": 3,
+    "orders": {
+     "O1 paid before A allowed": {
+      "id": 1,
+      "number": "GA-BROWSER-1794475298806-1",
+      "total": 2500,
+      "customer": 1,
+      "items": 1,
+      "released": false
+     },
+     "O2 paid after A allowed": {
+      "id": 2,
+      "number": "GA-BROWSER-1794475307384-2",
+      "total": 4900,
+      "customer": 1,
+      "items": 2,
+      "released": true
+     },
+     "O3 pharmacy order paid after A allowed": {
+      "id": 3,
+      "number": "GA-BROWSER-1794475307393-3",
+      "total": 3300,
+      "customer": 1,
+      "items": 2,
+      "released": false
+     },
+     "O4 paid while the phone had not answered": {
+      "id": 4,
+      "number": "GA-BROWSER-1794475328617-4",
+      "total": 2400,
+      "customer": 1,
+      "items": 1,
+      "released": true
+     },
+     "O6 paid after the phone allowed": {
+      "id": 5,
+      "number": "GA-BROWSER-1794475339866-5",
+      "total": 4900,
+      "customer": 1,
+      "items": 2,
+      "released": true
+     },
+     "O5 paid after A withdrew": {
+      "id": 6,
+      "number": "GA-BROWSER-1794475353429-6",
+      "total": 2500,
+      "customer": 1,
+      "items": 1,
+      "released": false
+     }
+    }
+   }
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "no uncaught error on any page came from this integration",
+   "pass": true,
+   "detail": []
+  }
+ ],
+ "observations": [
+  {
+   "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+   "name": "Google's queue exists on every page all the same: Google Ads' code (main), although switched off, writes to it on every page",
+   "detail": {
+    "home": {
+     "consent update": 5,
+     "set allow_ad_personalization_signals": 5
+    },
+    "privacy": {
+     "consent update": 4,
+     "set allow_ad_personalization_signals": 4
+    }
+   }
+  },
+  {
+   "scenario": "B1 Before it is switched on: nothing of Google, nothing asked",
+   "name": "Visitor Intelligence, as delivered on main, records these page visits without asking",
+   "detail": {
+    "requests": 6,
+    "stored": 6,
+    "consentSent": 0
+   }
+  },
+  {
+   "scenario": "B4 A visitor allows: one script, cleaned addresses, excluded pages, and \"Turn off\"",
+   "name": "The order in Google's queue when its script arrives: Google Ads' denials (main) come before anybody's default",
+   "detail": [
+    "consent update",
+    "set allow_ad_personalization_signals",
+    "consent update",
+    "set allow_ad_personalization_signals",
+    "consent update",
+    "set allow_ad_personalization_signals",
+    "consent update",
+    "set allow_ad_personalization_signals",
+    "consent update",
+    "set allow_ad_personalization_signals",
+    "consent default",
+    "consent update",
+    "js 2026-11-12T09:21:09.936Z",
+    "config G-VERIFY00001",
+    "event page_view"
+   ]
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "What Visitor Intelligence's bar says (main's wording, not this change's)",
+   "detail": "We collect anonymised usage statistics (pages visited, device type, approximate country) to improve the marketplace. No personal identifiers are stored. Decline Allow analytics"
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "desktop: whether the bar's own buttons can be tapped while the question is open (main's layout decides where the bar is)",
+   "detail": {
+    "decline": {
+     "reachable": true,
+     "inView": true,
+     "lands": "button: Decline",
+     "box": {
+      "left": 886,
+      "top": 811,
+      "width": 74,
+      "height": 34
+     }
+    },
+    "allow": {
+     "reachable": true,
+     "inView": true,
+     "lands": "button: Allow analytics",
+     "box": {
+      "left": 968,
+      "top": 811,
+      "width": 120,
+      "height": 34
+     }
+    }
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "phone: whether the bar's own buttons can be tapped while the question is open (main's layout decides where the bar is)",
+   "detail": {
+    "decline": {
+     "reachable": false,
+     "inView": true,
+     "lands": "a[aria-label=\"Home\"]: ",
+     "box": {
+      "left": 16,
+      "top": 798,
+      "width": 74,
+      "height": 34
+     }
+    },
+    "allow": {
+     "reachable": false,
+     "inView": true,
+     "lands": "a[aria-label=\"Search\"]: ",
+     "box": {
+      "left": 98,
+      "top": 798,
+      "width": 120,
+      "height": 34
+     }
+    }
+   }
+  },
+  {
+   "scenario": "B7 Beside Visitor Intelligence's own question: one at a time, and neither answer is the other's",
+   "name": "phone: whether Visitor Intelligence's bar can be answered at all — it is main's component and sits at the very bottom of the screen, where the site's navigation bar is",
+   "detail": {
+    "decline": {
+     "reachable": false,
+     "inView": true,
+     "lands": "a[aria-label=\"Home\"]: ",
+     "box": {
+      "left": 16,
+      "top": 798,
+      "width": 74,
+      "height": 34
+     }
+    },
+    "allow": {
+     "reachable": false,
+     "inView": true,
+     "lands": "a[aria-label=\"Search\"]: ",
+     "box": {
+      "left": 98,
+      "top": 798,
+      "width": 120,
+      "height": 34
+     }
+    }
+   }
+  },
+  {
+   "scenario": "B9 Beside the Meta Pixel's question (main's code, switched on for this scenario): one at a time",
+   "name": "phone: whether the Meta Pixel's question can be answered at all — it is main's component, placed where this integration's question was before this run",
+   "detail": {
+    "allow": {
+     "reachable": false,
+     "inView": true,
+     "lands": "a[aria-label=\"Categories\"]: ",
+     "box": {
+      "left": 29,
+      "top": 779,
+      "width": 71,
+      "height": 36
+     }
+    },
+    "no": {
+     "reachable": false,
+     "inView": true,
+     "lands": "a[aria-label=\"Search\"]: ",
+     "box": {
+      "left": 108,
+      "top": 779,
+      "width": 103,
+      "height": 36
+     }
+    }
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "Google Ads (main) has no excluded areas: with the advertising permission its page view is sent from the pharmacy page too, with that page's path",
+   "detail": {
+    "hitsFromThePharmacyPage": 1,
+    "paths": [
+     "/",
+     "/products",
+     "/pharmacy",
+     "/about"
+    ]
+   }
+  },
+  {
+   "scenario": "B10 Beside Google Ads, switched on (main's code): one Google tag on the page, two destinations, two permissions",
+   "name": "With advertising allowed and Google Analytics refused, analytics storage on the shared tag is what Google Ads' own setting makes it (main; owner decision 3 in the guide)",
+   "detail": {
+    "ad_storage": "granted",
+    "ad_user_data": "granted",
+    "ad_personalization": "denied",
+    "analytics_storage": "granted"
+   }
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "Uncaught page errors during the run, whatever their source",
+   "detail": [
+    {
+     "device": "customer A, phone",
+     "t": 110396,
+     "scenario": "B6 The same customer on a phone: asked again there, released once across devices, and a withdrawal reaches the laptop",
+     "message": "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+    }
+   ]
+  },
+  {
+   "scenario": "Totals across the whole run",
+   "name": "Requests the pages made to other outside hosts (refused by the harness; none is Google's tag)",
+   "detail": {
+    "connect.facebook.net": 2
+   }
+  }
+ ],
+ "measurementId": "G-VERIFY00001",
+ "googleAdsId": "AW-123456789",
+ "hitsToGoogleAds": 7,
+ "browser": "Chromium (headless), driven by Playwright",
+ "control": null,
+ "events": {
+  "page_view": 20,
+  "purchase": 3
+ },
+ "orders": {
+  "O1 paid before A allowed": {
+   "id": 1,
+   "number": "GA-BROWSER-1794475298806-1",
+   "total": 2500,
+   "customer": 1,
+   "items": 1,
+   "released": false
+  },
+  "O2 paid after A allowed": {
+   "id": 2,
+   "number": "GA-BROWSER-1794475307384-2",
+   "total": 4900,
+   "customer": 1,
+   "items": 2,
+   "released": true
+  },
+  "O3 pharmacy order paid after A allowed": {
+   "id": 3,
+   "number": "GA-BROWSER-1794475307393-3",
+   "total": 3300,
+   "customer": 1,
+   "items": 2,
+   "released": false
+  },
+  "O4 paid while the phone had not answered": {
+   "id": 4,
+   "number": "GA-BROWSER-1794475328617-4",
+   "total": 2400,
+   "customer": 1,
+   "items": 1,
+   "released": true
+  },
+  "O6 paid after the phone allowed": {
+   "id": 5,
+   "number": "GA-BROWSER-1794475339866-5",
+   "total": 4900,
+   "customer": 1,
+   "items": 2,
+   "released": true
+  },
+  "O5 paid after A withdrew": {
+   "id": 6,
+   "number": "GA-BROWSER-1794475353429-6",
+   "total": 2500,
+   "customer": 1,
+   "items": 1,
+   "released": false
+  }
+ },
+ "timings": {
+  "promptAfterLoadMs": 5033,
+  "promptAfterBarAnsweredMs": 223
+ },
+ "statusAfterSave": "Switched on, not verified — loads for visitors who allow Google Analytics. Run \"Test connection\".",
+ "seenOnMain": {
+  "visitorIntelligenceBarAnswerableOnPhone": false,
+  "metaPixelQuestionAnswerableOnPhone": false
+ },
+ "devices": {
+  "control": {
+   "google": 2
+  },
+  "visitor (Google Analytics off)": {
+   "allowed": false,
+   "scriptRequests": 0,
+   "hits": {},
+   "pageErrors": 0
+  },
+  "admin": {
+   "allowed": false,
+   "scriptRequests": 0,
+   "hits": {},
+   "pageErrors": 0
+  },
+  "visitor who says no": {
+   "allowed": false,
+   "scriptRequests": 0,
+   "hits": {},
+   "pageErrors": 0
+  },
+  "visitor who allows": {
+   "allowed": true,
+   "scriptRequests": 2,
+   "hits": {
+    "page_view": 5
+   },
+   "pageErrors": 0
+  },
+  "customer A, laptop": {
+   "allowed": true,
+   "scriptRequests": 4,
+   "hits": {
+    "page_view": 4,
+    "purchase": 2
+   },
+   "pageErrors": 0
+  },
+  "customer A, phone": {
+   "allowed": true,
+   "scriptRequests": 3,
+   "hits": {
+    "page_view": 3,
+    "purchase": 1
+   },
+   "pageErrors": 1
+  },
+  "visitor, Visitor Intelligence asks (declines its bar)": {
+   "allowed": true,
+   "scriptRequests": 1,
+   "hits": {
+    "page_view": 1
+   },
+   "pageErrors": 0
+  },
+  "visitor, Visitor Intelligence asks (allows its bar)": {
+   "allowed": false,
+   "scriptRequests": 0,
+   "hits": {},
+   "pageErrors": 0
+  },
+  "visitor, slow Visitor Intelligence server (desktop)": {
+   "allowed": false,
+   "scriptRequests": 0,
+   "hits": {},
+   "pageErrors": 0
+  },
+  "visitor, slow Visitor Intelligence server (phone)": {
+   "allowed": false,
+   "scriptRequests": 0,
+   "hits": {},
+   "pageErrors": 0
+  },
+  "visitor on a phone, Visitor Intelligence asks": {
+   "allowed": false,
+   "scriptRequests": 0,
+   "hits": {},
+   "pageErrors": 0
+  },
+  "visitor, the Meta Pixel asks too (desktop)": {
+   "allowed": false,
+   "scriptRequests": 0,
+   "hits": {},
+   "pageErrors": 0
+  },
+  "visitor, the Meta Pixel asks too (phone)": {
+   "allowed": false,
+   "scriptRequests": 0,
+   "hits": {},
+   "pageErrors": 0
+  },
+  "visitor, Google Ads on: allows advertising, then Google Analytics": {
+   "allowed": true,
+   "scriptRequests": 2,
+   "hits": {
+    "page_view": 3
+   },
+   "pageErrors": 0,
+   "advertisingAllowed": true,
+   "hitsToGoogleAds": 4
+  },
+  "visitor, Google Ads on: allows advertising, says no to Google Analytics": {
+   "allowed": false,
+   "scriptRequests": 1,
+   "hits": {},
+   "pageErrors": 0,
+   "advertisingAllowed": true,
+   "hitsToGoogleAds": 3
+  },
+  "visitor, Google Ads on: says no to advertising, allows Google Analytics": {
+   "allowed": true,
+   "scriptRequests": 1,
+   "hits": {
+    "page_view": 3
+   },
+   "pageErrors": 0
+  },
+  "visitor who allowed, then it is switched off": {
+   "allowed": true,
+   "scriptRequests": 1,
+   "hits": {
+    "page_view": 1
+   },
+   "pageErrors": 0
+  }
+ },
+ "releaseLedgerRows": 3,
+ "consentRecords": [
+  {
+   "user_id": 1,
+   "consent_type": "google_analytics_measurement",
+   "status": "REVOKED",
+   "version": 1
+  }
+ ]
+}

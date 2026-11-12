@@ -20,6 +20,7 @@ import VisitorConsentNotice from '@/components/visitorIntelligence/VisitorConsen
 import MetaPixel from '@/components/marketing/MetaPixel';
 import GoogleAds from '@/components/marketing/GoogleAds';
 import TikTokPixel from '@/components/marketing/TikTokPixel';
+import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
 
 /**
  * Session 5 — client providers wrapper.
@@ -118,6 +119,8 @@ export default function Providers({
         <GoogleAds />
         {/* Inert until an admin enables the TikTok Pixel; then consent-gated. */}
         <TikTokPixel />
+        {/* Inert until an admin switches Google Analytics on; then consent-gated, and never on excluded pages. */}
+        <GoogleAnalytics />
         <Toaster
           position="top-right"
           toastOptions={{

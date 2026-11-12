@@ -1,0 +1,783 @@
+[
+  {
+    "name": "the choice is kept under the advertising-measurement key",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "export const ANALYTICS_CONSENT_STORAGE_KEY = 'wmpc:analytics-measurement-consent:v1';",
+    "replace": "export const ANALYTICS_CONSENT_STORAGE_KEY = 'wmpc:marketing-measurement-consent:v2';",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a change is announced as an advertising-measurement change",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "export const ANALYTICS_CONSENT_CHANGED_EVENT = 'wmpc:analytics-measurement-consent-changed';",
+    "replace": "export const ANALYTICS_CONSENT_CHANGED_EVENT = 'wmpc:marketing-measurement-consent-changed';",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "an account inherits a yes from the device",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "current(records.anon)?.status === 'denied') return 'denied';",
+    "replace": "current(records.anon)) return current(records.anon)!.status;",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "an account does not inherit a no from the device",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (activeSubject !== 'anon' && current(records.anon)?.status === 'denied') return 'denied';\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a choice made under an older notice counts",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  return record && record.policyVersion >= ANALYTICS_CONSENT_NOTICE_VERSION ? record : null;",
+    "replace": "  return record ?? null;",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a choice stamped by a newer build does not count",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  return record && record.policyVersion >= ANALYTICS_CONSENT_NOTICE_VERSION ? record : null;",
+    "replace": "  return record && record.policyVersion === ANALYTICS_CONSENT_NOTICE_VERSION ? record : null;",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a no does not become the device default",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (consent === 'denied') records.anon = record;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a yes becomes the device default",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (consent === 'denied') records.anon = record;",
+    "replace": "  records.anon = record;",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a choice is recorded while nobody is known",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (activeSubject === null) return;\n  const record: AnalyticsConsentRecord = {",
+    "replace": "  const record: AnalyticsConsentRecord = {",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a device no applies while nobody is known",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (activeSubject === null) return 'unknown';\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "on a tie, yes wins",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "&& remembered.status === 'denied');",
+    "replace": "&& remembered.status === 'granted');",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "on a tie, what is stored wins",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "      || (Date.parse(remembered.at) === Date.parse(saved.at) && remembered.status === 'denied');",
+    "replace": ";",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "what this page remembers always wins",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "    if (newer) merged[subject] = remembered;",
+    "replace": "    merged[subject] = remembered;",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "what is stored always wins",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "    if (newer) merged[subject] = remembered;",
+    "replace": "    if (!saved) merged[subject] = remembered;",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "an older remembered choice wins over a newer stored one",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "      || Date.parse(remembered.at) > Date.parse(saved.at)\n",
+    "replace": "      || Date.parse(remembered.at) < Date.parse(saved.at)\n",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a choice is not remembered when storage cannot be written",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  memoryRecords = next;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a choice is not written to storage",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  writeRecords(next);\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a change of choice is not announced",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  memoryRecords = next;\n  announce();",
+    "replace": "  memoryRecords = next;",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a change of person is not announced",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  activeSubject = subject;\n  announce();",
+    "replace": "  activeSubject = subject;",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "the same person again is announced as a change",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (activeSubject === subject) return;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "the person using the browser is not updated",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  activeSubject = subject;\n  announce();",
+    "replace": "  announce();",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "any number of people are remembered",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "    .slice(0, MAX_REMEMBERED_SUBJECTS - 2);",
+    "replace": "    ;",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "the oldest people are kept, not the newest",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "    .sort((a, b) => Date.parse(records[b].at) - Date.parse(records[a].at))",
+    "replace": "    .sort((a, b) => Date.parse(records[a].at) - Date.parse(records[b].at))",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "the device default is dropped from storage",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  for (const subject of ['anon', activeSubject, ...keep]) {",
+    "replace": "  for (const subject of [activeSubject, ...keep]) {",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "the person choosing is dropped from storage",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  for (const subject of ['anon', activeSubject, ...keep]) {",
+    "replace": "  for (const subject of ['anon', ...keep]) {",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "the time of a choice is not recorded",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "    at: new Date().toISOString(),",
+    "replace": "    at: new Date(0).toISOString(),",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a choice is stamped with a fixed notice version",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "    policyVersion: ANALYTICS_CONSENT_NOTICE_VERSION,\n  };",
+    "replace": "    policyVersion: 1,\n  };",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a stored status other than yes or no is kept",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (status !== 'granted' && status !== 'denied') return null;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a stored record without a readable time is kept",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (typeof at !== 'string' || !Number.isFinite(Date.parse(at))) return null;\n  if (typeof policyVersion",
+    "replace": "  if (typeof policyVersion",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a stored record without a notice version is kept",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (typeof policyVersion !== 'number' || !Number.isInteger(policyVersion) || policyVersion < 1) return null;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a stored notice version that is text is accepted",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (typeof policyVersion !== 'number' || !Number.isInteger(policyVersion) || policyVersion < 1) return null;",
+    "replace": "  if (!Number.isInteger(Number(policyVersion)) || Number(policyVersion) < 1) return null;",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a record under a made-up subject is kept",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "          const record = isSubject(subject) ? parseRecord(value) : null;",
+    "replace": "          const record = parseRecord(value);",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "an account id with leading zeros is a subject",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "/^u:[1-9]\\d{0,15}$/",
+    "replace": "/^u:\\d{1,16}$/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a fractional, negative or zero id is an account",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  return typeof userId === 'number' && Number.isInteger(userId) && userId > 0 ? `u:${userId}` : 'anon';",
+    "replace": "  return typeof userId === 'number' ? `u:${userId}` : 'anon';",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "somebody is known before the stored session was checked",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (!session.hasInitialized) return null;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a visitor is assumed while a sign-in is in flight",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (session.isLoading) return null;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "an account being refreshed is treated as unknown",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (session.isAuthenticated && session.user) return analyticsConsentSubject(session.user.id);\n  if (session.isLoading) return null;",
+    "replace": "  if (session.isLoading) return null;\n  if (session.isAuthenticated && session.user) return analyticsConsentSubject(session.user.id);",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a user object without a verified session is an account",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (session.isAuthenticated && session.user) return",
+    "replace": "  if (session.user) return",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "the record shown is the inherited one",
+    "file": "src/lib/analytics/consent.ts",
+    "find": "  if (activeSubject === null) return null;\n  return current(readRecords()[activeSubject]);",
+    "replace": "  if (activeSubject === null) return null;\n  return current(readRecords()[activeSubject]) ?? current(readRecords().anon);",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a lowercase Measurement ID is accepted",
+    "file": "src/lib/analytics/config.ts",
+    "find": "/^G-[A-Z0-9]{6,20}$/",
+    "replace": "/^G-[A-Za-z0-9]{6,20}$/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a Measurement ID is found anywhere in a text",
+    "file": "src/lib/analytics/config.ts",
+    "find": "/^G-[A-Z0-9]{6,20}$/",
+    "replace": "/G-[A-Z0-9]{6,20}/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a Measurement ID may be followed by anything",
+    "file": "src/lib/analytics/config.ts",
+    "find": "/^G-[A-Z0-9]{6,20}$/",
+    "replace": "/^G-[A-Z0-9]{6,20}/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a short Measurement ID is accepted",
+    "file": "src/lib/analytics/config.ts",
+    "find": "/^G-[A-Z0-9]{6,20}$/",
+    "replace": "/^G-[A-Z0-9]{5,20}$/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a long Measurement ID is accepted",
+    "file": "src/lib/analytics/config.ts",
+    "find": "/^G-[A-Z0-9]{6,20}$/",
+    "replace": "/^G-[A-Z0-9]{6,21}$/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a lowercase container id is accepted",
+    "file": "src/lib/analytics/config.ts",
+    "find": "/^GTM-[A-Z0-9]{4,12}$/",
+    "replace": "/^GTM-[A-Za-z0-9]{4,12}$/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a container id is found anywhere in a text",
+    "file": "src/lib/analytics/config.ts",
+    "find": "/^GTM-[A-Z0-9]{4,12}$/",
+    "replace": "/GTM-[A-Z0-9]{4,12}/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a container id may be followed by anything",
+    "file": "src/lib/analytics/config.ts",
+    "find": "/^GTM-[A-Z0-9]{4,12}$/",
+    "replace": "/^GTM-[A-Z0-9]{4,12}/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a short container id is accepted",
+    "file": "src/lib/analytics/config.ts",
+    "find": "/^GTM-[A-Z0-9]{4,12}$/",
+    "replace": "/^GTM-[A-Z0-9]{3,12}$/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a long container id is accepted",
+    "file": "src/lib/analytics/config.ts",
+    "find": "/^GTM-[A-Z0-9]{4,12}$/",
+    "replace": "/^GTM-[A-Z0-9]{4,13}$/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a property ID is found anywhere in a text",
+    "file": "src/lib/analytics/config.ts",
+    "find": "/^\\d{6,15}$/",
+    "replace": "/\\d{6,15}/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a short property ID is accepted",
+    "file": "src/lib/analytics/config.ts",
+    "find": "/^\\d{6,15}$/",
+    "replace": "/^\\d{5,15}$/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a long property ID is accepted",
+    "file": "src/lib/analytics/config.ts",
+    "find": "/^\\d{6,15}$/",
+    "replace": "/^\\d{6,16}$/",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a Measurement ID that is not text is accepted",
+    "file": "src/lib/analytics/config.ts",
+    "find": "  return typeof value === 'string' && MEASUREMENT_ID_PATTERN.test(value);",
+    "replace": "  return MEASUREMENT_ID_PATTERN.test(String(value));",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a container id that is not text is accepted",
+    "file": "src/lib/analytics/config.ts",
+    "find": "  return typeof value === 'string' && GTM_CONTAINER_ID_PATTERN.test(value);",
+    "replace": "  return GTM_CONTAINER_ID_PATTERN.test(String(value));",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a property ID that is not text is accepted",
+    "file": "src/lib/analytics/config.ts",
+    "find": "  return typeof value === 'string' && PROPERTY_ID_PATTERN.test(value);",
+    "replace": "  return PROPERTY_ID_PATTERN.test(String(value));",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "\"enabled\" that is not exactly true switches it on",
+    "file": "src/lib/analytics/config.ts",
+    "find": "raw.enabled !== true",
+    "replace": "!raw.enabled",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "on without a valid Measurement ID",
+    "file": "src/lib/analytics/config.ts",
+    "find": " || !isValidMeasurementId(raw.measurementId)) return DISABLED_GOOGLE_ANALYTICS_CONFIG;",
+    "replace": ") return DISABLED_GOOGLE_ANALYTICS_CONFIG;",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "on without a required notice version",
+    "file": "src/lib/analytics/config.ts",
+    "find": "  if (typeof required !== 'number' || !Number.isInteger(required) || required < 1) return DISABLED_GOOGLE_ANALYTICS_CONFIG;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "on with a fractional notice version",
+    "file": "src/lib/analytics/config.ts",
+    "find": "  if (typeof required !== 'number' || !Number.isInteger(required) || required < 1) return",
+    "replace": "  if (typeof required !== 'number' || required < 1) return",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "on with a notice version below one",
+    "file": "src/lib/analytics/config.ts",
+    "find": "  if (typeof required !== 'number' || !Number.isInteger(required) || required < 1) return",
+    "replace": "  if (typeof required !== 'number' || !Number.isInteger(required)) return",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "on with a notice version that is text",
+    "file": "src/lib/analytics/config.ts",
+    "find": "  if (typeof required !== 'number' || !Number.isInteger(required) || required < 1) return",
+    "replace": "  if (!Number.isInteger(Number(required)) || Number(required) < 1) return",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "on when the server requires a newer notice than this build shows",
+    "file": "src/lib/analytics/config.ts",
+    "find": "  if (required > ANALYTICS_CONSENT_NOTICE_VERSION) return DISABLED_GOOGLE_ANALYTICS_CONFIG;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "off when the server requires an older notice than this build shows",
+    "file": "src/lib/analytics/config.ts",
+    "find": "  if (required > ANALYTICS_CONSENT_NOTICE_VERSION) return",
+    "replace": "  if (required !== ANALYTICS_CONSENT_NOTICE_VERSION) return",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a malformed container counts as no container",
+    "file": "src/lib/analytics/config.ts",
+    "find": "    if (!isValidGtmContainerId(container)) return DISABLED_GOOGLE_ANALYTICS_CONFIG;",
+    "replace": "    if (!isValidGtmContainerId(container)) return { enabled: true, measurementId: raw.measurementId, gtmContainerId: null };",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a malformed container is passed on",
+    "file": "src/lib/analytics/config.ts",
+    "find": "    if (!isValidGtmContainerId(container)) return DISABLED_GOOGLE_ANALYTICS_CONFIG;\n",
+    "replace": "",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a valid container is dropped",
+    "file": "src/lib/analytics/config.ts",
+    "find": "    return { enabled: true, measurementId: raw.measurementId, gtmContainerId: container };",
+    "replace": "    return { enabled: true, measurementId: raw.measurementId, gtmContainerId: null };",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "an empty container switches it off",
+    "file": "src/lib/analytics/config.ts",
+    "find": "  if (container !== null && container !== undefined && container !== '') {",
+    "replace": "  if (container !== null && container !== undefined) {",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a missing container switches it off",
+    "file": "src/lib/analytics/config.ts",
+    "find": "  if (container !== null && container !== undefined && container !== '') {",
+    "replace": "  if (container !== null && container !== '') {",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "a null container switches it off",
+    "file": "src/lib/analytics/config.ts",
+    "find": "  if (container !== null && container !== undefined && container !== '') {",
+    "replace": "  if (container !== undefined && container !== '') {",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "fields the browser does not need are passed through",
+    "file": "src/lib/analytics/config.ts",
+    "find": "  return { enabled: true, measurementId: raw.measurementId, gtmContainerId: null };",
+    "replace": "  return { ...raw, enabled: true, measurementId: raw.measurementId, gtmContainerId: null } as GoogleAnalyticsConfig;",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  },
+  {
+    "name": "\"off\" can be changed by the code that reads it",
+    "file": "src/lib/analytics/config.ts",
+    "find": "export const DISABLED_GOOGLE_ANALYTICS_CONFIG: GoogleAnalyticsConfig = Object.freeze({\n  enabled: false,\n  measurementId: '',\n  gtmContainerId: null,\n});",
+    "replace": "export const DISABLED_GOOGLE_ANALYTICS_CONFIG: GoogleAnalyticsConfig = {\n  enabled: false,\n  measurementId: '',\n  gtmContainerId: null,\n};",
+    "tests": [
+      "tests/lib/googleAnalyticsConsent.test.ts",
+      "tests/lib/googleAnalyticsConsentVersion.test.ts",
+      "tests/lib/googleAnalyticsConfig.test.ts"
+    ]
+  }
+]

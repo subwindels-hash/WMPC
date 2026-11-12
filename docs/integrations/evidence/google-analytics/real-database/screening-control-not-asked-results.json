@@ -1,0 +1,1856 @@
+{
+ "ranAt": "2026-11-12T09:15:11.162Z",
+ "api": "http://127.0.0.1:5000/api/v1",
+ "database": "wmpc_verify (PostgreSQL, full schema, row-level security on)",
+ "google": "NOT INVOLVED — reporting requests went to the local stand-in",
+ "measurementIds": [
+  "G-VERIFY00001",
+  "G-VERIFY00002"
+ ],
+ "control": "the screening's right to see other tenants' records was removed AND its question to the database was taken out, as the code was before 11 November: this run is meant to fail, and shows what the question prevents",
+ "total": 112,
+ "passed": 101,
+ "failed": 11,
+ "pharmacyOrdersAndRefundsReleased": 4,
+ "checks": [
+  {
+   "scenario": "S1 off by default",
+   "name": "an anonymous browser is told \"off\" and nothing else",
+   "pass": true,
+   "detail": {
+    "enabled": false
+   }
+  },
+  {
+   "scenario": "S1 off by default",
+   "name": "the admin view starts switched off, with no Measurement ID and no key",
+   "pass": true,
+   "detail": {
+    "enabled": false,
+    "measurementId": "",
+    "gtmContainerId": "",
+    "propertyId": "",
+    "activatedAt": null,
+    "verification": {
+     "lastTestedAt": null,
+     "lastTestOk": null,
+     "lastTestCode": null,
+     "lastTestMessage": null,
+     "lastVerifiedAt": null,
+     "streamMatched": null,
+     "lastDeliverySeenAt": null,
+     "googlePageChangeTracking": null,
+     "measurementId": "",
+     "propertyId": ""
+    },
+    "active": false,
+    "trackingStatus": "not_configured",
+    "consentPolicyVersion": 1,
+    "consentType": "google_analytics_measurement",
+    "serverEvents": [
+     "purchase",
+     "refund"
+    ],
+    "eventMaxAgeHours": 72,
+    "prospectiveConsentOnly": true,
+    "credentials": {
+     "configured": false,
+     "unreadable": false,
+     "clientEmail": null,
+     "projectId": null,
+     "keyIdTail": null,
+     "updatedAt": null
+    }
+   }
+  },
+  {
+   "scenario": "S1 off by default",
+   "name": "while off, the screening route answers \"report none of these\"",
+   "pass": true,
+   "detail": {
+    "restricted": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "scenario": "S1 off by default",
+   "name": "while off, a claim releases nothing — a paid order notwithstanding",
+   "pass": true,
+   "detail": {
+    "answer": {
+     "status": "disabled",
+     "consent": "unknown",
+     "events": []
+    },
+    "paid": {
+     "id": 1,
+     "total": 2500,
+     "number": "GA-VERIFY-1794474897374-1"
+    }
+   }
+  },
+  {
+   "scenario": "S1 off by default",
+   "name": "…and nothing was written to the release ledger",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "the settings are refused without a sign-in (401) and to a customer (403)",
+   "pass": true,
+   "detail": {
+    "anonymous": 401,
+    "customer": 403
+   }
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "a customer cannot switch it on",
+   "pass": true,
+   "detail": 403
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "a Universal Analytics id is refused",
+   "pass": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "success": false,
+     "error": {
+      "code": "INVALID_MEASUREMENT_ID",
+      "message": "Measurement ID must look like G-XXXXXXXXXX (Google Analytics → Admin → Data streams)"
+     }
+    }
+   }
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "it cannot be switched on without a Measurement ID",
+   "pass": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "success": false,
+     "error": {
+      "code": "MEASUREMENT_ID_REQUIRED",
+      "message": "Enter a Measurement ID before enabling Google Analytics"
+     }
+    }
+   }
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "an unknown field (a look-back, for one) is refused",
+   "pass": true,
+   "detail": {
+    "status": 400
+   }
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "an ADMIN who is not a Super Admin cannot set a Tag Manager container",
+   "pass": true,
+   "detail": {
+    "status": 403,
+    "body": {
+     "success": false,
+     "error": {
+      "code": "GTM_REQUIRES_SUPER_ADMIN",
+      "message": "Only a Super Admin can set or change the Google Tag Manager container, because a container can run scripts on the pages it loads on"
+     }
+    }
+   }
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "the generic settings route refuses the Google Analytics key",
+   "pass": true,
+   "detail": {
+    "status": 400,
+    "body": {
+     "success": false,
+     "error": {
+      "code": "RESERVED_SETTING_KEY",
+      "message": "This setting is managed through PUT /api/v1/admin/google-analytics"
+     }
+    }
+   }
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "none of the refused requests stored anything",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "an ADMIN switches it on with a valid Measurement ID",
+   "pass": true,
+   "detail": {
+    "enabled": true,
+    "measurementId": "G-VERIFY00001",
+    "gtmContainerId": "",
+    "propertyId": "123456789",
+    "activatedAt": "2026-11-12T09:14:57.548Z",
+    "verification": {
+     "lastTestedAt": null,
+     "lastTestOk": null,
+     "lastTestCode": null,
+     "lastTestMessage": null,
+     "lastVerifiedAt": null,
+     "streamMatched": null,
+     "lastDeliverySeenAt": null,
+     "googlePageChangeTracking": null,
+     "measurementId": "G-VERIFY00001",
+     "propertyId": "123456789"
+    },
+    "active": true,
+    "trackingStatus": "enabled_unverified",
+    "consentPolicyVersion": 1,
+    "consentType": "google_analytics_measurement",
+    "serverEvents": [
+     "purchase",
+     "refund"
+    ],
+    "eventMaxAgeHours": 72,
+    "prospectiveConsentOnly": true,
+    "credentials": {
+     "configured": false,
+     "unreadable": false,
+     "clientEmail": null,
+     "projectId": null,
+     "keyIdTail": null,
+     "updatedAt": null
+    }
+   }
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "the activation time is the server's \"now\"",
+   "pass": true,
+   "detail": "2026-11-12T09:14:57.548Z"
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "the status does not claim a connection nobody tested",
+   "pass": true,
+   "detail": "enabled_unverified"
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "one settings row is stored, holding no secret",
+   "pass": true,
+   "detail": {
+    "value": {
+     "enabled": true,
+     "propertyId": "123456789",
+     "activatedAt": "2026-11-12T09:14:57.548Z",
+     "verification": {
+      "lastTestOk": null,
+      "propertyId": "123456789",
+      "lastTestCode": null,
+      "lastTestedAt": null,
+      "measurementId": "G-VERIFY00001",
+      "streamMatched": null,
+      "lastVerifiedAt": null,
+      "lastTestMessage": null,
+      "lastDeliverySeenAt": null,
+      "googlePageChangeTracking": null
+     },
+     "measurementId": "G-VERIFY00001",
+     "gtmContainerId": ""
+    }
+   }
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "the change is in the audit log, with who made it and what it was before",
+   "pass": true,
+   "detail": [
+    {
+     "id": 3,
+     "tenant_id": 1,
+     "user_id": 5,
+     "entity_type": "platform_setting",
+     "metadata": {
+      "key": "google_analytics",
+      "newValue": {
+       "enabled": true,
+       "propertyId": "123456789",
+       "activatedAt": "2026-11-12T09:14:57.548Z",
+       "measurementId": "G-VERIFY00001",
+       "gtmContainerId": ""
+      },
+      "previousValue": {
+       "enabled": false,
+       "propertyId": "",
+       "activatedAt": null,
+       "measurementId": "",
+       "gtmContainerId": ""
+      }
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "an anonymous browser now learns four things — on, the Measurement ID, the container (none), the notice version — and no property id, key, status or time",
+   "pass": true,
+   "detail": {
+    "enabled": true,
+    "measurementId": "G-VERIFY00001",
+    "gtmContainerId": null,
+    "consentVersion": 1
+   }
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "a Super Admin can set a container, and remove it again",
+   "pass": true,
+   "detail": {
+    "set": 200,
+    "removed": 200
+   }
+  },
+  {
+   "scenario": "S2 who may configure it, and what is accepted",
+   "name": "the activation time did not move while the Measurement ID stayed the same",
+   "pass": true,
+   "detail": {
+    "first": "2026-11-12T09:14:57.548Z",
+    "now": "2026-11-12T09:14:57.548Z"
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "\"Test connection\" without a key says so, and does not call it connected",
+   "pass": true,
+   "detail": {
+    "ok": false,
+    "code": "credentials_missing",
+    "message": "Upload a service-account key to test the connection. Without it the site can still send data to Google, but nothing here can confirm that it arrives.",
+    "apiReached": false,
+    "streamMatched": null,
+    "deliverySeen": false
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "a file that is not a service-account key is refused",
+   "pass": true,
+   "detail": 400
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "a customer cannot upload a key",
+   "pass": true,
+   "detail": 403
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "the key is accepted; the answer names the account and the last four characters of the key id",
+   "pass": true,
+   "detail": {
+    "configured": true,
+    "unreadable": false,
+    "clientEmail": "wmpc-verify@wmpc-verify.iam.gserviceaccount.com",
+    "projectId": "wmpc-verify",
+    "keyIdTail": "7f3a",
+    "updatedAt": "2026-11-12T09:14:57.869Z"
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "the answer does not contain the key",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "…and neither does any later read of the settings, which shows the account and nothing more",
+   "pass": true,
+   "detail": {
+    "configured": true,
+    "unreadable": false,
+    "clientEmail": "wmpc-verify@wmpc-verify.iam.gserviceaccount.com",
+    "projectId": "wmpc-verify",
+    "keyIdTail": "7f3a",
+    "updatedAt": "2026-11-12T09:14:57.869Z"
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "in the database the key is one vault row, encrypted: the stored value contains neither the key nor the account",
+   "pass": true,
+   "detail": {
+    "key": "google_analytics_service_account",
+    "length": 3826,
+    "sample": "986a4f3f32366e74d1a06a35f4b0e609:216084e"
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "the key is not in the settings table or in any audit row",
+   "pass": true,
+   "detail": {
+    "settings": 0,
+    "audit": 0
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "the upload is in the audit log",
+   "pass": true,
+   "detail": [
+    {
+     "id": 8,
+     "tenant_id": 1,
+     "user_id": 5,
+     "entity_type": "secret_entry",
+     "metadata": {
+      "key": "google_analytics_service_account",
+      "change": "stored",
+      "keyIdTail": "7f3a",
+      "clientEmail": "wmpc-verify@wmpc-verify.iam.gserviceaccount.com"
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "\"Test connection\" asked for a token with a signed assertion",
+   "pass": true,
+   "detail": {
+    "grantType": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+    "header": {
+     "alg": "RS256",
+     "typ": "JWT",
+     "kid": "verify-key-id-7f3a"
+    }
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "the assertion is signed with the uploaded key",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "it asks for the read-only scope and nothing else, for an hour at most",
+   "pass": true,
+   "detail": {
+    "iss": "wmpc-verify@wmpc-verify.iam.gserviceaccount.com",
+    "scope": "https://www.googleapis.com/auth/analytics.readonly",
+    "aud": "https://oauth2.googleapis.com/token",
+    "lifetimeSeconds": 3600,
+    "otherKeys": []
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "its audience is Google's own token endpoint — not the address written in the uploaded file",
+   "pass": true,
+   "detail": "https://oauth2.googleapis.com/token"
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "every other request carried the token and named only the property",
+   "pass": true,
+   "detail": [
+    "POST /oauth2/token",
+    "POST /analyticsdata/v1beta/properties/123456789:runReport",
+    "GET /analyticsadmin/v1beta/properties/123456789/dataStreams?pageSize=200",
+    "POST /analyticsdata/v1beta/properties/123456789:runRealtimeReport",
+    "GET /analyticsadmin/v1alpha/properties/123456789/dataStreams/9000000001/enhancedMeasurementSettings"
+   ]
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "nothing sent to the stand-in names a person, an order or a product",
+   "pass": true,
+   "detail": [
+    null,
+    {
+     "dateRanges": [
+      {
+       "startDate": "6daysAgo",
+       "endDate": "today"
+      }
+     ],
+     "metrics": [
+      {
+       "name": "activeUsers"
+      }
+     ],
+     "limit": "1"
+    },
+    null,
+    {
+     "dimensions": [
+      {
+       "name": "streamId"
+      }
+     ],
+     "metrics": [
+      {
+       "name": "activeUsers"
+      }
+     ]
+    },
+    null
+   ]
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "the test reaches the property: key accepted, Data API answers, the Measurement ID is a stream of it, page-change tracking is off",
+   "pass": true,
+   "detail": {
+    "outcome": {
+     "ok": true,
+     "code": "connected_no_recent_data",
+     "message": "Connected to the property. Google has not recorded activity on G-VERIFY00001's stream in the last 30 minutes.",
+     "apiReached": true,
+     "streamMatched": true,
+     "deliverySeen": false,
+     "googlePageChangeTracking": false
+    },
+    "steps": [
+     {
+      "step": "credentials",
+      "ok": true,
+      "message": "Google accepted the service-account key."
+     },
+     {
+      "step": "data_api",
+      "ok": true,
+      "message": "Google's Data API answered for property 123456789."
+     },
+     {
+      "step": "stream",
+      "ok": true,
+      "message": "G-VERIFY00001 is a web data stream of this property."
+     },
+     {
+      "step": "realtime",
+      "ok": false,
+      "message": "Google's Realtime report shows no activity in the last 30 minutes. Open the site in another browser, accept analytics cookies, browse a few pages, and test again."
+     },
+     {
+      "step": "page_change_tracking",
+      "ok": true,
+      "message": "Google's own page-change tracking is off for this stream: only the page views WMPC sends are recorded."
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "…and the step about recent activity is marked as not met",
+   "pass": true,
+   "detail": {
+    "step": "realtime",
+    "ok": false,
+    "message": "Google's Realtime report shows no activity in the last 30 minutes. Open the site in another browser, accept analytics cookies, browse a few pages, and test again."
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "with no recent activity it says \"connected, no recent data\" — not \"receiving\"",
+   "pass": true,
+   "detail": {
+    "ok": true,
+    "code": "connected_no_recent_data",
+    "message": "Connected to the property. Google has not recorded activity on G-VERIFY00001's stream in the last 30 minutes.",
+    "apiReached": true,
+    "streamMatched": true,
+    "deliverySeen": false,
+    "googlePageChangeTracking": false
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "the answer is marked as coming from a stand-in",
+   "pass": true,
+   "detail": true
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "the result is stored with the settings and shown as the status: connected, not \"receiving\"",
+   "pass": true,
+   "detail": {
+    "status": "enabled_connected",
+    "verification": {
+     "lastTestedAt": "2026-11-12T09:14:57.967Z",
+     "lastTestOk": true,
+     "lastTestCode": "connected_no_recent_data",
+     "lastTestMessage": "Connected to the property. Google has not recorded activity on G-VERIFY00001's stream in the last 30 minutes.",
+     "lastVerifiedAt": "2026-11-12T09:14:57.967Z",
+     "streamMatched": true,
+     "lastDeliverySeenAt": null,
+     "googlePageChangeTracking": false,
+     "measurementId": "G-VERIFY00001",
+     "propertyId": "123456789"
+    }
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "each test is in the audit log (two so far: the one without a key, and this one)",
+   "pass": true,
+   "detail": 2
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "when Google's own page-change tracking is on, that step fails and says what to switch off; the result is kept with the settings so that the card can keep warning",
+   "pass": true,
+   "detail": {
+    "outcome": {
+     "ok": true,
+     "code": "connected_no_recent_data",
+     "message": "Connected to the property. Google has not recorded activity on G-VERIFY00001's stream in the last 30 minutes.",
+     "apiReached": true,
+     "streamMatched": true,
+     "deliverySeen": false,
+     "googlePageChangeTracking": true
+    },
+    "step": {
+     "step": "page_change_tracking",
+     "ok": false,
+     "message": "Google's own page-change tracking is ON for this stream. Google's tag will record an extra page view on every navigation, with the page's full address, which WMPC cannot clean. In Google Analytics → Admin → Data streams → your web stream → Enhanced measurement → Page views → advanced settings, make sure \"Page changes based on browser history events\" is switched off."
+    },
+    "stored": {
+     "lastTestedAt": "2026-11-12T09:14:58.038Z",
+     "lastTestOk": true,
+     "lastTestCode": "connected_no_recent_data",
+     "lastTestMessage": "Connected to the property. Google has not recorded activity on G-VERIFY00001's stream in the last 30 minutes.",
+     "lastVerifiedAt": "2026-11-12T09:14:58.038Z",
+     "streamMatched": true,
+     "lastDeliverySeenAt": null,
+     "googlePageChangeTracking": true,
+     "measurementId": "G-VERIFY00001",
+     "propertyId": "123456789"
+    }
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "with activity on this stream in the last 30 minutes it reports that, and the status becomes \"receiving\"",
+   "pass": true,
+   "detail": {
+    "outcome": {
+     "ok": true,
+     "code": "receiving",
+     "message": "Connected. Google recorded activity on G-VERIFY00001's stream in the last 30 minutes.",
+     "apiReached": true,
+     "streamMatched": true,
+     "deliverySeen": true,
+     "googlePageChangeTracking": false
+    },
+    "status": "enabled_receiving"
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "when the Measurement ID is not a stream of the property, the test does not pass — activity on the other stream is not counted — and the status falls back to \"not verified\"",
+   "pass": true,
+   "detail": {
+    "outcome": {
+     "ok": false,
+     "code": "stream_mismatch",
+     "message": "G-VERIFY00001 is not a web data stream of property 123456789. The site would send its data to a different property than the one read here.",
+     "apiReached": true,
+     "streamMatched": false,
+     "deliverySeen": false
+    },
+    "status": "enabled_unverified"
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "the report is returned, marked as coming from a stand-in",
+   "pass": true,
+   "detail": {
+    "available": true,
+    "standIn": true,
+    "keys": [
+     "available",
+     "propertyId",
+     "days",
+     "generatedAt",
+     "cached",
+     "standIn",
+     "currencyCode",
+     "timeZone",
+     "sections",
+     "realtime"
+    ]
+   }
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "the report answer holds no key and no token",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "a customer cannot read the reports",
+   "pass": true,
+   "detail": 403
+  },
+  {
+   "scenario": "S3 the key, \"Test connection\" and the reports (stand-in for Google)",
+   "name": "a range that is not offered is refused",
+   "pass": true,
+   "detail": 400
+  },
+  {
+   "scenario": "S4 pharmacy screening against real records",
+   "name": "of three products, exactly the one with a medicine record is restricted",
+   "pass": false,
+   "detail": {
+    "restricted": []
+   }
+  },
+  {
+   "scenario": "S4 pharmacy screening against real records",
+   "name": "a medicine record that belongs to another tenant is found as well",
+   "pass": false,
+   "detail": {
+    "restricted": []
+   }
+  },
+  {
+   "scenario": "S4 pharmacy screening against real records",
+   "name": "the database hides the other tenant's medicine record from the customer's own context — with no error, just fewer rows",
+   "pass": true,
+   "detail": {
+    "seesAll": false,
+    "found": [
+     3
+    ]
+   }
+  },
+  {
+   "scenario": "S4 pharmacy screening against real records",
+   "name": "in the screening's context both records are visible, and the question the screening asks first is answered \"yes\"",
+   "pass": true,
+   "detail": {
+    "seesAll": true,
+    "found": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "scenario": "S4 pharmacy screening against real records",
+   "name": "with no rights at all the database shows neither record and answers that question \"no\" — which is what makes the screening refuse",
+   "pass": true,
+   "detail": {
+    "seesAll": false,
+    "found": []
+   }
+  },
+  {
+   "scenario": "S4 pharmacy screening against real records",
+   "name": "an id with no medicine record is not restricted (it names nothing either)",
+   "pass": true,
+   "detail": {
+    "restricted": []
+   }
+  },
+  {
+   "scenario": "S4 pharmacy screening against real records",
+   "name": "a malformed list is refused",
+   "pass": true,
+   "detail": 400
+  },
+  {
+   "scenario": "S4 pharmacy screening against real records",
+   "name": "the answer may be cached by the browser for two minutes, not longer",
+   "pass": true,
+   "detail": "public, max-age=120"
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "a device opt-in without the account's consent releases nothing",
+   "pass": true,
+   "detail": {
+    "status": "consent_required",
+    "consent": "none",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "a claim without a sign-in is refused",
+   "pass": true,
+   "detail": 401
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "the Consent Center records the analytics consent",
+   "pass": true,
+   "detail": {
+    "status": 201,
+    "row": {
+     "id": 1,
+     "tenant_id": 1,
+     "status": "GRANTED",
+     "version": 1,
+     "granted_at": "2026-11-12T09:15:00.486Z"
+    }
+   }
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "…and no other consent of this person was created or changed by it",
+   "pass": true,
+   "detail": []
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "a claim without the device's own opt-in is refused outright",
+   "pass": true,
+   "detail": 400
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "an opt-in given on this device by somebody else does not count",
+   "pass": true,
+   "detail": {
+    "status": "consent_required",
+    "consent": "device_required",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "an opt-in dated in the future does not count",
+   "pass": true,
+   "detail": {
+    "status": "consent_required",
+    "consent": "device_required",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "a claim that tries to name an order, a value or a start date is refused",
+   "pass": true,
+   "detail": 400
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "with both consents in place, the orders paid before them are still not released",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "the claim answer is not to be cached",
+   "pass": true,
+   "detail": "no-store"
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "an order paid after consent is released: one purchase",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": [
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.996eb4ecab844607f100dd6b",
+      "transactionId": "wmpc.3c342ce983cb7b60852836b4",
+      "value": 4900,
+      "currency": "NGN",
+      "tax": 0,
+      "shipping": 0,
+      "items": [
+       {
+        "itemId": "1",
+        "itemName": "Verify Kettle",
+        "quantity": 1,
+        "price": 2500,
+        "itemBrand": "Demo Vendor Store"
+       },
+       {
+        "itemId": "2",
+        "itemName": "Verify Desk Lamp",
+        "quantity": 2,
+        "price": 1200,
+        "itemBrand": "Demo Vendor Store"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "value and currency are the stored order's",
+   "pass": true,
+   "detail": {
+    "event": "purchase",
+    "eventId": "wmpc.purchase.996eb4ecab844607f100dd6b",
+    "transactionId": "wmpc.3c342ce983cb7b60852836b4",
+    "value": 4900,
+    "currency": "NGN",
+    "tax": 0,
+    "shipping": 0,
+    "items": [
+     {
+      "itemId": "1",
+      "itemName": "Verify Kettle",
+      "quantity": 1,
+      "price": 2500,
+      "itemBrand": "Demo Vendor Store"
+     },
+     {
+      "itemId": "2",
+      "itemName": "Verify Desk Lamp",
+      "quantity": 2,
+      "price": 1200,
+      "itemBrand": "Demo Vendor Store"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "the transaction id is a digest — not the order number, not the order id",
+   "pass": true,
+   "detail": "wmpc.3c342ce983cb7b60852836b4"
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "the items are the stored lines, with product id, name, price and quantity",
+   "pass": true,
+   "detail": [
+    {
+     "itemId": "1",
+     "itemName": "Verify Kettle",
+     "quantity": 1,
+     "price": 2500,
+     "itemBrand": "Demo Vendor Store"
+    },
+    {
+     "itemId": "2",
+     "itemName": "Verify Desk Lamp",
+     "quantity": 2,
+     "price": 1200,
+     "itemBrand": "Demo Vendor Store"
+    }
+   ]
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "the store name comes from the vendor's profile, which the customer's own database rights can read",
+   "pass": true,
+   "detail": [
+    {
+     "itemId": "1",
+     "itemName": "Verify Kettle",
+     "quantity": 1,
+     "price": 2500,
+     "itemBrand": "Demo Vendor Store"
+    },
+    {
+     "itemId": "2",
+     "itemName": "Verify Desk Lamp",
+     "quantity": 2,
+     "price": 1200,
+     "itemBrand": "Demo Vendor Store"
+    }
+   ]
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "nothing in the event identifies the customer",
+   "pass": true,
+   "detail": {
+    "event": "purchase",
+    "eventId": "wmpc.purchase.996eb4ecab844607f100dd6b",
+    "transactionId": "wmpc.3c342ce983cb7b60852836b4",
+    "value": 4900,
+    "currency": "NGN",
+    "tax": 0,
+    "shipping": 0,
+    "items": [
+     {
+      "itemId": "1",
+      "itemName": "Verify Kettle",
+      "quantity": 1,
+      "price": 2500,
+      "itemBrand": "Demo Vendor Store"
+     },
+     {
+      "itemId": "2",
+      "itemName": "Verify Desk Lamp",
+      "quantity": 2,
+      "price": 1200,
+      "itemBrand": "Demo Vendor Store"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "asking again releases nothing: each event once",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "a second device that opted in later gets nothing for that order either",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "an order paid before THIS device opted in is not released to it",
+   "pass": true,
+   "detail": {
+    "answer": {
+     "status": "ok",
+     "consent": "granted",
+     "events": []
+    },
+    "order": 4
+   }
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "…but is released to the device that had opted in before it was paid",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": [
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.736098b2ecef5152831b61d0",
+      "transactionId": "wmpc.6a861ba0dcdb3dcc364a5721",
+      "value": 2500,
+      "currency": "NGN",
+      "tax": 0,
+      "shipping": 0,
+      "items": [
+       {
+        "itemId": "1",
+        "itemName": "Verify Kettle",
+        "quantity": 1,
+        "price": 2500,
+        "itemBrand": "Demo Vendor Store"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "of eight further orders only one is released: the one whose refund was rejected",
+   "pass": false,
+   "detail": {
+    "events": [
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.676de5f30c1672ed5aea75ef",
+      "transactionId": "wmpc.040156adbe10d0cfa0d115e3",
+      "value": 800,
+      "currency": "NGN",
+      "tax": 0,
+      "shipping": 0,
+      "items": [
+       {
+        "itemId": "3",
+        "itemName": "Verify Pain Relief 500mg",
+        "quantity": 1,
+        "price": 800,
+        "itemBrand": "Demo Vendor Store"
+       }
+      ]
+     },
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.c4d1b0e0df8bb2842bf0a4e7",
+      "transactionId": "wmpc.97a569ebf714fb08f50da3a0",
+      "value": 3300,
+      "currency": "NGN",
+      "tax": 0,
+      "shipping": 0,
+      "items": [
+       {
+        "itemId": "1",
+        "itemName": "Verify Kettle",
+        "quantity": 1,
+        "price": 2500,
+        "itemBrand": "Demo Vendor Store"
+       },
+       {
+        "itemId": "3",
+        "itemName": "Verify Pain Relief 500mg",
+        "quantity": 1,
+        "price": 800,
+        "itemBrand": "Demo Vendor Store"
+       }
+      ]
+     },
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.313932c2f664fc413053ff60",
+      "transactionId": "wmpc.3e6420c07d61f7e0804e2fda",
+      "value": 2400,
+      "currency": "NGN",
+      "tax": 0,
+      "shipping": 0,
+      "items": [
+       {
+        "itemId": "2",
+        "itemName": "Verify Desk Lamp",
+        "quantity": 2,
+        "price": 1200,
+        "itemBrand": "Demo Vendor Store"
+       }
+      ]
+     },
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.fb763c368d566986077250d4",
+      "transactionId": "wmpc.28367aad6dff18a36a4dc60c",
+      "value": 2400,
+      "currency": "NGN",
+      "tax": 0,
+      "shipping": 0,
+      "items": [
+       {
+        "itemId": "2",
+        "itemName": "Verify Desk Lamp",
+        "quantity": 2,
+        "price": 1200,
+        "itemBrand": "Demo Vendor Store"
+       }
+      ]
+     }
+    ],
+    "orders": {
+     "pending": 5,
+     "cancelled": 6,
+     "demo": 7,
+     "pharmacyOnly": 8,
+     "mixed": 9,
+     "fulfilment": 10,
+     "refundPending": 11,
+     "refundRejected": 12
+    }
+   }
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "no released event names the pharmacy product",
+   "pass": false,
+   "detail": [
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.676de5f30c1672ed5aea75ef",
+     "transactionId": "wmpc.040156adbe10d0cfa0d115e3",
+     "value": 800,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "3",
+       "itemName": "Verify Pain Relief 500mg",
+       "quantity": 1,
+       "price": 800,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.c4d1b0e0df8bb2842bf0a4e7",
+     "transactionId": "wmpc.97a569ebf714fb08f50da3a0",
+     "value": 3300,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "1",
+       "itemName": "Verify Kettle",
+       "quantity": 1,
+       "price": 2500,
+       "itemBrand": "Demo Vendor Store"
+      },
+      {
+       "itemId": "3",
+       "itemName": "Verify Pain Relief 500mg",
+       "quantity": 1,
+       "price": 800,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.313932c2f664fc413053ff60",
+     "transactionId": "wmpc.3e6420c07d61f7e0804e2fda",
+     "value": 2400,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "2",
+       "itemName": "Verify Desk Lamp",
+       "quantity": 2,
+       "price": 1200,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    },
+    {
+     "event": "purchase",
+     "eventId": "wmpc.purchase.fb763c368d566986077250d4",
+     "transactionId": "wmpc.28367aad6dff18a36a4dc60c",
+     "value": 2400,
+     "currency": "NGN",
+     "tax": 0,
+     "shipping": 0,
+     "items": [
+      {
+       "itemId": "2",
+       "itemName": "Verify Desk Lamp",
+       "quantity": 2,
+       "price": 1200,
+       "itemBrand": "Demo Vendor Store"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": "S5 consent comes first, and counts from then on",
+   "name": "(the two pharmacy orders really do hold the medicine as a line)",
+   "pass": true,
+   "detail": [
+    {
+     "order_id": 8
+    },
+    {
+     "order_id": 9
+    }
+   ]
+  },
+  {
+   "scenario": "S6 refunds",
+   "name": "a completed refund of a reported purchase is released: one refund",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": [
+     {
+      "event": "refund",
+      "eventId": "wmpc.refund.61d425ac7c0e332b95059dac",
+      "transactionId": "wmpc.3c342ce983cb7b60852836b4",
+      "value": 1200,
+      "currency": "NGN"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S6 refunds",
+   "name": "it carries the same transaction id as the purchase it reverses",
+   "pass": true,
+   "detail": {
+    "refund": "wmpc.3c342ce983cb7b60852836b4",
+    "purchase": "wmpc.3c342ce983cb7b60852836b4"
+   }
+  },
+  {
+   "scenario": "S6 refunds",
+   "name": "a refund of a purchase that was never reported, and a refund of a pharmacy order, are not released",
+   "pass": false,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": [
+     {
+      "event": "refund",
+      "eventId": "wmpc.refund.07df4e671665c90fd9e6050b",
+      "transactionId": "wmpc.040156adbe10d0cfa0d115e3",
+      "value": 800,
+      "currency": "NGN"
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S7 withdrawal, and allowing again",
+   "name": "after withdrawal a claim releases nothing, although the device still presents its opt-in",
+   "pass": true,
+   "detail": {
+    "status": "consent_required",
+    "consent": "withdrawn",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S7 withdrawal, and allowing again",
+   "name": "allowing again does not release the order paid during the withdrawal",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S7 withdrawal, and allowing again",
+   "name": "…not even to a device presenting the opt-in from before the withdrawal",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S7 withdrawal, and allowing again",
+   "name": "the next order is released as usual",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": [
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.efa1409b6a82d3d90a9e928e",
+      "transactionId": "wmpc.a53aa8ab6f0913601f0df748",
+      "value": 2400,
+      "currency": "NGN",
+      "tax": 0,
+      "shipping": 0,
+      "items": [
+       {
+        "itemId": "2",
+        "itemName": "Verify Desk Lamp",
+        "quantity": 2,
+        "price": 1200,
+        "itemBrand": "Demo Vendor Store"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S8 another person",
+   "name": "customer B, presenting customer A's opt-in, gets nothing",
+   "pass": true,
+   "detail": {
+    "status": "consent_required",
+    "consent": "device_required",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S8 another person",
+   "name": "customer B, with a device opt-in but no account consent, gets nothing",
+   "pass": true,
+   "detail": {
+    "status": "consent_required",
+    "consent": "none",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S8 another person",
+   "name": "customer A is never handed customer B's order",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S8 another person",
+   "name": "advertising and marketing consent do not stand in for analytics consent",
+   "pass": true,
+   "detail": {
+    "status": "consent_required",
+    "consent": "none",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S9 another Measurement ID",
+   "name": "a browser that loaded another Measurement ID is released nothing",
+   "pass": true,
+   "detail": {
+    "status": "measurement_id_mismatch",
+    "consent": "unknown",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S9 another Measurement ID",
+   "name": "pointing the site at another Measurement ID discards the last test result",
+   "pass": true,
+   "detail": {
+    "status": "enabled_unverified",
+    "verification": {
+     "lastTestedAt": null,
+     "lastTestOk": null,
+     "lastTestCode": null,
+     "lastTestMessage": null,
+     "lastVerifiedAt": null,
+     "streamMatched": null,
+     "lastDeliverySeenAt": null,
+     "googlePageChangeTracking": null,
+     "measurementId": "G-VERIFY00002",
+     "propertyId": "123456789"
+    }
+   }
+  },
+  {
+   "scenario": "S9 another Measurement ID",
+   "name": "the new property is not sent an order paid before it was configured",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S9 another Measurement ID",
+   "name": "…and the old one gets nothing any more",
+   "pass": true,
+   "detail": {
+    "status": "measurement_id_mismatch",
+    "consent": "unknown",
+    "events": []
+   }
+  },
+  {
+   "scenario": "S9 another Measurement ID",
+   "name": "an order paid afterwards goes to the new one, in the currency stored on the order",
+   "pass": true,
+   "detail": {
+    "status": "ok",
+    "consent": "granted",
+    "events": [
+     {
+      "event": "purchase",
+      "eventId": "wmpc.purchase.e82a5b90a0dc9d97d1d3bb29",
+      "transactionId": "wmpc.03890d51909fcb72881ec6f8",
+      "value": 2400,
+      "currency": "GHS",
+      "tax": 0,
+      "shipping": 0,
+      "items": [
+       {
+        "itemId": "2",
+        "itemName": "Verify Desk Lamp",
+        "quantity": 2,
+        "price": 1200,
+        "itemBrand": "Demo Vendor Store"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "S10 what ended up in the database",
+   "name": "the release ledger holds 6 rows: one for each event released above, none twice",
+   "pass": false,
+   "detail": [
+    "order:3",
+    "order:4",
+    "order:8",
+    "order:9",
+    "order:10",
+    "order:12",
+    "refund:3",
+    "refund:5",
+    "order:14",
+    "order:17"
+   ]
+  },
+  {
+   "scenario": "S10 what ended up in the database",
+   "name": "the purchases in it are exactly the orders released, in the order they were paid",
+   "pass": false,
+   "detail": {
+    "ledger": [
+     3,
+     4,
+     8,
+     9,
+     10,
+     12,
+     14,
+     17
+    ],
+    "expected": [
+     3,
+     4,
+     12,
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "scenario": "S10 what ended up in the database",
+   "name": "the one refund in it is the completed refund of a reported purchase",
+   "pass": false,
+   "detail": [
+    3,
+    5
+   ]
+  },
+  {
+   "scenario": "S10 what ended up in the database",
+   "name": "not one of the withheld orders has a row",
+   "pass": false,
+   "detail": [
+    {
+     "order": 1,
+     "why": "paid while Google Analytics was off"
+    },
+    {
+     "order": 2,
+     "why": "paid before the account consented"
+    },
+    {
+     "order": 5,
+     "why": "not paid"
+    },
+    {
+     "order": 6,
+     "why": "cancelled"
+    },
+    {
+     "order": 7,
+     "why": "demo order"
+    },
+    {
+     "order": 8,
+     "why": "pharmacy product"
+    },
+    {
+     "order": 9,
+     "why": "contains a pharmacy product"
+    },
+    {
+     "order": 10,
+     "why": "the pharmacy holds a fulfilment record for it"
+    },
+    {
+     "order": 11,
+     "why": "a refund is in progress"
+    },
+    {
+     "order": 13,
+     "why": "paid while consent was withdrawn"
+    },
+    {
+     "order": 15,
+     "why": "customer B never consented"
+    },
+    {
+     "order": 16,
+     "why": "paid before the site was pointed at another Measurement ID"
+    }
+   ]
+  },
+  {
+   "scenario": "S10 what ended up in the database",
+   "name": "every row is stamped with the customer's tenant and the customer",
+   "pass": true,
+   "detail": [
+    {
+     "tenant": 1,
+     "user": 1,
+     "role": "CUSTOMER"
+    },
+    {
+     "tenant": 1,
+     "user": 1,
+     "role": "CUSTOMER"
+    },
+    {
+     "tenant": 1,
+     "user": 1,
+     "role": "CUSTOMER"
+    },
+    {
+     "tenant": 1,
+     "user": 1,
+     "role": "CUSTOMER"
+    },
+    {
+     "tenant": 1,
+     "user": 1,
+     "role": "CUSTOMER"
+    },
+    {
+     "tenant": 1,
+     "user": 1,
+     "role": "CUSTOMER"
+    },
+    {
+     "tenant": 1,
+     "user": 1,
+     "role": "CUSTOMER"
+    },
+    {
+     "tenant": 1,
+     "user": 1,
+     "role": "CUSTOMER"
+    },
+    {
+     "tenant": 1,
+     "user": 1,
+     "role": "CUSTOMER"
+    },
+    {
+     "tenant": 1,
+     "user": 1,
+     "role": "CUSTOMER"
+    }
+   ]
+  },
+  {
+   "scenario": "S10 what ended up in the database",
+   "name": "every row records the Measurement ID it was released to",
+   "pass": true,
+   "detail": [
+    "G-VERIFY00001",
+    "G-VERIFY00001",
+    "G-VERIFY00001",
+    "G-VERIFY00001",
+    "G-VERIFY00001",
+    "G-VERIFY00001",
+    "G-VERIFY00001",
+    "G-VERIFY00001",
+    "G-VERIFY00001",
+    "G-VERIFY00002"
+   ]
+  },
+  {
+   "scenario": "S10 what ended up in the database",
+   "name": "every row records the two consents it relied on",
+   "pass": true,
+   "detail": {
+    "type": "google_analytics_measurement",
+    "device": {
+     "grantedAt": "2026-11-12T09:15:00.492Z",
+     "policyVersion": 1
+    },
+    "account": {
+     "version": 1,
+     "recordId": 1,
+     "grantedAt": "2026-11-12T09:15:00.486Z"
+    },
+    "effectiveFrom": "2026-11-12T09:15:00.492Z",
+    "policyVersion": 1
+   }
+  },
+  {
+   "scenario": "S10 what ended up in the database",
+   "name": "no row holds a name, an e-mail address, an order number or an item name",
+   "pass": true,
+   "detail": {
+    "event": "purchase",
+    "value": 4900,
+    "consent": {
+     "type": "google_analytics_measurement",
+     "device": {
+      "grantedAt": "2026-11-12T09:15:00.492Z",
+      "policyVersion": 1
+     },
+     "account": {
+      "version": 1,
+      "recordId": 1,
+      "grantedAt": "2026-11-12T09:15:00.486Z"
+     },
+     "effectiveFrom": "2026-11-12T09:15:00.492Z",
+     "policyVersion": 1
+    },
+    "eventId": "wmpc.purchase.996eb4ecab844607f100dd6b",
+    "currency": "NGN",
+    "itemCount": 2,
+    "measurementId": "G-VERIFY00001",
+    "transactionId": "wmpc.3c342ce983cb7b60852836b4"
+   }
+  },
+  {
+   "scenario": "S10 what ended up in the database",
+   "name": "every released order was paid on or after the consent moment written in its own row",
+   "pass": true,
+   "detail": [
+    {
+     "entity_id": 3,
+     "paid_at": "2026-11-12T09:15:01.664Z",
+     "effective_from": "2026-11-12T09:15:00.492Z",
+     "after_consent": true
+    },
+    {
+     "entity_id": 4,
+     "paid_at": "2026-11-12T09:15:03.312Z",
+     "effective_from": "2026-11-12T09:15:00.492Z",
+     "after_consent": true
+    },
+    {
+     "entity_id": 8,
+     "paid_at": "2026-11-12T09:15:06.004Z",
+     "effective_from": "2026-11-12T09:15:00.492Z",
+     "after_consent": true
+    },
+    {
+     "entity_id": 9,
+     "paid_at": "2026-11-12T09:15:06.006Z",
+     "effective_from": "2026-11-12T09:15:00.492Z",
+     "after_consent": true
+    },
+    {
+     "entity_id": 10,
+     "paid_at": "2026-11-12T09:15:06.008Z",
+     "effective_from": "2026-11-12T09:15:00.492Z",
+     "after_consent": true
+    },
+    {
+     "entity_id": 12,
+     "paid_at": "2026-11-12T09:15:06.013Z",
+     "effective_from": "2026-11-12T09:15:00.492Z",
+     "after_consent": true
+    },
+    {
+     "entity_id": 14,
+     "paid_at": "2026-11-12T09:15:08.447Z",
+     "effective_from": "2026-11-12T09:15:07.301Z",
+     "after_consent": true
+    },
+    {
+     "entity_id": 17,
+     "paid_at": "2026-11-12T09:15:10.953Z",
+     "effective_from": "2026-11-12T09:15:07.301Z",
+     "after_consent": true
+    }
+   ]
+  },
+  {
+   "scenario": "S10 what ended up in the database",
+   "name": "…and so was the refund",
+   "pass": false,
+   "detail": [
+    {
+     "entity_id": 3,
+     "updated_at": "2026-11-12T09:15:06.061Z",
+     "after_consent": true
+    },
+    {
+     "entity_id": 5,
+     "updated_at": "2026-11-12T09:15:06.103Z",
+     "after_consent": true
+    }
+   ]
+  },
+  {
+   "scenario": "S10 what ended up in the database",
+   "name": "counted from the pharmacy's own records: no released order holds a medicine or has a pharmacy fulfilment record, and no released refund belongs to one",
+   "pass": false,
+   "detail": {
+    "pharmacyOrdersAndRefundsReleased": 4
+   }
+  },
+  {
+   "scenario": "S10 what ended up in the database",
+   "name": "consent records at the end: A's analytics consent granted; B has advertising and marketing, and no analytics consent",
+   "pass": true,
+   "detail": [
+    {
+     "user_id": 1,
+     "consent_type": "google_analytics_measurement",
+     "status": "GRANTED"
+    },
+    {
+     "user_id": 2,
+     "consent_type": "advertising_measurement",
+     "status": "GRANTED"
+    },
+    {
+     "user_id": 2,
+     "consent_type": "marketing",
+     "status": "GRANTED"
+    }
+   ]
+  },
+  {
+   "scenario": "S11 switched off",
+   "name": "switched off: an anonymous browser is again told \"off\" and nothing else",
+   "pass": true,
+   "detail": {
+    "enabled": false
+   }
+  },
+  {
+   "scenario": "S11 switched off",
+   "name": "…and a claim releases nothing",
+   "pass": true,
+   "detail": {
+    "answer": {
+     "status": "disabled",
+     "consent": "unknown",
+     "events": []
+    },
+    "order": 18
+   }
+  },
+  {
+   "scenario": "S11 switched off",
+   "name": "removing the key deletes the vault row",
+   "pass": true,
+   "detail": {
+    "status": 200,
+    "row": false
+   }
+  },
+  {
+   "scenario": "S11 switched off",
+   "name": "settings changes in the audit log: one per save",
+   "pass": true,
+   "detail": 5
+  }
+ ]
+}

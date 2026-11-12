@@ -162,6 +162,30 @@
       "delta": 10,
       "reason": "PR #188: operations behind the Google Ads endpoints (10 beyond the TikTok-era count).",
       "ticket": "PR #188 drift, owner-merged on main at 46a92f0 (Google Ads integration), registered 2026-11-11"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 2,
+      "reason": "Product-owner request: admin-controlled Google Analytics 4 integration with a reporting dashboard. Adds backend/src/services/googleAnalytics.service.ts (settings, public configuration, pharmacy screening, release of purchases and refunds) and backend/src/services/googleAnalyticsReporting.service.ts (service-account key, Google's reporting API, connection test). No Prisma model, enum or route module. Does not cover the unregistered drift already present on main (Google Ads, global logistics, localization). Owner sign-off pending.",
+      "ticket": "FF-2026-11-11 (docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md; branch arena/5f0f4642-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 1,
+      "reason": "Google Analytics 4 integration: frontend/src/app/dashboard/admin/google-analytics/page.tsx, the admin reporting dashboard. The settings are a card on the existing Admin settings page. Owner sign-off pending.",
+      "ticket": "FF-2026-11-11 (docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md; branch arena/5f0f4642-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 7,
+      "reason": "Google Analytics 4 integration: /api/v1/admin/google-analytics, /api/v1/admin/google-analytics/credentials, /api/v1/admin/google-analytics/test, /api/v1/admin/google-analytics/report, /api/v1/analytics/google-analytics/config, /api/v1/analytics/google-analytics/products/screen and /api/v1/analytics/google-analytics/events/claim, as the OpenAPI generator emits them. Owner sign-off pending.",
+      "ticket": "FF-2026-11-11 (docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md; branch arena/5f0f4642-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 9,
+      "reason": "Google Analytics 4 integration: GET and PUT /api/v1/admin/google-analytics; PUT and DELETE /api/v1/admin/google-analytics/credentials; POST /api/v1/admin/google-analytics/test; GET /api/v1/admin/google-analytics/report; GET /api/v1/analytics/google-analytics/config; GET /api/v1/analytics/google-analytics/products/screen; POST /api/v1/analytics/google-analytics/events/claim. Owner sign-off pending.",
+      "ticket": "FF-2026-11-11 (docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md; branch arena/5f0f4642-wmpc; owner sign-off pending)"
     }
   ]
 }
