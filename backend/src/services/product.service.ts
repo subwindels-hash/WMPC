@@ -6,6 +6,7 @@ import { authIdentityContext } from './auth.service.js';
 import { createError } from '../middleware/errorHandler.js';
 import { getPagination, paginationMeta } from '../utils/pagination.js';
 import { enrichWithFlashSales, catalogPlatformContext } from './storefront.service.js';
+import { shapeProductMedia } from '../utils/productMedia.js';
 import { scheduleVisualIndex } from './imageSearch.service.js';
 import { appendRealtimeEvent } from './realtimeEvent.service.js';
 import { recordListingPrice, normalizeCurrency, getPricingConfig } from './listingPricing.service.js';
@@ -391,9 +392,14 @@ async function executeGetProduct(productId: number, includeInactive: boolean, cu
       category: { select: { id: true, name: true, slug: true, parent_id: true, parent: { select: { id: true, name: true, slug: true, parent_id: true } } } },
       variations: { where: { is_active: true }, orderBy: { id: 'asc' } },
       attributes: { orderBy: { name: 'asc' } },
-      media: { where: { type: 'image' }, orderBy: { position: 'asc' } },
+      // Every media type comes back so videos reach the gallery; shapeProductMedia
+      // splits them into `media` (images only, unchanged contract) and `videos`.
+      media: { orderBy: { position: 'asc' } },
+      videos: { orderBy: { id: 'asc' } },
+      images_360: { orderBy: { position: 'asc' } },
       inventory: true,
       shipping_profile: true,
+      shipping_rules: { where: { is_active: true }, orderBy: { zone: 'asc' } },
       pricing_rules: { where: { is_active: true }, orderBy: { min_qty: 'asc' } },
       service_extension: true,
       course_extension: true,
@@ -406,7 +412,7 @@ async function executeGetProduct(productId: number, includeInactive: boolean, cu
   if (!product) throw createError(404, 'NOT_FOUND', 'Product not found');
   // Session 6 Deep Batch 2 — additive live flash-sale fields (display_price is
   // exactly what checkout charges; base `price` untouched for existing UIs).
-  const [enriched] = await enrichWithFlashSales([product as unknown as Record<string, unknown>]);
+  const [enriched] = await enrichWithFlashSales([shapeProductMedia(product as unknown as Record<string, unknown>)]);
   // Session 11 — additive region-price field on the product detail (location-
   // based pricing display). Null when no region price applies / location
   // unknown; base `price` untouched.

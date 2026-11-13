@@ -2,6 +2,7 @@ import { localizePricedItems, markPerVisitor } from '../localization/displayPayl
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import * as productService from '../services/product.service.js';
+import { listProductOffers } from '../services/productOffers.service.js';
 import { enrichProductReactions } from '../services/productReaction.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
@@ -133,6 +134,22 @@ export async function getProduct(req: Request, res: Response, next: NextFunction
       res.setHeader('Cache-Control', 'private, no-store');
     }
     successResponse(res, localized.items[0]);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Other sellers' listings of the same product (GTIN or brand + model match).
+ * Prices and stock change minute to minute, so the response is never shared-cached.
+ */
+export async function getProductOffers(req: Request, res: Response, next: NextFunction) {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isSafeInteger(productId) || productId <= 0) throw createError(400, 'INVALID_ID', 'Invalid product id');
+    const offers = await listProductOffers(productId);
+    res.setHeader('Cache-Control', 'no-cache');
+    successResponse(res, offers);
   } catch (error) {
     next(error);
   }

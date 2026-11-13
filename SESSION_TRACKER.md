@@ -7,6 +7,31 @@ Living progress record required by `CLAUDE.md` §6/§7. Update **Status** and
 >
 > The long session narrative below is historical and preserves decisions made before the current campaign.
 
+## Session 43 — Product detail page rebuild (2026-11-13)
+
+**Code status: implemented on `arena/42fc4280-wmpc`; typecheck and tests verified; NOT deployed; no PR opened; browser checks ran against fixture data.**
+
+Scope: upgrade the existing `/products/[id]` page in place (no new product system, URL preserved).
+
+Delivered:
+- Three-column desktop layout; tablet/mobile stacking; mobile purchase bar above the global bottom nav.
+- Variant selector (`VariationSelector`) drives photo, sale/regular price, SKU, stock, quantity cap and buy box. Out-of-stock options cannot be chosen.
+- Checkout-parity pricing: base-listing vendor `sale_price` is no longer quoted (checkout ignores it); bulk tier applies only to base listings at minimum quantity (`lineUnitPrice` mirrors `order.service`). Bulk tier is shown on the PDP.
+- Vendor facts only (brand, model, manufacturer, GTIN, warranty, condition, per-zone shipping rules). Unverified "Ships from" claim removed.
+- Other sellers from `GET /products/:id/offers` (matched products only; loading/error/retry/empty states).
+- Reviews: server-side sort and star/verified filters, distribution, helpful votes, retry.
+- Vendor 360 frames viewer (`Product360Viewer`), shown only when real frames exist.
+- Backend: `productOffers.service.ts`, `utils/productMedia.ts`, `review.service` sort/filter options; OpenAPI spec regenerated (+21 lines, `/offers`).
+
+Verification:
+- Frontend `tsc --noEmit` and eslint on changed files: pass.
+- PDP-related vitest files: 113/113 pass. Full frontend suite: 17 failures in 11 unrelated files, reproduced identically on base.
+- Backend new unit tests: 24/24 pass. `productDetailAnimalExtension` passes after fixing its Prisma mock (the 400 was the test stub, not product code).
+- Backend suite: failures on the touched files = base failures + two `publicApiReference` checks that pin reviewed source hashes. **Open decision:** the hashes for `product.service.ts` changed; accept only after review with `--accept-source-changes`.
+- Browser (Chromium, fixture API): desktop, tablet, mobile rendered without page errors; variant selection and mobile bar verified by coordinate/touch taps. Screenshots in workspace `pdp-screenshots/` (outside the repo).
+
+Open (not built): review report endpoint (needs `ReviewReport` model, migration and RLS policy), product FAQ (no data source), colour swatches with images, destination-based delivery quote, sponsored label (no source). One unexplained screenshot-harness clip on mobile; measured layout at 360px and 390px is in bounds.
+
 ## Session 42 — Vendor invoicing + repo-wide unfinished-work sweep (2026-10-27)
 
 **Code status: implemented; verified on a real PostgreSQL 17.10 database.** Two things

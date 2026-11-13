@@ -231,6 +231,19 @@ Code scaffolding now exists in `GIFT_CARD_TRADING.md`, but the customer-card buy
 
 Recorded as a separate outstanding integration dependency. **Status: BLOCKED — no live provider selected or approved.** Candidate providers identified for evaluation only (advertised capabilities are not verified production integrations): **Prestmit** (priority candidate), **Sogo Africa**, **NPay Africa**, **Ravex** — recommended evaluation order Prestmit → Sogo → NPay → Ravex. Before selection, each candidate must pass the ten-step evaluation in `GIFT_CARD_TRADING.md` (official docs + developer access, auth/permissions, brand/country/currency/format coverage, real-time quotes and rate expiry, submission/verification/status endpoints, webhook signatures/replay protection/idempotency, NGN settlement and reconciliation, fees/limits/commercial terms, sandbox end-to-end test, explicit approval). The module stays provider-neutral with per-provider adapters; no provider gets direct access to customer wallets or financial records. Activation restrictions unchanged: provider selection PENDING, API verification NOT VERIFIED, sandbox PENDING, live connection NOT APPROVED, live trading / automatic wallet crediting / automated payouts DISABLED. **Final status: `GIFT_CARD_PROVIDER_SELECTION = PENDING`; `LIVE_PROVIDER_INTEGRATION = NOT_APPROVED`; `LIVE_TRADING = DISABLED`.**
 
+## 7e. Product detail page — gaps (2026-11-13)
+
+| Area | Gap | Status |
+|---|---|---|
+| Review report | No endpoint or model. A `ReviewReport` model needs a migration and tenant RLS policy. | Open |
+| FAQ | No product-level FAQ data source; none invented. | Open |
+| Colour swatches | Variant chips show photo, price and stock; no swatch-style colour control. | Open |
+| Delivery quote | Shipping shown per zone from vendor rules; no destination-based quote. | Open |
+| Sponsored recommendations | No sponsored source found; nothing labelled sponsored. | Open |
+| Governance | Public API reference hashes for `product.service.ts` changed. | Needs review |
+| Layout | Gap in centre column at desktop width from buy-box row span. | Known |
+| Shipping origin | "Ships from" removed; no shipping-origin data exists. | Closed (removed) |
+
 ## 8. Certification Stance
 
 **NOT PRODUCTION CERTIFIED** — the isolation gap is closed at the policy layer AND at the verification layer: **654/654 tenant-bound tables under FORCE RLS** (session 35 applied `force-rls-cutover.sql` on real PostgreSQL 17.10 and the **entire 2,537-test backend suite passes under FORCE** — previously only the 43 read-posture probes had exercised FORCE). The 19 uncovered tables are intentionally platform-global. All P3 modules are code-complete with backfill audits, rollbacks, verify SQL, and contract tests. (Audit-log attribution completed 2026-08-12: 31/31 sites stamped.) Remaining before production is operational only: provisioned-staging re-run with the real Prisma CLI, hosted CI activation (`docs/ops/ci-workflow.yml` ready; needs `workflows: write`), provider credentials, independent accessibility audit. Certification stays blocked until the staging evidence lands. Full account: `docs/archive/SESSION_35_AUDIT.md`.

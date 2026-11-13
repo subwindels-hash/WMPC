@@ -136,18 +136,65 @@ async function recalculateProductRating(productId: number) {
   });
   });}
 
-export async function listProductReviews(productId: number, query: { page?: number; limit?: number }) {
+export const REVIEW_SORTS = ['relevant', 'recent', 'helpful', 'highest', 'lowest'] as const;
+export type ReviewSort = (typeof REVIEW_SORTS)[number];
+
+/**
+ * Sort/filter options for the public review list. Unknown values are rejected
+ * (400) rather than silently ignored, so a bookmarked filter never shows a
+ * list the customer did not ask for.
+ */
+export function reviewListOptions(query: { sort?: unknown; rating?: unknown; verified?: unknown }): {
+  sort: ReviewSort;
+  rating: number | null;
+  verifiedOnly: boolean;
+  orderBy: Array<Record<string, 'asc' | 'desc'>>;
+} {
+  const sort = (query.sort === undefined || query.sort === '' ? 'relevant' : String(query.sort)) as ReviewSort;
+  if (!REVIEW_SORTS.includes(sort)) throw createError(400, 'INVALID_REVIEW_SORT', 'Unknown review sort order');
+  let rating: number | null = null;
+  if (query.rating !== undefined && query.rating !== '' && query.rating !== 'all') {
+    const parsed = Number(query.rating);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 5) throw createError(400, 'INVALID_REVIEW_RATING', 'Rating filter must be 1 to 5');
+    rating = parsed;
+  }
+  if (query.verified !== undefined && !['true', 'false', '1', '0', ''].includes(String(query.verified))) {
+    throw createError(400, 'INVALID_REVIEW_FILTER', 'Verified filter must be true or false');
+  }
+  const verifiedOnly = ['true', '1'].includes(String(query.verified));
+  const orderByBySort: Record<ReviewSort, Array<Record<string, 'asc' | 'desc'>>> = {
+    relevant: [{ is_verified_purchase: 'desc' }, { created_at: 'desc' }],
+    recent: [{ created_at: 'desc' }],
+    helpful: [{ helpful_count: 'desc' }, { created_at: 'desc' }],
+    highest: [{ rating: 'desc' }, { created_at: 'desc' }],
+    lowest: [{ rating: 'asc' }, { created_at: 'desc' }],
+  };
+  const orderBy = orderByBySort[sort];
+  return { sort, rating, verifiedOnly, orderBy };
+}
+
+export async function listProductReviews(
+  productId: number,
+  query: { page?: number; limit?: number; sort?: unknown; rating?: unknown; verified?: unknown },
+) {
   const { page, limit, skip } = getPagination(query);
+  const options = reviewListOptions(query);
   // Module 28 — public product-page reviews span the mall.
   return withTenantContext(reviewPlatformContext(), async (dbtx) => {
     const prisma = dbtx;
-    const where = { product_id: productId, status: 'PUBLISHED' as ReviewStatus };
-    const distribution = await prisma.review.groupBy({ by: ['rating', 'is_demo'], where, _count: { _all: true } });
+    const base = { product_id: productId, status: 'PUBLISHED' as ReviewStatus };
+    // The distribution always describes every published review, whatever the list is filtered to.
+    const distribution = await prisma.review.groupBy({ by: ['rating', 'is_demo'], where: base, _count: { _all: true } });
+    const where = {
+      ...base,
+      ...(options.rating !== null ? { rating: options.rating } : {}),
+      ...(options.verifiedOnly ? { is_verified_purchase: true } : {}),
+    };
     const [items, total] = await Promise.all([
       prisma.review.findMany({
         where,
         include: { user: { select: { id: true, first_name: true, last_name: true, avatar_url: true } } },
-        orderBy: [{ is_verified_purchase: 'desc' }, { created_at: 'desc' }],
+        orderBy: options.orderBy,
         skip,
         take: limit,
       }),

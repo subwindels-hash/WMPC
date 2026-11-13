@@ -57,15 +57,91 @@ function ReviewForm({ productId, onChanged }: { productId: number; onChanged: ()
   </form>;
 }
 
+type ReviewSortKey = 'relevant' | 'recent' | 'helpful' | 'highest' | 'lowest';
+const SORT_OPTIONS: Array<{ value: ReviewSortKey; label: string }> = [
+  { value: 'relevant', label: 'Relevant' },
+  { value: 'recent', label: 'Most recent' },
+  { value: 'helpful', label: 'Most helpful' },
+  { value: 'highest', label: 'Highest rated' },
+  { value: 'lowest', label: 'Lowest rated' },
+];
+
+/**
+ * Customer-review list with sort, star filter and verified-purchase filter.
+ * The default view is the store-loaded list. Any other choice asks the server
+ * for that exact ordering and filter, so pages are sorted before paging.
+ */
 export default function ReviewList({ productId, reviews, distribution = [], onChanged, loading = false, error = null }: { productId: number; reviews: Review[]; distribution?: Array<{ rating: number; is_demo: boolean; count: number }>; onChanged: () => void; loading?: boolean; error?: string | null }) {
   const counts = [5,4,3,2,1].map(rating => ({ rating, count: distribution.filter(d => d.rating === rating).reduce((n,d) => n+d.count,0) }));
   const total = counts.reduce((n,d) => n+d.count,0);
+  const [sort, setSort] = useState<ReviewSortKey>('relevant');
+  const [starFilter, setStarFilter] = useState<'all' | '1' | '2' | '3' | '4' | '5'>('all');
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
+  const [filtered, setFiltered] = useState<{ reviews: Review[]; loading: boolean; error: string | null } | null>(null);
+  const isDefault = sort === 'relevant' && starFilter === 'all' && !verifiedOnly;
+  const filterLabelId = useId();
+
+  useEffect(() => {
+    if (isDefault) { setFiltered(null); return undefined; }
+    let cancelled = false;
+    setFiltered({ reviews: [], loading: true, error: null });
+    api.get(`/reviews/product/${productId}`, { params: { sort, rating: starFilter, verified: verifiedOnly ? 'true' : 'false', limit: 20 } })
+      .then((res) => {
+        if (cancelled) return;
+        const data = res.data?.data;
+        const valid = Array.isArray(data) && data.every((r: Review) => Number.isSafeInteger(r?.id) && r.id > 0 && r.product_id === productId && Number.isInteger(r.rating) && r.rating >= 1 && r.rating <= 5);
+        if (!valid) throw new Error('Invalid reviews response');
+        setFiltered({ reviews: data as Review[], loading: false, error: null });
+      })
+      .catch(() => {
+        if (!cancelled) setFiltered({ reviews: [], loading: false, error: 'These reviews could not be sorted right now. Try again or reset the options.' });
+      });
+    return () => { cancelled = true; };
+  }, [productId, sort, starFilter, verifiedOnly, isDefault, retryNonce]);
+
+  const shown = filtered ?? { reviews, loading, error };
+  const listLoading = shown.loading;
+  const listError = shown.error;
+  const visible = shown.reviews;
+
+  async function voteHelpful(reviewId: number) {
+    try {
+      const res = await api.post(`/reviews/${reviewId}/helpful`, { isHelpful: true });
+      // The endpoint toggles: a second press withdraws the vote.
+      toast.success(res.data?.data?.helpful === false ? 'Vote removed' : 'Thanks for your feedback');
+      onChanged();
+    } catch {
+      toast.error('Sign in to vote on reviews, or try again');
+    }
+  }
+
   return <div className="space-y-6">
     <ReviewForm key={productId} productId={productId} onChanged={onChanged} />
     {total > 0 && <section aria-label="Rating distribution" className="rounded-xl border bg-white p-4"><h3 className="mb-2 text-sm font-semibold">Rating distribution ({total} reviews; sample reviews labelled below)</h3>{counts.map(row => <div key={row.rating} className="flex items-center gap-2 text-xs"><span className="w-10">{row.rating} star</span><span className="h-2 flex-1 rounded bg-gray-100"><span className="block h-2 rounded bg-amber-500" style={{ width: `${row.count / total * 100}%` }} /></span><span className="w-6 text-right">{row.count}</span></div>)}</section>}
-    {loading ? <p role="status">Loading product reviews…</p> : error ? <div role="alert" className="rounded-xl border border-gray-200 bg-white p-4"><p>{error}</p><button type="button" onClick={onChanged} className="mt-3 text-sm font-semibold text-orange-800 underline">Retry reviews</button></div> : <div className="space-y-3">
-      {reviews.length === 0 && <div className="overflow-hidden rounded-xl border bg-white"><Image src="/images/review-community.png" alt="WINDELS marketplace customers and business owners" width={1000} height={600} className="h-44 w-full object-cover" /><p className="p-4 text-sm text-gray-600">No reviews yet — be the first to help the WMPC community shop with confidence.</p></div>}
-      {reviews.map(review => <div key={review.id} className="rounded-xl border border-gray-200 bg-white p-4">
+    <div role="group" aria-labelledby={filterLabelId} className="flex flex-wrap items-end gap-3 rounded-xl border border-gray-200 bg-white p-3 text-sm">
+      <span id={filterLabelId} className="sr-only">Review sorting and filters</span>
+      <label className="flex flex-col gap-1 text-xs font-semibold text-gray-700">Sort by
+        <select value={sort} onChange={event => setSort(event.target.value as ReviewSortKey)} className="rounded border border-gray-300 px-2 py-1.5 text-sm font-normal text-gray-900">
+          {SORT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-semibold text-gray-700">Star rating
+        <select value={starFilter} onChange={event => setStarFilter(event.target.value as typeof starFilter)} className="rounded border border-gray-300 px-2 py-1.5 text-sm font-normal text-gray-900">
+          <option value="all">All ratings</option>
+          {[5, 4, 3, 2, 1].map(value => <option key={value} value={String(value)}>{value} star{value === 1 ? '' : 's'}</option>)}
+        </select>
+      </label>
+      <label className="flex items-center gap-2 pb-1.5 text-sm text-gray-800">
+        <input type="checkbox" checked={verifiedOnly} onChange={event => setVerifiedOnly(event.target.checked)} className="h-4 w-4" />
+        Verified purchases only
+      </label>
+      {!isDefault && <button type="button" onClick={() => { setSort('relevant'); setStarFilter('all'); setVerifiedOnly(false); }} className="pb-1.5 text-xs font-semibold text-[#007185] underline hover:text-[#C7511F]">Reset options</button>}
+    </div>
+    {listLoading ? <p role="status">Loading product reviews…</p> : listError ? <div role="alert" className="rounded-xl border border-gray-200 bg-white p-4"><p>{listError}</p><button type="button" onClick={() => (isDefault ? onChanged() : setRetryNonce(value => value + 1))} className="mt-3 text-sm font-semibold text-orange-800 underline">Retry reviews</button></div> : <div className="space-y-3">
+      {visible.length === 0 && isDefault && <div className="overflow-hidden rounded-xl border bg-white"><Image src="/images/review-community.png" alt="WINDELS marketplace customers and business owners" width={1000} height={600} className="h-44 w-full object-cover" /><p className="p-4 text-sm text-gray-600">No reviews yet — be the first to help the WMPC community shop with confidence.</p></div>}
+      {visible.length === 0 && !isDefault && <p className="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-600">No reviews match these options.</p>}
+      {visible.map(review => <div key={review.id} className="rounded-xl border border-gray-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-amber-800" aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}<span className="text-gray-500">{'★'.repeat(5 - review.rating)}</span></span>
@@ -78,7 +154,12 @@ export default function ReviewList({ productId, reviews, distribution = [], onCh
         {review.title && <h4 className="mt-2 font-medium text-gray-900">{review.title}</h4>}
         {review.body && <p className="mt-1 text-sm text-gray-600">{review.body}</p>}
         {review.vendor_reply && <div className="mt-3 rounded-lg bg-gray-50 p-3 text-sm"><span className="font-medium text-gray-700">Vendor reply: </span><span className="text-gray-600">{review.vendor_reply}</span></div>}
-        <div className="mt-2 text-xs text-gray-600">👍 {review.helpful_count} helpful</div>
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-600">
+          <span>{review.helpful_count} found this helpful</span>
+          <button type="button" onClick={() => voteHelpful(review.id)} className="rounded-full border border-gray-300 px-2.5 py-1 font-semibold text-gray-800 hover:border-gray-500">
+            Helpful
+          </button>
+        </div>
       </div>)}
     </div>}
   </div>;

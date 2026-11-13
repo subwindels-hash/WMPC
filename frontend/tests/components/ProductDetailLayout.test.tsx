@@ -97,7 +97,8 @@ describe('marketplace-style product detail layout', () => {
     expect(screen.getByLabelText('Quantity')).toHaveValue(1);
     expect(screen.getByRole('button', { name: 'Add to cart' })).toBeEnabled();
     expect(screen.getByRole('button', { name: /^Buy now · / })).toBeEnabled();
-    expect(screen.getByText('Ships from')).toBeInTheDocument();
+    // No shipping-origin record exists for a product, so the page makes no "Ships from" claim.
+    expect(screen.queryByText('Ships from')).not.toBeInTheDocument();
     expect(screen.getByText('Sold by')).toBeInTheDocument();
     expect(screen.getByText('Verified supplier')).toBeInTheDocument();
 
