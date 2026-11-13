@@ -21,7 +21,7 @@ vi.mock('@/components/storefront/Recommendations', () => ({ default: () => null 
 vi.mock('@/components/recommendations/AdvancedRecommendations', () => ({ default: () => null }));
 vi.mock('@/components/products/DiscoveryRail', () => ({ default: () => null }));
 vi.mock('@/components/storefront/LocationIndicator', () => ({ default: () => null }));
-const product: Product = { id: 9, vendor_id: 7, name: 'Detail test product', slug: 'detail-test', price: '25', currency: 'USD', stock: 4, status: 'ACTIVE', tags: [], average_rating: '0', rating_count: 0, sales_count: 0, created_at: '2026-10-17' };
+const product: Product = { id: 9, vendor_id: 7, name: 'Detail test product', slug: 'detail-test', price: '25', currency: 'NGN', stock: 4, status: 'ACTIVE', tags: [], average_rating: '0', rating_count: 0, sales_count: 0, created_at: '2026-10-17' };
 const review = { id: 10, product_id: 9, user_id: 3, rating: 4, body: 'Actual review response', is_verified_purchase: false, status: 'PUBLISHED', helpful_count: 0, created_at: '2026-10-17' };
 function store() { return configureStore({ reducer: { products: productReducer, reviews: reviewReducer, cart: cartReducer } }); }
 function page(state = store(), strict = false) {
@@ -123,8 +123,8 @@ describe('fresh product detail and purchase-intent boundaries', () => {
     const data = JSON.parse(container.querySelector('script[type="application/ld+json"]')!.textContent!);
     expect(data.offers.price).toBe(20); expect(data).not.toHaveProperty('sku'); expect(data).not.toHaveProperty('brand');
     expect(screen.queryByText(/Buyer protection on eligible orders/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Buy now/ })).toHaveTextContent('20.00');
-    expect(screen.getAllByText(/20\.00/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getByRole('button', { name: /Buy now/ })).toHaveTextContent(/NGN\s?20\b/);
+    expect(screen.getAllByText(/NGN\s?20\b/).length).toBeGreaterThanOrEqual(3);
   });
 });
 

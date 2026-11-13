@@ -59,8 +59,16 @@ export interface ProductImageGalleryProps {
   hoverZoom?: 'auto' | 'always' | 'never';
   /** Responsive hint for the main image's optimized derivative. */
   sizes?: string;
+  /**
+   * Photo to show, e.g. the chosen variant's own photo. When it is present in
+   * the gallery the frame jumps to it; shoppers can still browse freely after.
+   */
+  selectedSrc?: string | null;
   className?: string;
 }
+
+/** Horizontal swipe distance (px) that counts as a gallery swipe. */
+const SWIPE_THRESHOLD_PX = 48;
 
 /**
  * Whether this device can hover with a fine pointer (a mouse or trackpad).
@@ -158,6 +166,7 @@ export default function ProductImageGallery({
   overlay,
   hoverZoom = 'auto',
   sizes = '(max-width: 1024px) 100vw, 420px',
+  selectedSrc = null,
   className = '',
 }: ProductImageGalleryProps) {
   const media = useMemo<ProductMediaItem[]>(() => toProductMedia(images), [images]);
@@ -180,6 +189,33 @@ export default function ProductImageGallery({
   // selector) must not slam a viewer the customer just opened.
   const mediaSignature = useMemo(() => media.map((entry) => `${entry.kind}:${entry.src}`).join('|'), [media]);
   useEffect(() => { setActiveImage(0); setViewerOpen(false); setPointer(null); }, [mediaSignature]);
+
+  // A chosen variant's photo takes the frame. Keyed on the photo and the media
+  // signature only (never the array identity), so a shopper's own thumbnail
+  // choice is not undone by an unrelated re-render.
+  useEffect(() => {
+    if (!selectedSrc) return;
+    const index = media.findIndex((entry) => entry.kind === 'image' && entry.src === selectedSrc.trim());
+    if (index >= 0) setActiveImage(index);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `media` is represented by `mediaSignature`.
+  }, [selectedSrc, mediaSignature]);
+
+  // Touch swipe between photos (mobile). Vertical gestures are left to the page.
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  };
+  const onTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch || media.length < 2) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    setActiveImage((index) => (dx < 0 ? (index + 1) % media.length : (index - 1 + media.length) % media.length));
+  };
 
   const selectImage = useCallback((index: number) => { setActiveImage(index); }, []);
 
@@ -242,6 +278,8 @@ export default function ProductImageGallery({
             onPointerMove={onPointerMove}
             onPointerLeave={() => setPointer(null)}
             onPointerCancel={() => setPointer(null)}
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
             data-testid="product-image-frame"
           >
             <div className="relative aspect-square">
@@ -307,6 +345,12 @@ export default function ProductImageGallery({
               )}
 
               {overlay ? <div className="absolute inset-0 z-30 pointer-events-none [&>*]:pointer-events-auto">{overlay}</div> : null}
+
+              {media.length > 1 && (
+                <p className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white" aria-live="polite">
+                  {activeImage + 1} / {media.length}{currentMedia?.kind === 'video' ? ' · video' : ''}
+                </p>
+              )}
 
               {hoverEnabled && isImage && (
                 <p className="pointer-events-none absolute bottom-2 left-1/2 z-10 w-max -translate-x-1/2 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-semibold text-white opacity-0 transition-opacity duration-150 data-[visible=true]:opacity-100" data-visible={hoverActive}>
