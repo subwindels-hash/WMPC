@@ -173,6 +173,13 @@ WMPC services: search, image/voice search, `CartSession` (one cart), `order.serv
 payment intent engine, vendor settlement, AI customer care, analytics. Super Admin control center
 at `/dashboard/admin/telegram`. Mini App at `/telegram-mini-app`. Docs: `TELEGRAM_COMMERCE.md`.
 
+## 11d. Product Detail Page Data Flow (Session 43)
+
+- `GET /api/v1/products/:id` (optional auth): returns media, videos, `images_360`, `shipping_rules`; media shaped by `utils/productMedia.ts` before flash and regional pricing.
+- `GET /api/v1/products/:id/offers` (public): `productOffers.service.ts` returns only verified matches (same GTIN, or brand and model). It never merges inventory records.
+- `GET /api/v1/reviews/product/:id`: `sort`, `rating`, `verified` validated by `reviewListOptions` (400 on invalid input). Distribution is always unfiltered.
+- Purchase lines: `lineUnitPrice` in `ProductActions.tsx` mirrors `order.service` checkout pricing. Cart and checkout revalidate price, stock and vendor.
+
 ## 12. WINDELS AI OS Integration Gateway (Session 34)
 
 A secure machine-to-machine boundary so the **WINDELS AI OS** (intelligence/orchestration)
