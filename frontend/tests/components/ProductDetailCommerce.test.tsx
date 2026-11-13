@@ -221,21 +221,11 @@ describe('product page media and sellers', () => {
     expect(mocks.get).toHaveBeenCalledWith('/products/9/offers');
   });
 
-  it('keeps a compact purchase bar for phones, with one add action that is not a duplicate buy button', async () => {
-    mount({ variations: [] });
-    await heading('Cotton Tee');
-    const bar = screen.getByRole('region', { name: 'Purchase bar' });
-    expect(bar).toHaveClass('lg:hidden');
-    expect(within(bar).getByRole('button', { name: 'Add to cart — Cotton Tee' })).toBeEnabled();
-    expect(within(bar).queryByRole('button', { name: /Buy now/ })).not.toBeInTheDocument();
-  });
-
-  it('asks for an option from the purchase bar when the listing has options', async () => {
+  it('does not render a fixed purchase bar while keeping product options available', async () => {
     mount();
     await heading('Cotton Tee');
-    const bar = screen.getByRole('region', { name: 'Purchase bar' });
-    expect(within(bar).getByRole('button', { name: 'Choose options' })).toBeEnabled();
-    fireEvent.click(within(bar).getByRole('button', { name: 'Choose options' }));
+    expect(screen.queryByRole('region', { name: 'Purchase bar' })).not.toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: /Choose an option/ })).toBeInTheDocument();
   });
+
 });

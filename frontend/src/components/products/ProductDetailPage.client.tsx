@@ -293,12 +293,8 @@ export default function ProductDetailPageClient() {
   const specRows = buildSpecRows(product, vendorName, selectedVariation ?? null, needsSelection, inStock, availableStock);
   const visibleSpecs = showAllSpecs ? specRows : specRows.slice(0, 8);
 
-  const scrollToBuyBox = () => {
-    document.getElementById('product-buy-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
-
   return (
-    <main className={`${styles.container} pb-40 text-[#0F1111] lg:pb-0`}>
+    <main className={`${styles.container} pb-24 text-[#0F1111] lg:pb-0`}>
       <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500">
         <Link href="/" className="hover:text-[#C7511F] hover:underline">Home</Link>
         <span aria-hidden="true">›</span>
@@ -696,25 +692,6 @@ export default function ProductDetailPageClient() {
       {/* AliExpress-style continuous product discovery feed */}
       <InfiniteProductFeed excludeProductId={productId} />
 
-      {/* Phones: the purchase stays in reach while the customer scrolls. The
-          desktop buy box is in the page flow on large screens instead. */}
-      <div role="region" aria-label="Purchase bar" className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[70] border-t border-[#D5D9D9] bg-white px-3 py-2 shadow-[0_-2px_8px_rgba(15,17,17,0.12)] lg:hidden">
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-[#0F1111]">{formatPrice(unitPrice, product.currency)}</p>
-            <p className={`truncate text-xs font-semibold ${needsSelection ? 'text-[#B12704]' : inStock ? 'text-[#007600]' : 'text-[#B12704]'}`}>
-              {needsSelection ? 'Choose an option' : inStock ? (lowStock ? `Only ${availableStock} left` : 'In stock') : 'Out of stock'}
-            </p>
-          </div>
-          {needsSelection ? (
-            <button type="button" onClick={scrollToBuyBox} className="shrink-0 rounded-full border border-[#FCD200] bg-[#FFD814] px-4 py-2 text-sm font-bold text-[#0F1111]">
-              Choose options
-            </button>
-          ) : (
-            <ProductActions product={product} quantity={effectiveQty} layout="inline" showBuyNow={false} selectedOptions={options} disabled={!inStock} className="w-auto shrink-0" />
-          )}
-        </div>
-      </div>
     </main>
   );
 }
