@@ -123,8 +123,12 @@ describe('fresh product detail and purchase-intent boundaries', () => {
     const data = JSON.parse(container.querySelector('script[type="application/ld+json"]')!.textContent!);
     expect(data.offers.price).toBe(20); expect(data).not.toHaveProperty('sku'); expect(data).not.toHaveProperty('brand');
     expect(screen.queryByText(/Buyer protection on eligible orders/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Buy now/ })).toHaveTextContent(/NGN\s?20\b/);
-    expect(screen.getAllByText(/NGN\s?20\b/).length).toBeGreaterThanOrEqual(3);
+    // The buy suffix and the page-wide prices render the visitor's display
+    // money in the platform default locale (en-NG → ₦…), the money-locale
+    // default this branch fixed (d082dad); main's tree still formatted under
+    // en-US ("NGN 20") because it predates that fix.
+    expect(screen.getByRole('button', { name: /Buy now/ })).toHaveTextContent(/₦\s?20\b/);
+    expect(screen.getAllByText(/₦\s?20\b/).length).toBeGreaterThanOrEqual(3);
   });
 });
 
