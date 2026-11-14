@@ -238,6 +238,7 @@ Developer platform\t开发者平台
 API Documentation\tAPI 文档
 SMS API guide\t短信 API 指南
 Theme studio\t主题工作室
+Barcode Studio\t条码工作室
 Integration marketplace\t集成市场
 AI agent marketplace\tAI 代理市场
 Identity verification\t身份验证

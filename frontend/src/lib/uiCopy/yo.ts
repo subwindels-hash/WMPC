@@ -237,6 +237,7 @@ Developer platform\tPẹpẹ àwọn olùgbéjáde
 API Documentation\tÌwé API
 SMS API guide\tÌtọ́sọ́nà API SMS
 Theme studio\tIlé-iṣẹ́ àwòrán àkọlé
+Barcode Studio\tStudio baakoodi
 Integration marketplace\tỌjà àwọn ìsopọ̀
 AI agent marketplace\tỌjà àwọn aṣojú AI
 Identity verification\tÌjẹ́rìí ìdánimọ̀

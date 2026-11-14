@@ -6731,6 +6731,45 @@
       ]
     },
     {
+      "href": "/dashboard/barcode-studio",
+      "title": "Barcode Studio",
+      "pageTitle": "Barcode Generator",
+      "description": "Barcode, QR and label tools: generators, a label designer, shipping labels from real orders, bulk generation, saved templates and history.",
+      "content": "Barcode, QR and label tools: generators, a label designer, shipping labels from real orders, bulk generation, saved templates and history. Honest coverage note Barcode and QR generation is fully implemented and round-trip tested against the platform's scanner engine. Industry compliance layouts (VDA, AIAG, OEM GTL, GS1 logistics and similar) are listed in the template library as under development — they are not rendered until each is implemented from its specification and verified. Shipping labels use your real WMPC order data and never claim carrier confirmation.",
+      "pageType": "account",
+      "group": "My Account",
+      "badge": null,
+      "parentHref": "/dashboard",
+      "childHrefs": [
+        "/dashboard/barcode-studio/api",
+        "/dashboard/barcode-studio/barcode",
+        "/dashboard/barcode-studio/bulk",
+        "/dashboard/barcode-studio/business-cards",
+        "/dashboard/barcode-studio/labels",
+        "/dashboard/barcode-studio/library",
+        "/dashboard/barcode-studio/qr",
+        "/dashboard/barcode-studio/shipping"
+      ],
+      "navigationLocations": [
+        "All Pages Directory → My Account → Barcode Studio"
+      ],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "barcode",
+        "studio",
+        "dashboard"
+      ]
+    },
+    {
       "href": "/wallet",
       "title": "My wallet",
       "pageTitle": "My wallet",
@@ -8806,44 +8845,6 @@
       "keywords": [
         "dashboard",
         "auctions"
-      ]
-    },
-    {
-      "href": "/dashboard/barcode-studio",
-      "title": "Barcode Generator",
-      "pageTitle": "Barcode Generator",
-      "description": "Barcode Generator workspace and resources on Windels Marketplace Community.",
-      "content": "Barcode Generator workspace and resources on Windels Marketplace Community. Honest coverage note Barcode and QR generation is fully implemented and round-trip tested against the platform's scanner engine. Industry compliance layouts (VDA, AIAG, OEM GTL, GS1 logistics and similar) are listed in the template library as under development — they are not rendered until each is implemented from its specification and verified. Shipping labels use your real WMPC order data and never claim carrier confirmation.",
-      "pageType": "account",
-      "group": "Workspace",
-      "badge": null,
-      "parentHref": "/dashboard",
-      "childHrefs": [
-        "/dashboard/barcode-studio/api",
-        "/dashboard/barcode-studio/barcode",
-        "/dashboard/barcode-studio/bulk",
-        "/dashboard/barcode-studio/business-cards",
-        "/dashboard/barcode-studio/labels",
-        "/dashboard/barcode-studio/library",
-        "/dashboard/barcode-studio/qr",
-        "/dashboard/barcode-studio/shipping"
-      ],
-      "navigationLocations": [],
-      "visibility": "AUTHENTICATED",
-      "allowedRoles": [
-        "CUSTOMER",
-        "VENDOR",
-        "DELIVERY",
-        "ADMIN",
-        "CONTROL_ADMIN",
-        "SUPER_ADMIN"
-      ],
-      "authOnly": true,
-      "keywords": [
-        "barcode",
-        "generator",
-        "dashboard",
-        "studio"
       ]
     },
     {
@@ -11539,6 +11540,11 @@
           {
             "label": "Dashboard",
             "href": "/dashboard",
+            "authOnly": true
+          },
+          {
+            "label": "Barcode Studio",
+            "href": "/dashboard/barcode-studio",
             "authOnly": true
           },
           {
@@ -18891,6 +18897,28 @@
       "authOnly": true
     },
     {
+      "title": "Barcode Studio",
+      "url": "/dashboard/barcode-studio",
+      "destinationPath": "/dashboard/barcode-studio",
+      "destinationTitle": "Barcode Studio",
+      "sourcePage": "All Pages Directory → My Account → Barcode Studio",
+      "sourcePages": [
+        "All Pages Directory → My Account → Barcode Studio"
+      ],
+      "linkType": "account",
+      "navigationPath": "All Pages Directory → My Account → Barcode Studio",
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "My wallet",
       "url": "/wallet",
       "destinationPath": "/wallet",
@@ -20806,28 +20834,6 @@
       ],
       "linkType": "contextual",
       "navigationPath": "Global Footer → Let Us Help You → My orders",
-      "visibility": "AUTHENTICATED",
-      "allowedRoles": [
-        "CUSTOMER",
-        "VENDOR",
-        "DELIVERY",
-        "ADMIN",
-        "CONTROL_ADMIN",
-        "SUPER_ADMIN"
-      ],
-      "authOnly": true
-    },
-    {
-      "title": "Barcode Generator",
-      "url": "/dashboard/barcode-studio",
-      "destinationPath": "/dashboard/barcode-studio",
-      "destinationTitle": "Barcode Generator",
-      "sourcePage": "Site Directory (Workspace)",
-      "sourcePages": [
-        "Site Directory (Workspace)"
-      ],
-      "linkType": "account",
-      "navigationPath": null,
       "visibility": "AUTHENTICATED",
       "allowedRoles": [
         "CUSTOMER",

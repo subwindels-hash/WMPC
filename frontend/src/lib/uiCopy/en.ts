@@ -265,6 +265,7 @@ export const EN_UI_COPY: readonly string[] = [
   'API Documentation',
   'SMS API guide',
   'Theme studio',
+  'Barcode Studio',
   'Integration marketplace',
   'AI agent marketplace',
   'Identity verification',

@@ -239,6 +239,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/dashboard/sms', label: 'SMS workspace', group: 'My Account', description: 'The WMPC Bulk SMS workspace: sending account, sender IDs, campaigns, delivery reports and wallet charges.', menu: false, authOnly: true },
   { href: '/dashboard/digital-services/usage', label: 'Digital services usage', group: 'My Account', description: 'Usage and transaction history for the digital services on your account.', menu: false, authOnly: true },
   { href: '/dashboard', label: 'Dashboard', group: 'My Account', description: 'Your WMPC overview: orders, wallet activity, saved items and recommendations.', menu: true, authOnly: true },
+  { href: '/dashboard/barcode-studio', label: 'Barcode Studio', group: 'My Account', description: 'Barcode, QR and label tools: generators, a label designer, shipping labels from real orders, bulk generation, saved templates and history.', menu: true, authOnly: true },
   { href: '/wallet', label: 'My wallet', group: 'My Account', description: 'Your private WMPC wallet balance, top-ups and transaction history.', menu: true, authOnly: true },
   { href: '/orders', label: 'My orders', group: 'My Account', description: 'Track current orders, review past purchases and manage returns.', menu: true, authOnly: true },
   { href: '/cart', label: 'Shopping cart', group: 'Shop', description: 'Review items saved on this device before secure checkout.', menu: true },

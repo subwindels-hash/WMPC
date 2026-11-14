@@ -237,6 +237,7 @@ Developer platform\tPlateforme pour développeurs
 API Documentation\tDocumentation API
 SMS API guide\tGuide de l’API SMS
 Theme studio\tStudio de thèmes
+Barcode Studio\tStudio de codes-barres
 Integration marketplace\tMarché d'intégrations
 AI agent marketplace\tMarché d'agents IA
 Identity verification\tVérification d'identité

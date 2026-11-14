@@ -237,6 +237,7 @@ Developer platform\tمنصة المطورين
 API Documentation\tتوثيق واجهة البرمجة
 SMS API guide\tدليل واجهة برمجة الرسائل النصية
 Theme studio\tاستوديو القوالب
+Barcode Studio\tاستوديو الباركود
 Integration marketplace\tسوق التكاملات
 AI agent marketplace\tسوق وكلاء الذكاء الاصطناعي
 Identity verification\tالتحقق من الهوية

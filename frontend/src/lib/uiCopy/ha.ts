@@ -237,6 +237,7 @@ Developer platform\tDandalin masu haɓakawa
 API Documentation\tTakardun API
 SMS API guide\tJagorar API ta SMS
 Theme studio\tƊakin jigo
+Barcode Studio\tStudio na lambar barikoɗi
 Integration marketplace\tKasuwar haɗaɗɗiya
 AI agent marketplace\tKasuwar wakilan AI
 Identity verification\tTabbatar da ainihi

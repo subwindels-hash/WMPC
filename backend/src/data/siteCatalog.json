@@ -1214,6 +1214,14 @@
     "authOnly": true
   },
   {
+    "href": "/dashboard/barcode-studio",
+    "label": "Barcode Studio",
+    "group": "My Account",
+    "description": "Barcode, QR and label tools: generators, a label designer, shipping labels from real orders, bulk generation, saved templates and history.",
+    "menu": true,
+    "authOnly": true
+  },
+  {
     "href": "/wallet",
     "label": "My wallet",
     "group": "My Account",
