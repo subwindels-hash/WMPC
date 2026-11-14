@@ -95,6 +95,17 @@ export function itDb(name: string, fn: () => void | Promise<void>, timeout?: num
 // reads in tests can see them. RLS is NOT weakened — the inserts run under the
 // SUPER_ADMIN cleanup context exactly like platform fixture seeding.
 // ---------------------------------------------------------------------------
+/**
+ * Fixture seed/teardown on the DB OWNER connection with a local SUPER_ADMIN
+ * GUC and NO role switch — for tables the runtime role may never write.
+ *
+ * (Removed: audit_logs cleanup. audit_logs is append-only at the database
+ * level — the wmpc_audit_logs_guard trigger raises on DELETE for every role,
+ * including the owner, and the immutability migration REVOKEs DELETE from
+ * PUBLIC and wmpc_runtime. Suites must assert against the append-only trail
+ * (existence or baseline deltas), never clear it.)
+ */
+
 /** Tables whose SERIAL sequences must be advanced past fixture-inserted explicit ids. */
 const SEQUENCE_SYNC_TABLES = [
   'tenants',

@@ -45,6 +45,15 @@ async function searchIds(country: 'GB' | 'US' | 'NG') {
 
 describeDb('Other Services international market discovery (real PostgreSQL)', () => {
   beforeAllDb(async () => {
+    // Self-contained country fixtures: the suite owns its international
+    // market assumptions, so NG/GB/US exist regardless of what else the
+    // database has been seeded with (idempotent — ON CONFLICT on the iso2
+    // key). NG is required for the geo-filtered Nigerian searches below.
+    await raw(`INSERT INTO countries (iso2, iso3, name, phone_code, currency, region, subregion)
+      VALUES ('NG', 'NGA', 'Nigeria', '+234', 'NGN', 'Africa', 'Western Africa'),
+             ('GB', 'GBR', 'United Kingdom', '+44', 'GBP', 'Europe', 'Northern Europe'),
+             ('US', 'USA', 'United States', '+1', 'USD', 'Americas', 'Northern America')
+      ON CONFLICT (iso2) DO UPDATE SET updated_at = NOW()`);
     const occupied = await rawRows<{ owner: string; count: number }>(`
       SELECT 'users' AS owner, count(*)::int AS count FROM users WHERE id IN (${VENDORS.join(',')})
       UNION ALL SELECT 'vendors', count(*)::int FROM vendor_profiles WHERE user_id IN (${VENDORS.join(',')})

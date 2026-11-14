@@ -15,6 +15,8 @@ import { fulfilBooking } from '../src/services/flights/booking.service.js';
 const prisma = tenantPrisma();
 const SUPER_ID = 910001;
 const ADMIN_ID = 910002;
+/** audit_logs is append-only; rows from earlier runs persist (by design). */
+let auditBaseline = 0;
 const sandbox = { baseUrl: 'https://sandbox.api.tripgic.com/v1', partnerId: 'sandbox-partner', apikey: 'sandbox-key', secretecode: 'sandbox-secret' };
 const live = { baseUrl: 'https://api.tripgic.com/v1', partnerId: 'live-partner', apikey: 'live-key', secretecode: 'live-secret' };
 
@@ -30,10 +32,15 @@ describeDb('TripGic control plane — real PostgreSQL/RLS', () => {
                       (${ADMIN_ID}, 1, 'tripgic-admin@example.com', 'x', 'Trip', 'Admin', (SELECT id FROM roles WHERE name='ADMIN'), 'ACTIVE', NOW())
                ON CONFLICT (id) DO NOTHING`);
       await q(`DELETE FROM tripgic_api_logs`);
-      await q(`DELETE FROM audit_logs WHERE action_type LIKE 'TRIPGIC_%'`);
       await q(`DELETE FROM flight_supplier_secrets WHERE supplier_id IN (SELECT id FROM flight_suppliers WHERE code='TRIPGIC')`);
       await q(`UPDATE flight_suppliers SET is_enabled=true, status='PENDING_CREDENTIALS', environment='sandbox', base_url=NULL, last_health_status=NULL WHERE code='TRIPGIC'`);
       await q(`UPDATE tripgic_service_configs SET is_enabled=false`);
+    });
+    // audit_logs is append-only (database-level immutability) — fixture audit
+    // rows from earlier runs persist, so the suite records a baseline and the
+    // toggle test asserts the per-run delta (still an exact count).
+    auditBaseline = await prisma.auditLog.count({
+      where: { action_type: { in: ['TRIPGIC_SERVICE_ENABLED', 'TRIPGIC_SERVICE_DISABLED'] } },
     });
     await ensureTripGicDefaults();
   });
@@ -42,7 +49,6 @@ describeDb('TripGic control plane — real PostgreSQL/RLS', () => {
     await withTenantContext(TEST_SUPER_CONTEXT, async (tx) => {
       const q = (tx as unknown as { $executeRawUnsafe: (sql: string) => Promise<unknown> }).$executeRawUnsafe.bind(tx);
       await q(`DELETE FROM tripgic_api_logs`);
-      await q(`DELETE FROM audit_logs WHERE action_type LIKE 'TRIPGIC_%'`);
       await q(`DELETE FROM flight_supplier_secrets WHERE supplier_id IN (SELECT id FROM flight_suppliers WHERE code='TRIPGIC')`);
       await q(`UPDATE tripgic_service_configs SET is_enabled=false`);
       await q(`UPDATE flight_suppliers SET is_enabled=true, status='PENDING_CREDENTIALS', environment='sandbox', base_url=NULL WHERE code='TRIPGIC'`);
@@ -80,7 +86,9 @@ describeDb('TripGic control plane — real PostgreSQL/RLS', () => {
       expect(await isTripGicServiceEnabled(service.key)).toBe(false);
     }
     const audits = await prisma.auditLog.findMany({ where: { action_type: { in: ['TRIPGIC_SERVICE_ENABLED', 'TRIPGIC_SERVICE_DISABLED'] } } });
-    expect(audits).toHaveLength(OPTIONAL_TRIPGIC_SERVICES.length * 2);
+    // Exact per-run count: every toggle writes exactly one row, regardless of
+    // immutable audit rows left by earlier runs.
+    expect(audits).toHaveLength(auditBaseline + OPTIONAL_TRIPGIC_SERVICES.length * 2);
   });
 
   itDb('stores environment credentials separately; inactive-first save never activates them', async () => {

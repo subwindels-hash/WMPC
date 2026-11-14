@@ -206,6 +206,9 @@ void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted *
 
   describeDb('getAuditLogsByEntity', () => {
     itDb('retrieves Audit Logs by entity type and ID', async () => {
+      // audit_logs is append-only (database-level immutability): rows from
+      // earlier runs persist, so the assertion pins the per-run delta.
+      const baseline = (await getAuditLogsByEntity('product', 100)).length;
       const data1 = auditLogData({ entityType: 'product', entityId: 100 });
       const data2 = auditLogData({ entityType: 'product', entityId: 100, actionType: 'UPDATE' });
       const data3 = auditLogData({ entityType: 'product', entityId: 101 });
@@ -216,7 +219,7 @@ void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted *
       const results = await getAuditLogsByEntity('product', 100);
 
       expect(results).toBeDefined();
-      expect(results.length).toBe(2);
+      expect(results.length).toBe(baseline + 2);
       expect(results.every(l => l.entity_type === 'product' && l.entity_id === 100)).toBe(true);
     });
 
@@ -226,6 +229,9 @@ void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted *
     });
 
     itDb('orders by created_at descending', async () => {
+      // Append-only trail: earlier runs' rows for this entity remain, so the
+      // count is a per-run delta; the ordering assertion is absolute.
+      const baseline = (await getAuditLogsByEntity('test-entity', 200)).length;
       const data1 = auditLogData({ entityType: 'test-entity', entityId: 200, actionType: 'first' });
       const data2 = auditLogData({ entityType: 'test-entity', entityId: 200, actionType: 'second' });
       await createAuditLog(data1);
@@ -234,13 +240,16 @@ void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted *
       const results = await getAuditLogsByEntity('test-entity', 200);
 
       expect(results).toBeDefined();
-      expect(results.length).toBe(2);
+      expect(results.length).toBe(baseline + 2);
       expect(results[0].id).toBe(created2.id); // Most recent first
     });
   });
 
   describeDb('getAuditLogsByUser', () => {
     itDb('retrieves Audit Logs by user ID', async () => {
+      // Append-only trail: rows for this fixed user id persist across runs,
+      // so the count is a per-run delta.
+      const baseline = (await getAuditLogsByUser(300)).length;
       const data1 = auditLogData({ userId: 300 });
       const data2 = auditLogData({ userId: 300, actionType: 'user-second' });
       const data3 = auditLogData({ userId: 301 });
@@ -251,7 +260,7 @@ void 0 /* audit_logs is append-only (F-04): fixtures are retained, not deleted *
       const results = await getAuditLogsByUser(300);
 
       expect(results).toBeDefined();
-      expect(results.length).toBe(2);
+      expect(results.length).toBe(baseline + 2);
       expect(results.every(l => l.user_id === 300)).toBe(true);
     });
 

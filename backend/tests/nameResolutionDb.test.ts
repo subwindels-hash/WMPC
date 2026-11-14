@@ -1,9 +1,15 @@
 import { expect } from 'vitest';
-import { afterAllDb, beforeAllDb, describeDb, itDb, uniq } from './dbGate.js';
-import { prisma } from '../src/config/database.js';
+import { afterAllDb, beforeAllDb, describeDb, itDb, uniq, tenantPrisma, TEST_TENANT_CONTEXT } from './dbGate.js';
+// Owner connection: ONLY for global reference rows (role upsert) that carry no
+// tenant scope. Every tenant-scoped read/write in this file goes through the
+// tenant proxy below, which binds FORCE-RLS GUCs on each call — the bare
+// `prisma` export carries no GUCs and sees/writes nothing under FORCE.
+import { prisma as ownerPrisma } from '../src/config/database.js';
 import { resolveName } from '../src/services/nameResolution.service.js';
 import { buildSearchAliases } from '../src/services/searchAlias.service.js';
 import { syncWebsiteContentEntity } from '../src/services/websiteContentIndex.service.js';
+
+const prisma = tenantPrisma();
 
 /**
  * Deterministic name resolution over records this file creates itself.
@@ -87,9 +93,13 @@ describeDb('name resolution over isolated fixtures', () => {
     await purgePreviousRuns();
     tag = `${MARKER}${uniq().replace(/[^a-z0-9]/gi, '').toLowerCase().slice(-12)}`;
 
-    const tenant = await prisma.tenant.create({ data: { name: `Name resolution ${tag}`, slug: `name-res-${tag}` } });
-    tenantId = tenant.id;
-    const vendorRole = await prisma.role.upsert({ where: { name: 'VENDOR' }, update: {}, create: { name: 'VENDOR' } });
+    // Fixtures live in the SAME tenant the tests query under (itDb →
+    // TEST_TENANT_CONTEXT, tenant 1): under FORCE RLS a fixture written for
+    // any other tenant fails the users WITH_CHECK and is invisible to every
+    // later read. Isolation comes from the per-run `nrf-` markers and the
+    // foreign-words precondition below, not from a private tenant.
+    tenantId = TEST_TENANT_CONTEXT.tenantId;
+    const vendorRole = await ownerPrisma.role.upsert({ where: { name: 'VENDOR' }, update: {}, create: { name: 'VENDOR' } });
     const vendor = await prisma.user.create({
       data: {
         tenant_id: tenantId,
