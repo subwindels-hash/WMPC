@@ -402,8 +402,8 @@ export async function vendorShipments(vendorId: number, query: { page?: number; 
   });
 }
 
-// ---- Shipping-zone validation (Step 21 hook; Session 10 plugs in the
-// full Location Control Module with hierarchical country/state/city rules) ----
+// ---- Shipping-zone validation (implemented: the Location Control Module
+// with hierarchical country/state/city rules, plugged in at Session 10) ----
 // Vendors may declare a max delivery radius (km). Returns allowed/denied so
 // checkout can reject out-of-zone addresses. When coordinates are absent we
 // optimistically allow and let the driver confirm at pickup.
@@ -413,9 +413,9 @@ export async function validateShippingZone(
   address: { lat?: number; lng?: number; country?: string; state?: string; city?: string },
   productIds: number[] = []
 ) {
-  // Deep Batch 2 (Session 10): the real shipping-zone engine. Previously this
-  // seam returned { allowed: true } unconditionally with a "Session 10" TODO —
-  // checkout never validated product shipping locations. Now it resolves the
+  // Deep Batch 2 (Session 10): the real shipping-zone engine. The seam used
+  // to return { allowed: true } unconditionally, so checkout never validated
+  // product shipping locations. Now it resolves the
   // address against the location DB and applies the product/vendor shipping
   // rules via the pure `isShippingAllowed` matrix. Unknown locations remain
   // permissive (a guard that cannot compute is a documented unknown).
@@ -498,8 +498,8 @@ async function resolveAddressLocation(address: { country?: string; state?: strin
 
 /**
  * Resolve the shipping fee for an order (vendor group) at a delivery address.
- * Deep Batch 2 (Session 10): previously `shippingFee = 0` with a Session-10
- * TODO — the ShippingZoneRate table was dead. Picks the most specific
+ * Deep Batch 2 (Session 10): `shippingFee` used to be a hard 0 while the
+ * ShippingZoneRate table sat dead. Now it picks the most specific
  * applicable rate per product (pure `resolveShippingRate`) and charges the
  * highest applicable base rate (the most restrictive product sets the order
  * fee). Falls back to 0 when no rate applies or the address is unresolvable —

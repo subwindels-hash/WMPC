@@ -69,7 +69,7 @@
   "src/services/product.service.ts": "ca29e967f43c17bb58e1bc682ee09b0c8c99dfe23ea85162992b8659a05abda3",
   "src/services/productReaction.service.ts": "5d49356aeb0fa08c3fd34c1a756e1ab7487efd05aba9177523ae8d26b3b89277",
   "src/services/search.service.ts": "66bc85e6d8e7b1ac5df0620a5c433c596c0914e97d64e657bf5d86b1bfb4c571",
-  "src/services/shipment.service.ts": "0c7597332f156af0b59933d3692e0129e23649de964b471c70391189abd5c2d9",
+  "src/services/shipment.service.ts": "a48c2e9e898a5a0108cccc24779699dda920a68f06d19fe6c68ef969413ffa11",
   "src/services/storefront.service.ts": "70bdf95fb0f81803f69209eee71d8ab0bd7d6ec7db399965df70bd464afc2ece",
   "src/services/user.service.ts": "cb5abee1241f87db94846d79d916cf2f0205e1ae5361b069814983891066fa34",
   "src/services/wallet.service.ts": "1412e2e88176d18e1644b1d359840676e5a742a4246a4134b1fa67291f84c745",
