@@ -3,7 +3,7 @@
 WMPC uses Prisma 6 multi-file schema loading (`"prisma": { "schema": "prisma" }` in `backend/package.json`):
 
 - `backend/prisma/schema.prisma` contains **only** the `generator client` and `datasource db` blocks (keeping `backend/prisma/migrations` anchored at `backend/prisma/`).
-- `backend/prisma/domains/01_*.prisma` through `16_*.prisma` organize all **864 models** and **114 enums** by bounded context without altering table names, column types, indexes, relations, foreign keys, or migration history.
+- `backend/prisma/domains/01_*.prisma` through `18_*.prisma` organize all **879 models** and **115 enums** by bounded context without altering table names, column types, indexes, relations, foreign keys, or migration history.
 
 ## Domain Map
 
@@ -25,6 +25,8 @@ WMPC uses Prisma 6 multi-file schema loading (`"prisma": { "schema": "prisma" }`
 | `backend/prisma/domains/14_gift_card_network_travel_auctions_trading.prisma` | Gift Card Merchant Network, Flight Booking, External Gift Card Marketplace, Auctions & Gift Card Trading |
 | `backend/prisma/domains/15_security_healthcare_regulated_invoicing.prisma` | Auth Providers, Identity & Payout Protection, Private Security Hire, Pharmacy/Healthcare & Vendor Invoicing |
 | `backend/prisma/domains/16_delivery_dispatch_omnichannel_pos.prisma` | Delivery Dispatch Service & Omnichannel POS / Retail Management |
+| `backend/prisma/domains/17_visitor_intelligence.prisma` | Visitor Intelligence: live map, Who's Online, analytics, traffic sources, reports & Super Admin tracking configuration |
+| `backend/prisma/domains/18_barcode_label_studio.prisma` | Barcode & Label Studio: barcode/QR generation, label templates, bulk jobs & metadata history |
 
 ## Validation & Tooling
 
