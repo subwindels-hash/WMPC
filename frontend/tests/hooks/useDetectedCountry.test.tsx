@@ -62,10 +62,12 @@ describe('useDetectedCountry precedence', () => {
     expect(await screen.findByTestId('country')).toHaveTextContent('SN');
   });
 
-  it('defaults to Nigeria with no signals at all', async () => {
+  it('stays neutral with no signals at all (never assumes a country)', async () => {
     stubBrowser([], 'Etc/UTC');
     render(<Probe />);
-    expect(await screen.findByTestId('country')).toHaveTextContent('NG');
+    // SSR/hydration safe neutral state — market/checkout surfaces keep their
+    // own authoritative fallback, the flag must not invent a visitor country.
+    expect((await screen.findByTestId('country')).textContent).toBe('');
   });
 
   it('re-resolves when the account signs in or out', async () => {

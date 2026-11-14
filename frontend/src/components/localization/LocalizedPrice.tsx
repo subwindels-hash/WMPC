@@ -1,6 +1,6 @@
 'use client';
 
-import { formatOriginalAmount, rateDisclosure, UNAVAILABLE_LABEL } from '@/lib/money';
+import { formatOriginalAmount, rateDisclosure } from '@/lib/money';
 import { useMoney, useMoneySnapshot } from '@/lib/money/client';
 import { useLocalizedPrice } from '@/components/localization/LocalizationProvider';
 
@@ -49,7 +49,10 @@ export default function LocalizedPrice({
   // server-batched arbitrary-pair conversion instead of becoming unavailable.
   const needsPairConversion = sourceCurrency !== snapshot.from && sourceCurrency !== snapshot.to;
   const pairPrice = useLocalizedPrice(amount ?? '', sourceCurrency, needsPairConversion);
-  const primary = needsPairConversion ? (pairPrice.converted ?? UNAVAILABLE_LABEL) : money(amount, sourceCurrency);
+  // Contract (LocalizationProvider): when the server cannot produce a pair
+  // rate, show the seller's original amount — never invent a number, never
+  // label a foreign amount in the visitor's currency.
+  const primary = needsPairConversion ? (pairPrice.converted ?? pairPrice.original) : money(amount, sourceCurrency);
   const disclosure = converted
     ? needsPairConversion
       ? pairPrice.status === 'UNAVAILABLE' || !pairPrice.converted

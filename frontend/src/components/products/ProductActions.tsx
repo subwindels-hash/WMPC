@@ -8,7 +8,7 @@ import type { AppDispatch } from '@/store';
 import { addToCart } from '@/store/cartSlice';
 import { UNAVAILABLE_LABEL } from '@/lib/money';
 import { useMoney, useMoneySnapshot } from '@/lib/money/client';
-import { useLocalizedPrice } from '@/components/localization/LocalizationProvider';
+import { formatLocalizedAmount, useLocalizedPrice } from '@/components/localization/LocalizationProvider';
 import styles from '@/components/marketplace/marketplace.module.css';
 import type { Product } from '@/types/product.types';
 import type { SelectedOptions } from '@/types/store.types';
@@ -193,7 +193,19 @@ export default function ProductActions({
   const sourceCurrency = (product.currency ?? 'NGN').toUpperCase();
   const needsPairConversion = sourceCurrency !== moneySnapshot.from && sourceCurrency !== moneySnapshot.to;
   const pairPrice = useLocalizedPrice(total, sourceCurrency, needsPairConversion);
-  const localizedTotal = needsPairConversion ? (pairPrice.converted ?? UNAVAILABLE_LABEL) : money(total, sourceCurrency);
+  // `display_price` is the server-computed visitor display money: it is already
+  // in the display currency, so it is rendered as-is (2 decimal places) and
+  // never reconverted — reconverting it would either fail closed or double
+  // convert. Without it, a third-currency listing fails closed until the
+  // server pair conversion exists (never labels a foreign amount as naira).
+  const unitIsDisplayMoney = selectedVariation == null
+    && product.display_price != null
+    && Number.isFinite(Number(product.display_price));
+  const localizedTotal = unitIsDisplayMoney
+    ? formatLocalizedAmount(String(total), moneySnapshot.to, moneySnapshot.locale, 2)
+    : needsPairConversion
+      ? (pairPrice.converted ?? UNAVAILABLE_LABEL)
+      : money(total, sourceCurrency);
 
   const add = useCallback(
     (goToCheckout: boolean) => {

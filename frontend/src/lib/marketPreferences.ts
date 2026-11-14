@@ -3,7 +3,7 @@
 import { detectBrowserCountry, PLATFORM_COUNTRY } from '@/lib/countryDetection';
 import { detectLanguage } from '@/lib/localeDetection';
 import { getMarketProfile } from '@/lib/marketLocalization';
-import { loadLanguage, saveCurrency, saveLanguage } from '@/components/sourcing-home/preferences';
+import { hasSavedLanguage, loadLanguage, saveCurrency, saveLanguage } from '@/components/sourcing-home/preferences';
 
 const COUNTRY_KEY = 'wmpc:market-country';
 const COUNTRY_SOURCE_KEY = 'wmpc:market-country-source';
@@ -15,22 +15,35 @@ export function loadMarketCountry(): string {
   return (stored && getMarketProfile(stored)?.code) || getMarketProfile(detectBrowserCountry())?.code || PLATFORM_COUNTRY;
 }
 
-function applyCountry(code: string, manual: boolean) {
+function applyCountry(code: string, manual: boolean, announce = true) {
   const profile = getMarketProfile(code);
   if (!profile || typeof window === 'undefined') return;
   window.localStorage.setItem(COUNTRY_KEY, profile.code);
   window.localStorage.setItem(COUNTRY_SOURCE_KEY, manual ? 'manual' : 'auto');
-  const preservePreferences = !manual && window.localStorage.getItem('wmpc:locale-source') === 'manual';
-  if (!preservePreferences) {
-    if (profile.currency) saveCurrency(profile.currency);
+  const preserveCurrency = !manual && window.localStorage.getItem('wmpc:locale-source') === 'manual';
+  if (!preserveCurrency && profile.currency) {
+    if (announce) {
+      saveCurrency(profile.currency);
+    } else {
+      // Quiet persist: the caller makes the single `wmpc:prefs-changed`
+      // announcement (a manual language choice always survives; the keys are
+      // the same ones saveCurrency would write).
+      window.localStorage.setItem('wmpc:currency', profile.currency);
+      window.localStorage.setItem('wmpc_display_currency', profile.currency);
+    }
+  }
+  // A language the shopper chose manually always wins over the market default
+  // — switching country must not silently translate the page back.
+  if (!hasSavedLanguage()) {
     const preferred = detectLanguage(navigator.languages?.length ? navigator.languages : [navigator.language]);
     saveLanguage(!manual && profile.languages.includes(preferred) ? preferred : profile.language);
-    if (!manual) window.localStorage.setItem('wmpc:locale-source', 'auto');
   }
-  window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
+  if (!manual && !preserveCurrency) window.localStorage.setItem('wmpc:locale-source', 'auto');
+  if (announce) window.dispatchEvent(new CustomEvent('wmpc:prefs-changed'));
 }
 
-export function selectMarketCountry(code: string) { selectionVersion += 1; applyCountry(code, true); }
+/** `announce: false` persists without emitting — the caller owns the announcement. */
+export function selectMarketCountry(code: string, announce = true) { selectionVersion += 1; applyCountry(code, true, announce); }
 
 /** Resolve host country first, with browser signals as a fallback. Manual choice wins
  * even if it was made while the asynchronous request was in flight. */
