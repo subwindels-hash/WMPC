@@ -11293,6 +11293,12 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/products/{id}/frequently-bought-with', ['id' => $id]);
     }
 
+    /** GET /api/v1/products/{id}/offers · operationId: product_getProductOffers · public endpoint (no bearer token required) */
+    public function product_getProductOffers(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/products/{id}/offers', ['id' => $id]);
+    }
+
     /** PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS) */
     public function product_setReaction(string $id, array $body): mixed
     {

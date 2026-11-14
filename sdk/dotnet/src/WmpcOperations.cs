@@ -7542,6 +7542,10 @@ public sealed class WmpcOperations
     public Task<object?> ProductDiscoveryFrequentlyPurchasedHandler(string id) =>
         _client.Request("GET", "/api/v1/products/{id}/frequently-bought-with", new Dictionary<string, object?> { ["id"] = id });
 
+    /// <summary>GET /api/v1/products/{id}/offers · operationId: product_getProductOffers · public endpoint (no bearer token required)</summary>
+    public Task<object?> ProductGetProductOffers(string id) =>
+        _client.Request("GET", "/api/v1/products/{id}/offers", new Dictionary<string, object?> { ["id"] = id });
+
     /// <summary>PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProductSetReaction(string id, object? body) =>
         _client.Request("PUT", "/api/v1/products/{id}/reaction", new Dictionary<string, object?> { ["id"] = id }, body: body);

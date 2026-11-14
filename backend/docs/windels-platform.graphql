@@ -18138,6 +18138,8 @@ type Query {
   product_getProduct(id: String!): JSON
   """GET /api/v1/products/{id}/frequently-bought-with · operationId `productDiscovery_frequentlyPurchasedHandler` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   productDiscovery_frequentlyPurchasedHandler(id: String!): JSON
+  """GET /api/v1/products/{id}/offers · operationId `product_getProductOffers` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  product_getProductOffers(id: String!): JSON
   """GET /api/v1/products/{id}/reactions · operationId `product_getReactions` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   product_getReactions(id: String!): JSON
   """GET /api/v1/products/{id}/similar · operationId `productDiscovery_similarHandler` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""

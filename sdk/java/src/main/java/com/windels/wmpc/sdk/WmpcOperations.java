@@ -11300,6 +11300,12 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/products/{id}/frequently-bought-with", WmpcClient.of("id", id), Map.of(), null);
     }
 
+    /** GET /api/v1/products/{id}/offers · operationId: product_getProductOffers · public endpoint (no bearer token required) */
+    public Object product_getProductOffers(String id)
+    {
+        return client.request("GET", "/api/v1/products/{id}/offers", WmpcClient.of("id", id), Map.of(), null);
+    }
+
     /** PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object product_setReaction(String id, String body)
     {

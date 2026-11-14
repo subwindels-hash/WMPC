@@ -160,3 +160,26 @@ describe('product buy actions', () => {
     });
   });
 });
+
+// The bulk tier must price exactly as checkout does: only a base listing, and
+// only at the minimum order quantity. Variant lines never take the bulk price.
+describe('bulk tier pricing matches checkout', () => {
+  it('uses the wholesale price for a base listing at the minimum quantity, and the regular price below it', async () => {
+    const { lineUnitPrice } = await import('@/components/products/ProductActions');
+    const product = { id: 1, vendor_id: 2, name: 'Rice', slug: 'rice', price: '1000', wholesale_price: '800', min_order_qty: 10, currency: 'NGN', stock: 100, status: 'ACTIVE' } as never;
+    expect(lineUnitPrice(product, 9)).toBe(1000);
+    expect(lineUnitPrice(product, 10)).toBe(800);
+    expect(lineUnitPrice(product, 25)).toBe(800);
+  });
+
+  it('never applies the bulk price to a chosen variant, and adds the variant price', async () => {
+    const { lineUnitPrice, toCartPayload } = await import('@/components/products/ProductActions');
+    const product = {
+      id: 1, vendor_id: 2, name: 'Rice', slug: 'rice', price: '1000', wholesale_price: '800', min_order_qty: 1, currency: 'NGN', stock: 100, status: 'ACTIVE',
+      variations: [{ id: 5, sku: 'R-5', name: '5kg', attributes: {}, stock: 3, price_adjustment: '200', regular_price: '4200', sale_price: null, image_url: null, is_active: true }],
+    } as never;
+    expect(lineUnitPrice(product, 10, { variationId: 5 } as never)).toBe(4200);
+    expect(toCartPayload(product, 10, { variationId: 5 } as never).price).toBe(4200);
+    expect(toCartPayload(product, 10).price).toBe(800);
+  });
+});

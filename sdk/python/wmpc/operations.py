@@ -7537,6 +7537,10 @@ class WmpcOperations:
         """GET /api/v1/products/{id}/frequently-bought-with · operationId: productDiscovery_frequentlyPurchasedHandler · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/products/{id}/frequently-bought-with", path_params={"id": id})
 
+    def product_getProductOffers(self, id: str) -> object:
+        """GET /api/v1/products/{id}/offers · operationId: product_getProductOffers · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/products/{id}/offers", path_params={"id": id})
+
     def product_setReaction(self, id: str, body: object) -> object:
         """PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/products/{id}/reaction", path_params={"id": id}, body=body)

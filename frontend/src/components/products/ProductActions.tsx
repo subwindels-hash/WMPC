@@ -67,10 +67,13 @@ export type ProductActionsLayout = 'card' | 'inline' | 'detail' | 'buybox';
 
 type CartPayload = Parameters<typeof addToCart>[0];
 
-/** Effective unit price: flash-sale display price when present (exactly what
- *  checkout charges), otherwise the regular price. */
+/** Effective unit price: the flash-sale display price when one is live, otherwise
+ *  the listing price. This is exactly what checkout charges for a base listing.
+ *  A vendor `sale_price` is deliberately NOT used here: checkout never reads it
+ *  for a base listing (variation sale prices are honoured), so showing it would
+ *  quote a price the customer is not charged. */
 export function productUnitPrice(product: PurchasableProduct): number {
-  const raw = Number(product.display_price ?? product.sale_price ?? product.price);
+  const raw = Number(product.display_price ?? product.price);
   return Number.isFinite(raw) ? raw : 0;
 }
 
@@ -86,6 +89,21 @@ export function productStock(product: PurchasableProduct): number | null {
  * tile's "Buy now" landing on /products/:id?buy=1) add the same payload the
  * buttons do. Quantities are clamped to [1, stock] by the cart reducer too.
  */
+/**
+ * The unit price checkout will charge for a line. Mirrors order.service:
+ * the bulk (wholesale) price applies only to a base listing with no variant
+ * chosen, and only once the quantity reaches the minimum order quantity.
+ * Variant prices and the chosen option's weight premium are added on top.
+ */
+export function lineUnitPrice(product: PurchasableProduct, quantity: number, options?: SelectedOptions): number {
+  const variation = product.variations?.find(v => v.id === options?.variationId);
+  const premium = weightPremium(product.variant_options, options);
+  if (variation) return Number(variation.sale_price ?? variation.regular_price ?? (productUnitPrice(product) + Number(variation.price_adjustment)));
+  const min = product.min_order_qty ?? 1;
+  if (product.wholesale_price && Math.max(1, Math.floor(Number(quantity) || 1)) >= min) return Number(product.wholesale_price) + premium;
+  return productUnitPrice(product) + premium;
+}
+
 export function toCartPayload(
   product: PurchasableProduct,
   quantity = 1,
@@ -94,14 +112,13 @@ export function toCartPayload(
   const images = (product.images as { images?: string[] } | null)?.images ?? [];
   const chosen = options && Object.keys(options).length > 0 ? options : undefined;
   const variation = product.variations?.find(v => v.id === chosen?.variationId);
-  const price = variation ? Number(variation.sale_price ?? variation.regular_price ?? (productUnitPrice(product) + Number(variation.price_adjustment))) : productUnitPrice(product) + weightPremium(product.variant_options, chosen);
   return {
     productId: product.id,
     vendorId: Number(product.vendor_id) || 0,
     vendorName: product.vendor?.vendor_profile?.business_name || 'WMPC Vendor',
     name: product.name,
     slug: product.slug,
-    price: product.wholesale_price && Math.max(product.min_order_qty ?? 1, Math.floor(Number(quantity) || 1)) >= (product.min_order_qty ?? 1) ? Number(product.wholesale_price) : price,
+    price: lineUnitPrice(product, quantity, options),
     image: variation?.image_url || images[0],
     maxStock: variation?.stock ?? productStock(product) ?? undefined,
     quantity: Math.max(product.min_order_qty ?? 1, Math.floor(Number(quantity) || 1)),
@@ -130,6 +147,8 @@ interface ProductActionsProps {
   onAdded?: () => void;
   /** Colour / size / weight the buyer chose. Required when the product offers options. */
   selectedOptions?: SelectedOptions;
+  /** Blocks both actions (e.g. a variant has to be chosen first). */
+  disabled?: boolean;
 }
 
 const buttonBase =
@@ -176,6 +195,7 @@ export default function ProductActions({
   className = '',
   onAdded,
   selectedOptions,
+  disabled = false,
 }: ProductActionsProps) {
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
@@ -185,10 +205,11 @@ export default function ProductActions({
   const selectedVariation = product.variations?.find(v => v.id === selectedOptions?.variationId);
   const stock = selectedVariation?.stock ?? productStock(product);
   const outOfStock = stock !== null && stock <= 0;
+  const blocked = disabled || outOfStock;
   const qty = Math.max(1, Math.floor(Number(quantity) || 1));
   const premium = weightPremium(product.variant_options, selectedOptions);
-  const unit = selectedVariation ? Number(selectedVariation.sale_price ?? selectedVariation.regular_price ?? productUnitPrice(product) + Number(selectedVariation.price_adjustment)) : productUnitPrice(product) + premium;
-  const total = (product.wholesale_price && qty >= (product.min_order_qty ?? 1) ? Number(product.wholesale_price) : unit) * qty;
+  const unit = lineUnitPrice(product, qty, selectedOptions);
+  const total = unit * qty;
   const needsOptions = Boolean(product.variations?.length && !selectedVariation) || (hasVariantOptions(product.variant_options) && !optionsComplete(product.variant_options, selectedOptions));
   const sourceCurrency = (product.currency ?? 'NGN').toUpperCase();
   const needsPairConversion = sourceCurrency !== moneySnapshot.from && sourceCurrency !== moneySnapshot.to;
@@ -209,6 +230,7 @@ export default function ProductActions({
 
   const add = useCallback(
     (goToCheckout: boolean) => {
+      if (disabled) return;
       if (outOfStock) {
         toast.error('This product is out of stock');
         return;
@@ -228,7 +250,7 @@ export default function ProductActions({
         toast.success('Added to cart');
       }
     },
-    [dispatch, layout, needsOptions, onAdded, outOfStock, product, quantity, router, selectedOptions]
+    [dispatch, disabled, layout, needsOptions, onAdded, outOfStock, product, quantity, router, selectedOptions]
   );
 
   if (!showAddToCart && !showBuyNow) return null;
@@ -258,7 +280,7 @@ export default function ProductActions({
         <button
           type="button"
           onClick={() => add(false)}
-          disabled={outOfStock}
+          disabled={blocked}
           aria-label={addAria}
           className={`${button} ${tones.add}`}
         >
@@ -269,7 +291,7 @@ export default function ProductActions({
         <button
           type="button"
           onClick={() => add(true)}
-          disabled={outOfStock}
+          disabled={blocked}
           aria-label={buyAria}
           className={`${button} ${tones.buy}`}
         >

@@ -22,9 +22,9 @@
   "verifiedInventory": {
     "prismaModels": 879,
     "prismaEnums": 115,
-    "openApiPaths": 1988,
-    "openApiOperations": 2462,
-    "graphQlQueries": 1103,
+    "openApiPaths": 1989,
+    "openApiOperations": 2463,
+    "graphQlQueries": 1104,
     "graphQlMutations": 1359,
     "rlsTenantTables": 852
   },

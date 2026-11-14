@@ -9412,6 +9412,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/products/{id}/frequently-bought-with', { method: 'GET', pathParams: { id } });
   }
 
+  /** GET /api/v1/products/{id}/offers · operationId: product_getProductOffers · public endpoint (no bearer token required) */
+  async product_getProductOffers(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/products/{id}/offers', { method: 'GET', pathParams: { id } });
+  }
+
   /** PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS) */
   async product_setReaction(id: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/products/{id}/reaction', { method: 'PUT', pathParams: { id }, body });

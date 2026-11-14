@@ -13,6 +13,8 @@ router.get('/categories', productController.listCategories);
 router.get('/categories/manage', authenticate, requireRoles('SUPER_ADMIN'), productController.listManagedCategories);
 router.get('/reactions', optionalAuthenticate, productReactions.listReactions);
 router.get('/:id/reactions', optionalAuthenticate, productReactions.getReactions);
+// Other sellers offering the same product (verified GTIN or brand + model match).
+router.get('/:id/offers', productController.getProductOffers);
 router.put('/:id/reaction', authenticate, productReactions.setReaction);
 router.get('/:id', optionalAuthenticate, productController.getProduct);
 
