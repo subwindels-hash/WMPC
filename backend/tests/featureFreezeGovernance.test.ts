@@ -23,10 +23,12 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         prismaEnums: 115,
         // 1929 + 9 (PR #184) + 9 (Visitor Intelligence) + 3 (Meta Pixel, PR #186) + 5 (TikTok Pixel, PR #189) + 9 (Google Ads, PR #188)
         // + 7 (Google Analytics, PR #190) + 17 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
-        openApiPaths: 1988,
+        // + 1 (product offers path, PR #192; approvedExceptions under FF-2026-11-14)
+        openApiPaths: 1989,
         // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
         // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
-        openApiOperations: 2462,
+        // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
+        openApiOperations: 2463,
       }),
     );
   });

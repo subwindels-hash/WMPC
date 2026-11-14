@@ -222,6 +222,24 @@
       "delta": 9,
       "reason": "Barcode & Label Studio pages: hub + barcode + qr + labels + shipping + business-cards + bulk + library + api under frontend/src/app/dashboard/barcode-studio.",
       "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 1,
+      "reason": "Product offers service (backend/src/services/productOffers.service.ts, PR #192; 515 total services).",
+      "ticket": "FF-2026-11-14 (PR #192 product-detail expansion merged into arena/54d7728f-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 1,
+      "reason": "Product offers path /api/v1/products/{id}/offers (PR #192 product detail expansion; 1989 total paths).",
+      "ticket": "FF-2026-11-14 (PR #192 product-detail expansion merged into arena/54d7728f-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 1,
+      "reason": "GET product_getProductOffers on /api/v1/products/{id}/offers (PR #192; 2463 total operations).",
+      "ticket": "FF-2026-11-14 (PR #192 product-detail expansion merged into arena/54d7728f-wmpc; owner sign-off pending)"
     }
   ]
 }
