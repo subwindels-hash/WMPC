@@ -12664,3 +12664,42 @@ erDiagram
         DateTime created_at
         DateTime updated_at
     }
+    BARCODELABELTEMPLATE {
+        Int id
+        Int tenant_id
+        Int user_id
+        String name
+        String kind
+        String scope
+        Json definition
+        Boolean is_default
+        DateTime created_at
+        DateTime updated_at
+    }
+    BARCODEGENERATIONRECORD {
+        Int id
+        Int tenant_id
+        Int user_id
+        String kind
+        String symbology
+        Json summary
+        String output_format
+        String status
+        String error_code
+        DateTime created_at
+    }
+    BARCODEBULKJOB {
+        Int id
+        Int tenant_id
+        Int user_id
+        String kind
+        String status
+        Int total_rows
+        Int processed_rows
+        Int failed_rows
+        Json results
+        Json options
+        String error
+        DateTime created_at
+        DateTime updated_at
+    }

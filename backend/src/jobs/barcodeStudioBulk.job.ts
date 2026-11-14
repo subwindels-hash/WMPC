@@ -70,7 +70,7 @@ export function startBarcodeBulkWorker(intervalMs?: number): void {
   timer = setInterval(() => {
     void runBarcodeBulkJob();
   }, period);
-  timer.unref?.();
+  timer.unref();
   console.log(`[BarcodeBulkWorker] started (interval ${period}ms)`);
 }
 

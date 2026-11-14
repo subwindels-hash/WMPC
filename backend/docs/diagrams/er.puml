@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (876 models).
+' Machine-derived from prisma/schema.prisma (879 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -11794,6 +11794,45 @@ entity "visitor_tracking_configurations" as VisitorTrackingConfiguration {
   * privacy_notice : String
   * export_role : String
   * updated_by : Int
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "barcode_label_templates" as BarcodeLabelTemplate {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * name : String
+  * kind : String
+  * scope : String
+  * definition : Json
+  * is_default : Boolean
+  * created_at : DateTime
+  * updated_at : DateTime
+}
+entity "barcode_generation_records" as BarcodeGenerationRecord {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * kind : String
+  * symbology : String
+  * summary : Json
+  * output_format : String
+  * status : String
+  * error_code : String
+  * created_at : DateTime
+}
+entity "barcode_bulk_jobs" as BarcodeBulkJob {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * kind : String
+  * status : String
+  * total_rows : Int
+  * processed_rows : Int
+  * failed_rows : Int
+  * results : Json
+  * options : Json
+  * error : String
   * created_at : DateTime
   * updated_at : DateTime
 }

@@ -660,8 +660,18 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // (Before main's re-pin this branch pinned 1212 / 252 — main's old pin
     // plus its own one — so the file count read 252 on both sides for two
     // different reasons and merged without a conflict. It is 253.)
-    expect(spans).toBe(1214);
-    expect(files).toBe(253);
+    //
+    // 2026-11-13 (Barcode & Label Studio): 1214 -> 1227 spans,
+    // 253 -> 254 files. services/labelStudio.service.ts is new and opens 13
+    // ambient wrappers, withTenantContext(getServiceContext(STUDIO_SERVICE))
+    // where STUDIO_SERVICE is 'barcodeStudio.service' — template CRUD,
+    // label/business-card/shipping render, bulk-job claim and history rows,
+    // each stamped with the caller's tenant. services/barcodeStudio.service.ts
+    // adds no span and no file: it is a pure encoder/validator (bwip-js +
+    // qrcode) with no database access of its own, so the getServiceContext
+    // form never appears in the file.
+    expect(spans).toBe(1227);
+    expect(files).toBe(254);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
@@ -704,6 +714,12 @@ const PHASE5A_FILES: { file: string; wrappers: number }[] = [
   // Session 37 — the auction lifecycle sweep records each failure under the
   // auction row's OWN tenant GUC (never a NULL platform context).
   { file: 'src/jobs/auctionLifecycle.job.ts', wrappers: 1 },
+  // Barcode & Label Studio — the studio controller scopes its own reads with
+  // getServiceContext('barcodeStudio.service'): the caller-profile read, the
+  // shipping-order listing, and the ownership-checked order load behind
+  // POST /shipping/label. The service-layer calls it makes receive those
+  // scoped queries rather than opening their own wrapper.
+  { file: 'src/controllers/barcodeStudio.controller.ts', wrappers: 3 },
 ];
 
 const WRAP_RE = /withTenantContext\s*\(\s*getServiceContext/g;
@@ -744,8 +760,13 @@ describe('module 8 phase 5a — jobs/queue/middleware/controllers adoption', () 
     // paths into the single scoped auditSecurity() writer
     // (withTenantContext(getServiceContext('developerApiAuth')) + withTenantId);
     // the batch-auditLog census still shows every audit site tenant-attributed.
-    expect(spans).toBe(28);
-    expect(files).toBe(9);
+    // 2026-11-13 (Barcode & Label Studio): 28 -> 31 spans, 9 -> 10 files.
+    // controllers 3 -> 6 with barcodeStudio.controller.ts's three wrappers
+    // (profile read, shipping-order listing, ownership-checked order load);
+    // jobs and queue unchanged — barcodeStudioBulk.job.ts claims through the
+    // scoped job helper and queue.ts only starts the worker.
+    expect(spans).toBe(31);
+    expect(files).toBe(10);
   });
 
   it('jobs/workers hand DB access fully to scoped txs (no stray PrismaClient)', () => {
