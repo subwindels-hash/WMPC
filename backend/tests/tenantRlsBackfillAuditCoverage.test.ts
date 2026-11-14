@@ -88,6 +88,10 @@ const NAMED_AUDIT_FILES = [
   // tenant-stamped tables shipped with ENABLE RLS and no audit file, leaving
   // the coverage invariant two tables short after PR #188 merged.
   'tenant-rls-google-ads-backfill-audit.sql',
+  // Barcode & Label Studio (20261113120000_barcode_label_studio). Three
+  // tenant-stamped tables shipped ENABLE + FORCE RLS with the migration and
+  // no audit file, leaving the coverage invariant three tables short.
+  'tenant-rls-barcode-studio-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

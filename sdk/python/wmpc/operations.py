@@ -2365,6 +2365,86 @@ class WmpcOperations:
         """POST /api/v1/backup/records/{id}/test-restore · operationId: backupRecovery_testRestore · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/backup/records/{id}/test-restore", path_params={"id": id}, body=body)
 
+    def barcodeStudio_getPolicy(self) -> object:
+        """GET /api/v1/barcode-studio/admin/policy · operationId: barcodeStudio_getPolicy · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/barcode-studio/admin/policy")
+
+    def barcodeStudio_putPolicy(self, body: object) -> object:
+        """PUT /api/v1/barcode-studio/admin/policy · operationId: barcodeStudio_putPolicy · public endpoint (no bearer token required)"""
+        return self._client.request("PUT", "/api/v1/barcode-studio/admin/policy", body=body)
+
+    def barcodeStudio_generateBarcodeHandler(self, body: object) -> object:
+        """POST /api/v1/barcode-studio/barcodes/generate · operationId: barcodeStudio_generateBarcodeHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/barcode-studio/barcodes/generate", body=body)
+
+    def barcodeStudio_validateBarcode(self, body: object) -> object:
+        """POST /api/v1/barcode-studio/barcodes/validate · operationId: barcodeStudio_validateBarcode · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/barcode-studio/barcodes/validate", body=body)
+
+    def barcodeStudio_listBulkJobsHandler(self) -> object:
+        """GET /api/v1/barcode-studio/bulk/jobs · operationId: barcodeStudio_listBulkJobsHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/barcode-studio/bulk/jobs")
+
+    def barcodeStudio_createBulkJob(self, body: object) -> object:
+        """POST /api/v1/barcode-studio/bulk/jobs · operationId: barcodeStudio_createBulkJob · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/barcode-studio/bulk/jobs", body=body)
+
+    def barcodeStudio_getBulkJobHandler(self, id: str) -> object:
+        """GET /api/v1/barcode-studio/bulk/jobs/{id} · operationId: barcodeStudio_getBulkJobHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/barcode-studio/bulk/jobs/{id}", path_params={"id": id})
+
+    def barcodeStudio_processBulkJobHandler(self, id: str, body: object) -> object:
+        """POST /api/v1/barcode-studio/bulk/jobs/{id}/process · operationId: barcodeStudio_processBulkJobHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/barcode-studio/bulk/jobs/{id}/process", path_params={"id": id}, body=body)
+
+    def barcodeStudio_bulkPreview(self, body: object) -> object:
+        """POST /api/v1/barcode-studio/bulk/preview · operationId: barcodeStudio_bulkPreview · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/barcode-studio/bulk/preview", body=body)
+
+    def barcodeStudio_renderBusinessCard(self, body: object) -> object:
+        """POST /api/v1/barcode-studio/business-cards/render · operationId: barcodeStudio_renderBusinessCard · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/barcode-studio/business-cards/render", body=body)
+
+    def barcodeStudio_history(self) -> object:
+        """GET /api/v1/barcode-studio/history · operationId: barcodeStudio_history · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/barcode-studio/history")
+
+    def barcodeStudio_renderLabel(self, body: object) -> object:
+        """POST /api/v1/barcode-studio/labels/render · operationId: barcodeStudio_renderLabel · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/barcode-studio/labels/render", body=body)
+
+    def barcodeStudio_studioProfile(self) -> object:
+        """GET /api/v1/barcode-studio/profile · operationId: barcodeStudio_studioProfile · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/barcode-studio/profile")
+
+    def barcodeStudio_generateQrHandler(self, body: object) -> object:
+        """POST /api/v1/barcode-studio/qr/generate · operationId: barcodeStudio_generateQrHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/barcode-studio/qr/generate", body=body)
+
+    def barcodeStudio_createShippingLabel(self, body: object) -> object:
+        """POST /api/v1/barcode-studio/shipping/label · operationId: barcodeStudio_createShippingLabel · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/barcode-studio/shipping/label", body=body)
+
+    def barcodeStudio_shippingOrders(self) -> object:
+        """GET /api/v1/barcode-studio/shipping/orders · operationId: barcodeStudio_shippingOrders · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/barcode-studio/shipping/orders")
+
+    def barcodeStudio_symbologies(self) -> object:
+        """GET /api/v1/barcode-studio/symbologies · operationId: barcodeStudio_symbologies · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/barcode-studio/symbologies")
+
+    def barcodeStudio_templates(self) -> object:
+        """GET /api/v1/barcode-studio/templates · operationId: barcodeStudio_templates · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/barcode-studio/templates")
+
+    def barcodeStudio_createTemplate(self, body: object) -> object:
+        """POST /api/v1/barcode-studio/templates · operationId: barcodeStudio_createTemplate · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/barcode-studio/templates", body=body)
+
+    def barcodeStudio_deleteTemplateHandler(self, id: str) -> object:
+        """DELETE /api/v1/barcode-studio/templates/{id} · operationId: barcodeStudio_deleteTemplateHandler · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/barcode-studio/templates/{id}", path_params={"id": id})
+
     def biReporting_executiveSummary(self) -> object:
         """GET /api/v1/bi/executive-summary · operationId: biReporting_executiveSummary · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/bi/executive-summary")
@@ -7456,6 +7536,10 @@ class WmpcOperations:
     def productDiscovery_frequentlyPurchasedHandler(self, id: str) -> object:
         """GET /api/v1/products/{id}/frequently-bought-with · operationId: productDiscovery_frequentlyPurchasedHandler · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/products/{id}/frequently-bought-with", path_params={"id": id})
+
+    def product_getProductOffers(self, id: str) -> object:
+        """GET /api/v1/products/{id}/offers · operationId: product_getProductOffers · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/products/{id}/offers", path_params={"id": id})
 
     def product_setReaction(self, id: str, body: object) -> object:
         """PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS)"""

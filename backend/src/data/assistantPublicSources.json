@@ -1919,8 +1919,8 @@
     },
     {
       "href": "/food",
-      "title": "Food vendors",
-      "pageTitle": "Food vendors",
+      "title": "Food",
+      "pageTitle": "Food",
       "description": "Redirects to the Food Vendors department page.",
       "content": "Redirects to the Food Vendors department page.",
       "pageType": "marketplace",
@@ -1941,8 +1941,7 @@
       ],
       "authOnly": false,
       "keywords": [
-        "food",
-        "vendors"
+        "food"
       ]
     },
     {
@@ -6700,6 +6699,7 @@
       "childHrefs": [
         "/dashboard/admin",
         "/dashboard/auctions",
+        "/dashboard/barcode-studio",
         "/dashboard/control-admin",
         "/dashboard/delivery",
         "/dashboard/digital-services",
@@ -6727,6 +6727,45 @@
       ],
       "authOnly": true,
       "keywords": [
+        "dashboard"
+      ]
+    },
+    {
+      "href": "/dashboard/barcode-studio",
+      "title": "Barcode Studio",
+      "pageTitle": "Barcode Generator",
+      "description": "Barcode, QR and label tools: generators, a label designer, shipping labels from real orders, bulk generation, saved templates and history.",
+      "content": "Barcode, QR and label tools: generators, a label designer, shipping labels from real orders, bulk generation, saved templates and history. Honest coverage note Barcode and QR generation is fully implemented and round-trip tested against the platform's scanner engine. Industry compliance layouts (VDA, AIAG, OEM GTL, GS1 logistics and similar) are listed in the template library as under development — they are not rendered until each is implemented from its specification and verified. Shipping labels use your real WMPC order data and never claim carrier confirmation.",
+      "pageType": "account",
+      "group": "My Account",
+      "badge": null,
+      "parentHref": "/dashboard",
+      "childHrefs": [
+        "/dashboard/barcode-studio/api",
+        "/dashboard/barcode-studio/barcode",
+        "/dashboard/barcode-studio/bulk",
+        "/dashboard/barcode-studio/business-cards",
+        "/dashboard/barcode-studio/labels",
+        "/dashboard/barcode-studio/library",
+        "/dashboard/barcode-studio/qr",
+        "/dashboard/barcode-studio/shipping"
+      ],
+      "navigationLocations": [
+        "All Pages Directory → My Account → Barcode Studio"
+      ],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "barcode",
+        "studio",
         "dashboard"
       ]
     },
@@ -8806,6 +8845,238 @@
       "keywords": [
         "dashboard",
         "auctions"
+      ]
+    },
+    {
+      "href": "/dashboard/barcode-studio/api",
+      "title": "Dashboard — Barcode Studio — API",
+      "pageTitle": "Dashboard — Barcode Studio — API",
+      "description": "Dashboard — Barcode Studio — API workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Barcode Studio — API workspace and resources on Windels Marketplace Community. Endpoint reference Example request Every generation call is authenticated and written to your generation history (metadata only). Symbology validation runs server-side before encoding — invalid data returns typed errors, never a wrong image. 60 generation requests per minute per IP (transport-level), plus payload-size and batch-row caps. Templates and bulk jobs are scoped to your account and tenant; shared templates require Super Admin. Generated files are returned to you and never stored server-side — there is no file store to leak. Policy toggles (studio on/off, bulk on/off, custom/shared templates) are Super Admin controlled and audited. These routes are part of the generated WMPC OpenAPI document ( /api/v1/barcode-studio/* ), so the repository SDK and contract tests stay in sync with the live server.",
+      "pageType": "account",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/barcode-studio",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "barcode",
+        "studio",
+        "api"
+      ]
+    },
+    {
+      "href": "/dashboard/barcode-studio/barcode",
+      "title": "Dashboard — Barcode Studio — Barcode",
+      "pageTitle": "Dashboard — Barcode Studio — Barcode",
+      "description": "Dashboard — Barcode Studio — Barcode workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Barcode Studio — Barcode workspace and resources on Windels Marketplace Community. ✓ Valid ”` : ''}",
+      "pageType": "account",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/barcode-studio",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "barcode",
+        "studio"
+      ]
+    },
+    {
+      "href": "/dashboard/barcode-studio/bulk",
+      "title": "Dashboard — Barcode Studio — Bulk",
+      "pageTitle": "Dashboard — Barcode Studio — Bulk",
+      "description": "Dashboard — Barcode Studio — Bulk workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Barcode Studio — Bulk workspace and resources on Windels Marketplace Community. data rows · columns No structural row errors. Status: · / processed failed` : ''} No bulk jobs yet.",
+      "pageType": "account",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/barcode-studio",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "barcode",
+        "studio",
+        "bulk"
+      ]
+    },
+    {
+      "href": "/dashboard/barcode-studio/business-cards",
+      "title": "Dashboard — Barcode Studio — Business Cards",
+      "pageTitle": "Dashboard — Barcode Studio — Business Cards",
+      "description": "Dashboard — Barcode Studio — Business Cards workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Barcode Studio — Business Cards workspace and resources on Windels Marketplace Community.",
+      "pageType": "account",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/barcode-studio",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "barcode",
+        "studio",
+        "business",
+        "cards"
+      ]
+    },
+    {
+      "href": "/dashboard/barcode-studio/labels",
+      "title": "Dashboard — Barcode Studio — Labels",
+      "pageTitle": "Dashboard — Barcode Studio — Labels",
+      "description": "Dashboard — Barcode Studio — Labels workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Barcode Studio — Labels workspace and resources on Windels Marketplace Community. These layouts are listed for coverage honesty. Each must be implemented from its specification and verified before it can be rendered — the studio refuses them today rather than printing something that merely looks compliant. Under development",
+      "pageType": "account",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/barcode-studio",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "barcode",
+        "studio",
+        "labels"
+      ]
+    },
+    {
+      "href": "/dashboard/barcode-studio/library",
+      "title": "Dashboard — Barcode Studio — Library",
+      "pageTitle": "Dashboard — Barcode Studio — Library",
+      "description": "Dashboard — Barcode Studio — Library workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Barcode Studio — Library workspace and resources on Windels Marketplace Community. · × $ mm` : ''} Industry & compliance standards — under development",
+      "pageType": "account",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/barcode-studio",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "barcode",
+        "studio",
+        "library"
+      ]
+    },
+    {
+      "href": "/dashboard/barcode-studio/qr",
+      "title": "Dashboard — Barcode Studio — Qr",
+      "pageTitle": "Dashboard — Barcode Studio — Qr",
+      "description": "Dashboard — Barcode Studio — Qr workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Barcode Studio — Qr workspace and resources on Windels Marketplace Community.",
+      "pageType": "account",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/barcode-studio",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "barcode",
+        "studio",
+        "qr"
+      ]
+    },
+    {
+      "href": "/dashboard/barcode-studio/shipping",
+      "title": "Dashboard — Barcode Studio — Shipping",
+      "pageTitle": "Dashboard — Barcode Studio — Shipping",
+      "description": "Dashboard — Barcode Studio — Shipping workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Barcode Studio — Shipping workspace and resources on Windels Marketplace Community. No orders match. What this label is A WMPC dispatch label built from the order record. It is not a carrier-confirmed shipment: carrier labels (and real tracking numbers) must come from a carrier integration, which WMPC only uses when a shipment exists on the order. This order has no shipping address — the label prints the honest placeholder instead of guessing one.",
+      "pageType": "account",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/barcode-studio",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "barcode",
+        "studio",
+        "shipping"
       ]
     },
     {
@@ -11272,6 +11543,11 @@
             "authOnly": true
           },
           {
+            "label": "Barcode Studio",
+            "href": "/dashboard/barcode-studio",
+            "authOnly": true
+          },
+          {
             "label": "My wallet",
             "href": "/wallet",
             "authOnly": true
@@ -12602,10 +12878,10 @@
       "authOnly": false
     },
     {
-      "title": "Food vendors",
+      "title": "Food",
       "url": "/food",
       "destinationPath": "/food",
-      "destinationTitle": "Food vendors",
+      "destinationTitle": "Food",
       "sourcePage": "Site Directory (Shop)",
       "sourcePages": [
         "Site Directory (Shop)"
@@ -18621,6 +18897,28 @@
       "authOnly": true
     },
     {
+      "title": "Barcode Studio",
+      "url": "/dashboard/barcode-studio",
+      "destinationPath": "/dashboard/barcode-studio",
+      "destinationTitle": "Barcode Studio",
+      "sourcePage": "All Pages Directory → My Account → Barcode Studio",
+      "sourcePages": [
+        "All Pages Directory → My Account → Barcode Studio"
+      ],
+      "linkType": "account",
+      "navigationPath": "All Pages Directory → My Account → Barcode Studio",
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "My wallet",
       "url": "/wallet",
       "destinationPath": "/wallet",
@@ -20536,6 +20834,182 @@
       ],
       "linkType": "contextual",
       "navigationPath": "Global Footer → Let Us Help You → My orders",
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Barcode Studio — API",
+      "url": "/dashboard/barcode-studio/api",
+      "destinationPath": "/dashboard/barcode-studio/api",
+      "destinationTitle": "Dashboard — Barcode Studio — API",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Barcode Studio — Barcode",
+      "url": "/dashboard/barcode-studio/barcode",
+      "destinationPath": "/dashboard/barcode-studio/barcode",
+      "destinationTitle": "Dashboard — Barcode Studio — Barcode",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Barcode Studio — Bulk",
+      "url": "/dashboard/barcode-studio/bulk",
+      "destinationPath": "/dashboard/barcode-studio/bulk",
+      "destinationTitle": "Dashboard — Barcode Studio — Bulk",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Barcode Studio — Business Cards",
+      "url": "/dashboard/barcode-studio/business-cards",
+      "destinationPath": "/dashboard/barcode-studio/business-cards",
+      "destinationTitle": "Dashboard — Barcode Studio — Business Cards",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Barcode Studio — Labels",
+      "url": "/dashboard/barcode-studio/labels",
+      "destinationPath": "/dashboard/barcode-studio/labels",
+      "destinationTitle": "Dashboard — Barcode Studio — Labels",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Barcode Studio — Library",
+      "url": "/dashboard/barcode-studio/library",
+      "destinationPath": "/dashboard/barcode-studio/library",
+      "destinationTitle": "Dashboard — Barcode Studio — Library",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Barcode Studio — Qr",
+      "url": "/dashboard/barcode-studio/qr",
+      "destinationPath": "/dashboard/barcode-studio/qr",
+      "destinationTitle": "Dashboard — Barcode Studio — Qr",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Barcode Studio — Shipping",
+      "url": "/dashboard/barcode-studio/shipping",
+      "destinationPath": "/dashboard/barcode-studio/shipping",
+      "destinationTitle": "Dashboard — Barcode Studio — Shipping",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
       "visibility": "AUTHENTICATED",
       "allowedRoles": [
         "CUSTOMER",
@@ -24402,6 +24876,15 @@
     "/dashboard/admin/visitor-reports",
     "/dashboard/admin/who-online",
     "/dashboard/auctions",
+    "/dashboard/barcode-studio",
+    "/dashboard/barcode-studio/api",
+    "/dashboard/barcode-studio/barcode",
+    "/dashboard/barcode-studio/bulk",
+    "/dashboard/barcode-studio/business-cards",
+    "/dashboard/barcode-studio/labels",
+    "/dashboard/barcode-studio/library",
+    "/dashboard/barcode-studio/qr",
+    "/dashboard/barcode-studio/shipping",
     "/dashboard/control-admin",
     "/dashboard/delivery",
     "/dashboard/digital-services",

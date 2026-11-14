@@ -80,7 +80,9 @@ describe('workspace header alignment', () => {
     const search = nav.querySelector('#navbar-search') as HTMLElement;
     const store = within(nav).getByRole('link', { name: 'Store' });
     const language = nav.querySelector('select[aria-label="Display language"]') as HTMLElement;
-    const currency = nav.querySelector('select[aria-label="Display currency"]') as HTMLElement;
+    // Currency lives in the priced country/currency trigger (the panel owns
+    // its own country select) — the header control is the button itself.
+    const currency = nav.querySelector('[data-testid="country-currency-trigger"]') as HTMLElement;
     const cart = within(nav).getByRole('button', { name: 'Open cart' });
     const bell = within(nav).getByRole('button', { name: 'Notifications' });
     const profile = nav.querySelector('a[href="/profile"]') as HTMLElement;
@@ -113,12 +115,17 @@ describe('workspace header alignment', () => {
       expect(control.className).not.toContain('p-2 ');
     }
     const selects = nav.querySelectorAll('select');
-    expect(selects).toHaveLength(2);
+    // Language is the header's only inline select; country/currency moved
+    // into the trigger + dialog selector (asserted below).
+    expect(selects).toHaveLength(1);
     for (const select of Array.from(selects)) {
       // The wrapper fixes the 36px height and the icon/chevron are overlaid.
       expect(select.parentElement?.className).toContain('h-9');
       expect(select.className).toContain('appearance-none');
     }
+    // The currency trigger shares the same 36px target height.
+    const currencyTrigger = nav.querySelector('[data-testid="country-currency-trigger"]') as HTMLElement;
+    expect(currencyTrigger.className).toMatch(/\bh-9\b/);
   });
 
   it('renders the name and role on separate truncating lines beside the avatar', () => {

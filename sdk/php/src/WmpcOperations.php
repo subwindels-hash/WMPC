@@ -3535,6 +3535,126 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/backup/records/{id}/test-restore', ['id' => $id], body: $body);
     }
 
+    /** GET /api/v1/barcode-studio/admin/policy · operationId: barcodeStudio_getPolicy · public endpoint (no bearer token required) */
+    public function barcodeStudio_getPolicy(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/barcode-studio/admin/policy');
+    }
+
+    /** PUT /api/v1/barcode-studio/admin/policy · operationId: barcodeStudio_putPolicy · public endpoint (no bearer token required) */
+    public function barcodeStudio_putPolicy(array $body): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/barcode-studio/admin/policy', body: $body);
+    }
+
+    /** POST /api/v1/barcode-studio/barcodes/generate · operationId: barcodeStudio_generateBarcodeHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_generateBarcodeHandler(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/barcode-studio/barcodes/generate', body: $body);
+    }
+
+    /** POST /api/v1/barcode-studio/barcodes/validate · operationId: barcodeStudio_validateBarcode · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_validateBarcode(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/barcode-studio/barcodes/validate', body: $body);
+    }
+
+    /** GET /api/v1/barcode-studio/bulk/jobs · operationId: barcodeStudio_listBulkJobsHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_listBulkJobsHandler(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/barcode-studio/bulk/jobs');
+    }
+
+    /** POST /api/v1/barcode-studio/bulk/jobs · operationId: barcodeStudio_createBulkJob · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_createBulkJob(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/barcode-studio/bulk/jobs', body: $body);
+    }
+
+    /** GET /api/v1/barcode-studio/bulk/jobs/{id} · operationId: barcodeStudio_getBulkJobHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_getBulkJobHandler(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/barcode-studio/bulk/jobs/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/barcode-studio/bulk/jobs/{id}/process · operationId: barcodeStudio_processBulkJobHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_processBulkJobHandler(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/barcode-studio/bulk/jobs/{id}/process', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/barcode-studio/bulk/preview · operationId: barcodeStudio_bulkPreview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_bulkPreview(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/barcode-studio/bulk/preview', body: $body);
+    }
+
+    /** POST /api/v1/barcode-studio/business-cards/render · operationId: barcodeStudio_renderBusinessCard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_renderBusinessCard(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/barcode-studio/business-cards/render', body: $body);
+    }
+
+    /** GET /api/v1/barcode-studio/history · operationId: barcodeStudio_history · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_history(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/barcode-studio/history');
+    }
+
+    /** POST /api/v1/barcode-studio/labels/render · operationId: barcodeStudio_renderLabel · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_renderLabel(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/barcode-studio/labels/render', body: $body);
+    }
+
+    /** GET /api/v1/barcode-studio/profile · operationId: barcodeStudio_studioProfile · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_studioProfile(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/barcode-studio/profile');
+    }
+
+    /** POST /api/v1/barcode-studio/qr/generate · operationId: barcodeStudio_generateQrHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_generateQrHandler(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/barcode-studio/qr/generate', body: $body);
+    }
+
+    /** POST /api/v1/barcode-studio/shipping/label · operationId: barcodeStudio_createShippingLabel · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_createShippingLabel(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/barcode-studio/shipping/label', body: $body);
+    }
+
+    /** GET /api/v1/barcode-studio/shipping/orders · operationId: barcodeStudio_shippingOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_shippingOrders(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/barcode-studio/shipping/orders');
+    }
+
+    /** GET /api/v1/barcode-studio/symbologies · operationId: barcodeStudio_symbologies · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_symbologies(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/barcode-studio/symbologies');
+    }
+
+    /** GET /api/v1/barcode-studio/templates · operationId: barcodeStudio_templates · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_templates(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/barcode-studio/templates');
+    }
+
+    /** POST /api/v1/barcode-studio/templates · operationId: barcodeStudio_createTemplate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_createTemplate(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/barcode-studio/templates', body: $body);
+    }
+
+    /** DELETE /api/v1/barcode-studio/templates/{id} · operationId: barcodeStudio_deleteTemplateHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function barcodeStudio_deleteTemplateHandler(string $id): mixed
+    {
+        return $this->client->request('DELETE', '/api/v1/barcode-studio/templates/{id}', ['id' => $id]);
+    }
+
     /** GET /api/v1/bi/executive-summary · operationId: biReporting_executiveSummary · requires bearer JWT (tenant scoping server-side via RLS) */
     public function biReporting_executiveSummary(): mixed
     {
@@ -11171,6 +11291,12 @@ final class WmpcOperations
     public function productDiscovery_frequentlyPurchasedHandler(string $id): mixed
     {
         return $this->client->request('GET', '/api/v1/products/{id}/frequently-bought-with', ['id' => $id]);
+    }
+
+    /** GET /api/v1/products/{id}/offers · operationId: product_getProductOffers · public endpoint (no bearer token required) */
+    public function product_getProductOffers(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/products/{id}/offers', ['id' => $id]);
     }
 
     /** PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS) */

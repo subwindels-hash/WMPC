@@ -212,6 +212,12 @@ describe('tenant RLS migration integrity', () => {
     // 843 -> 845 (2026-11-11): PR #188's Google Ads tables (google_ads_events,
     // google_ads_oauth_credentials) each carry tenant_id and are covered by
     // their alternative policies asserted above.
-    expect(tenantBoundTables.size).toBe(845);
+    // 845 -> 848 (2026-11-13): Barcode & Label Studio's three tables
+    // (barcode_label_templates, barcode_generation_records, barcode_bulk_jobs)
+    // each carry a nullable tenant_id plus ENABLE + FORCE + the standard
+    // tenant_isolation policy in 20261113120000_barcode_label_studio, so the
+    // completeness assertion above stays empty and the pin moves with the
+    // system.
+    expect(tenantBoundTables.size).toBe(848);
   });
 });

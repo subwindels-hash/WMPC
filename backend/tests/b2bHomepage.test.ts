@@ -105,11 +105,11 @@ describe('WMPC B2B/B2C global marketplace homepage variant (HOMEPAGE 5)', () => 
     expect(sections).toContain('Deadline');
   });
 
-  it('includes shop-with-photo, voice shopping, inspiration, frequently searched and shop Nigeria', () => {
+  it('includes shop-with-photo, voice shopping, inspiration, frequently searched and regional discovery', () => {
     const sections = read('frontend/src/components/b2b-home/B2BSections.tsx');
     for (const contract of [
       'Shop With a Photo', 'Try Image Search', 'Just Ask WMPC', 'Try Voice Search',
-      'Explore Product Inspiration', 'Frequently Searched', 'Shop Nigeria', 'Made in Nigeria',
+      'Explore Product Inspiration', 'Frequently Searched', 'Shop your region', 'Local Manufacturers',
       'Take the Marketplace With You', 'Download for Android',
     ]) expect(sections).toContain(contract);
   });

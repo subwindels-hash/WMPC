@@ -98,17 +98,17 @@ which is the correct reading while hosted blockers remain open.
 
 | Artifact | Count | Measured from |
 |---|---|---|
-| Prisma models | 876 | `backend/prisma/schema.prisma` |
+| Prisma models | 879 | `backend/prisma/schema.prisma` |
 | Prisma enums | 115 | `backend/prisma/schema.prisma` |
-| Migrations | 154 | `backend/prisma/migrations/` |
-| Mounted API route groups | 238 | `backend/src/routes/index.ts` |
-| Route modules | 237 | `backend/src/routes/*.routes.ts` |
-| Service modules | 512 | `backend/src/services/` |
+| Migrations | 155 | `backend/prisma/migrations/` |
+| Mounted API route groups | 239 | `backend/src/routes/index.ts` |
+| Route modules | 238 | `backend/src/routes/*.routes.ts` |
+| Service modules | 514 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 518 | `backend/tests/` |
+| Backend test files | 521 | `backend/tests/` |
 | Frontend test files | 213 | `frontend/tests/` |
 | Browser E2E specs | 10 | `frontend/e2e/` |
-| Frontend pages | 339 | `frontend/src/app/**/page.tsx` |
+| Frontend pages | 348 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 9 | `.github/workflows/` |
 | Operational runbooks | 15 | `docs/ops/*-runbook.md` |
 

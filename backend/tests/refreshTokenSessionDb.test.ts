@@ -23,6 +23,23 @@ const db = tenantPrisma();
 const tag = `rtok-${uniq()}`;
 const PASSWORD = 'RefreshToken@2026';
 const createdUserIds: number[] = [];
+
+/**
+ * `db.$transaction` binds to the raw client (the proxy only wraps model
+ * methods), so FORCE-RLS GUCs never reach the transaction connection. The
+ * migration tests must run at owner level (the migration SQL ALTERs and
+ * GRANTs), so each raw transaction starts by binding a local SUPER_ADMIN +
+ * tenant-1 session itself — SET LOCAL, so it dies with the rollback.
+ */
+async function bindTxGucs(tx: { $executeRawUnsafe: (sql: string) => Promise<unknown> }): Promise<void> {
+  await tx.$executeRawUnsafe(
+    `SELECT set_config('app.platform_role', 'SUPER_ADMIN', true),
+            set_config('app.tenant_id', '1', true),
+            set_config('app.user_id', '', true),
+            set_config('app.tenant_role', '', true),
+            set_config('app.service_identity', '', true)`,
+  );
+}
 const MIGRATION_SQL = readFileSync(
   new URL('../prisma/migrations/20261105100000_refresh_token_sha256_lookup/migration.sql', import.meta.url),
   'utf8',
@@ -153,7 +170,13 @@ describeDb('refresh-token sessions: exact-token identity (live auth service)', (
     class Rollback extends Error {}
     let secondRunRevoked = -1;
     await db.$transaction(async (tx) => {
+      await bindTxGucs(tx);
       await tx.refreshToken.create({ data: { user_id: user.id, tenant_id: 1, token_hash: await bcrypt.hash(unstoredRefreshToken(user.id), 10), expires_at: new Date(Date.now() + 86_400_000) } });
+      // This test pins idempotency on a table the owner can see. The migration
+      // deliberately fails on a FORCE table (row_security=off + FORCE — the
+      // next test pins exactly that), so lift FORCE for the duration of this
+      // rollback-only transaction; the DDL rolls back with everything else.
+      await tx.$executeRawUnsafe('ALTER TABLE "refresh_tokens" NO FORCE ROW LEVEL SECURITY');
       await tx.$executeRawUnsafe(MIGRATION_SQL);
       await tx.$executeRawUnsafe(MIGRATION_SQL);
       secondRunRevoked = await tx.refreshToken.count({ where: { user_id: user.id, is_revoked: false } });
@@ -187,6 +210,7 @@ describeDb('refresh-token sessions: exact-token identity (live auth service)', (
     class Rollback extends Error {}
     let outcome: 'failed' | 'succeeded' = 'succeeded';
     await db.$transaction(async (tx) => {
+      await bindTxGucs(tx);
       await tx.refreshToken.create({ data: { user_id: user.id, tenant_id: 1, token_hash: await bcrypt.hash(unstoredRefreshToken(user.id), 10), expires_at: new Date(Date.now() + 86_400_000) } });
       await tx.$executeRawUnsafe('ALTER TABLE "refresh_tokens" FORCE ROW LEVEL SECURITY');
       try {
@@ -221,8 +245,13 @@ describeDb('refresh-token sessions: exact-token identity (live auth service)', (
     class Rollback extends Error {}
     let observed: { legacyRevoked: boolean; digestRevoked: boolean } | null = null;
     await db.$transaction(async (tx) => {
+      await bindTxGucs(tx);
       await tx.refreshToken.create({ data: { user_id: user.id, tenant_id: 1, token_hash: await bcrypt.hash(legacy, 10), expires_at: new Date(Date.now() + 86_400_000) } });
       await tx.refreshToken.create({ data: { user_id: user.id, tenant_id: 1, token_hash: sha256(digestToken), expires_at: new Date(Date.now() + 86_400_000) } });
+      // Same as the idempotency test: the revoke-the-legacy-rows assertion
+      // needs owner visibility, so FORCE is lifted inside this rollback-only
+      // transaction (it restores itself on rollback).
+      await tx.$executeRawUnsafe('ALTER TABLE "refresh_tokens" NO FORCE ROW LEVEL SECURITY');
       await tx.$executeRawUnsafe(MIGRATION_SQL);
       const rows = await tx.refreshToken.findMany({ where: { user_id: user.id }, select: { token_hash: true, is_revoked: true } });
       observed = {

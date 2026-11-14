@@ -241,6 +241,7 @@ import { observabilityRoutes } from './observability.routes.js';
 import { animalMarketplaceRoutes } from './animalMarketplace.routes.js';
 import { announcementRoutes } from './announcement.routes.js';
 import { giftCardTradingRoutes } from './giftCardTrading.routes.js';
+import { barcodeStudioRoutes } from './barcodeStudio.routes.js';
 
 export const router = Router();
 
@@ -482,6 +483,8 @@ router.use('/gift-cards/admin', giftCardAdminRoutes);
 router.use('/gift-cards/admin/merchant-network', giftCardMerchantNetworkAdminRoutes);
 router.use('/gift-cards/payments', giftCardMerchantPaymentsRoutes);
 router.use('/gift-card-trading', giftCardTradingRoutes);
+// WINDELS Barcode & Label Studio (barcodes, QR, labels, shipping, bulk).
+router.use('/barcode-studio', barcodeStudioRoutes);
 // WMPC Gift Card store (consumer catalogue, purchase, delivery, secure reveal).
 // Mounted before the developer API and platform routers: its own literal paths
 // (/catalogue, /mine, /store/admin/*) never collide with their `:id` routes.

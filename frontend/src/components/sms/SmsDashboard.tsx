@@ -27,8 +27,12 @@ const button = 'inline-flex items-center justify-center rounded-lg bg-indigo-700
 const secondary = 'inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 const money = (kobo: number) => `₦${(kobo / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 function walletMoney(wallet: Wallet): string {
-  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: wallet.currency }).format(wallet.availableBalance); }
-  catch { return `${wallet.currency} ${wallet.availableBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
+  // The platform's default display locale (en-NG, same as the money
+  // fallback + localization provider): a USD balance renders with the
+  // unambiguous dollar-family marker (US$50.00), never a bare "$" that
+  // could read as any dollar currency.
+  try { return new Intl.NumberFormat('en-NG', { style: 'currency', currency: wallet.currency }).format(wallet.availableBalance); }
+  catch { return `${wallet.currency} ${wallet.availableBalance.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; }
 }
 const date = (value: string) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 function errorMessage(error: unknown): string {

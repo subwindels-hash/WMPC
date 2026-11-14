@@ -57,10 +57,10 @@ function passThrough(_req: unknown, _res: unknown, next: () => void) {
   next();
 }
 
-// Keep the real `Prisma` namespace: the currency layer does its money maths with
-// `Prisma.Decimal`, and an empty stub made every price fail to parse (400).
 vi.mock('@prisma/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@prisma/client')>();
+  // Keep the real Prisma namespace (Decimal is needed by the currency
+  // localisation layer); stub only the client constructor itself.
   return { ...actual, PrismaClient: class {}, ProductStatus: { ACTIVE: 'ACTIVE' } };
 });
 vi.mock('../src/config/prismaAdapter.js', () => ({ prismaClientOptions: () => ({}) }));

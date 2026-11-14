@@ -122,11 +122,14 @@ async function cleanup() {
     await q(`DELETE FROM smm_favorite_services WHERE user_id = ${CUSTOMER}`);
     await q(`DELETE FROM smm_user_prices WHERE user_id = ${CUSTOMER}`);
     await q(`DELETE FROM wallet_ledger WHERE wallet_id IN (SELECT id FROM wallets WHERE user_id = ${CUSTOMER})`);
-    await q(`DELETE FROM audit_logs WHERE user_id = ${ADMIN}`);
     await q(`DELETE FROM secret_entries WHERE key LIKE 'smm.provider.SMMDEL%'`);
     await q(`DELETE FROM smm_services WHERE provider_id IN (SELECT id FROM smm_providers WHERE code LIKE 'SMMDEL%')`);
     await q(`DELETE FROM smm_providers WHERE code LIKE 'SMMDEL%'`);
   });
+  // Fixture audit rows are intentionally NOT deleted: audit_logs is append-only
+  // at the database level (BEFORE DELETE trigger, REVOKE from PUBLIC+runtime —
+  // audit_logs_immutability migration). The suite's audit assertions are
+  // existence-based, so accumulated rows never change them.
 }
 
 describeDb('smm deletion (DB): provider + catalog deletes on real PostgreSQL', () => {

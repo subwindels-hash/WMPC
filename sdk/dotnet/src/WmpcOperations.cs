@@ -2370,6 +2370,86 @@ public sealed class WmpcOperations
     public Task<object?> BackupRecoveryTestRestore(string id, object? body) =>
         _client.Request("POST", "/api/v1/backup/records/{id}/test-restore", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
+    /// <summary>GET /api/v1/barcode-studio/admin/policy · operationId: barcodeStudio_getPolicy · public endpoint (no bearer token required)</summary>
+    public Task<object?> BarcodeStudioGetPolicy() =>
+        _client.Request("GET", "/api/v1/barcode-studio/admin/policy");
+
+    /// <summary>PUT /api/v1/barcode-studio/admin/policy · operationId: barcodeStudio_putPolicy · public endpoint (no bearer token required)</summary>
+    public Task<object?> BarcodeStudioPutPolicy(object? body) =>
+        _client.Request("PUT", "/api/v1/barcode-studio/admin/policy", body: body);
+
+    /// <summary>POST /api/v1/barcode-studio/barcodes/generate · operationId: barcodeStudio_generateBarcodeHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioGenerateBarcodeHandler(object? body) =>
+        _client.Request("POST", "/api/v1/barcode-studio/barcodes/generate", body: body);
+
+    /// <summary>POST /api/v1/barcode-studio/barcodes/validate · operationId: barcodeStudio_validateBarcode · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioValidateBarcode(object? body) =>
+        _client.Request("POST", "/api/v1/barcode-studio/barcodes/validate", body: body);
+
+    /// <summary>GET /api/v1/barcode-studio/bulk/jobs · operationId: barcodeStudio_listBulkJobsHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioListBulkJobsHandler() =>
+        _client.Request("GET", "/api/v1/barcode-studio/bulk/jobs");
+
+    /// <summary>POST /api/v1/barcode-studio/bulk/jobs · operationId: barcodeStudio_createBulkJob · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioCreateBulkJob(object? body) =>
+        _client.Request("POST", "/api/v1/barcode-studio/bulk/jobs", body: body);
+
+    /// <summary>GET /api/v1/barcode-studio/bulk/jobs/{id} · operationId: barcodeStudio_getBulkJobHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioGetBulkJobHandler(string id) =>
+        _client.Request("GET", "/api/v1/barcode-studio/bulk/jobs/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/barcode-studio/bulk/jobs/{id}/process · operationId: barcodeStudio_processBulkJobHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioProcessBulkJobHandler(string id, object? body) =>
+        _client.Request("POST", "/api/v1/barcode-studio/bulk/jobs/{id}/process", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/barcode-studio/bulk/preview · operationId: barcodeStudio_bulkPreview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioBulkPreview(object? body) =>
+        _client.Request("POST", "/api/v1/barcode-studio/bulk/preview", body: body);
+
+    /// <summary>POST /api/v1/barcode-studio/business-cards/render · operationId: barcodeStudio_renderBusinessCard · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioRenderBusinessCard(object? body) =>
+        _client.Request("POST", "/api/v1/barcode-studio/business-cards/render", body: body);
+
+    /// <summary>GET /api/v1/barcode-studio/history · operationId: barcodeStudio_history · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioHistory() =>
+        _client.Request("GET", "/api/v1/barcode-studio/history");
+
+    /// <summary>POST /api/v1/barcode-studio/labels/render · operationId: barcodeStudio_renderLabel · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioRenderLabel(object? body) =>
+        _client.Request("POST", "/api/v1/barcode-studio/labels/render", body: body);
+
+    /// <summary>GET /api/v1/barcode-studio/profile · operationId: barcodeStudio_studioProfile · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioStudioProfile() =>
+        _client.Request("GET", "/api/v1/barcode-studio/profile");
+
+    /// <summary>POST /api/v1/barcode-studio/qr/generate · operationId: barcodeStudio_generateQrHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioGenerateQrHandler(object? body) =>
+        _client.Request("POST", "/api/v1/barcode-studio/qr/generate", body: body);
+
+    /// <summary>POST /api/v1/barcode-studio/shipping/label · operationId: barcodeStudio_createShippingLabel · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioCreateShippingLabel(object? body) =>
+        _client.Request("POST", "/api/v1/barcode-studio/shipping/label", body: body);
+
+    /// <summary>GET /api/v1/barcode-studio/shipping/orders · operationId: barcodeStudio_shippingOrders · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioShippingOrders() =>
+        _client.Request("GET", "/api/v1/barcode-studio/shipping/orders");
+
+    /// <summary>GET /api/v1/barcode-studio/symbologies · operationId: barcodeStudio_symbologies · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioSymbologies() =>
+        _client.Request("GET", "/api/v1/barcode-studio/symbologies");
+
+    /// <summary>GET /api/v1/barcode-studio/templates · operationId: barcodeStudio_templates · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioTemplates() =>
+        _client.Request("GET", "/api/v1/barcode-studio/templates");
+
+    /// <summary>POST /api/v1/barcode-studio/templates · operationId: barcodeStudio_createTemplate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioCreateTemplate(object? body) =>
+        _client.Request("POST", "/api/v1/barcode-studio/templates", body: body);
+
+    /// <summary>DELETE /api/v1/barcode-studio/templates/{id} · operationId: barcodeStudio_deleteTemplateHandler · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> BarcodeStudioDeleteTemplateHandler(string id) =>
+        _client.Request("DELETE", "/api/v1/barcode-studio/templates/{id}", new Dictionary<string, object?> { ["id"] = id });
+
     /// <summary>GET /api/v1/bi/executive-summary · operationId: biReporting_executiveSummary · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> BiReportingExecutiveSummary() =>
         _client.Request("GET", "/api/v1/bi/executive-summary");
@@ -7461,6 +7541,10 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/products/{id}/frequently-bought-with · operationId: productDiscovery_frequentlyPurchasedHandler · public endpoint (no bearer token required)</summary>
     public Task<object?> ProductDiscoveryFrequentlyPurchasedHandler(string id) =>
         _client.Request("GET", "/api/v1/products/{id}/frequently-bought-with", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/products/{id}/offers · operationId: product_getProductOffers · public endpoint (no bearer token required)</summary>
+    public Task<object?> ProductGetProductOffers(string id) =>
+        _client.Request("GET", "/api/v1/products/{id}/offers", new Dictionary<string, object?> { ["id"] = id });
 
     /// <summary>PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProductSetReaction(string id, object? body) =>

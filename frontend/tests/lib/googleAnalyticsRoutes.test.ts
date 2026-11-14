@@ -43,8 +43,10 @@ describe('every page of the site is classified', () => {
 
   it('pins how many pages fall in each area — a change here is a decision, not a side effect', () => {
     const count = (area: string) => ALL.filter((page) => page.area === area).length;
+    // 339 -> 348 pages, 138 -> 147 standard: the nine Barcode & Label Studio
+    // pages (dashboard/barcode-studio hub + eight tool pages) and nothing else.
     expect({ total: ALL.length, excluded: count('excluded'), standard: count('standard'), catalogue: count('catalogue') })
-      .toEqual({ total: 339, excluded: 167, standard: 138, catalogue: 34 });
+      .toEqual({ total: 348, excluded: 167, standard: 147, catalogue: 34 });
     const reasons: Record<string, number> = {};
     for (const page of ALL) if (page.excludedBecause) reasons[page.excludedBecause] = (reasons[page.excludedBecause] ?? 0) + 1;
     expect(reasons).toEqual({ staff: 77, console: 57, health: 18, credential: 13, identity: 2 });

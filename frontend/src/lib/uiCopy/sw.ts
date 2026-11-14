@@ -237,6 +237,7 @@ Developer platform\tJukwaa la watengenezaji
 API Documentation\tNyaraka za API
 SMS API guide\tMwongozo wa API ya SMS
 Theme studio\tStudio ya mandhari
+Barcode Studio\tStudio ya barcode
 Integration marketplace\tSoko la miunganisho
 AI agent marketplace\tSoko la mawakala wa AI
 Identity verification\tUthibitishaji wa utambulisho

@@ -237,6 +237,7 @@ Developer platform\tEntwicklerplattform
 API Documentation\tAPI-Dokumentation
 SMS API guide\tSMS-API-Leitfaden
 Theme studio\tTheme-Studio
+Barcode Studio\tBarcode-Studio
 Integration marketplace\tIntegrationsmarktplatz
 AI agent marketplace\tMarktplatz für KI-Agenten
 Identity verification\tIdentitätsprüfung

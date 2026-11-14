@@ -237,6 +237,7 @@ Developer platform\tIkpo okwu ndị nrụpụta
 API Documentation\tAkwụkwọ API
 SMS API guide\tNtụziaka API SMS
 Theme studio\tỤlọ ọrụ isiokwu
+Barcode Studio\tStudio baakoodi
 Integration marketplace\tAhịa njikọ
 AI agent marketplace\tAhịa ndị nnọchite AI
 Identity verification\tNkwenye njirimara

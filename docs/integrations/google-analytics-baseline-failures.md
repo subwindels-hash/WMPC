@@ -7,13 +7,21 @@ here was hidden, skipped or re-pinned to make the change look better.
 
 Read with the [verification report](google-analytics-verification.md).
 
+**Updated 13 November 2026:** the 11 backend tests and the 18 website tests
+listed below have since been fixed **on this branch** — `28e6316` (backend)
+and `d082dad` (website). Both suites now run **0 failed** here: backend
+5,907 passed / 0 failed / 877 skipped (7,298 tests, 522 files), website
+3,158 passed / 0 failed (213 files). `main` at `ed6ac3b` still had all of
+them. The rest of this page records the original comparison that identified
+each failure, unchanged.
+
 ## Summary
 
 | Where | Failing on `main` | Failing here | Added by this change |
 | --- | --- | --- | --- |
 | GitHub Actions | All jobs (billing) | All jobs (billing): none ran any code | 0 |
-| Backend tests | 11 tests in 6 files | The same 11 tests in 6 files | 0 |
-| Website tests | 18 tests in 12 files | The same 18 tests in 12 files | 0 |
+| Backend tests | 11 tests in 6 files | **0** — the same 11 fixed here in `28e6316` | 0 |
+| Website tests | 18 tests in 12 files | **0** — the same 18 fixed here in `d082dad` | 0 |
 | Checks run by CI (22 scripts) | 1 fails | None fails | 0 (1 fewer) |
 | Backend type check | No error | No error | — |
 | Website lint, type check, build | Pass | Pass | — |
@@ -58,6 +66,12 @@ that passes on `main`.
 None of these files, and none of the code they test, is touched by this
 change. Why each fails was not looked into further here.
 
+**Fixed on this branch in `28e6316`** ("Fix the 11 pre-existing backend test
+failures"): each cause was diagnosed and fixed at the source (site catalog
+wording/addresses, the product-detail request, the rate-limit rule), verified
+133/133 across the six files, and a full run now reports **5,907 passed, 0
+failed**, 877 skipped. `queueIsolation.test.ts` still needs Redis (section 7).
+
 ## 2. Website tests
 
 | | Files | Tests | Passed | Failed |
@@ -74,6 +88,15 @@ The same 18 tests fail on both sides, with the same messages: `CartDrawer` 1,
 shown; none is in a file this change touches. The
 918 tests that exist only here (915 for Google Analytics in 18 files, 3 for
 its dashboard page in the dashboard sweep) all pass.
+
+**Fixed on this branch in `d082dad`** ("Fix the 18 pre-existing frontend test
+failures"): the money fallback locale (`en-NG`, the platform default display
+locale), the neutral `useDetectedCountry` default, market-country persistence
+that keeps a manually chosen language, the phone hero's 312px pairing, the
+header's currency trigger, the `display_price` display path, the SMS wallet
+balance format, and two tests that still described the old pager and the old
+status endpoint. A full run now reports **3,158 passed, 0 failed** (213
+files).
 
 ## 3. Checks run by CI
 

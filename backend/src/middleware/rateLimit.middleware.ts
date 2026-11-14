@@ -224,6 +224,25 @@ export const giftCardRedemptionLimiter = rateLimit({
   },
 });
 
+// WINDELS Barcode & Label Studio — generation/render limiter. Barcodes and
+// QR codes are cheap; label PDFs and CSV bulk previews are not. 60/min per IP
+// keeps a single client from turning the studio into a CPU furnace while
+// staying invisible to a human clicking through templates.
+export const barcodeStudioLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: {
+      code: 'BARCODE_STUDIO_RATE_LIMIT',
+      message: 'Too many generation requests, please try again in a minute',
+    },
+  },
+  keyGenerator: (req) => req.ip || 'unknown',
+});
+
 // Marketplace Applause limiter — TRANSPORT-layer cap, deliberately distinct
 // from the per-(content, user) clap budget enforced in applause.service.ts.
 //

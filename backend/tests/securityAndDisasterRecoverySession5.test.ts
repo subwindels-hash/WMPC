@@ -393,8 +393,12 @@ describeDb('Session 5 — Live PostgreSQL 17 RLS, wmpc_runtime Least Privilege, 
       const drillEvidence = JSON.parse(fs.readFileSync(path.join(evidenceDir, jsonFiles[0]), 'utf8'));
       expect(drillEvidence.passed).toBe(true);
       expect(drillEvidence.scope).toBe('full-catalog');
-      expect(drillEvidence.tableCount).toBe(874);
-      expect(drillEvidence.verifiedTables).toBe(874);
+      // 879 = every Prisma model's table (governance prismaModels pin) minus
+      // nothing; _prisma_migrations is not counted by the drill. Bumped from
+      // 874 with the barcode & label studio domain (3 tables) + GA/Visitor
+      // Intelligence additions on this branch.
+      expect(drillEvidence.tableCount).toBe(879);
+      expect(drillEvidence.verifiedTables).toBe(879);
       expect(drillEvidence.mismatchedTables).toBe(0);
 
       // Run post-restore business & financial invariants against the restored wmpc_drill database

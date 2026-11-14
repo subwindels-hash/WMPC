@@ -127,6 +127,10 @@ export default function LocalePreferences() {
                 // Country and currency move together; the provider re-resolves
                 // and re-prices the page from the persisted choice.
                 const code = event.target.value;
+                // Market defaults (country key + currency + language when no
+                // manual language was chosen) persist quietly — the display
+                // selection below is the single announcement for this change.
+                selectMarketCountry(code, false);
                 saveManualSelection({ country: code, currency: getMarketProfile(code)?.currency ?? null });
                 sync();
               }}

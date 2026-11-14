@@ -17,15 +17,18 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
     expect(result.actual).toEqual(
       expect.objectContaining({
         // 864 frozen + 4 (PR #184 drift) + 6 (Visitor Intelligence) + 2 (Google Ads, PR #188)
-        prismaModels: 876,
+        // + 3 (Barcode & Label Studio: barcode_studio_templates, barcode_generation_records, barcode_bulk_jobs; FF-2026-11-13)
+        prismaModels: 879,
         // 114 + 1 (Google Ads, PR #188)
         prismaEnums: 115,
         // 1929 + 9 (PR #184) + 9 (Visitor Intelligence) + 3 (Meta Pixel, PR #186) + 5 (TikTok Pixel, PR #189) + 9 (Google Ads, PR #188)
-        // + 7 (Google Analytics, PR #190; registered in approvedExceptions under FF-2026-11-11)
-        openApiPaths: 1971,
+        // + 7 (Google Analytics, PR #190) + 17 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
+        // + 1 (product offers path, PR #192; approvedExceptions under FF-2026-11-14)
+        openApiPaths: 1989,
         // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
-        // + 9 (Google Analytics, PR #190; registered in approvedExceptions under FF-2026-11-11)
-        openApiOperations: 2442,
+        // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
+        // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
+        openApiOperations: 2463,
       }),
     );
   });
@@ -63,10 +66,10 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
 
   it('measures non-zero surface across models, enums, services, routes, OpenAPI, and frontend pages', () => {
     const surface = measureSurface(repoRoot);
-    expect(surface.prismaModels).toBe(876);
+    expect(surface.prismaModels).toBe(879);
     expect(surface.prismaEnums).toBe(115);
-    expect(surface.backendServices).toBeGreaterThanOrEqual(497);
-    expect(surface.backendRoutes).toBeGreaterThanOrEqual(236);
-    expect(surface.frontendPages).toBeGreaterThanOrEqual(324);
+    expect(surface.backendServices).toBeGreaterThanOrEqual(514);
+    expect(surface.backendRoutes).toBeGreaterThanOrEqual(239);
+    expect(surface.frontendPages).toBeGreaterThanOrEqual(348);
   });
 });

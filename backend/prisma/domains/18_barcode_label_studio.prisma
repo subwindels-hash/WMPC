@@ -1,0 +1,104 @@
+// ============================================================
+// WMPC — WINDELS Barcode & Label Studio — bounded context 18.
+//
+// Three tables behind the Barcode & Label Studio surfaces
+// (barcode/QR generation, label designer, shipping labels,
+// business cards, bulk generation):
+//
+//   • barcode_label_templates     saved user/shared label layouts
+//   • barcode_generation_records  generation history (metadata only)
+//   • barcode_bulk_jobs           CSV/batch generation jobs
+//
+// Design rules encoded here, not only in code:
+//   • Generated documents are never persisted server-side — the
+//     render happens in-request and only METADATA is recorded.
+//     There is no file store to leak, authorise or expire.
+//   • `barcode_generation_records.summary` must never contain QR
+//     payload contents (Wi-Fi passwords, vCard bodies) or barcode
+//     data beyond the symbology name and length — the history is
+//     a ledger of activity, not a second copy of the data.
+//   • Every table carries `tenant_id` and ships ENABLE + FORCE ROW
+//     LEVEL SECURITY with the standard `tenant_isolation` policy
+//     in the companion migration.
+//
+// Personal data: rows are keyed to their owner through
+// `user_id`; a saved shipping-label template may contain
+// recipient addresses inside `definition`. Registered in
+// PERSONAL_DATA_REGISTRY (ordinary personal data, ERASE on
+// request; TABLE_LINKS: user_id).
+// ============================================================
+
+model BarcodeLabelTemplate {
+  id            Int      @id @default(autoincrement())
+  tenant_id     Int?     @map("tenant_id")
+  /// The user who created the template (always present).
+  user_id Int      @map("user_id")
+  name          String
+  /// PRODUCT_LABEL | ASSET_LABEL | SHIPPING_LABEL | SHELF_LABEL |
+  /// BOX_LABEL | BUSINESS_CARD | GENERIC_LABEL
+  kind          String
+  /// PRIVATE (owner only) | SHARED (visible to every tenant user;
+  /// creating a SHARED template requires SUPER_ADMIN).
+  scope         String    @default("PRIVATE")
+  /// { width_mm, height_mm, page: PORTRAIT|LANDSCAPE, margins_mm,
+  ///   elements: [ { type: text|barcode|qr|field|rect|line, ... } ] }
+  definition    Json
+  is_default    Boolean   @default(false) @map("is_default")
+  created_at    DateTime  @default(now()) @map("created_at")
+  updated_at    DateTime  @updatedAt @map("updated_at")
+
+  @@index([user_id])
+  @@index([tenant_id])
+  @@index([scope])
+  @@map("barcode_label_templates")
+}
+
+model BarcodeGenerationRecord {
+  id            Int      @id @default(autoincrement())
+  tenant_id     Int?     @map("tenant_id")
+  user_id Int      @map("user_id")
+  /// BARCODE | QR | LABEL | SHIPPING_LABEL | BUSINESS_CARD | BULK
+  kind          String
+  /// Symbology name for BARCODE/QR rows (e.g. "code128", "qrcode").
+  symbology     String?  @map("symbology")
+  /// Activity summary ONLY: counts, template kind, output format,
+  /// error codes. NEVER raw encoded data or QR payload contents.
+  summary       Json     @default("{}")
+  /// PNG | SVG | PDF
+  output_format String   @map("output_format")
+  /// SUCCESS | FAILED
+  status        String    @default("SUCCESS")
+  error_code    String?  @map("error_code")
+  created_at    DateTime  @default(now()) @map("created_at")
+
+  @@index([user_id, created_at])
+  @@index([tenant_id])
+  @@index([kind, created_at])
+  @@map("barcode_generation_records")
+}
+
+model BarcodeBulkJob {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  user_id  Int      @map("user_id")
+  /// BARCODE | LABEL
+  kind           String
+  /// QUEUED | PROCESSING | COMPLETED | FAILED
+  status         String    @default("QUEUED")
+  total_rows     Int       @default(0) @map("total_rows")
+  processed_rows Int       @default(0) @map("processed_rows")
+  failed_rows    Int       @default(0) @map("failed_rows")
+  /// Per-row results: [{ row, status: OK|INVALID|ERROR, error?, ref }]
+  /// — never the generated image bytes.
+  results        Json      @default("[]")
+  /// Column mapping + symbology/template options used for the run.
+  options        Json      @default("{}")
+  error          String?
+  created_at     DateTime  @default(now()) @map("created_at")
+  updated_at     DateTime  @updatedAt @map("updated_at")
+
+  @@index([user_id, created_at])
+  @@index([status])
+  @@index([tenant_id])
+  @@map("barcode_bulk_jobs")
+}

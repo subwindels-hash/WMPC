@@ -58,7 +58,7 @@
   },
   {
     "href": "/food",
-    "label": "Food vendors",
+    "label": "Food",
     "group": "Shop",
     "description": "Redirects to the Food Vendors department page.",
     "menu": false
@@ -1210,6 +1210,14 @@
     "label": "Dashboard",
     "group": "My Account",
     "description": "Your WMPC overview: orders, wallet activity, saved items and recommendations.",
+    "menu": true,
+    "authOnly": true
+  },
+  {
+    "href": "/dashboard/barcode-studio",
+    "label": "Barcode Studio",
+    "group": "My Account",
+    "description": "Barcode, QR and label tools: generators, a label designer, shipping labels from real orders, bulk generation, saved templates and history.",
     "menu": true,
     "authOnly": true
   },

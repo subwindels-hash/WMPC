@@ -185,6 +185,9 @@ export function startWorkers(): Promise<Worker[]> {
     eventTicketCleanup.startEventTicketCleanupWorker();
     vendorPayout.startVendorPayoutWorker();
     instantWithdrawal.startInstantWithdrawalWorker();
+    // Barcode & Label Studio — CSV bulk jobs larger than the inline limit.
+    const barcodeStudio = await import('../jobs/barcodeStudioBulk.job.js');
+    barcodeStudio.startBarcodeBulkWorker();
     // Website AI knowledge sync worker (§9). The repeatable sweep is only
     // scheduled when KNOWLEDGE_SYNC_QUEUE=true; the in-process scheduler stays
     // the default so existing deployments keep behaving exactly as before.
