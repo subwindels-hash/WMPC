@@ -59,37 +59,37 @@
       "metric": "prismaModels",
       "delta": 6,
       "reason": "Visitor Analytics & Real-Time User Monitoring: VisitorSession, VisitorActivity, VisitorLocation, VisitorPageView, VisitorAnalyticsDaily, VisitorTrackingConfiguration (spec-mandated data model).",
-      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendServices",
       "delta": 2,
       "reason": "Visitor Intelligence write path (visitorTracking.service.ts) and dashboard/read/realtime path (visitorAnalytics.service.ts).",
-      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendRoutes",
       "delta": 1,
       "reason": "Mounted /visitor-intelligence router (public track + admin monitoring + super-admin config).",
-      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "openApiPaths",
       "delta": 9,
       "reason": "Visitor Intelligence surface: track, session/end, online, map, analytics, traffic-sources, reports, realtime/stream, config.",
-      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "openApiOperations",
       "delta": 10,
       "reason": "Visitor Intelligence operations (10 across the 9 paths; config has GET+PUT).",
-      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "frontendPages",
       "delta": 11,
       "reason": "Six Visitor Intelligence pages under dashboard/super-admin (incl. Analytics Configuration) and five under dashboard/admin.",
-      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendServices",
@@ -186,6 +186,42 @@
       "delta": 9,
       "reason": "Google Analytics 4 integration: GET and PUT /api/v1/admin/google-analytics; PUT and DELETE /api/v1/admin/google-analytics/credentials; POST /api/v1/admin/google-analytics/test; GET /api/v1/admin/google-analytics/report; GET /api/v1/analytics/google-analytics/config; GET /api/v1/analytics/google-analytics/products/screen; POST /api/v1/analytics/google-analytics/events/claim. Owner sign-off pending.",
       "ticket": "FF-2026-11-11 (docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md; branch arena/5f0f4642-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 3,
+      "reason": "WINDELS Barcode & Label Studio: BarcodeStudioTemplate, BarcodeGenerationRecord and BarcodeBulkJob — saved templates, metadata-only generation history (payloads never persisted) and durable bulk-job state.",
+      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 2,
+      "reason": "Barcode & Label Studio services: barcodeStudio.service.ts (symbology registry/validation/generation/QR payloads) and labelStudio.service.ts (templates, renders, CSV/bulk, studio policy).",
+      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "backendRoutes",
+      "delta": 1,
+      "reason": "Mounted /barcode-studio router (20 endpoints: symbologies, barcode/QR generation, templates, labels, business cards, shipping labels, bulk jobs, history, admin policy).",
+      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 17,
+      "reason": "Barcode & Label Studio OpenAPI surface (17 new paths under /api/v1/barcode-studio, counted after openapi:generate at 1988 total paths).",
+      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 20,
+      "reason": "Barcode & Label Studio operations (20 operations across the 17 paths; admin policy has GET+PUT, bulk has GET+POST detail, etc.; 2462 total operations).",
+      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 9,
+      "reason": "Barcode & Label Studio pages: hub + barcode + qr + labels + shipping + business-cards + bulk + library + api under frontend/src/app/dashboard/barcode-studio.",
+      "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
     }
   ]
 }

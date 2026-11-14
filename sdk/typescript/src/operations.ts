@@ -2947,6 +2947,106 @@ export class WmpcOperations {
     return this.client.request('/api/v1/backup/records/{id}/test-restore', { method: 'POST', pathParams: { id }, body });
   }
 
+  /** GET /api/v1/barcode-studio/admin/policy · operationId: barcodeStudio_getPolicy · public endpoint (no bearer token required) */
+  async barcodeStudio_getPolicy(): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/admin/policy', { method: 'GET' });
+  }
+
+  /** PUT /api/v1/barcode-studio/admin/policy · operationId: barcodeStudio_putPolicy · public endpoint (no bearer token required) */
+  async barcodeStudio_putPolicy(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/admin/policy', { method: 'PUT', body });
+  }
+
+  /** POST /api/v1/barcode-studio/barcodes/generate · operationId: barcodeStudio_generateBarcodeHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_generateBarcodeHandler(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/barcodes/generate', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/barcode-studio/barcodes/validate · operationId: barcodeStudio_validateBarcode · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_validateBarcode(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/barcodes/validate', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/barcode-studio/bulk/jobs · operationId: barcodeStudio_listBulkJobsHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_listBulkJobsHandler(): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/bulk/jobs', { method: 'GET' });
+  }
+
+  /** POST /api/v1/barcode-studio/bulk/jobs · operationId: barcodeStudio_createBulkJob · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_createBulkJob(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/bulk/jobs', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/barcode-studio/bulk/jobs/{id} · operationId: barcodeStudio_getBulkJobHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_getBulkJobHandler(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/bulk/jobs/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/barcode-studio/bulk/jobs/{id}/process · operationId: barcodeStudio_processBulkJobHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_processBulkJobHandler(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/bulk/jobs/{id}/process', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/barcode-studio/bulk/preview · operationId: barcodeStudio_bulkPreview · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_bulkPreview(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/bulk/preview', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/barcode-studio/business-cards/render · operationId: barcodeStudio_renderBusinessCard · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_renderBusinessCard(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/business-cards/render', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/barcode-studio/history · operationId: barcodeStudio_history · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_history(): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/history', { method: 'GET' });
+  }
+
+  /** POST /api/v1/barcode-studio/labels/render · operationId: barcodeStudio_renderLabel · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_renderLabel(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/labels/render', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/barcode-studio/profile · operationId: barcodeStudio_studioProfile · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_studioProfile(): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/profile', { method: 'GET' });
+  }
+
+  /** POST /api/v1/barcode-studio/qr/generate · operationId: barcodeStudio_generateQrHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_generateQrHandler(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/qr/generate', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/barcode-studio/shipping/label · operationId: barcodeStudio_createShippingLabel · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_createShippingLabel(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/shipping/label', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/barcode-studio/shipping/orders · operationId: barcodeStudio_shippingOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_shippingOrders(): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/shipping/orders', { method: 'GET' });
+  }
+
+  /** GET /api/v1/barcode-studio/symbologies · operationId: barcodeStudio_symbologies · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_symbologies(): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/symbologies', { method: 'GET' });
+  }
+
+  /** GET /api/v1/barcode-studio/templates · operationId: barcodeStudio_templates · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_templates(): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/templates', { method: 'GET' });
+  }
+
+  /** POST /api/v1/barcode-studio/templates · operationId: barcodeStudio_createTemplate · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_createTemplate(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/templates', { method: 'POST', body });
+  }
+
+  /** DELETE /api/v1/barcode-studio/templates/{id} · operationId: barcodeStudio_deleteTemplateHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+  async barcodeStudio_deleteTemplateHandler(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/barcode-studio/templates/{id}', { method: 'DELETE', pathParams: { id } });
+  }
+
   /** GET /api/v1/bi/executive-summary · operationId: biReporting_executiveSummary · requires bearer JWT (tenant scoping server-side via RLS) */
   async biReporting_executiveSummary(): Promise<unknown> {
     return this.client.request('/api/v1/bi/executive-summary', { method: 'GET' });

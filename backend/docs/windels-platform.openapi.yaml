@@ -150,6 +150,8 @@ tags:
     description: Operations mounted at /api/v1/b2b-quotes
   - name: Backup Recovery
     description: Operations mounted at /api/v1/backup
+  - name: Barcode Studio
+    description: Operations mounted at /api/v1/barcode-studio
   - name: Bi Reporting
     description: Operations mounted at /api/v1/bi
   - name: Blog
@@ -12400,6 +12402,380 @@ paths:
             schema: { type: object, additionalProperties: true }
       responses:
         '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/admin/policy:
+    get:
+      operationId: barcodeStudio_getPolicy
+      summary: Get policy
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.getPolicy
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    put:
+      operationId: barcodeStudio_putPolicy
+      summary: Put policy
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.putPolicy
+      x-schema-derived: false
+      x-required-roles: [SUPER_ADMIN]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/barcodes/generate:
+    post:
+      operationId: barcodeStudio_generateBarcodeHandler
+      summary: Generate barcode handler
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.generateBarcodeHandler
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/barcodes/validate:
+    post:
+      operationId: barcodeStudio_validateBarcode
+      summary: Validate barcode
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.validateBarcode
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/bulk/jobs:
+    post:
+      operationId: barcodeStudio_createBulkJob
+      summary: Create bulk job
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.createBulkJob
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: barcodeStudio_listBulkJobsHandler
+      summary: List bulk jobs handler
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.listBulkJobsHandler
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/bulk/jobs/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: barcodeStudio_getBulkJobHandler
+      summary: Get bulk job handler
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.getBulkJobHandler
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/bulk/jobs/{id}/process:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: barcodeStudio_processBulkJobHandler
+      summary: Process bulk job handler
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.processBulkJobHandler
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/bulk/preview:
+    post:
+      operationId: barcodeStudio_bulkPreview
+      summary: Bulk preview
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.bulkPreview
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/business-cards/render:
+    post:
+      operationId: barcodeStudio_renderBusinessCard
+      summary: Render business card
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.renderBusinessCard
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/history:
+    get:
+      operationId: barcodeStudio_history
+      summary: History
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.history
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/labels/render:
+    post:
+      operationId: barcodeStudio_renderLabel
+      summary: Render label
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.renderLabel
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/profile:
+    get:
+      operationId: barcodeStudio_studioProfile
+      summary: Studio profile
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.studioProfile
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/qr/generate:
+    post:
+      operationId: barcodeStudio_generateQrHandler
+      summary: Generate qr handler
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.generateQrHandler
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/shipping/label:
+    post:
+      operationId: barcodeStudio_createShippingLabel
+      summary: Create shipping label
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.createShippingLabel
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/shipping/orders:
+    get:
+      operationId: barcodeStudio_shippingOrders
+      summary: Shipping orders
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.shippingOrders
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/symbologies:
+    get:
+      operationId: barcodeStudio_symbologies
+      summary: Symbologies
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.symbologies
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/templates:
+    get:
+      operationId: barcodeStudio_templates
+      summary: Templates
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.templates
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: barcodeStudio_createTemplate
+      summary: Create template
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.createTemplate
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/barcode-studio/templates/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      operationId: barcodeStudio_deleteTemplateHandler
+      summary: Delete template handler
+      tags: [Barcode Studio]
+      description: Handled by barcodeStudio.controller.deleteTemplateHandler
+      x-schema-derived: false
+      responses:
+        '200':
           description: Successful response
           content:
             application/json:

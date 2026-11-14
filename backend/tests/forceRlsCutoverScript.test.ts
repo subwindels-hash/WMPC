@@ -17,7 +17,7 @@ function tablesIn(sql: string, regex: RegExp): string[] {
 describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
-  it('census matches reality: 849 tenant-bound tables, 151 already FORCE, 698 candidates', () => {
+  it('census matches reality: 852 tenant-bound tables, 154 already FORCE, 698 candidates', () => {
     // 731 static `ALTER TABLE "x" ENABLE ROW LEVEL SECURITY` statements +
     // 60 tables across PL/pgSQL `FOREACH ... IN ARRAY ARRAY[...]` additive
     // verticals (vendor payout, marketplace funding, security identity,
@@ -61,9 +61,15 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     // 20261110120000_google_ads_integration, so they grow the ENABLE-only
     // candidate set by two; cutover/rollback regenerated with
     // `node scripts/force-rls-cutover.mjs` (698 flips).
-    expect(enabled.size).toBe(849);
-    expect(forced.size).toBe(151);
-    expect(candidates.length).toBe(698); // 849 enabled - 151 already FORCE
+    // 849/151/698 -> 852/154/698 (2026-11-13): Barcode & Label Studio's three
+    // tables (barcode_studio_templates, barcode_generation_records,
+    // barcode_bulk_jobs) ship ENABLE+FORCE from
+    // 20261113120000_barcode_label_studio, so they move `enabled` and `forced`
+    // together and the ENABLE-only candidate set stays at 698 (regenerated
+    // with `node scripts/force-rls-cutover.mjs` — byte-identical output).
+    expect(enabled.size).toBe(852);
+    expect(forced.size).toBe(154);
+    expect(candidates.length).toBe(698); // 852 enabled - 154 already FORCE
   });
 
   it('covers every ENABLE-only candidate exactly once in the cutover script', () => {

@@ -14770,6 +14770,54 @@ CREATE TABLE "visitor_tracking_configurations" (
   CONSTRAINT "visitor_tracking_configurations_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: BarcodeLabelTemplate
+CREATE TABLE "barcode_label_templates" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "name" TEXT NOT NULL,
+  "kind" TEXT NOT NULL,
+  "scope" TEXT NOT NULL DEFAULT 'PRIVATE',
+  "definition" JSONB NOT NULL,
+  "is_default" BOOLEAN NOT NULL DEFAULT false,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "barcode_label_templates_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BarcodeGenerationRecord
+CREATE TABLE "barcode_generation_records" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "kind" TEXT NOT NULL,
+  "symbology" TEXT,
+  "summary" JSONB NOT NULL DEFAULT '{}',
+  "output_format" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'SUCCESS',
+  "error_code" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "barcode_generation_records_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: BarcodeBulkJob
+CREATE TABLE "barcode_bulk_jobs" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "kind" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'QUEUED',
+  "total_rows" INTEGER NOT NULL DEFAULT 0,
+  "processed_rows" INTEGER NOT NULL DEFAULT 0,
+  "failed_rows" INTEGER NOT NULL DEFAULT 0,
+  "results" JSONB NOT NULL DEFAULT '[]',
+  "options" JSONB NOT NULL DEFAULT '{}',
+  "error" TEXT,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "barcode_bulk_jobs_pkey" PRIMARY KEY ("id")
+);
+
 CREATE UNIQUE INDEX "roles_name_key" ON "roles" ("name");
 
 CREATE UNIQUE INDEX "permissions_role_id_resource_action_key" ON "permissions" ("role_id", "resource", "action");
@@ -19675,6 +19723,24 @@ CREATE INDEX "visitor_analytics_daily_tenant_id_day_idx" ON "visitor_analytics_d
 CREATE UNIQUE INDEX "visitor_tracking_configurations_scope_key_key" ON "visitor_tracking_configurations" ("scope_key");
 
 CREATE INDEX "visitor_tracking_configurations_tenant_id_idx" ON "visitor_tracking_configurations" ("tenant_id");
+
+CREATE INDEX "barcode_label_templates_user_id_idx" ON "barcode_label_templates" ("user_id");
+
+CREATE INDEX "barcode_label_templates_tenant_id_idx" ON "barcode_label_templates" ("tenant_id");
+
+CREATE INDEX "barcode_label_templates_scope_idx" ON "barcode_label_templates" ("scope");
+
+CREATE INDEX "barcode_generation_records_user_id_created_at_idx" ON "barcode_generation_records" ("user_id", "created_at");
+
+CREATE INDEX "barcode_generation_records_tenant_id_idx" ON "barcode_generation_records" ("tenant_id");
+
+CREATE INDEX "barcode_generation_records_kind_created_at_idx" ON "barcode_generation_records" ("kind", "created_at");
+
+CREATE INDEX "barcode_bulk_jobs_user_id_created_at_idx" ON "barcode_bulk_jobs" ("user_id", "created_at");
+
+CREATE INDEX "barcode_bulk_jobs_status_idx" ON "barcode_bulk_jobs" ("status");
+
+CREATE INDEX "barcode_bulk_jobs_tenant_id_idx" ON "barcode_bulk_jobs" ("tenant_id");
 
 ALTER TABLE "permissions" ADD CONSTRAINT "permissions_role_id_fkey" FOREIGN KEY ("role_id") REFERENCES "roles" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 

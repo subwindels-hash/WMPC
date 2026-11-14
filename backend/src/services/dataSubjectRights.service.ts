@@ -275,6 +275,12 @@ const GROUPS: GroupSpec[] = [
       'pickup_locations',
       'support_tickets', 'user_badges', 'vendor_follows', 'warehouse_staff', 'warehouses',
       'wishlist_items', 'wishlists', 'workspace_members',
+      // Barcode & Label Studio (2026-11-13): the owner's saved label
+      // templates (a shipping template may hold recipient addresses in its
+      // definition JSON), their generation history and their CSV batch jobs.
+      // No retention duty beyond the activity itself — erased with the
+      // account's ordinary data.
+      'barcode_label_templates', 'barcode_generation_records', 'barcode_bulk_jobs',
     ],
   },
 ];
@@ -349,6 +355,11 @@ export const TABLE_LINKS: Record<string, string | null> = {
   // contact block from a user id, and claiming otherwise would make a rights
   // export silently drop it.
   pickup_locations: null,
+  // Barcode & Label Studio: templates, generation history and bulk jobs are
+  // all keyed to the user who created them.
+  barcode_label_templates: 'user_id',
+  barcode_generation_records: 'user_id',
+  barcode_bulk_jobs: 'user_id',
 };
 
 /** Columns holding personal data inline, which anonymisation must overwrite. */

@@ -3542,6 +3542,126 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/backup/records/{id}/test-restore", WmpcClient.of("id", id), Map.of(), body);
     }
 
+    /** GET /api/v1/barcode-studio/admin/policy · operationId: barcodeStudio_getPolicy · public endpoint (no bearer token required) */
+    public Object barcodeStudio_getPolicy()
+    {
+        return client.request("GET", "/api/v1/barcode-studio/admin/policy", Map.of(), Map.of(), null);
+    }
+
+    /** PUT /api/v1/barcode-studio/admin/policy · operationId: barcodeStudio_putPolicy · public endpoint (no bearer token required) */
+    public Object barcodeStudio_putPolicy(String body)
+    {
+        return client.request("PUT", "/api/v1/barcode-studio/admin/policy", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/barcode-studio/barcodes/generate · operationId: barcodeStudio_generateBarcodeHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_generateBarcodeHandler(String body)
+    {
+        return client.request("POST", "/api/v1/barcode-studio/barcodes/generate", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/barcode-studio/barcodes/validate · operationId: barcodeStudio_validateBarcode · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_validateBarcode(String body)
+    {
+        return client.request("POST", "/api/v1/barcode-studio/barcodes/validate", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/barcode-studio/bulk/jobs · operationId: barcodeStudio_listBulkJobsHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_listBulkJobsHandler()
+    {
+        return client.request("GET", "/api/v1/barcode-studio/bulk/jobs", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/barcode-studio/bulk/jobs · operationId: barcodeStudio_createBulkJob · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_createBulkJob(String body)
+    {
+        return client.request("POST", "/api/v1/barcode-studio/bulk/jobs", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/barcode-studio/bulk/jobs/{id} · operationId: barcodeStudio_getBulkJobHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_getBulkJobHandler(String id)
+    {
+        return client.request("GET", "/api/v1/barcode-studio/bulk/jobs/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/barcode-studio/bulk/jobs/{id}/process · operationId: barcodeStudio_processBulkJobHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_processBulkJobHandler(String id, String body)
+    {
+        return client.request("POST", "/api/v1/barcode-studio/bulk/jobs/{id}/process", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/barcode-studio/bulk/preview · operationId: barcodeStudio_bulkPreview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_bulkPreview(String body)
+    {
+        return client.request("POST", "/api/v1/barcode-studio/bulk/preview", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/barcode-studio/business-cards/render · operationId: barcodeStudio_renderBusinessCard · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_renderBusinessCard(String body)
+    {
+        return client.request("POST", "/api/v1/barcode-studio/business-cards/render", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/barcode-studio/history · operationId: barcodeStudio_history · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_history()
+    {
+        return client.request("GET", "/api/v1/barcode-studio/history", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/barcode-studio/labels/render · operationId: barcodeStudio_renderLabel · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_renderLabel(String body)
+    {
+        return client.request("POST", "/api/v1/barcode-studio/labels/render", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/barcode-studio/profile · operationId: barcodeStudio_studioProfile · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_studioProfile()
+    {
+        return client.request("GET", "/api/v1/barcode-studio/profile", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/barcode-studio/qr/generate · operationId: barcodeStudio_generateQrHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_generateQrHandler(String body)
+    {
+        return client.request("POST", "/api/v1/barcode-studio/qr/generate", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/barcode-studio/shipping/label · operationId: barcodeStudio_createShippingLabel · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_createShippingLabel(String body)
+    {
+        return client.request("POST", "/api/v1/barcode-studio/shipping/label", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/barcode-studio/shipping/orders · operationId: barcodeStudio_shippingOrders · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_shippingOrders()
+    {
+        return client.request("GET", "/api/v1/barcode-studio/shipping/orders", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/barcode-studio/symbologies · operationId: barcodeStudio_symbologies · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_symbologies()
+    {
+        return client.request("GET", "/api/v1/barcode-studio/symbologies", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/barcode-studio/templates · operationId: barcodeStudio_templates · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_templates()
+    {
+        return client.request("GET", "/api/v1/barcode-studio/templates", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/barcode-studio/templates · operationId: barcodeStudio_createTemplate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_createTemplate(String body)
+    {
+        return client.request("POST", "/api/v1/barcode-studio/templates", Map.of(), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/barcode-studio/templates/{id} · operationId: barcodeStudio_deleteTemplateHandler · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object barcodeStudio_deleteTemplateHandler(String id)
+    {
+        return client.request("DELETE", "/api/v1/barcode-studio/templates/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
     /** GET /api/v1/bi/executive-summary · operationId: biReporting_executiveSummary · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object biReporting_executiveSummary()
     {
