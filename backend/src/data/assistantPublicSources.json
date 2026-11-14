@@ -1919,8 +1919,8 @@
     },
     {
       "href": "/food",
-      "title": "Food vendors",
-      "pageTitle": "Food vendors",
+      "title": "Food",
+      "pageTitle": "Food",
       "description": "Redirects to the Food Vendors department page.",
       "content": "Redirects to the Food Vendors department page.",
       "pageType": "marketplace",
@@ -1941,8 +1941,7 @@
       ],
       "authOnly": false,
       "keywords": [
-        "food",
-        "vendors"
+        "food"
       ]
     },
     {
@@ -12873,10 +12872,10 @@
       "authOnly": false
     },
     {
-      "title": "Food vendors",
+      "title": "Food",
       "url": "/food",
       "destinationPath": "/food",
-      "destinationTitle": "Food vendors",
+      "destinationTitle": "Food",
       "sourcePage": "Site Directory (Shop)",
       "sourcePages": [
         "Site Directory (Shop)"

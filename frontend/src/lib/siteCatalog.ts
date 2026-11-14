@@ -67,7 +67,7 @@ export const SITE_PAGES: SitePage[] = [
   { href: '/deals', label: 'Deals & flash sales', group: 'Shop', description: 'Live discounts, flash sales and limited-time offers from verified WMPC vendors.', menu: true, featured: true, badge: 'HOT' },
   { href: '/store', label: 'Stores & vendors', group: 'Shop', description: 'Discover verified storefronts, local sellers and global brands trading on WMPC.', menu: true, featured: true },
   { href: '/food-vendors', label: 'Food vendors', group: 'Shop', description: 'Order hot meals, local dishes, groceries and drinks from verified food vendors near you with quick local delivery. The dedicated food department: restaurants, bakeries, catering and grocery.', menu: true, featured: true, badge: 'NEW' },
-  { href: '/food', label: 'Food vendors', group: 'Shop', description: 'Redirects to the Food Vendors department page.', menu: false },
+  { href: '/food', label: 'Food', group: 'Shop', description: 'Redirects to the Food Vendors department page.', menu: false },
   { href: '/gift-cards', label: 'Gift cards', group: 'Shop', description: 'Buy, send and redeem WMPC gift cards for birthdays, celebrations and corporate rewards.', menu: true, featured: true },
   { href: '/plans', label: 'Plans & pricing', group: 'Shop', description: 'Compare WMPC membership plans — free, monthly, quarterly and annual — with wallet billing and prorated plan changes.', menu: true },
   { href: '/subscriptions', label: 'Subscriptions', group: 'Shop', description: 'Manage your membership, pause or cancel billing, switch plans and review every invoice in one place.', menu: true },

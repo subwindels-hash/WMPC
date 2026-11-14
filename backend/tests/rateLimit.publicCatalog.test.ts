@@ -80,6 +80,12 @@ describe('rate limiting — catalog traffic no longer spends the page-traffic bu
 
   beforeAll(async () => {
     const app = express();
+    // Production runs behind a proxy hop (src/index.ts: trust proxy = hop
+    // count), so `req.ip` is the client address from X-Forwarded-For and only
+    // genuine loopback server calls are exempted from the blanket budget.
+    // Mirror that here, or the simulated external client would be mistaken
+    // for an internal request and never limited.
+    app.set('trust proxy', 1);
     app.use(publicCatalogLimiter);
     app.use(rateLimiter);
     app.get('/api/v1/products/categories', (_req, res) => { res.json({ ok: true }); });
@@ -88,6 +94,10 @@ describe('rate limiting — catalog traffic no longer spends the page-traffic bu
     const address = server.address();
     base = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`;
   });
+
+  /** One simulated external client, arriving the way production sees it. */
+  const externalGet = (path: string) =>
+    fetch(`${base}${path}`, { headers: { 'X-Forwarded-For': '203.0.113.7' } });
 
   afterAll(async () => {
     await new Promise<void>((resolve) => { server.close(() => resolve()); });
@@ -98,7 +108,7 @@ describe('rate limiting — catalog traffic no longer spends the page-traffic bu
     // was a 429, which is what blanked the category tree mid-session.
     const statuses = new Set<number>();
     for (let index = 0; index < BLANKET_MAX + 40; index += 1) {
-      const response = await fetch(`${base}/api/v1/products/categories`);
+      const response = await externalGet('/api/v1/products/categories');
       statuses.add(response.status);
     }
     expect([...statuses]).toEqual([200]);
@@ -108,11 +118,11 @@ describe('rate limiting — catalog traffic no longer spends the page-traffic bu
     // Catalog traffic above must not have consumed the blanket bucket: the
     // first 200 requests to a non-catalog endpoint still succeed...
     for (let index = 0; index < BLANKET_MAX; index += 1) {
-      const response = await fetch(`${base}/api/v1/auth/session`);
+      const response = await externalGet('/api/v1/auth/session');
       expect(response.status, `request ${index + 1} of ${BLANKET_MAX}`).toBe(200);
     }
     // ...and the bucket still exists and still bites on request #201.
-    const exhausted = await fetch(`${base}/api/v1/auth/session`);
+    const exhausted = await externalGet('/api/v1/auth/session');
     expect(exhausted.status).toBe(429);
     const payload = await exhausted.json() as { error?: { code?: string } };
     expect(payload.error?.code).toBe('RATE_LIMIT_EXCEEDED');

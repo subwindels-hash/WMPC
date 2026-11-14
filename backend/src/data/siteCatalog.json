@@ -58,7 +58,7 @@
   },
   {
     "href": "/food",
-    "label": "Food vendors",
+    "label": "Food",
     "group": "Shop",
     "description": "Redirects to the Food Vendors department page.",
     "menu": false

@@ -109,7 +109,7 @@
         "detail": "Licensed providers apply, submit credentials and are verified before offering services."
       }
     ],
-    "notice": "WMPC Health is not an emergency service. Call your local emergency number (Nigeria 112 · UK 999 · US 911) or go to the nearest hospital immediately.",
+    "notice": "WMPC Health is not an emergency service. Call the emergency number for your current location or go to the nearest hospital immediately.",
     "howToAccess": [
       "Open WMPC Health from the main menu, or go straight to the area you need.",
       "Availability is checked again for your country on each service page — regulated services switch on country-by-country after licensing."
@@ -174,7 +174,7 @@
       },
       {
         "title": "Availability depends on the service and provider",
-        "detail": "Availability depends on the service and provider. Digital services will be offered only after provider and workflow verification."
+        "detail": "Availability depends on the provider, delivery mode and your selected market."
       },
       {
         "title": "Flight booking",

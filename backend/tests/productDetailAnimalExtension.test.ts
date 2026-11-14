@@ -57,7 +57,12 @@ function passThrough(_req: unknown, _res: unknown, next: () => void) {
   next();
 }
 
-vi.mock('@prisma/client', () => ({ PrismaClient: class {}, Prisma: {}, ProductStatus: { ACTIVE: 'ACTIVE' } }));
+vi.mock('@prisma/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@prisma/client')>();
+  // Keep the real Prisma namespace (Decimal is needed by the currency
+  // localisation layer); stub only the client constructor itself.
+  return { ...actual, PrismaClient: class {}, ProductStatus: { ACTIVE: 'ACTIVE' } };
+});
 vi.mock('../src/config/prismaAdapter.js', () => ({ prismaClientOptions: () => ({}) }));
 vi.mock('../src/services/auth.service.js', () => ({ authIdentityContext: () => ({}) }));
 

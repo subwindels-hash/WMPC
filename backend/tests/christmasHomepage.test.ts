@@ -73,7 +73,7 @@ describe('WMPC Merry Christmas seasonal homepage variant (HOMEPAGE 6)', () => {
     const bar = christmas('ChristmasAnnouncementBar.tsx');
     expect(bar).toContain('Merry Christmas from WMPC!');
     expect(bar).toContain('up to 50% OFF across all categories');
-    expect(bar).toContain('Free delivery on orders over ₦25,000');
+    expect(bar).toContain('Free delivery on qualifying orders');
     expect(bar).toContain('Christmas Mega Sale — Up to 50% Off');
     expect(bar).toContain('Free Christmas Delivery This Week');
     expect(bar).toContain('New Year Deals Are Here');
@@ -88,7 +88,7 @@ describe('WMPC Merry Christmas seasonal homepage variant (HOMEPAGE 6)', () => {
     const header = christmas('ChristmasHeader.tsx');
     expect(header).toContain('WINDELS MARKETPLACE COMMUNITY'.toLowerCase().replace(/\w\S*/g, '') || 'Windels Marketplace Community');
     expect(header).toContain('Deliver to');
-    expect(header).toContain('Abuja, Nigeria');
+    expect(header).toContain('Choose location');
     // location selector fields
     for (const field of ['Country', 'State / Region', 'City', 'Delivery address', 'Saved addresses', 'Current location']) {
       expect(header).toContain(field);
@@ -109,8 +109,8 @@ describe('WMPC Merry Christmas seasonal homepage variant (HOMEPAGE 6)', () => {
     expect(header).toContain('webkitSpeechRecognition');
     expect(header).toContain('/search/voice');
     expect(header).toContain('Listening…');
-    expect(header).toContain('Find me Christmas gifts under ₦100,000');
-    expect(header).toContain('Show me Christmas decorations near Abuja');
+    expect(header).toContain('Find me Christmas gifts within my budget');
+    expect(header).toContain('Show me Christmas decorations near me');
     expect(header).toContain('Find the best Christmas deals');
     // account
     expect(header).toContain('Hello, Sign in');
@@ -156,7 +156,7 @@ describe('WMPC Merry Christmas seasonal homepage variant (HOMEPAGE 6)', () => {
     expect(hero).toContain('Pause carousel');
     expect(hero).toContain('slide.video');
     // benefits
-    for (const benefit of ['Free Delivery', 'On orders over ₦25,000', 'Secure Payments', '100% safe & secure', 'Buyer Protection', 'Shop with confidence', 'Easy Returns', '7-day return policy', '24/7 Support']) {
+    for (const benefit of ['Free Delivery', 'On qualifying orders', 'Secure Payments', '100% safe & secure', 'Buyer Protection', 'Shop with confidence', 'Easy Returns', '7-day return policy', '24/7 Support']) {
       expect(hero).toContain(benefit);
     }
     // quick cards
@@ -195,16 +195,16 @@ describe('WMPC Merry Christmas seasonal homepage variant (HOMEPAGE 6)', () => {
     expect(sections).toContain('Give someone special a WMPC Gift Card this Christmas');
     for (const cta of ['Buy Gift Card', 'Send Gift Card', 'Redeem Gift Card']) expect(sections).toContain(cta);
     expect(sections).toContain('Let Windels AI Find the Perfect Gift');
-    expect(sections).toContain('Find a Christmas gift for my wife under ₦100,000');
+    expect(sections).toContain("Find a Christmas gift for my wife under ${formatPrice(100000, 'NGN')}");
     expect(sections).toContain('Find My Gift');
     expect(sections).toContain('Ask Windels AI');
     expect(sections).toContain('Gifts For Every Budget');
 
     const demo = christmas('demoData.ts');
-    for (const gift of ['Gifts for Her', 'Gifts for Him', 'Gifts for Kids', 'Gifts for Parents', 'Gifts Under ₦25,000', 'Gifts Under ₦50,000', 'Luxury Gifts', 'Tech Gifts', 'Last-Minute Gifts']) {
+    for (const gift of ['Gifts for Her', 'Gifts for Him', 'Gifts for Kids', 'Gifts for Parents', "'Gifts Under', budget: 25000", "'Gifts Under', budget: 50000", 'Luxury Gifts', 'Tech Gifts', 'Last-Minute Gifts']) {
       expect(demo).toContain(gift);
     }
-    for (const tier of ['Under ₦10,000', 'Under ₦25,000', 'Under ₦50,000', 'Under ₦100,000', 'Under ₦250,000']) {
+    for (const tier of ['max: 10000', 'max: 25000', 'max: 50000', 'max: 100000', 'max: 250000']) {
       expect(demo).toContain(tier);
     }
   });
