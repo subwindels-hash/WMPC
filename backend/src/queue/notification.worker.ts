@@ -171,6 +171,9 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
           getServiceContext('worker.notification', { tenantId: user.tenant_id ?? null }),
           async (dbtx) => {
             const prisma = dbtx;
+            // Serialize concurrent worker deliveries for the same (userId, type, dedupeKey)
+            // so findFirst + create cannot race under BullMQ concurrency or multiple replicas.
+            await prisma.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${userId}:${type}:${dedupeKey}`}))`;
             const existing = await prisma.notification.findFirst({
               where: {
                 user_id: userId,

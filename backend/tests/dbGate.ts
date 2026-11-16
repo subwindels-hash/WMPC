@@ -199,18 +199,22 @@ export async function ensureParentFixtures(): Promise<void> {
   // SERIAL-sequence guard: the fixtures above insert EXPLICIT ids and PostgreSQL
   // does NOT advance a SERIAL sequence for explicit-id inserts. setval runs via
   // the owner connection AFTER the RLS-scoped insert commits, so wmpc_runtime
-  // never holds sequence UPDATE/setval privileges. GREATEST keeps the sequence
-  // from ever moving backwards.
+  // never holds sequence UPDATE/setval privileges. Only advance when the live
+  // sequence is actually behind `maxima[table]`, so concurrent workers never
+  // call setval backwards past another worker's uncommitted nextval().
   const adminClient = new PrismaClient(prismaClientOptions());
   try {
-    for (const table of SEQUENCE_SYNC_TABLES) {
-      await adminClient.$queryRawUnsafe(
-        `SELECT setval(pg_get_serial_sequence('${table}','id'),
-           GREATEST($1::bigint, COALESCE((SELECT last_value FROM pg_sequences
-             WHERE schemaname || '.' || sequencename = pg_get_serial_sequence('${table}','id')), 1)))`,
-        maxima[table],
-      );
-    }
+    await adminClient.$transaction(async (atx) => {
+      await atx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext('wmpc_ensure_parent_fixtures_seq'))`);
+      for (const table of SEQUENCE_SYNC_TABLES) {
+        await atx.$queryRawUnsafe(
+          `SELECT setval(pg_get_serial_sequence('${table}','id'), $1::bigint)
+           WHERE COALESCE((SELECT last_value FROM pg_sequences
+             WHERE schemaname || '.' || sequencename = pg_get_serial_sequence('${table}','id')), 0) < $1::bigint`,
+          maxima[table],
+        );
+      }
+    });
   } finally {
     await adminClient.$disconnect();
   }
@@ -223,7 +227,7 @@ export async function ensureParentFixtures(): Promise<void> {
  * that it is denied (production grants only USAGE, SELECT on sequences). A test that
  * calls setval through the tenant transaction therefore fails with 42501. This helper runs
  * the setval on the owner connection. The table maximum is read in the super context,
- * because FORCE RLS hides other tenants' rows otherwise. GREATEST never moves a sequence back.
+ * because FORCE RLS hides other tenants' rows otherwise. Only advances when behind.
  */
 export async function advanceFixtureSequence(table: string, atLeast: number | bigint = 1): Promise<void> {
   if (!/^[a-z_]+$/.test(table)) throw new Error(`advanceFixtureSequence: unsafe table name ${table}`);
@@ -232,14 +236,18 @@ export async function advanceFixtureSequence(table: string, atLeast: number | bi
       .$queryRawUnsafe(`SELECT COALESCE(MAX(id), 1) AS m FROM ${table}`);
     return rows[0]?.m ?? 1;
   });
+  const target = BigInt(max) > BigInt(atLeast) ? BigInt(max) : BigInt(atLeast);
   const adminClient = new PrismaClient(prismaClientOptions());
   try {
-    await adminClient.$queryRawUnsafe(
-      `SELECT setval(pg_get_serial_sequence('${table}','id'),
-         GREATEST($1::bigint, $2::bigint, COALESCE((SELECT last_value FROM pg_sequences
-           WHERE schemaname || '.' || sequencename = pg_get_serial_sequence('${table}','id')), 1)))`,
-      BigInt(max), BigInt(atLeast),
-    );
+    await adminClient.$transaction(async (atx) => {
+      await atx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext('wmpc_ensure_parent_fixtures_seq'))`);
+      await atx.$queryRawUnsafe(
+        `SELECT setval(pg_get_serial_sequence('${table}','id'), $1::bigint)
+         WHERE COALESCE((SELECT last_value FROM pg_sequences
+           WHERE schemaname || '.' || sequencename = pg_get_serial_sequence('${table}','id')), 0) < $1::bigint`,
+        target,
+      );
+    });
   } finally {
     await adminClient.$disconnect();
   }
@@ -314,7 +322,7 @@ export function uniqueHandle(prefix: string, max = 18): string {
  * send a notification.
  */
 export async function startTestNotificationWorker(): Promise<() => Promise<void>> {
-  const { getNotificationQueue, assertTestQueueNamespace } = await import('../src/queue/queue.js');
+  const { getNotificationQueue, assertTestQueueNamespace, QUEUE_NAMESPACE } = await import('../src/queue/queue.js');
   const { startNotificationWorker } = await import('../src/queue/notification.worker.js');
   assertTestQueueNamespace();
   await getNotificationQueue().drain(true).catch(() => null);
@@ -322,6 +330,9 @@ export async function startTestNotificationWorker(): Promise<() => Promise<void>
   await worker.waitUntilReady();
   return async () => {
     await worker.close();
+    if (QUEUE_NAMESPACE !== 'test') {
+      await getNotificationQueue().obliterate({ force: true }).catch(() => null);
+    }
   };
 }
 

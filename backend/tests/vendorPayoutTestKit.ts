@@ -21,7 +21,7 @@ import { defaultVendorPayoutPolicy, invalidatePayoutPolicyCache, saveVendorPayou
 
 export const DAY = 24 * 60 * 60 * 1000;
 export const HOUR = 60 * 60 * 1000;
-export const ACCOUNT_KEY = `test-marketplace-${Date.now().toString(36)}`;
+export const ACCOUNT_KEY = `test-marketplace-${process.pid.toString(36)}-${Date.now().toString(36)}`;
 export const created = { tenantIds: [] as number[], userIds: [] as number[], orderIds: [] as number[], productIds: [] as number[], ruleIds: [] as number[], settlementIds: [] as number[] };
 
 /** Name prefix for the rows this suite creates (cleanup + debuggability). */

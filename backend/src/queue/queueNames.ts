@@ -32,13 +32,23 @@ export const QUEUES: Readonly<Record<QueueKey, string>> = Object.freeze(
 );
 
 /**
+ * Returns true only for the base `"test"` namespace or a per-file test worker
+ * namespace (`test<alnum>` up to 16 chars total, matching env.WMPC_QUEUE_NAMESPACE).
+ */
+export function isTestQueueNamespace(ns = QUEUE_NAMESPACE): boolean {
+  return ns === 'test' || /^test[a-z0-9]{1,12}$/.test(ns);
+}
+
+/**
  * Destructive queue operations (drain, obliterate) are only allowed inside the
  * isolated test namespace. Throws otherwise, so a cleanup helper can never
  * empty the development or production queues.
  */
 export function assertTestQueueNamespace(): void {
-  if (QUEUE_NAMESPACE !== 'test') {
-    throw new Error(`refusing destructive queue operation: WMPC_QUEUE_NAMESPACE must be "test" (is "${QUEUE_NAMESPACE || 'unset'}")`);
+  if (!isTestQueueNamespace()) {
+    throw new Error(
+      `refusing destructive queue operation: WMPC_QUEUE_NAMESPACE must start with "test" (is "${QUEUE_NAMESPACE || 'unset'}")`,
+    );
   }
 }
 
