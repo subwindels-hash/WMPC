@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import { Worker } from 'bullmq';
 import { notify, getMyNotifications } from '../src/services/notification.service.js';
 import { startNotificationWorker } from '../src/queue/notification.worker.js';
-import { getNotificationQueue, assertTestQueueNamespace } from '../src/queue/queue.js';
+import { getNotificationQueue, assertTestQueueNamespace, QUEUE_NAMESPACE } from '../src/queue/queue.js';
 import * as emailUtils from '../src/utils/email.js';
 import {
   afterAllDb,
@@ -139,6 +139,9 @@ describeDb('Notification queue delivery, retries, duplicate-event handling & sid
     if (worker) {
       await worker.close();
       worker = null;
+    }
+    if (QUEUE_NAMESPACE !== 'test') {
+      await getNotificationQueue().obliterate({ force: true }).catch(() => null);
     }
 
     const uIds = [userAId, userBId].filter((id) => id > 0);

@@ -49,6 +49,13 @@ export type PayoutProviderKey = (typeof PAYOUT_PROVIDERS)[number];
 /** `platform_settings.key` — the Super Admin-managed policy row. */
 export const PAYOUT_POLICY_SETTING_KEY = 'vendor_payout_policy';
 
+function resolvePayoutPolicySettingKey(): string {
+  if (process.env.NODE_ENV === 'test' && process.env.WMPC_PAYOUT_POLICY_SETTING_NAME) {
+    return process.env.WMPC_PAYOUT_POLICY_SETTING_NAME;
+  }
+  return PAYOUT_POLICY_SETTING_KEY;
+}
+
 export const DEFAULT_PLATFORM_TIMEZONE = 'Africa/Lagos';
 export const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -489,8 +496,9 @@ export function parseStoredPayoutPolicy(value: unknown): VendorPayoutPolicy {
 /** Load the platform policy (defaults when the row does not exist yet). */
 export async function loadVendorPayoutPolicy(options: { fresh?: boolean } = {}): Promise<VendorPayoutPolicy> {
   if (!options.fresh && cache && Date.now() - cache.loadedAt < CACHE_TTL_MS) return cache.policy;
+  const settingKey = resolvePayoutPolicySettingKey();
   const row = await withTenantContext(getServiceContext('payoutPolicy.service'), async (dbtx) =>
-    dbtx.platformSetting.findUnique({ where: { key: PAYOUT_POLICY_SETTING_KEY } }),
+    dbtx.platformSetting.findUnique({ where: { key: settingKey } }),
   );
   const policy = parseStoredPayoutPolicy(row?.value ?? {});
   policy.updated_at = row?.updated_at?.toISOString() ?? null;
@@ -535,11 +543,12 @@ export async function saveVendorPayoutPolicy(input: SavePayoutPolicyInput): Prom
   next.updated_at = new Date().toISOString();
   next.updated_by = input.actorId ?? null;
 
+  const settingKey = resolvePayoutPolicySettingKey();
   await withTenantContext(getServiceContext('payoutPolicy.service'), async (dbtx) => {
     await dbtx.platformSetting.upsert({
-      where: { key: PAYOUT_POLICY_SETTING_KEY },
+      where: { key: settingKey },
       update: { value: next as unknown as Prisma.InputJsonValue, category: 'finance', updated_by: input.actorId ?? null },
-      create: { key: PAYOUT_POLICY_SETTING_KEY, value: next as unknown as Prisma.InputJsonValue, category: 'finance', updated_by: input.actorId ?? null },
+      create: { key: settingKey, value: next as unknown as Prisma.InputJsonValue, category: 'finance', updated_by: input.actorId ?? null },
     });
   });
   invalidatePayoutPolicyCache();

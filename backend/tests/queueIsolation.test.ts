@@ -10,7 +10,7 @@
 //  3. Permanent failures are discarded (no retries, not silently completed).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Queue, Worker, type Job } from 'bullmq';
-import { QUEUES, QUEUE_NAMESPACE, assertTestQueueNamespace, getRedisConnection } from '../src/queue/queue.js';
+import { QUEUES, QUEUE_NAMESPACE, assertTestQueueNamespace, isTestQueueNamespace, getRedisConnection } from '../src/queue/queue.js';
 import { jobOutcomeSnapshot } from '../src/queue/jobOutcome.js';
 
 const PROD_STYLE_NAME = 'wmpc-notifications';
@@ -25,6 +25,17 @@ describe('queue namespace', () => {
 
   it('never produces a queue name containing the BullMQ separator', () => {
     for (const name of Object.values(QUEUES)) expect(name).not.toContain(':');
+  });
+
+  it('permits base "test" and per-file "test<alnum>" namespaces while rejecting non-test namespaces', () => {
+    expect(isTestQueueNamespace('test')).toBe(true);
+    expect(isTestQueueNamespace('testa1b2c3d4e5f6')).toBe(true);
+    expect(isTestQueueNamespace('')).toBe(false);
+    expect(isTestQueueNamespace('dev')).toBe(false);
+    expect(isTestQueueNamespace('prod')).toBe(false);
+    expect(isTestQueueNamespace('staging')).toBe(false);
+    expect(isTestQueueNamespace('test-bad')).toBe(false);
+    expect(isTestQueueNamespace('testtoolong123456')).toBe(false);
   });
 });
 

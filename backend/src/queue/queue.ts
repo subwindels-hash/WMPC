@@ -5,6 +5,7 @@ import { closeQueueProducers, getQueue } from './queueProducers.js';
 
 export {
   assertTestQueueNamespace,
+  isTestQueueNamespace,
   QUEUE_KEYS,
   QUEUE_NAMESPACE,
   QUEUES,
