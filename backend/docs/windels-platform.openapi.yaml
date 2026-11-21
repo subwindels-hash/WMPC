@@ -6519,6 +6519,313 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/autonomy:
+    get:
+      operationId: aiWorkforce_autonomyOverview
+      summary: Autonomy overview
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.autonomyOverview
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/findings:
+    get:
+      operationId: aiWorkforce_listFindings
+      summary: List findings
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.listFindings
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/findings/{id}/resolve:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiWorkforce_resolveFinding
+      summary: Resolve finding
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.resolveFinding
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/goals:
+    get:
+      operationId: aiWorkforce_listGoals
+      summary: List goals
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.listGoals
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: aiWorkforce_createGoal
+      summary: Create goal
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.createGoal
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/goals/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: aiWorkforce_getGoal
+      summary: Get goal
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.getGoal
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/goals/{id}/approve:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiWorkforce_approveGoalPlan
+      summary: Approve goal plan
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.approveGoalPlan
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/goals/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiWorkforce_cancelGoal
+      summary: Cancel goal
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.cancelGoal
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/goals/{id}/reject:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiWorkforce_rejectGoalPlan
+      summary: Reject goal plan
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.rejectGoalPlan
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/goals/{id}/run:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: aiWorkforce_runGoal
+      summary: Run goal
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.runGoal
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/halt:
+    get:
+      operationId: aiWorkforce_getHalt
+      summary: Get halt
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.getHalt
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: aiWorkforce_setHalt
+      summary: Set halt
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.setHalt
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/insights:
+    get:
+      operationId: aiWorkforce_learningInsights
+      summary: Learning insights
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.learningInsights
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/messages:
+    get:
+      operationId: aiWorkforce_listAgentMessages
+      summary: List agent messages
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.listAgentMessages
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/overview:
     get:
       operationId: aiWorkforce_overview
@@ -6580,6 +6887,28 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/ai-workforce/sweep:
+    post:
+      operationId: aiWorkforce_runSweep
+      summary: Run sweep
+      tags: [Ai Workforce]
+      description: Handled by aiWorkforce.controller.runSweep
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/ai-workforce/tasks:
     get:

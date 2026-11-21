@@ -127,7 +127,14 @@ describe('batch auditLog stamps', () => {
     // Until main's re-pin above this number stood two below what was
     // measured, on main and here alike; it now equals it, so the attribution
     // checks below run for the new writer too.
-    expect(sites.length).toBe(71);
+    // 70 -> 71 (2026-11-11, Google Analytics 4, PR #190).
+    // 71 -> 72 (2026-11-21): services/aiAgentAutonomy.service.ts adds exactly
+    // one writer — its shared `audit()` helper for goal/sweep/finding events.
+    // It stamps withTenantId() inside the operator's tenant-scoped transaction
+    // and writes only redacted allowlisted scalars (no message bodies, no tool
+    // arguments). The workforce halt marker reuses the existing
+    // aiWorkforce.service audit helper, so it adds no site.
+    expect(sites.length).toBe(72);
     const unattributed = sites.filter(
       (s) => !s.body.includes('withTenantId') && !s.body.includes('tenant_id:')
     );

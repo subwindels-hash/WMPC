@@ -1808,6 +1808,90 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/ai-workforce/audit", Map.of(), Map.of(), null);
     }
 
+    /** GET /api/v1/ai-workforce/autonomy · operationId: aiWorkforce_autonomyOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_autonomyOverview()
+    {
+        return client.request("GET", "/api/v1/ai-workforce/autonomy", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/ai-workforce/findings · operationId: aiWorkforce_listFindings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_listFindings()
+    {
+        return client.request("GET", "/api/v1/ai-workforce/findings", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/ai-workforce/findings/{id}/resolve · operationId: aiWorkforce_resolveFinding · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_resolveFinding(String id, String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/findings/{id}/resolve", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/ai-workforce/goals · operationId: aiWorkforce_listGoals · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_listGoals()
+    {
+        return client.request("GET", "/api/v1/ai-workforce/goals", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/ai-workforce/goals · operationId: aiWorkforce_createGoal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_createGoal(String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/goals", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/ai-workforce/goals/{id} · operationId: aiWorkforce_getGoal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_getGoal(String id)
+    {
+        return client.request("GET", "/api/v1/ai-workforce/goals/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/ai-workforce/goals/{id}/approve · operationId: aiWorkforce_approveGoalPlan · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_approveGoalPlan(String id, String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/goals/{id}/approve", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/ai-workforce/goals/{id}/cancel · operationId: aiWorkforce_cancelGoal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_cancelGoal(String id, String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/goals/{id}/cancel", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/ai-workforce/goals/{id}/reject · operationId: aiWorkforce_rejectGoalPlan · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_rejectGoalPlan(String id, String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/goals/{id}/reject", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/ai-workforce/goals/{id}/run · operationId: aiWorkforce_runGoal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_runGoal(String id, String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/goals/{id}/run", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/ai-workforce/halt · operationId: aiWorkforce_getHalt · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_getHalt()
+    {
+        return client.request("GET", "/api/v1/ai-workforce/halt", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/ai-workforce/halt · operationId: aiWorkforce_setHalt · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_setHalt(String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/halt", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/ai-workforce/insights · operationId: aiWorkforce_learningInsights · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_learningInsights()
+    {
+        return client.request("GET", "/api/v1/ai-workforce/insights", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/ai-workforce/messages · operationId: aiWorkforce_listAgentMessages · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_listAgentMessages()
+    {
+        return client.request("GET", "/api/v1/ai-workforce/messages", Map.of(), Map.of(), null);
+    }
+
     /** GET /api/v1/ai-workforce/overview · operationId: aiWorkforce_overview · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object aiWorkforce_overview()
     {
@@ -1824,6 +1908,12 @@ public final class WmpcOperations
     public Object aiWorkforce_resumeSession(String sessionKey, String body)
     {
         return client.request("POST", "/api/v1/ai-workforce/sessions/{sessionKey}/resume", WmpcClient.of("sessionKey", sessionKey), Map.of(), body);
+    }
+
+    /** POST /api/v1/ai-workforce/sweep · operationId: aiWorkforce_runSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object aiWorkforce_runSweep(String body)
+    {
+        return client.request("POST", "/api/v1/ai-workforce/sweep", Map.of(), Map.of(), body);
     }
 
     /** GET /api/v1/ai-workforce/tasks · operationId: aiWorkforce_listTasks · requires bearer JWT (tenant scoping server-side via RLS) */

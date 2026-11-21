@@ -480,7 +480,7 @@ ALTER TABLE "affiliate_payouts" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "affiliate_links" NO FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 07-search-ai-content (42 tables) ----------
+-- ---------- Domain: 07-search-ai-content (45 tables) ----------
 BEGIN;
 ALTER TABLE "semantic_search_index" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "semantic_embeddings" NO FORCE ROW LEVEL SECURITY;
@@ -522,7 +522,10 @@ ALTER TABLE "ai_agent_prompt_versions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_agent_profiles" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_agent_permissions" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_agent_metrics" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "ai_agent_messages" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_agent_memories" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "ai_agent_goals" NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE "ai_agent_findings" NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_agent_departments" NO FORCE ROW LEVEL SECURITY;
 COMMIT;
 

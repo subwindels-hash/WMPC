@@ -736,6 +736,105 @@ model AiAgentTask {
   @@map("ai_agent_tasks")
 }
 
+// ============================================================
+// AI Agent Ecosystem — Phase 2 (2026-11-21)
+// Goal ledger, agent-to-agent communication and autonomous
+// findings. Additive to the existing workforce tables; every
+// table is tenant-scoped and carries the tenant_isolation RLS
+// policy (migration 20261121000000_ai_agent_ecosystem).
+// ============================================================
+
+// ---- Business objective ledger (brief §2) ----
+model AiAgentGoal {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  title          String
+  objective      String   @db.Text // the business objective in the operator's words
+  // DRAFT|AWAITING_APPROVAL|EXECUTING|MONITORING|COMPLETED|FAILED|CANCELLED
+  status         String   @default("DRAFT") @map("status")
+  priority       String   @default("MEDIUM") @map("priority") // LOW|MEDIUM|HIGH|CRITICAL
+  source         String   @default("ADMIN") @map("source") // ADMIN|AUTONOMOUS_MONITOR|SYSTEM_EVENT
+  playbook_key   String?  @map("playbook_key") // the collaboration playbook the goal follows
+  decomposition  Json     @default("[]") @map("decomposition") // ordered, profile-bound steps
+  // Plan approval is a security decision: attributable like task approval.
+  plan_approval_status String @default("NOT_REQUIRED") @map("plan_approval_status") // NOT_REQUIRED|PENDING|APPROVED|REJECTED
+  approved_by    Int?     @map("approved_by")
+  approved_at    DateTime? @map("approved_at")
+  approval_note  String?  @map("approval_note")
+  // Progress counters are columns (not JSON) so the command center can
+  // aggregate without unbounded JSON reads.
+  steps_total     Int     @default(0) @map("steps_total")
+  steps_completed Int     @default(0) @map("steps_completed")
+  steps_failed    Int     @default(0) @map("steps_failed")
+  steps_awaiting  Int     @default(0) @map("steps_awaiting")
+  report         Json?    @map("report") // final coordinator report (redacted payloads)
+  correlation_id String   @unique @map("correlation_id")
+  error_code     String?  @map("error_code")
+  error_message  String?  @map("error_message")
+  requested_by   Int      @map("requested_by") // identity that requested/owns the goal
+  created_at     DateTime @default(now()) @map("created_at")
+  started_at     DateTime? @map("started_at")
+  completed_at   DateTime? @map("completed_at")
+  cancelled_at   DateTime? @map("cancelled_at")
+
+  @@index([tenant_id])
+  @@index([status, created_at])
+  @@index([playbook_key])
+  @@map("ai_agent_goals")
+}
+
+// ---- Agent-to-agent communication ledger (brief §3) ----
+model AiAgentMessage {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  goal_id        Int?     @map("goal_id")
+  task_id        Int?     @map("task_id")
+  from_agent_type String  @map("from_agent_type")
+  to_agent_type  String?  @map("to_agent_type") // null = coordinator broadcast
+  // FINDING|REQUEST|REPORT|COORDINATION|HANDOFF
+  kind           String   @default("COORDINATION") @map("kind")
+  subject        String
+  body           String   @db.Text
+  payload        Json     @default("{}") @map("payload") // redacted structured context
+  correlation_id String   @unique @map("correlation_id")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@index([tenant_id])
+  @@index([goal_id])
+  @@index([to_agent_type, created_at])
+  @@index([kind, created_at])
+  @@map("ai_agent_messages")
+}
+
+// ---- Autonomous monitor findings (brief §8) ----
+model AiAgentFinding {
+  id             Int      @id @default(autoincrement())
+  tenant_id      Int?     @map("tenant_id")
+  monitor_key    String   @map("monitor_key")
+  domain         String   @default("marketplace") @map("domain") // sales|inventory|fraud|logistics|ai_platform|process
+  severity       String   @default("MEDIUM") @map("severity") // INFO|LOW|MEDIUM|HIGH|CRITICAL
+  title          String
+  detail         String   @db.Text
+  evidence       Json     @default("{}") @map("evidence") // redacted metrics behind the finding
+  recommendation String?  @map("recommendation")
+  // OPEN|ACKNOWLEDGED|ACTED|ESCALATED|DISMISSED
+  status         String   @default("OPEN") @map("status")
+  dedupe_key     String   @map("dedupe_key") // one open finding per monitor subject
+  goal_id        Int?     @map("goal_id") // playbook goal raised from this finding
+  playbook_key   String?  @map("playbook_key")
+  detected_at    DateTime @default(now()) @map("detected_at")
+  acknowledged_by Int?    @map("acknowledged_by")
+  acknowledged_at DateTime? @map("acknowledged_at")
+  resolved_at    DateTime? @map("resolved_at")
+  created_at     DateTime @default(now()) @map("created_at")
+
+  @@unique([tenant_id, dedupe_key])
+  @@index([tenant_id])
+  @@index([status, severity, detected_at])
+  @@index([monitor_key])
+  @@map("ai_agent_findings")
+}
+
 // ---- Step 182: Digital Identity & Credential Platform ----
 
 model DigitalIdentity {

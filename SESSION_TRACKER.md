@@ -7,6 +7,37 @@ Today's Focus at the start and end of every session.
 >
 > The long session narrative below is historical and preserves decisions made before the current campaign.
 
+## Session 103 — AI Agent Ecosystem Phase 2: autonomous layer (2026-11-21)
+
+Code status: implemented on `arena/5a378137-wmpc`; AI test suites + governance gates verified locally; NOT deployed; no PR opened.
+
+Scope: the developer brief asked for a full agentic AI ecosystem, not a chatbot. The audit (`AI_AGENT_ECOSYSTEM.md` §1) re-verified that the Phase-1 governed workforce (`aiWorkforce.service.ts`, migration `20261017000000_ai_workforce_orchestration`) already provides the orchestration, approval, isolation and audit spine. Phase 2 adds ONLY the missing autonomy layers on top of it — no parallel runtime, no new tool surfaces, no financial writers.
+
+Delivered:
+- Schema: `AiAgentGoal` / `AiAgentMessage` / `AiAgentFinding` (domain 11 + migration `20261121000000_ai_agent_ecosystem`, idempotent, tenant-isolation RLS policy on each table).
+- `aiAgentAutonomy.service.ts`: deterministic goal decomposition (`decomposeObjective`, no model in the loop), topological step ordering with cycle rejection, goal executor that creates every sub-task through the existing `submitTask` (goal idempotency `goal-<id>-<step>`; resumable; verification `verifyStepOutcome` refuses empty/partial successes) and runs it through the existing `runTask`; failure escalates (message + audit) instead of silently succeeding.
+- Playbooks: `declining-sales-recovery` (the brief's BI→Sales→Vendor→Marketing→Ops flow), `stockout-replenishment`, `fraud-response`, `delivery-delay-triage`, `marketplace-health-review`; `validatePlaybook` enforces allowlist ownership + forbidden-action safety.
+- Agent-to-agent collaboration ledger (`postAgentMessage` — payloads redacted with the audit allowlist) read by the command center.
+- Self-monitoring: 7 monitor evaluators (sales decline, stockouts, fraud spike, delivery delays, approval backlog, AI failure rate, stuck tasks) + `runAutonomousSweep` (halt-gated, deduped findings per tenant+bucket, opt-in auto-goal raising still plan-approval-gated, expired-memory retention purge).
+- Learning: verified outcomes written to the existing `AiAgentMemory` (SHORT 90d / LONG), `buildLearningInsights` deterministic per-agent recommendations (advisory only).
+- Emergency shutdown: `ai_workforce_emergency_halt` platform setting + `AI_WORKFORCE_EMERGENCY_HALT` env override (env can only ADD a halt); enforced in `submitTask`, goal runs and sweeps; engage/lift audited.
+- Registry: `business-intelligence` (reporting-only) + `business-operations` (coordinator; single write surface is the approval-gated `workflow.trigger`).
+- Queue: worker handles `{sweep}` and `{goalId}` payloads; goal runs enqueue when `AI_WORKFORCE_ASYNC=true`.
+- Command Center v2: existing `/dashboard/admin/ai-workforce` page extended in place with Goals / Collaboration / Findings / Learning / Controls tabs (real endpoints only, no simulated state).
+- Tests: `aiAgentAutonomy.test.ts` (28) + `aiAgentAutonomyWiring.test.ts` (17); Phase-1 suite updated for the 18-profile registry. Full AI-suite: 128/128 green.
+- Governance: freeze exceptions registered (`docs/ops/feature-freeze-baseline.json`, prismaModels +3, backendServices +1, openApiPaths +13, openApiOperations +15); OpenAPI regenerated (2002 paths / 2478 operations, `--check` green); capability matrix regenerated; docs reference check PASS; feature freeze verify PASS.
+
+Verification:
+- `npx vitest run` on the five AI suites: 128 passed.
+- Full backend suite: 5974 passed / 0 failed / 877 skipped (DB-gated suites skip without Postgres); the single failing file, `queueIsolation.test.ts`, requires live Redis and fails identically on the pristine base commit (`ECONNREFUSED 127.0.0.1:6379`).
+- Full backend typecheck (`tsc -p tsconfig.json --noEmit`): clean after fixing two real diagnostics the sweep surfaced (FraudAlert.severity is a 0-100 Int, not a string; the compound-unique finding lookup needed a NULL-tenant branch).
+- Regenerated derived artifacts: OpenAPI spec, baseline migration (`db:migrate:baseline:check` green), ER/domain diagrams, GraphQL schema, SDK (4 languages), docs portal, events catalog, assistant public sources; public API reference source hashes reviewed and accepted (only `prisma/domains/11_*.prisma` changed — additive).
+- Governance censuses re-pinned with dated comments: feature-freeze surface (882/2002/2478), prismaDomainSchema (882), RLS cutover (855/154/701, artifacts regenerated), RLS migration integrity (851), backfill-audit coverage (+`tenant-rls-ai-agent-ecosystem-backfill-audit.sql`), auditLog attribution census (72), withTenantContext adoption census (1242 spans / 255 files), production-status verified inventory (6 values re-measured; `verify-inventory.mjs` exit 0).
+- Backend eslint on all changed files: clean. Frontend `tsc --noEmit` + eslint on the page and sidebar: clean.
+- `node scripts/verify-feature-freeze.mjs`: PASS. `generate-openapi.mjs --check`: PASS. `validate-prisma-domains.mjs`: PASS (882 models). `docs-reference-check`: PASS. `capability:matrix` regenerated.
+
+Rollout order (foundations first, per the brief): monitors observe-only now (sweep is operator-triggered) → `AI_AUTONOMY_AUTO_GOALS=true` per monitor after trust → `AI_WORKFORCE_ASYNC=true` after queue capacity planning.
+
 ## Session 43 — Product detail page rebuild (2026-11-13)
 
 Code status: implemented on `arena/42fc4280-wmpc`; typecheck and tests verified; NOT deployed; no PR opened; browser checks ran against fixture data.

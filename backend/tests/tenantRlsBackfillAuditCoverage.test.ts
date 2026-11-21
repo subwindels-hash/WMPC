@@ -50,6 +50,9 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-event-ticket-cleanup-backfill-audit.sql',
   // Realtime outbox rows (the 2026-10-22 additive migration)
   'tenant-rls-realtime-event-outbox-backfill-audit.sql',
+  // AI Agent Ecosystem Phase 2 (2026-11-21): goal ledger, agent-to-agent
+  // messages and autonomous findings — born tenant-bound with RLS from birth.
+  'tenant-rls-ai-agent-ecosystem-backfill-audit.sql',
   // Multi-currency listing pricing (versioned listing_prices conversion audit)
   'tenant-rls-multi-currency-listing-pricing-backfill-audit.sql',
   // Configurable authentication providers (the 2026-10-23 additive migration)

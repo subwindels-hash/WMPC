@@ -59,37 +59,37 @@
       "metric": "prismaModels",
       "delta": 6,
       "reason": "Visitor Analytics & Real-Time User Monitoring: VisitorSession, VisitorActivity, VisitorLocation, VisitorPageView, VisitorAnalyticsDaily, VisitorTrackingConfiguration (spec-mandated data model).",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendServices",
       "delta": 2,
       "reason": "Visitor Intelligence write path (visitorTracking.service.ts) and dashboard/read/realtime path (visitorAnalytics.service.ts).",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendRoutes",
       "delta": 1,
       "reason": "Mounted /visitor-intelligence router (public track + admin monitoring + super-admin config).",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "openApiPaths",
       "delta": 9,
       "reason": "Visitor Intelligence surface: track, session/end, online, map, analytics, traffic-sources, reports, realtime/stream, config.",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "openApiOperations",
       "delta": 10,
       "reason": "Visitor Intelligence operations (10 across the 9 paths; config has GET+PUT).",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "frontendPages",
       "delta": 11,
       "reason": "Six Visitor Intelligence pages under dashboard/super-admin (incl. Analytics Configuration) and five under dashboard/admin.",
-      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendServices",
@@ -190,7 +190,7 @@
     {
       "metric": "prismaModels",
       "delta": 3,
-      "reason": "WINDELS Barcode & Label Studio: BarcodeStudioTemplate, BarcodeGenerationRecord and BarcodeBulkJob — saved templates, metadata-only generation history (payloads never persisted) and durable bulk-job state.",
+      "reason": "WINDELS Barcode & Label Studio: BarcodeStudioTemplate, BarcodeGenerationRecord and BarcodeBulkJob \u2014 saved templates, metadata-only generation history (payloads never persisted) and durable bulk-job state.",
       "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
     },
     {
@@ -240,6 +240,30 @@
       "delta": 1,
       "reason": "GET product_getProductOffers on /api/v1/products/{id}/offers (PR #192; 2463 total operations).",
       "ticket": "FF-2026-11-14 (PR #192 product-detail expansion merged into arena/54d7728f-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 3,
+      "reason": "AI Agent Ecosystem Phase 2: AiAgentGoal (objective ledger), AiAgentMessage (agent-to-agent communication), AiAgentFinding (autonomous monitor findings) \u2014 first-class, tenant-isolated tables required by the autonomous-operations brief; JSON-in-task would not give the filtering/uniqueness/attribution the security model needs.",
+      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md \u00a74; migration 20261121000000_ai_agent_ecosystem)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 1,
+      "reason": "AI Agent Ecosystem Phase 2: aiAgentAutonomy.service.ts \u2014 goal decomposition/execution, playbooks, monitors and learning, built entirely on the existing governed workforce orchestrator (no parallel runtime).",
+      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md \u00a73)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 13,
+      "reason": "AI Agent Ecosystem Phase 2: goals, messages, findings, insights, sweep, halt and autonomy overview endpoints added to the existing /ai-workforce router; spec regenerated from the live route tree.",
+      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (docs/windels-platform.openapi.yaml regenerated)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 15,
+      "reason": "AI Agent Ecosystem Phase 2: operations for the new goals/messages/findings/insights/sweep/halt/autonomy endpoints; spec regenerated from the live route tree.",
+      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (docs/windels-platform.openapi.yaml regenerated)"
     }
   ]
 }

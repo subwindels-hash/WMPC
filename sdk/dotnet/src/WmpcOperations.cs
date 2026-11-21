@@ -1214,6 +1214,62 @@ public sealed class WmpcOperations
     public Task<object?> AiWorkforceAuditTrail() =>
         _client.Request("GET", "/api/v1/ai-workforce/audit");
 
+    /// <summary>GET /api/v1/ai-workforce/autonomy · operationId: aiWorkforce_autonomyOverview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceAutonomyOverview() =>
+        _client.Request("GET", "/api/v1/ai-workforce/autonomy");
+
+    /// <summary>GET /api/v1/ai-workforce/findings · operationId: aiWorkforce_listFindings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceListFindings() =>
+        _client.Request("GET", "/api/v1/ai-workforce/findings");
+
+    /// <summary>POST /api/v1/ai-workforce/findings/{id}/resolve · operationId: aiWorkforce_resolveFinding · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceResolveFinding(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/findings/{id}/resolve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/ai-workforce/goals · operationId: aiWorkforce_listGoals · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceListGoals() =>
+        _client.Request("GET", "/api/v1/ai-workforce/goals");
+
+    /// <summary>POST /api/v1/ai-workforce/goals · operationId: aiWorkforce_createGoal · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceCreateGoal(object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/goals", body: body);
+
+    /// <summary>GET /api/v1/ai-workforce/goals/{id} · operationId: aiWorkforce_getGoal · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceGetGoal(string id) =>
+        _client.Request("GET", "/api/v1/ai-workforce/goals/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/ai-workforce/goals/{id}/approve · operationId: aiWorkforce_approveGoalPlan · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceApproveGoalPlan(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/goals/{id}/approve", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ai-workforce/goals/{id}/cancel · operationId: aiWorkforce_cancelGoal · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceCancelGoal(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/goals/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ai-workforce/goals/{id}/reject · operationId: aiWorkforce_rejectGoalPlan · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceRejectGoalPlan(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/goals/{id}/reject", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/ai-workforce/goals/{id}/run · operationId: aiWorkforce_runGoal · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceRunGoal(string id, object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/goals/{id}/run", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/ai-workforce/halt · operationId: aiWorkforce_getHalt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceGetHalt() =>
+        _client.Request("GET", "/api/v1/ai-workforce/halt");
+
+    /// <summary>POST /api/v1/ai-workforce/halt · operationId: aiWorkforce_setHalt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceSetHalt(object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/halt", body: body);
+
+    /// <summary>GET /api/v1/ai-workforce/insights · operationId: aiWorkforce_learningInsights · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceLearningInsights() =>
+        _client.Request("GET", "/api/v1/ai-workforce/insights");
+
+    /// <summary>GET /api/v1/ai-workforce/messages · operationId: aiWorkforce_listAgentMessages · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceListAgentMessages() =>
+        _client.Request("GET", "/api/v1/ai-workforce/messages");
+
     /// <summary>GET /api/v1/ai-workforce/overview · operationId: aiWorkforce_overview · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AiWorkforceOverview() =>
         _client.Request("GET", "/api/v1/ai-workforce/overview");
@@ -1225,6 +1281,10 @@ public sealed class WmpcOperations
     /// <summary>POST /api/v1/ai-workforce/sessions/{sessionKey}/resume · operationId: aiWorkforce_resumeSession · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AiWorkforceResumeSession(string sessionKey, object? body) =>
         _client.Request("POST", "/api/v1/ai-workforce/sessions/{sessionKey}/resume", new Dictionary<string, object?> { ["sessionKey"] = sessionKey }, body: body);
+
+    /// <summary>POST /api/v1/ai-workforce/sweep · operationId: aiWorkforce_runSweep · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AiWorkforceRunSweep(object? body) =>
+        _client.Request("POST", "/api/v1/ai-workforce/sweep", body: body);
 
     /// <summary>GET /api/v1/ai-workforce/tasks · operationId: aiWorkforce_listTasks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> AiWorkforceListTasks() =>

@@ -233,10 +233,13 @@ ALTER TABLE "promotion_usages" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "promotions" FORCE ROW LEVEL SECURITY;
 COMMIT;
 
--- ---------- Domain: 07-search-ai-content (42 tables) ----------
+-- ---------- Domain: 07-search-ai-content (45 tables) ----------
 BEGIN;
 ALTER TABLE "ai_agent_departments" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "ai_agent_findings" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "ai_agent_goals" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_agent_memories" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "ai_agent_messages" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_agent_metrics" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_agent_permissions" FORCE ROW LEVEL SECURITY;
 ALTER TABLE "ai_agent_profiles" FORCE ROW LEVEL SECURITY;

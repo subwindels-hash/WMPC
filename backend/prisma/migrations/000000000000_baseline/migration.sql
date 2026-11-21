@@ -8421,6 +8421,77 @@ CREATE TABLE "ai_agent_tasks" (
   CONSTRAINT "ai_agent_tasks_pkey" PRIMARY KEY ("id")
 );
 
+-- Table: AiAgentGoal
+CREATE TABLE "ai_agent_goals" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "title" TEXT NOT NULL,
+  "objective" TEXT NOT NULL,
+  "status" TEXT NOT NULL DEFAULT 'DRAFT',
+  "priority" TEXT NOT NULL DEFAULT 'MEDIUM',
+  "source" TEXT NOT NULL DEFAULT 'ADMIN',
+  "playbook_key" TEXT,
+  "decomposition" JSONB NOT NULL DEFAULT '[]',
+  "plan_approval_status" TEXT NOT NULL DEFAULT 'NOT_REQUIRED',
+  "approved_by" INTEGER,
+  "approved_at" TIMESTAMP(3),
+  "approval_note" TEXT,
+  "steps_total" INTEGER NOT NULL DEFAULT 0,
+  "steps_completed" INTEGER NOT NULL DEFAULT 0,
+  "steps_failed" INTEGER NOT NULL DEFAULT 0,
+  "steps_awaiting" INTEGER NOT NULL DEFAULT 0,
+  "report" JSONB,
+  "correlation_id" TEXT NOT NULL,
+  "error_code" TEXT,
+  "error_message" TEXT,
+  "requested_by" INTEGER NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "started_at" TIMESTAMP(3),
+  "completed_at" TIMESTAMP(3),
+  "cancelled_at" TIMESTAMP(3),
+  CONSTRAINT "ai_agent_goals_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: AiAgentMessage
+CREATE TABLE "ai_agent_messages" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "goal_id" INTEGER,
+  "task_id" INTEGER,
+  "from_agent_type" TEXT NOT NULL,
+  "to_agent_type" TEXT,
+  "kind" TEXT NOT NULL DEFAULT 'COORDINATION',
+  "subject" TEXT NOT NULL,
+  "body" TEXT NOT NULL,
+  "payload" JSONB NOT NULL DEFAULT '{}',
+  "correlation_id" TEXT NOT NULL,
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "ai_agent_messages_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: AiAgentFinding
+CREATE TABLE "ai_agent_findings" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "monitor_key" TEXT NOT NULL,
+  "domain" TEXT NOT NULL DEFAULT 'marketplace',
+  "severity" TEXT NOT NULL DEFAULT 'MEDIUM',
+  "title" TEXT NOT NULL,
+  "detail" TEXT NOT NULL,
+  "evidence" JSONB NOT NULL DEFAULT '{}',
+  "recommendation" TEXT,
+  "status" TEXT NOT NULL DEFAULT 'OPEN',
+  "dedupe_key" TEXT NOT NULL,
+  "goal_id" INTEGER,
+  "playbook_key" TEXT,
+  "detected_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "acknowledged_by" INTEGER,
+  "acknowledged_at" TIMESTAMP(3),
+  "resolved_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "ai_agent_findings_pkey" PRIMARY KEY ("id")
+);
+
 -- Table: DigitalIdentity
 CREATE TABLE "digital_identities" (
   "id" SERIAL NOT NULL,
@@ -17617,6 +17688,32 @@ CREATE INDEX "ai_agent_tasks_agent_id_status_idx" ON "ai_agent_tasks" ("agent_id
 CREATE INDEX "ai_agent_tasks_status_created_at_idx" ON "ai_agent_tasks" ("status", "created_at");
 
 CREATE INDEX "ai_agent_tasks_session_key_idx" ON "ai_agent_tasks" ("session_key");
+
+CREATE UNIQUE INDEX "ai_agent_goals_correlation_id_key" ON "ai_agent_goals" ("correlation_id");
+
+CREATE INDEX "ai_agent_goals_tenant_id_idx" ON "ai_agent_goals" ("tenant_id");
+
+CREATE INDEX "ai_agent_goals_status_created_at_idx" ON "ai_agent_goals" ("status", "created_at");
+
+CREATE INDEX "ai_agent_goals_playbook_key_idx" ON "ai_agent_goals" ("playbook_key");
+
+CREATE UNIQUE INDEX "ai_agent_messages_correlation_id_key" ON "ai_agent_messages" ("correlation_id");
+
+CREATE INDEX "ai_agent_messages_tenant_id_idx" ON "ai_agent_messages" ("tenant_id");
+
+CREATE INDEX "ai_agent_messages_goal_id_idx" ON "ai_agent_messages" ("goal_id");
+
+CREATE INDEX "ai_agent_messages_to_agent_type_created_at_idx" ON "ai_agent_messages" ("to_agent_type", "created_at");
+
+CREATE INDEX "ai_agent_messages_kind_created_at_idx" ON "ai_agent_messages" ("kind", "created_at");
+
+CREATE UNIQUE INDEX "ai_agent_findings_tenant_id_dedupe_key_key" ON "ai_agent_findings" ("tenant_id", "dedupe_key");
+
+CREATE INDEX "ai_agent_findings_tenant_id_idx" ON "ai_agent_findings" ("tenant_id");
+
+CREATE INDEX "ai_agent_findings_status_severity_detected_at_idx" ON "ai_agent_findings" ("status", "severity", "detected_at");
+
+CREATE INDEX "ai_agent_findings_monitor_key_idx" ON "ai_agent_findings" ("monitor_key");
 
 CREATE UNIQUE INDEX "digital_identities_did_key" ON "digital_identities" ("did");
 

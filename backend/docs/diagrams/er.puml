@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (879 models).
+' Machine-derived from prisma/schema.prisma (882 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -6449,6 +6449,68 @@ entity "ai_agent_tasks" as AiAgentTask {
   * started_at : DateTime
   * cancelled_at : DateTime
   * tenant_id : Int
+}
+entity "ai_agent_goals" as AiAgentGoal {
+  * id : Int
+  * tenant_id : Int
+  * title : String
+  * objective : String
+  * status : String
+  * priority : String
+  * source : String
+  * playbook_key : String
+  * decomposition : Json
+  * plan_approval_status : String
+  * approved_by : Int
+  * approved_at : DateTime
+  * approval_note : String
+  * steps_total : Int
+  * steps_completed : Int
+  * steps_failed : Int
+  * steps_awaiting : Int
+  * report : Json
+  * correlation_id : String
+  * error_code : String
+  * error_message : String
+  * requested_by : Int
+  * created_at : DateTime
+  * started_at : DateTime
+  * completed_at : DateTime
+  * cancelled_at : DateTime
+}
+entity "ai_agent_messages" as AiAgentMessage {
+  * id : Int
+  * tenant_id : Int
+  * goal_id : Int
+  * task_id : Int
+  * from_agent_type : String
+  * to_agent_type : String
+  * kind : String
+  * subject : String
+  * body : String
+  * payload : Json
+  * correlation_id : String
+  * created_at : DateTime
+}
+entity "ai_agent_findings" as AiAgentFinding {
+  * id : Int
+  * tenant_id : Int
+  * monitor_key : String
+  * domain : String
+  * severity : String
+  * title : String
+  * detail : String
+  * evidence : Json
+  * recommendation : String
+  * status : String
+  * dedupe_key : String
+  * goal_id : Int
+  * playbook_key : String
+  * detected_at : DateTime
+  * acknowledged_by : Int
+  * acknowledged_at : DateTime
+  * resolved_at : DateTime
+  * created_at : DateTime
 }
 entity "digital_identities" as DigitalIdentity {
   * id : Int

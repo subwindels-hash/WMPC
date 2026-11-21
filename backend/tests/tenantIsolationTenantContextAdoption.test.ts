@@ -345,7 +345,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1174 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1242 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -670,8 +670,13 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // adds no span and no file: it is a pure encoder/validator (bwip-js +
     // qrcode) with no database access of its own, so the getServiceContext
     // form never appears in the file.
-    expect(spans).toBe(1227);
-    expect(files).toBe(254);
+    // 2026-11-21 (AI Agent Ecosystem Phase 2): 1227 -> 1242 spans,
+    // 254 -> 255 files. services/aiAgentAutonomy.service.ts is new and opens
+    // 15 ambient wrappers, withTenantContext(getServiceContext(
+    // 'aiAgentAutonomy.service')) — goal lifecycle, sweeps, read models and
+    // learning insights, each stamped with the caller's tenant.
+    expect(spans).toBe(1242);
+    expect(files).toBe(255);
   });
 
   it('no writer function escapes adoption (documented exclusions only)', () => {
