@@ -4,7 +4,7 @@ import { aliasTokens, normalizeAliasText, editDistance } from './searchAlias.ser
 /**
  * Learning from what customers actually type (§11 of the request, §17 of the docs).
  *
- * The rule that shapes everything here: **learning is aggregate and anonymous.**
+ * The rule that shapes everything here: learning is aggregate and anonymous.
  * We read counts over `search_analytics` and never a person's message. Nothing in
  * this module can see who asked, and nothing it produces is public knowledge — it
  * produces *candidates* for a human to accept, because a single odd query should

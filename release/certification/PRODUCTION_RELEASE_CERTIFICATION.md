@@ -1,14 +1,14 @@
 # WINDELS Production Release Certification
 
-> **Status:** 🔴 NOT YET CERTIFIED
-> **Last Updated:** 2026-08-16
-> **Certification Authority:** Product owner + Executive
+> Status: 🔴 NOT YET CERTIFIED
+> Last Updated: 2026-08-16
+> Certification Authority: Product owner + Executive
 
 ---
 
 ## Certification Stance
 
-**NOT PRODUCTION CERTIFIED.** All code modules are complete. Operational execution, compliance sign-offs, and executive approval are pending.
+NOT PRODUCTION CERTIFIED. All code modules are complete. Operational execution, compliance sign-offs, and executive approval are pending.
 
 ---
 

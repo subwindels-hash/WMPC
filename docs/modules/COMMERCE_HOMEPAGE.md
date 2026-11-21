@@ -4,14 +4,14 @@
 
 `COMMERCE` is the Amazon-inspired flagship homepage for Windels Marketplace Community. It recreates the *shopping experience and information architecture* of a major global marketplace — search-first header, category mega menu, promotional hero, dense deals/product rails, recommendations, vendor/local discovery — entirely with original WMPC branding, components and data.
 
-> **Shop Everything. Discover More. Connect With Everyone.**
+> Shop Everything. Discover More. Connect With Everyone.
 
 No Amazon branding, colors, assets, wording or source code are used anywhere.
 
 ## Multi-homepage system integration
 
 - `HomepageTemplate` enum extended with `COMMERCE` (baseline regenerated + additive `ALTER TYPE ... ADD VALUE IF NOT EXISTS` migration).
-- Seeded **WMPC Marketplace Commerce** homepage (inactive by default) with 23 ordered sections and hero config.
+- Seeded WMPC Marketplace Commerce homepage (inactive by default) with 23 ordered sections and hero config.
 - `HomepageRenderer` renders `COMMERCE` → `CommerceHome`; the Homepage Manager activates it and toggles/reorders all 23 sections, exactly like the other variants. `/` follows the active template.
 
 ## Component architecture
@@ -61,7 +61,7 @@ CommerceHome (23 admin-configurable sections, orderable)
 
 `/storefront/feed`, `/storefront/homepage`, `/products/categories`, `/livestreams` (incl. `SCHEDULED` for Starting Soon), `/announcements` + bar, `/search/trending`, `/search/voice`, `/search/image`, `/storefront/recommendations/personalized`, `/storefront/recently-viewed`, `/orders` (Buy Again), `/wallet`, `/monetization/banners`, and the existing cart/wishlist/follow/notification surfaces plus the `/ai-copilot` assistant.
 
-Demo content is used **only** when an API is unreachable; valid empty responses produce designed empty states (personal sections hide entirely when there is no data).
+Demo content is used only when an API is unreachable; valid empty responses produce designed empty states (personal sections hide entirely when there is no data).
 
 ## Admin control
 

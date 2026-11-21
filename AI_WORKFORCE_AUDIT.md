@@ -1,8 +1,8 @@
 # WMPC Native AI Workforce — Phase 1 Audit & Gap Report
 
-**Date:** 2026-10-17
-**Scope:** Developer Implementation Brief — Native AI Workforce and Orchestration Update
-**Method:** Read-only review of routes, controllers, services, Prisma models, migrations, queues/jobs, RBAC/tenant machinery, tests, and the existing admin UI. Every "exists" claim below was verified against source, not against naming or documentation.
+Date: 2026-10-17
+Scope: Developer Implementation Brief — Native AI Workforce and Orchestration Update
+Method: Read-only review of routes, controllers, services, Prisma models, migrations, queues/jobs, RBAC/tenant machinery, tests, and the existing admin UI. Every "exists" claim below was verified against source, not against naming or documentation.
 
 ---
 
@@ -31,14 +31,14 @@
 | Commerce Assistant | Deterministic intent classifier + grounded replies over a `DataProvider` seam | `commerceAssistant.service.ts` |
 | Admin AI page | `/dashboard/admin/ai-soc` (live) | `frontend/src/app/dashboard/admin/ai-soc/page.tsx` |
 
-**Conclusion:** the underlying domains are real. The workforce does **not** need a second platform.
+Conclusion: the underlying domains are real. The workforce does not need a second platform.
 
 ---
 
 ## 2. Verified defects
 
 ### D1 — Orchestration has no durable task ledger (critical)
-`AiAgentTask` has only `id, agent_id, input, output, status, cost_units, created_at, completed_at, tenant_id`. There is **no** correlation ID, idempotency key, attempt counter, error, approval state, actor, or session link.
+`AiAgentTask` has only `id, agent_id, input, output, status, cost_units, created_at, completed_at, tenant_id`. There is no correlation ID, idempotency key, attempt counter, error, approval state, actor, or session link.
 
 Consequences:
 - A crash between submit and completion leaves an orphaned `PENDING` row that nothing can retry or cancel.
@@ -52,10 +52,10 @@ Consequences:
 There is no unique key anywhere on the AI path. `listing.create` and `workflow.trigger` are approval-gated but a retried/duplicated HTTP call produces a second task and a second side effect. The platform's existing idempotency patterns (`windelsIdempotency` middleware, `content_applause.last_client_ref`) are per-domain and were never applied here.
 
 ### D4 — Human handoff does not stop AI replies (critical)
-`commerceAssistant.service.escalateSession()` sets `CommerceAssistantSession.status = 'ESCALATED'`, but `sendMessage()` refuses only `CLOSED`. **After a customer asks for a human, the assistant keeps answering in the same conversation.** This directly violates the brief's handoff requirement.
+`commerceAssistant.service.escalateSession()` sets `CommerceAssistantSession.status = 'ESCALATED'`, but `sendMessage()` refuses only `CLOSED`. After a customer asks for a human, the assistant keeps answering in the same conversation. This directly violates the brief's handoff requirement.
 
 ### D5 — `agent_type` values in `AiAgent` are unconstrained strings; no profile policy
-`AGENT_TYPES` is a UI constant. Nothing binds an agent row to the tools it may call, so a task routed to any `AiAgent` row inherits the *caller's* full role toolset. The 16 named workforce agents in the brief exist as domain services (disputes, fraud, refunds, revenue, vendors, inventory, campaigns, fulfilment, incident comms, security) but **none is a governed profile** with an allowlist and a forbidden-action set.
+`AGENT_TYPES` is a UI constant. Nothing binds an agent row to the tools it may call, so a task routed to any `AiAgent` row inherits the *caller's* full role toolset. The 16 named workforce agents in the brief exist as domain services (disputes, fraud, refunds, revenue, vendors, inventory, campaigns, fulfilment, incident comms, security) but none is a governed profile with an allowlist and a forbidden-action set.
 
 ### D6 — `AiAgentTask` status vocabulary is documentation-only
 The column is `String`; only `PENDING|RUNNING|COMPLETED|FAILED` are handled anywhere. There is no `AWAITING_APPROVAL`, `CANCELLED`, or retry state.
@@ -64,7 +64,7 @@ The column is `String`; only `PENDING|RUNNING|COMPLETED|FAILED` are handled anyw
 `routeToAgent()` routes only across `AiAgentDepartment.routing_intents`. `planAgentRequest()` routes only across tool families. Nothing maps "the customer wants their refund reviewed" to *Disputes Assistant* with a policy block on executing the refund.
 
 ### D8 — Admin surface does not exist
-The admin sidebar has an `AI-SOC` entry but no workforce/orchestration view. `/ai-agents` (public) is a `PlatformCapabilityPage` placeholder, and `AiAgentOsConsole` ships a hardcoded department fallback plus a simulated 16-dimension embedding demo. **No nonfunctional control may be added to admin**, so the new surface is built against real endpoints only.
+The admin sidebar has an `AI-SOC` entry but no workforce/orchestration view. `/ai-agents` (public) is a `PlatformCapabilityPage` placeholder, and `AiAgentOsConsole` ships a hardcoded department fallback plus a simulated 16-dimension embedding demo. No nonfunctional control may be added to admin, so the new surface is built against real endpoints only.
 
 ### D9 — Provider health is not surfaced administratively
 `runtimeHealth()` exists but is reachable only through `/ai-agent/runtime/health`. Operators cannot tell whether the workforce is running on the model or on the deterministic fallback.
@@ -73,7 +73,7 @@ The admin sidebar has an `AI-SOC` entry but no workforce/orchestration view. `/a
 `GET /ai-audit-logs`, `/:id`, `/by-date` and `/high-risk` were registered before `authenticate`, and all reads executed under a hard-coded `SUPER_ADMIN` platform context — any unauthenticated caller could enumerate every tenant's AI decisions, actor identity and risk scores. `POST` and `DELETE` needed only a token, so any user could create or erase evidence. `/by-date` and `/high-risk` were also registered *after* `/:id` and were therefore shadowed by the numeric id parser (unreachable).
 
 ### D11 — Agent marketplace allowed self-approval and tenant/permission forgery (critical)
-`POST /agent-marketplace/listings/:id/approve` had no role check: any authenticated customer could approve a listing (including their own). `POST /installations` accepted `tenantId` **and** `grantedPermissions` from the request body, so a caller could install an agent into another tenant and grant it permissions the listing never declared.
+`POST /agent-marketplace/listings/:id/approve` had no role check: any authenticated customer could approve a listing (including their own). `POST /installations` accepted `tenantId` and `grantedPermissions` from the request body, so a caller could install an agent into another tenant and grant it permissions the listing never declared.
 
 ### D12 — Campaign sending ignored consent records (high)
 `campaign.service.sendCampaign` consulted `NotificationPreference*` rows but never `ConsentRecord`. A withdrawn `marketing` consent did not stop a send, and an email with no preference row defaulted to allowed. The brief requires marketing to respect consent *and* preferences.
@@ -82,7 +82,7 @@ The admin sidebar has an `AI-SOC` entry but no workforce/orchestration view. `/a
 The whole `/revenue-guardian` router required only a token — customers could list cases, promises and leakage, and register workforce profiles. `dashboardSnapshot`/`listExecutiveSummaries` read through the module-level Prisma client with an optional `tenantId` query parameter, so any caller could request another tenant's receivables; under FORCE RLS the same code returned nothing for platform admins.
 
 ### D14 — Request identity never reached the RLS GUCs (high)
-`databaseContextMiddleware` is mounted globally **before** per-route `authenticate`, so `req.user` did not exist when the ALS context was built: `app.user_id` and `app.platform_role` were empty on every HTTP request, `app_is_super_admin()` was always false, and platform-level rows were invisible to platform administrators.
+`databaseContextMiddleware` is mounted globally before per-route `authenticate`, so `req.user` did not exist when the ALS context was built: `app.user_id` and `app.platform_role` were empty on every HTTP request, `app_is_super_admin()` was always false, and platform-level rows were invisible to platform administrators.
 
 ---
 
@@ -90,7 +90,7 @@ The whole `/revenue-guardian` router required only a token — customers could l
 
 | # | Requirement | Existing | Gap | Change | Test |
 |---|---|---|---|---|---|
-| R1 | Marketplace unaffected by AI | `runAgentTurn` fallback | Orchestrator had no independent execution path | `runTask` executes tools with **no provider call**; prose is a separate best-effort step | `aiWorkforceOrchestration.test.ts` — "executes with provider unavailable" |
+| R1 | Marketplace unaffected by AI | `runAgentTurn` fallback | Orchestrator had no independent execution path | `runTask` executes tools with no provider call; prose is a separate best-effort step | `aiWorkforceOrchestration.test.ts` — "executes with provider unavailable" |
 | R2 | Correct authorized agent/service | `routeToAgent`, `authorizeTool` | No cross-domain router, no profile allowlist | `WORKFORCE_PROFILES` + `routeWorkforceTask()` + `evaluatePolicy()` | routing/policy unit tests |
 | R3 | No cross-tenant/vendor/customer access | ALS + RLS + ownership checks in tools | Task queries were unscoped | every read/write in the orchestrator runs inside `withTenantContext`; actor identity persisted; customer tasks forced to their own id | DB-gated isolation test |
 | R4 | Idempotent sensitive ops | per-domain middleware | none on AI path | `idempotency_key` (unique, SHA-256 of tenant+actor+key) + `AiAgentTool` replay | unit + DB-gated duplicate test |
@@ -107,7 +107,7 @@ The whole `/revenue-guardian` router required only a token — customers could l
 
 ## 4. Schema changes (justified)
 
-Exactly **one** additive migration, `20261017000000_ai_workforce_orchestration`, extending the existing `ai_agent_tasks` table. No new tables, no data rewrite, no destructive change.
+Exactly one additive migration, `20261017000000_ai_workforce_orchestration`, extending the existing `ai_agent_tasks` table. No new tables, no data rewrite, no destructive change.
 
 | Column | Why it cannot live in `input`/`output` JSON |
 |---|---|
@@ -126,17 +126,17 @@ Exactly **one** additive migration, `20261017000000_ai_workforce_orchestration`,
 
 ## 5. Explicitly out of scope (and why)
 
-- **Hosting/infrastructure agents** — excluded by the brief; `AGENT_TYPES` contains `infrastructure`/`cybersecurity` as marketplace catalog values, but no orchestration profile is created for them.
-- **HR / recruitment agents** — no real HR workflow exists in the repo, so none are registered.
-- **Autonomous payments, refunds, payouts, ledger writes, settlement changes** — no such tool is registered; the only registered mutating tools remain `listing.create` (draft) and `workflow.trigger`, both approval-gated.
-- **Replacing `/ai-agents` public page** — the placeholder is cosmetic and public; the brief requires the *admin* surface to be real. Flagged as a remaining limitation rather than silently rewritten.
+- Hosting/infrastructure agents — excluded by the brief; `AGENT_TYPES` contains `infrastructure`/`cybersecurity` as marketplace catalog values, but no orchestration profile is created for them.
+- HR / recruitment agents — no real HR workflow exists in the repo, so none are registered.
+- Autonomous payments, refunds, payouts, ledger writes, settlement changes — no such tool is registered; the only registered mutating tools remain `listing.create` (draft) and `workflow.trigger`, both approval-gated.
+- Replacing `/ai-agents` public page — the placeholder is cosmetic and public; the brief requires the *admin* surface to be real. Flagged as a remaining limitation rather than silently rewritten.
 
 ---
 
 ## 6. Test evidence
 
 86 new tests (53 orchestration + 19 wiring + 14 governance regressions), full backend
-suite **214 files / 2601 tests passing, 0 failing**, frontend **255 passing**, and the
-repository release gate at **14/14 criteria**. Staging verification is scripted but has
+suite 214 files / 2601 tests passing, 0 failing, frontend 255 passing, and the
+repository release gate at 14/14 criteria. Staging verification is scripted but has
 not been executed — see `docs/archive/AI_WORKFORCE_STAGING_REPORT.md`. Exact commands and results are
 recorded in `docs/archive/AI_WORKFORCE_CHANGES.md` §5, §6b and §6c.

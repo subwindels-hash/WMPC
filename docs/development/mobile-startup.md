@@ -25,8 +25,8 @@ import { PostServiceScreen } from "../screens/services/PostServiceScreen";
 
 Those two files (plus `src/constants/serviceCategories.ts` and
 `src/services/serviceListing.service.ts`, which they import) only existed in the
-working tree. They had never been `git add`ed, so **the branch as committed did
-not build**:
+working tree. They had never been `git add`ed, so the branch as committed did
+not build:
 
 ```text
 Error: Unable to resolve module ../screens/services/ServiceCategoryScreen
@@ -38,7 +38,7 @@ could serve anything; `expo export` failed the same way. The app worked only on 
 machine that still had the untracked files on disk — which is exactly why the
 failure looked like "it can't start" rather than a code error.
 
-**Fix:** the missing screens, the service-listing client, the service-category
+Fix: the missing screens, the service-listing client, the service-category
 constants and the branding work they depend on are now committed, together with
 their tests.
 
@@ -53,7 +53,7 @@ exits:
 FetchError: request to https://api.expo.dev/v2/sdks/51.0.0/native-modules failed
 ```
 
-**Fix:** `npm start`, `npm run android|ios|web` now go through
+Fix: `npm start`, `npm run android|ios|web` now go through
 `mobile/scripts/start-expo.cjs`. It probes `api.expo.dev` once (2 s timeout):
 
 - reachable → starts Expo normally;
@@ -72,7 +72,7 @@ refreshers fired after the tree was gone, which in tests produced a hard crash
 (`useWindowDimensions is not a function` / `Element type is invalid … SafeAreaProviderCompat`)
 and a Jest process that never exited.
 
-**Fix:** the hook cleanup calls `realtimeClient.stop()` and dispatches
+Fix: the hook cleanup calls `realtimeClient.stop()` and dispatches
 `realtimeReset()`, which closes the socket, clears the catch-up timers and drops
 pending throttled refreshes. Sign-in/sign-out still re-scopes and reconnects.
 
@@ -85,14 +85,14 @@ assertion was stale — and because it threw before `unmount()`, the hero
 autoplay interval kept rendering into a torn-down module registry, which is what
 turned one failing assertion into a crashed suite.
 
-**Fix:** the test now asserts the shell renders its empty states, and unmounts in
+Fix: the test now asserts the shell renders its empty states, and unmounts in
 a `finally` block.
 
 ## Regression guards
 
 | Guard | Command | What it catches |
 | --- | --- | --- |
-| Project integrity | `npm run verify:imports` (in `mobile/`) | A relative import that resolves to nothing, **or only to a file git does not track** — the exact bug above. |
+| Project integrity | `npm run verify:imports` (in `mobile/`) | A relative import that resolves to nothing, or only to a file git does not track — the exact bug above. |
 | Metro bundle smoke | `npx expo export --platform android` | Anything that breaks the real app graph (entry, navigator, screens) even when Jest's resolver still copes. |
 | Shell render | `npx jest __tests__/app.smoke.test.tsx` | Mounts the whole tree (Provider → SafeArea → Navigation → tabs → Home). |
 

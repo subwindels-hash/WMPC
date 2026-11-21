@@ -5,22 +5,22 @@
  *
  * Guarantees
  * ----------
- * 1. **Server-side arithmetic only.** Conversion happens here, with
+ * 1. Server-side arithmetic only. Conversion happens here, with
  *    `Prisma.Decimal` (decimal.js). No floating-point multiplication, and the
  *    browser never receives a rate it is expected to apply itself. A client
  *    that submits a `rate` is rejected outright.
- * 2. **The listing is never rewritten.** Every response carries the seller's
+ * 2. The listing is never rewritten. Every response carries the seller's
  *    original amount + currency alongside the converted equivalent; the
  *    converted value is a display estimate and no write path reads it.
- * 3. **No invented or stale rates.** A conversion uses a provider rate stored
+ * 3. No invented or stale rates. A conversion uses a provider rate stored
  *    in `fx_rates` (written by the FX sync job) that is inside the configured
  *    freshness window. If nothing fresh exists the result is `UNAVAILABLE`
  *    unless the deployment explicitly allows the bundled reference table as a
  *    disclosed estimate — which is always surfaced as `ESTIMATED`/`degraded`,
  *    never silently, and is never usable at checkout.
- * 4. **Currency-specific precision.** Amounts round HALF_UP to the target
+ * 4. Currency-specific precision. Amounts round HALF_UP to the target
  *    currency's ISO 4217 minor units (JPY 0, NGN 2, KWD 3).
- * 5. **Checkout is untouched.** Order totals, payments, refunds and ledger
+ * 5. Checkout is untouched. Order totals, payments, refunds and ledger
  *    entries keep the actual transaction currency; this module is display-only
  *    and is marked as such everywhere it is consumed.
  */

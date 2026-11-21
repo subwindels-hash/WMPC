@@ -1,7 +1,7 @@
 # Private Security Hire
 
 Private Security Hire is a regulated service category inside the existing WMPC
-Professional Services marketplace. It connects customers with **real, verified**
+Professional Services marketplace. It connects customers with real, verified
 private security providers — licensed companies (and, only where a country's
 policy explicitly allows it, individual licensed professionals). There are no
 demo providers: nothing is displayed and nothing can be booked until a real
@@ -27,17 +27,17 @@ the same slug; catalog slug `services-private-security`).
 
 ## Launch model — fail closed by country
 
-Regulated security services are **not live anywhere by default**. A country
+Regulated security services are not live anywhere by default. A country
 launches only when an administrator records a `SecurityServicePolicy` for it:
 
 - No policy row (or `is_enabled = false`) ⇒ no providers are shown, no
   listings can be published, no hire requests can be created for that country.
-- Enabling requires a recorded **regulatory basis** (e.g. for Nigeria: the
+- Enabling requires a recorded regulatory basis (e.g. for Nigeria: the
   NSCDC private guard company licensing regime) and at least one enabled
   service type — otherwise the API returns `POLICY_INCOMPLETE`.
 - The policy controls: enabled service types, whether individual (non-company)
-  providers are allowed (**default: no**), whether armed services may be
-  offered at all (**default: no**), required credential document types,
+  providers are allowed (default: no), whether armed services may be
+  offered at all (default: no), required credential document types,
   re-verification interval (default 365 days), free-cancellation window
   (default 48h before start), and the maximum personnel per assignment.
 
@@ -55,14 +55,14 @@ Credential documents are uploaded as evidence (`BUSINESS_REGISTRATION`,
 `OPERATING_LICENCE`, `OWNER_ID`, `PERSONNEL_ID`, `GUARD_LICENCE`,
 `TRAINING_CERTIFICATE`, `INSURANCE`, `FIREARMS_AUTHORISATION`, `OTHER`).
 `OWNER_ID` evidence is always required in addition to the country policy's
-required types. Documents are **never public** — only the vendor and reviewing
+required types. Documents are never public — only the vendor and reviewing
 admins can see them.
 
 Verification states: `NOT_APPLIED → PENDING → UNDER_REVIEW → APPROVED`, plus
 `REJECTED`, `SUSPENDED`, `EXPIRED`, `REVOKED`. Rules enforced in code:
 
-- Approval is refused unless every required document type has an **approved,
-  unexpired** document (`SECURITY_APPROVAL_BLOCKED`).
+- Approval is refused unless every required document type has an approved,
+  unexpired document (`SECURITY_APPROVAL_BLOCKED`).
 - The verification method is recorded (`MANUAL_DOCUMENT_REVIEW` or
   `OFFICIAL_REGISTRY`) together with its limitations, and the limitations are
   shown to customers on the provider profile. Where no official registry check
@@ -70,7 +70,7 @@ Verification states: `NOT_APPLIED → PENDING → UNDER_REVIEW → APPROVED`, pl
 - Armed authorisation is an admin-only flag on top of country policy — a
   vendor can never self-declare it, and armed listings/assignments are refused
   unless both the country allows armed services and the vendor is authorised.
-- Approval does **not** set the general Professional Services "verified"
+- Approval does not set the general Professional Services "verified"
   badge; security approval is a separate, stricter status.
 - Licence/insurance expiry and the re-verification date are tracked; the
   idempotent expiry sweep (`POST /private-security/admin/verifications/expire-sweep`)
@@ -83,37 +83,37 @@ Verification states: `NOT_APPLIED → PENDING → UNDER_REVIEW → APPROVED`, pl
 
 ## Booking flow (quotation-first)
 
-1. Customer creates a **hire request**: service type, personnel count,
+1. Customer creates a hire request: service type, personnel count,
    start/end, recurrence (one-time/daily/weekly — stored as requested),
    city/state/country, exact address (sensitive, see privacy), assignment
    description, required qualifications, budget band. Requests may be open to
    all approved providers in the country or directed at one provider/listing.
-2. Approved providers submit **quotations** (total price, deposit portion,
+2. Approved providers submit quotations (total price, deposit portion,
    personnel offered, terms, cancellation terms, validity). One quote per
    vendor per request.
-3. Customer accepts a quote → exactly **one order** is created on the existing
+3. Customer accepts a quote → exactly one order is created on the existing
    order rails (`createOrder` with a server-side price override re-read from
    the quote row inside the order transaction — the client never sets the
    price). Acceptance is idempotent; rival quotes are rejected atomically.
 4. Customer pays the order with the existing checkout/wallet flow. Funds are
-   held in **escrow** (`payOrderWithWallet` / payment gateway + `holdInEscrow`).
-5. Provider can only **start** the assignment after payment is confirmed, and
+   held in escrow (`payOrderWithWallet` / payment gateway + `holdInEscrow`).
+5. Provider can only start the assignment after payment is confirmed, and
    records the assigned personnel (names + licence numbers) on the assignment.
-6. Provider may **claim completion** — this touches no money. The assignment
-   completes only when the **customer (or an admin) confirms**, which calls
+6. Provider may claim completion — this touches no money. The assignment
+   completes only when the customer (or an admin) confirms, which calls
    the existing vendor-payout `confirmCompletion` (vendors cannot self-confirm;
    settlement uses the unique `order:<id>` key, so payout cannot duplicate).
 7. If the customer rejects the claim, the assignment returns to in-progress.
 
 ### Money, cancellation, disputes
 
-- V1 escrows the **full agreed price**; the quote's deposit amount is recorded
+- V1 escrows the full agreed price; the quote's deposit amount is recorded
   and displayed but staged charging is not yet implemented.
 - Cancellation before payment cancels the order and re-opens nothing.
 - Paid cancellation inside the policy's free window refunds in full from
   escrow (`refundEscrow`); outside the window it must go through review —
   the API refuses an automatic refund (409) and the parties use disputes.
-- Either party can open a **dispute** on the underlying order (existing
+- Either party can open a dispute on the underlying order (existing
   dispute system); an open dispute blocks completion confirmation and payout.
 - Cancellation/refund/complaint records stay attached to the order, assignment
   and audit log for investigation.
@@ -129,13 +129,13 @@ Verification states: `NOT_APPLIED → PENDING → UNDER_REVIEW → APPROVED`, pl
 - Public provider summaries expose licence number/issuer/expiry and insurance
   provider/expiry (so customers can sanity-check credentials) but never
   document files, ID numbers or personnel details.
-- Customers can file a **provider report** (`MISCONDUCT`, `UNLICENSED`,
+- Customers can file a provider report (`MISCONDUCT`, `UNLICENSED`,
   `SAFETY`, `FRAUD`, `OTHER`); admins resolve reports and can suspend the
   provider directly from the report.
 
 ## Admin governance
 
-Admin → **Private Security** (`/dashboard/admin/private-security`):
+Admin → Private Security (`/dashboard/admin/private-security`):
 
 - Country policies: create/edit, enable/disable, per-type enablement, armed
   and individual-provider switches, cancellation window, re-verification
@@ -209,7 +209,7 @@ reviews are the existing marketplace systems — no parallel money rails.
 
 ## Known limitations (V1)
 
-- Credential evidence is attached by **document URL** (existing media upload
+- Credential evidence is attached by document URL (existing media upload
   returns the URL); there is no dedicated in-form file picker yet.
 - Deposit/staged charging is recorded and displayed but the full amount is
   escrowed up front.

@@ -55,19 +55,19 @@ Exactly one visible global bar was asserted after direct navigation to each of t
 
 ### Responsive and shell checks
 
-- All seven items fit without clipping at **320px** and **768px**.
-- The interaction and screenshot flow ran at **390×844**.
-- The bar is hidden at **1280px**, while the existing desktop AI launcher remains visible.
+- All seven items fit without clipping at 320px and 768px.
+- The interaction and screenshot flow ran at 390×844.
+- The bar is hidden at 1280px, while the existing desktop AI launcher remains visible.
 - Exactly one global bar is also rendered on `/admin/login`, `/vendor/login`, `/dashboard`, and `/telegram-mini-app`.
 - Additional route-policy tests cover super-admin, control-admin, nested vendor/admin dashboards, delivery, portal, OAuth callback, and future unregistered routes.
-- The existing MARKETPLACE and B2B mobile global-navigation journey tests also passed: **2/2 tests**.
+- The existing MARKETPLACE and B2B mobile global-navigation journey tests also passed: 2/2 tests.
 
 ## Automated checks
 
 - Production build: passed.
 - TypeScript: passed.
 - Frontend ESLint: passed with zero errors (one unrelated pre-existing hook warning).
-- Focused component/route-policy suites: **82/82 tests passed across 8 files**.
+- Focused component/route-policy suites: 82/82 tests passed across 8 files.
 
 Run the browser spec from `frontend` with the standard configured browser:
 

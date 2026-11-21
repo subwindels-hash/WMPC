@@ -1,9 +1,9 @@
 # WMPC Global B2B redesign — implementation and verification
 
-**Date:** 2026-10-17
-**Branch:** `arena/a053a977-wmpc`
-**Release status:** Integrated implementation, **not acceptance-ready; staging approval outstanding**.
-**Deployment:** None. No database migrations applied.
+Date: 2026-10-17
+Branch: `arena/a053a977-wmpc`
+Release status: Integrated implementation, not acceptance-ready; staging approval outstanding.
+Deployment: None. No database migrations applied.
 
 ## Work integrated
 
@@ -63,17 +63,17 @@ review; no silent currency conversion or financial change was made to bridge it.
 |---|---|
 | Frontend `tsc --noEmit` | Passed |
 | Frontend ESLint across source/tests/e2e/config | Passed |
-| Full frontend Vitest | **42 files, 419 tests passed**, no failures |
-| Next.js production build | Passed; **332 static pages generated**, dynamic routes retained |
-| Earlier focused backend Vitest | **6 files, 45 passed, 23 skipped**, no failures |
-| Latest API/search/commerce backend guards | **3 files, 25 tests passed** after product-detail follow-up |
-| Actual Chromium route/viewport review | **60 combinations**, 12 routes × 5 widths; no horizontal overflow or client exceptions |
+| Full frontend Vitest | 42 files, 419 tests passed, no failures |
+| Next.js production build | Passed; 332 static pages generated, dynamic routes retained |
+| Earlier focused backend Vitest | 6 files, 45 passed, 23 skipped, no failures |
+| Latest API/search/commerce backend guards | 3 files, 25 tests passed after product-detail follow-up |
+| Actual Chromium route/viewport review | 60 combinations, 12 routes × 5 widths; no horizontal overflow or client exceptions |
 | Keyboard/URL smoke | Search/sort URL handoff; price-range rejection/correction and unavailable-product retry/buy-intent cleanup at all five widths; desktop category Escape/focus restoration; mobile modal focus trap/Escape/restoration passed |
-| axe WCAG 2 A/AA + 2.1 AA scan | **8 offline public-page scans, 0 violations** after contrast fixes |
+| axe WCAG 2 A/AA + 2.1 AA scan | 8 offline public-page scans, 0 violations after contrast fixes |
 | Git whitespace check | Passed |
-| Full backend TypeScript | **Incomplete**: isolated 3328 MiB run timed out after 150 seconds without diagnostics; earlier 3072 MiB run exhausted V8 heap |
-| Full backend Vitest, two complete shards | **213 files passed, 1 failed, 48 skipped**; **2612 tests passed, 1 failed, 219 skipped**. Existing audit-census assertion fails (41 versus 40); database cases remain gated |
-| Authenticated/live payment/staging regression | **Not performed** |
+| Full backend TypeScript | Incomplete: isolated 3328 MiB run timed out after 150 seconds without diagnostics; earlier 3072 MiB run exhausted V8 heap |
+| Full backend Vitest, two complete shards | 213 files passed, 1 failed, 48 skipped; 2612 tests passed, 1 failed, 219 skipped. Existing audit-census assertion fails (41 versus 40); database cases remain gated |
+| Authenticated/live payment/staging regression | Not performed |
 
 Commands (from repository root):
 
@@ -89,7 +89,7 @@ npm --prefix backend test -- --maxWorkers=1 --reporter=dot \
 ```
 
 The backend subset includes source-contract/unit assertions and existing
-DB-gated cases; its 45 passing tests do **not** establish live payment safety.
+DB-gated cases; its 45 passing tests do not establish live payment safety.
 The complete backend suite was subsequently run in two single-worker shards (see below).
 Backend-wide compilation should be repeated on an adequately provisioned runner
 without a simultaneous dev server. No compiler checks were disabled to report a
@@ -114,8 +114,8 @@ attachment retries and conversation-history races.
   only their current request ID. Starting a new request clears the old record/list;
   late successes or failures cannot overwrite the active product's data.
 - Existing `?add=1` / `?buy=1` intentions remain supported through the same cart
-  payload and checkout route, but consumption waits for a **fresh matching product
-  response**. Cached data, failed refreshes, another product's navigation and
+  payload and checkout route, but consumption waits for a fresh matching product
+  response. Cached data, failed refreshes, another product's navigation and
   out-of-stock responses do not trigger an add. The intent is captured once per
   product arrival, even if router replacement is delayed or Strict Mode repeats
   effects. This does not change server price, order or payment authority.
@@ -141,19 +141,19 @@ attachment retries and conversation-history races.
   returns, wallet and other channels are retained; no policy/finance authority was
   changed.
 
-Verification: **27 tests** in two new detail/review regression files plus a new
-footer integrity case. The product-detail checkpoint complete frontend run was **39 files / 395 tests
-passed**, with lint/typecheck and a **332-page production build** passing. The
-focused backend API/search/commerce guards pass **3 files / 25 tests**. The earlier
+Verification: 27 tests in two new detail/review regression files plus a new
+footer integrity case. The product-detail checkpoint complete frontend run was 39 files / 395 tests
+passed, with lint/typecheck and a 332-page production build passing. The
+focused backend API/search/commerce guards pass 3 files / 25 tests. The earlier
 full-backend baseline failure is still unresolved; it was not rerun or concealed
 by this focused pass.
 
-Actual-browser evidence remains **60 route/viewport checks**, now with **20
-interaction checks** including unavailable-product retry and failed buy-intent
+Actual-browser evidence remains 60 route/viewport checks, now with 20
+interaction checks including unavailable-product retry and failed buy-intent
 cleanup at all five widths. Those checks confirm the URL intent is removed and
 the persisted cart is unchanged while the real backend is unavailable. Eight axe
 scans still report zero automated violations. Loaded purchasing, authenticated
-reviews, RLS and financial/provider behavior remain **unverified in staging**.
+reviews, RLS and financial/provider behavior remain unverified in staging.
 
 ## Catalog reliability follow-up
 
@@ -173,19 +173,19 @@ The shared catalog used by search, products and supplier stores now:
   unavailable, refuses to queue or throws. Successful beacons are not duplicated,
   and unsigned results are not falsely attributed.
 
-The catalog regression file now has **19 passing tests** (12 additional cases).
-The catalog checkpoint passed **367 frontend tests**, typecheck/lint and a
+The catalog regression file now has 19 passing tests (12 additional cases).
+The catalog checkpoint passed 367 frontend tests, typecheck/lint and a
 production build generating 332 pages; the newer product-detail checkpoint below
 supersedes the frontend test total. Latest backend API/search guards pass
-**12 tests in two files**; no backend service/API or financial logic was changed.
+12 tests in two files; no backend service/API or financial logic was changed.
 The earlier complete backend-suite failure and compiler limitation below remain
 unresolved, not superseded by this focused pass.
 
-The refreshed actual-browser run retains **60 route/viewport checks and eight
-axe scans**, and now checks unavailable-category controls plus reversed and
+The refreshed actual-browser run retains 60 route/viewport checks and eight
+axe scans, and now checks unavailable-category controls plus reversed and
 corrected price-range submissions plus unavailable-product retry/deep-link cleanup
-across all five widths. **20 interaction
-checks pass**, with no route failures, client exceptions, overflow or automated
+across all five widths. 20 interaction
+checks pass, with no route failures, client exceptions, overflow or automated
 axe violations. This is still honest unavailable-backend/guest evidence, not
 loaded-category or authenticated staging certification.
 
@@ -194,14 +194,14 @@ loaded-category or authenticated staging certification.
 - The editor uses the actual core `PUT /products/:id` contract after loading the
   unified record and checking ownership in the UI. Name, description, recorded
   currency price and core stock are editable; type/SKU are not falsely writable.
-  Backend role policies are unchanged and are **not certified reviewer-only**.
+  Backend role policies are unchanged and are not certified reviewer-only.
 - Inventory uses the existing get-or-create catalog ledger API. Initializing an
   absent ledger is disclosed. Core stock and an already-existing inventory ledger
   are distinct; no hidden synchronization or stock adjustment was introduced.
 - Media management lists/registers actual catalog URLs and supported media types.
   Unsupported simulated capture/AR behavior was removed; failed submissions keep
   their inputs and do not claim success.
-- Location hierarchy uses the router's mounted **`/locations`** prefix. Existing
+- Location hierarchy uses the router's mounted `/locations` prefix. Existing
   display rules are loaded before an explicitly confirmed replacement, and mixed
   include/exclude rules are retained. Aborted hierarchy loads cannot leave the
   selector stuck. Stored shipping editing remains unavailable because no shipping
@@ -211,14 +211,14 @@ loaded-category or authenticated staging certification.
 - Chat uses a ten-second acknowledgement window, duplicate-submit protection,
   conversation-scoped drafts and matching-draft cleanup. Rejections and uncertain
   acknowledgements retain content; attachments offer an explicit retry scoped to
-  the original conversation. Uncertain sends are **not automatically resent**.
+  the original conversation. Uncertain sends are not automatically resent.
   History merges retain realtime arrivals, and conversation changes clear prior
   history/errors. These are unit-tested; live socket/provider review is pending.
 
 ## Complete backend-suite findings
 
 The initial single-worker 150-second run timed out without a final summary. A
-subsequent diagnostic run split all **262 files** into two bounded, complete
+subsequent diagnostic run split all 262 files into two bounded, complete
 shards. Final rerun commands:
 
 ```sh
@@ -240,9 +240,9 @@ artifacts; the related contract and documentation tests now pass.
 
 The remaining failure is
 `backend/tests/tenantIsolationBatchAuditLog.test.ts`, which pins 40 audit-create
-call sites but finds **41**. A census using `git show HEAD:<path>` over the baseline
+call sites but finds 41. A census using `git show HEAD:<path>` over the baseline
 backend sources also finds 41. Neither those services nor this guard was changed
-for the redesign. The guard was **not relaxed** to obtain a green run. Its early
+for the redesign. The guard was not relaxed to obtain a green run. Its early
 count failure does not establish that the later tenant-attribution assertions pass;
 maintainer investigation remains required. Full backend compilation also needs
 an adequately provisioned runner. Neither the skipped DB tests nor unit/source
@@ -253,18 +253,18 @@ assertions certify RLS, authorization, live orders or payment safety.
 [Machine-readable browser results](../../release/b2b-redesign/browser-review.json)
 [Reproducible browser script](../../release/b2b-redesign/browser-review.mjs)
 
-The browser ran against the actual **local production frontend**. The backend at
+The browser ran against the actual local production frontend. The backend at
 port 5000 was unavailable. No requests were intercepted and no catalog fixtures,
 user tokens or invented listings were inserted into screenshots. Service workers
 were blocked for deterministic network-failure evidence. Viewport widths:
-**360, 390, 768, 1024, 1440px**, height 1000px, reduced motion enabled.
+360, 390, 768, 1024, 1440px, height 1000px, reduced motion enabled.
 
 Routes: `/`, `/products`, `/cart`, `/categories`, filtered `/search`, `/stores/1`,
 `/products/1`, `/checkout`, `/dashboard`, `/vendor/products`,
 `/vendor/products/1/edit`, `/messages?recipientId=7`. The supplier inquiry preserves
 its recipient query through the login redirect. Guest checkout reaches
 `/login`; protected workspaces reach the existing `/portal` entry. Those are
-**guest-boundary checks, not authenticated dashboard or checkout screenshots**.
+guest-boundary checks, not authenticated dashboard or checkout screenshots.
 
 ### Before / after
 
@@ -296,9 +296,9 @@ replace loaded mega-menu interaction with real categories.
 
 ## Remaining acceptance gates — do not deploy
 
-1. **Approve an owner inventory contract** if full drafts/review-state inventory is
+1. Approve an owner inventory contract if full drafts/review-state inventory is
    required. Existing public listing cannot provide it; no unapproved API was left.
-2. **Approve and independently test the authoritative variant/tier integration.**
+2. Approve and independently test the authoritative variant/tier integration.
    Cart/order DTOs lack variation identity, and the audited order calculator does
    not use the separate tier-pricing calculator. No invented purchasable variants,
    MOQ or tier-adjusted payable totals were added to disguise this gap.
@@ -315,16 +315,16 @@ replace loaded mega-menu interaction with real categories.
 6. Exercise admin campaigns, schedules, section toggles/order, announcement
    targeting and alternative homepage themes. Review the unapplied activation
    migration before executing it in staging.
-7. Capture **data-populated and authenticated before/after staging evidence**,
+7. Capture data-populated and authenticated before/after staging evidence,
    perform screen-reader/touch/keyboard review and collect performance budgets
    under realistic catalog/network conditions. Public production-build first-load
    figures are not Core Web Vitals certification.
-8. Obtain explicit staging sign-off. **No production deploy before approval.**
+8. Obtain explicit staging sign-off. No production deploy before approval.
 
 ## Requested homepage notice placement
 
 Per the latest request, the catalog-unavailable message and working Retry catalog
-button now sit directly below **Browse published deals →**, outside the product
+button now sit directly below Browse published deals →, outside the product
 discovery panel. They follow that admin-controlled module when reordered; a
 retryable fallback remains if that module is disabled. Thirteen focused homepage
 tests, lint/typecheck and the production build pass. A fresh focused browser
@@ -335,7 +335,7 @@ full-suite/browser totals are earlier complete runs, not reruns for this move.
 ## Requested RFQ placement
 
 The complete “RFQ · Request for Quotation / Need Something Custom?” section now
-sits directly below **Explore WMPC apps and integrations →**. It follows that
+sits directly below Explore WMPC apps and integrations →. It follows that
 module's configured position, retains the independent RFQ visibility toggle and
 falls back to its own position if apps promotion is disabled. No RFQ form or
 submission contract changed. Seventeen focused homepage tests, lint/typecheck and
@@ -355,7 +355,7 @@ See `header-search-review.json`; previous full-suite/browser totals are historic
 
 ## Requested live section below the slider
 
-A full-width **Live shopping** section now sits immediately below the slider /
+A full-width Live shopping section now sits immediately below the slider /
 sourcing hub, before quick links. It uses the existing `GET /livestreams` contract
 with `status=LIVE` and a limit of eight. It stays visible with honest loading,
 empty and unavailable/retry states rather than disappearing or substituting demo
@@ -369,18 +369,18 @@ navigates to `/live`—not the unrelated `/stream/:id` product route. Failed or 
 sessions do not claim to open successfully. Pending opens are duplicate-locked and
 aborted on unmount. No live-chat, checkout, finance or backend contracts changed.
 
-Verification: **42 frontend files / 419 tests pass**, including **24 focused
-live/hook/layout cases**; typecheck, lint and the **332-page production build**
-pass. Backend API/search/commerce guards pass **25 tests**. The full browser rerun
-passes **60 route/viewport checks, 20 interactions and eight axe scans with zero
-automated violations**, including live placement/single-instance checks at all
+Verification: 42 frontend files / 419 tests pass, including 24 focused
+live/hook/layout cases; typecheck, lint and the 332-page production build
+pass. Backend API/search/commerce guards pass 25 tests. The full browser rerun
+passes 60 route/viewport checks, 20 interactions and eight axe scans with zero
+automated violations, including live placement/single-instance checks at all
 five widths. This is actual unavailable-backend evidence; real stream playback,
 captions, chat and live purchasing still require staging verification. Screenshots
 are refreshed; the full-backend/compiler and staging acceptance gates remain.
 
 ## Requested single-line Nigeria services strip
 
-All **24 existing Nigeria service links** now appear directly below the Product
+All 24 existing Nigeria service links now appear directly below the Product
 sourcing / Custom sourcing cards in the central sourcing column. The strip stays
 on one nonwrapping horizontal line at every screen width. Users can swipe/scroll
 or use labeled native left/right buttons, which disable at the reached end.
@@ -392,10 +392,10 @@ catalog, without inventing service routes or changing transaction contracts.
 Twenty-four original inline SVG service icons and SVG chevrons avoid dependency
 on platform emoji fonts. Live shopping remains below the entire sourcing hub.
 
-Final verification after the SVG update: **423 tests in 42 frontend files pass**;
-typecheck, lint and the **332-page production build** pass. The refreshed full
-browser review passes **60 route/viewport checks, 20 interactions and eight axe
-scans with zero automated violations**. All five widths (360, 390, 768, 1024,
+Final verification after the SVG update: 423 tests in 42 frontend files pass;
+typecheck, lint and the 332-page production build pass. The refreshed full
+browser review passes 60 route/viewport checks, 20 interactions and eight axe
+scans with zero automated violations. All five widths (360, 390, 768, 1024,
 1440) verify placement, all 24 links on one row, and actual scrolling in both
 directions. The refreshed desktop screenshot was visually inspected to confirm
 that icons and arrow controls render. These are local production-build guest
@@ -425,8 +425,8 @@ The existing `foodVendors` visibility setting is honored; food follows the activ
 live placement without duplication, including when the hero is disabled. With live
 sections disabled it remains a standalone food module.
 
-Verification: **429 frontend tests / 42 files pass**, including **20 focused food
-and homepage layout tests**. Typecheck, lint and the 332-page production build pass.
+Verification: 429 frontend tests / 42 files pass, including 20 focused food
+and homepage layout tests. Typecheck, lint and the 332-page production build pass.
 Refreshed browser evidence passes 60 route/viewport checks, 20 interactions and
 eight axe scans with zero automated violations. Five viewport widths verify food
 immediately below live, a single instance, a real directory link and no demo
@@ -437,8 +437,8 @@ or production deployment was performed.
 
 ## Requested upcoming events/tickets and announcement bar
 
-A compact **Upcoming events & tickets** section now sits immediately below the
-complete **Planning a larger purchase? / Open sourcing workspace →** panel. It
+A compact Upcoming events & tickets section now sits immediately below the
+complete Planning a larger purchase? / Open sourcing workspace → panel. It
 follows that panel when reordered, is independently hideable through the Homepage
 Manager's events setting and remains available as a standalone section if the
 planning panel is disabled. It is never duplicated.
@@ -460,8 +460,8 @@ explicit automatic-motion control; existing reduced-motion, hover/focus pause
 and assistive-tech-hidden duplicate behavior remain. The initial browser scan
 identified the scrollable-region keyboard gap; it was fixed, not suppressed.
 
-Final verification: **442 frontend tests in 44 files pass**; lint, typecheck and
-the **332-page production build** pass. The refreshed browser run passes 60
+Final verification: 442 frontend tests in 44 files pass; lint, typecheck and
+the 332-page production build pass. The refreshed browser run passes 60
 route/viewport checks and 20 existing catalog interactions, plus pause/resume
 checks at all five widths. Eight axe scans report zero automated violations.
 All five widths verify events/planning adjacency, one events instance, the real
@@ -498,8 +498,8 @@ The user selected local backend setup rather than an existing staging API. A
 real loopback-only UTF-8 PostgreSQL database and the existing WMPC API now run
 behind the frontend's existing same-origin proxy. Both public product and food
 catalog endpoints return HTTP 200, replacing the earlier ECONNREFUSED/500s.
-**The new database has zero products and zero food menus. Actual listing display
-remains blocked on authorized real catalog/vendor data; none was fabricated.**
+The new database has zero products and zero food menus. Actual listing display
+remains blocked on authorized real catalog/vendor data; none was fabricated.
 
 Added development-only `db:local`, `db:local:migrate`, `db:local:reference` and
 `dev:local` commands. Random local credentials/config and persistent database

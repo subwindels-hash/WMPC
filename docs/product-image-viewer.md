@@ -8,11 +8,11 @@ Inspecting a product photograph is the difference between buying and abandoning,
 so a detail page offers two affordances, both in the idiom shoppers already know
 from the reference marketplace:
 
-1. **Hover to zoom (desktop).** Moving the cursor over the product image
+1. Hover to zoom (desktop). Moving the cursor over the product image
    magnifies the area beneath it, *inside the frame the image already occupied*.
    The surrounding page does not move, and nothing is covered: the price, the
    buy box and the delivery estimate stay exactly where they were.
-2. **Click or tap for the full-size viewer.** A large, light, centred panel
+2. Click or tap for the full-size viewer. A large, light, centred panel
    over a dimmed-but-visible page, laid out after the reference the storefront
    was designed against: a media tab row (`VIDEOS` where the product has videos,
    always `IMAGES`) over a hairline divider with the close control at the far
@@ -29,8 +29,8 @@ identical whichever category the shopper arrived from.
 
 ## 2. The rule this document exists to protect: never invent detail
 
-Magnification is capped at the point where **one source pixel maps to one device
-pixel**:
+Magnification is capped at the point where one source pixel maps to one device
+pixel:
 
 ```
 pixelZoom = devicePixelRatio / fitScale
@@ -49,7 +49,7 @@ difference between a soft product and a soft photograph. So:
 | 750 × 750 | 400 × 400 | 1 | 1.88× | hover magnifies 1.88×, not 2.5× |
 | 750 × 750 | 400 × 400 | 2 | 3.75× | a retina display needs twice the pixels |
 | 900 × 1600 (portrait) | 400 × 400 | 1 | 2.66× | aspect ratio preserved, no crop |
-| 210 × 179 (a card thumbnail) | 400 × 400 | 1 | 1× | **no zoom offered**; the viewer says *"210 × 179 source — shown at its full available detail"* |
+| 210 × 179 (a card thumbnail) | 400 × 400 | 1 | 1× | no zoom offered; the viewer says *"210 × 179 source — shown at its full available detail"* |
 
 `HOVER_ZOOM_TARGET` is 2.5× and is reduced automatically to `maxScale` when the
 source cannot support it. The viewer states the source resolution and the
@@ -62,8 +62,8 @@ guessing whether a soft patch is the product or the photograph.
 | --- | --- | --- | --- |
 | Thumbnail rail (48–64 px) | `SmartImage` → image optimizer | `imageSizes` derivative | it really is a thumbnail |
 | Fitted main view | `next/image` `fill`, `priority` above the fold | `deviceSizes` derivative (360 … 2560) | sharp on a wide desktop, still small on a phone |
-| Hover magnifier | plain `<img loading="lazy">` | **preserved original** | a derivative capped at 2560 px would defeat real magnification |
-| Full-size viewer | plain `<img fetchPriority="high">` | **preserved original** | the whole point of opening it |
+| Hover magnifier | plain `<img loading="lazy">` | preserved original | a derivative capped at 2560 px would defeat real magnification |
+| Full-size viewer | plain `<img fetchPriority="high">` | preserved original | the whole point of opening it |
 
 Originals are preserved verbatim: `backend/src/middleware/upload.middleware.ts`
 writes the uploaded bytes to disk (`multer.diskStorage`) or to S3
@@ -111,7 +111,7 @@ piece of it:
 Surfaces wired to the shared gallery:
 
 - `frontend/src/components/products/ProductDetailPage.client.tsx` — the single
-  detail route for **every** marketplace category (electronics, fashion,
+  detail route for every marketplace category (electronics, fashion,
   jewellery, medical equipment and the rest all render through
   `frontend/src/app/products/[id]/page.tsx`), so one wiring covers all of them.
 - `frontend/src/app/services/[id]/ServiceDetailPage.client.tsx` — professional
@@ -135,7 +135,7 @@ Deliberately not wired:
 ## 5. Desktop interaction contract
 
 - The magnifier is `pointer-events-none`, `aria-hidden`, and `absolute inset-0`
-  **inside** the existing `aspect-square` frame, layered over the fitted image
+  inside the existing `aspect-square` frame, layered over the fitted image
   with identical padding and contain geometry. It cannot swallow a click, cannot
   shift the layout, and cannot cover a neighbouring column.
 - Z-order inside the frame: fitted image → magnifier → transparent click-catcher

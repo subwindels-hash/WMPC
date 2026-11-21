@@ -24,7 +24,7 @@ this page is from a run made after that change. Read with the
 | Backend type check of the changed files and what they import | Pass. The repository's whole-backend check stops at one error that is already on `main`, in a file this PR does not touch |
 | Repository drift checks | 11 pass, 12 fail. The same 12 fail on `main` |
 | GitHub Actions | No signal: every job stops within seconds because of an account billing problem, before any code runs |
-| Meta Events Manager, real Pixel | **NOT YET RUN.** Cannot be done from the development sandbox. Release condition |
+| Meta Events Manager, real Pixel | NOT YET RUN. Cannot be done from the development sandbox. Release condition |
 
 Not done here: the Events Manager test, and the sign-offs listed in the security
 and privacy review. Until the Events Manager test has been run, nothing in this
@@ -32,7 +32,7 @@ report says how Meta's own library behaves. The browser run below used a
 stand-in for Meta's library. It is not a substitute for that test and must not
 be filed as evidence for it.
 
-One result to read before the rest: **Sign Up is never reported.** An account
+One result to read before the rest: Sign Up is never reported. An account
 exists before it can consent, so under the prospective-only rule its creation
 is always "before". The browser run confirms it (scenario S10). What to do
 about it is an owner decision; the options are in the
@@ -140,7 +140,7 @@ and are about what people are told.
 | F13 | Device opt-in built from someone else's answer | Yes |
 | F14 | Check for an account change after the claim removed | Yes |
 | F15 | A withdrawal on the account no longer turns the device off | Yes |
-| F16 | Claim cycle runs without device-level consent | **No** — see below |
+| F16 | Claim cycle runs without device-level consent | No — see below |
 | F17 | Meta's library is never told to revoke | Yes |
 | F18 | Dispatcher ignores the "revoked" flag | Yes |
 | F19 | Dispatcher ignores consent | Yes |
@@ -148,7 +148,7 @@ and are about what people are told.
 | F21 | Cookies not removed on an explicit "no" | Yes |
 | F22 | Prompt shown while it is not yet known who is signed in | Yes |
 | F23 | The component never tells the library to stop | Yes |
-| F24 | The component loads the script without consent | **No** — see below |
+| F24 | The component loads the script without consent | No — see below |
 | F25 | The person is not passed to the consent store | Yes |
 | F26 | A withdrawal on the account no longer blocks the script | Yes |
 | F26b | A withdrawal blocks the script but does not turn the device off | Yes |
@@ -180,7 +180,7 @@ and are about what people are told.
 | W6 | The admin card shows the Sign Up note under every event | Yes |
 | W7 | The admin card no longer states the prospective-only rule | Yes |
 
-**The two that were not caught.** Both remove the first of two checks that
+The two that were not caught. Both remove the first of two checks that
 enforce the same rule.
 
 - F16 removes the consent check at the start of the claim cycle. The cycle then
@@ -195,7 +195,7 @@ doubled checks were kept on purpose: either one alone is enough.
 
 ## 3. Real browser, real API, real database
 
-**178 of 178 checks pass**, in a run on 10 November 2026 at 13:06 UTC.
+178 of 178 checks pass, in a run on 10 November 2026 at 13:06 UTC.
 Evidence — results, network log, screenshots and
 the scripts — is in [`evidence/meta-pixel-pr186`](evidence/meta-pixel-pr186/README.md).
 
@@ -205,7 +205,7 @@ the scripts — is in [`evidence/meta-pixel-pr186`](evidence/meta-pixel-pr186/RE
 | Website | Production build of this branch |
 | API | This branch, running normally |
 | Database | PostgreSQL; a copy of the clean demo database |
-| Meta | **A stand-in.** Meta's hosts cannot be reached from the sandbox. Requests to Meta's script address are answered with a small stand-in that records every command and makes the same kind of event request as the real library. Requests to Meta's event address are recorded and answered with an empty reply |
+| Meta | A stand-in. Meta's hosts cannot be reached from the sandbox. Requests to Meta's script address are answered with a small stand-in that records every command and makes the same kind of event request as the real library. Requests to Meta's event address are recorded and answered with an empty reply |
 | Pixel ID | A placeholder, `123456789012345` |
 
 The run proves when requests to Meta are made and what WMPC puts in them. It
@@ -222,7 +222,7 @@ before allowing, which must never be reported, and the same thing done after.
 | S1 | Admin switches it on | 11 | The admin screen saves it, states that nothing from before consent is sent, and marks Sign Up "Currently never sent". An added `accessToken` field is rejected (400), and so is every backfill, look-back or window field. A customer cannot change it (403) |
 | S2 | Visitor, not signed in | 11 | Asked first; nothing before the answer; the prompt and the Privacy page both say that only what happens after "Allow" is shared; "No thanks" is kept across pages and reloads |
 | S3 | Visitor allows, then an account signs in | 10 | The visitor's "yes" loads the script only. The account is asked again, and the visitor's Meta cookie is removed |
-| S4 | Customer A on a laptop | 29 | Nothing before consent. **"Allow" itself releases nothing:** a paid order and a delivered order from before it stay unreported, then and later. A claim stating an opt-in 60 hours earlier gets nothing; a claim asking for a backfill is refused (400). Afterwards: two orders paid after consent are reported, and nothing else. Not reported even after consent: pending, cancelled, refunded, demo, under a refund request, or with a cancellation time |
+| S4 | Customer A on a laptop | 29 | Nothing before consent. "Allow" itself releases nothing: a paid order and a delivered order from before it stay unreported, then and later. A claim stating an opt-in 60 hours earlier gets nothing; a claim asking for a backfill is refused (400). Afterwards: two orders paid after consent are reported, and nothing else. Not reported even after consent: pending, cancelled, refunded, demo, under a refund request, or with a cancellation time |
 | S5 | Customer A on a phone | 15 | The account's consent does not authorise the phone. The phone is asked. An order paid before the phone's own "Allow" is not sent from the phone; one paid after it is, once. Hand-made claims are refused |
 | S6 | Admin switches "Lead" on later | 4 | A sourcing request made earlier is not reported. A new one is |
 | S7 | Withdrawal on the Privacy page | 14 | Account consent revoked; Meta cookie removed; the phone, which had allowed, stops without loading Meta's script |
@@ -232,7 +232,7 @@ before allowing, which must never be reported, and the same thing done after.
 | S12 | No look-back | 6 | The Pixel counts as on for 200 hours. Payments made 80 hours, 60 hours and one hour before the customer allowed: none is reported |
 | S10 | New account | 9 | After "Allow": no sign-up is reported, although Sign Up is switched on, and no booking confirmed earlier. A booking confirmed afterwards is reported once |
 | S11 | Admin switches it off | 6 | Nothing loads and nothing is released, even for a customer who had allowed |
-| — | Whole run | 11 | 30 requests to Meta in all (outside the control): 21 for the script, 9 events. 9 release records in the database. Each event matches one release record; no event ID twice; no request to any other third party; no `marketing` consent created. **Every one of the 9 releases is dated on or after the consent moment written in its own release record** |
+| — | Whole run | 11 | 30 requests to Meta in all (outside the control): 21 for the script, 9 events. 9 release records in the database. Each event matches one release record; no event ID twice; no request to any other third party; no `marketing` consent created. Every one of the 9 releases is dated on or after the consent moment written in its own release record |
 
 The 9 events were 7 purchases, 1 lead and 1 booking. No sign-up.
 
@@ -250,20 +250,20 @@ with no events.
 
 ### What the browser run does not show
 
-1. **Meta's real library.** See above. This is what the
+1. Meta's real library. See above. This is what the
    [Events Manager runbook](meta-pixel-events-manager-runbook.md) is for.
-2. **A real payment.** Test orders were inserted into the database in the
+2. A real payment. Test orders were inserted into the database in the
    states to be tested (paid, pending, cancelled, and so on). The refund request
    in S4 was made through the real refunds API. No payment gateway was used.
-3. **Real time passing.** "Before" and "after" consent are seconds or minutes
+3. Real time passing. "Before" and "after" consent are seconds or minutes
    apart in this run. For S12 the orders' payment times and the Pixel's
    activation time were set by a database edit (and the activation time put
    back afterwards), so that payments made days before consent could be tested
    without waiting days. The 72-hour maximum age is covered by the backend
    tests only.
-4. **Other browsers.** Chromium only. Safari and Firefox treat third-party
+4. Other browsers. Chromium only. Safari and Firefox treat third-party
    scripts and cookies differently. The runbook asks for one pass in each.
-5. **Load.** One browser at a time. Simultaneous requests are covered by the
+5. Load. One browser at a time. Simultaneous requests are covered by the
    race check in section 4, not by this run.
 
 ## 4. Race check
@@ -278,7 +278,7 @@ tried for real: real API, real PostgreSQL, no browser.
 | Set-up | One order paid before the customer consents. Then consent, on the account and on both devices. Then 12 orders paid |
 | Attack | 40 claims sent together, from two sessions of that customer |
 | Rounds | 3, with 12 new orders each time |
-| Result | **22 of 22 checks pass.** Every round: 12 conversions handed out, no event ID twice, one release record per order. All 40 requests answered normally. A later claim gets nothing. The order paid before consent was never handed out, to any of the 120 claims |
+| Result | 22 of 22 checks pass. Every round: 12 conversions handed out, no event ID twice, one release record per order. All 40 requests answered normally. A later claim gets nothing. The order paid before consent was never handed out, to any of the 120 claims |
 | Control | The same run with the lock taken out of the server code handed conversions out two and six times over (24, then 72, instead of 12), left 108 release records for 36 orders, and failed 8 of 22 checks. The order paid before consent was still not handed out |
 
 The control shows three things: the check would notice a double release; the

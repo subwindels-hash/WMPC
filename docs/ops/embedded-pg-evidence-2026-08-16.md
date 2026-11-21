@@ -1,7 +1,7 @@
 # Embedded-PostgreSQL Evidence — Parts XVI/XXI + full suite under FORCE (2026-08-16)
 
-**Session:** 42/43 follow-up (module 60/61 verification) · **Branch:** `arena/01a00751-shop`
-**Engine:** real PostgreSQL 17.10 via `embedded-postgres` (in-sandbox, port 55432)
+Session: 42/43 follow-up (module 60/61 verification) · Branch: `arena/01a00751-shop`
+Engine: real PostgreSQL 17.10 via `embedded-postgres` (in-sandbox, port 55432)
 
 ## What was verified
 
@@ -19,14 +19,14 @@ Applied: 77  Skipped: 0
 RLS state: 685 tables ENABLE RLS, 29 FORCE RLS, 685 tenant_isolation policies, 705 public tables
 ```
 
-The new migration applies cleanly **last in the chain** (lexicographic
+The new migration applies cleanly last in the chain (lexicographic
 order) — `CREATE TABLE IF NOT EXISTS` + indexes + FKs + the standard
 `tenant_isolation` policy on all 4 tables.
 
 ## 2. tenant-rls-verify.sql
 
-`verify-rls.mjs` (faithful runner): **831 rows across 13 sections**; census
-**685 ENABLE · 29 FORCE · 685 policies · 705 public tables** — the 4 new
+`verify-rls.mjs` (faithful runner): 831 rows across 13 sections; census
+685 ENABLE · 29 FORCE · 685 policies · 705 public tables — the 4 new
 tables each carry exactly one `tenant_isolation` policy for `wmpc_runtime`.
 
 ## 3. Two-tenant negative tests (evidence DB)
@@ -59,7 +59,7 @@ two-tenant-negative-tests.mjs → 20/20 PASS
 
 ## 5. FULL backend suite under FORCE (clean suite DB)
 
-A **separate clean database** (`wmpc_suite`) per the established evidence
+A separate clean database (`wmpc_suite`) per the established evidence
 convention — the negative tests seed `roles(1,'VENDOR')` + tenants into the
 evidence DB, which would contaminate the vitest fixtures (all suites insert
 `roles(9001/9002/9003, …)` with `ON CONFLICT (id)`; a pre-existing
@@ -74,8 +74,8 @@ WMPC_RUN_DB_TESTS=1 DATABASE_URL=…/wmpc_suite npx vitest run
   0 failures
 ```
 
-**Every DB-gated suite (45 files, incl. the previously-skipped 176 tests)
-passes under FORCE RLS with the new tables live** — including the session-36
+Every DB-gated suite (45 files, incl. the previously-skipped 176 tests)
+passes under FORCE RLS with the new tables live — including the session-36
 matrices (e2eCommerceMatrix, productTypeEngine, checkoutEntitlement,
 aiProductDiscovery, giftCard*, whatsApp/telegram bridges) and the new
 `partsXviXxiCommerce` suite (13 tests).
@@ -92,7 +92,7 @@ platform-seed tables NULL-tenant).
 
 ## Verdict
 
-The Parts XVI/XXI module is **FORCE-RLS clean on a real database**:
+The Parts XVI/XXI module is FORCE-RLS clean on a real database:
 migrations apply, policies hold, isolation proven both directions, and the
 entire 2,806-test suite passes under full FORCE. Remaining release blockers
 are unchanged operational evidence (provisioned-staging re-run with the real

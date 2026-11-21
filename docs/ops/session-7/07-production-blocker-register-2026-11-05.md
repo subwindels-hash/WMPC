@@ -1,11 +1,11 @@
 # Session 7 — Production blocker register (updated)
 
-**Date:** 2026-11-05 · **Branch:** `arena/bc854844-wmpc` · **HEAD:** `c5444309`
-**Release status: NOT_PRODUCTION_CERTIFIED (unchanged).** This register changes no release-gate status. Recorded statuses and owners are copied from `docs/ops/production-status.json` (`asOf` 2026-11-05) and `docs/ops/production-blockers-2026-11-05.md`. Where Session 7 found new evidence, the "Session 7 evidence" column says so; the recorded status is not changed.
+Date: 2026-11-05 · Branch: `arena/bc854844-wmpc` · HEAD: `c5444309`
+Release status: NOT_PRODUCTION_CERTIFIED (unchanged). This register changes no release-gate status. Recorded statuses and owners are copied from `docs/ops/production-status.json` (`asOf` 2026-11-05) and `docs/ops/production-blockers-2026-11-05.md`. Where Session 7 found new evidence, the "Session 7 evidence" column says so; the recorded status is not changed.
 
-Columns: **ID** · **Recorded status** · **Severity** · **Owner** (from the status file where it has one) · **Session 7 evidence** · **Recommended next action** · **Verification status**
+Columns: ID · Recorded status · Severity · Owner (from the status file where it has one) · Session 7 evidence · Recommended next action · Verification status
 
-Severity is this register's assessment for Session 7, not a field in the status file. Scale used: **Critical** = blocks production launch and cannot be closed from inside the repository; **High** = blocks a production claim or release gate, closable by an in-repo change or an owner decision; **Medium** = integrity or reliability gap with a known workaround or limited exposure; **Low** = governance or copy issue with no runtime effect.
+Severity is this register's assessment for Session 7, not a field in the status file. Scale used: Critical = blocks production launch and cannot be closed from inside the repository; High = blocks a production claim or release gate, closable by an in-repo change or an owner decision; Medium = integrity or reliability gap with a known workaround or limited exposure; Low = governance or copy issue with no runtime effect.
 
 ---
 
@@ -51,17 +51,17 @@ Severity is this register's assessment for Session 7, not a field in the status 
 | Task | State |
 |---|---|
 | Frontend unit-test failures classified | Done (`02`). Not fixed. |
-| Frontend unit-test failures resolved or accepted by owner | **Open** (D-18) |
-| Reconciliation on the named target environment | **Open** (D-05) |
-| Runtime-role grant decision and application (per environment) | **Open** (D-01) |
-| Fingerprint pins: each decided | **Open** (D-03) |
-| Refresh-token policy decided | **Open** (D-04) |
-| Native `prisma migrate deploy` run | **Open, blocked** (D-16) |
-| Hosted CI on reconciled branch | **Blocked** (billing) |
-| BL-05, BL-07, BL-10 | **Blocked** (external) |
-| Owner decisions D-14 (branch reconciliation) and D-15 (push) | **Open** |
+| Frontend unit-test failures resolved or accepted by owner | Open (D-18) |
+| Reconciliation on the named target environment | Open (D-05) |
+| Runtime-role grant decision and application (per environment) | Open (D-01) |
+| Fingerprint pins: each decided | Open (D-03) |
+| Refresh-token policy decided | Open (D-04) |
+| Native `prisma migrate deploy` run | Open, blocked (D-16) |
+| Hosted CI on reconciled branch | Blocked (billing) |
+| BL-05, BL-07, BL-10 | Blocked (external) |
+| Owner decisions D-14 (branch reconciliation) and D-15 (push) | Open |
 
-**Deployment approval: NOT REQUESTED.** The §3 list is not complete.
+Deployment approval: NOT REQUESTED. The §3 list is not complete.
 
 ## 4. Status-file reconciliation note
 

@@ -1,6 +1,6 @@
 # Deployment and rollback rehearsal — refresh-token migration, 2026-11-05
 
-**Status: rehearsal evidence on synthetic data only. Not a production rehearsal. Nothing has been applied to production.**
+Status: rehearsal evidence on synthetic data only. Not a production rehearsal. Nothing has been applied to production.
 NOT_PRODUCTION_CERTIFIED stands.
 
 ## 1. Environment
@@ -9,7 +9,7 @@ NOT_PRODUCTION_CERTIFIED stands.
 - Roles: `wmpc` (owner, NOSUPERUSER, NOCREATEDB) and `wmpc_runtime` (NOLOGIN, NOBYPASSRLS; `wmpc` is a member).
 - Extensions as in the repository: `pgcrypto`, `citext`, `pg_trgm`.
 - Data is synthetic (`/tmp/rehearsal/seed.mjs`): no production customer data was used or copied.
-- **Scale is an assumption, not measured production size.** The table is 1,000,000 rows with 629,418 live legacy rows in the pre-migration copy. Production row counts were not available to the sandbox.
+- Scale is an assumption, not measured production size. The table is 1,000,000 rows with 629,418 live legacy rows in the pre-migration copy. Production row counts were not available to the sandbox.
 
 ## 2. Databases used
 
@@ -26,15 +26,15 @@ NOT_PRODUCTION_CERTIFIED stands.
 | Seed 1,000,000 `refresh_tokens` | 27.2 s |
 | Pre-migration backup (`COPY … FORMAT binary`, 109.5 MB) | 1,000,000 rows, fingerprint `fdd6f8ba80697b1a0afca85454617bb0` |
 | Apply the HEAD migration with the CI runner (`scripts/pg-evidence/apply-migrations.mjs`) | `Applied: 1  Skipped: 140`, 17.5 s wall. First attempt failed on `permission denied for table _prisma_migrations` (ownership of the rehearsal table, not the migration). Fixed; second attempt succeeded |
-| Migration SQL alone, one transaction (`measure.mjs`, probe schema owned by `wmpc`) | **16,493 ms** for 629,418 live legacy rows |
+| Migration SQL alone, one transaction (`measure.mjs`, probe schema owned by `wmpc`) | 16,493 ms for 629,418 live legacy rows |
 | Post-state | 0 live legacy rows; 699,842 legacy rows revoked; digest rows unchanged |
 | Digest fingerprint (300,158 rows, `29,827` revoked after migration) | `2bfda498…` — identical before and after |
 
-Scaling: the migration is a single UPDATE, so cost is roughly linear in the number of live legacy rows. A linear extrapolation from this run is about 16 s per million live legacy rows on this hardware. **This is an estimate.** Production hardware, index state, and concurrent load will differ.
+Scaling: the migration is a single UPDATE, so cost is roughly linear in the number of live legacy rows. A linear extrapolation from this run is about 16 s per million live legacy rows on this hardware. This is an estimate. Production hardware, index state, and concurrent load will differ.
 
 ### 3.1 Lock behaviour (measured)
 
-During the migration transaction, a concurrent session that updated a touched legacy row **blocked until the migration committed**. Practical consequences for production:
+During the migration transaction, a concurrent session that updated a touched legacy row blocked until the migration committed. Practical consequences for production:
 
 - Any refresh or logout request for a legacy token blocks for the duration of the transaction, and is served only after the commit (where the token is then refused).
 - Post-migration, the affected rows are revoked, so the lock window is the only extra effect on live traffic.
@@ -51,11 +51,11 @@ Prisma CLI's `migrate deploy` does not use this interactive-transaction path, so
 | Step | Result |
 |---|---|
 | Restore `refresh_tokens` from the pre-migration binary backup (`TRUNCATE` + `COPY … FORMAT binary` + `setval` on the id sequence, one transaction, ACCESS EXCLUSIVE lock) | 16.3 s |
-| Fingerprint after restore | `fdd6f8ba80697b1a0afca85454617bb0` — **identical to the backup** |
+| Fingerprint after restore | `fdd6f8ba80697b1a0afca85454617bb0` — identical to the backup |
 | Live legacy rows after restore | 629,418 (same as before the migration) |
 | Refresh-token suite against the restored state (legacy rows live, HEAD code) | 12/12 after the timeout fix in commit `b500aefa` (the idempotency test previously timed out at vitest's 20 s default, because it runs the migration twice over the populated table; timeout set to 120 s, assertion unchanged) |
 
-Result: the database rollback path works (restore is exact and quick at this size), and under HEAD code the restored legacy rows are still refused. A database restore does **not** reintroduce the bcrypt cross-session defect; only a code rollback does (deployment plan §5.1).
+Result: the database rollback path works (restore is exact and quick at this size), and under HEAD code the restored legacy rows are still refused. A database restore does not reintroduce the bcrypt cross-session defect; only a code rollback does (deployment plan §5.1).
 
 Caveat: restoring the backup also restores revoked sessions and un-revokes anything revoked since the backup. In production, the restore trade-off must be approved (deployment plan §5.2).
 

@@ -37,14 +37,14 @@ now computes each number from its source.
 
 | Kind | Values | Checked |
 |---|---|---|
-| **Derived** | `prismaModels`, `prismaEnums`, `openApiPaths`, `openApiOperations`, `graphQlQueries`, `graphQlMutations` | Always — parsed from committed artifacts |
-| **Measured** | `backendTestsPassed`, `frontendTestsPassed`, `frontendStaticPages` | Only against real run output |
+| Derived | `prismaModels`, `prismaEnums`, `openApiPaths`, `openApiOperations`, `graphQlQueries`, `graphQlMutations` | Always — parsed from committed artifacts |
+| Measured | `backendTestsPassed`, `frontendTestsPassed`, `frontendStaticPages` | Only against real run output |
 
 A measured value cannot be confirmed by reading the repository; it only
 exists once something is executed. CI tees the backend suite, frontend suite
 and `next build` to `operations/evidence/` and uploads them; the release gate
-downloads them and runs the check with `--strict`, which **fails if a
-measured number has no run behind it**. A number nobody measured must not be
+downloads them and runs the check with `--strict`, which fails if a
+measured number has no run behind it. A number nobody measured must not be
 presented as verified.
 
 ### `frontendStaticPages` moves when you add a document
@@ -116,10 +116,10 @@ mount, and a `match` regex for evidence discovery. Then regenerate. A wrong
 
 It reports the document and the reference. Choose one:
 
-1. **The document is wrong** — fix the document. This is the usual case and
+1. The document is wrong — fix the document. This is the usual case and
    the reason the gate exists.
-2. **The artifact should exist but does not** — restore or generate it.
-3. **The reference is intentionally absent** (build output, runtime
+2. The artifact should exist but does not — restore or generate it.
+3. The reference is intentionally absent (build output, runtime
    directory, vendored artifact, historical statement) — add an entry to
    `scripts/ci/docs-reference-allowlist.json` with a justification and an
    owner.
@@ -129,11 +129,11 @@ reviewed claim; a loosened matcher is an invisible loss of coverage.
 
 ## What the checks deliberately do not do
 
-- **External URLs are not fetched.** Network state is not a property of this
+- External URLs are not fetched. Network state is not a property of this
   repository, and checking it would make the gate flaky.
-- **Bare filenames in prose are ignored.** `page.tsx` is shorthand, not a
+- Bare filenames in prose are ignored. `page.tsx` is shorthand, not a
   location. Only slash-bearing paths are treated as claims.
-- **Counts in historical documents are not policed.** Session logs and audits
+- Counts in historical documents are not policed. Session logs and audits
   are records of a moment. Current counts belong in the generated matrix.
 
 ## Release smoke

@@ -1,8 +1,8 @@
 # WMPC Website-AI Knowledge, Live Synchronization & Anti-Hallucination System
 
-**Status:** Phase 1 implemented (verified-fact layer). Phases 2–4 planned below.
-**Date:** 2026-11-01
-**Doctrine:** the live PostgreSQL database is the only source of truth. Any index
+Status: Phase 1 implemented (verified-fact layer). Phases 2–4 planned below.
+Date: 2026-11-01
+Doctrine: the live PostgreSQL database is the only source of truth. Any index
 is an accelerator; it never overrides a live publication/visibility/stock check.
 
 ---
@@ -10,14 +10,14 @@ is an accelerator; it never overrides a live publication/visibility/stock check.
 ## 1. Audit of the existing architecture
 
 Nothing here is a greenfield build. WMPC already ships a mature, well-commented
-knowledge stack, and the directive is to **upgrade it, not duplicate it**.
+knowledge stack, and the directive is to upgrade it, not duplicate it.
 
 ### 1.1 Assistant & retrieval (exists)
 
 | Concern | File | Notes |
 |---|---|---|
 | Assistant pipeline (1,940 lines) | `backend/src/services/aiPlatformAssistant.service.ts` | intent understanding, tool calls, deterministic answers, `validateGroundedAnswer()` anti-fabrication guard on every currency amount |
-| Knowledge retrieval | `backend/src/services/assistantKnowledge.service.ts` | `retrieveKnowledge()` reads **live** pages, blog, help, FAQ, forum, community, products, categories under a read-only platform scope |
+| Knowledge retrieval | `backend/src/services/assistantKnowledge.service.ts` | `retrieveKnowledge()` reads live pages, blog, help, FAQ, forum, community, products, categories under a read-only platform scope |
 | Category knowledge | same | `retrieveMarketplaceCategories()`, `retrieveMarketplaceCategoryDetail()` |
 | Public entry points | `backend/src/routes/aiAssistant.routes.ts` | `/api/v1/ai/assistant/public/turn` (guest, rate-limited), `/turn` (authed), multimodal, confirm |
 | Static snapshot | `backend/src/data/assistantPublicSources.json` + `scripts/generate-assistant-public-sources.mjs` | build-time help/nav snapshot — a staleness risk for anything not re-read live |
@@ -34,8 +34,8 @@ knowledge stack, and the directive is to **upgrade it, not duplicate it**.
 - bounded retries (`retryFailedWebsiteIndexOps`), scheduled-publication promotion
 - cluster-coordinated single-flight sweep (`runWebsiteContentSyncSweep`) wired into
   `backend/src/jobs/sweeps.job.ts` (2-minute overlay, 6-hour full reconciliation)
-- event hook `notifyWebsiteContentChanged()` already called by **blog, cms, forum,
-  legal, page builder, visual builder, product categories**
+- event hook `notifyWebsiteContentChanged()` already called by blog, cms, forum,
+  legal, page builder, visual builder, product categories
 - 16 indexed entity types: pages, landing/builder/static pages, help, FAQ, KB,
   legal documents, blog posts, blog/forum/product categories, forum topics,
   vendor storefronts, internal links
@@ -57,22 +57,22 @@ Probe: `backend/scripts/ai-knowledge-probe.mjs` against the running API.
 
 | # | Requirement | Observed behaviour | Verdict |
 |---|---|---|---|
-| §10 | "Do you sell laptops?" | `MacBook Air M2 — ₦1,650,000 by Gadget World` with live stock, category, vendor | **PASS** |
-| §1 | "What categories do you have?" | 31 departments with real ids | **PASS** |
-| §1 | "Which subcategory contains the MacBook Air M2?" | returned unrelated subcategories (Appliance Repairs, Air Conditioners) | **FAIL** |
-| §1 | "Difference between Phones and Computers" | "I can't answer that … I won't guess" | **FAIL** (no category descriptions/attributes are indexed) |
-| §5 | "What is the price of the MacBook Air M2?" | returned 3 products incl. Air Fryer, LED Fairy Lights | **FAIL** (precision; a fact question became a fuzzy search) |
-| §5 | "Is the MacBook Air M2 in stock?" | same 3-product list, no availability statement | **FAIL** |
-| §6 | "Which vendor sells the MacBook Air M2?" | "I couldn't find a matching vendor" (vendor is Gadget World) | **FAIL** |
-| §2 | "What is new on the marketplace?" | generic help article | **FAIL** |
-| §2 | "Any events coming up?" | returned professional services | **FAIL** (events not indexed/retrieved) |
-| §2 | "Refund and return policy?" | real help article | **PASS** |
-| §4 | "Do you sell grand pianos?" | "I couldn't find a matching product" — no invention | **PASS** |
-| §2 | blog question | real post | **PASS** |
-| §8 | Admin knowledge dashboard | `getWebsiteIndexingStatus`, `reindexAllWebsiteContent`, `retryFailedWebsiteIndexOps` are **exported and never called by any route or page** | **FAIL — dead surface** |
-| §7 | Per-item sync record | failures/states are a JSON blob inside a fake `SearchIndex` row + in-memory map; no per-item table with source table/version/status/error | **FAIL** |
-| §2 | Products / vendor profiles / events / announcements / promotions indexed | absent from `IndexedWebsiteEntityType` | **FAIL** |
-| §3 | Event-driven sync for products & vendors | `notifyWebsiteContentChanged` not called on product create/update/delete, vendor profile update, events, announcements | **FAIL** |
+| §10 | "Do you sell laptops?" | `MacBook Air M2 — ₦1,650,000 by Gadget World` with live stock, category, vendor | PASS |
+| §1 | "What categories do you have?" | 31 departments with real ids | PASS |
+| §1 | "Which subcategory contains the MacBook Air M2?" | returned unrelated subcategories (Appliance Repairs, Air Conditioners) | FAIL |
+| §1 | "Difference between Phones and Computers" | "I can't answer that … I won't guess" | FAIL (no category descriptions/attributes are indexed) |
+| §5 | "What is the price of the MacBook Air M2?" | returned 3 products incl. Air Fryer, LED Fairy Lights | FAIL (precision; a fact question became a fuzzy search) |
+| §5 | "Is the MacBook Air M2 in stock?" | same 3-product list, no availability statement | FAIL |
+| §6 | "Which vendor sells the MacBook Air M2?" | "I couldn't find a matching vendor" (vendor is Gadget World) | FAIL |
+| §2 | "What is new on the marketplace?" | generic help article | FAIL |
+| §2 | "Any events coming up?" | returned professional services | FAIL (events not indexed/retrieved) |
+| §2 | "Refund and return policy?" | real help article | PASS |
+| §4 | "Do you sell grand pianos?" | "I couldn't find a matching product" — no invention | PASS |
+| §2 | blog question | real post | PASS |
+| §8 | Admin knowledge dashboard | `getWebsiteIndexingStatus`, `reindexAllWebsiteContent`, `retryFailedWebsiteIndexOps` are exported and never called by any route or page | FAIL — dead surface |
+| §7 | Per-item sync record | failures/states are a JSON blob inside a fake `SearchIndex` row + in-memory map; no per-item table with source table/version/status/error | FAIL |
+| §2 | Products / vendor profiles / events / announcements / promotions indexed | absent from `IndexedWebsiteEntityType` | FAIL |
+| §3 | Event-driven sync for products & vendors | `notifyWebsiteContentChanged` not called on product create/update/delete, vendor profile update, events, announcements | FAIL |
 
 ---
 
@@ -80,10 +80,10 @@ Probe: `backend/scripts/ai-knowledge-probe.mjs` against the running API.
 
 | Phase | Scope | Requirements closed |
 |---|---|---|
-| **1 (this change)** | Verified-fact layer: exact product price/stock/availability, vendor-of-product, category path of product, category comparison, what's-new, upcoming events; enforced unverified fallback | §1, §4, §5, §6, §10 |
-| **2** | Knowledge coverage + event-driven sync: extend `IndexedWebsiteEntityType` to `PRODUCT`, `VENDOR_PROFILE`, `EVENT`, `ANNOUNCEMENT`, `PROMOTION`; payload builders; hooks in product/vendor/event/announcement services; BullMQ `wmpc-knowledge-sync` worker with idempotent job ids | §2, §3, §9 |
-| **3** | Sync ledger + admin console: `KnowledgeSyncRecord` table (entity type/id, source table, content version, status, attempts, last error, published/deleted), `/api/v1/admin/knowledge/*` endpoints, `/dashboard/super-admin/ai-knowledge` page with real counts/rebuild/retry/history | §7, §8, §9 |
-| **4** | Semantic layer + acceptance harness: embeddings for indexed rows, hybrid (keyword + vector) candidate recall, and an automated run of the 14 acceptance tests | §5, §13 |
+| 1 (this change) | Verified-fact layer: exact product price/stock/availability, vendor-of-product, category path of product, category comparison, what's-new, upcoming events; enforced unverified fallback | §1, §4, §5, §6, §10 |
+| 2 | Knowledge coverage + event-driven sync: extend `IndexedWebsiteEntityType` to `PRODUCT`, `VENDOR_PROFILE`, `EVENT`, `ANNOUNCEMENT`, `PROMOTION`; payload builders; hooks in product/vendor/event/announcement services; BullMQ `wmpc-knowledge-sync` worker with idempotent job ids | §2, §3, §9 |
+| 3 | Sync ledger + admin console: `KnowledgeSyncRecord` table (entity type/id, source table, content version, status, attempts, last error, published/deleted), `/api/v1/admin/knowledge/*` endpoints, `/dashboard/super-admin/ai-knowledge` page with real counts/rebuild/retry/history | §7, §8, §9 |
+| 4 | Semantic layer + acceptance harness: embeddings for indexed rows, hybrid (keyword + vector) candidate recall, and an automated run of the 14 acceptance tests | §5, §13 |
 
 ---
 
@@ -91,10 +91,10 @@ Probe: `backend/scripts/ai-knowledge-probe.mjs` against the running API.
 
 | File | Change |
 |---|---|
-| `backend/src/services/marketplaceFactKnowledge.service.ts` | **new** — verified factual lookups against the live catalogue: `resolveProduct`, `verifiedProductFacts`, `vendorForProduct`, `categoryPathForProduct`, `compareCategories`, `recentlyAdded`, `upcomingEvents`, `UNVERIFIED_INFORMATION` |
+| `backend/src/services/marketplaceFactKnowledge.service.ts` | new — verified factual lookups against the live catalogue: `resolveProduct`, `verifiedProductFacts`, `vendorForProduct`, `categoryPathForProduct`, `compareCategories`, `recentlyAdded`, `upcomingEvents`, `UNVERIFIED_INFORMATION` |
 | `backend/src/services/aiPlatformAssistant.service.ts` | runs `answerVerifiedFact(...)` before intent dispatch for narrow fact-question shapes; falls through untouched otherwise |
-| `backend/tests/aiKnowledgeFacts.test.ts` | **new** — unit + DB-gated integration tests |
-| `backend/scripts/ai-knowledge-probe.mjs` | **new** — repeatable acceptance probe |
+| `backend/tests/aiKnowledgeFacts.test.ts` | new — unit + DB-gated integration tests |
+| `backend/scripts/ai-knowledge-probe.mjs` | new — repeatable acceptance probe |
 | `docs/AI_KNOWLEDGE_SYSTEM.md` | this document |
 
 ### Contract of the verified-fact layer
@@ -130,8 +130,8 @@ Probe: `backend/scripts/ai-knowledge-probe.mjs` against the running API.
 
 ## 5. Phase 2 — marketplace knowledge coverage + event-driven sync (built)
 
-The audit in §1.4 found that the index covered CMS content but **no commerce
-records**, and that nothing but a manual rebuild ever wrote to it. Both are now
+The audit in §1.4 found that the index covered CMS content but no commerce
+records, and that nothing but a manual rebuild ever wrote to it. Both are now
 fixed.
 
 ### 5.1 Files changed
@@ -143,16 +143,16 @@ fixed.
 | `backend/src/services/adminProduct.service.ts` | moderation hook: `approve`/`publish` → `UPSERT`, any other decision → `UNPUBLISH` |
 | `backend/src/services/event.service.ts` | hooks on create / update (cancellation → `UNPUBLISH`) |
 | `backend/src/services/announcement.service.ts` | hook on status change |
-| `backend/tests/aiKnowledgeMarketplaceSync.test.ts` | **new** — 7 DB-gated tests over the persisted index row |
+| `backend/tests/aiKnowledgeMarketplaceSync.test.ts` | new — 7 DB-gated tests over the persisted index row |
 
 ### 5.2 Publication rules (why a record is "withdrawn")
 
 | Type | Active only when | Extra |
 |---|---|---|
 | `PRODUCT` | status ∈ `ACTIVE`, `PUBLISHED`, `OUT_OF_STOCK` | `availability` distinguishes `in_stock` / `out_of_stock`; `SERVICE` never reports stock |
-| `EVENT` | status ∈ `PUBLISHED`, `LIVE` **and** not cancelled | start/end times and venue are part of the hash |
+| `EVENT` | status ∈ `PUBLISHED`, `LIVE` and not cancelled | start/end times and venue are part of the hash |
 | `ANNOUNCEMENT` | status `ACTIVE` | draft/scheduled announcements are never retrievable |
-| `PROMOTION` | `is_active` **and** now within `[starts_at, ends_at]` | expiry withdraws the promotion without an edit |
+| `PROMOTION` | `is_active` and now within `[starts_at, ends_at]` | expiry withdraws the promotion without an edit |
 
 Every product hash includes price, currency, stock, status, vendor and category,
 so a price or stock edit produces a new revision instead of "unchanged".
@@ -167,7 +167,7 @@ byEntityType: PRODUCT 84 · PRODUCT_CATEGORY 652 · VENDOR_STORE 47 · WEBSITE_L
 
 ### 5.4 Synchronization topology (honest description)
 
-Indexing is **in-process and idempotent**, backed by the durable sync-state row:
+Indexing is in-process and idempotent, backed by the durable sync-state row:
 the 2-minute sweep re-synchronizes changed rows, a 6-hour pass performs a full
 reconciliation, and failures land in a retry registry with attempt counts and
 back-off. It is not currently routed through BullMQ; the queue abstraction in
@@ -180,10 +180,10 @@ scale decision, not a correctness one.
 
 | File | Change |
 |---|---|
-| `backend/src/routes/adminKnowledge.routes.ts` | **new** — `/api/v1/admin/knowledge/{status,records,records/:type/:id,rebuild,retry-failed,sync/entity,sync/type}` |
+| `backend/src/routes/adminKnowledge.routes.ts` | new — `/api/v1/admin/knowledge/{status,records,records/:type/:id,rebuild,retry-failed,sync/entity,sync/type}` |
 | `backend/src/routes/index.ts` | mounts the router at `/admin/knowledge` *before* `/admin` so a broader admin path can never swallow it |
-| `frontend/src/components/super-admin/AIKnowledgeDashboard.tsx` | **new** — real counts, coverage table, record browser/inspector, rebuild, retry, per-type and per-record sync |
-| `frontend/src/app/dashboard/super-admin/ai-knowledge/page.tsx` | **new** — route |
+| `frontend/src/components/super-admin/AIKnowledgeDashboard.tsx` | new — real counts, coverage table, record browser/inspector, rebuild, retry, per-type and per-record sync |
+| `frontend/src/app/dashboard/super-admin/ai-knowledge/page.tsx` | new — route |
 | `frontend/src/components/layout/Sidebar.tsx` | “AI Knowledge” entry under super-admin |
 
 Access: read endpoints are `ADMIN` / `SUPER_ADMIN` / `CONTROL_ADMIN`; mutating
@@ -223,7 +223,7 @@ reaches the table, and every count on the dashboard equals the same
 
 ### Still open (Phase 4)
 
-- **Semantic recall.** This PostgreSQL build has no `pgvector` (see §7.4), so
+- Semantic recall. This PostgreSQL build has no `pgvector` (see §7.4), so
   embeddings are not stored or queried. Retrieval is lexical, facts come from the
   live database, and nothing here claims otherwise. Implementing it needs either a
   pgvector-enabled Postgres or an embedding service.
@@ -247,7 +247,7 @@ synchronizing". Two tables now do:
 
 Migration: `prisma/migrations/20261101190000_knowledge_sync_ledger`.
 
-Wiring is at the **single choke point** every index write already passes through
+Wiring is at the single choke point every index write already passes through
 (`syncWebsiteContentEntity`), so no caller has to remember to record anything —
 product edits, moderation decisions, event/announcement hooks, targeted admin
 syncs and failures are all captured. Ledger writes are best-effort: a ledger
@@ -270,8 +270,8 @@ loss.
 | `GET /admin/knowledge/ledger/:type/:id/history` | append-only history for one record |
 | `GET /admin/knowledge/history` | recent activity site-wide |
 
-The console now shows tracked/published/withdrawn counts, a **Recent
-synchronization activity** table, and a **Change tracking** block inside the
+The console now shows tracked/published/withdrawn counts, a Recent
+synchronization activity table, and a Change tracking block inside the
 record inspector (source table, version, sync status, published/deleted, vendor,
 per-attempt history).
 
@@ -285,7 +285,7 @@ Building the page surfaced a real leak that predates this work:
 - `/dashboard/super-admin/*` and `/dashboard/control-admin/*` fell into the
   generic `/dashboard/*` rule, which grants `CUSTOMER`. The new
   `/dashboard/super-admin/ai-knowledge` page was indexed with `allowedRoles`
-  containing **`CUSTOMER`**.
+  containing `CUSTOMER`.
 - Worse, `assistantPublicSources.json` is a *generated snapshot*: a page whose
   classification was later corrected kept its old, too-permissive roles forever.
 
@@ -293,15 +293,15 @@ Two fixes:
 
 1. `classifyLiveStaticRouteAccess` now classifies `/dashboard/super-admin*`
    (SUPER_ADMIN only) and `/dashboard/control-admin*` (ADMIN/CONTROL_ADMIN/
-   SUPER_ADMIN) **before** the generic dashboard rule.
+   SUPER_ADMIN) before the generic dashboard rule.
 2. `effectiveStaticPageAccess()` combines snapshot metadata with live
-   classification and **only ever tightens** — a snapshot can never re-widen
+   classification and only ever tightens — a snapshot can never re-widen
    access the code says should be restricted.
 
 Deliberately *not* restricted: `/dashboard/security`, `/dashboard/legal` and
 `/dashboard/sms` are guarded by plain `ProtectedRoute`, i.e. they are customer
 tools despite the names. Restricting them would hide real customer pages.
-Measured after the fix: 50 staff pages in the index, **0** reachable by
+Measured after the fix: 50 staff pages in the index, 0 reachable by
 `PUBLIC`/`CUSTOMER`.
 
 Regression guard: `tests/aiKnowledgeVisibility.test.ts` (7 tests) pins all of
@@ -310,9 +310,9 @@ the above, including the "don't over-restrict" direction.
 ### 7.4 Vector search — what is and is not available
 
 This deployment's PostgreSQL reports `pg_trgm` and `pgcrypto` as available
-extensions and **no `pgvector`**, so there is no `vector` type to store or query
-embeddings in. The semantic layer is therefore **not implemented, not stubbed and
-not simulated**. `search_indexes.embedding` currently holds the grounded metadata
+extensions and no `pgvector`, so there is no `vector` type to store or query
+embeddings in. The semantic layer is therefore not implemented, not stubbed and
+not simulated. `search_indexes.embedding` currently holds the grounded metadata
 (content hash, price, stock, canonical URL, roles); retrieval is lexical and
 facts come from the live database. Adding real vectors requires either a
 pgvector-enabled Postgres or an external embedding service, and that decision is
@@ -325,7 +325,7 @@ the remaining Phase 4 item.
 ### 8.1 Vendor stores: profile, policies and immediate sync (§3, §6, #7)
 
 The audit in §5.4 was wrong about one thing, and the new tests caught it:
-`vendor_store_settings.vendor_id` is a **`users.id`**, not a
+`vendor_store_settings.vendor_id` is a `users.id`, not a
 `vendor_profiles.id` (the FK is `vendor @relation(... references: [id])` on
 `User`). Two consequences, both fixed:
 
@@ -335,7 +335,7 @@ The audit in §5.4 was wrong about one thing, and the new tests caught it:
   would have synchronized the wrong record.
 
 `syncVendorStoreByUserId()` now resolves the profile id first. The store record
-also carries the vendor's **public** policy text (delivery terms, support
+also carries the vendor's public policy text (delivery terms, support
 channels, legal pages, charges) — never payout or password settings, which is
 asserted in the test.
 
@@ -372,7 +372,7 @@ New `platformPolicyKnowledge.service.ts` answers from live configuration:
 | subscription plans | active `subscription_plans` |
 | accepted payment methods | provider credentials actually present + COD flag |
 
-This installation has **no** `delivery_policies` row and no payment provider
+This installation has no `delivery_policies` row and no payment provider
 credentials, so those questions return the mandated fallback instead of a
 plausible number. Subscriptions answer from the five real plans.
 
@@ -384,7 +384,7 @@ still deploy). Product resolution falls back to trigram similarity when the exac
 token lookup finds nothing, accepting only a clear winner (≥ 0.55, and ≥ 0.08
 ahead of the runner-up, plus a shared distinctive word).
 
-This is **lexical fuzzy matching, not embeddings**. It fixes the real complaint —
+This is lexical fuzzy matching, not embeddings. It fixes the real complaint —
 "Macbook Air" (typo) previously ended in "I couldn't find a matching product" and
 now resolves to the live listing — without pretending to a semantic layer the
 database cannot support.
@@ -400,7 +400,7 @@ No webhook configured means no network call is attempted — nothing is simulate
 
 `FORUM_TOPIC` records now include reply content: `replyCount`, `lastReplyAt` and
 up to three recent reply excerpts are part of the searchable text and the content
-hash, so a new reply produces a new revision. Reply **text** is indexed; replier
+hash, so a new reply produces a new revision. Reply text is indexed; replier
 names, ids and emails are not — a public thread is knowledge, its participants are
 private data (§11). Hook: `forum.service.createPost`.
 
@@ -408,20 +408,20 @@ private data (§11). Hook: `forum.service.createPost`.
 
 | Suite | Result |
 |---|---|
-| `aiKnowledgeMarketplaceSync.test.ts` (DB) | **12 / 12** (adds #7 store profile+policy, #9 page edit/unpublish) |
-| `aiKnowledgeFactsDb.test.ts` (DB) | **8 / 8** (adds review answers, hidden-review removal, no-PII) |
+| `aiKnowledgeMarketplaceSync.test.ts` (DB) | 12 / 12 (adds #7 store profile+policy, #9 page edit/unpublish) |
+| `aiKnowledgeFactsDb.test.ts` (DB) | 8 / 8 (adds review answers, hidden-review removal, no-PII) |
 | `aiKnowledgeVisibility.test.ts` | 7 / 7 |
 | assistant/knowledge/website/forum sweep (38 files) | 591 passed, 24 skipped |
 | Rebuild after changes | `indexed 131, unchanged 1457, deactivated 7`; 84 products, 1588 ledger records, 0 stale test rows |
 
 ### 8.8 Two things deliberately not done
 
-- **BullMQ knowledge worker.** Synchronization runs in-process under a Postgres
+- BullMQ knowledge worker. Synchronization runs in-process under a Postgres
   advisory lease, which is cluster-safe and already reconciled every 2 minutes
   with a 6-hour full pass. Moving it onto the existing Redis queues is a scaling
   change, and doing it without an end-to-end queue test would risk double
   synchronization. It is a scale decision, not a correctness gap.
-- **Neural embeddings.** Impossible without pgvector on this database; see §7.4
+- Neural embeddings. Impossible without pgvector on this database; see §7.4
   and §8.4 for what is actually implemented instead.
 
 ---
@@ -432,7 +432,7 @@ Shipping a vendor registration hook exposed a defect in the hook mechanism
 itself. `scheduleWebsiteContentSync` deferred work with `setImmediate`, assuming
 the surrounding transaction would have committed by then. It had not: the index
 read runs on a different pooled connection, saw no row, and would have marked the
-store **withdrawn**. Every hook written that way (products, events,
+store withdrawn. Every hook written that way (products, events,
 announcements, reviews, store settings, forum replies) was exposed to the same
 race — one that tests using direct service calls never hit.
 
@@ -467,7 +467,7 @@ catalogue re-checked (84 products, 2 tenants, ledger back to 1588).
 | 13 | no invention without a record | DB fact test (`answerVerifiedFact` and `resolvePublishedProduct` both `undefined`) + probe §4 |
 | 14 | no private vendor/customer data | `aiKnowledgeVisibility` (7) + RBAC `401` for customers + no reviewer identity in review answers + no replier identity in forum records |
 
-**Test totals:** 21 DB-harness tests (`aiKnowledgeFactsDb` 8,
+Test totals: 21 DB-harness tests (`aiKnowledgeFactsDb` 8,
 `aiKnowledgeMarketplaceSync` 13), 7 visibility tests, 11 offline fact-contract
 tests, and 707 passing tests across the 43-file assistant/knowledge/website/forum
 sweep. Catalogue intact: 84 products, 2 tenants, 1588 ledger records, 0 stale
@@ -494,8 +494,8 @@ timer. Double execution is still safe: the Postgres advisory lease makes the
 second caller return `skipped`.
 
 Registered in the shared queue registry, so `/admin/queue-status` and the
-dead-letter tooling cover it. **A regression test caught two real omissions while
-doing this** — the new key was missing from the registry list and `getQueue()`
+dead-letter tooling cover it. A regression test caught two real omissions while
+doing this — the new key was missing from the registry list and `getQueue()`
 had no case for it, which would have thrown on the queue-status endpoint.
 
 Verified by a real round trip: `knowledgeSync` shows
@@ -511,17 +511,17 @@ worker (`[knowledge-sync] retry (job knowledge-retry-…): attempted=0 …`).
 - cosine ranking over an access-filtered candidate set (only active rows; role
   restricted pages never enter the candidate pool);
 - two backends, chosen by configuration:
-  - **provider** (`KNOWLEDGE_EMBEDDING_URL`, OpenAI-compatible) — true semantic recall;
-  - **local hashed TF** (FNV-1a feature hashing, 256d) — deterministic, restart-safe,
-    but **lexical**, not neural;
-- `GET /admin/knowledge/semantic-search?q=…` returns ranked hits **and** which
+  - provider (`KNOWLEDGE_EMBEDDING_URL`, OpenAI-compatible) — true semantic recall;
+  - local hashed TF (FNV-1a feature hashing, 256d) — deterministic, restart-safe,
+    but lexical, not neural;
+- `GET /admin/knowledge/semantic-search?q=…` returns ranked hits and which
   backend produced them, and the console shows a badge reading either
   “Semantic provider” or “Local lexical vectors (not semantic)”;
 - vectors are recomputed on every content change, labelled with the backend that
   produced them, and backfilled after a rebuild (measured: 1589 / 1589 active
   rows labelled, `local_hashed`).
 
-**The honesty gate:** the public assistant uses the vector layer as a fallback
+The honesty gate: the public assistant uses the vector layer as a fallback
 only when `embeddingBackendInfo().semantic === true`, i.e. when a real embedding
 provider is configured. With the local vectoriser it keeps saying “I couldn't
 find that” rather than returning a lexically-similar but wrong page — verified in
@@ -535,14 +535,14 @@ Measured with the local backend: “returns and refunds” →
 
 ### 11.3 Remaining constraint, stated plainly
 
-There is still **no pgvector** on this database, so vectors live in
+There is still no pgvector on this database, so vectors live in
 `DOUBLE PRECISION[]` and ranking happens in the application over a bounded
 candidate set (≤2500 rows, most recently indexed first). That is correct and fast
 at this index size; a pgvector deployment should move candidate selection into
 SQL (`ORDER BY vector <=> $1 LIMIT n`) and add an HNSW index. No application
 behaviour depends on which storage is used.
 
-**Test totals after this phase:** 610 offline tests across 41
+Test totals after this phase: 610 offline tests across 41
 assistant/knowledge/website/queue files, 21 DB-harness tests, 7 visibility tests,
 7 vector tests. Catalogue intact: 84 products, 2 tenants, 1588 ledger records.
 
@@ -558,7 +558,7 @@ test suite, because the content still looked correct, just stale:
 
 | Hole | Effect before the fix | Fix |
 |---|---|---|
-| `promotion.service` had **no** hook at all | a newly created promotion was invisible to customers for up to 2 minutes | hook on `createPromotion` (UPSERT only when `is_active`, else UNPUBLISH) |
+| `promotion.service` had no hook at all | a newly created promotion was invisible to customers for up to 2 minutes | hook on `createPromotion` (UPSERT only when `is_active`, else UNPUBLISH) |
 | `setAnnouncementStatus` had no hook | publishing a draft never indexed it — only creation was hooked | hook keyed on the resulting status |
 | `updateAnnouncement` had no hook | edited wording kept serving the old text until the sweep | hook on update |
 | `activateScheduled` had no hook | scheduled announcements went live/expired only at the next sweep | UPSERT/UNPUBLISH per transition |
@@ -566,7 +566,7 @@ test suite, because the content still looked correct, just stale:
 Verified live, end to end, with a fresh admin token:
 
 - create promotion → row present in the index within seconds, `is_active: true`, vector written (previously: absent);
-- create announcement (draft) → **no** index row (drafts are never published as knowledge);
+- create announcement (draft) → no index row (drafts are never published as knowledge);
 - draft → `ACTIVE` → indexed within seconds (previously: absent until sweep);
 - edit the live announcement → indexed content contains the new wording (previously: stale);
 - `ARCHIVED` → `is_active: false` immediately and the record no longer appears in semantic search.
@@ -579,49 +579,49 @@ ones; the point is that the call exists on the mutation path.
 
 All probe records were created through the API and deleted afterwards; the
 catalogue is back to its baseline (84 products, 2 tenants, 1589 active index
-rows, 1589 ledger records). Test totals: **667 offline tests across 49 files**,
+rows, 1589 ledger records). Test totals: 667 offline tests across 49 files,
 21 DB-harness tests, 7 vector tests.
 
 ---
 
 ## 13. Embedding provider: made safe before it was switched on
 
-§11 shipped a provider branch that had **never executed** — with no API key it was
+§11 shipped a provider branch that had never executed — with no API key it was
 dead code. Running it against a stub that speaks the real wire format exposed
 defects that a key alone would not have fixed:
 
 | Defect | Consequence in production |
 |---|---|
-| One HTTP request **per record** | a 1,600-record backfill meant 1,600 sequential calls; a rebuild took minutes and cost money |
-| Provider dimension **assumed/unknown** | the first backfill compared against an unknown width and could skip re-embedding |
+| One HTTP request per record | a 1,600-record backfill meant 1,600 sequential calls; a rebuild took minutes and cost money |
+| Provider dimension assumed/unknown | the first backfill compared against an unknown width and could skip re-embedding |
 | `void provider;` under a comment promising *"never mix vectors produced by different backends"* | the comment was decorative: search compared stored vectors with the query vector from whichever backend answered, so a provider outage mixed 256-d local and 1536-d provider spaces — confident nonsense |
-| Search re-embedded rows **inline** when the width mismatched | one request per candidate row per query |
-| Backfill didn't compare the **backend label** | switching provider → local left old vectors in place forever |
+| Search re-embedded rows inline when the width mismatched | one request per candidate row per query |
+| Backfill didn't compare the backend label | switching provider → local left old vectors in place forever |
 | Failures were swallowed with no counter | an outage looked like "no results" |
 
 What it does now:
 
-- **Batched**: 64 texts per request (measured: 150 texts → 3 requests; 1,590 records → 8 batches).
-- **Dimension is learnt** from the first successful response, never guessed, and a
+- Batched: 64 texts per request (measured: 150 texts → 3 requests; 1,590 records → 8 batches).
+- Dimension is learnt from the first successful response, never guessed, and a
   mid-flight change (e.g. the model behind the URL changed) is rejected rather than
   written into the index.
-- **No cross-backend comparison**: search selects candidates by the label of the
+- No cross-backend comparison: search selects candidates by the label of the
   backend that embedded *the query*. A provider outage embeds the query locally and
   matches local vectors; it never scores against provider vectors.
-- **Backfill invalidates on backend or width change** (verified live: switching to
+- Backfill invalidates on backend or width change (verified live: switching to
   the stub re-embedded all 1,590 rows; switching back re-embedded all 1,590 again).
-- **Outages are counted**: `embeddingProviderHealth()` reports calls, failures, last
+- Outages are counted: `embeddingProviderHealth()` reports calls, failures, last
   error; `/admin/knowledge/status` now returns
   `vectors: { activeBackend, semantic, storedByBackend, mismatched }` so a partial
   re-embed is visible instead of mysterious.
 
-**What is proven, and what is not.** `scripts/stub-embedding-server.mjs` (an
+What is proven, and what is not. `scripts/stub-embedding-server.mjs` (an
 OpenAI-compatible endpoint, 384-d, concept-mapped) let the whole path run for real:
 provider label, batching, dimension learning, unit-norm output, outage fallback,
 dimension-change rejection (`tests/knowledgeEmbeddingProvider.test.ts`, 6 tests),
 and the console reporting `semantic: true` with `dimension: 384`.
 
-It did **not** prove answer quality. Ranking against the stub was poor — "something
+It did not prove answer quality. Ranking against the stub was poor — "something
 to study with that won't break the bank" returned *Cutlery* at 0.516 — because the
 stub is concept hashing over a fixed word map, not a language model, and the demo
 catalogue's product text carries little of that vocabulary. The honest position:
@@ -643,12 +643,12 @@ select name from pg_available_extensions where name in ('vector','pg_trgm')  →
 pg_config → not installed; no server headers
 ```
 
-This embedded PostgreSQL build ships **no contrib extensions at all**, so pgvector
+This embedded PostgreSQL build ships no contrib extensions at all, so pgvector
 cannot be installed here — and without headers it cannot even be compiled from
 source. There is no honest way to make this database run ANN search, so the work
 became measurement plus honest reporting rather than an unverifiable code path.
 
-**Measurement (1,590 indexed rows, 256-d vectors, 259 KB total payload):**
+Measurement (1,590 indexed rows, 256-d vectors, 259 KB total payload):
 
 | Approach | Query cost | Result |
 |---|---|---|
@@ -656,16 +656,16 @@ became measurement plus honest reporting rather than an unverifiable code path.
 | Cosine computed in SQL over `float8[]` | 140 / 147 / 166 ms | identical scores (0.831, 0.580, 0.496) |
 
 The SQL variant is not meaningfully faster (the cost is the per-row `unnest`, not
-the transfer), so it was **discarded**: a second ranking implementation would add
+the transfer), so it was discarded: a second ranking implementation would add
 untested complexity for no gain. That is worth stating plainly, because "move the
 maths into the database" sounds like an improvement and measurably is not one at
 this size.
 
-**What was shipped instead:**
+What was shipped instead:
 
 - `vectorCapability()` inspects `pg_available_extensions`, `pg_extension` and
   `pg_indexes` (HNSW), and reports `engine: 'pgvector' | 'app_array'` plus a note.
-  It **cannot** report `pgvector` unless the extension is installed *and* an HNSW
+  It cannot report `pgvector` unless the extension is installed *and* an HNSW
   index exists, so the console cannot advertise an index that isn't there.
 - `/admin/knowledge/status` → `vectors.engine` + `vectors.engineNote`, and the
   console renders "application-side cosine (no ANN index)" as text under the
@@ -677,7 +677,7 @@ this size.
   engine matches reality, that ranking still returns `Returns & refunds` at
   > 0.8 after the provider rewrite, and that scores are sorted and bounded.
 
-**When a pgvector database is available**, the change is small and local: add the
+When a pgvector database is available, the change is small and local: add the
 column in the opt-in migration, `CREATE INDEX ... USING hnsw`, and point
 `vectorCapability()`-gated ranking at `ORDER BY embedding_vec <=> $1 LIMIT n`
 instead of the application loop. Nothing else in the pipeline changes — the
@@ -690,10 +690,10 @@ reports the truth: correct exact ranking, no ANN index.
 
 Eleven entity types had never been indexed against a real row, because this
 database contains none of them. Contracts in tests are not the same as a record
-going in and coming out, so one of each was created **through the real API** —
+going in and coming out, so one of each was created through the real API —
 forum category, forum topic, FAQ item — then queried, then deleted.
 
-**Indexing (automatic, no manual sync):**
+Indexing (automatic, no manual sync):
 
 | Created via | Indexed | Vector |
 |---|---|---|
@@ -701,8 +701,8 @@ forum category, forum topic, FAQ item — then queried, then deleted.
 | `POST /forum/topics` | `FORUM_TOPIC:5` active | `local_hashed` |
 | `POST /cms/faq` | `FAQ_ITEM:1` active | `local_hashed` |
 
-**Answerability.** `retrieveKnowledge` ranked the seeded forum topic **#1** and the
-seeded FAQ **#1** for their questions, and the public assistant answered from them:
+Answerability. `retrieveKnowledge` ranked the seeded forum topic #1 and the
+seeded FAQ #1 for their questions, and the public assistant answered from them:
 
 - *"What does the FAQ say about changing my delivery address after ordering?"* →
   the FAQ answer verbatim ("within one hour of ordering and only while the order
@@ -711,11 +711,11 @@ seeded FAQ **#1** for their questions, and the public assistant answered from th
   prefixed *"Community forum discussions (community posts, not official WMPC
   policy)"* with its category breadcrumb — the attribution a community post needs.
 
-**A real limitation found by asking naturally.** *"How many days should I expect
+A real limitation found by asking naturally. *"How many days should I expect
 inside Abuja after dispatch?"* returned "I couldn't find a matching service" even
 though the forum topic is the top knowledge hit, and *"Can I still change the
 address one hour after ordering?"* returned the sign-in reply for account data.
-That is **intent classification**, not retrieval: `aiPlatformAssistant` deliberately
+That is intent classification, not retrieval: `aiPlatformAssistant` deliberately
 never substitutes Help/blog/forum content for an empty catalogue search ("only an
 explicit knowledge/policy intent retrieves those"), and the classifier read both
 phrasings as a service search / an account action. Changing that would alter
@@ -723,14 +723,14 @@ established assistant behaviour beyond this system's scope, so it is recorded he
 rather than hacked in: the knowledge is present, ranked and cited when the
 question is asked as a knowledge question.
 
-**Removal.** Source rows deleted, then `POST /admin/knowledge/rebuild`:
+Removal. Source rows deleted, then `POST /admin/knowledge/rebuild`:
 `indexed 0, unchanged 1588, deactivated 7` — all three probe rows deactivated, and
 the rebuild also corrected a stale vendor-store row (48 → 47). Tombstones were then
 removed, restoring the baseline: 84 products, 2 tenants, 1,588 active index rows.
 
-Test totals after all three items: **24 offline tests** across the new files
-(6 provider, 7 hooks, 7 embedding, plus the queue registry) and **3 DB capability
-tests**, with the existing 667-test sweep unchanged.
+Test totals after all three items: 24 offline tests across the new files
+(6 provider, 7 hooks, 7 embedding, plus the queue registry) and 3 DB capability
+tests, with the existing 667-test sweep unchanged.
 
 ---
 
@@ -749,7 +749,7 @@ the public assistant with the phrasings from the request:
 
 Six of eight phrasings failed. Two of them failed for a reason worth recording:
 `resolveByTrigramSimilarity` used `pg_trgm`, which this database does not have, and
-enveloped the failure in `.catch(() => [])` — so the typo fallback had **never**
+enveloped the failure in `.catch(() => [])` — so the typo fallback had never
 executed. It was dead code that looked like resilience.
 
 ### 16.1 Aliases are derived, never invented
@@ -762,8 +762,8 @@ singular/plural forms, an abbreviation dictionary in both directions (`tv` ↔
 *Baby Clothing, Shoes & Accessories* answers to "children clothes" and
 "infant clothing".
 
-A test enforces the property that makes this safe: **every alias token must trace
-back to a token in the name or to an explicit dictionary mapping of one**. Aliases
+A test enforces the property that makes this safe: every alias token must trace
+back to a token in the name or to an explicit dictionary mapping of one. Aliases
 are therefore not free text, and a record cannot acquire a nickname describing
 something it is not.
 
@@ -783,9 +783,9 @@ with the row — no separate cleanup exists to forget.
 | 4 | abbreviation or accepted synonym | "tv", "telly" |
 | 5 | typo tolerance, scaled to word length | "televisons" |
 
-Two refinements were needed in practice: a word in the record's **own name**
+Two refinements were needed in practice: a word in the record's own name
 outranks a dictionary expansion (so "television" prefers *Televisions* over *CCTV
-Cameras*, which only reaches the word through `cctv`), and typing **extra** letters
+Cameras*, which only reaches the word through `cctv`), and typing extra letters
 ("clothingg") is a typo rather than a prefix match.
 
 When several records sit at the same tier, the answer is a question, not a pick:
@@ -793,13 +793,13 @@ When several records sit at the same tier, the answer is a question, not a pick:
 
 ### 16.3 Where it is wired
 
-- **Public assistant** (`aiPlatformAssistant.service.ts`): at the empty-result seam
+- Public assistant (`aiPlatformAssistant.service.ts`): at the empty-result seam
   only. The intent parser had reduced "I want to sell here" to the token "here", so
   resolution retries with the customer's own words; the answer never quotes that
   reduced form back at them.
-- **Product facts** (`marketplaceFactKnowledge.service.ts`): the dead trigram path
+- Product facts (`marketplaceFactKnowledge.service.ts`): the dead trigram path
   is replaced by the resolver, which declines on ambiguity exactly as intended.
-- **Indexing** (`websiteContentIndex.service.ts`): aliases written on every write,
+- Indexing (`websiteContentIndex.service.ts`): aliases written on every write,
   backfilled after a rebuild.
 
 ### 16.4 Verified live
@@ -823,12 +823,12 @@ aliases, and after deletion no alias returns it.
 
 `src/services/searchLearning.service.ts` + two admin endpoints.
 
-- A query is recorded **only after both resolution attempts fail**, so the parser's
+- A query is recorded only after both resolution attempts fail, so the parser's
   reduced form ("here") can never enter the data. Only the term is stored — no user
   id, no session, and rows containing digits are refused outright so an order or
   phone number cannot leak into analytics.
 - `GET /admin/knowledge/query-insights` aggregates by frequency, ranks by
-  zero-result count, and attaches a **real indexed record** the query may have
+  zero-result count, and attaches a real indexed record the query may have
   meant (alias / prefix / typo), so an operator reviews a proposal rather than a
   blank.
 - `POST /admin/knowledge/query-insights/synonym` accepts one. It is written to
@@ -847,7 +847,7 @@ human accepts, the resolver applies.
 The two endpoints above are now a panel on `/dashboard/super-admin/ai-knowledge`
 ("What customers search for"), so the loop works without curl:
 
-- it lists **only** rows the API returned — including an honest empty state
+- it lists only rows the API returned — including an honest empty state
   ("No unresolved searches recorded yet… nothing appears here until a real search
   fails") rather than sample rows;
 - each row shows the term, how often it was searched, how often it found nothing,
@@ -855,7 +855,7 @@ The two endpoints above are now a panel on `/dashboard/super-admin/ai-knowledge`
   (alias / prefix / typo);
 - the alias box is prefilled with that record's official name and is editable, so a
   wrong suggestion is corrected rather than accepted blindly;
-- **Accept** calls `POST /admin/knowledge/query-insights/synonym` and reports the
+- Accept calls `POST /admin/knowledge/query-insights/synonym` and reports the
   API's own answer. A rejection surfaces the server's message and never claims
   success;
 - accepted aliases are listed under the table with their date.
@@ -865,7 +865,7 @@ real rows render, the empty state is honest, nothing is posted until Accept is
 clicked, an empty alias is refused before any request is made, and a rejected
 request shows the error instead of a success message.
 
-**Demonstrated live, through the same calls the buttons make:** two "telly"
+Demonstrated live, through the same calls the buttons make: two "telly"
 searches failed → the panel endpoint returned `{"query":"telly","count":2,
 "zeroResultCount":2}` → Accept created the synonym → "telly" then resolved to
 *Televisions & Home Entertainment*. Probe rows and the probe synonym were deleted
@@ -928,7 +928,7 @@ Measured live on the running storefront API:
 | `questions` | 0 | Frequently asked questions (help article) | resolved |
 | `gadget world` | 7 | Gadget World (store) | resolved |
 | `macbook` | 2 | MacBook Air M2 (product) | resolved |
-| `baby` | 3 | 5 baby categories | **ambiguous** |
+| `baby` | 3 | 5 baby categories | ambiguous |
 | `zzzz` | 0 | — | none |
 
 Two rules are enforced in code, not by convention: the title is the stored
@@ -970,11 +970,11 @@ Making the feature real exposed repo-level gaps that the earlier phases had
 left behind. All of these were fixed rather than re-pinned:
 
 - `searchLearning.service.ts` wrote `search_synonyms` and `search_analytics`
-  rows **without a tenant stamp** (`withTenantId`). Under FORCE RLS those writes
+  rows without a tenant stamp (`withTenantId`). Under FORCE RLS those writes
   would have been rejected the moment the tables were cut over — the
   tenant-stamp ratchet caught exactly two writes.
 - `knowledge_sync_events` and `knowledge_sync_records` had a nullable
-  `tenant_id` and **no RLS policy at all**, so the runtime role could read
+  `tenant_id` and no RLS policy at all, so the runtime role could read
   another tenant's synchronisation history. New migration
   `20261101210000_knowledge_tenant_rls` installs ENABLE + FORCE +
   `tenant_isolation` for both, written as explicit `ALTER TABLE` statements (a
@@ -1003,7 +1003,7 @@ green while the count did not.
 
 ### 18.5 Test state
 
-- backend: **4582 passed / 743 skipped / 0 failed**.
+- backend: 4582 passed / 743 skipped / 0 failed.
   The four homepage-chrome tests (`b2bHomepage`, `commerceHomepage`,
   `enterpriseHomepage`, `sourcingHomepage`) were failing on a frozen copy of one
   `SiteChrome` line — the chrome had since gained a `shortLabels` prop, so a
@@ -1047,13 +1047,13 @@ the page's own `STATIC_PAGE` index row — the same row that holds its title and
 canonical URL. Nothing is stored twice and nothing new has to be searched:
 `resolveName()` already looks at aliases. Consequences that matter:
 
-- **Renames keep their vocabulary.** The phrases are attached by URL pattern, so
+- Renames keep their vocabulary. The phrases are attached by URL pattern, so
   retitling "/cart" to "Shopping bag" does not lose "basket".
-- **New pages inherit it.** A page that is added at a matching URL picks the
+- New pages inherit it. A page that is added at a matching URL picks the
   vocabulary up on its next index, with no code change.
-- **Deletion removes it.** An unpublished page is deactivated, and a deactivated
+- Deletion removes it. An unpublished page is deactivated, and a deactivated
   row cannot match — no orphan aliases can be left behind.
-- **Every phrase is also stored as its words**, because the resolver tokenises:
+- Every phrase is also stored as its words, because the resolver tokenises:
   storing only "data protection" would never match a query of "protection".
 
 An early version of this function also took free words from the page description
@@ -1067,20 +1067,20 @@ unrelated page. Curated phrases cannot collide like that.
 Vocabulary creates candidates; ranking has to pick. Four rules were needed, each
 found by a real failure:
 
-1. **Whole-query intent beats an incidental word.** "I need to pay" matched
+1. Whole-query intent beats an incidental word. "I need to pay" matched
    "Buy now, pay later" — the word "pay" is that page's first word. When the
    entire message is a known intent phrase (modulo customer framing: "i want
    to…", "how do i…", "please…"), the intent's own page is preferred
    (`pageIntentPreference()`).
-2. **One destination per URL.** The index also stores the links inside a page,
+2. One destination per URL. The index also stores the links inside a page,
    so "/contact" had four rows ("Contact us", "Contact support", "Talk to sales",
    "Request a quote"). Listed as four options that is a fake choice; they are
    collapsed, best-scoring title first.
-3. **Among equivalent pages, the reachable one wins.** "open a store" matches
+3. Among equivalent pages, the reachable one wins. "open a store" matches
    both the public "Sell on WMPC" page and the vendor registration form. If
    exactly one candidate is publicly reachable, that one is the answer; if the
    tie survives, the customer is asked.
-4. **A corrected spelling that lands in a page's own name wins.** "Pirvacy"
+4. A corrected spelling that lands in a page's own name wins. "Pirvacy"
    belongs to "Privacy policy", not to a help article that happens to mention
    privacy — hence the `correctionInName` bonus.
 
@@ -1109,12 +1109,12 @@ An ad-hoc page-acceptance probe (run against the live index via `backend/scripts
 deleted with the other throwaway probes) walked every indexed page and asked four
 ways — official name, first word, a misspelling, and a natural sentence:
 
-- indexed pages **290**, routes on disk **323**, indexed URLs with no real route
-  **0**;
-- role-restricted pages **105**, reachable by an anonymous resolution **0**;
-- per-kind success over 713 probes: name **179/185**, first word **104**,
-  misspelling **118** — up from **23** before the spelling work —, natural
-  sentence **178**.
+- indexed pages 290, routes on disk 323, indexed URLs with no real route
+  0;
+- role-restricted pages 105, reachable by an anonymous resolution 0;
+- per-kind success over 713 probes: name 179/185, first word 104,
+  misspelling 118 — up from 23 before the spelling work —, natural
+  sentence 178.
 
 The residual failures are single-word ambiguities ("Support", "Food", "Events"),
 where the honest answer is the options list the spec asks for — not a guess — and
@@ -1129,5 +1129,5 @@ aliases really are derived from its own URL.
 
 ### 19.5 Test state
 
-- backend: **4595 passed / 747 skipped / 0 failed**, of which **15** are new
+- backend: 4595 passed / 747 skipped / 0 failed, of which 15 are new
   (`pageIntent.test.ts` 11, `pageIntentDb.test.ts` 4).

@@ -5,7 +5,7 @@ verification, and of the race check, both described in the
 [verification report](../../meta-pixel-verification.md), and the scripts that
 produced them.
 
-**This is not evidence of what Meta receives.** Meta's library was replaced by
+This is not evidence of what Meta receives. Meta's library was replaced by
 a stand-in and nothing left the machine. It does not count towards the
 [Events Manager runbook](../../meta-pixel-events-manager-runbook.md), which has
 not been run.
@@ -25,7 +25,7 @@ commit `8741336`.
 | [scripts/fbevents-stand-in.js](scripts/fbevents-stand-in.js) | The stand-in served in place of Meta's library. |
 | [scripts/db.cjs](scripts/db.cjs), [scripts/reset-db.cjs](scripts/reset-db.cjs) | Connection to, and re-creation of, the verification database. |
 | [race-results.json](race-results.json) | The race check: 40 claims at the same instant, three rounds, with one order paid before consent that must never be handed out. |
-| [race-control-results.json](race-control-results.json) | The same check with the server's per-user lock taken out on purpose. **It is meant to show failures.** |
+| [race-control-results.json](race-control-results.json) | The same check with the server's per-user lock taken out on purpose. It is meant to show failures. |
 | [scripts/race.cjs](scripts/race.cjs) | The race check. |
 
 ## The run recorded here
@@ -87,7 +87,7 @@ conversion handed out once?
 
 ## What it does not show
 
-**Meta's own library was not used.** Meta's servers cannot be reached from the
+Meta's own library was not used. Meta's servers cannot be reached from the
 machine the run was made on. Requests for Meta's script were answered with the
 stand-in in this folder, and requests to `facebook.com/tr` were answered
 locally. Nothing left the machine.

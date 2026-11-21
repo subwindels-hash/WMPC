@@ -69,7 +69,7 @@ Build on existing components and routes. No production deployment. Local browser
 - Catalog inventory GET initializes a missing ledger. Existing core stock and
   ledger balances are not guaranteed synchronized. Media APIs list/register URLs,
   not browser-simulated capture or AR scans.
-- `locationRoutes` is mounted at **`/locations`**, not `/location`. Countries,
+- `locationRoutes` is mounted at `/locations`, not `/location`. Countries,
   states and cities are flat hierarchical reads. Display GET/PUT exists; stored
   shipping has PUT but no GET. Those writes replace stored rules, so unreadable
   shipping rates must not be guessed. Worldwide sentinel validity needs DB review.

@@ -1,11 +1,11 @@
 # PR #188 — Package 1A Independent Implementation and Privacy Review Request
 
-**Review target:** `fd47f672466ec6c94de27136ba8f7108d89f7664`  
-**Finding:** GA-01 / Package 1A, send-time consent enforcement  
-**Requested reviewers:** independent implementation reviewer and authorized privacy reviewer  
-**Review status:** **REQUESTED — NOT REVIEWED — NOT APPROVED**  
-**Package 1B:** **UNAUTHORIZED — DO NOT START**  
-**Release:** **NO GO — DO NOT MERGE OR DEPLOY**
+Review target: `fd47f672466ec6c94de27136ba8f7108d89f7664`  
+Finding: GA-01 / Package 1A, send-time consent enforcement  
+Requested reviewers: independent implementation reviewer and authorized privacy reviewer  
+Review status: REQUESTED — NOT REVIEWED — NOT APPROVED  
+Package 1B: UNAUTHORIZED — DO NOT START  
+Release: NO GO — DO NOT MERGE OR DEPLOY
 
 ## 1. Reviewer independence and authority
 
@@ -75,7 +75,7 @@ npm run graphql:check
 npm run db:schema:check
 ```
 
-The implementation-phase result was **324/324 tests passing** across seven files. The reviewer must record an independent result rather than inheriting that count.
+The implementation-phase result was 324/324 tests passing across seven files. The reviewer must record an independent result rather than inheriting that count.
 
 Reviewers should also run the expanded TypeScript check with the repository’s heap settings:
 
@@ -107,30 +107,30 @@ Any Google Ads/advertising-measurement TypeScript error is a Package 1A review f
 
 The reviewer must replace this section with numbered findings, severity, exact file/line evidence, required correction and retest result. “None” is permitted only after complete inspection and reproduction.
 
-**Implementation findings:** PENDING  
-**Privacy findings:** PENDING  
-**Regression/environment limitations:** PENDING  
-**External verification limitations:** all real Google and live migration checks remain BLOCKED/NOT RUN.
+Implementation findings: PENDING  
+Privacy findings: PENDING  
+Regression/environment limitations: PENDING  
+External verification limitations: all real Google and live migration checks remain BLOCKED/NOT RUN.
 
 ## 7. Formal decisions
 
 ### Independent implementation reviewer
 
-- Name / accountable identity: **PENDING**
-- Reviewed commit: **PENDING**
-- Reproduced commands/results: **PENDING**
-- Decision — APPROVED / CHANGES REQUIRED / REJECTED: **PENDING**
-- Signature or immutable approval reference: **PENDING**
-- Date: **PENDING**
+- Name / accountable identity: PENDING
+- Reviewed commit: PENDING
+- Reproduced commands/results: PENDING
+- Decision — APPROVED / CHANGES REQUIRED / REJECTED: PENDING
+- Signature or immutable approval reference: PENDING
+- Date: PENDING
 
 ### Authorized privacy reviewer
 
-- Name / accountable identity: **PENDING**
-- Reviewed commit and notice semantics: **PENDING**
-- Decision — APPROVED / CHANGES REQUIRED / REJECTED: **PENDING**
-- Signature or immutable approval reference: **PENDING**
-- Date: **PENDING**
+- Name / accountable identity: PENDING
+- Reviewed commit and notice semantics: PENDING
+- Decision — APPROVED / CHANGES REQUIRED / REJECTED: PENDING
+- Signature or immutable approval reference: PENDING
+- Date: PENDING
 
 Both decisions are required before Package 1A can be considered accepted. Package 1B additionally requires its own explicit implementation authorization. Automated tests, this request, PR comments and prior proposal approval do not constitute independent approval.
 
-**STOP AT THE PACKAGE 1A REVIEW GATE. NO MERGE OR DEPLOY.**
+STOP AT THE PACKAGE 1A REVIEW GATE. NO MERGE OR DEPLOY.

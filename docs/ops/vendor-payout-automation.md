@@ -1,22 +1,22 @@
 # Automatic Vendor Payouts — Operations & Integration Guide
 
-**Status:** implemented and verified against a real PostgreSQL 17.10 database in **STAGING** mode.
-Live (real bank) payouts remain **switched off** until the bank-settlement provider is
+Status: implemented and verified against a real PostgreSQL 17.10 database in STAGING mode.
+Live (real bank) payouts remain switched off until the bank-settlement provider is
 certified and `mode` is deliberately moved to `LIVE` by a Super Admin.
 
 This guide covers what was built, how to run it, how the money moves, and the exact
 evidence produced. It is the reference for the payout engine added in the Session 38
 payout work — the engine lives inside the existing checkout, escrow, wallet, ledger and
-bank-settlement services; there is **no second payment system**.
+bank-settlement services; there is no second payment system.
 
 ---
 
 ## 1. What it does
 
-Every paid order gets exactly **one** settlement row. That row is a clock, a ledger
+Every paid order gets exactly one settlement row. That row is a clock, a ledger
 entry and an audit trail. A durable worker sweeps the rows, decides eligibility from
 policy + verified evidence + risk holds, and only then asks the payment provider to pay.
-The settlement becomes `COMPLETED` **only** when the provider's signed webhook says so.
+The settlement becomes `COMPLETED` only when the provider's signed webhook says so.
 
 ```
 order paid ──► settlement PENDING ──► verified trigger ──► due_at ──► sweep
@@ -40,12 +40,12 @@ order paid ──► settlement PENDING ──► verified trigger ──► due
 
 | Category | Clock starts at | Default delay | Never paid when |
 | --- | --- | --- | --- |
-| Physical products | verified **delivery + completion** | **5 × 24 h** | dispute, missing/damaged report, cancellation, refund, chargeback |
-| Digital products | verified **payment** | **2 × 24 h** | refund, chargeback, fraud alert, valid dispute |
-| Food | verified **delivery + completion** | **0** (configurable) | accept/prepare only, failed delivery, cancellation, dispute |
-| Professional services | verified **service completion** | **0** (configurable) | pre-settlement dispute, vendor self-completion |
+| Physical products | verified delivery + completion | 5 × 24 h | dispute, missing/damaged report, cancellation, refund, chargeback |
+| Digital products | verified payment | 2 × 24 h | refund, chargeback, fraud alert, valid dispute |
+| Food | verified delivery + completion | 0 (configurable) | accept/prepare only, failed delivery, cancellation, dispute |
+| Professional services | verified service completion | 0 (configurable) | pre-settlement dispute, vendor self-completion |
 
-Delays are **durations** (`triggerAt + N × 86 400 000 ms`), not calendar days. Changing
+Delays are durations (`triggerAt + N × 86 400 000 ms`), not calendar days. Changing
 the display timezone changes rendering only; it can never move a due instant.
 
 ### Verified-evidence rules
@@ -53,15 +53,15 @@ the display timezone changes rendering only; it can never move a due instant.
 A trigger only counts when the platform can attribute it to an authorised actor or an
 integrated workflow (`vendorPayoutTriggers.ts`):
 
-- **Delivery** — `shipment` / `kitchen_order` marked `DELIVERED` by the integrated
+- Delivery — `shipment` / `kitchen_order` marked `DELIVERED` by the integrated
   workflow, an order-status change by `DELIVERY`/`ADMIN`/`SUPER_ADMIN`/`CONTROL_ADMIN`,
-  or an authenticated **customer** delivery confirmation.
-- **Completion** — order status `COMPLETED` by customer/admin, or an authenticated
-  customer/admin completion confirmation. A **vendor's own** `DELIVERED`/`COMPLETED`
+  or an authenticated customer delivery confirmation.
+- Completion — order status `COMPLETED` by customer/admin, or an authenticated
+  customer/admin completion confirmation. A vendor's own `DELIVERED`/`COMPLETED`
   claim is rejected.
-- `orders.delivered_at` alone **never** proves delivery and never back-dates the clock;
+- `orders.delivered_at` alone never proves delivery and never back-dates the clock;
   self-reported values are recorded as evidence but not trusted (`evidenceBase.order_delivered_at_used = false`).
-- Physical and food use the **later** of the verified delivery and completion instants.
+- Physical and food use the later of the verified delivery and completion instants.
 
 ---
 
@@ -90,18 +90,18 @@ Worked example used throughout the tests: gross ₦10 000, 10 % vendor commissio
 | WMPC commission (10 %) | −₦1 000.00 |
 | Processing (1.5 %) | −₦150.00 |
 | Tax withholding (7.5 %) | −₦750.00 |
-| **Vendor net** | **₦8 100.00** |
+| Vendor net | ₦8 100.00 |
 
 ### Where the money actually sits
 
-1. Payment lands → customer funds are held in **escrow** (`escrow_ledger`, status `HELD`).
+1. Payment lands → customer funds are held in escrow (`escrow_ledger`, status `HELD`).
 2. Sweep decides `PAY` → funding is taken from escrow (`ESCFUND-S<settlementId>`) and
-   credited to the vendor wallet, **net only**; the transfer instruction is created
+   credited to the vendor wallet, net only; the transfer instruction is created
    (`TRF-<settlement_ref>`) and submitted to the provider.
 3. Provider's signed webhook → `completeTransfer()` debits the wallet
    (`PAY-<transfer_ref>`, `MERCHANT_SETTLEMENT`) and the remaining platform share is
    retained from escrow (`platform_fee_retained`). Escrow closes at `amount_held`.
-4. **A wallet credit is not proof of a bank transfer.** The settlement only becomes
+4. A wallet credit is not proof of a bank transfer. The settlement only becomes
    `COMPLETED` on a verified provider confirmation.
 
 ---
@@ -168,7 +168,7 @@ node --env-file=.env.local scripts/pg-evidence/apply-migrations.mjs
 ```
 
 RLS: all seven tables have `FORCE ROW LEVEL SECURITY` plus `tenant_isolation` policies.
-`platform_settings` (which stores the policy) has RLS **off** — it is guarded in the
+`platform_settings` (which stores the policy) has RLS off — it is guarded in the
 application layer; enabling RLS there is a tracked hardening item, not a regression.
 
 ---
@@ -195,7 +195,7 @@ PAYOUT_SANDBOX_WEBHOOK_SECRET=<32+ random chars>
   `{ "dryRun": true }` (SUPER_ADMIN) reports what *would* happen without touching the rail.
 - Health: `/live`, `/ready`, `/metrics` on the worker HTTP port.
 
-Deployment note: run **exactly one** worker replica group; the SQL claim
+Deployment note: run exactly one worker replica group; the SQL claim
 (`FOR UPDATE SKIP LOCKED` + guarded status transitions) makes extra replicas safe but
 unnecessary.
 
@@ -237,15 +237,15 @@ Responses: `200 {status:'PROCESSED'|'DUPLICATE'|'IGNORED'}`, `401` bad signature
 `422` verification failed. The raw body is captured by the global `express.json` `verify`
 hook in `src/index.ts`, so signature checks run on the exact bytes.
 
-**Certification status:** sandbox is proven end to end. Paystack/Flutterwave adapters
-compile and are route-selected, but have **not** been exercised against live credentials —
+Certification status: sandbox is proven end to end. Paystack/Flutterwave adapters
+compile and are route-selected, but have not been exercised against live credentials —
 that is the gate for `mode = LIVE`.
 
 ---
 
 ## 7. Super Admin configuration
 
-Screen: **Dashboard → Super Admin → Configuration** → *Automatic vendor payouts*
+Screen: Dashboard → Super Admin → Configuration → *Automatic vendor payouts*
 (`PayoutPolicyPanel.tsx`). API: `GET/PUT /api/v1/super-admin/payout-policy`,
 `POST /api/v1/super-admin/payout-policy/sweep` (all SUPER_ADMIN).
 
@@ -260,7 +260,7 @@ verified delivery + completion.
 
 Storage: one `platform_settings` row keyed `vendor_payout_policy` (upsert, audited
 `updated_at`/`updated_by`), 5 s in-process cache invalidated on write. Timestamps are
-stored **UTC** and rendered in `policy.timezone` (default `Africa/Lagos`).
+stored UTC and rendered in `policy.timezone` (default `Africa/Lagos`).
 
 Vendor-facing: `/vendor-settlements` shows the *live* policy from
 `GET /api/v1/vendor-payouts/policy` with a local mirror only as a fallback.
@@ -308,7 +308,7 @@ Deduplicated per settlement + event by `eventKey`, so a retried sweep or a repla
 webhook never repeats a message.
 
 Delivery path (fixed in Session 38c): when the queue is unreachable the service
-persists the in-app row **directly** in PostgreSQL, in its own transaction, before
+persists the in-app row directly in PostgreSQL, in its own transaction, before
 the realtime fan-out — so a dead Redis or a failing realtime event can no longer
 swallow a payout notification. `notify()` also stopped treating an optimistic
 `queue.add()` on a disconnected ioredis client as delivered.
@@ -317,7 +317,7 @@ swallow a payout notification. `notify()` also stopped treating an optimistic
 | --- | --- | --- |
 | `TRACKED` | Your earnings are being held | settlement created (money in escrow) |
 | `SCHEDULED` | Your payout has been scheduled | verified trigger recorded → `due_at` set |
-| `PROCESSING` | Your payout is on its way | provider accepted the transfer (**not** paid yet) |
+| `PROCESSING` | Your payout is on its way | provider accepted the transfer (not paid yet) |
 | `COMPLETED` | Payout completed | signed provider confirmation |
 | `DELAYED` | Your payout is on hold | dispute / refund / chargeback / cancellation / compliance hold |
 | `RESUMED` | Your payout resumed | hold lifted |
@@ -358,7 +358,7 @@ WMPC_RUN_DB_TESTS=1 node --env-file=.env.local \
 npm run typecheck
 ```
 
-Result (2026-10-25): **12 files · 111 tests · 0 failures** for the payout
+Result (2026-10-25): 12 files · 111 tests · 0 failures for the payout
 system itself (58 pre-38c + 53 new in Session 38c), plus the legacy regression
 set unchanged.
 
@@ -417,7 +417,7 @@ Frontend: `npx tsc --noEmit` exit 0; ESLint clean on the three touched files.
 ## 12. Centralized funding source and the five balances (Session 38c)
 
 A payout is never created out of thin air. Every execution is funded from the
-**configured marketplace settlement arrangement**, and the arrangement decides what
+configured marketplace settlement arrangement, and the arrangement decides what
 "funded" means:
 
 | `funding_mode` | Funding source of record | Gate |
@@ -427,7 +427,7 @@ A payout is never created out of thin air. Every execution is funded from the
 | `PROVIDER_SUBACCOUNT` | a settlement subaccount | same |
 | `DEDICATED_BANK_ACCOUNT` | the designated WMPC business account | same |
 
-In the three pool modes the availability check runs **before** any transfer
+In the three pool modes the availability check runs before any transfer
 instruction is created: a short account leaves the settlement `APPROVED` with
 `hold_code = FUNDING_UNAVAILABLE`, no tender on the rail, a `FUNDING_BLOCKED`
 audit entry and a finance alert. Nothing is marked failed, nothing is marked
@@ -435,8 +435,8 @@ paid, and the next sweep re-evaluates once the account is funded.
 
 ### The ledger is not a bank account
 
-`marketplace_funding_entries` is an append-only, double-entry ledger with **ten
-ring-fenced buckets** across the **five required balances**:
+`marketplace_funding_entries` is an append-only, double-entry ledger with ten
+ring-fenced buckets across the five required balances:
 
 | Balance | Bucket(s) |
 | --- | --- |
@@ -449,7 +449,7 @@ ring-fenced buckets** across the **five required balances**:
 | (custody) | `CUSTOMER_ESCROW` |
 
 `CUSTOMER_WALLET_LIABILITY` is what WMPC owes gift-card sellers whose proceeds
-sit in a customer wallet. It is deliberately a **different bucket** from
+sit in a customer wallet. It is deliberately a different bucket from
 `VENDOR_WALLET`: vendor money and customer money never share a pot. See
 `docs/ops/gift-card-instant-withdrawal.md` §3 for the four movements that use it.
 
@@ -463,7 +463,7 @@ sit in a customer wallet. It is deliberately a **different bucket** from
   FUNDING_ADJUSTMENT_FORBIDDEN`), and a mixed asset↔claim pair does not balance,
   so one vendor's money can never pay another.
 * `provider_confirmed_balance` / `provider_confirmed_at` / `provider_balance_source`
-  are the **only** representation of what a provider says it holds. When they are
+  are the only representation of what a provider says it holds. When they are
   null the UI renders "not connected" — never ₦0.00. `estimatedAvailable` is the
   difference between the internal ledger and that confirmed figure and is labelled
   an estimate everywhere.
@@ -486,23 +486,23 @@ books read: `CUSTOMER_ESCROW 9 850`, `VENDOR_PAYOUT_LIABILITY 8 100`,
 
 `payoutReconciliation.service.ts` is a read-mostly layer over the same tables:
 
-* **`financeOverview()`** — the Super Admin finance dashboard: funding block
+* `financeOverview()` — the Super Admin finance dashboard: funding block
   (provider-confirmed vs internal estimate, buckets, ledger imbalance), every
   liability state (pending, awaiting trigger, scheduled, due now, processing,
   completed, failed, held, review, disputed, refunded, cancelled, reversed),
   revenue (commission, processing, tax, reserve, affiliate), and the
   unreconciled anomaly list.
-* **`detectPayoutAnomalies()`** — `DUPLICATE_TRANSFER`, `MULTIPLE_TENDERS`,
+* `detectPayoutAnomalies()` — `DUPLICATE_TRANSFER`, `MULTIPLE_TENDERS`,
   `ORPHAN_TRANSFER`, `STALE_TRANSFER` (> 6 h in flight), `COMPLETED_WITHOUT_PROVIDER_EVENT`,
   `SETTLEMENT_COMPLETED_UNVERIFIED`, `PROCESSING_WITHOUT_TRANSFER`, `PROVIDER_TIMEOUT`,
   `LEDGER_UNBALANCED`, `NEGATIVE_BUCKET`, `LIABILITY_DRIFT` (> ₦0.05).
-* **`reconcileAmbiguousTransfers()`** — for an attempt whose outcome was never
-  learned, ask the provider's status endpoint **first**: `SUCCESS` completes through
+* `reconcileAmbiguousTransfers()` — for an attempt whose outcome was never
+  learned, ask the provider's status endpoint first: `SUCCESS` completes through
   the same guarded path as a webhook, `FAILED` re-queues per policy (or goes to
   review when attempts are exhausted), `PROCESSING` keeps waiting, `UNKNOWN` after
   `maxChecks` becomes `REQUIRES_REVIEW` with `AMBIGUOUS_UNRESOLVED` and a finance
   alert. It never creates a second transfer.
-* **`runPayoutReconciliation()`** — the worker entry point, honouring
+* `runPayoutReconciliation()` — the worker entry point, honouring
   `PAYOUT_RECONCILE_ENABLED=false`, and notifying `SUPER_ADMIN` / `CONTROL_ADMIN`
   once per anomaly per day (`eventKey payout_anomaly:<code>:<ref>:<date>`).
 
@@ -532,7 +532,7 @@ write carries the settlement, transfer, order, vendor and reference.
 
 ## 15. Go-live checklist (not yet satisfied)
 
-1. Paystack/Flutterwave **sandbox credentials** exercised for `initiatePayout` +
+1. Paystack/Flutterwave sandbox credentials exercised for `initiatePayout` +
    webhook verification, with recorded provider references.
 2. Bank-settlement reconciliation signed off by finance (reserve %, tax withholding,
    refund rights, local financial-regulation review).
@@ -551,4 +551,4 @@ write carries the settlement, transfer, order, vendor and reference.
    endpoint, including the `UNKNOWN` → `REQUIRES_REVIEW` escalation path.
 
 Until 1–5 are done, `mode` stays `STAGING`: settlements are scheduled, evaluated and
-transfer instructions are created against the sandbox rail, and **no real money moves**.
+transfer instructions are created against the sandbox rail, and no real money moves.

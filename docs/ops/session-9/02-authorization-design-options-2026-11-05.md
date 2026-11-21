@@ -1,10 +1,10 @@
 # Session 9 — Authorization design options, target role hierarchy and remediation plan (design, D-21)
 
-**Status: DRAFT for owner review. Design only. Nothing here is approved for implementation.**
-**Release status: NOT_PRODUCTION_CERTIFIED (unchanged).**
+Status: DRAFT for owner review. Design only. Nothing here is approved for implementation.
+Release status: NOT_PRODUCTION_CERTIFIED (unchanged).
 Companion: `01-threat-model-and-trust-boundaries-2026-11-05.md` (guarantees G1–G9, actors A1–A9).
 
-Every statement about PostgreSQL behaviour below is either tested in Session 8 (reference given) or marked **TO VERIFY** and must be tested on a disposable database before it is relied on.
+Every statement about PostgreSQL behaviour below is either tested in Session 8 (reference given) or marked TO VERIFY and must be tested on a disposable database before it is relied on.
 
 ---
 
@@ -12,11 +12,11 @@ Every statement about PostgreSQL behaviour below is either tested in Session 8 (
 
 ### Pattern 1 — Dedicated database identities
 
-Platform authority is held by a **login identity** that the runtime cannot assume. Policies test *which role the session is acting as*, not a setting.
+Platform authority is held by a login identity that the runtime cannot assume. Policies test *which role the session is acting as*, not a setting.
 
 Key PostgreSQL facts (to be re-verified in the Session 9 prototype):
 
-- A session can only `SET ROLE` to roles it is a member of (with `SET` option). A runtime login that is not a member of `wmpc_platform` cannot become it. **TO VERIFY** with a negative test.
+- A session can only `SET ROLE` to roles it is a member of (with `SET` option). A runtime login that is not a member of `wmpc_platform` cannot become it. TO VERIFY with a negative test.
 - `pg_has_role(current_user, 'wmpc_platform', 'MEMBER')` returns true only when the current role is a member, directly or by inheritance.
 - Access control follows the role, so the platform path needs its own credential. The credential is the trust anchor and must be stored only with the admin service and the few jobs that need it.
 
@@ -25,15 +25,15 @@ Weakness: does not by itself say which tenant a tenant request belongs to (see P
 
 ### Pattern 2 — Cryptographically authenticated transaction context
 
-The application passes a **proof** of the verified tenant (and optionally user) into the transaction. The database verifies the proof before a policy trusts it.
+The application passes a proof of the verified tenant (and optionally user) into the transaction. The database verifies the proof before a policy trusts it.
 
 Constraints discovered during this analysis:
 
 - A raw setting (`app.tenant_id`) cannot be the proof, because the runtime can set it (Session 8, S3). The proof must be a value whose validity the database can check.
-- Asymmetric verification (e.g. Ed25519 signatures) is **not available in core PostgreSQL or the standard `pgcrypto` extension for signature verification**. **TO VERIFY** whether the target platform offers a suitable extension. Without it, use an HMAC.
-- HMAC requires a secret that the database can use to verify and the runtime cannot read. Stored in a table that only the owner role can select, read through a `SECURITY DEFINER` function with a pinned `search_path`. **TO VERIFY** that the runtime role cannot read the key table or call any function that returns it.
-- Replay: a proof valid for a long time can be replayed by a T2 attacker inside the same request. Bind the proof to a short validity window (for example 60 seconds) and to the transaction (a nonce recorded in a transaction-local setting or a `pg_current_xact_id()` check). **TO VERIFY** the cost.
-- The application process holds the signing key (secret store). A compromised application process can therefore forge proofs. This is accepted under threat T5 (section 6 of report 01): the process is already the application's authority. It is **not** the database runtime, and a SQL injection (T2) cannot forge a proof without the key.
+- Asymmetric verification (e.g. Ed25519 signatures) is not available in core PostgreSQL or the standard `pgcrypto` extension for signature verification. TO VERIFY whether the target platform offers a suitable extension. Without it, use an HMAC.
+- HMAC requires a secret that the database can use to verify and the runtime cannot read. Stored in a table that only the owner role can select, read through a `SECURITY DEFINER` function with a pinned `search_path`. TO VERIFY that the runtime role cannot read the key table or call any function that returns it.
+- Replay: a proof valid for a long time can be replayed by a T2 attacker inside the same request. Bind the proof to a short validity window (for example 60 seconds) and to the transaction (a nonce recorded in a transaction-local setting or a `pg_current_xact_id()` check). TO VERIFY the cost.
+- The application process holds the signing key (secret store). A compromised application process can therefore forge proofs. This is accepted under threat T5 (section 6 of report 01): the process is already the application's authority. It is not the database runtime, and a SQL injection (T2) cannot forge a proof without the key.
 
 Strength: protects tenant identity from SQL-level forgery, which Pattern 1 does not address.
 Weakness: adds a verification step to every policy check; needs key management and rotation; the verifier is a high-value `SECURITY DEFINER` function that must be reviewed.
@@ -47,7 +47,7 @@ Required properties (each testable):
 - The application login is not the owner of any table, function or schema.
 - The application login is not superuser and not `BYPASSRLS`.
 - The application login can become only `wmpc_runtime` (WITH SET). It cannot become the owner or the platform role.
-- Session 8 showed that `RESET ROLE` returns to the **login** role. This is only safe when the login role is not the owner (AUTHZ-04). Session 8 `owner_escape_probe.json` shows the owner login escaping; the design must prevent the owner login being used at all by the application.
+- Session 8 showed that `RESET ROLE` returns to the login role. This is only safe when the login role is not the owner (AUTHZ-04). Session 8 `owner_escape_probe.json` shows the owner login escaping; the design must prevent the owner login being used at all by the application.
 - `FORCE ROW LEVEL SECURITY` on every tenant table, so that even a table owner (who is not a superuser) is subject to policies.
 
 Strength: removes owner bypass and role-recovery; required under every other pattern.
@@ -57,9 +57,9 @@ Weakness: alone it does not stop a SET of a setting (AUTHZ-05) or a forged tenan
 
 | Criterion | Pattern 1 (login identity) | Pattern 2 (verified proof) | Pattern 3 (role boundaries) |
 |---|---|---|---|
-| Stops forged platform role (AUTHZ-01) | **Yes** | Partly (only if platform is also proof-based) | No (needs Pattern 1) |
-| Stops forged tenant id (AUTHZ-02) | No | **Yes** (T2 bounded) | No |
-| Stops owner bypass (AUTHZ-03/04) | No | No | **Yes** (with FORCE) |
+| Stops forged platform role (AUTHZ-01) | Yes | Partly (only if platform is also proof-based) | No (needs Pattern 1) |
+| Stops forged tenant id (AUTHZ-02) | No | Yes (T2 bounded) | No |
+| Stops owner bypass (AUTHZ-03/04) | No | No | Yes (with FORCE) |
 | Stops header trust (AUTHZ-16) | Partly (the header still cannot create a login) | Yes if the header is not a proof source | Partly |
 | Needs new secret | Platform login password | HMAC key (DB + app) | No |
 | Operational cost | Second pool and credential; admin routes and jobs re-routed | Per-transaction proof issue and verification; key rotation | Low, but needs non-owner login everywhere |
@@ -67,9 +67,9 @@ Weakness: alone it does not stop a SET of a setting (AUTHZ-05) or a forged tenan
 | Risk if wrong | Platform credential leak | Key leak; replay within window | Owner use by app remains possible |
 | Dependency | None | Verified extension or HMAC design | Needs the non-owner login (D-24) |
 
-**Recommended combination (for owner decision D-21):** Pattern 3 first (no design risk, and it is a precondition for both others), then Pattern 1 for platform authority, then Pattern 2 for tenant binding, as separately approved steps. This is the same order as the Session 8 report.
+Recommended combination (for owner decision D-21): Pattern 3 first (no design risk, and it is a precondition for both others), then Pattern 1 for platform authority, then Pattern 2 for tenant binding, as separately approved steps. This is the same order as the Session 8 report.
 
-**Alternative the owner should consider:** per-tenant database roles (Session 8 option C). Not recommended at scale (one role per tenant, pool fragmentation), but it removes the need for the HMAC key entirely. Keep as a fallback if Pattern 2 is rejected.
+Alternative the owner should consider: per-tenant database roles (Session 8 option C). Not recommended at scale (one role per tenant, pool fragmentation), but it removes the need for the HMAC key entirely. Keep as a fallback if Pattern 2 is rejected.
 
 ## 3. Target role hierarchy (draft)
 
@@ -95,7 +95,7 @@ Rules for the hierarchy (each testable):
 - R6. Policies must not test a session setting for platform authority. They test `pg_has_role(current_user, 'wmpc_platform', 'MEMBER')`.
 - R7. Tenant binding (Pattern 2, if approved) uses a verified proof, not a raw `app.tenant_id` comparison.
 
-Note on `current_user`: inside a `SECURITY DEFINER` function, `current_user` becomes the function owner. Policies that call such functions must be reviewed. **TO VERIFY** in the prototype.
+Note on `current_user`: inside a `SECURITY DEFINER` function, `current_user` becomes the function owner. Policies that call such functions must be reviewed. TO VERIFY in the prototype.
 
 ## 4. Policy shape (design, not migration)
 
@@ -132,7 +132,7 @@ Notes:
 | S6 | Retire `app_is_super_admin()` and the `SUPER_ADMIN` literal paths (AUTHZ-06) | S4 | Yes |
 | S7 | Activate pending tests; full suite; independent verification | S0–S6 | Yes |
 
-Each migration: new file, never edit an applied migration, preserve every checksum (standing constraint), rehearse on a freshly created disposable database **and** on a database built from current migrations plus existing data.
+Each migration: new file, never edit an applied migration, preserve every checksum (standing constraint), rehearse on a freshly created disposable database and on a database built from current migrations plus existing data.
 
 ## 6. FORCE RLS and migration-history reconciliation
 
@@ -142,13 +142,13 @@ Facts from Session 8:
 - The 696 non-FORCE tables equal exactly the statements in `backend/scripts/force-rls-cutover.sql`.
 - The migration set contains 72 FORCE statements over 64 distinct tables.
 - The clone never received the out-of-band cutover.
-- A historical cutover record (`docs/ops/force-rls-cutover-evidence-2026-08-14.md`, 648 FORCE) does not match the clone. **Three counts disagree (648, 141, 837−696).** The reconciliation must establish which state is production's.
+- A historical cutover record (`docs/ops/force-rls-cutover-evidence-2026-08-14.md`, 648 FORCE) does not match the clone. Three counts disagree (648, 141, 837−696). The reconciliation must establish which state is production's.
 
 Plan:
 
-1. **Read-only census (D-23)** on each environment: which tables are FORCE, which login the application uses, owner of each table, memberships, `rolsuper`, `rolbypassrls`. No write.
+1. Read-only census (D-23) on each environment: which tables are FORCE, which login the application uses, owner of each table, memberships, `rolsuper`, `rolbypassrls`. No write.
 2. Build the expected set from the migration files and the cutover script, and compare with the census. Record the difference table by table.
-3. Add a **new migration** (never edit old ones) that brings FORCE state to the agreed set, idempotently. Verify on a rebuilt disposable database.
+3. Add a new migration (never edit old ones) that brings FORCE state to the agreed set, idempotently. Verify on a rebuilt disposable database.
 4. Add a CI check (new, unverified on hosted CI) that every table with a tenant policy is either FORCE or appears in an explicit, reviewed exception list.
 5. Retire the out-of-band script once the migration is applied and verified (or keep it generated and identical, if the owner prefers).
 
@@ -156,12 +156,12 @@ Plan:
 
 - Transaction-local settings (`set_config(..., true)`) do not leak across pooled transactions (Session 8 `pooling_probe.json` A).
 - A session-level setting persists (B). No session-level setting exists in `backend/src` today. Add a guard (lint or test) so it stays that way.
-- **Workers:** jobs and queue consumers currently run with a hard-coded `SUPER_ADMIN` context (AUTHZ-10). Under this design each job gets a named context: either `wmpc_platform_svc` (for cross-tenant named tasks) or a tenant context (for tenant-scoped tasks). Jobs that need only one tenant should receive one tenant.
+- Workers: jobs and queue consumers currently run with a hard-coded `SUPER_ADMIN` context (AUTHZ-10). Under this design each job gets a named context: either `wmpc_platform_svc` (for cross-tenant named tasks) or a tenant context (for tenant-scoped tasks). Jobs that need only one tenant should receive one tenant.
 - The outbox worker (realtime) must not rely on the `x-service-identity` header. It should run as `wmpc_platform_svc` with a named membership, after S4.
 
 ## 8. D-24 — non-owner application login: mandatory deployment requirement
 
-Recorded as a **documented mandatory deployment requirement with acceptance criteria**. No login role is created by this document. Implementation and verification are separate steps (S1).
+Recorded as a documented mandatory deployment requirement with acceptance criteria. No login role is created by this document. Implementation and verification are separate steps (S1).
 
 | # | Requirement | Acceptance test (to be written) |
 |---|---|---|

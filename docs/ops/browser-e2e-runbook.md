@@ -4,8 +4,8 @@
 
 WMPC deliberately separates two kinds of browser evidence:
 
-1. **Deterministic browser journeys** run on every CI change. A real Chromium browser exercises the real Next.js UI while Playwright intercepts API calls with explicit contract fixtures. These tests prove browser behavior, routing, accessibility locators, cart persistence, multi-vendor request construction, tenant/auth headers, and vendor product creation. They do **not** prove that a deployed backend, database, payment provider, email service, or shipping provider works.
-2. **Deployed staging smoke** is a manually dispatched, credential-gated workflow against a hosted environment. It does not intercept requests. It proves that a seeded customer can authenticate through the deployed stack and load order history without API 5xx responses. It is intentionally a read-only smoke and does not charge cards or create orders.
+1. Deterministic browser journeys run on every CI change. A real Chromium browser exercises the real Next.js UI while Playwright intercepts API calls with explicit contract fixtures. These tests prove browser behavior, routing, accessibility locators, cart persistence, multi-vendor request construction, tenant/auth headers, and vendor product creation. They do not prove that a deployed backend, database, payment provider, email service, or shipping provider works.
+2. Deployed staging smoke is a manually dispatched, credential-gated workflow against a hosted environment. It does not intercept requests. It proves that a seeded customer can authenticate through the deployed stack and load order history without API 5xx responses. It is intentionally a read-only smoke and does not charge cards or create orders.
 
 Never describe the deterministic suite as full-stack or provider certification. Provider evidence is governed separately by the provider certification runbook.
 
@@ -30,7 +30,7 @@ Create a GitHub environment named `browser-staging-smoke`, restrict its allowed 
 
 The account should be non-privileged, contain no personal or production data, and have at least permission to view an empty order history. Do not reuse an administrator, vendor, provider, or production credential.
 
-Dispatch **Browser staging smoke** from GitHub Actions after a staging deployment. Missing configuration fails closed. On failure, download the 14-day `playwright-staging-failure-*` artifact and inspect `trace.zip` with:
+Dispatch Browser staging smoke from GitHub Actions after a staging deployment. Missing configuration fails closed. On failure, download the 14-day `playwright-staging-failure-*` artifact and inspect `trace.zip` with:
 
 ```bash
 cd frontend

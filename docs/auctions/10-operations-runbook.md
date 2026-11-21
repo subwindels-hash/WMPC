@@ -2,18 +2,18 @@
 
 ## 1. Deploy order
 
-1. **Backup** the database (standard WMPC pre-deploy snapshot).
-2. **Migrate** (staging → production):
+1. Backup the database (standard WMPC pre-deploy snapshot).
+2. Migrate (staging → production):
    ```bash
    npx --prefix backend prisma migrate deploy
    ```
    Additive only: 5 tables, 4 enums, 3 columns, 3 enum values, RLS policies, grants.
    No data backfill, no downtime required.
-3. **Regenerate the Prisma client** in the deploy image (`prisma generate`).
-4. **Restart web + worker.** The lifecycle sweep registers with `startWorkers()`.
+3. Regenerate the Prisma client in the deploy image (`prisma generate`).
+4. Restart web + worker. The lifecycle sweep registers with `startWorkers()`.
    A dedicated worker needs `PROCESS_ROLE=worker` or `all`.
-5. **Smoke test** (§3).
-6. **Open to vendors** only after the config review in §2.
+5. Smoke test (§3).
+6. Open to vendors only after the config review in §2.
 
 ## 2. Configuration review before launch
 
@@ -22,7 +22,7 @@ from `/dashboard/admin/auctions` by a SUPER_ADMIN.
 
 | Key | Default | Review because |
 |---|---|---|
-| `enabled` | `true` | Platform kill switch; disabling stops new activity (create **and** publish, bids, Buy Now) without touching existing rows. Closing, payment expiry, reconciliation and refunds keep running. |
+| `enabled` | `true` | Platform kill switch; disabling stops new activity (create and publish, bids, Buy Now) without touching existing rows. Closing, payment expiry, reconciliation and refunds keep running. |
 | `enabled_categories` / `disabled_categories` | `[]` | Restrict auctions to categories that can be verified/shipped. |
 | `min_duration_minutes` / `max_duration_minutes` | 5 / 10080 | 7 days max; shorter caps reduce stale listings. |
 | `min_bid_increment` / `max_bid_increment` | 100 / 1 000 000 | Increment bounds per auction are validated against these. |
@@ -42,8 +42,8 @@ Every change is audited (`AUCTION_CONFIG_UPDATED`) with a before/after diff.
 
 `getAuctionConfig` validates whatever is stored in `PlatformSetting`
 (`key = 'auction_config'`). If the row is not an object, or any field has the wrong type
-(for example `"enabled": "false"` as a **string**, which is truthy), the module runs on
-defaults with **`enabled: false`** and logs
+(for example `"enabled": "false"` as a string, which is truthy), the module runs on
+defaults with `enabled: false` and logs
 `[auctionConfig] stored config rejected — failing closed`. That is deliberate: silently
 restoring `enabled: true` would re-open a module an operator had closed.
 
@@ -72,7 +72,7 @@ Then the functional pass (staging only):
 4. Bid again at T-90 s → `ends_at` moves +2 min, `extension_count = 1`.
 5. Let it close → auction `ENDED_AWAITING_PAYMENT`, winner order created on `/pay`.
 6. Pay via wallet → auction becomes `SOLD`, winner `PAID`.
-7. Do **not** pay on a second auction → after the deadline it becomes
+7. Do not pay on a second auction → after the deadline it becomes
    `WINNER_PAYMENT_EXPIRED`, then the next bidder gets a fallback offer.
 
 ## 4. The sweep
@@ -88,12 +88,12 @@ Then the functional pass (staging only):
 
 Properties:
 
-- **Idempotent**: each step re-checks state inside its own `FOR UPDATE` transaction.
-- **Fault-isolated**: a failure on one auction is logged and skipped; the rest of the
+- Idempotent: each step re-checks state inside its own `FOR UPDATE` transaction.
+- Fault-isolated: a failure on one auction is logged and skipped; the rest of the
   batch proceeds.
-- **Self-healing**: a worker restart simply picks up the backlog on the next tick —
+- Self-healing: a worker restart simply picks up the backlog on the next tick —
   no in-memory state is required.
-- **Bounded**: each phase reads at most `AUCTION_LIFECYCLE_BATCH_LIMIT` (200) rows,
+- Bounded: each phase reads at most `AUCTION_LIFECYCLE_BATCH_LIMIT` (200) rows,
   oldest deadline first. A long outage (worker down for hours) therefore drains over
   successive ticks instead of loading the whole backlog into one pass — important
   because the overlap guard refuses to start a second tick while one is running.
@@ -111,7 +111,7 @@ Response: `{ "activated": n, "ending": n, "closed": n, "expired": n, "errors": n
 | Signal | Healthy | Alert |
 |---|---|---|
 | Auctions stuck in `ACTIVE` past `ends_at` > 5 min | 0 | Page — sweep is down |
-| `SOLD` auctions without a `PAID` order | 0 | **Page immediately** — financial integrity |
+| `SOLD` auctions without a `PAID` order | 0 | Page immediately — financial integrity |
 | Winners past deadline with no order | small, draining | Warn — sweep lag |
 | `AUCTION_BID_RATE_LIMITED` 429s | low | Warn — possible attack or bad UX |
 | `AUCTION_BID_REPLAY` volume | low | Warn — client not generating keys per submit |
@@ -150,12 +150,12 @@ WHERE status = 'SCHEDULED' AND starts_at < now() - interval '2 minutes';
 ### "An auction closed but no order was created"
 
 Normal. Closing creates a `PENDING_PAYMENT` winner; the order exists only after the
-winner presses **Pay**. Check `auction_winners.status` and `payment_deadline`. If the
+winner presses Pay. Check `auction_winners.status` and `payment_deadline`. If the
 deadline passed, let the sweep expire it — do not create an order manually.
 
 ### "The winner says they paid but the auction is not SOLD"
 
-Check the **order** first: `orders.payment_status`. If `PAID` but the auction is not
+Check the order first: `orders.payment_status`. If `PAID` but the auction is not
 `SOLD`, the reconciliation hook did not run — verify the gateway callback reached the
 settle path, then call the reconcile function for that order. Do not hand-edit the
 auction status.
@@ -169,10 +169,10 @@ and inspect `AUCTION_SUSPICIOUS_CANCEL` alerts.
 
 ### "Two winners appear for one auction"
 
-Two **live** winners are structurally impossible — the partial unique index
+Two live winners are structurally impossible — the partial unique index
 `auction_winners_one_live` covers `status IN ('PENDING_PAYMENT','PAID')`. Two rows
 with the *same* `auction_id` are normal and expected: `auction_winners` holds one row
-per **attempt**, so a Scenario E fallback leaves the previous bidder's `EXPIRED` row
+per attempt, so a Scenario E fallback leaves the previous bidder's `EXPIRED` row
 in place as history. Confirm:
 
 ```sql
@@ -181,7 +181,7 @@ FROM auction_winners WHERE auction_id = $1 ORDER BY id;
 ```
 
 Exactly one row must be `PENDING_PAYMENT` or `PAID`. If two are, treat it as a P1
-financial incident: freeze the auction, do **not** delete either row (the audit trail
+financial incident: freeze the auction, do not delete either row (the audit trail
 is the evidence), and escalate.
 
 ### "The previous winner paid the order after their win expired"
@@ -197,7 +197,7 @@ raise a `PAYMENT_AFTER_AUCTION_EXPIRY` incident. Never reactivate the voided ord
 `auction_events.event_type = 'payment_after_auction_closed'` with
 `metadata.reason = 'refund required'`. This happens when a gateway webhook settles an
 order after the vendor or an admin ended the sale, or after the sweep voided an unpaid
-order. The auction is deliberately **not** moved to `SOLD` and the attempt is **not**
+order. The auction is deliberately not moved to `SOLD` and the attempt is not
 marked `PAID` — the money is real but the sale is not.
 
 1. Confirm the order is `PAID`: `SELECT id, status, total_amount FROM orders WHERE id = <orderId>;`
@@ -224,35 +224,35 @@ persists, check that `auction:bid` broadcasts are reaching the client and that t
 
 ## 7. Remaining limitations (do not over-promise)
 
-1. **Not staging-certified.** Verification to date is unit/contract tests,
+1. Not staging-certified. Verification to date is unit/contract tests,
    typecheck, lint and a production build. No auction has run against a live
    PostgreSQL + Redis + gateway stack. Concurrency is proven by design and by pure
    functions, not by a multi-connection race drill.
-2. **Row-lock contention is untested under load.** The `FOR UPDATE` design is correct;
+2. Row-lock contention is untested under load. The `FOR UPDATE` design is correct;
    its behaviour under 100 concurrent bidders on one lot, and its interaction with
    connection-pool limits, needs the staging drill in
    `05-concurrency-and-bid-integrity.md` §7.
-3. **No bid deposits or card authorisations.** Bidding moves no money, by design, so a
+3. No bid deposits or card authorisations. Bidding moves no money, by design, so a
    non-paying winner costs the vendor time. Mitigation is the deadline + fallback
    chain, not a financial guarantee.
-4. **Single-unit lots are the well-tested path.** `quantity > 1` works in data and
+4. Single-unit lots are the well-tested path. `quantity > 1` works in data and
    pricing but the UI presents one lot and there is no per-unit ladder.
-5. **Buy Now buys the whole lot** — no partial quantity.
-6. **Reserve amount is hidden until close.** Bidders see met/not-met only. Intentional,
+5. Buy Now buys the whole lot — no partial quantity.
+6. Reserve amount is hidden until close. Bidders see met/not-met only. Intentional,
    but it means they cannot judge distance from the reserve.
-7. **Fraud detection is rule-based, not predictive.** No ML scoring; every flag is
+7. Fraud detection is rule-based, not predictive. No ML scoring; every flag is
    human-reviewed, and shared IPs are never treated as proof.
-8. **Notification delivery inherits platform behaviour.** Without Redis, in-app rows
+8. Notification delivery inherits platform behaviour. Without Redis, in-app rows
    are still written but queued channels degrade.
-9. **No one-click relist** for `UNSOLD` / `ENDED_NO_BIDS`; the vendor edits and
+9. No one-click relist for `UNSOLD` / `ENDED_NO_BIDS`; the vendor edits and
    republishes, which is allowed by the state machine.
-10. **Auction media is product media.** There is no auction-only gallery.
-11. **No buyer premium or auction fee.** Platform commission flows through the normal
+10. Auction media is product media. There is no auction-only gallery.
+11. No buyer premium or auction fee. Platform commission flows through the normal
     order rules.
-12. **The repository's backend suite is not green at baseline.** Current full-suite
+12. The repository's backend suite is not green at baseline. Current full-suite
     result is 2904 passed / 8 failed / 287 skipped across 6 pre-existing failing files
     (homepage visual assertions and one AI-commerce page wiring assertion), all
     unrelated to auctions and failing identically on the pre-auction tree. The release
     gate will stay red until those are fixed separately.
-13. **Playwright coverage for the auction pages is not written.** The pages build and
+13. Playwright coverage for the auction pages is not written. The pages build and
     typecheck; their interaction flows are unverified in a browser.

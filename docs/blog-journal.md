@@ -1,12 +1,12 @@
 # WMPC Journal — Blog & Articles
 
-**Status:** implemented and tested in this repository (2026-10-21). Sample
+Status: implemented and tested in this repository (2026-10-21). Sample
 articles are labelled as sample content; no fabricated news, authors or
 publication dates are seeded. Not a claim of editorial launch readiness —
 real articles and a named editorial owner remain an operational task.
 
 The public Blog (`/blog`) is the reader-facing side of the WMPC Journal. The
-editor at Dashboard → **Journal editor** (`/dashboard/admin/blog`) is its
+editor at Dashboard → Journal editor (`/dashboard/admin/blog`) is its
 management side; both run on the same CMS tables and the same API, so what an
 editor saves is exactly what a reader gets.
 
@@ -18,13 +18,13 @@ The repository already shipped a blog precursor to the Enterprise CMS:
 
 | Piece | Location | Verdict |
 | --- | --- | --- |
-| `BlogCategory` / `BlogPost` models (status enum, SEO fields, featured flag, tags, cover image, views) | `backend/prisma/schema.prisma` | **Reused.** One additive column added (§3). |
-| Public reads + admin writes | `backend/src/services/blog.service.ts`, `backend/src/controllers/blog.controller.ts`, `backend/src/routes/blog.routes.ts` | **Extended.** Publication workflow, search, categories, related articles, author control, uploads. |
-| Public listing | `frontend/src/app/blog/page.tsx` | **Extended.** Heading and introduction kept byte-for-byte; Articles section added beneath. |
-| Article page | `frontend/src/app/blog/[slug]/page.tsx` | **Rewritten** (it rendered the raw body as a single text node, exposed no related articles or sharing, and swallowed the body gap). |
-| Admin form | `frontend/src/app/dashboard/admin/blog/page.tsx` | **Rewritten** into a real editor (the old form could only create a post and toggle status). |
-| Sitemap | `frontend/src/app/sitemap.ts` | **Hardened** — published-only + `is_scheduled` guard. |
-| Design system | `frontend/src/components/ui/*`, Tailwind theme, `--wmpc-*` tokens | **Reused.** No new visual language introduced. |
+| `BlogCategory` / `BlogPost` models (status enum, SEO fields, featured flag, tags, cover image, views) | `backend/prisma/schema.prisma` | Reused. One additive column added (§3). |
+| Public reads + admin writes | `backend/src/services/blog.service.ts`, `backend/src/controllers/blog.controller.ts`, `backend/src/routes/blog.routes.ts` | Extended. Publication workflow, search, categories, related articles, author control, uploads. |
+| Public listing | `frontend/src/app/blog/page.tsx` | Extended. Heading and introduction kept byte-for-byte; Articles section added beneath. |
+| Article page | `frontend/src/app/blog/[slug]/page.tsx` | Rewritten (it rendered the raw body as a single text node, exposed no related articles or sharing, and swallowed the body gap). |
+| Admin form | `frontend/src/app/dashboard/admin/blog/page.tsx` | Rewritten into a real editor (the old form could only create a post and toggle status). |
+| Sitemap | `frontend/src/app/sitemap.ts` | Hardened — published-only + `is_scheduled` guard. |
+| Design system | `frontend/src/components/ui/*`, Tailwind theme, `--wmpc-*` tokens | Reused. No new visual language introduced. |
 
 Nothing was duplicated: there is one Blog page, one article route and one
 editor.
@@ -35,14 +35,14 @@ editor.
 
 ### `/blog`
 
-1. The existing introduction is unchanged: eyebrow **Journal**, heading
-   **Latest from the marketplace**, description *Buying guides, vendor stories
+1. The existing introduction is unchanged: eyebrow Journal, heading
+   Latest from the marketplace, description *Buying guides, vendor stories
    and platform news — published for the WMPC community.*
-2. Beneath it, the **Latest Articles** section renders server-side (so articles
+2. Beneath it, the Latest Articles section renders server-side (so articles
    are indexable without JavaScript) and then provides:
    - a featured (wide) card for a `is_featured` article or the newest one;
    - responsive card grid — 1 column on mobile, 2 on tablet, 3 on desktop;
-   - search across **title, excerpt and body** (debounced, 350 ms);
+   - search across title, excerpt and body (debounced, 350 ms);
    - category filters with live published counts;
    - pagination (`Prev / 1 / 2 / Next`);
    - a state-aware empty view: “no articles match your search” vs. “no
@@ -55,15 +55,15 @@ editor.
 
 - Server-rendered article page with the title, hero image, author (avatar when
   set, initials otherwise), publication date, reading time and category.
-- Body content is Markdown rendered by an **allow-listed parser**
+- Body content is Markdown rendered by an allow-listed parser
   (`frontend/src/lib/blog/articleContent.ts`): headings, paragraphs, lists,
   quotes, images, links, inline code and fenced code. Raw HTML is never
   injected — there is no `dangerouslySetInnerHTML` on the article surface.
-- **Related articles**: up to three, preferring the same category and falling
+- Related articles: up to three, preferring the same category and falling
   back to the newest published articles.
-- **Sharing**: native share sheet where supported, plus copy-link and
+- Sharing: native share sheet where supported, plus copy-link and
   WhatsApp / X / Facebook / LinkedIn / email links. No third-party script.
-- **Back to the Blog** navigation at the top breadcrumb and bottom of the
+- Back to the Blog navigation at the top breadcrumb and bottom of the
   article.
 - Unknown, draft, archived or not-yet-due slugs render
   `frontend/src/app/blog/[slug]/not-found.tsx` — deliberately indistinguishable
@@ -88,12 +88,12 @@ Migration: `backend/prisma/migrations/20261021120000_blog_articles/migration.sql
 | `DRAFT` | Never |
 | `ARCHIVED` | Never |
 | `PUBLISHED`, `published_at` in the past (or `NULL` = legacy row) | Yes |
-| `PUBLISHED`, `published_at` in the future (**scheduled**) | Only after that instant |
+| `PUBLISHED`, `published_at` in the future (scheduled) | Only after that instant |
 
 The rule lives in two pure functions in `backend/src/services/blog.service.ts`:
 
 - `isPubliclyVisible(post, now)` — the predicate;
-- `visibilityFilter(now)` — the Prisma filter (`status = PUBLISHED` **and**
+- `visibilityFilter(now)` — the Prisma filter (`status = PUBLISHED` and
   (`published_at IS NULL` or `published_at <= now`)).
 
 Every public query composes them: listing, by-slug detail, related articles,
@@ -108,7 +108,7 @@ search term can never widen the visibility rule.
 - unpublishing keeps the historic date;
 - an invalid date is rejected, never stored as `Invalid Date`.
 
-Admins see the derived **SCHEDULED** status (`PUBLISHED` + future timestamp) in
+Admins see the derived SCHEDULED status (`PUBLISHED` + future timestamp) in
 the editor and via `GET /api/v1/blog/admin/posts?status=SCHEDULED`. No new enum
 value was added.
 
@@ -155,7 +155,7 @@ Validation and safety:
 `/dashboard/admin/blog` (ADMIN / SUPER_ADMIN):
 
 - create, edit, save as draft, publish, unpublish and archive;
-- **preview** any status before publication (bold notice when the article is
+- preview any status before publication (bold notice when the article is
   not publicly visible);
 - schedule by publishing with a future date;
 - upload a featured image or paste an existing URL, with a live thumbnail;
@@ -187,7 +187,7 @@ Validation and safety:
 
 `backend/prisma/blog-sample-content.mjs` seeds four categories (Buying Guides,
 Vendor Stories, Marketplace News, Tips & Advice) and 23 sample articles on a fresh
-install: 21 published, one **draft**, one **scheduled**. To populate the isolated
+install: 21 published, one draft, one scheduled. To populate the isolated
 local preview without a full seed, run `npm run db:local:blog` in `backend` after
 `npm run db:local:reference`. This local-only command creates a deactivated
 preview editorial placeholder and preserves existing editorial content. It can
@@ -205,9 +205,9 @@ Honesty rules applied:
 - publication dates are relative to seed time (`publishedOffsetDays`), so
   nothing is back-dated;
 - every seeded article carries the `sample-content` tag; the public card and
-  article show a **Sample article** note so a reader is never misled.
+  article show a Sample article note so a reader is never misled.
 
-Re-seeding is idempotent (upsert by slug) and **does not overwrite** edits made
+Re-seeding is idempotent (upsert by slug) and does not overwrite edits made
 in the editor.
 
 The 21 public samples each use a different topic-matched AI-generated editorial
@@ -236,14 +236,14 @@ upload → `/uploads/...` served, archive → 404.
 
 ## 9. Limitations (honest list)
 
-- **No scheduled-publish cron is required** — visibility is evaluated at read
+- No scheduled-publish cron is required — visibility is evaluated at read
   time, so a scheduled article becomes public at the right instant without a
   background job. Pages cached with ISR (`revalidate = 300`) can lag up to five
   minutes.
-- **On-demand revalidation is not wired.** Publishing does not currently send a
+- On-demand revalidation is not wired. Publishing does not currently send a
   `revalidateTag('blog')` webhook; the sitemap and article pages refresh on
   their ISR window instead.
-- **Server-side API origin must be absolute.** Server Components cannot use the
+- Server-side API origin must be absolute. Server Components cannot use the
   browser's relative `/api/v1` proxy path, so
   `frontend/src/lib/serverApi.ts` resolves `API_INTERNAL_URL` → absolute
   `NEXT_PUBLIC_API_URL` → `http://127.0.0.1:5000/api/v1`. Before this, an
@@ -252,10 +252,10 @@ upload → `/uploads/...` served, archive → 404.
   sitemap also requested `limit=5000`, which the API rejects, so products and
   articles were missing entirely). Both are fixed — the sitemap now paginates
   at 100 rows/page.
-- **No rich-text WYSIWYG.** The editor is Markdown with a live preview; images
+- No rich-text WYSIWYG. The editor is Markdown with a live preview; images
   are inserted as Markdown. This keeps the renderer allow-listed and auditable.
-- **No revision history or editorial approval chain.** Edits are immediate and
+- No revision history or editorial approval chain. Edits are immediate and
   audited only by `updated_at`.
-- **No dedicated `EDITOR` role.** Authoring is limited to `ADMIN` and
+- No dedicated `EDITOR` role. Authoring is limited to `ADMIN` and
   `SUPER_ADMIN` until an editorial role exists in the RBAC seed.
-- **No view-count de-duplication** — `views` increments per detail request.
+- No view-count de-duplication — `views` increments per detail request.

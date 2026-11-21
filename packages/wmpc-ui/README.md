@@ -1,6 +1,6 @@
 # @wmpc/ui — WMPC Component Library
 
-**Status:** ✅ DONE (2026-08-15, session 41) — closes the audit row
+Status: ✅ DONE (2026-08-15, session 41) — closes the audit row
 "Component-library package ⬜ PENDING (pages still styled ad hoc)."
 
 Zero-dependency React primitives styled exclusively with the WMPC design
@@ -34,7 +34,7 @@ stylesheet).
 
 ## Design tokens
 
-Tokens are **derived** (`frontend/scripts/generate-tokens.mjs`) from
+Tokens are derived (`frontend/scripts/generate-tokens.mjs`) from
 `tailwind.config.ts` palettes + `globals.css` semantic vars:
 
 - semantic: `--wmpc-background/foreground/border`, status colors
@@ -48,7 +48,7 @@ Tokens are **derived** (`frontend/scripts/generate-tokens.mjs`) from
 - `npm --prefix frontend run ui:check` — regenerates/verifies the component
   catalog (`frontend/src/lib/component-catalog.json`, byte-stable).
 - `backend/tests/designSystemPackage.test.ts` — package integrity + the
-  **token drift lock**: every `var(--wmpc-…)` referenced by the package must
+  token drift lock: every `var(--wmpc-…)` referenced by the package must
   exist in the derived token stylesheet; components must be exported; the
   catalog must stay in sync; frontend typecheck covers the package.
 - `tokens:check` — the token stylesheet stays in sync with its sources.
@@ -62,7 +62,7 @@ references, and the full token table.
 ## Honest notes
 
 - The package is typechecked and statically built in the monorepo; it is
-  **not published** to a registry (no registry credentials in the sandbox) —
+  not published to a registry (no registry credentials in the sandbox) —
   publishing is operational.
 - Components use inline styles + tokens only: no Tailwind dependency at
   runtime, so the package works in any React app that loads the token

@@ -1,8 +1,8 @@
 # WMPC — Instant Gift Card Redemption, Wallet Credit & Withdrawal
 
-**Status:** built and verified in staging; **live withdrawals remain switched off**
+Status: built and verified in staging; live withdrawals remain switched off
 (Session 39, 2026-10-25).
-**Audience:** engineering, finance operations, Super Admins.
+Audience: engineering, finance operations, Super Admins.
 
 ---
 
@@ -17,8 +17,8 @@ submission → authorized provider verification → provider-confirmed settlemen
            → provider confirmation → wallet debit + funding debit → notification
 ```
 
-Everything runs on the systems that already existed. There is **no second
-wallet, no second ledger and no second payment rail**:
+Everything runs on the systems that already existed. There is no second
+wallet, no second ledger and no second payment rail:
 
 | Concern | Existing system it uses |
 | --- | --- |
@@ -30,7 +30,7 @@ wallet, no second ledger and no second payment rail**:
 | Configuration | `platform_settings.gift_card_redemption_policy` |
 | Audit | `admin_audit_logs` via `recordAdminAudit` |
 
-What is **new** in Session 39: the policy record, the withdrawability/hold model,
+What is new in Session 39: the policy record, the withdrawability/hold model,
 server-side limit + fee + risk evaluation, the funding booking for gift-card
 proceeds and payouts, the automatic worker, the admin operations surface and the
 customer-facing status copy.
@@ -39,13 +39,13 @@ customer-facing status copy.
 
 ## 2. The rule that never bends
 
-> **A card image, a PIN, or a submitted form is not money. Only an authorized
-> provider's confirmed settlement is.**
+> A card image, a PIN, or a submitted form is not money. Only an authorized
+> provider's confirmed settlement is.
 
 * `submitRedemption` records the submission and dispatches the card secret to the
-  provider over an encrypted channel. It credits **nothing**.
+  provider over an encrypted channel. It credits nothing.
 * The wallet is credited only inside `applyProviderOutcome` when the provider
-  reports `SETTLED`, together with a settlement reference **and** an amount equal
+  reports `SETTLED`, together with a settlement reference and an amount equal
   to the immutable quoted net. A mismatch moves the redemption to `DISPUTED`,
   writes a reconciliation row and credits nothing.
 * Unverifiable cards stay `PENDING_VERIFICATION` / `UNDER_REVIEW` /
@@ -96,13 +96,13 @@ re-credited.
 | Provider-confirmed payout | DEBIT / `WITHDRAWAL`, reference = withdrawal reference |
 | Provider reversal after completion | CREDIT / `ADJUSTMENT`, reference `<reference>-REVERSAL` |
 
-Reservations (`wallets.frozen_balance`) are **not** ledger rows: a reservation is
+Reservations (`wallets.frozen_balance`) are not ledger rows: a reservation is
 a hold, not money. The debit row exists only after the provider confirms.
 
 ### 3.5 What the payer must never do
 
 * Pay from an empty pool. `dispatchWithdrawal` re-reads
-  `giftcardFundingPosition` **immediately before** the transfer instruction; if
+  `giftcardFundingPosition` immediately before the transfer instruction; if
   the pool does not cover it, the withdrawal stays `PENDING`
   (`provider_status = FUNDING_UNAVAILABLE`) and is retried automatically once
   confirmed funds arrive.
@@ -122,7 +122,7 @@ a hold, not money. The debit row exists only after the provider confirms.
 withdrawable = wallet.balance − wallet.frozen_balance − active redemption holds
 ```
 
-An **active hold** is money that must stay put:
+An active hold is money that must stay put:
 
 | Reason | When | Released by |
 | --- | --- | --- |
@@ -135,7 +135,7 @@ never credited. Holds are derived from durable rows, so a lost job cannot releas
 one. The held total is capped at `balance − frozen`, so a completed withdrawal can
 never make the wallet look more restricted than it is.
 
-`settlement_hold_minutes` defaults to **0** because the credit already requires a
+`settlement_hold_minutes` defaults to 0 because the credit already requires a
 provider-confirmed settlement; any extra risk window is a deliberate Super Admin
 decision, not a hidden delay.
 
@@ -143,8 +143,8 @@ decision, not a hidden delay.
 
 ## 5. Configuration (`platform_settings.gift_card_redemption_policy`)
 
-Edited at **Super Admin → Configuration → Gift card redemption & instant
-withdrawals** (`GiftCardWithdrawalPanel`). One row; normalisation is fail-closed
+Edited at Super Admin → Configuration → Gift card redemption & instant
+withdrawals (`GiftCardWithdrawalPanel`). One row; normalisation is fail-closed
 (an invalid value falls back to the safe default, never to "allow everything").
 Every withdrawal stores the effective values it was authorised under in
 `wallet_withdrawals.policy_snapshot`, so changing the policy never rewrites
@@ -193,29 +193,29 @@ withdrawals closed with `503 INSTANT_WITHDRAWALS_NOT_RELEASED`.
 
 ## 6. The workflow, step by step
 
-1. **Withdraw** — customer opens *Wallet* or */dashboard/gift-card-trading*.
-2. **Destination + amount** — verified NGN bank account (provider-verified at
+1. Withdraw — customer opens *Wallet* or */dashboard/gift-card-trading*.
+2. Destination + amount — verified NGN bank account (provider-verified at
    creation), amount, payout provider; the fee and total debit are previewed from
    the server policy.
-3. **Validation** — release gates, policy, pause state, min/max, daily
+3. Validation — release gates, policy, pause state, min/max, daily
    amount/count, velocity, brand/region, verified beneficiary, withdrawable funds,
    funding pool, adapter configuration.
-4. **Atomic reservation** — inside one transaction: idempotency replay check,
+4. Atomic reservation — inside one transaction: idempotency replay check,
    usage counters, withdrawability check, `SELECT … FOR UPDATE` on the wallet,
    `balance − frozen − holds ≥ total`, then `frozen_balance += total` and the
    `PENDING` row with `policy_snapshot`.
-5. **Automatic submission** — `dispatchWithdrawal` (no admin action) verifies
+5. Automatic submission — `dispatchWithdrawal` (no admin action) verifies
    funding again, then submits to the provider with the row's unique `reference`.
-6. **Reference + status** — `provider_transfer_code` and `provider_status` are
+6. Reference + status — `provider_transfer_code` and `provider_status` are
    stored; acceptance is held at `PROCESSING`, never `COMPLETED`.
-7. **Confirmation** — signed webhook (`processPayoutWebhook`, replay window,
+7. Confirmation — signed webhook (`processPayoutWebhook`, replay window,
    `[gateway, event_id]` unique, signature-verified) or provider status query.
-8. **Success** — COMPLETED requires the provider's **exact amount** to equal
+8. Success — COMPLETED requires the provider's exact amount to equal
    `total_debit_ngn`; otherwise `409 PAYOUT_AMOUNT_MISMATCH` and the funds stay
    reserved. On success: wallet DEBIT + funding movement + notification.
-9. **Definitive failure** — the reservation is released (`frozen_balance -=`),
+9. Definitive failure — the reservation is released (`frozen_balance -=`),
    the row becomes `FAILED`, no ledger debit, no funding movement.
-10. **Unknown outcome** — the row stays `PROCESSING` with
+10. Unknown outcome — the row stays `PROCESSING` with
     `INITIATION_UNKNOWN`; the worker asks the provider. It never re-submits.
 
 Idempotency: `idempotency_key` (request), `reference` (transfer), funding
@@ -270,21 +270,21 @@ UI always re-reads it.
 
 ## 8. Security and compliance
 
-* **Provider authorization only.** Value comes from a provider response, never
+* Provider authorization only. Value comes from a provider response, never
   from a form field. Adapters verify webhook signatures with a replay window and
   map statuses conservatively (unknown → `PROCESSING`).
-* **Duplicate redemption prevention.** Unique `active_code_fingerprint`; the
+* Duplicate redemption prevention. Unique `active_code_fingerprint`; the
   fingerprint is cleared when a redemption is terminal.
-* **Secret handling.** Card codes/PINs AES-encrypted, purged on terminal status,
+* Secret handling. Card codes/PINs AES-encrypted, purged on terminal status,
   masked everywhere, stripped from logs/audit/webhook payloads.
-* **Authorization.** Customer endpoints require authentication and ownership
+* Authorization. Customer endpoints require authentication and ownership
   checks; admin endpoints require `ADMIN`/`SUPER_ADMIN`, and policy changes,
   pauses and manual retries require `SUPER_ADMIN` and write audit rows
   (actor, action, entity, timestamp, reason, transaction).
-* **Idempotency + locking** as described in §6.
-* **Limits, velocity and risk exceptions** as described in §5; manual review is
+* Idempotency + locking as described in §6.
+* Limits, velocity and risk exceptions as described in §5; manual review is
   exception-only and never a mandatory queue.
-* **AML/consumer protection.** Provider-verified beneficiaries, amount/velocity
+* AML/consumer protection. Provider-verified beneficiaries, amount/velocity
   caps, auditable ledger, per-request policy snapshot, and an explicit
   "we never promise an arrival time" copy rule.
 
@@ -336,7 +336,7 @@ strength of a manual desk.
 | Gap | What is missing | Required before live |
 | --- | --- | --- |
 | Buyback provider contract | `RestBuybackProviderAdapter` implements the generic REST contract; a real provider needs its own base URL, sandbox credentials, webhook secret and status vocabulary verified | signed provider agreement + sandbox settle + webhook signature test |
-| Reloadly | implemented as **rate discovery only** — it cannot verify or settle a card on its own | do not use it as a settlement source |
+| Reloadly | implemented as rate discovery only — it cannot verify or settle a card on its own | do not use it as a settlement source |
 | Controlled manual desk | `ControlledManualDeskAdapter` is for human-operated trades | must never auto-credit; keep `manualReviewOnly` |
 | Brand coverage | depends on the contracted provider's product catalogue (Apple, Amazon, Steam, Google Play, Xbox, Razer, etc.); WMPC only enables products the provider confirms | provider product list + per-brand rate test |
 | Regions | NGN payouts via Paystack/Flutterwave only; other currencies/regions need a new payout adapter (`payoutAdapter.ts`) and a `CUSTOMER_WALLET_LIABILITY` bucket per currency | new adapter + funding account per currency |
@@ -346,7 +346,7 @@ strength of a manual desk.
 
 ## 11. Go-live checklist (all must be true)
 
-1. `WMPC_INSTANT_WITHDRAWALS_ENABLED=true` **and** a real
+1. `WMPC_INSTANT_WITHDRAWALS_ENABLED=true` and a real
    `WMPC_INSTANT_WITHDRAWALS_APPROVAL_ID` in the deployment (not in git).
 2. Super Admin enabled instant withdrawals with the staging confirmation ticked.
 3. Funding arrangement verified: `MARKETPLACE_SETTLEMENT` holds provider-confirmed
@@ -361,7 +361,7 @@ strength of a manual desk.
 7. Limits, fees and risk thresholds reviewed by finance for the launch currency.
 8. Support runbook handed over (pause per provider, retry, review queue).
 
-Until all eight are true, **live withdrawals stay off**. Staging evidence is not
+Until all eight are true, live withdrawals stay off. Staging evidence is not
 production evidence.
 
 ---
@@ -370,8 +370,8 @@ production evidence.
 
 Migration: `20261025140000_gift_card_instant_withdrawal` (additive: review state,
 policy snapshot, funding keys/indices). Applied on the embedded PostgreSQL 17
-database with FORCE RLS: **111 migrations applied, 735 tables ENABLE RLS, 62 FORCE
-RLS** — no policy was weakened.
+database with FORCE RLS: 111 migrations applied, 735 tables ENABLE RLS, 62 FORCE
+RLS — no policy was weakened.
 
 ```bash
 # from backend/
@@ -384,9 +384,9 @@ npm run typecheck
 
 | Suite | Tests | Result |
 | --- | --- | --- |
-| `giftCardInstantWithdrawalDb.test.ts` | 17 | **17 / 17 pass** |
-| `giftCardInstantWithdrawalPolicy.test.ts` | 8 | **8 / 8 pass** |
-| Full regression (payout + gift-card + platform suites) | 22 files / 224 tests | **224 / 224 pass** |
+| `giftCardInstantWithdrawalDb.test.ts` | 17 | 17 / 17 pass |
+| `giftCardInstantWithdrawalPolicy.test.ts` | 8 | 8 / 8 pass |
+| Full regression (payout + gift-card + platform suites) | 22 files / 224 tests | 224 / 224 pass |
 | `npm run typecheck` | — | only the pre-existing `auth.service.ts(358,27)` baseline error |
 
 Acceptance index:
@@ -394,7 +394,7 @@ Acceptance index:
 | Case | What it proves |
 | --- | --- |
 | AC-01 | release gate fails closed: nothing reserved, nothing submitted |
-| AC-02 | only a provider-confirmed settlement credits the wallet **and** funds the pool; a submitted card credits nothing |
+| AC-02 | only a provider-confirmed settlement credits the wallet and funds the pool; a submitted card credits nothing |
 | AC-03 | eligible withdrawal is submitted automatically (no admin approval), `policy_snapshot` recorded, initiation well inside 60 s |
 | AC-04 | above maximum / below minimum / above withdrawable all refused |
 | AC-05 | two concurrent full-balance requests → exactly one payout, one ledger debit |
@@ -420,9 +420,9 @@ files.
 
 | Symptom | Action |
 | --- | --- |
-| Withdrawals failing with `PAYOUT_FUNDING_UNAVAILABLE` | check the funding pool in **Configuration → Gift card redemption & instant withdrawals**; confirm the settlement proceeds booking and the provider balance. Withdrawals stay queued and resume automatically. |
+| Withdrawals failing with `PAYOUT_FUNDING_UNAVAILABLE` | check the funding pool in Configuration → Gift card redemption & instant withdrawals; confirm the settlement proceeds booking and the provider balance. Withdrawals stay queued and resume automatically. |
 | Provider outage | pause that provider (`POST /admin/withdrawals/pause` with `pausedGateways`), leave the others running. In-flight transfers keep their real status. |
-| Unknown transfer older than the poll interval | `POST /admin/withdrawals/process-now`; if still unknown after the provider's own SLA, treat it as an incident — do **not** manually mark it completed or re-send it. |
+| Unknown transfer older than the poll interval | `POST /admin/withdrawals/process-now`; if still unknown after the provider's own SLA, treat it as an incident — do not manually mark it completed or re-send it. |
 | Amount mismatch on completion | funds stay reserved (`409 PAYOUT_AMOUNT_MISMATCH`); investigate with the provider, use the reversal path if the provider reversed. |
 | Risk-flagged redemption | clear the flag on the redemption, then the derived hold disappears; no wallet write is needed. |
 | Legacy endpoint needed temporarily | set `WMPC_LEGACY_WALLET_WITHDRAW_ENABLED=true` only while an out-of-band payout process exists, and record why in the change log. |

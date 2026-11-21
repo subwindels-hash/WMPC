@@ -1,13 +1,13 @@
 # WMPC Test Report — 2026-08-11
 
-> **Current evidence pointer (2026-09-27):** this file preserves the original 2026-08-11 test narrative. The current verified baseline is commit `92faf42`, hosted CI [run 36276839836](https://github.com/subwindels-hash/WMPC/actions/runs/36276839836): backend 2,357 tests, frontend 90 tests, eight deterministic browser journeys, backend/frontend/mobile gates, real PostgreSQL tenant/DR evidence, and the 13-criterion release gate all passed. These results do not certify hosted staging. Current phase and blockers: [`docs/ops/production-readiness-status-2026-09-27.md`](docs/ops/production-readiness-status-2026-09-27.md).
+> Current evidence pointer (2026-09-27): this file preserves the original 2026-08-11 test narrative. The current verified baseline is commit `92faf42`, hosted CI [run 36276839836](https://github.com/subwindels-hash/WMPC/actions/runs/36276839836): backend 2,357 tests, frontend 90 tests, eight deterministic browser journeys, backend/frontend/mobile gates, real PostgreSQL tenant/DR evidence, and the 13-criterion release gate all passed. These results do not certify hosted staging. Current phase and blockers: [`docs/ops/production-readiness-status-2026-09-27.md`](docs/ops/production-readiness-status-2026-09-27.md).
 
 ## Summary
 
 | Suite | Result |
 |---|---|
 | `npm --prefix backend run db:migrate:baseline:check` | ✅ PASS — `71 enums · 664 tables · 6,241 cols · 335 uniq · 1,278 idx · 276 FK` — 000000000000_baseline matches schema |
-| `npm --prefix backend test` | ✅ **139 files passing | 31 DB-gated skipped (170 total) · 1,450 tests passed · 0 errors** — incl. 20 `tenantIsolation*`/`tenantRls*` files / 249 tests (53 in `tenantIsolationTenantContextAdoption.test.ts` after the phase-5a pins) |
+| `npm --prefix backend test` | ✅ 139 files passing | 31 DB-gated skipped (170 total) · 1,450 tests passed · 0 errors — incl. 20 `tenantIsolation*`/`tenantRls*` files / 249 tests (53 in `tenantIsolationTenantContextAdoption.test.ts` after the phase-5a pins) |
 | `npm --prefix backend run lint` | ✅ clean (`eslint src/ tests/`) |
 | `npm --prefix backend run typecheck` | ✅ clean (`tsc --noEmit`, 0 errors) |
 | `npm --prefix frontend run build` | pending |
@@ -25,7 +25,7 @@ Vitest forks-pool workers run many files sequentially in one process; per-file m
 WMPC_RUN_DB_TESTS=1 DATABASE_URL=postgresql://... npm --prefix backend test   # staging only
 ```
 
-Sandbox limitation (2026-08-12 update): a **real PostgreSQL 17.10 server now runs in-sandbox** (embedded-postgres npm binaries) and the SQL-level evidence suite is executed against it (migrations, verify SQL, 17/17 two-tenant negative tests — see the Staging-Only Suites section). The 31 `describeDb` suites still cannot run here because the **Prisma native query engine** cannot be downloaded (binaries.prisma.sh egress blocked; no 5.20 WASM engine exists — verified 2026-08-12); suites needing external providers (real S3, Paystack, malware scan) remain stubbed/offline.
+Sandbox limitation (2026-08-12 update): a real PostgreSQL 17.10 server now runs in-sandbox (embedded-postgres npm binaries) and the SQL-level evidence suite is executed against it (migrations, verify SQL, 17/17 two-tenant negative tests — see the Staging-Only Suites section). The 31 `describeDb` suites still cannot run here because the Prisma native query engine cannot be downloaded (binaries.prisma.sh egress blocked; no 5.20 WASM engine exists — verified 2026-08-12); suites needing external providers (real S3, Paystack, malware scan) remain stubbed/offline.
 
 ## Backend — Foundation Contracts (new)
 
@@ -55,7 +55,7 @@ All pure-helper / source-scan contracts, 100% offline:
 | `tenantIsolationBatchRemaining.test.ts` | — | 9 finish-module tables: ENABLE + policy + GUC shape |
 | `tenantIsolationWebhooksIntegrationsFinish.test.ts` | — | FINAL_TABLES (9) + PLATFORM_GLOBAL_TABLES (19) constants, stamp regexes, verify-2k expectation |
 | `tenantIsolationBatchStamps` / `BatchAuditLog` | — | 133-service stamp census + 31-site auditLog census (STAMPS_BATCH.md is source of truth) |
-| `tenantRlsMigrationIntegrity.test.ts` | 4+ | **zero phantom policy targets across all migrations**; every numbered-batch target exists in the baseline; **completeness invariant: exactly 645 tenant-bound tables, all covered** |
+| `tenantRlsMigrationIntegrity.test.ts` | 4+ | zero phantom policy targets across all migrations; every numbered-batch target exists in the baseline; completeness invariant: exactly 645 tenant-bound tables, all covered |
 
 ## Backend — Pre-existing Suites (150 files incl. gated; 119 passing + 31 gated)
 
@@ -98,10 +98,10 @@ No frontend unit tests are configured in this workspace (Next.js 14.2.6). Static
 
 ## Staging-Only Suites
 
-**Executed in-sandbox on real PostgreSQL 17.10 — 2026-08-12** (transcript: `docs/ops/embedded-pg-evidence-2026-08-12.md`; reproducible: `backend/scripts/pg-evidence/*`):
+Executed in-sandbox on real PostgreSQL 17.10 — 2026-08-12 (transcript: `docs/ops/embedded-pg-evidence-2026-08-12.md`; reproducible: `backend/scripts/pg-evidence/*`):
 
-- ✅ `backend/scripts/tenant-rls-verify.sql` — 13 result sets / 791 rows; census **645 ENABLE · 29 FORCE · 645 policies** (runner: `scripts/pg-evidence/verify-rls.mjs`)
-- ✅ Two-tenant negative tests — **17/17 PASS** (`scripts/pg-evidence/two-tenant-negative-tests.mjs`): read isolation, cross-tenant INSERT/UPDATE/DELETE denial, NULL-tenant denial, no-GUC zero rows, SUPER_ADMIN bypass, FORCE owner-bypass closed, foundation-FORCE flow, EXPLAIN index scan
+- ✅ `backend/scripts/tenant-rls-verify.sql` — 13 result sets / 791 rows; census 645 ENABLE · 29 FORCE · 645 policies (runner: `scripts/pg-evidence/verify-rls.mjs`)
+- ✅ Two-tenant negative tests — 17/17 PASS (`scripts/pg-evidence/two-tenant-negative-tests.mjs`): read isolation, cross-tenant INSERT/UPDATE/DELETE denial, NULL-tenant denial, no-GUC zero rows, SUPER_ADMIN bypass, FORCE owner-bypass closed, foundation-FORCE flow, EXPLAIN index scan
 - ✅ 52/52 migrations on a FRESH empty database (`scripts/pg-evidence/apply-migrations.mjs`) — fixed pre-existing drift in `20260811012000_animal_livestock_commerce`
 - ✅ Legacy backfill dry-run — fresh DB has NULL-tenant rows only in `homepages` (known platform seed; classification decision pinned in evidence doc §4 finding 2)
 - ⏳ Payment provider webhook signature verification (HMAC with real secrets) — needs external credentials
@@ -130,7 +130,7 @@ npm --prefix frontend run build
 
 ## Known Gaps
 
-- Tenant binding is code-complete (645/664 tables = 97.1%, all tenant-bound tables covered; 19 platform-global tables intentionally unbound). **RLS negative tests PASSED in-sandbox on real PG 17.10 (17/17, 2026-08-12)**; the provisioned staging instance must re-run the same scripts for sign-off.
+- Tenant binding is code-complete (645/664 tables = 97.1%, all tenant-bound tables covered; 19 platform-global tables intentionally unbound). RLS negative tests PASSED in-sandbox on real PG 17.10 (17/17, 2026-08-12); the provisioned staging instance must re-run the same scripts for sign-off.
 - The 31 `describeDb`-gated suites are skipped offline; they must run once on staging (`WMPC_RUN_DB_TESTS=1`) before production sign-off (they need the Prisma native engine — egress-blocked in the sandbox).
 - No hosted CI run URL (`.github/workflows/ci.yml` push rejected — `workflows` permission awaited; file staged on `arena/019ff52c-shop`).
 - Error-path coverage for tenant middleware is contract-tested (header parsing, sanitization) but not integration-tested against a live Express server.
@@ -146,9 +146,9 @@ redemption, admin console). All commands run in this workspace on
 | Check | Command | Result |
 |---|---|---|
 | Backend typecheck | `npm --prefix backend run typecheck` | ✅ 0 errors (`[typescript] unchanged project checks`) |
-| Gift card acceptance suite | `npx vitest run tests/giftCardStoreAcceptance.test.ts` | ✅ **25/25 passed** (25) |
-| Gift card regression subset | `npx vitest run tests/giftCard` | ✅ **88 passed** / 128 DB-gated skipped (18 files: 8 passed, 10 skipped) |
-| Live end-to-end walk | `node scripts/gift-card-store-e2e.mjs` | ✅ **31/31 checks passed** |
+| Gift card acceptance suite | `npx vitest run tests/giftCardStoreAcceptance.test.ts` | ✅ 25/25 passed (25) |
+| Gift card regression subset | `npx vitest run tests/giftCard` | ✅ 88 passed / 128 DB-gated skipped (18 files: 8 passed, 10 skipped) |
+| Live end-to-end walk | `node scripts/gift-card-store-e2e.mjs` | ✅ 31/31 checks passed |
 | Frontend typecheck | `npm --prefix frontend run typecheck` | ✅ 0 errors |
 | Frontend lint | `npx next lint` | ✅ no errors or warnings from the new `giftCardStore` files |
 | Frontend generators | `routes:check`, `ui:check`, `tokens:check` | ✅ all in sync |

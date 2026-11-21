@@ -1,11 +1,11 @@
 # Mixed image and video promotional carousel
 
-The web marketplace homepage includes an Amazon-inspired promotional rail immediately above **Discover your next best seller**. It uses WMPC-owned copy, imagery, generated video clips and interaction patterns — no Amazon branding or proprietary assets.
+The web marketplace homepage includes an Amazon-inspired promotional rail immediately above Discover your next best seller. It uses WMPC-owned copy, imagery, generated video clips and interaction patterns — no Amazon branding or proprietary assets.
 
 ## Scope
 
 - Web application only. The component is imported by `frontend/src/components/marketplace-home/MarketplaceHome.tsx` and is not part of the native mobile app.
-- The carousel is grouped directly above **Discover your next best seller**; More products to explore, gift cards and browsing history keep their existing relative order further down the page.
+- The carousel is grouped directly above Discover your next best seller; More products to explore, gift cards and browsing history keep their existing relative order further down the page.
 - On wide desktop, roughly five 272–280px cards are visible with a partial neighbor indicating more content.
 
 ## Card formats
@@ -24,7 +24,7 @@ Cards are stored in the existing platform-administered `homepages` row in `confi
 
 - `GET /api/v1/storefront/homepage` keeps returning the active homepage, but its carousel config is sanitized to currently active, in-window cards and public fields only.
 - `GET /api/v1/storefront/homepages` and `PUT /api/v1/storefront/homepages/:id/config` remain the admin read/write surfaces.
-- Administrators open **Dashboard → Campaigns → Promotional carousel** (also linked from the super-admin Homepage Manager) to create, edit, reorder, activate/deactivate, schedule and preview cards.
+- Administrators open Dashboard → Campaigns → Promotional carousel (also linked from the super-admin Homepage Manager) to create, edit, reorder, activate/deactivate, schedule and preview cards.
 - The same card renderer powers the admin's unpublished preview.
 - Active/inactive state and inclusive campaign start/end windows are enforced server-side before public exposure.
 

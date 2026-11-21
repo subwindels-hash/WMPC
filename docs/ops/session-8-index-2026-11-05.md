@@ -1,16 +1,16 @@
 # Session 8 — Index (2026-11-05)
 
-**Status: DRAFT. Release status NOT_PRODUCTION_CERTIFIED (unchanged).**
+Status: DRAFT. Release status NOT_PRODUCTION_CERTIFIED (unchanged).
 Branch `arena/bc854844-wmpc`, base HEAD `25c9d5da`. Session 8 pushed nothing, deployed nothing, migrated no shared or production database, rotated no credential, and changed no release-gate or backlog status.
 
 ## What Session 8 found (short)
 
-1. **Critical — super-admin and tenant forgery.** A `wmpc_runtime` session can set `app.platform_role` and `app.tenant_id`. Policies on 837 tables trust those settings. The runtime role then reads and writes other tenants' rows and obtains super-admin visibility. Reproduced on a disposable clone; all probes rolled back. Open; design needs approval (D-21).
-2. **High — owner bypass.** 696 of the 837 tables are not FORCE RLS on the clone. Their FORCE statements exist only in an out-of-band script. Production state unknown.
-3. **High — runtime isolation is voluntary** when the connection login owns the tables (`RESET ROLE` escapes). Production login unknown.
-4. **No privilege-level fix exists** for the placeholder setting on PostgreSQL 17 (tested; `SET` still allowed after `REVOKE`).
-5. **SEC-15 development credential is valid** on the disposable clone. Not tested on shared or production servers. Not rotated (D-22).
-6. **Pooling is safe today** for transaction-local settings; a session-level setting would leak. Guardrail missing.
+1. Critical — super-admin and tenant forgery. A `wmpc_runtime` session can set `app.platform_role` and `app.tenant_id`. Policies on 837 tables trust those settings. The runtime role then reads and writes other tenants' rows and obtains super-admin visibility. Reproduced on a disposable clone; all probes rolled back. Open; design needs approval (D-21).
+2. High — owner bypass. 696 of the 837 tables are not FORCE RLS on the clone. Their FORCE statements exist only in an out-of-band script. Production state unknown.
+3. High — runtime isolation is voluntary when the connection login owns the tables (`RESET ROLE` escapes). Production login unknown.
+4. No privilege-level fix exists for the placeholder setting on PostgreSQL 17 (tested; `SET` still allowed after `REVOKE`).
+5. SEC-15 development credential is valid on the disposable clone. Not tested on shared or production servers. Not rotated (D-22).
+6. Pooling is safe today for transaction-local settings; a session-level setting would leak. Guardrail missing.
 
 Production certification remains blocked. Passing local tests do not establish production readiness.
 
@@ -29,9 +29,9 @@ Production certification remains blocked. Passing local tests do not establish p
 
 ## Test results in brief
 
-- Active authorization tests: **3 passed**. Pending: **7 skipped** (by design). With pending tests forced on: **7 failed** with the defect's own messages (`authz_pending_enabled_FAILS_EXPECTED.log`).
-- SEC-15 guard: **exit 0** on the repository; **exit 1** on a canary; **exit 0** on a clean tree. Hosted CI **not verified**.
-- Related existing tests: **50 passed** (2 files).
+- Active authorization tests: 3 passed. Pending: 7 skipped (by design). With pending tests forced on: 7 failed with the defect's own messages (`authz_pending_enabled_FAILS_EXPECTED.log`).
+- SEC-15 guard: exit 0 on the repository; exit 1 on a canary; exit 0 on a clean tree. Hosted CI not verified.
+- Related existing tests: 50 passed (2 files).
 
 Full results and what was not run: `docs/ops/session-8/03-test-and-verification-record-2026-11-05.md`.
 

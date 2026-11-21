@@ -8,9 +8,9 @@ The dashboard refreshes every 30 seconds and warns when its snapshot is older th
 
 ## Status rules
 
-- **CRITICAL**: database unreachable, at least one active/acknowledged critical operational alert, or an open/in-progress critical support ticket.
-- **DEGRADED**: high-severity alert, failed queue work, unavailable queue telemetry, or a provider below 99% availability / above 5% failures.
-- **HEALTHY**: none of those conditions appears in the current snapshot.
+- CRITICAL: database unreachable, at least one active/acknowledged critical operational alert, or an open/in-progress critical support ticket.
+- DEGRADED: high-severity alert, failed queue work, unavailable queue telemetry, or a provider below 99% availability / above 5% failures.
+- HEALTHY: none of those conditions appears in the current snapshot.
 
 This is a deterministic triage classification, not an SLA calculation. Provider values are the latest persisted rollups and may lag the provider itself; their period and recorded timestamp remain available in the API response.
 

@@ -20,11 +20,11 @@ import { pageBuilderPlatformContext } from './pageBuilder.service.js';
  * This PostgreSQL build has no `pgvector`, so there is no `vector` type and no
  * HNSW index. Two embedding backends are supported:
  *
- *   1. **Provider embeddings** — when `KNOWLEDGE_EMBEDDING_URL` (and optionally
+ *   1. Provider embeddings — when `KNOWLEDGE_EMBEDDING_URL` (and optionally
  *      `KNOWLEDGE_EMBEDDING_API_KEY` / `KNOWLEDGE_EMBEDDING_MODEL`) are set, texts
  *      are embedded by that OpenAI-compatible service. This is the mode that
  *      gives true semantic recall.
- *   2. **Local hashed TF embedding** — a deterministic feature-hashing vectoriser
+ *   2. Local hashed TF embedding — a deterministic feature-hashing vectoriser
  *      over the record text (the same idea as scikit-learn's
  *      `HashingVectorizer`). It is a genuine vector space model and gives
  *      typo/vocabulary-overlap robustness, but it is *lexical*, not neural. It is

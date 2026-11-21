@@ -158,7 +158,7 @@ export const AUCTION_RATE_LIMIT_KEYS = [
 /**
  * Clamp + validate a config patch. Pure (unit-tested).
  *
- * Besides range/consistency checks this **whitelists** the patch: unknown
+ * Besides range/consistency checks this whitelists the patch: unknown
  * keys are dropped rather than merged. The admin screen posts the full
  * effective config back, and without the whitelist any stray field (or the
  * operator's audit `reason`) would be persisted into the stored JSON and
@@ -332,7 +332,7 @@ export function validateAuctionConfigPatch(
  * Turn whatever is stored in `PlatformSetting.value` into a usable config.
  *
  * Stored JSON is not automatically trustworthy. A hand-edited row, a partial
- * write from an older version, or `{"enabled": "false"}` — a **string**, which
+ * write from an older version, or `{"enabled": "false"}` — a string, which
  * is truthy — must never leave the module looking enabled. Anything that fails
  * validation falls back to the defaults with `enabled: false`: fail closed on
  * the safety switch. Closing, payment expiry and reconciliation keep running

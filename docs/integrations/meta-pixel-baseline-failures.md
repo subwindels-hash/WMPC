@@ -46,12 +46,12 @@ written in the test.
 - Setting the number to 69 would make the test pass. It would also sign off the
   two logistics writers, which are not part of this work and were not reviewed
   as part of it. So the number was not set to 69.
-- **Owner decision, 10 November 2026:** this PR does not set the number to 69.
+- Owner decision, 10 November 2026: this PR does not set the number to 69.
   The two logistics writers are recorded on their own, in
   `docs/ops/owner-tickets/AUDIT-2026-11-10-logistics-audit-writers.md`, for the
   owner of that change. Nothing about them is changed here.
 
-**What the red test hides.** After the count, the same test checks that every
+What the red test hides. After the count, the same test checks that every
 writer stamps the tenant. While the count is wrong the test stops and those
 checks do not run — on `main` as well. To make sure nothing is hidden behind
 that, the test was run on a temporary copy with the number set to 69, most
@@ -64,7 +64,7 @@ test checks that the code asks for a tenant stamp, not what ends up stored. The
 audit row for a new courier is stored with no tenant, because the courier
 catalogue is platform-wide. Details are in the document named above.
 
-**To fix:** the owner of the logistics change reviews the two writers, then
+To fix: the owner of the logistics change reviews the two writers, then
 changes the number in the test in their own change — to 69 if this PR has been
 merged by then, to 68 if not.
 
@@ -79,7 +79,7 @@ in the same way, with the same message.
 CI therefore says nothing about this change, good or bad. Everything in this
 page and in the verification report was run locally instead.
 
-**To fix:** the repository owner resolves the billing problem under GitHub
+To fix: the repository owner resolves the billing problem under GitHub
 Settings → Billing, then re-runs the jobs. Expect the failures below to appear
 in CI once it runs.
 
@@ -131,7 +131,7 @@ confirmed.
 No count moved because of this PR, other than the audit-writer count: the
 numbers in the messages above are the same on `main` and here.
 
-**To fix:** regenerate the derived files and review the pinned counts on
+To fix: regenerate the derived files and review the pinned counts on
 `main`, in a change of its own.
 
 ## 4. Website tests
@@ -157,7 +157,7 @@ messages.
 Most are about how prices and currencies are displayed. None of these test
 files is changed by this PR, and each fails in the same way on `main`.
 
-**To fix:** in a change of its own, on `main`.
+To fix: in a change of its own, on `main`.
 
 ## 5. Drift checks
 
@@ -244,7 +244,7 @@ Argument of type 'string | undefined' is not assignable to parameter of type 'st
 
 The website's type check has no such problem and passes in full.
 
-**To fix:** one line in that file, in a change of its own. It was left alone
+To fix: one line in that file, in a change of its own. It was left alone
 here because it belongs to another feature.
 
 ## 7. One thing about the test environment

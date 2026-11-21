@@ -19,40 +19,40 @@ and idempotent.
 
 ## 2. First-run configuration (in this order)
 
-1. **Provider** — `/api/v1/admin/delivery/providers`. Create with the adapter you will actually
+1. Provider — `/api/v1/admin/delivery/providers`. Create with the adapter you will actually
    use (`manual` today; `generic_http` once a carrier's contracted documentation is in hand).
    Creating a provider does not enable it.
-2. **Enable the provider** — PATCH with `isEnabled: true`. Refused unless a
+2. Enable the provider — PATCH with `isEnabled: true`. Refused unless a
    `commercialReference` is recorded and credentials exist (manual adapter excepted).
-3. **Zones** — one row per destination region combination WMPC serves.
-4. **Pricing rules** — the rate card. Every rule carries `isEstimate`, an ETA window and an
-   effective date range. A destination with no rule and no live quote is **not sold**.
-5. **Pickup locations** — create, then verify on site (lease, staffing, hours, contact). Only
+3. Zones — one row per destination region combination WMPC serves.
+4. Pricing rules — the rate card. Every rule carries `isEstimate`, an ETA window and an
+   effective date range. A destination with no rule and no live quote is not sold.
+5. Pickup locations — create, then verify on site (lease, staffing, hours, contact). Only
    verified + active locations are offered. Then, and only then, set
    `pickupPointsEnabled: true` in the platform policy.
-6. **Policy** — vendor accept/dispatch deadlines, reminder lead, escalation hours, escrow
+6. Policy — vendor accept/dispatch deadlines, reminder lead, escalation hours, escrow
    release window after delivery, OTP requirement, COD on/off and fee, quote validity.
-7. **Smoke test** — place a low-value order, walk it through accept → packed → ready →
+7. Smoke test — place a low-value order, walk it through accept → packed → ready →
    handover → delivered, and confirm the tracking page and the settlement state.
 
 ## 3. Daily operations
 
-- **Dashboard** (`/api/v1/admin/delivery/dashboard`) — shipments by status, delayed > 5 days,
+- Dashboard (`/api/v1/admin/delivery/dashboard`) — shipments by status, delayed > 5 days,
   open exceptions, failed attempts, quotes in the last 24 h, webhook outcomes, open provider
   invoices, average delivery hours, shipping revenue vs provider cost.
-- **Deadline sweep** (`POST /api/v1/admin/delivery/sweeps/deadlines`) — reminders, escalations
+- Deadline sweep (`POST /api/v1/admin/delivery/sweeps/deadlines`) — reminders, escalations
   and late-dispatch flags. Safe to run repeatedly; it only acts on groups that crossed a
   deadline.
-- **Uncollected parcels** (`POST /api/v1/admin/delivery/sweeps/uncollected`) — parcels past
+- Uncollected parcels (`POST /api/v1/admin/delivery/sweeps/uncollected`) — parcels past
   their collection deadline move to return-to-vendor.
-- **Exceptions** — resolve from the shipment list; resolution is audited and moves the
+- Exceptions — resolve from the shipment list; resolution is audited and moves the
   shipment through the same state machine as any other event.
 
 ## 4. Failure playbook
 
 | Symptom | Likely cause | Action |
 | --- | --- | --- |
-| Checkout says "we cannot deliver to this address yet" | No pricing rule and no live quote covers the destination | Add a zone + rule, or do not sell that destination. Do **not** "fix" it by letting the browser send a fee |
+| Checkout says "we cannot deliver to this address yet" | No pricing rule and no live quote covers the destination | Add a zone + rule, or do not sell that destination. Do not "fix" it by letting the browser send a fee |
 | Every quote is refused with `no_rate` | No enabled provider and no rule matching the route | Check providers (enabled?) and rule effective dates |
 | `QUOTE_REQUEST_CHANGED` at checkout | Cart or address changed after the option was shown | Expected. The page re-quotes; the customer re-selects |
 | Webhooks returning `INVALID_SIGNATURE` | Secret mismatch or a proxy altering the body | Verify the secret in the provider row; the route needs the raw body, so check that no middleware rewrites it |
@@ -75,14 +75,14 @@ and idempotent.
 
 ## 6. Known limitations (honest list)
 
-- **No live carrier integration.** No API access has been granted to WMPC; delivery runs on
+- No live carrier integration. No API access has been granted to WMPC; delivery runs on
   WMPC-owned rules and manual handover recording.
-- **No SMS provider is wired to delivery notifications here.** Copy and dedupe keys are
+- No SMS provider is wired to delivery notifications here. Copy and dedupe keys are
   produced; the existing notification queue delivers what it is configured to deliver.
-- **Warehouse fulfilment is designed for but not offered.** The policy flag exists and the
+- Warehouse fulfilment is designed for but not offered. The policy flag exists and the
   guard refuses to enable it without an active warehouse; no warehouse operation is claimed.
-- **Address book geocoding is manual.** Latitude/longitude are stored only when supplied;
+- Address book geocoding is manual. Latitude/longitude are stored only when supplied;
   nothing guesses coordinates, and the tracking map stays empty without them.
-- **Provider invoice import is operator-entered**, not scraped from a carrier portal.
-- **Load and failure behaviour of the sweeps** has been exercised on a small local database,
+- Provider invoice import is operator-entered, not scraped from a carrier portal.
+- Load and failure behaviour of the sweeps has been exercised on a small local database,
   not under production volume.

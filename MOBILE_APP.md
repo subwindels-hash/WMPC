@@ -1,8 +1,8 @@
 # WMPC Official Mobile Application (Session 36)
 
-> The mobile app is a **first-class client of the existing WINDELS MarketPlace Community (WMPC)** — not a second marketplace, not a simplified fork, and not a parallel backend.
+> The mobile app is a first-class client of the existing WINDELS MarketPlace Community (WMPC) — not a second marketplace, not a simplified fork, and not a parallel backend.
 >
-> **Build status (2026-10-22):** full redesign against the current web app. Evidence, test results and gaps: [`docs/mobile/redesign-report.md`](docs/mobile/redesign-report.md). Route-by-route web↔mobile audit: [`docs/mobile/parity-audit.md`](docs/mobile/parity-audit.md). Key-screen design reference: [`docs/mobile/previews/index.html`](docs/mobile/previews/index.html).
+> Build status (2026-10-22): full redesign against the current web app. Evidence, test results and gaps: [`docs/mobile/redesign-report.md`](docs/mobile/redesign-report.md). Route-by-route web↔mobile audit: [`docs/mobile/parity-audit.md`](docs/mobile/parity-audit.md). Key-screen design reference: [`docs/mobile/previews/index.html`](docs/mobile/previews/index.html).
 
 ```
 ┌──────────────┐   ┌──────────────┐   ┌──────────────┐   ┌──────────────┐
@@ -40,15 +40,15 @@
 
 ## Stack
 
-- **Expo SDK 51** + **React Native** + **TypeScript**
-- **React Navigation** (bottom tabs + native stack)
-- **Redux Toolkit** (auth, cart, location, features)
-- **Axios** API client (same envelope + refresh flow as web)
-- **expo-secure-store** for tokens (Keychain / Keystore)
-- **Deep links**: `wmpc://` + HTTPS universal/app links
-- **Image search**: `expo-image-picker` → `/search/image`
-- **Voice search**: routes through `/search/voice`
-- **Push**: in-app notification centre is live (`/notifications`, read/archive); OS push registration is on the roadmap — `expo-notifications` is not wired yet
+- Expo SDK 51 + React Native + TypeScript
+- React Navigation (bottom tabs + native stack)
+- Redux Toolkit (auth, cart, location, features)
+- Axios API client (same envelope + refresh flow as web)
+- expo-secure-store for tokens (Keychain / Keystore)
+- Deep links: `wmpc://` + HTTPS universal/app links
+- Image search: `expo-image-picker` → `/search/image`
+- Voice search: routes through `/search/voice`
+- Push: in-app notification centre is live (`/notifications`, read/archive); OS push registration is on the roadmap — `expo-notifications` is not wired yet
 
 ## Project layout
 
@@ -80,20 +80,20 @@ mobile/
 
 Implements the approved marketplace mobile homepage:
 
-1. **Announcement bar** — Super Admin announcements (`/announcements/bar`)
-2. **Deliver to** — existing location storage (country/state/city/address)
-3. **WMPC branding** — primary indigo / accent orange tokens
-4. **Search** + **Image** + **Voice** (feature-flagged)
-5. **Category carousel** — `/products/categories`
-6. **Hero / Mega Deals** carousel
-7. **Live Now** — `/livestreams`
-8. **Trust / service features**
-9. **Popular categories**
-10. **Featured products** — `/storefront/feed`
-11. **Announcements panel**
-12. **Promotional feature cards** (Go Live, Digital, Subscriptions, Wallet)
-13. **Top-rated vendors**
-14. **Bottom nav**: Home · Shop · Wallet · Orders · Menu
+1. Announcement bar — Super Admin announcements (`/announcements/bar`)
+2. Deliver to — existing location storage (country/state/city/address)
+3. WMPC branding — primary indigo / accent orange tokens
+4. Search + Image + Voice (feature-flagged)
+5. Category carousel — `/products/categories`
+6. Hero / Mega Deals carousel
+7. Live Now — `/livestreams`
+8. Trust / service features
+9. Popular categories
+10. Featured products — `/storefront/feed`
+11. Announcements panel
+12. Promotional feature cards (Go Live, Digital, Subscriptions, Wallet)
+13. Top-rated vendors
+14. Bottom nav: Home · Shop · Wallet · Orders · Menu
 
 ## Navigation
 
@@ -115,7 +115,7 @@ Stack routes: Product, Cart, Checkout, Search, Support, Messages, Vendor Center,
 | `wmpc://checkout` | Checkout |
 | `https://wmpc.windels.com/product/123` | Universal / App Link |
 
-Telegram and WhatsApp product links can open the app when installed — **same account**.
+Telegram and WhatsApp product links can open the app when installed — same account.
 
 ## Feature flags
 
@@ -132,7 +132,7 @@ Disabling a flag in Super Admin hides/blocks the mobile surface without a store 
 
 ## Security
 
-- Access + refresh tokens in **SecureStore** (not AsyncStorage)
+- Access + refresh tokens in SecureStore (not AsyncStorage)
 - TLS to API; `Authorization: Bearer` + optional `X-Tenant-ID`
 - `X-WMPC-Client: mobile` for analytics segmentation
 - No card/CVV/PIN collection in-app — payment links / existing gateways only
@@ -143,7 +143,7 @@ Disabling a flag in Super Admin hides/blocks the mobile surface without a store 
 
 - Loading + empty states on every primary screen
 - Pull-to-refresh on home / wallet / orders
-- Demo catalog **only** when APIs unreachable (same pattern as web marketplace homepage)
+- Demo catalog only when APIs unreachable (same pattern as web marketplace homepage)
 - Cart persisted locally; authoritative checkout always server-side
 - Image picker quality capped (0.6) for upload size
 
@@ -212,10 +212,10 @@ npm run build:ios -- --simulator                         # macOS: unsigned .app
 npm run build:ios -- --method app-store-connect --team-id <TEAMID>   # signed .ipa
 ```
 
-- **Android** (.apk / .aab) builds on Linux, macOS and Windows with JDK 17 +
+- Android (.apk / .aab) builds on Linux, macOS and Windows with JDK 17 +
   Android SDK 34, or on the `Mobile native build` GitHub workflow, or in the
   cloud with EAS (`mobile/eas.json`).
-- **iOS** (.ipa) requires macOS + Xcode or EAS; a Linux host can generate the
+- iOS (.ipa) requires macOS + Xcode or EAS; a Linux host can generate the
   Xcode project but cannot compile it. The unsigned Simulator build is the only
   iOS binary that needs no Apple Developer account.
 - Release builds are signed with `mobile/android/keystore.properties` when it
@@ -251,7 +251,7 @@ troubleshooting: [`docs/mobile/build-runbook.md`](docs/mobile/build-runbook.md).
 
 The same:
 
-**User → Account → Vendor → Product → Order → Payment → Wallet → Settlement → Message → AI → Notification → Analytics**
+User → Account → Vendor → Product → Order → Payment → Wallet → Settlement → Message → AI → Notification → Analytics
 
 works on:
 
@@ -261,4 +261,4 @@ works on:
 - WMPC Telegram  
 - WMPC WhatsApp  
 
-All talk to **one** authoritative backend.
+All talk to one authoritative backend.

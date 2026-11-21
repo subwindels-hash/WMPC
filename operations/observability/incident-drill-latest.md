@@ -1,10 +1,10 @@
 # WMPC Observability Incident Drill
 
-- **Generated:** 2026-08-19T22:44:40.687Z
-- **Result:** PASS
-- **Production traffic touched:** No
-- **Mean time to detect:** 8 ms
-- **Recovery and verification:** 18 ms
+- Generated: 2026-08-19T22:44:40.687Z
+- Result: PASS
+- Production traffic touched: No
+- Mean time to detect: 8 ms
+- Recovery and verification: 18 ms
 
 ## Lifecycle
 
@@ -20,4 +20,4 @@
 
 ## Contract
 
-This isolated canary proves **Detection → Alert → Investigation → Recovery → Verification → Incident Record** without disrupting WMPC production traffic. Hosted Prometheus/Alertmanager timestamps remain the source of operational MTTD/MTTR evidence after deployment.
+This isolated canary proves Detection → Alert → Investigation → Recovery → Verification → Incident Record without disrupting WMPC production traffic. Hosted Prometheus/Alertmanager timestamps remain the source of operational MTTD/MTTR evidence after deployment.

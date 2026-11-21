@@ -1,6 +1,6 @@
 # WMPC Telegram Commerce Channel (Session 35)
 
-> Telegram is a **CHANNEL into the existing WINDELS MarketPlace Community (WMPC)** — it is NOT a second marketplace. One catalog, one cart, one checkout, one payment engine, one ledger, one wallet, one order system, one settlement engine, one customer profile, one AI customer-care system.
+> Telegram is a CHANNEL into the existing WINDELS MarketPlace Community (WMPC) — it is NOT a second marketplace. One catalog, one cart, one checkout, one payment engine, one ledger, one wallet, one order system, one settlement engine, one customer profile, one AI customer-care system.
 
 ## 1. Architectural Non-Negotiable
 
@@ -20,7 +20,7 @@
    existing authoritative WMPC commerce infrastructure (web/mobile/WhatsApp/Telegram)
 ```
 
-Web, mobile, WhatsApp and Telegram all consume the **same** authoritative WMPC services. The Telegram module only (a) adapts inbound/outbound Telegram Bot API events, (b) hosts a Mini App that reuses WMPC frontend surfaces, and (c) formats results for Telegram. It never stores commerce state of its own.
+Web, mobile, WhatsApp and Telegram all consume the same authoritative WMPC services. The Telegram module only (a) adapts inbound/outbound Telegram Bot API events, (b) hosts a Mini App that reuses WMPC frontend surfaces, and (c) formats results for Telegram. It never stores commerce state of its own.
 
 ## 2. What Was Reused (no duplication)
 
@@ -91,16 +91,16 @@ frontend/src/app/account/link-telegram/page.tsx      # Secure account linking
 
 ## 5. Security
 
-- **Secrets never exposed**: bot token / webhook secret stored encrypted in `SecretEntry`. Admin config returns only `hasBotToken` / `hasWebhookSecret` booleans.
-- **Webhook secret**: `X-Telegram-Bot-Api-Secret-Token` verified with constant-time compare. Invalid events are logged, never processed.
-- **Idempotency**: `update_id` dedupe via `ingestWebhook` — retries return `DUPLICATE`, never re-create orders/payments.
-- **Payment verification**: Telegram never trusts chat claims or screenshots. Payment confirmed only by existing provider webhook → intent verify → ledger → order paid.
-- **No card data in chat**: payment messages explicitly forbid card/CVV/PIN/OTP; checkout uses short-lived WMPC payment links.
-- **Identity**: Telegram **user id** (not username) mapped via `IdentityFederation`. Provisional accounts cannot checkout until OTP-linked to a real WMPC account.
-- **Mini App**: `initData` validated with Telegram WebApp HMAC (`WebAppData` secret key derivation).
-- **RBAC**: admin endpoints require SUPER_ADMIN/ADMIN; vendor tools scoped to VENDOR+.
-- **No client-supplied prices**: cart totals and checkout amounts always come from WMPC services.
-- **Tenant isolation**: identity/cart/order paths use existing `withTenantContext` + RLS posture.
+- Secrets never exposed: bot token / webhook secret stored encrypted in `SecretEntry`. Admin config returns only `hasBotToken` / `hasWebhookSecret` booleans.
+- Webhook secret: `X-Telegram-Bot-Api-Secret-Token` verified with constant-time compare. Invalid events are logged, never processed.
+- Idempotency: `update_id` dedupe via `ingestWebhook` — retries return `DUPLICATE`, never re-create orders/payments.
+- Payment verification: Telegram never trusts chat claims or screenshots. Payment confirmed only by existing provider webhook → intent verify → ledger → order paid.
+- No card data in chat: payment messages explicitly forbid card/CVV/PIN/OTP; checkout uses short-lived WMPC payment links.
+- Identity: Telegram user id (not username) mapped via `IdentityFederation`. Provisional accounts cannot checkout until OTP-linked to a real WMPC account.
+- Mini App: `initData` validated with Telegram WebApp HMAC (`WebAppData` secret key derivation).
+- RBAC: admin endpoints require SUPER_ADMIN/ADMIN; vendor tools scoped to VENDOR+.
+- No client-supplied prices: cart totals and checkout amounts always come from WMPC services.
+- Tenant isolation: identity/cart/order paths use existing `withTenantContext` + RLS posture.
 
 ## 6. Feature toggles (Platform Feature Control)
 
@@ -179,14 +179,14 @@ Dashboard: `/dashboard/admin/telegram`
 1. Create bot with @BotFather → copy token
 2. Super Admin → Telegram → paste token + generate webhook secret
 3. Set webhook URL to `https://<api-host>/api/v1/integrations/telegram/webhook`
-4. Click **Set Webhook** / **Test Connection**
+4. Click Set Webhook / Test Connection
 5. Enable features; set Mini App URL to `https://<app-host>/telegram-mini-app`
 6. Optional: enable inline mode with BotFather for `@YourBot query`
 
 ## 11. Session 36 Module 4 (spec §19) — payment landing page + AI assistant
 
-- **`POST /api/v1/telegram/checkout/resume`** — completes bot-created PENDING orders from the web landing page `/checkout/tg` through the SAME wallet rail as web checkout (`payOrderWithWallet`), so the Module 2 unified entitlement dispatcher fires (verified: EVENT_TICKET → QR `TicketPurchase`). Enforces verified identity (401) + account ownership (403); replay finds nothing left to pay (404 — no double charge).
-- **`/checkout/tg`** — new frontend payment landing page (amount + expiry from the bot's short-lived link; wallet payment; card follows the standard provider flow).
-- **AI assistant intent** — `recommend …` / `suggest …` in chat now routes to the §18 `assistantSearch` engine (REAL products + match reasons), reusing the same engine as web `/search`.
-- **Latent bugs fixed** — bot checkout used `paymentMethod: 'CARD'` which is not a `PaymentMethod` enum value (broken end-to-end; now `'PAYSTACK'`); `cart_sessions` creates were unstamped (FORCE-RLS reject); `payment_intents` creates were unstamped (any CARD checkout was broken under FORCE RLS).
-- **13 DB-gated bridge tests** (`tests/whatsAppCommerceBridge.test.ts` + `tests/telegramCommerceBridge.test.ts`) + HTTP smoke (paid order → ticket issued, replay 404, wrong-account 403, provisional 401).
+- `POST /api/v1/telegram/checkout/resume` — completes bot-created PENDING orders from the web landing page `/checkout/tg` through the SAME wallet rail as web checkout (`payOrderWithWallet`), so the Module 2 unified entitlement dispatcher fires (verified: EVENT_TICKET → QR `TicketPurchase`). Enforces verified identity (401) + account ownership (403); replay finds nothing left to pay (404 — no double charge).
+- `/checkout/tg` — new frontend payment landing page (amount + expiry from the bot's short-lived link; wallet payment; card follows the standard provider flow).
+- AI assistant intent — `recommend …` / `suggest …` in chat now routes to the §18 `assistantSearch` engine (REAL products + match reasons), reusing the same engine as web `/search`.
+- Latent bugs fixed — bot checkout used `paymentMethod: 'CARD'` which is not a `PaymentMethod` enum value (broken end-to-end; now `'PAYSTACK'`); `cart_sessions` creates were unstamped (FORCE-RLS reject); `payment_intents` creates were unstamped (any CARD checkout was broken under FORCE RLS).
+- 13 DB-gated bridge tests (`tests/whatsAppCommerceBridge.test.ts` + `tests/telegramCommerceBridge.test.ts`) + HTTP smoke (paid order → ticket issued, replay 404, wrong-account 403, provisional 401).

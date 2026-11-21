@@ -1,22 +1,22 @@
 # Meta Pixel integration (Phase 1)
 
 WMPC can report four conversions to Meta through the Meta Pixel. An admin
-controls it; it is **off by default** and nothing is loaded or sent until it is
+controls it; it is off by default and nothing is loaded or sent until it is
 switched on with a valid Pixel ID.
 
 | WMPC event | Meta standard event | Reported when the server has stored… |
 | --- | --- | --- |
-| Sign Up | `CompleteRegistration` | a new, active customer, vendor or delivery-partner account. **Currently never reported:** see "Sign Up is not reported" below |
+| Sign Up | `CompleteRegistration` | a new, active customer, vendor or delivery-partner account. Currently never reported: see "Sign Up is not reported" below |
 | Lead | `Lead` | a sourcing request (RFQ) from the signed-in account |
 | Purchase | `Purchase` (with `value` and `currency`) | an order that is paid and has not been cancelled or refunded |
 | Booking | `Schedule` | a confirmed appointment |
 
-A conversion is reported only if it happened **after the person allowed it**.
+A conversion is reported only if it happened after the person allowed it.
 Nothing from before that moment is ever reported, and no setting changes this.
 
 These four are the complete list. Page views, logins, contact forms, product
 and service views, add to cart, checkout start, subscriptions and app downloads
-are **not** sent, and cannot be switched on from the admin screen or the API.
+are not sent, and cannot be switched on from the admin screen or the API.
 
 Related documents:
 
@@ -27,34 +27,34 @@ Related documents:
 
 ## For admins
 
-1. Go to **Dashboard → Admin → Settings → Meta Pixel**.
+1. Go to Dashboard → Admin → Settings → Meta Pixel.
 2. Paste the numeric Pixel ID from Meta Events Manager (10–20 digits).
-3. Switch on **Enable Meta Pixel** and the events you want, then save.
+3. Switch on Enable Meta Pixel and the events you want, then save.
 
 The status line shows whether the Pixel is live. It is live only when the master
 switch is on, the ID is valid and at least one event is on.
 
 Things to know before switching it on:
 
-- **People are asked first, on every device and for every account.** Meta's
+- People are asked first, on every device and for every account. Meta's
   script loads only after the person using the browser chooses "Allow". A
   different account on the same browser is asked again, and the same account on
   another device is asked again.
-- **Only what happens after consent is reported.** A conversion counts only if
+- Only what happens after consent is reported. A conversion counts only if
   it happened after the customer allowed marketing measurement, and after its
   event was switched on. There is no backfill and no look-back, and the admin
   screen and the API have no setting for one. See "Consent is prospective
   only" below.
-- **Switching the Pixel on does not replay history.** Changing the Pixel ID, or
+- Switching the Pixel on does not replay history. Changing the Pixel ID, or
   switching the Pixel or an event off and on again, restarts the clock for that
   event.
-- **The Sign Up switch has no effect at present.** The admin screen says so
+- The Sign Up switch has no effect at present. The admin screen says so
   next to the switch. See "Sign Up is not reported" below.
-- **No PageView is sent**, so Meta Events Manager may show a "no PageView"
+- No PageView is sent, so Meta Events Manager may show a "no PageView"
   diagnostic and the Pixel Helper will only light up on a conversion.
-- **Every change is audit-logged** (`meta_pixel_settings_update`) with the
+- Every change is audit-logged (`meta_pixel_settings_update`) with the
   previous and new values, like other platform settings.
-- **Before production:** run the [Events Manager runbook](meta-pixel-events-manager-runbook.md)
+- Before production: run the [Events Manager runbook](meta-pixel-events-manager-runbook.md)
   with the real Pixel, and have the consent wording on the prompt and on the
   Privacy page approved (see "Decisions that need an owner" in the
   [security and privacy review](meta-pixel-security-privacy-review.md)).
@@ -64,19 +64,19 @@ Things to know before switching it on:
 Nothing is loaded from Meta and nothing is reported without consent. Consent has
 two parts, and a conversion is released only when both are present.
 
-1. **This device, this person.** The answer to the prompt is stored in the
+1. This device, this person. The answer to the prompt is stored in the
    browser per person: one record for visitors who are not signed in and one per
    account. A "yes" is personal — it is never passed on to another account or to
    a signed-out visitor on the same browser. A "no" also becomes the browser's
    default, so the next person is not asked again until they choose otherwise.
    Each record keeps the time and the version of the consent notice.
-2. **The account.** For a signed-in person, "Allow" also stores a consent of
+2. The account. For a signed-in person, "Allow" also stores a consent of
    type `advertising_measurement` in the Consent Center, with the notice version.
    This is the account-wide record. Withdrawing it — on the Privacy page of any
    device, or in the Consent Center — stops reporting for that account
    everywhere.
 
-`advertising_measurement` is its own consent type. It is deliberately **not**
+`advertising_measurement` is its own consent type. It is deliberately not
 the `marketing` type: `marketing` is what the campaign engine reads as
 permission to send marketing email, SMS, push and WhatsApp messages. Allowing
 advertising measurement does not opt anyone into messages, and turning it off
@@ -92,22 +92,22 @@ What each choice does:
 
 Further rules:
 
-- **Signed-in accounts are checked with the server before Meta's script loads.**
+- Signed-in accounts are checked with the server before Meta's script loads.
   If the account's consent has been withdrawn on another device, this device
   turns itself off and loads nothing. If the account's consent cannot be read
   (network error, expired session), nothing is loaded.
-- **Visitors who are not signed in** have only the device record. For them
+- Visitors who are not signed in have only the device record. For them
   "Allow" loads Meta's script; no conversion is reported, because conversions
   belong to accounts.
-- **Meta's cookies (`_fbp`, `_fbc`) stay in the browser only while the person
-  using it has allowed measurement.** They are removed on "No thanks" or "Turn
+- Meta's cookies (`_fbp`, `_fbc`) stay in the browser only while the person
+  using it has allowed measurement. They are removed on "No thanks" or "Turn
   off", on sign-out, and when an account that has not answered signs in.
-- **A new notice version asks everyone again.** The version lives in
+- A new notice version asks everyone again. The version lives in
   `frontend/src/lib/metaPixel/noticeVersion.ts` and in
   `META_PIXEL_CONSENT_POLICY_VERSION` on the server. Raise both when the prompt
   or the Privacy page wording changes in substance; consents given under an
   older version stop authorising anything.
-- **The notice version is still 1.** The wording changed when consent became
+- The notice version is still 1. The wording changed when consent became
   prospective only, but no version of this feature has been deployed, so nobody
   has consented under the earlier wording. If any environment did run an earlier
   build of this branch with the Pixel switched on, then before using this build
@@ -119,7 +119,7 @@ Further rules:
 Owner decision, 10 November 2026. Consent covers what a person does after they
 give it. It never reaches back.
 
-The server works out one moment for each request: **the later of** the time the
+The server works out one moment for each request: the later of the time the
 account's consent was recorded in the Consent Center (the server's clock) and
 the time this device was opted in (the browser's clock). A record is reported
 only if it is dated at or after that moment. The time each record is judged by:
@@ -133,22 +133,22 @@ only if it is dated at or after that moment. The time each record is judged by:
 
 What follows from this:
 
-- **Nothing from before consent, however recent.** An order paid one minute
+- Nothing from before consent, however recent. An order paid one minute
   before "Allow" is never reported — not then and not later.
-- **An order placed before consent and paid after it is reported.** The payment
+- An order placed before consent and paid after it is reported. The payment
   is the conversion, and it happened after consent.
-- **Withdrawing and allowing again starts a new moment.** The Consent Center
+- Withdrawing and allowing again starts a new moment. The Consent Center
   records the time of the new consent. Nothing from the withdrawn period, and
   nothing from before the new consent, is reported.
-- **Each device counts from its own opt-in.** A second device that is opted in
+- Each device counts from its own opt-in. A second device that is opted in
   later reports only what happens after that. Something that happened between
   the two opt-ins can still be reported by the first device.
-- **The browser's clock can only delay.** Because the later of the two times is
+- The browser's clock can only delay. Because the later of the two times is
   used, a browser that states an early opt-in time cannot reach back before the
   account's recorded consent.
-- **There is no backfill.** The settings and the claim request reject any
+- There is no backfill. The settings and the claim request reject any
   field that asks for one, and the code has no such option to switch on.
-- **A 72-hour upper limit still applies.** It can only withhold: a conversion
+- A 72-hour upper limit still applies. It can only withhold: a conversion
   that happened after consent but is not collected by a consenting browser
   within 72 hours is dropped rather than reported late.
 
@@ -197,7 +197,7 @@ name, a value, an order number — is rejected with `400`.
 
 ### Purchases are verified on the server
 
-A Purchase is released only for an order that meets **all** of these, read from
+A Purchase is released only for an order that meets all of these, read from
 the stored order in the same transaction that records the release:
 
 - status is PAID, PROCESSING, SHIPPED, OUT_FOR_DELIVERY, DELIVERED or COMPLETED;
@@ -213,17 +213,17 @@ progress or completed is not reported.
 
 ### Duplicate prevention
 
-- **One conversion per record.** The event ID is derived from the record
+- One conversion per record. The event ID is derived from the record
   (`wmpc.<event>.<hash>`), so one order is one Purchase however many payment
   attempts, gateway retries or webhook replays it took — none of those creates a
   second order.
-- **Released once, ever.** Each release is written to the audit log
+- Released once, ever. Each release is written to the audit log
   (`meta_pixel_conversion_released`) in the same transaction that hands the event
   to the browser, under a per-user advisory lock. A refresh, a second tab or a
   second device gets nothing for a conversion that was already released. This
   was tried with 40 simultaneous requests against a real database; see the
   [verification report](meta-pixel-verification.md).
-- **The browser refuses repeats too.** The dispatcher remembers the event IDs it
+- The browser refuses repeats too. The dispatcher remembers the event IDs it
   has sent and passes the ID to Meta as `eventID`.
 
 Release is at-most-once by design: if the response is lost after the release is

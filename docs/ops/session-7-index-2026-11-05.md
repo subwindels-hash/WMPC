@@ -1,6 +1,6 @@
 # Session 7 — Index (2026-11-05)
 
-**Status: DRAFT. Release status NOT_PRODUCTION_CERTIFIED (unchanged).**
+Status: DRAFT. Release status NOT_PRODUCTION_CERTIFIED (unchanged).
 Branch `arena/bc854844-wmpc`, HEAD `c5444309` at the start of the session. Session 7 changed no release-gate status, pushed nothing, deployed nothing, and touched no shared or production database. Deployment approval has not been requested.
 
 This index points to the Session 7 records. The folder `docs/ops/session-7/` is not scanned by the documentation portal, so the paths below are plain text.

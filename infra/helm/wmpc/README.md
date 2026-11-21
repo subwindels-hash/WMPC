@@ -34,10 +34,10 @@ it re-runnable.
 
 ## Production hardening notes
 
-- **Secrets**: `values.secrets` ships with placeholders. In real clusters use
+- Secrets: `values.secrets` ships with placeholders. In real clusters use
   SealedSecrets or the External Secrets Operator instead of committing
   `stringData`.
-- **TLS**: terminate at the ingress (cert-manager) or the ALB (Terraform
+- TLS: terminate at the ingress (cert-manager) or the ALB (Terraform
   module) — never in the pod.
-- **readOnlyRootFilesystem** is enabled for the backend; nothing in the app
+- readOnlyRootFilesystem is enabled for the backend; nothing in the app
   writes to the container FS at runtime.

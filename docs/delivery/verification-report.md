@@ -3,8 +3,8 @@
 Date: 2026-10-29. Scope: the delivery/logistics build described in
 `docs/delivery/README.md` and `docs/delivery/provider-integration.md`.
 
-Status: **verified against a real PostgreSQL 17 instance; NOT verified against a real
-carrier and NOT verified on hosted staging.** `docs/ops/production-status.json` keeps
+Status: verified against a real PostgreSQL 17 instance; NOT verified against a real
+carrier and NOT verified on hosted staging. `docs/ops/production-status.json` keeps
 `releaseStatus: NOT_PRODUCTION_CERTIFIED` with `certifiedCapabilities: []` for that reason.
 
 This document is deliverable 9 (automated test results + staging verification) and maps
@@ -39,9 +39,9 @@ npm --prefix frontend run test -- tests/lib/delivery.test.ts
 
 | Suite | What it proves | Result |
 | --- | --- | --- |
-| `backend/tests/deliveryEngine.test.ts` | pure engine contract: pricing rules and refusals, status vocabulary + transition graph, provider status mapping, timeline, credential sealing, adapter capability declarations, webhook signing/verification | **27/27 pass** |
-| `backend/tests/deliveryWorkflow.db.test.ts` | the whole chain against real PostgreSQL under FORCE RLS: admin config → quote → checkout → vendor fulfilment → handover → webhook → OTP confirmation → returns → multi-vendor → pickup → reporting | **18/18 pass** |
-| `frontend/tests/lib/delivery.test.ts` | no invented ETA, escaped tracking links, server error surfaced to the customer | **9/9 pass** |
+| `backend/tests/deliveryEngine.test.ts` | pure engine contract: pricing rules and refusals, status vocabulary + transition graph, provider status mapping, timeline, credential sealing, adapter capability declarations, webhook signing/verification | 27/27 pass |
+| `backend/tests/deliveryWorkflow.db.test.ts` | the whole chain against real PostgreSQL under FORCE RLS: admin config → quote → checkout → vendor fulfilment → handover → webhook → OTP confirmation → returns → multi-vendor → pickup → reporting | 18/18 pass |
+| `frontend/tests/lib/delivery.test.ts` | no invented ETA, escaped tracking links, server error surfaced to the customer | 9/9 pass |
 
 ### Acceptance-scenario mapping
 
@@ -79,8 +79,8 @@ npm --prefix frontend run test -- tests/lib/delivery.test.ts
 | `npm --prefix backend run lint`, `npm --prefix frontend run lint` (delivery files) | PASS |
 | `npm --prefix frontend run typecheck` | PASS |
 | `npm --prefix frontend run build` | PASS — 308 static pages, compiled in 66 s |
-| Full backend suite (`WMPC_RUN_DB_TESTS=1`, `--fileParallelism=false`) | **5 071 passed / 4 failed / 62 skipped of 5 137** — every failing test also fails on the base commit (see §2.2) |
-| Full frontend suite | **1 446 passed / 2 failed of 1 448** — both failures are `GlobalAiAgentChat.test.tsx`, reproduced on the base commit (see §2.2) |
+| Full backend suite (`WMPC_RUN_DB_TESTS=1`, `--fileParallelism=false`) | 5 071 passed / 4 failed / 62 skipped of 5 137 — every failing test also fails on the base commit (see §2.2) |
+| Full frontend suite | 1 446 passed / 2 failed of 1 448 — both failures are `GlobalAiAgentChat.test.tsx`, reproduced on the base commit (see §2.2) |
 
 `npm run gate` (the aggregate release gate) was not used as the signal here: it runs the
 backend `tsc` (which cannot complete on this host, see below), the full frontend suite
@@ -88,15 +88,15 @@ backend `tsc` (which cannot complete on this host, see below), the full frontend
 exit code says nothing about this change. Its individual stages were run one by one and
 are listed above. `openapi:lint` could not run: `redocly` is not installed in this sandbox.
 
-**Backend `tsc` (the pinned TypeScript 5.x) is not reproducible on this 3.9 GiB / 2-vCPU
-host.** The generated Prisma client (818 models) plus the full `src` tree needs ~3.3 GiB of
+Backend `tsc` (the pinned TypeScript 5.x) is not reproducible on this 3.9 GiB / 2-vCPU
+host. The generated Prisma client (818 models) plus the full `src` tree needs ~3.3 GiB of
 V8 old space; the single program aborted at a 3 000 MiB heap, the four-shard runner
 (`WMPC_TYPECHECK_SHARDS=4`) had all four shards SIGKILLed at a 3 584 MiB budget, and a
 delivery-only program (`src/services/delivery`, the delivery controllers and routes) also
 aborted. The host has no swap and `swapon` is unavailable, so the swap allowance in
 `backend/scripts/run-typescript.mjs` cannot help here.
 
-The type graph was therefore checked with the **TypeScript 7 native compiler**
+The type graph was therefore checked with the TypeScript 7 native compiler
 (`@typescript/native-preview` 7.0.0-dev, installed outside the repository, `tsgo`) using the
 same `target`/`module`/`strict` options as `backend/tsconfig.json` (only `baseUrl` was
 replaced by its equivalent `paths` entry, which TS 7 requires):
@@ -104,9 +104,9 @@ replaced by its equivalent `paths` entry, which TS 7 requires):
 A throwaway tsconfig was used — `backend/tsconfig.json` with `baseUrl` dropped and
 `"paths": { "@/*": ["./src/*"] }` in its place, `noEmit: true`, and the same
 `target`/`module`/`moduleResolution`/`strict`/`skipLibCheck` settings — run as
-`tsgo -p <that file>`. Result: exit 0, **no diagnostics**, 4m52s.
+`tsgo -p <that file>`. Result: exit 0, no diagnostics, 4m52s.
 
-That run **printed no diagnostics** over all of `backend/src`. The check was proven
+That run printed no diagnostics over all of `backend/src`. The check was proven
 non-vacuous first: a probe file with a deliberate bad assignment and a wrong-arity call
 against `priceDelivery` was reported (`TS2322`, `TS2554`), so the compiler is really
 resolving this program, including the Prisma client types and the delivery modules.
@@ -150,22 +150,22 @@ service chain, not mocks, but they are not a substitute for the above.
 
 ## 4. Remaining limitations (do not overclaim)
 
-1. **No provider API access.** WMPC holds no carrier credentials. The adapter registry is
+1. No provider API access. WMPC holds no carrier credentials. The adapter registry is
    complete and each adapter declares what it supports, but a real integration requires a
    commercial agreement and a sandbox account (see `provider-integration.md`).
-2. **Jumia Delivery has no public API for WMPC.** Its published rate card is used only as
+2. Jumia Delivery has no public API for WMPC. Its published rate card is used only as
    a benchmark for the *structure* of WMPC's rate card, never as a data source.
-3. **Pickup network is not live.** The model, verification gate and collection-code flow
+3. Pickup network is not live. The model, verification gate and collection-code flow
    exist; no location is verified, so enabling pickup points is refused.
-4. **Warehouse fulfilment is designed for, not offered.** The platform refuses to enable
+4. Warehouse fulfilment is designed for, not offered. The platform refuses to enable
    it until an active warehouse exists; the vendor stock page says so in the UI.
-5. **Provider invoice reconciliation is table-driven.** Matching works on recorded
+5. Provider invoice reconciliation is table-driven. Matching works on recorded
    invoices; it has never been run against a real carrier statement.
-6. **Settlement linkage is one-way by design.** A delivery event can release escrow
+6. Settlement linkage is one-way by design. A delivery event can release escrow
    through the existing payout engine; the delivery module never writes money itself.
-7. **Coordinate display depends on carrier data.** With no courier coordinates the
+7. Coordinate display depends on carrier data. With no courier coordinates the
    tracking page shows the verified timeline and no map.
-8. **Backend `tsc` unverified on this host** (§2.1).
+8. Backend `tsc` unverified on this host (§2.1).
 
 ## 5. What would make this page say "production-verified"
 

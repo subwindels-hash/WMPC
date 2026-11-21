@@ -1,8 +1,8 @@
 # TripGic integration status report
 
-Date: **2026-11-01**
+Date: 2026-11-01
 Branch: `arena/4860a165-wmpc`
-Release status: **NOT PRODUCTION CERTIFIED**
+Release status: NOT PRODUCTION CERTIFIED
 
 ## Executive summary
 
@@ -11,7 +11,7 @@ advertised travel products. Credentials are encrypted and write-only, optional
 products are disabled by default, outbound calls are gated and redacted, and
 booking/fulfilment paths fail closed where the supplier contract is incomplete.
 
-**No TripGic booking workflow is live-certified.** Flight search transport is
+No TripGic booking workflow is live-certified. Flight search transport is
 implemented against the only fully exemplified public request, but no
 credentialed supplier request has succeeded. Price verification, booking,
 payment capture, confirmation, ticket/voucher issuance, cancellation/refund, and
@@ -75,19 +75,19 @@ products must stay disabled.
 
 ## Blockers
 
-1. **Complete supplier contract.** Obtain official per-product request/response
+1. Complete supplier contract. Obtain official per-product request/response
    schemas, authentication, account base URL, tracking-ID lifecycle, validation
    expiry, booking/ticketing separation, cancellation/refund rules, settlement,
    webhook signature/replay, and idempotency/duplicate-charge guarantees.
-2. **Credential location.** The user reports credentials are already configured,
+2. Credential location. The user reports credentials are already configured,
    but no configuration location was provided and no secret values were present
    in the local environment. Do not request plaintext secrets in chat; identify
    the protected store/environment and verify access there.
-3. **Credentialed sandbox certification.** Execute and retain transcripts for
+3. Credentialed sandbox certification. Execute and retain transcripts for
    search → verify → book → verified payment → confirm → issue → cancel/refund →
    status sync, including timeout, duplicate, price-change, and partial-failure
    cases.
-4. **Four undocumented products.** Car rental, Business Lounge, Meet & Greet,
+4. Four undocumented products. Car rental, Business Lounge, Meet & Greet,
    and Fast Track cannot be implemented beyond the control plane until TripGic
    supplies actual endpoints and schemas.
 
@@ -112,9 +112,9 @@ products must stay disabled.
 | Event catalog | Passed | 22 events, 3 consumers |
 | Assistant sources / site catalog / routes | Passed | 35 help articles, 289 pages, 566 links |
 | Docs portal / docs references / capability / inventory | Passed | regenerated and checked |
-| Backend whole-project typecheck | **Not completed locally** | 4 GiB host OOM; CI 6 GB runner must confirm |
+| Backend whole-project typecheck | Not completed locally | 4 GiB host OOM; CI 6 GB runner must confirm |
 | OpenAPI Redocly lint | Passed with warnings | `npx @redocly/cli@1.34.3 lint`: valid, 43 pre-existing path-ambiguity warnings; 0 errors |
-| Live supplier connectivity | **Not verified** | no successful credentialed request |
+| Live supplier connectivity | Not verified | no successful credentialed request |
 
 Local logs are outside the repository under `/home/user/wmpc-*.log`. They are
 not release evidence; hosted CI and credentialed supplier transcripts are still

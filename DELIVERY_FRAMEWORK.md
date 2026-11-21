@@ -8,18 +8,18 @@ build) — this document covers *how we ship*.
 
 ## 1. Delivery model
 
-Work is organised into **sessions**, each owning a contiguous range of spec
+Work is organised into sessions, each owning a contiguous range of spec
 steps. Per `CLAUDE.md` §7:
 
 > A session is only "done" when every step in it has been built end-to-end,
 > tested, deployed, entered in `SESSION_TRACKER.md` as ✅ Complete, and
-> **confirmed by the product owner**.
+> confirmed by the product owner.
 
 Session N+1 does not start while any step in Session N is ⬜/🟡/🔴. If something
 is blocked, it is reported and the session stops — blockers are never papered
 over by starting the next session's work.
 
-**Vertical-step rule.** Each step delivers backend *and* frontend. A step is not
+Vertical-step rule. Each step delivers backend *and* frontend. A step is not
 "half done" — a backend endpoint with no UI, or a UI with a stubbed endpoint, is
 an open seam and is tracked as one.
 
@@ -27,19 +27,19 @@ an open seam and is tracked as one.
 
 ## 2. Audit & certification
 
-Every completed session is audited against the **live repository**, not against
+Every completed session is audited against the live repository, not against
 its own tracker entry. The audit pattern that has repeatedly proven necessary:
 
 1. Verify each tracker claim exists in code.
 2. Trace the money and auth paths end-to-end for the session's features.
-3. Where the audit finds defects, a **Deep Batch 2** repair is session-owned —
+3. Where the audit finds defects, a Deep Batch 2 repair is session-owned —
    it is fixed before certification, not deferred.
 4. Record findings in `SESSION_<N>_AUDIT.md`; certify in `SESSION_TRACKER.md`.
 
 This has caught, among others: an open unverified wallet credit endpoint,
 client-trusted checkout pricing, simulated installment payments, and paid course
-content leaking. **Tracker claims have been wrong before; the audit assumes they
-are wrong until verified.**
+content leaking. Tracker claims have been wrong before; the audit assumes they
+are wrong until verified.
 
 ---
 
@@ -50,10 +50,10 @@ Exit 0 only if all twelve pass.
 
 The gate separates two kinds of criteria and treats them differently:
 
-- **Automatable** — runs the real check live (schema, migrations, lint,
+- Automatable — runs the real check live (schema, migrations, lint,
   typecheck, tests, builds, scans).
-- **Human-governed** — verifies the required *attestation evidence* exists in
-  the repo. The gate **never fabricates a human sign-off**; it enforces that the
+- Human-governed — verifies the required *attestation evidence* exists in
+  the repo. The gate never fabricates a human sign-off; it enforces that the
   evidence is present and dated.
 
 | # | Criterion | Kind |
@@ -84,10 +84,10 @@ blocker with its owner and what would unblock it.
 
 ## 4. Accessibility (WCAG 2.2 AA)
 
-**Standard.** WCAG 2.2 Level AA is the platform's accessibility target, applied
+Standard. WCAG 2.2 Level AA is the platform's accessibility target, applied
 to every customer-facing surface.
 
-**Built-in controls** (verified present in code):
+Built-in controls (verified present in code):
 - Accessibility & Inclusive Design Framework surface at
   `frontend/src/app/accessibility` (Step 263) — audit scoring, WCAG rule list,
   colour-blind safety checks, accessibility assistant.
@@ -98,12 +98,12 @@ to every customer-facing surface.
   homepage's snow/sparkle/lights layer disables itself under it.
 - High-contrast themes, adjustable font sizes, captions/transcripts.
 
-**Verification performed.** Automated and manual structural checks: 9-viewport
+Verification performed. Automated and manual structural checks: 9-viewport
 sweep (1920→320 px) with 0 px horizontal overflow, no clipped controls or
 overlapping text; 486 focusable elements enumerated and keyboard-reachable on
 the most complex page; reduced-motion path exercised.
 
-**Independent audit status: ⬜ PENDING.** No third-party WCAG 2.2 AA audit has
+Independent audit status: ⬜ PENDING. No third-party WCAG 2.2 AA audit has
 been commissioned or completed, and no assistive-technology (JAWS/NVDA/VoiceOver)
 certification exists. The controls above are implemented and self-verified; a
 formal external audit remains outstanding and is required before claiming
@@ -118,7 +118,7 @@ targets and drill evidence. Framework requirements:
 
 - `BusinessContinuityPlan` and `DrDrill` control models exist in the schema
   (Step 170) and drills are recorded as rows, not prose.
-- A restore drill must verify **content**, not just row counts — the executed
+- A restore drill must verify content, not just row counts — the executed
   drill compares sha256 per table.
 - Drill transcripts are committed under `docs/ops/`.
 
@@ -149,14 +149,14 @@ targets and drill evidence. Framework requirements:
 
 ## 8. Current delivery status (2026-08-13)
 
-**Gate: 7/12 → see `PRODUCTION_READINESS.md` §Final checklist for the live tally.**
+Gate: 7/12 → see `PRODUCTION_READINESS.md` §Final checklist for the live tally.
 
 Feature delivery is complete across all defined spec parts (Parts XVI and XXI
 were never supplied and are recorded as spec gaps, not skipped work). The
-remaining blockers are **operational, not architectural**: they require staging
+remaining blockers are operational, not architectural: they require staging
 PostgreSQL, live provider credentials, and a GitHub App permission — none of
 which can be satisfied from the development sandbox.
 
 That distinction matters for planning: no further feature engineering is
-required to reach release, but the platform is **not** releasable until the
+required to reach release, but the platform is not releasable until the
 operational evidence in `PRODUCTION_READINESS.md` §4 is produced.

@@ -96,7 +96,7 @@ export function pickCoveringRule(rows: ShippingRow[], destination: { cityId: num
 /**
  * Delivery rules for the given products, for one destination.
  *
- * A product with **no shipping rows at all** is reported as `unconfigured`
+ * A product with no shipping rows at all is reported as `unconfigured`
  * rather than "does not deliver": the checkout seam treats that vendor as
  * worldwide, and the assistant must not contradict checkout.
  */

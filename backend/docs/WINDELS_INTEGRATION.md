@@ -1,7 +1,7 @@
 # WMPC WINDELS AI OS Integration Gateway (Session 34)
 
-> WINDELS is the **intelligence/orchestration layer**. WMPC is the **commerce
-> and financial execution layer**. WINDELS communicates ONLY through this
+> WINDELS is the intelligence/orchestration layer. WMPC is the commerce
+> and financial execution layer. WINDELS communicates ONLY through this
 > authorized integration gateway — it never has direct PostgreSQL/Redis,
 > ledger/wallet, payment-provider, gift-card or settlement access.
 
@@ -38,18 +38,18 @@ HMAC-signed delivery to the configured WINDELS webhook, with retry + dead-letter
 
 1. Super Admin registers the WINDELS service:
    `POST /api/v1/integrations/windels/admin/register`
-   - Creates a long-lived `client_secret` stored **encrypted** in the existing
+   - Creates a long-lived `client_secret` stored encrypted in the existing
      WMPC `SecretEntry` store (AES-256 via the existing secrets-management
      service — never in source, DB plaintext, logs or responses).
    - The client_id and granted capabilities (safe set) are stored in
      `PlatformSetting`.
-2. WINDELS exchanges credentials for a **short-lived service JWT**:
+2. WINDELS exchanges credentials for a short-lived service JWT:
    `POST /api/v1/integrations/windels/auth/token`
    body `{ client_id, client_secret, grant_type: "client_credentials" }`
 3. WINDELS sends `Authorization: Bearer <service_token>` on every call.
 
-The token carries a scoped `scope` claim. **Protected capabilities are never
-grantable** through this integration: `ledger:write`, `wallet:write`,
+The token carries a scoped `scope` claim. Protected capabilities are never
+grantable through this integration: `ledger:write`, `wallet:write`,
 `settlement:write`, `payment_verification:override`, `admin:*`,
 `inventory:write`, `orders:create_paid`, `refund:execute`.
 
@@ -84,13 +84,13 @@ resource ownership before any operation returns data.
   `X-Tenant-ID`, `X-Windels-User-Id`.
 - State-changing endpoints (`POST /checkout`, `POST /payment/initiate`,
   `POST /gift-cards/apply`, `POST /orders/:orderId/cancel`, `POST /refunds`)
-  accept an **`Idempotency-Key`** header. The same key retried within the
-  30-minute window replays the cached result **without repeating the side
-  effect** (`meta.replayed: true`). Underlying services add DB-level guards
+  accept an `Idempotency-Key` header. The same key retried within the
+  30-minute window replays the cached result without repeating the side
+  effect (`meta.replayed: true`). Underlying services add DB-level guards
   (unique order `idempotency_key`, payment-intent replay on 409, refund
   dedupe, gift-card ledger) so protection survives a gateway restart.
 - Every response carries `request_id` and `correlation_id` in `meta`.
-- Responses return DTOs, **never** raw ORM/database structures.
+- Responses return DTOs, never raw ORM/database structures.
 - Standardized error codes:
 
 ```
@@ -103,10 +103,10 @@ IDEMPOTENCY_CONFLICT · WMPC_INTERNAL_ERROR · INVALID_REQUEST
 
 ## 5. Security & Financial Integrity (Non-Negotiable)
 
-- **WINDELS never determines the final payable amount.** Checkout totals come
+- WINDELS never determines the final payable amount. Checkout totals come
   from the authoritative WMPC checkout engine (price + qty + discounts +
   coupons + tax + shipping + fees + currency).
-- **Payment is never verified from a client claim.** There is NO endpoint that
+- Payment is never verified from a client claim. There is NO endpoint that
   accepts "I paid" / a screenshot / a client confirmation. Payment becomes
   successful only through the provider webhook → signature verification →
   intent verification → WMPC ledger → order paid state. `GET /payment/status`
@@ -115,17 +115,17 @@ IDEMPOTENCY_CONFLICT · WMPC_INTERNAL_ERROR · INVALID_REQUEST
   persisted customer and linked order must belong to the verified acting user,
   and when both `intentKey` and `orderId` are sent they must identify the same
   intent/order pair.
-- **Gift-card transaction history respects assigned ownership.**
+- Gift-card transaction history respects assigned ownership.
   `GET /gift-cards/transactions` requires the verified acting user to match an
   assigned card's `owner_id`; an unassigned bearer card retains code-based
   access. Knowing the code alone does not authorize reading an assigned card's
   transaction history.
-- **No ledger/wallet/settlement writes.** WINDELS cannot create financial
+- No ledger/wallet/settlement writes. WINDELS cannot create financial
   records or trigger settlements. Refund *requests* are allowed; refund
   *execution* stays WMPC-controlled.
-- **Inventory** is read-only for WINDELS; changes happen only through WMPC
+- Inventory is read-only for WINDELS; changes happen only through WMPC
   order workflows.
-- **Gift cards**: validate / check balance / apply all go through the WMPC
+- Gift cards: validate / check balance / apply all go through the WMPC
   gift-card ledger. Secrets are never exposed.
 
 ## 6. Audit Logging (spec §34)
@@ -144,11 +144,11 @@ Publishing reuses the existing WMPC BullMQ `events` queue (no second event
 bus). Delivery is HMAC-signed against the configured `WebhookGateway`
 (`WINDELS_AI_OS`) secret, with:
 
-- Event id + **idempotency** (a duplicate event is not re-delivered)
-- **Retry + exponential backoff** (BullMQ) and **dead-letter** handling
+- Event id + idempotency (a duplicate event is not re-delivered)
+- Retry + exponential backoff (BullMQ) and dead-letter handling
 - Audit rows in `WebhookInboundEvent` (`provider='windels'`) with
   `PROCESSED / PENDING / FAILED / DLQ` status
-- Admin **replay** of pending events
+- Admin replay of pending events
 
 Event types: `payment.created|pending|completed|failed|refunded`,
 `checkout.created|completed`, `order.created|updated|shipped|delivered|cancelled`,
@@ -210,7 +210,7 @@ curl -X POST http://localhost:5000/api/v1/integrations/windels/auth/token \
 ## 11. Status
 
 Backend integration complete and verified: `tsc` build clean, ESLint clean,
-**1083 backend tests passing** (99 files) including 28 new WINDELS tests
+1083 backend tests passing (99 files) including 28 new WINDELS tests
 (capability/security boundary, standardized error contract, event-signature
 verification, and an end-to-end gateway flow with mocked WMPC services:
 search → product → cart → checkout authoritative total → payment initiate →

@@ -49,7 +49,7 @@ import { formatMoney as formatLocalizedMoney } from '@/lib/money';
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
 /**
- * Formats an amount recorded in NGN **for the visitor's own currency**.
+ * Formats an amount recorded in NGN for the visitor's own currency.
  *
  * This is the single funnel the storefront uses for money, so strict currency
  * isolation holds everywhere: a UK shopper sees `£…`, a US shopper `$…`, a

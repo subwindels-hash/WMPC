@@ -81,7 +81,7 @@ deterministic (content-hashed serial, no timestamps). Verify currency:
 |---|---|
 ${workspaces.map((w) => `| ${w.name} | ${w.components.length} |`).join('\n')}
 
-Total components: **${allComponents.length}**.
+Total components: ${allComponents.length}.
 `;
 
 const artifacts = {

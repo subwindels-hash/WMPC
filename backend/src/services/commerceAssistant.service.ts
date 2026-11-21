@@ -117,7 +117,7 @@ export async function buildGroundedReply(intent: AssistantIntent, entity: string
       return {
         intent,
         grounded: true,
-        content: `Order ${order.id}${order.reference ? ` (${order.reference})` : ''} is currently **${order.status ?? 'unknown status'}**. Total: ${money(order.total, order.currency)}. Placed: ${order.created_at ? order.created_at.toISOString().slice(0, 10) : 'unknown date'}.`,
+        content: `Order ${order.id}${order.reference ? ` (${order.reference})` : ''} is currently ${order.status ?? 'unknown status'}. Total: ${money(order.total, order.currency)}. Placed: ${order.created_at ? order.created_at.toISOString().slice(0, 10) : 'unknown date'}.`,
       };
     }
 
@@ -154,7 +154,7 @@ export async function buildGroundedReply(intent: AssistantIntent, entity: string
       if (!product) {
         return { intent, grounded: true, content: `I could not find a product matching "${entity}". Check the marketplace search for the exact listing.` };
       }
-      const parts = [`**${product.name}** — ${money(product.price, product.currency)}`];
+      const parts = [`${product.name} — ${money(product.price, product.currency)}`];
       if (product.status) parts.push(`Status: ${product.status}`);
       parts.push(`Availability: ${product.stock == null ? 'not disclosed on the listing' : product.stock > 0 ? 'in stock' : 'out of stock'}`);
       if (product.description) parts.push(`Description: ${product.description.slice(0, 140)}${product.description.length > 140 ? '…' : ''}`);
@@ -170,7 +170,7 @@ export async function buildGroundedReply(intent: AssistantIntent, entity: string
     case 'LOYALTY': {
       const acct = await ctx.provider.getLoyalty(ctx.userId);
       if (!acct) return { intent, grounded: true, content: 'You do not have a loyalty account yet — points accrue automatically when you place orders.' };
-      return { intent, grounded: true, content: `Your loyalty balance is **${acct.points ?? 0} points**${acct.tier ? ` (tier: ${acct.tier})` : ''}.` };
+      return { intent, grounded: true, content: `Your loyalty balance is ${acct.points ?? 0} points${acct.tier ? ` (tier: ${acct.tier})` : ''}.` };
     }
 
     case 'RECOMMEND': {

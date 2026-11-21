@@ -1,9 +1,9 @@
 # WMPC PHP SDK
 
-WINDELS MarketPlace Community — PHP client. **Zero dependencies**
+WINDELS MarketPlace Community — PHP client. Zero dependencies
 (HTTP stream contexts), PHP ≥ 8.1, PSR-4 `Windels\Wmpc\`.
 
-- `src/WmpcOperations.php` — **generated** (1,548 methods, one per REST
+- `src/WmpcOperations.php` — generated (1,548 methods, one per REST
   operation). Regenerate with `npm --prefix backend run sdk:generate`;
   verify with `sdk:check`. See `GENERATED.md`.
 - `src/WmpcClient.php` / `src/WmpcApiException.php` — hand-written runtime:

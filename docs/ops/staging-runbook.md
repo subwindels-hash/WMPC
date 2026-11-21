@@ -2,7 +2,7 @@
 
 ## Status
 
-The repository now contains an executable AWS staging path, not an embedded-database simulation. Provisioning is intentionally credential-gated: no cloud resources exist until an AWS account, DNS name and GitHub environment are connected. Never mark staging **hosted** or **certified** merely because Terraform validates.
+The repository now contains an executable AWS staging path, not an embedded-database simulation. Provisioning is intentionally credential-gated: no cloud resources exist until an AWS account, DNS name and GitHub environment are connected. Never mark staging hosted or certified merely because Terraform validates.
 
 The stack provides:
 
@@ -119,7 +119,7 @@ Database migration failure stops deployment before services receive the new task
 
 ## Manual deployment and rollback drill
 
-Use **Actions → Staging deployment → Run workflow**. For a normal redeploy choose `deploy` and provide the full commit SHA. To prove rollback:
+Use Actions → Staging deployment → Run workflow. For a normal redeploy choose `deploy` and provide the full commit SHA. To prove rollback:
 
 1. Record the currently deployed SHA.
 2. Select an earlier successful SHA whose images remain in staging ECR.

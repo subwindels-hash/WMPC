@@ -2,7 +2,7 @@
 
 WINDELS MarketPlace Community — TypeScript client (Node.js ≥ 18, global fetch).
 
-- `src/operations.ts` — **generated** (1,548 methods, one per REST operation).
+- `src/operations.ts` — generated (1,548 methods, one per REST operation).
   Regenerate with `npm --prefix backend run sdk:generate`; verify with
   `sdk:check`. See `GENERATED.md`.
 - `src/runtime.ts` — hand-written client: bearer auth, `X-Tenant-ID`,

@@ -2,7 +2,7 @@
 
 One assistant, one backend, one set of rules. The assistant is wired into the
 existing interface (search page panel + mobile Assistant screen + the existing global
-agent chat); it does **not** replace the search bar and there is no second chatbot
+agent chat); it does not replace the search bar and there is no second chatbot
 stack: it reuses `aiAgent.service.ts`, `aiAgentRuntime.service.ts` and the existing
 `ai_copilot_sessions` storage.
 
@@ -37,7 +37,7 @@ Tool tiers: `services.search` READ, `services.compare` RECOMMEND,
 
 ## Grounding rules (nothing invented)
 
-1. Every recommendation comes from `searchDiscovery()` — the **same** function the
+1. Every recommendation comes from `searchDiscovery()` — the same function the
    search bar uses, with the same ACTIVE-only, tenant and location rules.
 2. Answers are validated with `validateGroundedAnswer()`: any `₦` amount or
    availability claim that is not present in the tool results is rejected and the
@@ -50,14 +50,14 @@ Tool tiers: `services.search` READ, `services.compare` RECOMMEND,
 
 ## Consequential actions
 
-- A booking is **prepared** as a plan; the plan is stored on the message and
+- A booking is prepared as a plan; the plan is stored on the message and
   `pendingApproval=true` is returned. Nothing is written until
   `POST …/confirm`, which runs the same tools with `approved=true` and revalidates
   the slot server-side (a taken slot returns 409, never a duplicate).
 - A booking request with no resolvable slot reports `pendingApproval=false` with
   guidance ("tell me a day and time"), so the UI never shows a phantom confirmation.
 - Blocked intents (`money movement`, `financial approval`, `access control`,
-  `security bypass`) short-circuit **before** any tool runs: `permission=ESCALATE`,
+  `security bypass`) short-circuit before any tool runs: `permission=ESCALATE`,
   `blocked.reason` set, no session is created, and the client shows an escalation
   instead of an action.
 - The assistant cannot call wallet endpoints at all; money remains ledger-backed and
@@ -77,12 +77,12 @@ Tool tiers: `services.search` READ, `services.compare` RECOMMEND,
 
 ## Client entry points
 
-- **Web search page** – `PlatformAssistantPanel` (answers, labelled groups, actions,
+- Web search page – `PlatformAssistantPanel` (answers, labelled groups, actions,
   explicit Confirm button, escalation notice, "search normally instead").
   `/search?ai=1&q=…` still deep-links into it.
-- **Mobile** – `AssistantScreen` (same contract, same confirm gate), reachable from
+- Mobile – `AssistantScreen` (same contract, same confirm gate), reachable from
   the Search screen tools; a failing/expired token falls back to the public turn.
-- **Graceful fallback** – network/assistant failure keeps the normal search bar and
+- Graceful fallback – network/assistant failure keeps the normal search bar and
   catalogue untouched and shows a "use normal search" action.
 
 ## Tests

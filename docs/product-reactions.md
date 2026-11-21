@@ -14,7 +14,7 @@ controls. Each signed-in user has one of three states per product:
 | Like | Unlike | Unlike |
 | Unlike | Like | Like |
 
-The existing `product_likes` / Prisma `ProductLike` association is the **only**
+The existing `product_likes` / Prisma `ProductLike` association is the only
 authority. Its existing unique `(user_id, product_id)` constraint is retained;
 `reaction` is now `ProductReaction` (`LIKE` or `UNLIKE`), defaulting to `LIKE` for
 historical rows and old inserts. Neither is represented by deleting the row.
@@ -40,7 +40,7 @@ normal `{ success, data }` response envelope.
   integer IDs. Returns summaries for the requested ACTIVE products that exist.
 - `GET /products/:id/reactions` — one product's summary; 404 for a missing or
   non-public product.
-- `PUT /products/:id/reaction` — authenticated absolute setter. The **entire**
+- `PUT /products/:id/reaction` — authenticated absolute setter. The entire
   body must be `{ "reaction": "LIKE" }`, `{ "reaction": "UNLIKE" }`, or
   `{ "reaction": null }`. Identity/tenant fields and unknown keys are rejected.
 
@@ -69,7 +69,7 @@ their existing behaviour and remain distinct from reactions.
 ## Listing efficiency, caching and UI state
 
 Product listing/detail, storefront/recommendation, browsing-history, and text /
-unified-search response boundaries enrich returned products **after** their
+unified-search response boundaries enrich returned products after their
 shared catalog caches. One aggregate query handles up to 100 products; larger
 responses are chunked. These personalized responses use `private, no-store`.
 Consequently a cache hit cannot resurrect stale totals or another viewer's
@@ -85,7 +85,7 @@ reads/writes discard stale in-flight responses.
 
 Slim/legacy product projections, retries, and window-focus/visibility refreshes
 coalesce into batches of at most 100 IDs rather than one request per card.
-Unavailable totals show an em dash/loading/error state, **not** invented zeros.
+Unavailable totals show an em dash/loading/error state, not invented zeros.
 Actual zero is displayed as zero. Visual counts abbreviate at 1,000 to fit narrow
 cards; exact totals remain in the tooltip and live accessible description.
 Formatting uses a fixed locale to avoid server/client hydration mismatches.
@@ -124,7 +124,7 @@ the normal database operator connection. It intentionally deletes UNLIKE rows
 before dropping the column/type: otherwise they would turn into false likes.
 Existing LIKE rows and the user/product unique constraint remain.
 
-Baseline regeneration also captures **pre-existing** Invoice schema drift in
+Baseline regeneration also captures pre-existing Invoice schema drift in
 HEAD. Four invoice foreign-key additions in the earlier invoice migration are
 now guarded so the regenerated baseline and the full migration chain can both
 be applied safely. This is compatibility for fresh installations, not a new
@@ -147,14 +147,14 @@ WMPC_RUN_DB_TESTS=1 CACHE_DRIVER=memory node --env-file=.env.local \
 
 Use the normal CI PostgreSQL environment in place of `.env.local` outside the
 local database helper. Database suites skipped without `WMPC_RUN_DB_TESTS=1`
-are **not** counted as passed. In restricted development images, Playwright's
+are not counted as passed. In restricted development images, Playwright's
 existing `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` and `PLAYWRIGHT_SKIP_VIDEO=1`
 overrides permit an externally installed Chromium without adding app dependencies.
 
 Verified on 2026-10-27:
 
 - 29 API/controller validation and authenticated-identity tests.
-- 16 **real PostgreSQL + HTTP + JWT + RLS** tests: all six transitions, public and
+- 16 real PostgreSQL + HTTP + JWT + RLS tests: all six transitions, public and
   fresh-session reads, multiple users/tenants, duplicate and opposing concurrent
   writes, database uniqueness, cross-product isolation, legacy endpoints,
   cached listing/detail/recommendation enrichment, one-query listing batching,
@@ -177,13 +177,13 @@ are not disabled or weakened for this feature.
 
 ### Broader validation / remaining sign-off blockers
 
-- Frontend: **1,354/1,354 tests passed** across 139 files; full typecheck and
+- Frontend: 1,354/1,354 tests passed across 139 files; full typecheck and
   production build passed. Frontend ESLint has zero errors and two pre-existing
   hook-dependency warnings in SEO/invoice pages. Backend ESLint has zero errors.
-- The last complete offline backend run recorded **3,641 passed, 6 failed,
-  553 skipped**. SDK/engineering-portal regeneration subsequently resolved its
+- The last complete offline backend run recorded 3,641 passed, 6 failed,
+  553 skipped. SDK/engineering-portal regeneration subsequently resolved its
   three feature-related artifact assertions. The final affected-suite rerun
-  recorded **33 passed, 3 failed**; OpenAPI, GraphQL, diagrams, SDK, internal
+  recorded 33 passed, 3 failed; OpenAPI, GraphQL, diagrams, SDK, internal
   documentation portal, public-reference review and tenant-wrapper census
   checks were also revalidated after their updates.
 - The three remaining unrelated backend assertions are unchanged checks for
@@ -192,14 +192,14 @@ are not disabled or weakened for this feature.
   `tenant_isolation` policies on existing `invoices` / `invoice_items`. SBOM
   drift was independently reproduced from pristine HEAD in a temporary tree.
   Reaction storage adds no table or RLS-policy gap. These checks remain enabled.
-- The existing broader browser journey file recorded **43 passed, 4 failed**.
+- The existing broader browser journey file recorded 43 passed, 4 failed.
   Cart actions, multi-vendor checkout and the homepage template checks passed.
   Failures concern an unshaped auth-provider fixture in registration, two
   search/image-search fixtures that still stub the old search envelope, and a
   Help Center `<main>` expectation. The focused reaction browser suite is
-  independently **13/13 passing**, including a working guest sign-in page with
+  independently 13/13 passing, including a working guest sign-in page with
   properly shaped provider configuration.
-- Full backend `tsc --noEmit` could **not** complete within this 3.9 GiB/no-swap
+- Full backend `tsc --noEmit` could not complete within this 3.9 GiB/no-swap
   sandbox: the generated 793-model Prisma program exhausted V8 old-space at
   3,456 MiB (and the default larger budget exhausted container memory). No
   compiler checks were disabled or substituted with weaker options. Rerun
@@ -207,4 +207,4 @@ are not disabled or weakened for this feature.
   backend typecheck sign-off is still outstanding, not reported as passed.
 
 This change is therefore feature-implemented and reaction-scenario-verified,
-**not** a claim that the entire repository or deployment is release-clean.
+not a claim that the entire repository or deployment is release-clean.

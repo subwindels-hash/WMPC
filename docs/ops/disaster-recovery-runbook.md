@@ -4,10 +4,10 @@
 
 WMPC has two separate DR evidence levels:
 
-1. **Full-catalog logical restore evidence** runs in CI against real PostgreSQL. It takes one repeatable-read snapshot, copies every application table, restores into a fresh migrated database, and verifies row counts plus SHA-256 content equality for every table. JSON and Markdown evidence are retained for 30 days.
-2. **Hosted recovery evidence** is produced only by the protected `Hosted disaster recovery drill` workflow against non-production AWS. It can restore an RDS snapshot or point-in-time recovery point into an isolated private database and run the shipped full-catalog verifier from ECS. It can also inject controlled API, worker, Redis, and RDS failures.
+1. Full-catalog logical restore evidence runs in CI against real PostgreSQL. It takes one repeatable-read snapshot, copies every application table, restores into a fresh migrated database, and verifies row counts plus SHA-256 content equality for every table. JSON and Markdown evidence are retained for 30 days.
+2. Hosted recovery evidence is produced only by the protected `Hosted disaster recovery drill` workflow against non-production AWS. It can restore an RDS snapshot or point-in-time recovery point into an isolated private database and run the shipped full-catalog verifier from ECS. It can also inject controlled API, worker, Redis, and RDS failures.
 
-Repository configuration is not evidence that hosted recovery occurred. Until a credentialed workflow run exists, hosted RTO, hosted RPO, provider continuity, and infrastructure recovery remain **unproven**.
+Repository configuration is not evidence that hosted recovery occurred. Until a credentialed workflow run exists, hosted RTO, hosted RPO, provider continuity, and infrastructure recovery remain unproven.
 
 ## Recovery objectives
 
@@ -61,7 +61,7 @@ node scripts/pg-evidence/dr-restore-drill.mjs --all-tables
 
 A pass requires every discovered application table to match its restored row count and content checksum. The evidence reports measured backup, restore, and total durations. Its zero-second logical RPO is relative to the repeatable-read snapshot boundary; it is not a hosted PITR claim.
 
-The restore step applies the FORCE-RLS cutover to the restored database before verification. This is deliberate: migrations enable RLS and create the `tenant_isolation` policies, but the FORCE flips live in `backend/scripts/force-rls-cutover.sql`, so a database recovered by migrations alone is structurally perfect and **silently unisolated** for any connection that owns its tables. Recovering the isolation posture is part of recovering the database, not a later act of memory.
+The restore step applies the FORCE-RLS cutover to the restored database before verification. This is deliberate: migrations enable RLS and create the `tenant_isolation` policies, but the FORCE flips live in `backend/scripts/force-rls-cutover.sql`, so a database recovered by migrations alone is structurally perfect and silently unisolated for any connection that owns its tables. Recovering the isolation posture is part of recovering the database, not a later act of memory.
 
 ## Post-restore business integrity
 
@@ -85,21 +85,21 @@ node scripts/pg-evidence/dr-business-invariants.mjs --context embedded-restore
 | financial | Refunds never exceed their order total | CRITICAL |
 | commerce | Paid and fulfilled orders have a successful payment or wallet debit | CRITICAL |
 | commerce | No record is dated after the restore point | WARNING |
-| tenancy | RLS is ENABLED **and** FORCED on every `tenant_id` table | CRITICAL |
+| tenancy | RLS is ENABLED and FORCED on every `tenant_id` table | CRITICAL |
 | tenancy | Every `tenant_id` table still carries an isolation policy | CRITICAL |
 | tenancy | Tenant-scoped orders reference a tenant that exists | WARNING |
 
 Rules that the drill depends on:
 
-- **A CRITICAL failure fails the drill.** The verifier exits non-zero and the evidence records `passed: false`. Do not promote the restore.
-- **A query that cannot run is a failure, not a skip.** "We could not verify the money" must never be recorded the same way as "the money is intact".
-- **Warnings are recorded, not fatal.** They describe conditions that need an owner before the next drill, not conditions that block recovery.
+- A CRITICAL failure fails the drill. The verifier exits non-zero and the evidence records `passed: false`. Do not promote the restore.
+- A query that cannot run is a failure, not a skip. "We could not verify the money" must never be recorded the same way as "the money is intact".
+- Warnings are recorded, not fatal. They describe conditions that need an owner before the next drill, not conditions that block recovery.
 
 Running the invariants in CI against the embedded restore is what stops invariant SQL from rotting. A renamed column or dropped table would otherwise surface for the first time during a real recovery — the worst possible moment to learn that recovery verification is broken.
 
 ## Hosted restore drill
 
-Dispatch **Hosted disaster recovery drill**, select `hosted-restore`, choose `snapshot` or `point-in-time`, and type `DRILL`.
+Dispatch Hosted disaster recovery drill, select `hosted-restore`, choose `snapshot` or `point-in-time`, and type `DRILL`.
 
 The workflow:
 
@@ -141,4 +141,4 @@ For suspected logical corruption or deletion:
 
 ## Region failure boundary
 
-The current application topology is single-region. Cross-region database recovery points protect data, but there is no pre-provisioned warm application stack or automated DNS failover in the DR region. Therefore **regional application failover is not claimed**. Recovery requires applying Terraform in the DR region, restoring the off-site recovery point, deploying immutable images, rotating environment endpoints, and validating before DNS cutover. This limitation must remain visible in release certification until a real cross-region drill is executed.
+The current application topology is single-region. Cross-region database recovery points protect data, but there is no pre-provisioned warm application stack or automated DNS failover in the DR region. Therefore regional application failover is not claimed. Recovery requires applying Terraform in the DR region, restoring the off-site recovery point, deploying immutable images, rotating environment endpoints, and validating before DNS cutover. This limitation must remain visible in release certification until a real cross-region drill is executed.

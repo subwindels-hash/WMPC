@@ -15,12 +15,12 @@ export const MAX_QUERY_LIMIT = 48;
 
 export interface QueryScope {
   /**
-   * Storefront the document belongs to — a **VendorProfile id**.
+   * Storefront the document belongs to — a VendorProfile id.
    * NULL = marketplace-wide document.
    */
   vendorId?: number | null;
   /**
-   * The **User id** that owns that storefront. Product.vendor_id references
+   * The User id that owns that storefront. Product.vendor_id references
    * `users`, not `vendor_profiles`, so scoping a product query by the profile
    * id silently matches nothing (or, worse, an unrelated user whose id happens
    * to collide). The two id spaces are kept explicitly separate here — found

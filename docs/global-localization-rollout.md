@@ -1,6 +1,6 @@
 # Global market presentation — initial rollout
 
-This is a foundation, **not a worldwide commerce or compliance launch**. The
+This is a foundation, not a worldwide commerce or compliance launch. The
 frontend has one market-profile registry (`marketLocalization.ts`) for ten
 initial markets (NG, GB, US, CA, DE, FR, AE, ZA, IN, AU), with a neutral
 fallback for the other registration countries. A selected country does not
@@ -11,7 +11,7 @@ configured local currency or local commercial rules in this registry.
 
 The no-store `/api/localization/country` endpoint optionally reads a hosting
 country header. Set `WMPC_GEO_COUNTRY_HEADER` to `cf-ipcountry` or
-`x-vercel-ip-country` **only** when all requests pass through a trusted
+`x-vercel-ip-country` only when all requests pass through a trusted
 Cloudflare or Vercel ingress that removes client-supplied versions of the
 header and overwrites them. Block direct origin access. Otherwise leave it
 unset: these headers are forgeable and are never authentication, tax, fraud,

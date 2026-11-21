@@ -1,6 +1,6 @@
 # AUDIT-2026-11-10: two logistics audit-log writers that the census does not count
 
-Status: **open. For the owner of the logistics change.** This is a record only.
+Status: open. For the owner of the logistics change. This is a record only.
 Nothing in the logistics code, and nothing in the census number for these two
 writers, was changed by PR #186.
 
@@ -50,13 +50,13 @@ the census test.
 
 ## What was checked on 10 November 2026
 
-**Reading the code.** Each writer runs in the same tenant-scoped database
+Reading the code. Each writer runs in the same tenant-scoped database
 transaction as the record it describes, so the record and its audit row are
 saved together or not at all. Each passes its data through `withTenantId()`,
 which is what the census test looks for. Neither runs from a job, a queue or a
 webhook, so the test's count of out-of-request writers stays at 3.
 
-**Calling both endpoints.** Run against a disposable copy of the demo database,
+Calling both endpoints. Run against a disposable copy of the demo database,
 which was deleted afterwards. The demo database itself was not touched.
 
 | Call | Result |
@@ -78,10 +78,10 @@ The two audit rows that were stored:
 | Action | `logistics.courier.created` | `logistics.route.created` |
 | Acting user | 6 (the SUPER_ADMIN) | 5 (the ADMIN) |
 | Record | `courier_integration` 1 | `delivery_route` 1 |
-| Tenant | **empty** | 1 |
+| Tenant | empty | 1 |
 | Role, IP address, device, details | all empty | all empty |
 
-**The census with the number set to 69.** Run on a temporary copy of the test,
+The census with the number set to 69. Run on a temporary copy of the test,
 which was deleted afterwards. It passes in full: no writer lacks a tenant
 stamp, and the out-of-request count is 3.
 
@@ -89,16 +89,16 @@ stamp, and the out-of-request count is 3.
 
 These are observations. Whether any of them needs a change is the owner's call.
 
-1. **The courier audit row has no tenant.** The courier catalogue is
+1. The courier audit row has no tenant. The courier catalogue is
    platform-wide: the courier record itself is stored without a tenant, and so
    is its audit row. The code calls `withTenantId()`, which satisfies the census
    test, but for this writer the stored value is empty. Please confirm that an
    audit row with no tenant is intended here. Not checked: which audit-log
    screens and reports show a row that has no tenant.
-2. **The rows say who and what, and nothing else.** No role, IP address, device
+2. The rows say who and what, and nothing else. No role, IP address, device
    or details such as the courier's name. If the courier or route is deleted
    later, the audit row will hold only its number.
-3. **No automated test covers either row.** No file in `backend/tests` names
+3. No automated test covers either row. No file in `backend/tests` names
    either action.
 
 ## What closes this

@@ -1,11 +1,11 @@
 # PR #188 — Package 1A Implementation Authorization
 
-**Decision date:** 2026-11-10  
-**Decision:** **PACKAGE 1A ONLY — IMPLEMENTATION AUTHORIZED**  
-**Finding:** GA-01, send-time consent enforcement  
-**Release:** **NO GO — DO NOT MERGE OR DEPLOY**
+Decision date: 2026-11-10  
+Decision: PACKAGE 1A ONLY — IMPLEMENTATION AUTHORIZED  
+Finding: GA-01, send-time consent enforcement  
+Release: NO GO — DO NOT MERGE OR DEPLOY
 
-The authorized reviewer selected **“Authorize Package 1A only.”**
+The authorized reviewer selected “Authorize Package 1A only.”
 
 ## Authorized scope
 

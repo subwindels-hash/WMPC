@@ -1,7 +1,7 @@
 # Session 9 — Threat model and trust boundaries (design, D-21)
 
-**Status: DRAFT for owner review. Design only. No implementation, no migration, no database change.**
-**Release status: NOT_PRODUCTION_CERTIFIED (unchanged).**
+Status: DRAFT for owner review. Design only. No implementation, no migration, no database change.
+Release status: NOT_PRODUCTION_CERTIFIED (unchanged).
 Evidence references use the Session 8 folders: `docs/ops/evidence/session8/authz/` and `docs/ops/evidence/session8/http/` and `docs/ops/evidence/session8/static/`.
 
 ---
@@ -15,9 +15,9 @@ The database makes two authorization decisions from values that the connected se
 
 A database session cannot prove who set a session variable. Any value set with `set_config` or `SET` on that session is, from the database's point of view, a claim. The session that makes the claim is the one the runtime controls. So any authorization decision that reads only a session variable is decided by the caller. This is the root cause of AUTHZ-01 and AUTHZ-02.
 
-A second, independent route was found in Session 9 static work: the application copies **HTTP request headers** into the same session variables (AUTHZ-16). The database then trusts them. This is covered in section 4.
+A second, independent route was found in Session 9 static work: the application copies HTTP request headers into the same session variables (AUTHZ-16). The database then trusts them. This is covered in section 4.
 
-**Design rule derived from this:** no authorization decision may depend on a value that the runtime SQL session can set, unless that value is verifiable by the database with a secret or a credential the runtime cannot read or use.
+Design rule derived from this: no authorization decision may depend on a value that the runtime SQL session can set, unless that value is verifiable by the database with a secret or a credential the runtime cannot read or use.
 
 ## 2. Assets
 
@@ -50,15 +50,15 @@ A second, independent route was found in Session 9 static work: the application 
 | # | Boundary | What crosses it | Current trust decision | Status |
 |---|---|---|---|---|
 | B1 | Internet → HTTP | Headers, query, body, cookies | Untrusted in principle | Mixed: see B2 |
-| B2 | HTTP headers → database session context | `X-Tenant-ID`, `X-Tenant-Role`, `X-Service-Identity`, `X-Request-Id` | `databaseContext.middleware.ts` copies `x-tenant-role` and `x-service-identity` into `app.tenant_role` and `app.service_identity` for **every** request. `tenantMiddleware` resolves tenant from `X-Tenant-ID` or subdomain before authentication | **Broken for `x-service-identity`** (AUTHZ-16). `X-Tenant-ID` on public routes is by design (public catalogue per tenant) and must stay limited to public-by-design reads |
+| B2 | HTTP headers → database session context | `X-Tenant-ID`, `X-Tenant-Role`, `X-Service-Identity`, `X-Request-Id` | `databaseContext.middleware.ts` copies `x-tenant-role` and `x-service-identity` into `app.tenant_role` and `app.service_identity` for every request. `tenantMiddleware` resolves tenant from `X-Tenant-ID` or subdomain before authentication | Broken for `x-service-identity` (AUTHZ-16). `X-Tenant-ID` on public routes is by design (public catalogue per tenant) and must stay limited to public-by-design reads |
 | B3 | Verified token → user identity | `req.user` from `authenticate` | Trusted (signed token, checked role in DB) | Acceptable; not re-verified by the database |
-| B4 | Application → database login | Connection credential (`DATABASE_URL`) | Trusted by the database. Development examples and CI use the **table owner** login (AUTHZ-04) | **Broken** |
-| B5 | Runtime login → its own session settings | `set_config`, `SET`, `SET ROLE` | Not restricted: `REVOKE SET ON PARAMETER` does not apply to placeholder settings (`param_revoke_probe.json`) | **Broken** (AUTHZ-05) |
-| B6 | Session settings → policy decisions | `app.platform_role`, `app.tenant_id`, `app.service_identity` | Trusted by 837 policies and by one realtime clause | **Broken** (AUTHZ-01, AUTHZ-02, AUTHZ-16) |
-| B7 | Application code → platform context | `platformRole: 'SUPER_ADMIN'` in 212 literal sites; `tenantId === null` escalation in 64 files; 151 helper functions | Absence of tenant context is treated as platform authority in several places | **Broken** (AUTHZ-06) |
-| B8 | Worker → database | Jobs and queue consumers use `SUPER_ADMIN` context by design | Global by default | **Excessive** (AUTHZ-10) |
-| B9 | Migrations → schema | Migration files, out-of-band FORCE script | Migrations and the cutover script disagree on FORCE state (AUTHZ-03) | **Inconsistent** |
-| B10 | Repository → secrets | Development credential in files and history | Credential valid on the disposable clone (SEC-15) | **Broken** (owner decision D-22) |
+| B4 | Application → database login | Connection credential (`DATABASE_URL`) | Trusted by the database. Development examples and CI use the table owner login (AUTHZ-04) | Broken |
+| B5 | Runtime login → its own session settings | `set_config`, `SET`, `SET ROLE` | Not restricted: `REVOKE SET ON PARAMETER` does not apply to placeholder settings (`param_revoke_probe.json`) | Broken (AUTHZ-05) |
+| B6 | Session settings → policy decisions | `app.platform_role`, `app.tenant_id`, `app.service_identity` | Trusted by 837 policies and by one realtime clause | Broken (AUTHZ-01, AUTHZ-02, AUTHZ-16) |
+| B7 | Application code → platform context | `platformRole: 'SUPER_ADMIN'` in 212 literal sites; `tenantId === null` escalation in 64 files; 151 helper functions | Absence of tenant context is treated as platform authority in several places | Broken (AUTHZ-06) |
+| B8 | Worker → database | Jobs and queue consumers use `SUPER_ADMIN` context by design | Global by default | Excessive (AUTHZ-10) |
+| B9 | Migrations → schema | Migration files, out-of-band FORCE script | Migrations and the cutover script disagree on FORCE state (AUTHZ-03) | Inconsistent |
+| B10 | Repository → secrets | Development credential in files and history | Credential valid on the disposable clone (SEC-15) | Broken (owner decision D-22) |
 
 ## 5. Security guarantees the design must provide
 
@@ -80,17 +80,17 @@ These are testable. Each maps to a test in `backend/tests/authzBoundarySession8.
 
 The design must hold against:
 
-- **T1 — application defect** (missing tenant filter, wrong context helper). Covered by RLS.
-- **T2 — SQL-level compromise inside a request** (injection, malicious extension of a query). With the current design, T2 gives the request's full database authority and, through AUTHZ-01 and AUTHZ-02, potentially more. The design target is **bounding**: T2 cannot read other tenants or obtain platform authority.
-- **T3 — anonymous HTTP attacker** using headers, query strings or unauthenticated routes. Covered by G1 and G5.
-- **T4 — compromised background worker**. Limited to its named platform role (G3, B8).
-- **T5 — compromised application process**. The process holds whatever credentials and secrets it is given. The design does not defend against a process that can already act as the platform login. It must not be possible for the process to act as the **database owner** (G7).
-- **T6 — database operator**. Out of the application's trust model; controlled by operational separation and audit. Not solved by RLS.
-- **T7 — leaked credentials** (SEC-15). Requires rotation and revocation of old copies.
+- T1 — application defect (missing tenant filter, wrong context helper). Covered by RLS.
+- T2 — SQL-level compromise inside a request (injection, malicious extension of a query). With the current design, T2 gives the request's full database authority and, through AUTHZ-01 and AUTHZ-02, potentially more. The design target is bounding: T2 cannot read other tenants or obtain platform authority.
+- T3 — anonymous HTTP attacker using headers, query strings or unauthenticated routes. Covered by G1 and G5.
+- T4 — compromised background worker. Limited to its named platform role (G3, B8).
+- T5 — compromised application process. The process holds whatever credentials and secrets it is given. The design does not defend against a process that can already act as the platform login. It must not be possible for the process to act as the database owner (G7).
+- T6 — database operator. Out of the application's trust model; controlled by operational separation and audit. Not solved by RLS.
+- T7 — leaked credentials (SEC-15). Requires rotation and revocation of old copies.
 
-**Not defended by the design:** a database superuser or the cluster owner; a compromised database server; a compromised secret store. These must be handled operationally and are listed as residual risks in report 02.
+Not defended by the design: a database superuser or the cluster owner; a compromised database server; a compromised secret store. These must be handled operationally and are listed as residual risks in report 02.
 
-**Owner decision needed (D-21a):** confirm T1–T7 as the design threat model. If T2 is not in scope, the design can be simpler but findings AUTHZ-01 and AUTHZ-02 remain critical under any SQL-level compromise.
+Owner decision needed (D-21a): confirm T1–T7 as the design threat model. If T2 is not in scope, the design can be simpler but findings AUTHZ-01 and AUTHZ-02 remain critical under any SQL-level compromise.
 
 ## 7. Why this is an architecture problem, not a policy problem
 
@@ -103,8 +103,8 @@ Changing policy text does not help while the decisive input is a session setting
 
 Therefore the fix must do one of the following, and the design documents (report 02) compare them:
 
-1. Make the platform identity a **login identity** (who authenticated to the database), not a setting; or
-2. Make the tenant context a **value the database can verify** (a proof, not a claim); or
+1. Make the platform identity a login identity (who authenticated to the database), not a setting; or
+2. Make the tenant context a value the database can verify (a proof, not a claim); or
 3. Both.
 
 ## 8. Items for owner approval in this document

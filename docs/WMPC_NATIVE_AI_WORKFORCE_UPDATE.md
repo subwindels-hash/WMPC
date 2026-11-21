@@ -3,7 +3,7 @@
 ## Purpose
 Adapt the supplied CloudHost247 AI Workforce brief to WINDELS Marketplace Community (WMPC). This is a plan for WMPC's existing commerce platform, not a request to import hosting-specific domain models or create a second AI stack.
 
-**Repository posture:** WMPC's roadmap says no new major feature module before hosted certification (Phase B) closes. Prioritize audit, reuse, gap verification, tests, and staging evidence. This document does not claim missing capabilities are implemented or production-certified.
+Repository posture: WMPC's roadmap says no new major feature module before hosted certification (Phase B) closes. Prioritize audit, reuse, gap verification, tests, and staging evidence. This document does not claim missing capabilities are implemented or production-certified.
 
 ## Non-negotiable boundaries
 - WMPC remains the system of record for identity, catalog, cart, checkout, orders, payment intents, wallets, ledger, escrow, refunds, gift cards, commissions, vendor settlement, fulfillment, notifications, and audit history.
@@ -35,21 +35,21 @@ The README records customer-care/AI workforce tenant binding (Session 40), WINDE
 Extend the existing agent registry and permission models if present. Audit each role first and map aliases to one canonical agent.
 
 ### Marketplace and customer operations
-- **Commerce Assistant / Resolution Pro:** product and order questions, support classification, ticket summaries, known troubleshooting, escalation and human transfer.
-- **Pipeline:** vendor onboarding and B2B/RFQ lead qualification, follow-up drafts, abandoned checkout signals. Never invent availability, pricing, delivery promises, or consent.
-- **Customer Success:** onboarding friction, repeated support issues, churn/renewal signals where supported, and recommended retention actions.
-- **Campaigner:** campaign drafts, segmentation, promotion analysis and newsletter assistance; honor consent and unsubscribe.
-- **Collector / Ledger:** invoice/payment explanations, approved reminders, reconciliation and escalation. Never transfer funds or issue unauthorized refunds.
-- **Product Analyst:** catalog quality, real sales/search outcomes, product feedback and inventory-aware suggestions.
+- Commerce Assistant / Resolution Pro: product and order questions, support classification, ticket summaries, known troubleshooting, escalation and human transfer.
+- Pipeline: vendor onboarding and B2B/RFQ lead qualification, follow-up drafts, abandoned checkout signals. Never invent availability, pricing, delivery promises, or consent.
+- Customer Success: onboarding friction, repeated support issues, churn/renewal signals where supported, and recommended retention actions.
+- Campaigner: campaign drafts, segmentation, promotion analysis and newsletter assistance; honor consent and unsubscribe.
+- Collector / Ledger: invoice/payment explanations, approved reminders, reconciliation and escalation. Never transfer funds or issue unauthorized refunds.
+- Product Analyst: catalog quality, real sales/search outcomes, product feedback and inventory-aware suggestions.
 
 ### Financial integrity and operations
-- **Revenue Guardian / Ledger Analyst:** report from wallet, wallet-ledger, escrow, payment, refund, commission and settlement records.
-- **Fraud Sentinel:** create risk signals and human-review cases from supported evidence. Do not label users fraudsters or automatically suspend them outside existing policy.
-- **Disputes Assistant:** assemble evidence and route disputes through existing workflows; no autonomous final adjudication.
-- **Fulfillment Ops:** monitor order fulfillment, delivery, digital delivery, Nigerian service fulfillment, and settlement readiness using existing services.
-- **Vendor Success / Inventory Ops:** onboarding, catalog quality, SLA exceptions, stock anomalies. Never invent stock or make destructive changes without authorization.
-- **Incident Communication:** draft marketplace outage/provider notices from verified incident state; never claim recovery without confirmation.
-- **Security Guardian / Abuse Guardian:** correlate login, webhook, API, moderation and abuse signals; create review cases and escalate high-risk events.
+- Revenue Guardian / Ledger Analyst: report from wallet, wallet-ledger, escrow, payment, refund, commission and settlement records.
+- Fraud Sentinel: create risk signals and human-review cases from supported evidence. Do not label users fraudsters or automatically suspend them outside existing policy.
+- Disputes Assistant: assemble evidence and route disputes through existing workflows; no autonomous final adjudication.
+- Fulfillment Ops: monitor order fulfillment, delivery, digital delivery, Nigerian service fulfillment, and settlement readiness using existing services.
+- Vendor Success / Inventory Ops: onboarding, catalog quality, SLA exceptions, stock anomalies. Never invent stock or make destructive changes without authorization.
+- Incident Communication: draft marketplace outage/provider notices from verified incident state; never claim recovery without confirmation.
+- Security Guardian / Abuse Guardian: correlate login, webhook, API, moderation and abuse signals; create review cases and escalate high-risk events.
 
 ### Executive decision support
 AI CEO, COO, CTO, CFO, CISO, CMO, CRO, Chief Customer Officer and Chief Product Officer may be role profiles over one governed orchestration layer, not independent privileged agents. Every material claim must link to evidence, time window, confidence and any required human decision. Enable People Ops/Recruiter only if WMPC has an actual HR/recruitment system and defined access policy.

@@ -6,7 +6,7 @@ WMPC now includes its own newsletter design, subscription, audience and delivery
 
 ## Users
 
-- Every authenticated WMPC customer, user and vendor can subscribe or unsubscribe from **My Profile → WMPC Newsletter**.
+- Every authenticated WMPC customer, user and vendor can subscribe or unsubscribe from My Profile → WMPC Newsletter.
 - Only explicit subscribers (`NotificationPreference`, channel `EMAIL`, `email_enabled=true`) enter a newsletter audience.
 - Admins and Super Admins can build templates, inspect subscriber audiences and create/send campaigns.
 - Only Super Admins can delete templates.

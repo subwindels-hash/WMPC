@@ -40,7 +40,7 @@ and the [verification report](meta-pixel-verification.md).
 | Browser (consenting) | Meta | Request for Meta's script | After consent, on each page load |
 | Browser (consenting) | Meta | One event per released conversion: event name, event ID, and for a purchase the value and currency | Once per conversion |
 | Meta's script | Meta | What any third-party script on a page can read: page address, referrer, its own cookies, IP address, browser details | While it is loaded |
-| WMPC server | Meta | **Nothing.** | Never |
+| WMPC server | Meta | Nothing. | Never |
 
 The event ID is `wmpc.<event>.<hash>`. The hash is the first 32 hexadecimal
 characters of a SHA-256 over the event name and the record's internal number.
@@ -99,23 +99,23 @@ at most once every 15 seconds per page.
 All four were in the first version of this PR. None reached `main` or
 production.
 
-1. **Allowing the Pixel opted customers into marketing messages.** "Allow"
+1. Allowing the Pixel opted customers into marketing messages. "Allow"
    recorded the shared `marketing` consent. The campaign engine reads that consent as permission to send
    marketing email, SMS, push and WhatsApp messages, and the AI agent runtime
    reads it too. So "Allow" on the Pixel prompt opted the customer into
    messages, and "Turn off" opted them out. Fixed: the Pixel now has its own
    consent type, `advertising_measurement`, which nothing else reads.
-2. **A withdrawal on one device still let Meta's script load once on another.**
+2. A withdrawal on one device still let Meta's script load once on another.
    A second device that had allowed would load the script on its next page
    load, and only then learn that the account had withdrawn. No conversion was
    released — the server refused — but the script request itself reaches Meta.
    Fixed: a signed-in browser now checks the account's consent first.
-3. **A quick "Allow" after a withdrawal could be undone.** If a request for
+3. A quick "Allow" after a withdrawal could be undone. If a request for
    conversions was already on its way when the person chose "Allow", its answer
    ("withdrawn") could arrive afterwards and switch the device off again.
    Fixed: consent changes are sent one at a time, in the order they were made,
    and every read waits for them.
-4. **Meta's cookie was left in the browser for the next person.** After a
+4. Meta's cookie was left in the browser for the next person. After a
    sign-out, or when another account signed in, the `_fbp` cookie set for the
    previous person stayed until someone said "No". Fixed: the cookies are
    removed as soon as the browser is used by someone who has not allowed
@@ -149,7 +149,7 @@ that consent must be prospective only. What changed:
 These are properties of the design, not defects. Each should be known to
 whoever approves the feature.
 
-1. **The device opt-in is stated by the browser.** The server checks that it is
+1. The device opt-in is stated by the browser. The server checks that it is
    for the signed-in account, not dated in the future, and given under the
    current notice. It cannot prove which device sent it. A person who is signed
    in and deliberately sends a claim by hand can report their own conversions
@@ -160,10 +160,10 @@ whoever approves the feature.
    before the account's recorded consent, which the server's own clock sets, is
    ever reported. Between that time and a second device's true opt-in time, the
    server relies on what the second device states.
-2. **Visitors who are not signed in have only the device record.** There is no
+2. Visitors who are not signed in have only the device record. There is no
    server-side record of an anonymous "Allow". For them the only effect of
    "Allow" is that Meta's script loads; no event is sent.
-3. **Sign Up is never reported, and the notices still mention it.** An account
+3. Sign Up is never reported, and the notices still mention it. An account
    can only consent after it exists, so its creation always predates its
    consent. The switch, the prompt and the Privacy Policy still name sign-up.
    Telling people about a disclosure that does not happen is not a privacy
@@ -171,41 +171,41 @@ whoever approves the feature.
    A second consequence of the same rule: fewer conversions are reported than
    happen, because everything a person did before allowing is left out for
    good.
-4. **A reported purchase cannot be recalled.** If an order is refunded after it
+4. A reported purchase cannot be recalled. If an order is refunded after it
    was reported, the browser Pixel offers no way to retract the event.
-5. **Open pages on other devices.** A page already open on another device
+5. Open pages on other devices. A page already open on another device
    learns of a withdrawal at its next page load, or the next time it asks the
    server for conversions. Until then Meta's script stays loaded on that page.
    The server releases nothing in the meantime.
-6. **After an account change without a page reload,** Meta's library stays in
+6. After an account change without a page reload, Meta's library stays in
    the page's memory. It is told to stop (`fbq('consent', 'revoke')`), WMPC's
    dispatcher refuses to send, and Meta's cookies are removed. Whether Meta's
    real library makes any request in that state is not something the stand-in
    can show; it is step 5.4 of the Events Manager runbook.
-7. **If the account's consent cannot be read,** nothing loads for a signed-in
+7. If the account's consent cannot be read, nothing loads for a signed-in
    person. This under-reports rather than risk loading without consent.
-8. **Switching the Pixel off** does not remove Meta cookies already set in
+8. Switching the Pixel off does not remove Meta cookies already set in
    browsers. They are inert while nothing loads.
-9. **One Pixel for the whole platform.** The setting is platform-wide, not per
+9. One Pixel for the whole platform. The setting is platform-wide, not per
    tenant. Every tenant's consenting customers report to the same Pixel.
-10. **Release is at most once.** If the answer to a claim is lost after the
+10. Release is at most once. If the answer to a claim is lost after the
     release is recorded, that conversion is never reported.
-11. **A dependency on refunds being stored in the order's tenant.** The check
+11. A dependency on refunds being stored in the order's tenant. The check
     "this order has no open refund" runs under the customer's tenant. Refunds
     created through the refunds API are stored in that tenant (confirmed in the
     browser run, scenario S4). If some future code stored a refund under a
     different tenant, the check would not see it.
-12. **A re-granted consent keeps its old withdrawal time.** The Consent Center
+12. A re-granted consent keeps its old withdrawal time. The Consent Center
     updates one row per person and type. After withdraw-then-allow, the row is
     GRANTED with a new grant time and still carries the earlier withdrawal
     time. This is how the Consent Center already worked; the release records
     hold the grant time that applied.
-13. **The consent moment depends on the Consent Center keeping the latest
-    grant time.** Today it does: every new grant is stamped by the server, and
+13. The consent moment depends on the Consent Center keeping the latest
+    grant time. Today it does: every new grant is stamped by the server, and
     a grant on top of a grant is refused. A test fixes this in place. If the
     Consent Center were changed to keep the first grant time instead, activity
     from a withdrawn period would become reportable.
-14. **An environment that ran an earlier build with the Pixel on.** Consents
+14. An environment that ran an earlier build with the Pixel on. Consents
     recorded there were given under the earlier wording, at notice version 1,
     and this build would accept them. No such environment is known. If one
     exists, clear its `advertising_measurement` records or raise the notice
@@ -213,12 +213,12 @@ whoever approves the feature.
 
 ## Other places the code talks to Meta
 
-- **WhatsApp gateway** — `backend/src/services/whatsapp/whatsApp.gateway.service.ts`.
+- WhatsApp gateway — `backend/src/services/whatsapp/whatsApp.gateway.service.ts`.
   An older, separate feature that calls Meta's Graph API to send WhatsApp
   messages, with its own credentials and its own consent (`whatsapp`). It is
   the only backend file that names the Graph API host. It shares no code,
   setting or data with the Pixel.
-- **Share links** — `frontend/src/components/blog/ArticleShare.tsx` has a
+- Share links — `frontend/src/components/blog/ArticleShare.tsx` has a
   "share on Facebook" link. It is a plain link that does nothing until clicked.
 
 Tests assert this: no backend source file names Meta's script host or event

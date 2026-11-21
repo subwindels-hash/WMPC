@@ -348,7 +348,7 @@ Scope: ${evidence.scope} (${TABLES.length} tables) on real PostgreSQL.
 | Backup consistency | ${evidence.snapshotConsistency} |
 | Backup | ${TABLES.length}/${TABLES.length} tables, ${backupSizeBytes} bytes, ${backupDurationMs} ms |
 | Restore into fresh database | ${recoveryDurationMs} ms |
-| Verify | **${verified}/${TABLES.length}**, ${mismatched} mismatched |
+| Verify | ${verified}/${TABLES.length}, ${mismatched} mismatched |
 | Data integrity | Row counts and SHA-256 content equality |
 | Measured logical RPO | ${evidence.rpoSeconds} seconds from snapshot boundary |
 | Total drill duration | ${totalDurationMs} ms |

@@ -60,19 +60,19 @@ git diff --check
 
 Results:
 
-- Backend targeted tests, including real PostgreSQL/RLS vendor-write tests: **47 passed**.
-- Frontend targeted tests: **41 passed**.
-- Frontend TypeScript check and production build: **passed**.
-- Backend memory-bounded production transpile: **978 TypeScript files emitted successfully**.
+- Backend targeted tests, including real PostgreSQL/RLS vendor-write tests: 47 passed.
+- Frontend targeted tests: 41 passed.
+- Frontend TypeScript check and production build: passed.
+- Backend memory-bounded production transpile: 978 TypeScript files emitted successfully.
 - Live smoke checks through the storefront proxy returned HTTP 200 for homepage, product detail, product API, feed, search, food vendors and reviews. Demo markers were present on product/feed/search responses.
 - Checkout verification confirmed server-authoritative product name/price, persisted variation ID, demo order flag, cross-vendor read rejection, real-payment rejection, and cancellation without payment.
 
 ## Outstanding release gates
 
-1. **Backend full typecheck:** the repository’s full `tsc` gate exceeds this sandbox’s memory even with sharding. The production transpile and targeted runtime/DB tests pass, but full backend type checking must be run on a larger CI runner before release.
-2. **Artwork rights:** local demo images are illustrative and provenance is recorded in `backend/prisma/demo/artwork-provenance.json`. Third-party commercial rights have not been cleared; some images are representative rather than exact vendor photography. Replace with vendor-owned/licensed assets before commercial promotion.
-3. **Real vendor verification:** demo prices, stock, specifications, sample ratings and vendor identities remain sample data. Replace the demo vendor, confirm the offer, and approve the listing before treating it as live inventory.
-4. **Upgrade-path rehearsal:** migrations were applied successfully to the local database. Rehearse the additive migrations against a production-sized backup, especially if legacy duplicate media/attribute/option rows exist.
+1. Backend full typecheck: the repository’s full `tsc` gate exceeds this sandbox’s memory even with sharding. The production transpile and targeted runtime/DB tests pass, but full backend type checking must be run on a larger CI runner before release.
+2. Artwork rights: local demo images are illustrative and provenance is recorded in `backend/prisma/demo/artwork-provenance.json`. Third-party commercial rights have not been cleared; some images are representative rather than exact vendor photography. Replace with vendor-owned/licensed assets before commercial promotion.
+3. Real vendor verification: demo prices, stock, specifications, sample ratings and vendor identities remain sample data. Replace the demo vendor, confirm the offer, and approve the listing before treating it as live inventory.
+4. Upgrade-path rehearsal: migrations were applied successfully to the local database. Rehearse the additive migrations against a production-sized backup, especially if legacy duplicate media/attribute/option rows exist.
 
 ## Preview
 

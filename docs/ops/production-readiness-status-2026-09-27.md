@@ -2,9 +2,9 @@
 
 ## Current phase
 
-WMPC is formally in **Phase 2 — Build and validate real staging infrastructure** under the sequential Final Production Completion Directive.
+WMPC is formally in Phase 2 — Build and validate real staging infrastructure under the sequential Final Production Completion Directive.
 
-The deployable AWS/Helm architecture, CI/CD workflows, staging smoke automation, worker topology, observability package, disaster-recovery automation, provider certification harnesses, product workflows, and operational consoles are implemented. That does **not** mean Phase 2 is complete: no repository artifact can prove that an approved AWS account, DNS zone, hosted database, Redis cluster, object store, secrets, and deployed workloads exist. The platform remains **NOT PRODUCTION CERTIFIED** until hosted evidence and later-phase sign-offs are attached.
+The deployable AWS/Helm architecture, CI/CD workflows, staging smoke automation, worker topology, observability package, disaster-recovery automation, provider certification harnesses, product workflows, and operational consoles are implemented. That does not mean Phase 2 is complete: no repository artifact can prove that an approved AWS account, DNS zone, hosted database, Redis cluster, object store, secrets, and deployed workloads exist. The platform remains NOT PRODUCTION CERTIFIED until hosted evidence and later-phase sign-offs are attached.
 
 Machine-readable status: [`production-status.json`](production-status.json).
 
@@ -40,15 +40,15 @@ These results certify repository behavior and ephemeral CI evidence. They do not
 
 | Phase | State | Evidence boundary |
 |---|---|---|
-| 1. CI/CD | **Complete** | Active GitHub Actions; release gate and branch checks execute on PR/push. |
-| 2. Real staging infrastructure | **Current — external configuration required** | Terraform, Helm, workflows, smoke scripts, and runbook exist. Approved AWS account, DNS, environment secrets, provisioning output, and deployed smoke evidence are absent. |
-| 3. Real external services | **Code complete; credential certification required** | Hardened adapters and credential-gated certification exist. Live/UAT credentials and provider approvals are external. |
-| 4. Redis/workers/queues | **Complete at code/CI level** | Isolated queues, workers, health, metrics, DLQ controls, autoscaling, alerts, tests, and runbook are present. Hosted load evidence follows Phase 2. |
-| 5. Observability | **Deployment-ready; hosted evidence required** | Prometheus/Grafana rules and actionable operations UI exist. Hosted scrape, alert-firing, and SRE acknowledgement evidence remain. |
-| 6. Disaster recovery | **Local/CI proven; hosted evidence required** | Full-catalog logical restore is proven. RDS snapshot/PITR and cross-region evidence require the hosted account. |
-| 7. Security hardening | **Automated controls complete; external review required** | Secret, dependency, tenancy, upload, provider, and release controls pass. Independent penetration/security review remains. |
-| 8. Accessibility | **Formal audit required** | Accessibility surface and automated controls exist; independent WCAG/VPAT evidence remains. |
-| 9. Compliance/legal | **Organizational sign-off required** | Technical controls and documentation exist; legal, privacy, and executive approvals remain. |
+| 1. CI/CD | Complete | Active GitHub Actions; release gate and branch checks execute on PR/push. |
+| 2. Real staging infrastructure | Current — external configuration required | Terraform, Helm, workflows, smoke scripts, and runbook exist. Approved AWS account, DNS, environment secrets, provisioning output, and deployed smoke evidence are absent. |
+| 3. Real external services | Code complete; credential certification required | Hardened adapters and credential-gated certification exist. Live/UAT credentials and provider approvals are external. |
+| 4. Redis/workers/queues | Complete at code/CI level | Isolated queues, workers, health, metrics, DLQ controls, autoscaling, alerts, tests, and runbook are present. Hosted load evidence follows Phase 2. |
+| 5. Observability | Deployment-ready; hosted evidence required | Prometheus/Grafana rules and actionable operations UI exist. Hosted scrape, alert-firing, and SRE acknowledgement evidence remain. |
+| 6. Disaster recovery | Local/CI proven; hosted evidence required | Full-catalog logical restore is proven. RDS snapshot/PITR and cross-region evidence require the hosted account. |
+| 7. Security hardening | Automated controls complete; external review required | Secret, dependency, tenancy, upload, provider, and release controls pass. Independent penetration/security review remains. |
+| 8. Accessibility | Formal audit required | Accessibility surface and automated controls exist; independent WCAG/VPAT evidence remains. |
+| 9. Compliance/legal | Organizational sign-off required | Technical controls and documentation exist; legal, privacy, and executive approvals remain. |
 
 ## Phase 2 exit criteria
 
@@ -77,4 +77,4 @@ Phase 2 may be marked complete only after all of the following evidence is retai
 - A deterministic sandbox response does not certify a provider.
 - Ephemeral PostgreSQL restore proof does not certify RDS snapshot or PITR.
 - A green repository release gate does not authorize production deployment.
-- WMPC remains **NOT PRODUCTION CERTIFIED** until every sequential phase exit criterion is evidenced and approved.
+- WMPC remains NOT PRODUCTION CERTIFIED until every sequential phase exit criterion is evidenced and approved.

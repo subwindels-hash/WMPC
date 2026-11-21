@@ -3,7 +3,7 @@
 ## 1. Purpose
 Create the final enterprise certification layer for all newly defined functionality.
 
-**This step must NOT simply be a documentation task.**
+This step must NOT simply be a documentation task.
 
 Build and execute:
 

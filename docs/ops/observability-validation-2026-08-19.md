@@ -2,8 +2,8 @@
 
 ## Result
 
-**Implementation: COMPLETE**  
-**Hosted operational certification: PENDING external runner/SRE evidence**
+Implementation: COMPLETE  
+Hosted operational certification: PENDING external runner/SRE evidence
 
 ## Delivered
 
@@ -55,4 +55,4 @@ docker compose --profile observability up -d
 npm --prefix backend run observability:check
 ```
 
-After attaching the four evidence items above, change Module 6 from **VALIDATING** to **COMPLETE** in `PRODUCTION_READINESS_STATUS.md`.
+After attaching the four evidence items above, change Module 6 from VALIDATING to COMPLETE in `PRODUCTION_READINESS_STATUS.md`.

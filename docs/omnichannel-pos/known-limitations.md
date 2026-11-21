@@ -1,16 +1,16 @@
 # Known Limitations
 
-Honest list of what the Omnichannel POS does **not** do yet, and where its
+Honest list of what the Omnichannel POS does not do yet, and where its
 current boundaries are. Nothing here is hidden behind a screenshot; each item is
 either a deliberate scope decision or a known gap.
 
 ## Payments
 
-- **No live payment provider is activated.** Card/online tenders are represented
+- No live payment provider is activated. Card/online tenders are represented
   as provider references only after verification; the platform will not mark a
   payment confirmed without it. Enabling a real PSP is an operational step
   requiring explicit approval.
-- **Offline card payments are impossible by design.** Only cash and wallet
+- Offline card payments are impossible by design. Only cash and wallet
   tenders may be queued offline; there is no "trust me, charge later" card path.
 
 ## Hardware

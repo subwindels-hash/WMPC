@@ -1,8 +1,8 @@
 # AI Workforce — Staging Verification Report
 
-**Date:** 2026-10-17
-**Branch:** `arena/ac7a41fa-wmpc`
-**Status:** 🔴 **NOT EXECUTED** — no staging deployment is reachable from this environment, and the hosted CI runners are blocked by account billing.
+Date: 2026-10-17
+Branch: `arena/ac7a41fa-wmpc`
+Status: 🔴 NOT EXECUTED — no staging deployment is reachable from this environment, and the hosted CI runners are blocked by account billing.
 
 This document is deliberately explicit about what has and has not been verified. No staging or production certification is claimed.
 
@@ -43,14 +43,14 @@ node scripts/ai-workforce-staging-check.mjs
 
 Exit code is `0` only when every scenario passes. Each run writes a JSON report containing `{ base, ranAt, passed, failed, results[] }`.
 
-> **Caveat for `R3`:** the check assumes the staging administrator is tenant-scoped (`ADMIN` with `X-Tenant-ID`). A `SUPER_ADMIN` legitimately bypasses RLS and would see the other tenant's tasks; run this scenario with a tenant administrator.
+> Caveat for `R3`: the check assumes the staging administrator is tenant-scoped (`ADMIN` with `X-Tenant-ID`). A `SUPER_ADMIN` legitimately bypasses RLS and would see the other tenant's tasks; run this scenario with a tenant administrator.
 
 ### Prerequisites that must exist on staging
 
 1. `DATABASE_URL` migrated through `20261017000000_ai_workforce_orchestration`.
 2. `npm run db:generate:offline` (the client must include the new `AiAgentTask` columns).
 3. An `ADMIN` account in tenant 1, and a second tenant for `R3`.
-4. `AI_WORKFORCE_ASYNC=true` **and** a reachable Redis, if the queue path is being exercised. Leave it `false` to verify inline execution.
+4. `AI_WORKFORCE_ASYNC=true` and a reachable Redis, if the queue path is being exercised. Leave it `false` to verify inline execution.
 5. No AI provider is required: the harness passes with the model offline (`R1b`).
 
 ---
@@ -84,7 +84,7 @@ Local tests prove the *logic*. They cannot prove the *deployment*: migrations ap
 
 ## 4. Certification position
 
-`certifiedCapabilities` in `docs/ops/production-status.json` remains **empty**. The new capability row `ai-workforce` is `TESTED` (implemented + automated tests), not `STAGED` — because staged requires browser/hosted evidence that does not exist yet. Advancing it requires:
+`certifiedCapabilities` in `docs/ops/production-status.json` remains empty. The new capability row `ai-workforce` is `TESTED` (implemented + automated tests), not `STAGED` — because staged requires browser/hosted evidence that does not exist yet. Advancing it requires:
 
 1. a successful harness run with its JSON report attached;
 2. the tenant-isolation CI job green;

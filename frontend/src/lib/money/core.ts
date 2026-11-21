@@ -6,20 +6,20 @@
  *
  * Rules it enforces
  * -----------------
- * 1. **Strict currency isolation.** A shopper only ever sees the currency of
+ * 1. Strict currency isolation. A shopper only ever sees the currency of
  *    the country they are shopping from. The listing currency (NGN) is never
  *    rendered in a customer surface.
- * 2. **No hardcoded rates.** The rate comes from the server
+ * 2. No hardcoded rates. The rate comes from the server
  *    (`GET /localization/context` → `displayRate`), resolved from `fx_rates`
  *    with a disclosed fallback tier. The browser never invents one.
- * 3. **Decimal-only arithmetic.** Amounts and the rate are parsed to scaled
+ * 3. Decimal-only arithmetic. Amounts and the rate are parsed to scaled
  *    BigInt numerators, multiplied exactly, then rounded once, HALF_UP, to the
  *    ISO 4217 minor units of the display currency — the same rule the backend
  *    applies in `roundMoney()`.
- * 4. **Fail safe.** If a rate is missing (or an amount is in a currency we
+ * 4. Fail safe. If a rate is missing (or an amount is in a currency we
  *    cannot convert from), it says "Price unavailable" instead of showing a
  *    number in the wrong currency.
- * 5. **One snapshot per request.** The server resolves the snapshot during SSR
+ * 5. One snapshot per request. The server resolves the snapshot during SSR
  *    and hands it to the client, so cached HTML is already in the visitor's
  *    currency and a foreign symbol never flashes before hydration.
  */

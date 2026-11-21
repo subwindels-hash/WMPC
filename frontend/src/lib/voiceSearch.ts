@@ -5,8 +5,8 @@
  *  1. The browser's Web Speech API (`SpeechRecognition`). It transcribes on
  *     device/browser and needs no upload at all.
  *  2. `MediaRecorder` → the WMPC API (`POST /search/voice`), which forwards the
- *     recording to a server-side speech-to-text provider **only if an operator
- *     configured one**. When none is configured the API says so (503
+ *     recording to a server-side speech-to-text provider only if an operator
+ *     configured one. When none is configured the API says so (503
  *     STT_UNAVAILABLE) and the UI shows that message — it never pretends a
  *     transcript appeared.
  *

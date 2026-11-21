@@ -11,7 +11,7 @@ import { understand } from '../src/services/assistantConversation.js';
  *
  *  • options come from `Product.variant_options`, parsed with the same schema
  *    the order flow validates against;
- *  • **stock is shared across the product** — a size is not separately stocked,
+ *  • stock is shared across the product — a size is not separately stocked,
  *    so "size 42 is in stock" would be a fabrication;
  *  • options are chosen at ORDER time; the cart line has no variant, so the
  *    assistant must never imply the cart remembers a choice;

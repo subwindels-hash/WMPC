@@ -1,6 +1,6 @@
 # Security hardening runbook
 
-**Scope:** the controls the platform enforces in code, how they are proven, and
+Scope: the controls the platform enforces in code, how they are proven, and
 what an external reviewer should attack first. The threat model
 (`docs/security/threat-model.md`) describes what could go wrong; this document
 describes what is mechanically prevented from going wrong, and how you can
@@ -43,7 +43,7 @@ because each one is easy to reintroduce.
 ### 1. Tenant GUCs were assembled as SQL text (latent, high impact)
 
 `buildSetLocalStatements` built `SET LOCAL "app.tenant_id" = '<value>'` using a
-sanitiser that escaped `'` to `''` **and then truncated to 128 characters**.
+sanitiser that escaped `'` to `''` and then truncated to 128 characters.
 A value whose escaped form straddled the boundary was cut between the two
 quotes of an escape pair. Proven against PostgreSQL 17 with `127 × 'a'` plus a
 single quote:
@@ -58,7 +58,7 @@ that mitigation is upstream and accidental, not a property of the code that
 builds the statement. The GUCs are the input to every RLS policy, so this is
 the last place to rely on luck.
 
-**Fix:** values are no longer interpolated. `buildGucBindings` emits
+Fix: values are no longer interpolated. `buildGucBindings` emits
 `SELECT set_config($1, $2, $3)` with bind parameters; only the constant
 `SET LOCAL ROLE "wmpc_runtime"` is sent as literal SQL. Verified against real
 PostgreSQL that hostile values (quote at the truncation boundary,
@@ -74,7 +74,7 @@ The test now imports the real builder.
 #### Correction (2026-09-27): this fix shipped broken, and the tests said fine
 
 The replacement statement was written as `SELECT set_config($1, $2, true)` —
-two placeholders — while **three** parameters were bound. PostgreSQL rejected
+two placeholders — while three parameters were bound. PostgreSQL rejected
 every tenant-scoped transaction:
 
 ```
@@ -82,17 +82,17 @@ every tenant-scoped transaction:
 ```
 
 That is every write and every read in the application. It was caught only when
-CI ran the real-PostgreSQL job, where **51 of 256 suites failed in their
-setup hooks**.
+CI ran the real-PostgreSQL job, where 51 of 256 suites failed in their
+setup hooks.
 
 Two failures let it through, and both are worth naming:
 
-1. **The unit test asserted the SQL string verbatim** —
+1. The unit test asserted the SQL string verbatim —
    `expect(binding.sql).toBe('SELECT set_config($1, $2, true)')`. It was a
    transcription of the code, so it agreed with the bug. Exactly the failure
    mode the paragraph above describes, reintroduced one section later in the
    same change.
-2. **The offline suite skips every database-backed test**, so "does this
+2. The offline suite skips every database-backed test, so "does this
    statement execute" was never asked locally. A statement can only be proven
    by a database.
 
@@ -101,11 +101,11 @@ Now enforced by:
 - `tests/tenantGucExecution.test.ts` (DB-gated) — executes the bindings,
   reads the GUCs back, and checks they do not leak past the transaction.
   Confirmed to fail with the original two-placeholder statement.
-- The unit tests assert a **property** instead of a literal: the number of
+- The unit tests assert a property instead of a literal: the number of
   distinct `$n` placeholders must equal `params.length`. A string comparison
   cannot see a bind-arity error; a count can.
 
-**Rule of thumb this earned:** a test that pins a literal your code also
+Rule of thumb this earned: a test that pins a literal your code also
 produces is a copy, not a check. Assert the relationship the value must
 satisfy.
 
@@ -114,8 +114,8 @@ satisfy.
 The API runs behind the ALB defined in `infra/terraform/aws/app.tf`, but
 Express was never told. `req.ip` was therefore the load balancer for every
 request, and all per-IP rate limiting — the global limiter, password reset,
-gift-card redemption — degraded into **one shared bucket for the entire
-platform**. One client could exhaust the global limit and lock every user out,
+gift-card redemption — degraded into one shared bucket for the entire
+platform. One client could exhaust the global limit and lock every user out,
 while genuine per-client throttling never happened.
 
 Demonstrated with five distinct client addresses through one proxy:
@@ -125,9 +125,9 @@ trust proxy = 0: 200 200 200 429 429   <- distinct clients throttled as ONE buck
 trust proxy = 1: 200 200 200 200 200   <- each client has its own bucket
 ```
 
-**Fix:** `TRUST_PROXY_HOPS` (default `0`, `1` behind the ALB) is applied with
+Fix: `TRUST_PROXY_HOPS` (default `0`, `1` behind the ALB) is applied with
 `app.set('trust proxy', …)` before any middleware reads `req.ip`, and is
-**required to be non-zero in production** — the API refuses to boot otherwise,
+required to be non-zero in production — the API refuses to boot otherwise,
 so this cannot silently regress in a new environment.
 
 It is a hop count and never `true`. `trust proxy = true` believes the
@@ -173,10 +173,10 @@ again — the same defect, reintroduced by infrastructure rather than code.
 
 ## What this does not cover
 
-- **External penetration testing.** These are internal controls with internal
+- External penetration testing. These are internal controls with internal
   proofs. Phase 7 remains `EXTERNAL_REVIEW_REQUIRED` in
   `docs/ops/production-status.json` until a third party has attacked it.
-- **Dependency and secret scanning** run as separate CI jobs
+- Dependency and secret scanning run as separate CI jobs
   (`dependency-audit`, `secret-scan`); they are not duplicated here.
-- **Authorization correctness.** RBAC and tenant isolation are proven by the
+- Authorization correctness. RBAC and tenant isolation are proven by the
   RLS evidence job against real PostgreSQL, not by this gate.

@@ -1,6 +1,6 @@
 # WMPC Unified Search & AI Assistant — implementation and verification report
 
-**Date:** 2026-10-25 · **Branch:** `arena/b7225ac1-wmpc` · **Scope:** web (desktop + mobile web) and the Expo mobile app.
+Date: 2026-10-25 · Branch: `arena/b7225ac1-wmpc` · Scope: web (desktop + mobile web) and the Expo mobile app.
 
 This is the deliverable report for the "connect all five search modes to the real
 marketplace backend and the WMPC AI assistant" task. Every statement below is
@@ -11,19 +11,19 @@ either a code path you can open or a number taken from a test/build log named in
 
 ## 1. Completed vs. unavailable
 
-One interface, five modes. `GET /search/capabilities` reports the **real** state
+One interface, five modes. `GET /search/capabilities` reports the real state
 of each mode for the deployment that answers, and every client renders that
 state instead of assuming. A mode that is not configured says so.
 
 | Mode | Status | What actually happens | Depends on config? |
 |---|---|---|---|
-| **1. Text** | ✅ Working | `GET /search/unified` over PostgreSQL: products, professional services, vendors/providers, categories, tags. Partial matches (`contains`, case-insensitive), tokenised multi-term queries with stopword stripping, a curated `search_synonyms` table, prefix/title-weighted relevance scoring, filters (category, vendor type, price range, rating, country/state/city, in-stock), 5 sort orders, pagination + infinite scroll, autocomplete (`/search/autocomplete`), trending (`/search/trending`), recent searches (`/search/history` + local `wmpc:recentSearches`), empty-state copy. Visibility enforced: only `ACTIVE` products of `ACTIVE` vendors, tenant-scoped, region-aware pricing. Courses/tickets/subscriptions/bookings/bundles/memberships are reachable through the same catalog surface via `product_type`/entity filters and the unified result card. | No |
-| **2. Voice** | ✅ Working (browser path) / ⚠️ server STT optional | Web Speech API in the browser with the language list from `SEARCH_VOICE_LANGUAGES`; permission requested **only** when the shopper presses the mic; the transcript is shown and editable before the search runs; unsupported browsers and denied permissions get distinct, honest messages. `POST /search/voice` also accepts `audioBase64` and transcribes server-side **only when `AI_STT_API_URL` + `AI_STT_API_KEY` are set** — otherwise it returns `503 STT_UNAVAILABLE` and the UI says so. It never reports success for a failed transcription. | Server STT: yes |
-| **3. Image** | ✅ Working (local visual index) / ⚠️ OCR off by default | `POST /search/image` (multipart field `image`): server-side magic-byte validation, size limit, EXIF/GPS stripping, perceptual-average-hash similarity against the `product_image_index` table, distance threshold, preview, progress, cancel and retry in the UI. The response reports `index.indexedProducts` vs `activeProducts`, so an empty index produces "no product images are indexed yet" rather than fake matches. OCR terms are added only when `SEARCH_OCR_API_URL` + `SEARCH_OCR_API_KEY` are configured; otherwise `ocrAvailable: false`. Uploaded query photos are **not persisted**. | OCR: yes |
-| **4. Barcode / QR** | ✅ Working | `POST /search/barcode` resolves EAN-13, EAN-8, UPC-A, UPC-E, Code 128/39, ITF-14, QR and Data Matrix payloads against `product_barcodes`, then vendor SKUs (`product_variations.sku`), then serial numbers. GS1 check-digit validation and UPC-E→UPC-A expansion implemented and unit-tested. `POST /search/barcode/decode` decodes a photo **server-side** with `zxing-wasm` (no third-party service, no key, no cost). Unknown code → `found: false` + the backend's real `alternatives` + "Product not found" copy. QR payloads are classified: catalog/serial references search the catalog, WMPC-hosted links may be offered, **external URLs are never opened and never executed** — they are shown as text with a warning (`SEARCH_QR_TRUSTED_HOSTS` decides what counts as internal). Mobile adds camera scanning with torch and an explicit stop control (`expo-barcode-scanner`), plus photo and typed-entry fallbacks. | No |
-| **5. WMPC AI assistant** | ✅ Working (grounded) | The AI tab reuses the existing grounded `PlatformAssistantPanel` → `POST /ai/assistant/turn` (or `/ai/assistant/public/turn` for guests). Intent parsing, price/currency/category/location/availability/rating filters and recommendations all resolve through the **same** catalog services as text search; results are real, clickable listings. With `WMPC_AI_PROVIDER=LOCAL` (the default) the runtime is the deterministic policy engine and the panel labels advice vs. verified data; a hosted model is used only if an operator configures one. It cannot bypass payment, order, account or admin authorization — purchasing goes through the existing confirmed workflows. | Hosted LLM: optional |
+| 1. Text | ✅ Working | `GET /search/unified` over PostgreSQL: products, professional services, vendors/providers, categories, tags. Partial matches (`contains`, case-insensitive), tokenised multi-term queries with stopword stripping, a curated `search_synonyms` table, prefix/title-weighted relevance scoring, filters (category, vendor type, price range, rating, country/state/city, in-stock), 5 sort orders, pagination + infinite scroll, autocomplete (`/search/autocomplete`), trending (`/search/trending`), recent searches (`/search/history` + local `wmpc:recentSearches`), empty-state copy. Visibility enforced: only `ACTIVE` products of `ACTIVE` vendors, tenant-scoped, region-aware pricing. Courses/tickets/subscriptions/bookings/bundles/memberships are reachable through the same catalog surface via `product_type`/entity filters and the unified result card. | No |
+| 2. Voice | ✅ Working (browser path) / ⚠️ server STT optional | Web Speech API in the browser with the language list from `SEARCH_VOICE_LANGUAGES`; permission requested only when the shopper presses the mic; the transcript is shown and editable before the search runs; unsupported browsers and denied permissions get distinct, honest messages. `POST /search/voice` also accepts `audioBase64` and transcribes server-side only when `AI_STT_API_URL` + `AI_STT_API_KEY` are set — otherwise it returns `503 STT_UNAVAILABLE` and the UI says so. It never reports success for a failed transcription. | Server STT: yes |
+| 3. Image | ✅ Working (local visual index) / ⚠️ OCR off by default | `POST /search/image` (multipart field `image`): server-side magic-byte validation, size limit, EXIF/GPS stripping, perceptual-average-hash similarity against the `product_image_index` table, distance threshold, preview, progress, cancel and retry in the UI. The response reports `index.indexedProducts` vs `activeProducts`, so an empty index produces "no product images are indexed yet" rather than fake matches. OCR terms are added only when `SEARCH_OCR_API_URL` + `SEARCH_OCR_API_KEY` are configured; otherwise `ocrAvailable: false`. Uploaded query photos are not persisted. | OCR: yes |
+| 4. Barcode / QR | ✅ Working | `POST /search/barcode` resolves EAN-13, EAN-8, UPC-A, UPC-E, Code 128/39, ITF-14, QR and Data Matrix payloads against `product_barcodes`, then vendor SKUs (`product_variations.sku`), then serial numbers. GS1 check-digit validation and UPC-E→UPC-A expansion implemented and unit-tested. `POST /search/barcode/decode` decodes a photo server-side with `zxing-wasm` (no third-party service, no key, no cost). Unknown code → `found: false` + the backend's real `alternatives` + "Product not found" copy. QR payloads are classified: catalog/serial references search the catalog, WMPC-hosted links may be offered, external URLs are never opened and never executed — they are shown as text with a warning (`SEARCH_QR_TRUSTED_HOSTS` decides what counts as internal). Mobile adds camera scanning with torch and an explicit stop control (`expo-barcode-scanner`), plus photo and typed-entry fallbacks. | No |
+| 5. WMPC AI assistant | ✅ Working (grounded) | The AI tab reuses the existing grounded `PlatformAssistantPanel` → `POST /ai/assistant/turn` (or `/ai/assistant/public/turn` for guests). Intent parsing, price/currency/category/location/availability/rating filters and recommendations all resolve through the same catalog services as text search; results are real, clickable listings. With `WMPC_AI_PROVIDER=LOCAL` (the default) the runtime is the deterministic policy engine and the panel labels advice vs. verified data; a hosted model is used only if an operator configures one. It cannot bypass payment, order, account or admin authorization — purchasing goes through the existing confirmed workflows. | Hosted LLM: optional |
 
-**Explicitly unavailable / not enabled in this deployment**
+Explicitly unavailable / not enabled in this deployment
 
 - Server-side speech-to-text — needs `AI_STT_API_URL` + `AI_STT_API_KEY`. Until then `POST /search/voice` with audio returns `503 STT_UNAVAILABLE`; the browser Web Speech path still works.
 - OCR on uploaded photos — needs `SEARCH_OCR_API_URL` + `SEARCH_OCR_API_KEY`. Reported as `ocrAvailable: false`.
@@ -57,15 +57,15 @@ state instead of assuming. A mode that is not configured says so.
                     PostgreSQL · product_image_index · product_barcodes
 ```
 
-- **Indexing on catalog change:** `product.service.ts` schedules post-commit hooks — `reindexProduct` on create/update, `unindexProduct` on delete, `scheduleVisualIndex` on create **and** on image replacement; `productMedia.service.ts` re-indexes the visual hash when a primary media row is added. Barcodes are indexed by `indexProductBarcode` inside the vendor barcode endpoints. Nothing runs inside a DB transaction; nothing blocks the commerce flow.
-- **Documented indexing delay:** `GET /search/capabilities` → `index.indexingDelaySeconds = 30` (post-commit hook budget). Public search results are cached for at most **30 seconds** (`SEARCH_RESULT_TTL_SECONDS`, via `cache.service.ts`: Redis when configured, an in-process TTL/LRU tier otherwise), and every catalog write invalidates the `wmpc:cache:search:` and `wmpc:cache:storefront:feed:` key prefixes in a post-commit hook, so a create / update / unpublish reaches shoppers inside that same 30-second convergence window. The visual/ranking index converges on the same budget.
-  - **What is *not* cached:** any location-scoped search (a `countryId` / `stateId` / `cityId` / `country` / `state` / `city` / `lat` / `lng` / `radiusKm` filter makes `isSearchCacheable()` return `false`, so it always executes fresh), per-user recent searches and search history, and the AI assistant's grounding lookups beyond the catalog page they reuse.
-  - **Why caching cannot cross a tenant or a user:** the cached payload is produced by `executeSearchProducts()`, which always runs under `withTenantContext(searchPlatformContext(), …)` — the module-14 cross-tenant *public mall* read posture — so there is no tenant-specific variant of a result page that could be served to the wrong tenant. The cache key is `searchFingerprint()`, a stable hash of the normalized query, filters, sort and page only; it carries **no** user identity, and product search is not personalized (`userId: null`). Per-user data lives in separate, uncached functions.
-  - **Test-suite consequence (found during the merge):** because the in-process tier works with no Redis present, a test that mutates catalog rows with a raw `tx.product.update(...)` now reads a stale cached page. Mutate through the service layer (`updateProduct`) and await `cacheInvalidatePrefix(`${CACHE_NAMESPACE}:search:`)` — the invalidation hook is fire-and-forget post-commit, so awaiting it makes the assertion deterministic instead of racy. `tests/barcodeSearchDb.test.ts` does exactly this.
-- **Indexes:** `product_barcodes` has unique `(code, tenant)`-scoped lookup indexes plus `product_id`/`format` indexes (migration `20261025090000_product_barcode_search`); the search paths reuse the existing product/vendor/category indexes.
-- **Caching:** `GET /search/capabilities` is public with a 60-second cache; the relevance backend seam caches nothing stale — PostgreSQL stays authoritative.
-- **Security:** API keys live only in server env (`env.ts`, zod-validated, registered in the super-admin configuration registry). Uploads are memory-only, type-sniffed, size-capped (`SEARCH_IMAGE_MAX_BYTES`, `SEARCH_VOICE_MAX_AUDIO_BYTES`), metadata-stripped, and never written to disk. A dedicated `searchUploadLimiter` returns `429 SEARCH_UPLOAD_RATE_LIMIT`. Errors are typed codes, never stack traces. Tenant isolation is enforced by RLS + `searchPlatformContext()`; a cross-tenant vendor barcode read returns **404**, not 403 (deliberate non-disclosure).
-- **Analytics:** `searchMeasurement.service` records success, zero-result, latency and error counts tagged `FULL_TEXT`/`VOICE`/`IMAGE`/`BARCODE`. QR payloads are logged only as `qr:<kind>` — never the payload. `GET /search/measurement` is ADMIN/SUPER_ADMIN only. No query text is stored with an identity beyond the shopper's own `search_history` rows (unique per `(user_id, query)`, deletable by the shopper via `DELETE /search/history`).
+- Indexing on catalog change: `product.service.ts` schedules post-commit hooks — `reindexProduct` on create/update, `unindexProduct` on delete, `scheduleVisualIndex` on create and on image replacement; `productMedia.service.ts` re-indexes the visual hash when a primary media row is added. Barcodes are indexed by `indexProductBarcode` inside the vendor barcode endpoints. Nothing runs inside a DB transaction; nothing blocks the commerce flow.
+- Documented indexing delay: `GET /search/capabilities` → `index.indexingDelaySeconds = 30` (post-commit hook budget). Public search results are cached for at most 30 seconds (`SEARCH_RESULT_TTL_SECONDS`, via `cache.service.ts`: Redis when configured, an in-process TTL/LRU tier otherwise), and every catalog write invalidates the `wmpc:cache:search:` and `wmpc:cache:storefront:feed:` key prefixes in a post-commit hook, so a create / update / unpublish reaches shoppers inside that same 30-second convergence window. The visual/ranking index converges on the same budget.
+  - What is *not* cached: any location-scoped search (a `countryId` / `stateId` / `cityId` / `country` / `state` / `city` / `lat` / `lng` / `radiusKm` filter makes `isSearchCacheable()` return `false`, so it always executes fresh), per-user recent searches and search history, and the AI assistant's grounding lookups beyond the catalog page they reuse.
+  - Why caching cannot cross a tenant or a user: the cached payload is produced by `executeSearchProducts()`, which always runs under `withTenantContext(searchPlatformContext(), …)` — the module-14 cross-tenant *public mall* read posture — so there is no tenant-specific variant of a result page that could be served to the wrong tenant. The cache key is `searchFingerprint()`, a stable hash of the normalized query, filters, sort and page only; it carries no user identity, and product search is not personalized (`userId: null`). Per-user data lives in separate, uncached functions.
+  - Test-suite consequence (found during the merge): because the in-process tier works with no Redis present, a test that mutates catalog rows with a raw `tx.product.update(...)` now reads a stale cached page. Mutate through the service layer (`updateProduct`) and await `cacheInvalidatePrefix(`${CACHE_NAMESPACE}:search:`)` — the invalidation hook is fire-and-forget post-commit, so awaiting it makes the assertion deterministic instead of racy. `tests/barcodeSearchDb.test.ts` does exactly this.
+- Indexes: `product_barcodes` has unique `(code, tenant)`-scoped lookup indexes plus `product_id`/`format` indexes (migration `20261025090000_product_barcode_search`); the search paths reuse the existing product/vendor/category indexes.
+- Caching: `GET /search/capabilities` is public with a 60-second cache; the relevance backend seam caches nothing stale — PostgreSQL stays authoritative.
+- Security: API keys live only in server env (`env.ts`, zod-validated, registered in the super-admin configuration registry). Uploads are memory-only, type-sniffed, size-capped (`SEARCH_IMAGE_MAX_BYTES`, `SEARCH_VOICE_MAX_AUDIO_BYTES`), metadata-stripped, and never written to disk. A dedicated `searchUploadLimiter` returns `429 SEARCH_UPLOAD_RATE_LIMIT`. Errors are typed codes, never stack traces. Tenant isolation is enforced by RLS + `searchPlatformContext()`; a cross-tenant vendor barcode read returns 404, not 403 (deliberate non-disclosure).
+- Analytics: `searchMeasurement.service` records success, zero-result, latency and error counts tagged `FULL_TEXT`/`VOICE`/`IMAGE`/`BARCODE`. QR payloads are logged only as `qr:<kind>` — never the payload. `GET /search/measurement` is ADMIN/SUPER_ADMIN only. No query text is stored with an identity beyond the shopper's own `search_history` rows (unique per `(user_id, query)`, deletable by the shopper via `DELETE /search/history`).
 
 ---
 
@@ -83,10 +83,10 @@ Base path `/api/v1`. All handlers in `backend/src/controllers/search.controller.
 | `GET /search/history` · `DELETE /search/history` | auth | Recent searches (read / clear) |
 | `POST /search/click` | optional | Click attribution with a per-page `searchTrackingToken` |
 | `GET /search/measurement` | ADMIN/SUPER_ADMIN | Search analytics |
-| `POST /search/voice` | optional | `{webSpeechText}` **or** `{audioBase64, audioMimeType, language}` + filters |
-| `POST /search/image` | optional | multipart field **`image`**; `limit`, `maxDistance`, `useOcr` |
+| `POST /search/voice` | optional | `{webSpeechText}` or `{audioBase64, audioMimeType, language}` + filters |
+| `POST /search/image` | optional | multipart field `image`; `limit`, `maxDistance`, `useOcr` |
 | `POST /search/barcode` | optional | `{code, format?, alternativeQuery?, limit?}` |
-| `POST /search/barcode/decode` | optional | multipart field **`image`** → server-side zxing decode + lookup |
+| `POST /search/barcode/decode` | optional | multipart field `image` → server-side zxing decode + lookup |
 | `GET /search/barcode/validate` | optional | Check-digit/format/QR classification without a lookup |
 | `GET|PUT /search/barcodes` · `GET /search/barcodes/availability` | auth + `products.update` | Vendor barcode management |
 | `POST /search/image/index` · `POST /search/image/reindex` | `products.update` / `admin.manage` | Visual index maintenance |
@@ -107,11 +107,11 @@ Client code: `frontend/src/lib/{searchCapabilities,voiceSearch,barcodeScanner}.t
 
 | Addition | Where | License / cost | Fallback |
 |---|---|---|---|
-| `zxing-wasm@2.2.4` | backend | Apache-2.0, **free**, runs in-process (WASM) | Manual entry + vendor SKU lookup; `GET /search/barcode/validate` still validates typed codes |
-| `expo-barcode-scanner@~13.0.1` | mobile | MIT, **free**, on-device | Server-side photo decode (`POST /search/barcode/decode`) + typed entry; both work on every device |
+| `zxing-wasm@2.2.4` | backend | Apache-2.0, free, runs in-process (WASM) | Manual entry + vendor SKU lookup; `GET /search/barcode/validate` still validates typed codes |
+| `expo-barcode-scanner@~13.0.1` | mobile | MIT, free, on-device | Server-side photo decode (`POST /search/barcode/decode`) + typed entry; both work on every device |
 | `sharp` (already present) | backend | Apache-2.0, free | n/a — used for hashing/metadata stripping |
 
-**No new paid third-party API was added.** OCR, hosted STT, Meilisearch and a
+No new paid third-party API was added. OCR, hosted STT, Meilisearch and a
 hosted LLM are all *optional seams* that stay off until an operator sets the
 credentials, and each one has a working fallback above. If any is enabled later,
 the cost, approval and fallback must be recorded here first — that is why the
@@ -126,8 +126,8 @@ Every number below was measured on 2026-10-25 in this checkout, after merging
 committed; the commands are given so each line can be reproduced.
 
 DB-gated suites ran against the embedded PostgreSQL on `127.0.0.1:55433`,
-recreated empty and then migrated (`npm run db:local:migrate`: **115 applied, 0
-skipped**; RLS 742 ENABLE / 69 FORCE / 742 policies / 768 public tables), with
+recreated empty and then migrated (`npm run db:local:migrate`: 115 applied, 0
+skipped; RLS 742 ENABLE / 69 FORCE / 742 policies / 768 public tables), with
 `backend/scripts/miniredis.mjs` listening on `6379`. Both are prerequisites, not
 optional fixtures — §10.1 records the 17 files that fail without Redis and the
 `roles_name_key` collisions a seeded database causes, and §10.7 records why Redis
@@ -135,16 +135,16 @@ must be flushed whenever the database is recreated.
 
 | Check | Command | Result |
 |---|---|---|
-| Backend full suite | `WMPC_RUN_DB_TESTS=1 npx vitest run --maxWorkers=1` | **4341 passed, 0 failed, 0 skipped** (354 files) in 320 s |
-| Frontend full suite | `npx vitest run --maxWorkers=1` | **1122 passed, 0 failed** (123 files) |
-| Mobile suite | `npm test -- --maxWorkers=1` | **240 passed, 0 failed** (28 suites) |
+| Backend full suite | `WMPC_RUN_DB_TESTS=1 npx vitest run --maxWorkers=1` | 4341 passed, 0 failed, 0 skipped (354 files) in 320 s |
+| Frontend full suite | `npx vitest run --maxWorkers=1` | 1122 passed, 0 failed (123 files) |
+| Mobile suite | `npm test -- --maxWorkers=1` | 240 passed, 0 failed (28 suites) |
 | Backend typecheck | `WMPC_TSC_HEAP_MB=6144 npm run typecheck` | 0 errors — but only after an 8 GiB swapfile; see §10.4 |
 | Frontend typecheck | `npx tsc -p tsconfig.json --noEmit` | 0 errors |
 | Mobile typecheck | `npx tsc --noEmit` | 0 errors |
 | Backend lint | `npm run lint` | 0 errors (fixed a `no-constant-binary-expression` inherited from `main`, §10.8) |
 | Frontend lint | `npm run lint` | 0 errors, 2 pre-existing warnings in untouched files |
 | Mobile lint | `npm run lint` | 0 errors, 15 pre-existing warnings in untouched files |
-| Frontend production build | `npm run build` | ✓ compiled in 29.2 s, **277/277 static pages**, `/search` prerendered at 25.5 kB (167 kB first load) |
+| Frontend production build | `npm run build` | ✓ compiled in 29.2 s, 277/277 static pages, `/search` prerendered at 25.5 kB (167 kB first load) |
 | Inventory gate | `node backend/scripts/verify-inventory.mjs` | derived values confirmed against source (767 models · 96 enums · 1522 paths · 1931 operations · 841 queries · 1090 mutations · 731 RLS tables) |
 | Repository gates | all 14 `:check` scripts | PASS — `db:migrate:baseline`, `openapi`, `events`, `diagrams`, `sbom`, `graphql`, `infra`, `observability`, `security`, `privacy`, `sdk`, `api-reference`, `inventory`, `docs-portal` |
 | Mobile bundle gate | `npm run verify:imports` | 123 mobile source files resolve cleanly |
@@ -156,13 +156,13 @@ Search-specific suites (all green): `barcodeSearch` 20, `barcodeDecoder` 7,
 `barcodeSearchDb` 20, `schemaDriftDb` 3, `windels` 2; mobile
 `barcodeSearch` + `barcodeScanSheet` 21.
 
-**Mandatory acceptance criteria → where each is proven**
+Mandatory acceptance criteria → where each is proven
 
 | Criterion | Evidence |
 |---|---|
 | Real text results | `searchModes`, `unifiedSearch` (web + mobile), `/search/unified` contract tests |
 | Voice transcribe → search | `voiceSearch` (mobile lib), `VoiceSearchSheet` tests, `searchModes` voice contract; denied/unsupported paths asserted |
-| Image real matches **or** truthful unavailable message | `searchUploads` 9, `searchModes` image contract (asserts `index` coverage + `notice`), `visualIndexStats()` |
+| Image real matches or truthful unavailable message | `searchUploads` 9, `searchModes` image contract (asserts `index` coverage + `notice`), `visualIndexStats()` |
 | Barcode finds an existing product | `barcodeSearchDb` 20 against real rows; `barcodeSearch` 20 offline |
 | QR handled safely | `barcodeSearch` QR classification tests (vCard/URL/serial/text), `BarcodeScanSheet` "never offers navigation for an external QR link" |
 | Invalid barcodes → useful errors | `barcodeDecoder` 7, `barcodeSearch` validation tests (`EMPTY`/`TOO_LONG`/`UNRECOGNISED`/`CHECKSUM`), mobile "not found + alternatives" test |
@@ -175,11 +175,11 @@ Search-specific suites (all green): `barcodeSearch` 20, `barcodeDecoder` 7,
 | Automated tests cover success / invalid / failure / permissions | suites listed above |
 | Production build, lint, typecheck, regressions | table above |
 
-**Manual testing performed in this environment (stated honestly).** The sandbox
+Manual testing performed in this environment (stated honestly). The sandbox
 has no camera, no microphone and no GUI browser, so *device-level* passes were
 not possible. Everything below was nevertheless executed for real, against a
 running API server (`tsx src/index.ts`, port 5000) on the embedded PostgreSQL
-with all 109 migrations applied, **730 RLS-enabled tables and 57 FORCE RLS**,
+with all 109 migrations applied, 730 RLS-enabled tables and 57 FORCE RLS,
 and a seeded demo catalog (8 listings across PHYSICAL / SERVICE / COURSE /
 EVENT_TICKET / SUBSCRIPTION, 3 registered identifiers, 8 indexed cover images):
 
@@ -189,13 +189,13 @@ EVENT_TICKET / SUBSCRIPTION, 3 registered identifiers, 8 indexed cover images):
 - `POST /search/image` with a real PNG → `matches[0]` = *Ankara Two-Piece Set*,
   `similarity 100`, `matchedOn "visual-hash"`, `index {indexedProducts: 8,
   activeProducts: 8, coverage: 1}`.
-- `POST /search/barcode` `5901234123457` → **found**, `matchedBy "barcode"`,
+- `POST /search/barcode` `5901234123457` → found, `matchedBy "barcode"`,
   `format EAN_13`, product + `/products/9` link. `WMPC-SKU-0042` → found.
   `2000000000015` (valid EAN-13, not in catalog) → `found: false`, "Product not
   found — no published WMPC listing carries this code." `5901234123456` (bad
   check digit) → "That barcode failed its GS1 check digit — it was probably
   mis-scanned."
-- `POST /search/barcode/decode` with **real rendered symbol images** (`bwip-js`
+- `POST /search/barcode/decode` with real rendered symbol images (`bwip-js`
   EAN-13 / EAN-8 / Code 128, `qrcode` QR): engine `zxing-wasm (in-process)`,
   decoded `5901234123457` EAN_13 → Ankara Two-Piece Set; `WMPC-SKU-0042`
   CODE_128 → Steel Water Bottle; `96385074` EAN_8 → Adire Indigo Scarf.
@@ -206,14 +206,14 @@ EVENT_TICKET / SUBSCRIPTION, 3 registered identifiers, 8 indexed cover images):
   `action NONE`, "Blocked: a QR code tried to pass a \"javascript:\" payload.
   WMPC never executes these."
 - `POST /search/voice` with a browser transcript → `provider "web-speech"`,
-  `language "en-NG"` + real results. With `audioBase64` and **no STT
-  configured** → `503 STT_UNAVAILABLE`. With a blank transcript → `400
+  `language "en-NG"` + real results. With `audioBase64` and no STT
+  configured → `503 STT_UNAVAILABLE`. With a blank transcript → `400
   NO_VOICE_INPUT`. No path returned fabricated results.
 - `POST /ai/assistant/public/turn`: "ankara" → *Ankara Two-Piece Set — ₦24,500
   by Windels Demo Store*; "steel bottle" → *WMPC Steel Water Bottle 750ml —
   USD 12.99* (currency preserved); "cleaning services" → the real service with
-  its price unit; "ankara dress under 30000 naira" → 5 listings, **all under
-  ₦30,000** (the ₦35,000 course correctly excluded). Every product group item
+  its price unit; "ankara dress under 30000 naira" → 5 listings, all under
+  ₦30,000 (the ₦35,000 course correctly excluded). Every product group item
   carries `id`, `title`, `price`, `currency`, `url`, `rating`, `vendor` from the
   grounding row.
 - `GET /search/capabilities` → all five modes `available: true`, each with its
@@ -224,7 +224,7 @@ EVENT_TICKET / SUBSCRIPTION, 3 registered identifiers, 8 indexed cover images):
 - Earlier, offline: UPC-A `036000291452` and UPC-E `01234565` decoded through
   the production reader and expanded to the correct 13-digit GTINs.
 
-**Still required before sign-off (needs hardware this sandbox does not have):**
+Still required before sign-off (needs hardware this sandbox does not have):
 camera and microphone permission prompts on a physical iOS/Android device,
 torch and stop-control behaviour, on-device scan performance, and a real browser
 pass for Web Speech in Chrome/Edge/Safari — plus a visual check that the new
@@ -235,8 +235,8 @@ small screen (see §7).
 
 ## 6. Privacy and retention (reported by `/search/capabilities`)
 
-Uploaded search images and voice audio are processed in memory and **not
-stored**; EXIF/GPS metadata is stripped before hashing; only the derived hash
+Uploaded search images and voice audio are processed in memory and not
+stored; EXIF/GPS metadata is stripped before hashing; only the derived hash
 and the OCR/STT text are used, then discarded. Search queries are retained per
 the published `retention.searchQueries` window and are deletable by the shopper;
 assistant history is kept 90 days. No search media is written to disk or sent to
@@ -246,11 +246,11 @@ a third party unless an operator configures the optional OCR/STT provider.
 
 ## 7. Remaining configuration, credentials, indexing and deployment steps
 
-1. **Run the migrations.** `20261025090000_product_barcode_search` (new
+1. Run the migrations. `20261025090000_product_barcode_search` (new
    `product_barcodes` table, RLS-enabled, idempotent).
-   The `vendor_profiles.cover_image_url` **schema-drift repair** this branch
+   The `vendor_profiles.cover_image_url` schema-drift repair this branch
    originally shipped as `20261025120000_vendor_profile_cover_image` was
-   **dropped when merging `main`**: PR #109 independently landed the identical
+   dropped when merging `main`: PR #109 independently landed the identical
    idempotent repair as `20261025170000_schema_drift_repair_vendor_profiles`,
    and keeping both would have left two migrations for one column plus a
    timestamp collision with `20261025120000_vendor_payout_automation`. Main's
@@ -258,35 +258,35 @@ a third party unless an operator configures the optional OCR/STT provider.
    mapped in `schema.prisma` that no migration ever created, so every
    vendor-profile INSERT failed with "column does not exist".) It stays guarded
    by `tests/schemaDriftDb.test.ts`.
-2. **Backfill audits.** Two SELECT-only audits were added and are wired into the
+2. Backfill audits. Two SELECT-only audits were added and are wired into the
    coverage test: `backend/scripts/tenant-rls-gift-card-store-backfill-audit.sql`
    and `backend/scripts/tenant-rls-product-barcode-search-backfill-audit.sql`.
    Run them against production and clear any `null_tenant_rows` before cutover.
-3. **Index existing product images** (image search is empty until this runs):
+3. Index existing product images (image search is empty until this runs):
    `POST /api/v1/search/image/reindex` with `admin.manage`. Coverage is then
    visible at `GET /search/capabilities → index.visual`.
-4. **Attach barcodes to catalog items.** Vendors use `PUT /search/barcodes`
+4. Attach barcodes to catalog items. Vendors use `PUT /search/barcodes`
    (permission `products.update`); until a code is attached, a scan falls back to
    SKU/serial matching and then to "not found + alternatives".
-5. **Optional credentials** (all server-side only, all off by default):
+5. Optional credentials (all server-side only, all off by default):
    `AI_STT_API_URL` + `AI_STT_API_KEY` (server STT), `SEARCH_OCR_API_URL` +
    `SEARCH_OCR_API_KEY` (OCR), `MEILISEARCH_URL` + `MEILISEARCH_API_KEY` +
    `MEILISEARCH_INDEX` + `SEARCH_BACKEND=meilisearch` (typo-tolerant ranking).
    Each requires the documented cost + approval before it is turned on.
-6. **Tune the limits** if needed: `SEARCH_VOICE_LANGUAGES`,
+6. Tune the limits if needed: `SEARCH_VOICE_LANGUAGES`,
    `SEARCH_VOICE_MAX_AUDIO_BYTES`, `SEARCH_IMAGE_MAX_BYTES`,
    `SEARCH_QR_TRUSTED_HOSTS` (add any host whose QR links WMPC should treat as
    internal — currently `windelslife.com`, `www.windelslife.com`,
    `app.windels.com`).
-7. **Mobile build:** `expo-barcode-scanner` is a native module — it needs a
+7. Mobile build: `expo-barcode-scanner` is a native module — it needs a
    development build / EAS build (it is not available in Expo Go). The sheet
    detects this and falls back to photo decode + manual entry, so nothing breaks
    in Expo Go, but camera scanning requires the rebuild.
-8. **Device + browser manual pass** (cannot be done in this sandbox): camera and
+8. Device + browser manual pass (cannot be done in this sandbox): camera and
    mic permission prompts on iOS/Android, torch and stop control, Web Speech in
    Chrome/Edge/Safari, denied-permission copy, and a visual check that the new
    controls clear the announcement bar, mobile footer, cart and AI assistant.
-9. **Regenerate derived artifacts after any further source change:**
+9. Regenerate derived artifacts after any further source change:
    `openapi:generate`, `graphql:generate`, `sdk:generate`, `docs-portal:generate`,
    `node scripts/generate-sbom.mjs`, `node scripts/generate-diagrams.mjs`,
    `db:migrate:baseline`, and `node scripts/generate-public-api-reference.mjs`
@@ -296,11 +296,11 @@ a third party unless an operator configures the optional OCR/STT provider.
 
 ## 8. Fixes made to pre-existing failures found while verifying
 
-These were failing **before** this work and are unrelated to search, but a green
+These were failing before this work and are unrelated to search, but a green
 regression suite was an acceptance requirement, so they were fixed rather than
 left red:
 
-- `tests/routeReachability.test.ts` counted exported **helpers**
+- `tests/routeReachability.test.ts` counted exported helpers
   (`giftCardStore.controller.ts::maskedPreview`, `::previewCodeMask`) as
   unreachable route handlers. The census now requires a request-shaped first
   parameter, and a new test pins the exemption list so a real handler can never
@@ -308,7 +308,7 @@ left red:
 - `tests/goldenPathOnboarding.test.ts` asserted the literal
   `whatAreYouSelling: form.whatAreYouSelling`, which correct code no longer
   contains (the answer is composed from service categories first). It now pins
-  the payload key **and** the composition.
+  the payload key and the composition.
 - `frontend/src/app/vendor/products/page.tsx`: the infinite-scroll cleanup
   aborted the in-flight "load more" request but never released
   `inFlightMoreRef`, so a filter change or realtime catalog revision could wedge
@@ -341,7 +341,7 @@ old behaviour were re-pinned with the reason recorded.
 ### 9.1 `indexProductImage` could never index anything (image search was structurally empty)
 
 `imageSearch.service.ts` read the product under
-`getServiceContext('imageSearch.service')`, whose tenant GUC is **NULL**. Under
+`getServiceContext('imageSearch.service')`, whose tenant GUC is NULL. Under
 FORCE RLS a NULL-GUC read of a tenant-owned row returns *no row*, so the
 function threw `404 PRODUCT_NOT_FOUND` for products that exist. Its only
 production caller is `scheduleVisualIndex`, a post-commit hook that deliberately
@@ -353,7 +353,7 @@ was truthfully empty because of a bug.
 `reindexAllProductImages` had already been promoted to the platform posture for
 exactly this reason (its comment says so); the per-product indexer was missed.
 It now reads the product platform-scoped — the same Module 14 posture as
-`searchByImage` — and writes the hash row under the **product's own** tenant GUC,
+`searchByImage` — and writes the hash row under the product's own tenant GUC,
 so the `tenant_isolation` WITH CHECK still stamps the product's tenant.
 
 Proven: after the fix, seeding 8 products produced `indexedImages: 8` and
@@ -370,17 +370,17 @@ Proven: `5901234123457` (EAN-13), `96385074` (EAN-8) and `WMPC-SKU-0042`
 (Code 128) now register and resolve to their real listings.
 
 `tests/tenantIsolationTenantContextAdoption.test.ts` was re-pinned for both:
-ambient-census spans 1087 → **1085**, participating files 237 → **235** (neither
+ambient-census spans 1087 → 1085, participating files 237 → 235 (neither
 module calls `getServiceContext` any more), and the Module 45 assertion now
-requires **4** platform-scoped reads in `imageSearch.service.ts` and **zero**
+requires 4 platform-scoped reads in `imageSearch.service.ts` and zero
 ambient ones, with the reason recorded in the test.
 
 ### 9.3 The AI assistant found a product and then denied it
 
 `deterministicAnswer` — the grounded fallback used whenever the model runtime is
 unavailable (i.e. always, with the default `WMPC_AI_PROVIDER=LOCAL`) — rendered
-`comparison`, `services`, `providers`, `bookings` and `account`, but **not
-`products`**. So a shopper who asked for "ankara" received
+`comparison`, `services`, `providers`, `bookings` and `account`, but not
+`products`. So a shopper who asked for "ankara" received
 
 > "I couldn't find a published product, professional service or provider for
 > "ankara"."
@@ -398,7 +398,7 @@ each grounded product as a real `VIEW_PRODUCT` action link.
 ### 9.4 The assistant also inherited discovery's relevance floor
 
 `searchDiscovery` drops anything scoring below 20, so a two-word ask like
-"ankara dress" grounded **nothing** even though `GET /search/unified?q=ankara+dress`
+"ankara dress" grounded nothing even though `GET /search/unified?q=ankara+dress`
 returns the listing. An assistant that searches less well than the search bar is
 not "connected to the real search service", so an empty discovery result now
 falls back to `searchUnified` — the exact service behind `/search/unified`,
@@ -410,7 +410,7 @@ reported as "not found".
 
 ### 9.5 `IdentitySequence.updated_at` had no database default (found by the merged baseline)
 
-`@updatedAt` makes Prisma emit `updated_at TIMESTAMP NOT NULL` **without** a
+`@updatedAt` makes Prisma emit `updated_at TIMESTAMP NOT NULL` without a
 database default, because the client supplies the value. That is fine for a
 schema Prisma owns end to end, and it broke the moment two branches met:
 `scripts/generate-baseline-migration.ts` regenerates DDL for all 767 models, so
@@ -421,7 +421,7 @@ then a bare `INSERT` that named no `updated_at` and failed with a NOT NULL
 violation. Every migration after it was blocked.
 
 The model now carries `@default(now())`, so the regenerated baseline matches the
-default the migration assumed. **No merged migration was edited** — rewriting one
+default the migration assumed. No merged migration was edited — rewriting one
 would change its checksum for everyone who already applied it. Verified:
 `db:local:migrate` applies 115 migrations, skips 0.
 
@@ -444,10 +444,10 @@ deterministic rather than timing-dependent. 20/20.
 ### 9.7 Professional-services changes wrote no realtime events at all (RLS rejection, swallowed five times)
 
 `publishRealtime()` in `professionalService.service.ts` handed
-`appendRealtimeEvent` the **module-level** Prisma client while the caller's
+`appendRealtimeEvent` the module-level Prisma client while the caller's
 tenant context was still ambient. `withTenantId()` stamped the vendor's
 `tenant_id` onto the row, but no connection GUC backed it, so the
-`tenant_isolation` policy on `realtime_events` (ENABLE **and** FORCE) rejected
+`tenant_isolation` policy on `realtime_events` (ENABLE and FORCE) rejected
 the insert:
 
 ```
@@ -456,14 +456,14 @@ new row violates row-level security policy for table "realtime_events"
 
 All five call sites wrapped the call in `.catch(() => undefined)`, so profile
 updates, listing creation, listing update/pause, booking creation and booking
-update emitted **nothing** — and nothing anywhere said so. It surfaced only as an
+update emitted nothing — and nothing anywhere said so. It surfaced only as an
 empty outbox in `professionalServicesDiscoveryDb.test.ts`. The function even
 accepted a `tenantId` argument and then dropped it.
 
 Fixed by running the append under the `realtime.outbox` service identity — the
 identity that policy admits explicitly, and the one `realtimeEvent.service.ts`
 already uses for its own outbox access — with the tenant forced to the
-**aggregate's** tenant rather than the ambient one, so a cross-tenant call cannot
+aggregate's tenant rather than the ambient one, so a cross-tenant call cannot
 attribute an event to the wrong tenant. Emission stays best-effort (the business
 write has already committed) but the swallow is now a log line naming the event
 and the aggregate.
@@ -475,14 +475,14 @@ within the documented indexing delay.
 
 ## 10. Making the merged backend suite green (30 failing files → 0)
 
-After merging `main` into this branch the backend suite reported **30 failed
-files / 23 failed tests / 4137 passed / 181 skipped**. All 30 are now fixed. Two
+After merging `main` into this branch the backend suite reported 30 failed
+files / 23 failed tests / 4137 passed / 181 skipped. All 30 are now fixed. Two
 thirds of them were not code defects at all, and the honest lesson is about how
 the failures were read.
 
 ### 10.1 Two environment causes accounted for 17 files
 
-**No Redis.** 17 files failed at *suite* level with every test skipped and zero
+No Redis. 17 files failed at *suite* level with every test skipped and zero
 assertion failures — BullMQ/ioredis emitted 99 unhandled
 `ECONNREFUSED 127.0.0.1:6379` errors and vitest attributes those to the file.
 This sandbox has no `redis-server` binary and no Docker, but the repository
@@ -490,7 +490,7 @@ already ships `backend/scripts/miniredis.mjs` (a RESP2 server with Lua support)
 for exactly that situation, and `notificationQueueDeliveryRlsDb.test.ts` already
 referenced it. Starting it removed every connection error.
 
-**A seeded database.** With Redis up, the gift-card and commerce suites still
+A seeded database. With Redis up, the gift-card and commerce suites still
 failed — with `duplicate key value violates unique constraint "roles_name_key"`.
 They insert fixtures with fixed ids:
 
@@ -502,7 +502,7 @@ ON CONFLICT (id) DO NOTHING
 The conflict guard covers `id`, not `name`. `db:local:reference` had been run to
 seed the demo catalog used for the live verification in §5, so a `CUSTOMER` role
 already existed at id 5 and the insert violated the *name* index instead. The
-suite must run against a clean **migrated** database, not a seeded one
+suite must run against a clean migrated database, not a seeded one
 (drop/recreate, then `db:local:migrate`: 115 applied, 0 skipped).
 
 Both were my setup, not the code. Worth stating plainly because a test file can
@@ -511,7 +511,7 @@ plus a grep for connection errors is what distinguishes that from real breakage.
 
 ### 10.2 The interesting failures only appeared once tests actually ran
 
-After those two fixes: **17 files / 27 tests failing and 0 skipped** — the 181
+After those two fixes: 17 files / 27 tests failing and 0 skipped — the 181
 tests that had been silently skipping ran for the first time. Several suites had
 been skipping on `main` too, which is how the defects below reached a merge.
 
@@ -535,7 +535,7 @@ call site is not a guard, it just happened to hold.
 The five newly classified tables were placed by what they actually contain, not
 by name: `payment_holds` and `payout_destination_changes` carry `risk_level`,
 `risk_flags`, `ownership_evidence`, `review_history` and `decision_reason`, so
-they are fraud material — retained under AML/CFT and deliberately **not**
+they are fraud material — retained under AML/CFT and deliberately not
 exported, since handing a subject the reviewer's reasoning is tipping-off.
 `security_audit_events` is retained *and* exported (an audit trail the subject can
 delete is not an audit trail, but they are entitled to see what was recorded),
@@ -552,7 +552,7 @@ Test code (8 fixes):
   created in the same second got the same username and died on
   `users_username_key`. A longer prefix was worse (`renamed` left digits stable
   for hours). The counter now goes first, where no slice can remove it.
-  `startTestNotificationWorker()` exists because `notify()` only **enqueues**: a
+  `startTestNotificationWorker()` exists because `notify()` only enqueues: a
   BullMQ worker writes the row, so a suite asserting that an owner, vendor or
   finance admin "was told" needs a worker in its own process. Four suites polled
   for up to 30 s for a row nothing was ever going to write.
@@ -583,12 +583,12 @@ claimed pre-merge counts (754 models, 1467 paths, 1872 operations, 818 queries,
 / 841 / 1090 / 731. `inventory:check` exists to catch exactly this, and each
 number was confirmed against the generator output before being updated.
 
-> **Correction (2026-10-27):** the RLS figure above (**731**) was itself an
+> Correction (2026-10-27): the RLS figure above (731) was itself an
 > undercount in the checker, not in the database. `verify-inventory.mjs` counted
 > only static `ALTER TABLE "t" ENABLE ROW LEVEL SECURITY` statements and missed
 > the PL/pgSQL `FOREACH ... EXECUTE format('ALTER TABLE %I …')` form used by the
 > additive verticals (vendor payout, pharmacy/healthcare, private security,
-> vendor invoicing). A migrated database reports **768** FORCE/ENABLE tables and
+> vendor invoicing). A migrated database reports 768 FORCE/ENABLE tables and
 > the checker now reads both spellings; every other number in this table was
 > re-verified unchanged. See §Session 42 in `SESSION_TRACKER.md`.
 
@@ -599,7 +599,7 @@ All 14 backend release gates pass: `db:migrate:baseline`, `openapi`, `events`,
 `sdk`, `api-reference`, `inventory`, `docs-portal`.
 
 An earlier pass reported all 14 green, and that report was wrong: the loop
-captured `$?` **after a pipeline**, so it recorded `sed`'s exit status rather than
+captured `$?` after a pipeline, so it recorded `sed`'s exit status rather than
 `npm`'s. `security`, `privacy` and `inventory` had been failing the whole time.
 Every gate has since been re-run capturing the real exit code.
 
@@ -620,7 +620,7 @@ let a caller omit it and quietly drop `countryCode` from a session response).
 
 ### 10.5 What this branch changes about `main`'s baseline
 
-Clean `main` was **40 files red**, including its own `db:migrate:baseline:check`
+Clean `main` was 40 files red, including its own `db:migrate:baseline:check`
 gate (the committed baseline did not contain `identity_sequences`, while the
 generator builds all 767 tables). This branch repairs that gate, fixes the seven
 files that were red on `main` and green here, removes a false alarm from the
@@ -670,14 +670,14 @@ support. Chasing the type with `?.` instead would have kept rendering
 `instant_withdrawals_enabled === undefined` as *disabled* — an admin screen
 asserting a payout freeze it had no evidence for.
 
-Frontend after the fixes: **123 files / 1122 tests pass**, lint 0 errors (2
+Frontend after the fixes: 123 files / 1122 tests pass, lint 0 errors (2
 pre-existing warnings), `next build` 277/277 static pages, `tsc --noEmit` clean.
 
 ### 10.7 Mobile, and one failure that was my environment, not the code
 
 `mobile/node_modules` did not exist in this sandbox, so `npm test` exited 127
 (`jest: not found`). After `npm ci` (1591 packages) and
-`scripts/ensure-single-react-native.cjs`: **28 suites / 240 tests pass**, plus
+`scripts/ensure-single-react-native.cjs`: 28 suites / 240 tests pass, plus
 `verify:imports` and `check:footer-copy`.
 
 Two suites failed on the first full mobile run — a 5 s timeout in `app.smoke` and
@@ -695,9 +695,9 @@ finance-notification assertion. The same file passed alone, and passed when run
 behind the three suites that preceded it.
 
 Redis had the answer, and it was still holding the evidence: 298 completed
-notification jobs, **0 failed**, and four `payout_funding_alert` job records
+notification jobs, 0 failed, and four `payout_funding_alert` job records
 created at 16:50 and 17:46 UTC for users 13/14 and settlements 52/56 — while the
-failing run (18:38:12–18:44:42 UTC) created **no funding-alert job at all**.
+failing run (18:38:12–18:44:42 UTC) created no funding-alert job at all.
 `notify()` deduplicates by `jobId = notify-<userId>-<eventKey>`, and the event key
 is `payout_funding_alert:<settlementId>:<date>`; BullMQ silently ignores an `add()`
 whose `jobId` still exists, and completed jobs are retained
@@ -710,8 +710,8 @@ is the fix.
 
 The product behaviour is correct and should stay: a retried sweep on the same day
 must not re-alert finance for the same settlement. The operational rule is the
-part worth remembering — **recreate Postgres and flush Redis together, or
-neither.** Any idempotency key that embeds a sequence id and a date will
+part worth remembering — recreate Postgres and flush Redis together, or
+neither. Any idempotency key that embeds a sequence id and a date will
 otherwise collide across runs on a fresh database, and it fails silently, because
 deduplication is supposed to be silent.
 
@@ -760,7 +760,7 @@ const code = (notice!.match(/\b(\d{6})\b/) ?? [])[1];
 
 That body also quotes the case reference, and the case reference is
 `SUP-${uniq()}` — `SUP-<pid>-<ms>-<counter>`. So the first six-digit run in the
-message is the **pid**, whenever the pid happens to have exactly six digits, and
+message is the pid, whenever the pid happens to have exactly six digits, and
 the hyphens on both sides satisfy `\b`. Measured directly at pid 112880:
 
 ```

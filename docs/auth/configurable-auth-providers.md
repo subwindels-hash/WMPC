@@ -1,8 +1,8 @@
 # Configurable authentication providers
 
 Google and Apple sign-in, Google reCAPTCHA and Cloudflare Turnstile are
-administered from **Super Admin → Configuration**, in the *Social Login* and
-*Bot Protection* sections. Everything starts **disabled**: a fresh installation
+administered from Super Admin → Configuration, in the *Social Login* and
+*Bot Protection* sections. Everything starts disabled: a fresh installation
 has no provider rows at all, renders no social button, mounts no widget, and the
 existing email/password, customer, vendor and admin flows behave exactly as
 before.
@@ -39,7 +39,7 @@ Each provider is reported as one of:
 | `configured` | Complete and structurally valid; `enabled` says whether it is live. |
 | `error` | Enabled but unusable, or the last validation failed. |
 
-Saving credentials **never** enables a provider. Enabling always re-validates the
+Saving credentials never enables a provider. Enabling always re-validates the
 saved configuration first, and editing an enabled provider switches it off
 (`REVALIDATION_REQUIRED`) so a half-finished edit can never keep serving traffic.
 Enabling requires all credentials present, a successful validation, and callback
@@ -60,7 +60,7 @@ below.
 * Stored values are encrypted with the platform vault key (`SECRETS_MASTER_KEY`,
   falling back to the JWT access secret). If no key is configured the panel says
   so and refuses to store anything.
-* Audit entries record field and credential **names**, never values, and state
+* Audit entries record field and credential names, never values, and state
   `secretValuesRecorded: false`.
 * No secret is written to source, Git, `localStorage`, logs, error messages or a
   redirect URL. Provider error bodies are not reflected to the user — only safe
@@ -90,13 +90,13 @@ provider. None of it is needed while the providers stay disabled.
 
 ### Google OAuth
 
-1. In Google Cloud Console create (or reuse) a project and an **OAuth client ID**
+1. In Google Cloud Console create (or reuse) a project and an OAuth client ID
    of type *Web application*.
 2. Add an *Authorized redirect URI* that matches exactly what you will enter in
    the panel: `<your-origin>/api/v1/auth/oauth/google/callback`.
-3. Paste the **Client ID** into the panel; paste the **Client secret** into the
+3. Paste the Client ID into the panel; paste the Client secret into the
    write-only credential field.
-4. Set the redirect URL in the panel, **Validate**, then **Enable**.
+4. Set the redirect URL in the panel, Validate, then Enable.
 
 The Client ID must end in `.apps.googleusercontent.com`; the redirect URL must
 be `https` (plain `http` is accepted only for `localhost`), on the platform's
@@ -113,15 +113,15 @@ used on every request; the ID token's signature (RS256 JWKS), issuer, audience,
 
 ### Apple sign-in
 
-1. In the Apple Developer portal create an **App ID** and a **Services ID**
+1. In the Apple Developer portal create an App ID and a Services ID
    (for example `com.example.wmpc.web`) with *Sign in with Apple* enabled.
 2. Register the return URL: `<your-origin>/api/v1/auth/oauth/apple/callback`
    (Apple uses `response_mode=form_post`, so this receives a POST).
-3. Create a **Key** with *Sign in with Apple* enabled; download the `.p8` file
-   once. Note the **Team ID** and the **Key ID**.
+3. Create a Key with *Sign in with Apple* enabled; download the `.p8` file
+   once. Note the Team ID and the Key ID.
 4. Enter Services ID, Team ID, Key ID and redirect URL in the panel; paste the
-   `.p8` contents into the write-only private-key field; **Validate**, then
-   **Enable**.
+   `.p8` contents into the write-only private-key field; Validate, then
+   Enable.
 
 The private key is checked to be a P-256 PKCS#8 EC key, and Apple's client secret
 is minted from it on demand as a short-lived ES256 JWT. Apple's email may be a
@@ -130,13 +130,13 @@ only on first authorization is captured then, never overwritten afterwards.
 
 ### Google reCAPTCHA
 
-1. Register a site in the reCAPTCHA admin console. Choose **v3** (score based) or
-   **v2 "I'm not a robot"**.
+1. Register a site in the reCAPTCHA admin console. Choose v3 (score based) or
+   v2 "I'm not a robot".
 2. Add every hostname the platform is served from.
-3. Enter the **site key** in the panel and the **secret key** in the write-only
+3. Enter the site key in the panel and the secret key in the write-only
    field; list the allowed hostnames; set the minimum score (v3) and the action
    prefix.
-4. **Validate**, then **Enable**.
+4. Validate, then Enable.
 
 Verification posts to Google's `siteverify` endpoint with the secret in the body
 (never in a URL) and checks success, score, action, hostname and challenge age.
@@ -148,7 +148,7 @@ Invalid, expired, wrong-action, wrong-host and low-score tokens are rejected.
    secret key.
 2. Add the platform hostnames to the widget.
 3. Enter the site key and allowed hostnames in the panel; paste the secret key
-   into the write-only field; **Validate**, then **Enable**.
+   into the write-only field; Validate, then Enable.
 
 Verification posts to `https://challenges.cloudflare.com/turnstile/v0/siteverify`
 and checks success and hostname; expired, invalid and reused tokens are refused.
@@ -179,7 +179,7 @@ fresh install always has a way in.
   `/auth/oauth/callback?code=…` with a single-use, two-minute, hashed code; the
   page exchanges it over `POST /api/v1/auth/oauth/exchange` for the same session
   shape password sign-in returns.
-* A verified provider email is **never** auto-linked to an existing account; the
+* A verified provider email is never auto-linked to an existing account; the
   visitor is told to sign in with their password and link the provider from
   account settings (`POST /api/v1/auth/oauth/:provider/link/start`, which requires
   an authenticated session).
@@ -203,7 +203,7 @@ seeded: absence means "disabled".
 
 ## Limits worth knowing
 
-* **No provider was contacted while building this.** No credential exists in the
+* No provider was contacted while building this. No credential exists in the
   repository and none was invented. Google/Apple show as *disabled* until an
   administrator supplies real credentials and passes validation. Turnstile and
   reCAPTCHA validate their secret against the provider's own endpoint, so a

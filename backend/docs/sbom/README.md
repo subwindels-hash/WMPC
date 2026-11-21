@@ -12,4 +12,4 @@ deterministic (content-hashed serial, no timestamps). Verify currency:
 | wmpc-mobile | 1622 |
 | wmpc-ui | 10 |
 
-Total components: **2995**.
+Total components: 2995.

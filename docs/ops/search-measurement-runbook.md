@@ -22,11 +22,11 @@ Measurement failures never break customer search or navigation. They are therefo
 
 ## Metric definitions
 
-- **Zero-result rate**: measured searches with `results_count = 0` divided by measured searches.
-- **Click-through rate**: searches with at least one attributed product click divided by measured searches. It is search-level CTR, not click/impression CTR.
-- **Average duration**: arithmetic mean of recorded server durations. It does not include browser rendering or product-detail loading.
-- **Top queries**: normalized query groups ordered by search count.
-- **Zero-result opportunities**: normalized query groups ordered by zero-result count.
+- Zero-result rate: measured searches with `results_count = 0` divided by measured searches.
+- Click-through rate: searches with at least one attributed product click divided by measured searches. It is search-level CTR, not click/impression CTR.
+- Average duration: arithmetic mean of recorded server durations. It does not include browser rendering or product-detail loading.
+- Top queries: normalized query groups ordered by search count.
+- Zero-result opportunities: normalized query groups ordered by zero-result count.
 
 When the 10,000-row analysis cap is reached, the API returns `sampleCapped: true`; use warehouse reporting before making long-period claims.
 

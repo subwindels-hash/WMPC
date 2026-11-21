@@ -9,7 +9,7 @@ Every figure below is measured from the repository at generation time.
 No count in this file is maintained by hand, and no status tier can be
 claimed without the evidence described in "How a tier is earned".
 
-Release status (docs/ops/production-status.json): **NOT_PRODUCTION_CERTIFIED** as of 2026-11-05.
+Release status (docs/ops/production-status.json): NOT_PRODUCTION_CERTIFIED as of 2026-11-05.
 
 ## How a tier is earned
 

@@ -3,12 +3,12 @@
 _Last verified: 2026-10-22 · branch `arena/f15fdbde-wmpc`_
 
 The mobile app's footer was rebuilt around the structure and ergonomics of the
-Amazon mobile footer: one full-width **Back to top** strip, stacked link groups
+Amazon mobile footer: one full-width Back to top strip, stacked link groups
 with large touch targets, a language/currency band, legal links and a
 brand/copyright block. It keeps WMPC's identity, palette, routes and data — no
 Amazon logo, trademark or wording is used anywhere.
 
-Only the **mobile** footer changed. `frontend/src/components/layout/GlobalFooter.tsx`,
+Only the mobile footer changed. `frontend/src/components/layout/GlobalFooter.tsx`,
 `frontend/src/components/marketplace/MarketplaceFooter.tsx` and every other web
 footer are untouched.
 
@@ -39,7 +39,7 @@ fails if a path lands on the router's unknown-path catch-all or on `AccessDenied
 | Let Us Help You | My Account → `Account` · My orders → `Orders` · Wishlist → `Wishlist` · Shopping cart → `Cart` · Track order → `TrackOrder` · Messages → `Messages` · My wallet → `Wallet` · Appointments & bookings → `Bookings` · Help Center → `Help` · FAQs → `FAQ` · Customer care → `Info(customer-care)` · Returns & refunds → `Info(returns)` |
 | Shop | All Categories → `Categories` · Shop all products → `ProductList` · Deals → `ProductList(deals)` · Live shopping → `Live` · Food vendors → `Food` · Events & tickets → `Events` · Live auctions → `Auctions` · Buy a Gift Card → `GiftCards` |
 | Services & Experiences | Professional services → `ServiceCategory` · Vendor Stores → `StoreList` · All services → `Services` · Register as a service provider → `PostService` |
-| Make Money with Us | Sell on WMPC → `Register` · Become a Seller → `Register(VENDOR)` · Dashboard → `VendorWorkspace` (**vendor role only**) · Plans & pricing → `Subscriptions` · Subscriptions → `Subscriptions` · Affiliate programme → `Affiliate` |
+| Make Money with Us | Sell on WMPC → `Register` · Become a Seller → `Register(VENDOR)` · Dashboard → `VendorWorkspace` (vendor role only) · Plans & pricing → `Subscriptions` · Subscriptions → `Subscriptions` · Affiliate programme → `Affiliate` |
 | Get to Know Us | About WMPC · Contact us · Blog & stories · Trust & safety · Security |
 | Legal | Terms of service · Privacy policy · Payment information · Shipping & delivery · Returns & refunds · Marketplace policies · Accessibility |
 | Locale | Language (sheet) · Currency (sheet) · Deliver to → `Location` |
@@ -50,7 +50,7 @@ already tapped them and they fell through to the "about" page:
 * `/location` → `Location`
 * `/settings` → `Settings`
 
-and a real **Payment information** page was added to `InfoScreen`
+and a real Payment information page was added to `InfoScreen`
 (`InfoPageKey: "payments"`), mapped from `/payment-information` and `/payments`.
 It documents the payment methods that exist in the app (cards, bank transfer,
 wallet, gift cards via Paystack/Flutterwave), server-side verification, the
@@ -62,7 +62,7 @@ not do.
 * Guests see the sign-in band; tapping an account row sends them to `Auth`
   instead of an empty screen.
 * Cart, tracking, help, shop and company rows work without an account.
-* The vendor **Dashboard** row is rendered only for `roleName === "VENDOR"`.
+* The vendor Dashboard row is rendered only for `roleName === "VENDOR"`.
   Permissions themselves are still enforced by the backend — the footer only
   avoids offering a door the shopper cannot open.
 
@@ -71,7 +71,7 @@ not do.
 * Both controls read and write the existing `prefs` slice
   (`prefsSlice.setLocale` / `setCurrency`), which already persists through
   `api/storage` — no new storage, and an existing preference is never reset.
-* **Translation is real, not decorative.** `scripts/generate-footer-copy.cjs`
+* Translation is real, not decorative. `scripts/generate-footer-copy.cjs`
   copies the strings this footer renders out of the shared web catalogue
   (`frontend/src/lib/uiCopy/*.ts`) into `src/lib/footerCopy.generated.ts`.
   All 61 strings are translated in all 11 non-English storefront languages
@@ -115,9 +115,9 @@ screen uses `<ScreenFooter />`, which wires the footer to the screen's own
 
 | Check | Result |
 | --- | --- |
-| `npx jest --ci` (mobile) | **158 / 158** tests, 15 suites (was 137/137) |
-| Footer suite | **19** tests — structure, back-to-top, every path resolvable, guest/member/vendor, language, currency, RTL, overflow |
-| Copy-drift suite | **2** tests — generated file matches the web catalogue; every translation has a real English source |
+| `npx jest --ci` (mobile) | 158 / 158 tests, 15 suites (was 137/137) |
+| Footer suite | 19 tests — structure, back-to-top, every path resolvable, guest/member/vendor, language, currency, RTL, overflow |
+| Copy-drift suite | 2 tests — generated file matches the web catalogue; every translation has a real English source |
 | `npm run typecheck` | clean |
 | `npm run lint` | 0 errors (pre-existing warnings only) |
 | `npm run verify:imports` | ✅ 118 source files resolve cleanly |
@@ -127,7 +127,7 @@ screen uses `<ScreenFooter />`, which wires the footer to the screen's own
 
 ## 8. Known limitations
 
-* Translation covers the **footer** (this task) plus the `WMPC mobile` shell
+* Translation covers the footer (this task) plus the `WMPC mobile` shell
   strings it owns. Other screens are still English-only; their copy has not yet
   been moved onto the shared catalogue, so a language change does not translate
   them yet. The picker lists only the 12 languages that have a completed web

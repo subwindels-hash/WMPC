@@ -17,24 +17,24 @@ Reviewed live on 2026-10-26 (signed-in flows redirect to Amazon sign-in and were
 
 ## 2. WMPC pages created or updated
 
-**Created this delivery:** `/health` (hub), `/health/consultations`, `/health/wellness`, `/health/benefits`, `/health/education`, `/health/education/[slug]`, `/health/assistant`, `/health/how-it-works`, `/health/faq`; shared `components/health/HealthServiceBrowser.tsx` (real booking UI); site-catalog registration for all pages.
+Created this delivery: `/health` (hub), `/health/consultations`, `/health/wellness`, `/health/benefits`, `/health/education`, `/health/education/[slug]`, `/health/assistant`, `/health/how-it-works`, `/health/faq`; shared `components/health/HealthServiceBrowser.tsx` (real booking UI); site-catalog registration for all pages.
 
-**Pre-existing (verified, reused, not redesigned):** `/pharmacy`, `/pharmacy/medicines/[productId]`, `/pharmacy/providers(+/[slug])`, `/pharmacy/services` (booking), `/pharmacy/prescriptions`, `/pharmacy/apply`, `/pharmacy/support`, `/bookings`. Homepage and unrelated pages untouched.
+Pre-existing (verified, reused, not redesigned): `/pharmacy`, `/pharmacy/medicines/[productId]`, `/pharmacy/providers(+/[slug])`, `/pharmacy/services` (booking), `/pharmacy/prescriptions`, `/pharmacy/apply`, `/pharmacy/support`, `/bookings`. Homepage and unrelated pages untouched.
 
 ## 3. Working features & completed integrations
 
-- **Pharmacy & ordering** (pre-existing, verified): verified-provider catalogue, batch expiry/stock, prescription submission with encrypted documents, pharmacist review queue, Rx-gated checkout enforced server-side, dispensing records, order manifest.
-- **Provider onboarding & verification** (pre-existing): VENDOR application, credential upload/review, staff, admin review centre with named capabilities, expiring-credential sweep, regulator-vs-document verification levels shown honestly.
-- **Consultations & appointments** (pre-existing booking + new UI): slot booking reusing the platform appointment service; consent, region and separate telehealth flag gates enforced server-side; new consultations page with booking dialog.
-- **Wellness programmes** (new): `WELLNESS_PROGRAMME` service type; `GET /pharmacy/wellness`; enrolment = real provider booking.
-- **Health Assistant** (new): deterministic, reviewed responses; emergency escalation (incl. self-harm), diagnosis & prescribing refusals, terminology glossary, navigation to real workflows; authenticated + rate-limited + feature-gated.
-- **Education** (new): 8 original articles via API (centrally correctable), each with when-to-seek-care guidance.
-- **Benefits** (new): overview + coverage check that returns `NOT_INTEGRATED` unless an operator configures a real integration (`HEALTHCARE_INSURER_INTEGRATIONS`).
-- **Safety/privacy** (pre-existing): encrypted health payloads/documents, hash-chained audit log, consent purposes, retention rules, region fail-closed policies, public incident reporting, admin audit verification.
+- Pharmacy & ordering (pre-existing, verified): verified-provider catalogue, batch expiry/stock, prescription submission with encrypted documents, pharmacist review queue, Rx-gated checkout enforced server-side, dispensing records, order manifest.
+- Provider onboarding & verification (pre-existing): VENDOR application, credential upload/review, staff, admin review centre with named capabilities, expiring-credential sweep, regulator-vs-document verification levels shown honestly.
+- Consultations & appointments (pre-existing booking + new UI): slot booking reusing the platform appointment service; consent, region and separate telehealth flag gates enforced server-side; new consultations page with booking dialog.
+- Wellness programmes (new): `WELLNESS_PROGRAMME` service type; `GET /pharmacy/wellness`; enrolment = real provider booking.
+- Health Assistant (new): deterministic, reviewed responses; emergency escalation (incl. self-harm), diagnosis & prescribing refusals, terminology glossary, navigation to real workflows; authenticated + rate-limited + feature-gated.
+- Education (new): 8 original articles via API (centrally correctable), each with when-to-seek-care guidance.
+- Benefits (new): overview + coverage check that returns `NOT_INTEGRATED` unless an operator configures a real integration (`HEALTHCARE_INSURER_INTEGRATIONS`).
+- Safety/privacy (pre-existing): encrypted health payloads/documents, hash-chained audit log, consent purposes, retention rules, region fail-closed policies, public incident reporting, admin audit verification.
 
 ## 4. Real providers or partners onboarded
 
-**None — and none claimed.** No real healthcare business was onboarded during this sandbox delivery; the provider directory contains only providers who complete application + credential review. No insurer/HMO partnership is claimed (Benefits page says so explicitly). Seed/demo accounts are platform test accounts, not presented as healthcare providers.
+None — and none claimed. No real healthcare business was onboarded during this sandbox delivery; the provider directory contains only providers who complete application + credential review. No insurer/HMO partnership is claimed (Benefits page says so explicitly). Seed/demo accounts are platform test accounts, not presented as healthcare providers.
 
 ## 5. Awaiting external providers, credentials, regulatory approval or API access
 
@@ -46,8 +46,8 @@ Reviewed live on 2026-10-26 (signed-in flows redirect to Amazon sign-in and were
 
 ## 6. Automated tests & end-to-end verification evidence
 
-- `backend/tests/healthAssistant.test.ts` (new, 10 tests): emergency/self-harm escalation, diagnosis & prescribing refusals, terminology, navigation, disclaimer-on-every-reply, education integrity, benefits honesty (unconfigured vs configured integrations). **10/10 pass.**
-- `backend/tests/healthcareCompliance.test.ts` (pre-existing, 48 tests incl. route-gating invariants — new routes comply): **48/48 pass** (58/58 total for the health suites).
+- `backend/tests/healthAssistant.test.ts` (new, 10 tests): emergency/self-harm escalation, diagnosis & prescribing refusals, terminology, navigation, disclaimer-on-every-reply, education integrity, benefits honesty (unconfigured vs configured integrations). 10/10 pass.
+- `backend/tests/healthcareCompliance.test.ts` (pre-existing, 48 tests incl. route-gating invariants — new routes comply): 48/48 pass (58/58 total for the health suites).
 - TypeScript: backend health modules and frontend health pages compile clean (`tsc --noEmit` filtered to changed modules: no errors).
 - Frontend production build: all 9 `/health` routes built successfully.
 - Live E2E (embedded PostgreSQL 17 + Redis + migrated schema + seed): `GET /pharmacy/education`, `/education/:slug`, `/benefits`, `/assistant` (capabilities), `/wellness` (correct fail-closed `REGION_NOT_CONFIGURED` for NG), overview — all 200 with correct payloads; authenticated `POST /assistant` returned `EMERGENCY` escalation and `PRESCRIBING_REFUSAL`; `POST /benefits/check` returned `NOT_INTEGRATED`; all 10 frontend health/pharmacy pages returned HTTP 200 from the running site.

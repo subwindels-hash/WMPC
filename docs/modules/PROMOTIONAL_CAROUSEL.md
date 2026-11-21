@@ -1,9 +1,9 @@
 # Promotional shopping carousel (web homepage)
 
-A horizontally scrollable rail of promotional campaign cards on the **web
-marketplace homepage**, directly below “More products to explore”.
+A horizontally scrollable rail of promotional campaign cards on the web
+marketplace homepage, directly below “More products to explore”.
 
-**Scope: web only.** Nothing in this feature is imported, rendered or scheduled
+Scope: web only. Nothing in this feature is imported, rendered or scheduled
 by the native mobile app (`mobile/`). There is a regression test that fails if a
 carousel symbol ever appears under `mobile/`.
 
@@ -23,14 +23,14 @@ BrowsingHistoryRecommendations ← existing
 
 Because it is a sibling inside that stack, no other section can drift between the
 two, and the existing section order is otherwise untouched. The rail is
-toggleable in Dashboard → Super Admin → **Storefront homepage → section list** as
+toggleable in Dashboard → Super Admin → Storefront homepage → section list as
 `promoCarousel` (“Promotional shopping carousel (web)”).
 
 ## 2. Data model — an existing authority, extended
 
 The platform already had a promotional/banner authority (`banner_ads`, the Step
 67 monetization service, its admin RBAC, scheduling window and audit rows). The
-carousel is a **placement of that authority**, not a second campaign system:
+carousel is a placement of that authority, not a second campaign system:
 
 | Concern | Where it lives |
 | --- | --- |
@@ -68,20 +68,20 @@ Routes: `backend/src/routes/monetization.routes.ts`.
 
 Nothing admin-supplied reaches a shopper unvalidated:
 
-* **Destination** — an app route (`/…`, never `//host` or `/\host`) or an absolute
+* Destination — an app route (`/…`, never `//host` or `/\host`) or an absolute
   `http(s)` URL without embedded credentials. `javascript:`, `data:`, `vbscript:`
   and whitespace/control-character obfuscation are rejected.
-* **Artwork** — a `/uploads/…` or `/images/…` path, or an absolute `http(s)` URL.
+* Artwork — a `/uploads/…` or `/images/…` path, or an absolute `http(s)` URL.
   Uploads are re-checked against a narrow image MIME allow-list after multer has
   written them, and the served URL is built from the generated filename, never
   the client's.
-* **Colour** — `#rgb` / `#rrggbb` only, normalized to lower-case `#rrggbb`.
-* **Contrast** — `ink` is resolved from the background by WCAG relative
+* Colour — `#rgb` / `#rrggbb` only, normalized to lower-case `#rrggbb`.
+* Contrast — `ink` is resolved from the background by WCAG relative
   luminance; an explicit override that would fall below 3:1 is refused, and the
   rail recomputes the treatment from the colour it actually paints.
-* **Copy** — length caps per field, whitespace collapsed, control/bidi characters
+* Copy — length caps per field, whitespace collapsed, control/bidi characters
   stripped so a headline cannot spoof the rendered card.
-* **Schedule** — optional start (defaults to now) and optional end (stored as a
+* Schedule — optional start (defaults to now) and optional end (stored as a
   sentinel and serialized back to `null`); an inverted window is rejected.
 
 ## 4. Frontend

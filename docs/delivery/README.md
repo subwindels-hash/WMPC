@@ -1,6 +1,6 @@
 # WMPC Delivery Service — audit and delivered scope
 
-Status: **implemented and exercised against real PostgreSQL, not production-certified.**
+Status: implemented and exercised against real PostgreSQL, not production-certified.
 `docs/ops/production-status.json` still reports `NOT_PRODUCTION_CERTIFIED`; no real carrier
 has been contracted or credentialed for WMPC yet, so no delivery capability is claimed as
 live (see `docs/delivery/provider-integration.md`).
@@ -24,9 +24,9 @@ test results and the explicit non-claims live in
 | Returns | `return_requests` existed without reverse logistics | No reverse shipment, no receipt/inspection, no settlement linkage |
 | Notifications | Generic notification queue | No delivery-specific copy, no tracking link, no per-event deduplication |
 
-The gaps that mattered most: **the customer could be shown a delivery price that no system
-had calculated**, **a vendor could mark anything delivered**, and **nothing tied a delivery
-event to a settlement**.
+The gaps that mattered most: the customer could be shown a delivery price that no system
+had calculated, a vendor could mark anything delivered, and nothing tied a delivery
+event to a settlement.
 
 ## 2. What the Delivery Service adds
 
@@ -65,7 +65,7 @@ weight (`cm³ ÷ 5000`), parcel size classification (SMALL/MEDIUM/LARGE/OVERSIZE
 platform minimum charge, free-delivery threshold, fixed/percent subsidy, and an itemised
 breakdown that is stored on the quote and preserved on the order.
 
-A destination with **no** applicable rule and **no** provider quote returns
+A destination with no applicable rule and no provider quote returns
 `ok: false, reason: 'no_rate'` — never a zero or invented amount.
 
 ### Quote lifecycle — `backend/src/services/delivery/quote.service.ts`
@@ -82,7 +82,7 @@ single guarded `updateMany`, so one quote can never pay for two orders.
 Accept / reject (with reason), packed, ready-for-dispatch, dispatch with a mandatory handover
 reference; SLA deadlines from platform policy; reminder + late-dispatch escalation sweep;
 vendor performance (on-time rate, avg dispatch/delivery hours, shipping cost); strict
-`vendor_id` isolation on every read and write. Vendors **cannot** mark a shipment delivered.
+`vendor_id` isolation on every read and write. Vendors cannot mark a shipment delivered.
 
 ### Tracking — `backend/src/services/delivery/status.ts`, `tracking.service.ts`
 
@@ -104,7 +104,7 @@ through the same state machine as manual updates (so a courier cannot rewrite `D
 
 Confirmation requires evidence: recipient OTP, pickup collection code, signature, or photo.
 `markOrderDeliveredIfComplete` is the only path that moves escrow towards release, and it
-requires **every** shipment on the order to be in a delivered status; the existing escrow
+requires every shipment on the order to be in a delivered status; the existing escrow
 window (`escrow_release_after_delivery_days`) is reused — there is no second wallet and no
 parallel payout system.
 
@@ -129,7 +129,7 @@ inspected.
 
 - `frontend/src/app/checkout/page.tsx` — address book, per-vendor delivery method selection
   with the server's fee and ETA, delivery instructions, fee lines in the summary. Checkout is
-  **blocked** until every vendor group has a stored quote; nothing is estimated in the browser.
+  blocked until every vendor group has a stored quote; nothing is estimated in the browser.
 - `frontend/src/app/track/[trackingNumber]/page.tsx` — public tracking: verified timeline,
   ETA only when known, pickup details, proof-of-delivery summary, and an explicit statement
   when no reliable location exists.
@@ -163,7 +163,7 @@ inspected.
 | Backend type safety | `npm --prefix backend run typecheck` on a host with ≥ 4 GiB headroom (the pinned 5.x compiler OOMs on this sandbox; the TS 7 native compiler reports the same `src` tree clean — see `docs/delivery/verification-report.md` §2.1) | clean under `tsgo`, 5.x not runnable here |
 | Lint | `npm --prefix backend run lint`, `npm --prefix frontend run lint` | pass |
 
-What is **not** evidenced, and must not be claimed: a real carrier sandbox round trip, a live
+What is not evidenced, and must not be claimed: a real carrier sandbox round trip, a live
 shipment, carrier invoice reconciliation against real bills, SMS/email delivery of the
 notification copy, and production load behaviour. Those are the conditions tracked in
 `docs/ops/production-status.json` and described in `docs/delivery/provider-integration.md`.

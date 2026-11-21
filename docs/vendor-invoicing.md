@@ -1,12 +1,12 @@
 # Vendor Invoicing — receivables, secure links, settlement and refunds
 
-**Status:** implemented; verified against a real PostgreSQL 17.10 database. Invoice
+Status: implemented; verified against a real PostgreSQL 17.10 database. Invoice
 payments move real provider money, so they run through the same verified-payment gate
 as every other gateway charge — a provider-reported `SUCCESS` alone authorises nothing.
 
 Vendor invoicing lets an approved vendor bill a customer (a registered account or a
-guest address) and get paid through the platform's existing payment rail. There is **no
-second payment system, ledger or wallet**: an invoice payment is a `PaymentTransaction`
+guest address) and get paid through the platform's existing payment rail. There is no
+second payment system, ledger or wallet: an invoice payment is a `PaymentTransaction`
 with `invoice_id` set, and its vendor payable is a `VendorSettlement` row keyed
 `invoice:<id>` inside the existing payout engine.
 
@@ -29,15 +29,15 @@ DRAFT ──issue──► SENT ──view secure link──► VIEWED ──pay
 | resend | `POST /api/v1/invoices/{id}/send` | Rotates the token (the previous link stops working), keeps `VIEWED` / `PARTIALLY_PAID`. Refused with `409 INVOICE_NOT_SENDABLE` for `CANCELLED`, `PAID`, `REFUNDED`. |
 | `SENT → VIEWED` | opening `GET /api/v1/public/invoices/{token}` | Read + PDF only; paying requires signing in with the invoiced email. |
 | payment | `POST /api/v1/customer/invoices/{id}/pay` | Gateway checkout for the outstanding balance. |
-| `→ PAID` / `PARTIALLY_PAID` | verified gateway settlement | Applied by `applyInvoicePayment` **after** the shared verifier matched reference, amount, currency and captured state. |
+| `→ PAID` / `PARTIALLY_PAID` | verified gateway settlement | Applied by `applyInvoicePayment` after the shared verifier matched reference, amount, currency and captured state. |
 | `→ OVERDUE` | hourly sweep | `SENT`/`VIEWED`/`PARTIALLY_PAID` past `due_date`; both parties are reminded once (guarded `updateMany`, so a restart cannot double-notify). |
 | `PAID → REFUNDED` | `POST /api/v1/invoices/{id}/refund` | Vendor or platform administrator. See §4. |
 | `→ CANCELLED` | `POST /api/v1/invoices/{id}/cancel` | Unpaid invoices only. |
 
 ## 2. Who can pay
 
-A guest invoice (`customer_id IS NULL`) is payable by **the account whose email matches
-`customer_email`** (case-insensitive), and by nobody else — the check exists in
+A guest invoice (`customer_id IS NULL`) is payable by the account whose email matches
+`customer_email` (case-insensitive), and by nobody else — the check exists in
 `initiateInvoicePayment` and returns `403` for any other account, so invoice IDs cannot
 be enumerated into someone else's payable. A link holder who is not signed in can read
 and download the invoice but cannot pay it.
@@ -49,14 +49,14 @@ A verified invoice payment writes, in one transaction:
 1. `invoice.amount_paid` / `balance_amount` / `status` (capped at the outstanding
    balance, so an overpayment cannot over-reduce the invoice);
 2. a `VendorSettlement` row `settlement_key = invoice:<id>` recording the receivable
-   (`trigger_type = PAYMENT_CONFIRMED`). A second instalment **increments** it rather
+   (`trigger_type = PAYMENT_CONFIRMED`). A second instalment increments it rather
    than overwriting the first;
 3. a `FinancialDomainEvent` keyed `invoice:<id>:payment:<paymentTransactionId>` — the
    exactly-once guard. A webhook retry, a verify/webhook race or the recovery sweep
    loses the insert and becomes a no-op;
 4. an audit row and notifications for both parties.
 
-The receivable then follows the **normal payout engine** (`docs/ops/vendor-payout-automation.md`).
+The receivable then follows the normal payout engine (`docs/ops/vendor-payout-automation.md`).
 Invoice money never auto-releases and never credits the customer wallet — the customer
 is the payer.
 
@@ -70,8 +70,8 @@ no applied-payment event. Because of the event claim, the retry can never double
 
 ## 4. Refunds
 
-`POST /api/v1/invoices/{id}/refund` records a refund that **has already been issued at
-the payment provider** — no payment adapter in this repository exposes a refund API, and
+`POST /api/v1/invoices/{id}/refund` records a refund that has already been issued at
+the payment provider — no payment adapter in this repository exposes a refund API, and
 gateway refunds are issued outside the platform (see `refund.service.ts`,
 `GATEWAY_REFUND_REQUIRED`). The operation never moves money. It:
 

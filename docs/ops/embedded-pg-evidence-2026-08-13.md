@@ -1,18 +1,18 @@
 # WMPC Embedded PostgreSQL Evidence — 2026-08-13 (unfinished-modules execution)
 
-> Second evidence run on a **real PostgreSQL 17.10 server** (embedded-postgres
+> Second evidence run on a real PostgreSQL 17.10 server (embedded-postgres
 > npm binaries). This run executes the work produced by the unfinished-modules
 > completion batch against the real engine: the marketplace RFQ module's
 > migrations + RLS, the FORCE-RLS cutover artifacts (full apply → verify →
 > rollback → re-apply cycle), and the analytics-writer schema support.
-> **Staging-class evidence, not production certification** — the provisioned
+> Staging-class evidence, not production certification — the provisioned
 > staging re-run remains the sign-off gate (PRODUCTION_READINESS.md §3).
 
 ## 1. Environment
 
 | Item | Value |
 |---|---|
-| PostgreSQL | **17.10** (x86_64-pc-linux-gnu), real server on 127.0.0.1:5432 |
+| PostgreSQL | 17.10 (x86_64-pc-linux-gnu), real server on 127.0.0.1:5432 |
 | Bootstrap | `backend/scripts/pg-evidence/start-embedded-pg.mjs` (NEW — previously the server startup was undocumented ad-hoc) |
 | App role | `wmpc` LOGIN CREATEROLE, member of `wmpc_runtime` WITH INHERIT + WITH SET |
 | Database | `wmpc` owner `wmpc` |
@@ -29,7 +29,7 @@ Applied: 62  Skipped (already applied): 0
 RLS state: 647 tables ENABLE RLS, 29 FORCE RLS, 647 tenant_isolation policies, 667 public tables
 ```
 
-**Finding (fixed this run) — RFQ migration drift:** `20260812100000_marketplace_rfq`
+Finding (fixed this run) — RFQ migration drift: `20260812100000_marketplace_rfq`
 failed on a fresh database with `type "RfqStatus" already exists` — the
 regenerated baseline already creates the two new enums, so the additive
 migration's unconditional `CREATE TYPE` collided (same drift class as the
@@ -50,7 +50,7 @@ Matches the updated contract (647 tenant-bound tables = 645 + marketplace RFQ pa
 
 The existing `two-tenant-negative-tests.mjs` suite passes both pre-cutover and
 post-cutover. One data-count pin updated: the platform homepage seed now holds
-**5 rows** (all five homepage variants) — previously pinned to 1.
+5 rows (all five homepage variants) — previously pinned to 1.
 
 ## 5. FORCE-RLS cutover — APPLIED on the real engine (full cycle)
 
@@ -60,10 +60,10 @@ Using the generated `scripts/force-rls-cutover.sql` (phase-5b grants for the
 | Step | Result |
 |---|---|
 | Apply cutover | ✅ `force-rls-cutover.sql` executed (618 tables) |
-| Post-cutover state | **647 FORCE / 0 ENABLE-only** |
-| Two-tenant negative tests under full FORCE | **20/20 PASS** |
-| Rollback | ✅ `force-rls-cutover-rollback.sql` executed → **29 FORCE / 618 ENABLE** |
-| Re-apply | ✅ → **647 FORCE** |
+| Post-cutover state | 647 FORCE / 0 ENABLE-only |
+| Two-tenant negative tests under full FORCE | 20/20 PASS |
+| Rollback | ✅ `force-rls-cutover-rollback.sql` executed → 29 FORCE / 618 ENABLE |
+| Re-apply | ✅ → 647 FORCE |
 
 This proves both directions of the generated artifacts on real PostgreSQL and
 satisfies the phase-6 semantic evidence for all 647 tenant-bound tables.
@@ -88,7 +88,7 @@ PASS  RFQ tables are FORCE RLS
 ## 7. Backfill classifier dry-run
 
 `backfill-classify.mjs` across 647 RLS tables: the only NULL-tenant rows are
-the **5 `homepages` platform seed rows** (platform-global, module-10
+the 5 `homepages` platform seed rows (platform-global, module-10
 classification — leave NULL). No other unattributed rows on the fresh DB.
 
 ## 8. Analytics-writer schema smoke
@@ -103,6 +103,6 @@ idempotent upsert semantics the writer relies on.
 - 647 policies verified; full-FORCE cutover applied, negative-tested, rolled
   back and re-applied on the real engine.
 - RFQ tables proven isolated under FORCE (9/9).
-- Remaining for production sign-off: the same scripts on the **provisioned
-  staging instance** + the 31 `describeDb` Prisma-engine suites
+- Remaining for production sign-off: the same scripts on the provisioned
+  staging instance + the 31 `describeDb` Prisma-engine suites
   (`WMPC_RUN_DB_TESTS=1`, native-engine egress still blocked in-sandbox).

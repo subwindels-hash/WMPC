@@ -2,7 +2,7 @@
 
 ## 1. The decision this module is built on
 
-An auction is **a purchase mode on an existing product**, not a new marketplace.
+An auction is a purchase mode on an existing product, not a new marketplace.
 
 That single decision drives everything else:
 
@@ -54,11 +54,11 @@ backend/src/
 `auction.service.ts` is deliberately a *library of pure decisions plus a small number
 of transactional commands*:
 
-- **pure, exported, unit-tested**: `minimumNextBid`, `isAuctionOpen`,
+- pure, exported, unit-tested: `minimumNextBid`, `isAuctionOpen`,
   `isInSnipingWindow`, `computeSnipingExtension`, `resolveWinningBid`, `reserveMet`,
   `evaluateBidEligibility`, `evaluateBidFraudSignals`, `validateAuctionConfig`,
   `auctionTransitionAllowed`;
-- **transactional**: `placeBid`, `buyNow`, `closeAuction`, `finalizeWinnerPurchase`,
+- transactional: `placeBid`, `buyNow`, `closeAuction`, `finalizeWinnerPurchase`,
   `expireWinnerPayment`, `acceptFallbackOffer`, plus the admin commands.
 
 That split is why 133 tests run without a database.
@@ -86,19 +86,19 @@ Plus four Sidebar entries, one per role.
 
 ## 4. Boundaries you must respect
 
-1. **The client never sets a price, a status, a winner or a bid.**
+1. The client never sets a price, a status, a winner or a bid.
    Routes accept *intents* (`bid`, `buy-now`, `pay`, `cancel`, `dispute`) and the
    service derives state. There is no `PATCH /auctions/:id/status`.
-2. **The client never supplies a timestamp that matters.** `ends_at` is only ever
+2. The client never supplies a timestamp that matters. `ends_at` is only ever
    moved by `computeSnipingExtension` inside the bid transaction.
-3. **The order price is re-derived server-side.** `createOrder` receives an auction
+3. The order price is re-derived server-side. `createOrder` receives an auction
    linkage block and rebuilds the override from `auction_winners` inside its own
    transaction; a mismatch aborts (`AUCTION_PRICE_MISMATCH`).
-4. **`SOLD` requires a verified payment.** `reconcileAuctionOrderPayment` is invoked
+4. `SOLD` requires a verified payment. `reconcileAuctionOrderPayment` is invoked
    from the wallet and gateway settle paths — never from a request handler directly.
    The winner's `/pay` call reaches those paths (`payOrderWithWallet`, or
    `initializePayment` → verify/webhook); it never writes `SOLD` itself.
-5. **PII never leaves the bid table join un-masked.** `maskDisplayName` /
+5. PII never leaves the bid table join un-masked. `maskDisplayName` /
    `maskUsername` apply to every public and vendor-facing payload and to every
    socket broadcast.
 

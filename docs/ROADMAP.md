@@ -1,6 +1,6 @@
 # WMPC roadmap
 
-This is the **single current roadmap**. Any other document describing future
+This is the single current roadmap. Any other document describing future
 work is historical. Where this file and a session log disagree, this file wins.
 
 It intentionally contains no counts: measured inventory lives in
@@ -13,11 +13,11 @@ release state lives in [ops/production-status.json](ops/production-status.json).
 ## Position
 
 WMPC's feature surface is broad and its backend is heavily tested. The
-constraint on shipping is **not** missing features — it is hosted proof:
+constraint on shipping is not missing features — it is hosted proof:
 real infrastructure, real provider credentials, and operational evidence
 that cannot be produced from inside the repository.
 
-Therefore: **no new major feature module is planned until Phase B closes.**
+Therefore: no new major feature module is planned until Phase B closes.
 
 ## Phase A — Repository-side readiness (complete)
 
@@ -47,16 +47,16 @@ repository. The automation is written and dormant; it runs the moment the
 inputs are supplied. Owners and required evidence are tracked in
 [ops/production-status.json](ops/production-status.json) under `releaseBlockers`.
 
-1. **Hosted staging** — apply Terraform, deploy Helm releases, run migrations
+1. Hosted staging — apply Terraform, deploy Helm releases, run migrations
    against hosted PostgreSQL, attach real Redis and object storage, publish
    the staging smoke report.
-2. **Provider certification** — execute the certification workflow with
+2. Provider certification — execute the certification workflow with
    sandbox credentials for payments, storage, malware scanning, email, and AI.
-3. **Hosted disaster recovery** — run snapshot restore and point-in-time
+3. Hosted disaster recovery — run snapshot restore and point-in-time
    recovery against the hosted database and record measured RTO/RPO.
-4. **Hosted observability** — capture dashboard and alert evidence from a
+4. Hosted observability — capture dashboard and alert evidence from a
    running environment rather than from configuration.
-5. **Independent reviews** — security, accessibility, privacy, and legal
+5. Independent reviews — security, accessibility, privacy, and legal
    sign-off, recorded as attestations.
 
 Exit criterion: `releaseStatus` in `ops/production-status.json` moves off

@@ -2,9 +2,9 @@
 
 ## Specification Update — Steps 191–200 and 271–280
 
-**IMPORTANT: THIS IS AN UPDATE TO THE EXISTING WINDELS MARKETPLACE COMMUNITY.**
+IMPORTANT: THIS IS AN UPDATE TO THE EXISTING WINDELS MARKETPLACE COMMUNITY.
 
-The current tracker identifies **Steps 191–200 (Part XVI)** and **Steps 271–280 (Part XXI)** as undefined specification gaps.
+The current tracker identifies Steps 191–200 (Part XVI) and Steps 271–280 (Part XXI) as undefined specification gaps.
 
 Do NOT treat these steps as existing unfinished modules, and do NOT remove, replace, rewrite, or break any already-completed WMPC commerce modules.
 
@@ -123,7 +123,7 @@ Do not mark a step complete merely because the code compiles.
 
 ## Completion Standard
 
-A step can only be marked **COMPLETE** when:
+A step can only be marked COMPLETE when:
 
 1. The implementation exists.
 2. Database migrations are complete.
@@ -191,9 +191,9 @@ WINDELS MARKETPLACE COMMUNITY
     └── Production Certification
 ```
 
-**Do not replace existing WMPC functionality with these modules. These are additive updates to the existing WINDELS Marketplace Community.**
+Do not replace existing WMPC functionality with these modules. These are additive updates to the existing WINDELS Marketplace Community.
 
-After implementation, update the master module tracker so that Steps **191–200 and 271–280 are no longer listed as "undefined specification gaps."** They should each have a defined scope, implementation status, test status, and certification status.
+After implementation, update the master module tracker so that Steps 191–200 and 271–280 are no longer listed as "undefined specification gaps." They should each have a defined scope, implementation status, test status, and certification status.
 
 ---
 

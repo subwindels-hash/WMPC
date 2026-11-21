@@ -9,13 +9,13 @@
  * This module owns ONE definition of what a record is also called. Two rules keep
  * it honest, and they matter more than the clever parts:
  *
- *   1. **Nothing is invented.** Every alias must be derivable from the record's
+ *   1. Nothing is invented. Every alias must be derivable from the record's
  *      own name — a window of its words, a singular/plural form, or a token mapped
  *      through an explicit abbreviation dictionary. There is no generated text, no
  *      model guess, no "related products". If an alias cannot be traced back to the
  *      name, it does not exist.
  *
- *   2. **Aliases are derived, never stored by hand.** They are rebuilt whenever the
+ *   2. Aliases are derived, never stored by hand. They are rebuilt whenever the
  *      record is re-indexed, so renaming a category removes its old aliases and
  *      deleting a product deactivates them with the row. Nothing to remember to
  *      clean up.

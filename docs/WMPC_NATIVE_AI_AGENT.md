@@ -2,7 +2,7 @@
 
 ## Status
 
-The external-key AI Commerce Copilot has been replaced by the **WMPC AI Agent**. The runtime does not import an OpenAI, Anthropic, or other vendor SDK and has no `COPILOT_LLM_API_KEY` setting.
+The external-key AI Commerce Copilot has been replaced by the WMPC AI Agent. The runtime does not import an OpenAI, Anthropic, or other vendor SDK and has no `COPILOT_LLM_API_KEY` setting.
 
 ```text
 WMPC user
@@ -60,7 +60,7 @@ The model writes grounded responses; it does not grant authority or execute arbi
 | `orders.find` | Find caller-visible orders | all; customer/vendor ownership filters | read |
 | `knowledge.search` | RAG over WMPC knowledge | all | read |
 | `marketplace.summary` | Product/order/revenue summary | vendor/admin | read |
-| `listing.create` | Create a **draft** listing | vendor/admin | write; approval required |
+| `listing.create` | Create a draft listing | vendor/admin | write; approval required |
 | `workflow.trigger` | Start an active workflow | admin | write; approval required |
 | `agent.delegate` | Queue a task for an active specialist | all | tracked write |
 

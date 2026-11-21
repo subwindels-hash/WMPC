@@ -80,7 +80,7 @@ Start at the [blog](/blog) whenever you need a guide, and check the marketplace 
     publishedOffsetDays: 21,
     body: `# How to shop safely on WMPC
 
-Buying online is only comfortable when you know what happens after you tap **Place order**. This checklist walks through the checks that matter on WMPC, in the order they happen.
+Buying online is only comfortable when you know what happens after you tap Place order. This checklist walks through the checks that matter on WMPC, in the order they happen.
 
 ![A buyer review](/images/blog/buyer-checklist.png)
 
@@ -88,9 +88,9 @@ Buying online is only comfortable when you know what happens after you tap **Pla
 
 A product page tells you what is for sale; the store page tells you who is selling it. Before you order, look at:
 
-- **Verification.** Verified vendor profiles carry a verification mark. It means the business details were reviewed by WMPC — it is not a guarantee of a perfect order, but it is a starting point.
-- **Trading history.** Reviews and ratings come from customers who actually completed an order through the platform.
-- **Policies.** Stores publish delivery and returns policies. If a delivery timeline looks unrealistic for your location, ask the vendor before paying.
+- Verification. Verified vendor profiles carry a verification mark. It means the business details were reviewed by WMPC — it is not a guarantee of a perfect order, but it is a starting point.
+- Trading history. Reviews and ratings come from customers who actually completed an order through the platform.
+- Policies. Stores publish delivery and returns policies. If a delivery timeline looks unrealistic for your location, ask the vendor before paying.
 
 ## 2. Understand what you are buying
 
@@ -100,7 +100,7 @@ If a product is sold by more than one vendor, compare the store's policy rather 
 
 ## 3. Use the cart — not a private transfer
 
-All WMPC orders are created inside the platform so that payment, delivery and dispute records exist in one place. **Pay through WMPC checkout.** A vendor who asks you to send money outside the platform removes exactly the protection you are relying on.
+All WMPC orders are created inside the platform so that payment, delivery and dispute records exist in one place. Pay through WMPC checkout. A vendor who asks you to send money outside the platform removes exactly the protection you are relying on.
 
 Checkout supports the payment methods enabled for your country, including wallet balance where available. Every payment produces a receipt in your orders area.
 
@@ -108,19 +108,19 @@ Checkout supports the payment methods enabled for your country, including wallet
 
 Your order moves through a defined sequence:
 
-- **PENDING** — created, awaiting payment.
-- **PAID** — payment confirmed.
-- **PROCESSING** — the vendor is preparing your order.
-- **SHIPPED** and **OUT_FOR_DELIVERY** — in transit.
-- **DELIVERED** — delivered by the fulfilment path.
-- **COMPLETED** — the order is closed.
-- **CANCELLED** and **REFUNDED** — the order did not proceed.
+- PENDING — created, awaiting payment.
+- PAID — payment confirmed.
+- PROCESSING — the vendor is preparing your order.
+- SHIPPED and OUT_FOR_DELIVERY — in transit.
+- DELIVERED — delivered by the fulfilment path.
+- COMPLETED — the order is closed.
+- CANCELLED and REFUNDED — the order did not proceed.
 
 Use [Track order](/track-order) to see where an order currently sits.
 
 ## 5. Understand buyer protection
 
-When a payment is confirmed, WMPC holds the money in **escrow** rather than releasing it to the vendor immediately. Escrow is released after the protection window that follows delivery confirmation. If something goes wrong, the hold can be frozen while the case is reviewed.
+When a payment is confirmed, WMPC holds the money in escrow rather than releasing it to the vendor immediately. Escrow is released after the protection window that follows delivery confirmation. If something goes wrong, the hold can be frozen while the case is reviewed.
 
 Practical consequences:
 
@@ -162,10 +162,10 @@ WMPC vendors do not just list products — they run a storefront with its own br
 
 Assemble these details first:
 
-- **Business identity** — the trading name customers will see, plus a short description of what you sell.
-- **Contact and location** — where you ship from and where you can deliver to.
-- **Product material** — clear photos, honest descriptions, prices, stock levels and variant options (size, colour, pack size).
-- **Delivery and returns policy** — realistic timelines and the conditions under which you accept returns.
+- Business identity — the trading name customers will see, plus a short description of what you sell.
+- Contact and location — where you ship from and where you can deliver to.
+- Product material — clear photos, honest descriptions, prices, stock levels and variant options (size, colour, pack size).
+- Delivery and returns policy — realistic timelines and the conditions under which you accept returns.
 
 You can start as a draft and refine later; nothing is published until you publish it.
 
@@ -181,8 +181,8 @@ The vendor onboarding flow tracks each requirement as a step and shows what is s
 
 Store settings are grouped by area — branding, contact details, delivery zones, returns, notifications and more. Two settings deserve attention on day one:
 
-1. **Delivery zones.** Only promise delivery where you can actually fulfil it.
-2. **Notification preferences.** Order and message alerts are how you find out a customer needs you.
+1. Delivery zones. Only promise delivery where you can actually fulfil it.
+2. Notification preferences. Order and message alerts are how you find out a customer needs you.
 
 ## Step 4 — Add products
 
@@ -239,14 +239,14 @@ Balances are private. They are only visible to you when signed in.
 
 ## Escrow: the part that protects buyers and sellers
 
-When you pay for an order, the vendor does not receive the money immediately. It is held in **escrow**, which is a dedicated hold linked to that order. The vendor can see that the order is paid, but the funds are not yet theirs to withdraw.
+When you pay for an order, the vendor does not receive the money immediately. It is held in escrow, which is a dedicated hold linked to that order. The vendor can see that the order is paid, but the funds are not yet theirs to withdraw.
 
 Escrow is released on a protection schedule that follows delivery confirmation. If the order is disputed, the hold can be frozen while the case is reviewed.
 
 This is the trade both sides make:
 
-- **Buyers** get time to confirm the item arrived as described.
-- **Sellers** get proof that the payment is real and reserved for them.
+- Buyers get time to confirm the item arrived as described.
+- Sellers get proof that the payment is real and reserved for them.
 
 ## What happens when something goes wrong
 
@@ -255,17 +255,17 @@ If an item is missing, damaged or materially different from the listing, the ord
 1. You report the problem against the order — via [returns](/returns) or customer care.
 2. The order status is reviewed, and the escrow hold can be frozen so it cannot settle in the meantime.
 3. Once agreed, the refund is processed back through the original payment path where possible, or to your wallet.
-4. The order is marked **REFUNDED**, and the ledger records the reversal.
+4. The order is marked REFUNDED, and the ledger records the reversal.
 
 Refunds take the same route as the payment. That is slower than inventing a new transfer, but it keeps the audit trail intact and prevents double payment.
 
 ## Order statuses that touch money
 
-- **PENDING** — order created, no money moved.
-- **PAID** — payment confirmed; escrow hold created.
-- **DELIVERED** — delivery confirmed; the protection window starts.
-- **COMPLETED** — protection window finished, escrow released to the vendor.
-- **REFUNDED** — money returned and the hold reversed.
+- PENDING — order created, no money moved.
+- PAID — payment confirmed; escrow hold created.
+- DELIVERED — delivery confirmed; the protection window starts.
+- COMPLETED — protection window finished, escrow released to the vendor.
+- REFUNDED — money returned and the hold reversed.
 
 You can follow the state of any order in [Track order](/track-order).
 
@@ -296,14 +296,14 @@ Auctions on WMPC are a purchase mode on an ordinary product, not a separate mark
 
 ## Bids do not move money
 
-Placing a bid **holds, freezes or charges nothing**. Your wallet balance is untouched while an auction is running. Money only moves after you win, when the auction creates a real WMPC order with a payment deadline.
+Placing a bid holds, freezes or charges nothing. Your wallet balance is untouched while an auction is running. Money only moves after you win, when the auction creates a real WMPC order with a payment deadline.
 
 That means you can bid without a wallet top-up — but it also means winning is a commitment. If you cannot pay within the deadline, the next eligible bidder is given the opportunity instead.
 
 ## The basic shape of an auction
 
 - The vendor lists a product as an auction with a starting price, a minimum increment and an end time.
-- Some auctions set a **reserve price**: the lowest price at which the vendor is willing to sell. Bids below the reserve are valid bids, but they do not win.
+- Some auctions set a reserve price: the lowest price at which the vendor is willing to sell. Bids below the reserve are valid bids, but they do not win.
 - When the clock runs out, the highest eligible bidder is determined.
 
 ## Anti-sniping extensions
@@ -352,7 +352,7 @@ A gift card is the simplest way to give someone a choice instead of an object. H
 
 ## What a gift card is
 
-A WMPC gift card is a stored value redeemable against eligible products, services and subscriptions on the marketplace. Denominations, delivery method and any expiry are shown on the card **before** purchase and remain available in your account afterwards.
+A WMPC gift card is a stored value redeemable against eligible products, services and subscriptions on the marketplace. Denominations, delivery method and any expiry are shown on the card before purchase and remain available in your account afterwards.
 
 Digital cards can be personalised and delivered to a recipient's email address, which makes them a practical option for birthdays, thank-yous and corporate rewards.
 
@@ -408,13 +408,13 @@ The WMPC Journal is the marketplace's own publication. It exists to answer the q
 
 ## The four sections
 
-**Buying Guides** — how to choose, compare and buy well: category explainers, safety checklists, payment and delivery basics.
+Buying Guides — how to choose, compare and buy well: category explainers, safety checklists, payment and delivery basics.
 
-**Vendor Stories** — how real sellers build their stores: how they started, what changed after their first hundred orders, what they wish they had known. These are published with the vendor's participation, never invented.
+Vendor Stories — how real sellers build their stores: how they started, what changed after their first hundred orders, what they wish they had known. These are published with the vendor's participation, never invented.
 
-**Marketplace News** — platform announcements that affect how you buy or sell: new features, policy changes, important operational notices.
+Marketplace News — platform announcements that affect how you buy or sell: new features, policy changes, important operational notices.
 
-**Tips & Advice** — practical, repeatable advice for running a store or getting more from an order.
+Tips & Advice — practical, repeatable advice for running a store or getting more from an order.
 
 ## What we do not publish
 
@@ -429,9 +429,9 @@ If an article is sample content on a new installation, it says so. Readers shoul
 
 Vendor stories start with a short submission:
 
-1. **Who you are** — your store name and what you sell.
-2. **The story in one paragraph** — the decision, pivot or lesson you want to share.
-3. **What you can support it with** — photos of your products or workspace, and numbers you are comfortable publishing.
+1. Who you are — your store name and what you sell.
+2. The story in one paragraph — the decision, pivot or lesson you want to share.
+3. What you can support it with — photos of your products or workspace, and numbers you are comfortable publishing.
 
 Submit it through [customer care](/help) with "Journal pitch" in the subject. An editor will reply if the story fits. Being featured is never paid placement, and a pitch being declined is not a judgment on your store.
 
@@ -455,7 +455,7 @@ Every published article shows its author, publication date, category and estimat
     publishedOffsetDays: null,
     body: `# Working notes: vendor onboarding checklist
 
-This is a **draft**. It is stored in the CMS and visible in Dashboard → Blog, but it is not reachable from the public blog, search, feeds or sitemap.
+This is a draft. It is stored in the CMS and visible in Dashboard → Blog, but it is not reachable from the public blog, search, feeds or sitemap.
 
 Use it as a scratchpad pattern:
 
@@ -463,7 +463,7 @@ Use it as a scratchpad pattern:
 - Collect quotes and permissions before publishing.
 - Publish only when the facts are checked.
 
-When the article is ready, an editor sets the status to **Published** and can schedule it for a future date.`,
+When the article is ready, an editor sets the status to Published and can schedule it for a future date.`,
   },
   {
     slug: 'preparing-your-store-for-the-holiday-season',
