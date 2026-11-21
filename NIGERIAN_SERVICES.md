@@ -2,7 +2,7 @@
 
 ## Status
 
-The **catalog and transaction core** plus **VTPass, Twilio, Vonage, Airalo, and 1GLOBAL Connect (Truphone)** adapters are implemented. Production activation remains fail-closed until encrypted credentials are configured and each provider completes sandbox/UAT certification.
+The catalog and transaction core plus VTPass, Twilio, Vonage, Airalo, and 1GLOBAL Connect (Truphone) adapters are implemented. Production activation remains fail-closed until encrypted credentials are configured and each provider completes sandbox/UAT certification.
 
 ## Supported service contracts
 
@@ -60,7 +60,7 @@ Electricity and water metadata includes all 36 Nigerian states plus the FCT. The
 ## Money-safety contract
 
 1. WMPC resolves an enabled catalog entry.
-2. The quote service computes the provider **face value** separately from the WMPC **customer charge**.
+2. The quote service computes the provider face value separately from the WMPC customer charge.
 3. Fixed catalog prices override client values; Airalo/1GLOBAL package prices are fetched authoritatively and stale prices fail with `PRICE_CHANGED`.
 4. Foreign provider prices retain provider amount/currency and an FX snapshot while the wallet is charged in configured billing currency—no silent 1:1 currency assumption.
 5. The purchase request requires an idempotency key unique per customer.
@@ -182,22 +182,22 @@ Official reference: [1GLOBAL Connect V3](https://docs.connect.1global.com/static
 
 ## Validation
 
-- VTPass adapter contract tests: **15/15 pass**.
-- Twilio adapter contract tests: **16/16 pass**.
-- Vonage adapter contract tests: **14/14 pass**.
-- Airalo adapter contract tests: **7/7 pass**.
-- 1GLOBAL/Truphone adapter contract tests: **7/7 pass**.
-- Gateway-funded service contract tests: **8/8 pass**.
-- Provider webhook/reconciliation tests: **7/7 pass**.
-- Nigerian Services provider/core/RLS focused suite: **102/102 tests pass**.
-- Payment-engine regression selection: **118/118 tests pass**.
+- VTPass adapter contract tests: 15/15 pass.
+- Twilio adapter contract tests: 16/16 pass.
+- Vonage adapter contract tests: 14/14 pass.
+- Airalo adapter contract tests: 7/7 pass.
+- 1GLOBAL/Truphone adapter contract tests: 7/7 pass.
+- Gateway-funded service contract tests: 8/8 pass.
+- Provider webhook/reconciliation tests: 7/7 pass.
+- Nigerian Services provider/core/RLS focused suite: 102/102 tests pass.
+- Payment-engine regression selection: 118/118 tests pass.
 - Frontend typecheck: pass.
 - Baseline DDL drift check: pass (664 models, 71 enums, 6,241 columns).
 - Changed-file ESLint: pass.
 
 ## Remaining go-live work
 
-This module is **not externally provider-certified** until the next slices are completed:
+This module is not externally provider-certified until the next slices are completed:
 
 1. Run all five external service providers and payment gateways through sandbox/UAT with real credentials and wallet/FX reconciliation; obtain required live provisioning, sender/brand approval and telecom compliance.
 2. Certify and enable 1GLOBAL top-up plus Airalo refund; add Airalo/VTPass callbacks only if those providers supply a verifiable authentication contract.
@@ -215,19 +215,19 @@ All are now shipped and machine-verified:
 
 | Gap | Delivery |
 |---|---|
-| **Flight search & multi-airline booking** | `flightBooking.service.ts` — deterministic multi-airline inventory (31 partner airlines, 35 seeded routes incl. Nigerian + international hubs), `GET /ng/flights/search` (origin/destination/date/cabin/adults, byte-deterministic), `GET /ng/flights/airlines`, booking lifecycle (`PENDING_PAYMENT → PROCESSING → CONFIRMED` + CANCELLED) with client-price independence (offer refs recomputed server-side — tampered refs rejected), wallet payment through the existing Nigerian-services order flow, PNR + IATA-style ticket issuance, idempotent pay/confirm replays. UI: `/services/flights` (search → fare → passenger → pay → ticket), admin airlines catalog panel. Tables: `flight_airlines`, `flight_routes`, `flight_bookings` (RLS + FORCE). |
-| **Virtual number lifecycle** | `assignVirtualNumber` (user + forwarding target), `renewVirtualNumber` (wallet-ledger fee per catalog `renewalMonthlyAmount`, extends `resource_expires_at`, `renewal_count`), `suspendVirtualNumber` / `resumeVirtualNumber` (`ACTIVE ↔ SUSPENDED` with `resource_suspended_at`) — all owner-scoped with guarded state claims, alongside the existing activate-on-purchase and release. Endpoints: `POST /ng/orders/:id/{assign,renew,suspend,resume}-number`. |
-| **Browser WebRTC dialer** | Real peer-to-peer audio: socket signaling (`call:initiate/offer/answer/ice/accept/reject/end`, participation-validated relay in `src/socket/index.ts`), `webrtcCall.service.ts` records every call in the platform `voice_calls` model (`RINGING → ACTIVE → ENDED/MISSED/REJECTED`), REST `/voice/calls*` for initiation/logs. UI: `/services/voice` (dialpad, incoming/outgoing states, mute, hang-up, call history) with `RTCPeerConnection` + `getUserMedia`; mobile gets a `VoiceCallScreen` (call history + web-dialer deep link). |
-| **International top-up (170+ countries)** | `reloadly.provider.ts` + `reloadly.config.ts` — Reloadly-style adapter (OAuth → `POST /topups` with `customIdentifier = WMPC request id`), sandbox-capable by default, transport failures → `PROCESSING/uncertain` for the reconciliation sweep, E.164 validation, redaction-safe. Registered in the provider registry (`RELOADLY`), catalog entry `INTERNATIONAL_AIRTIME` (170-country coverage), admin config + test endpoints (`/ng/admin/providers/reloadly*`), admin UI panel. |
+| Flight search & multi-airline booking | `flightBooking.service.ts` — deterministic multi-airline inventory (31 partner airlines, 35 seeded routes incl. Nigerian + international hubs), `GET /ng/flights/search` (origin/destination/date/cabin/adults, byte-deterministic), `GET /ng/flights/airlines`, booking lifecycle (`PENDING_PAYMENT → PROCESSING → CONFIRMED` + CANCELLED) with client-price independence (offer refs recomputed server-side — tampered refs rejected), wallet payment through the existing Nigerian-services order flow, PNR + IATA-style ticket issuance, idempotent pay/confirm replays. UI: `/services/flights` (search → fare → passenger → pay → ticket), admin airlines catalog panel. Tables: `flight_airlines`, `flight_routes`, `flight_bookings` (RLS + FORCE). |
+| Virtual number lifecycle | `assignVirtualNumber` (user + forwarding target), `renewVirtualNumber` (wallet-ledger fee per catalog `renewalMonthlyAmount`, extends `resource_expires_at`, `renewal_count`), `suspendVirtualNumber` / `resumeVirtualNumber` (`ACTIVE ↔ SUSPENDED` with `resource_suspended_at`) — all owner-scoped with guarded state claims, alongside the existing activate-on-purchase and release. Endpoints: `POST /ng/orders/:id/{assign,renew,suspend,resume}-number`. |
+| Browser WebRTC dialer | Real peer-to-peer audio: socket signaling (`call:initiate/offer/answer/ice/accept/reject/end`, participation-validated relay in `src/socket/index.ts`), `webrtcCall.service.ts` records every call in the platform `voice_calls` model (`RINGING → ACTIVE → ENDED/MISSED/REJECTED`), REST `/voice/calls*` for initiation/logs. UI: `/services/voice` (dialpad, incoming/outgoing states, mute, hang-up, call history) with `RTCPeerConnection` + `getUserMedia`; mobile gets a `VoiceCallScreen` (call history + web-dialer deep link). |
+| International top-up (170+ countries) | `reloadly.provider.ts` + `reloadly.config.ts` — Reloadly-style adapter (OAuth → `POST /topups` with `customIdentifier = WMPC request id`), sandbox-capable by default, transport failures → `PROCESSING/uncertain` for the reconciliation sweep, E.164 validation, redaction-safe. Registered in the provider registry (`RELOADLY`), catalog entry `INTERNATIONAL_AIRTIME` (170-country coverage), admin config + test endpoints (`/ng/admin/providers/reloadly*`), admin UI panel. |
 
-**FORCE-RLS architecture fix surfaced by this work:** platform-global catalog
+FORCE-RLS architecture fix surfaced by this work: platform-global catalog
 reads nested inside tenant-scoped writer transactions reused the tenant GUC
 and saw zero rows under RLS. `withFreshTenantContext` (database.ts) now
 provides a non-reusing transaction, and `resolveCatalog` uses it — the
 catalog is always read under the platform context.
 
-**Verification:** full backend suite under FORCE RLS on PostgreSQL 17.10 —
-**205 files · 2,628 tests · 0 failures** (2 consecutive clean runs; offline
+Verification: full backend suite under FORCE RLS on PostgreSQL 17.10 —
+205 files · 2,628 tests · 0 failures (2 consecutive clean runs; offline
 2,031 pass / 40 gated-skipped); baseline:check ✅ (686 tables · 667
 tenant-bound), lint ✅, openapi:check ✅ (1,139 paths), events:check ✅;
 frontend typecheck + build ✅ (new routes /services/flights, /services/voice,
@@ -241,10 +241,10 @@ New suites: `flightBooking.test.ts` (10), `virtualNumberLifecycle.test.ts` (5),
 
 | Item | Delivery |
 |---|---|
-| **Live GDS flight adapter** | `gds.config.ts` + `searchFlightsViaGds()` — Amadeus-style REST contract (OAuth token → flight-offers search) mapped to the same `FlightOffer[]` shape. Sandbox mode falls back to the deterministic WMPC inventory; the booking/payment lifecycle is unchanged either way (client prices always recomputed from the returned inventory). Admin config + test endpoints (`/ng/admin/providers/gds*`) + admin UI panel. Live credentials remain operational (config-driven). |
-| **Native mobile WebRTC dialing** | `react-native-webrtc@118.0.7` + `NativeVoiceDialerScreen` — real peer-to-peer audio on mobile (dev build required; graceful fallback to the web dialer otherwise). Signaling rides REST relay endpoints added to `/voice/calls/:id/{offer,answer,ice}` (participation-validated, forwarded through the socket layer). |
+| Live GDS flight adapter | `gds.config.ts` + `searchFlightsViaGds()` — Amadeus-style REST contract (OAuth token → flight-offers search) mapped to the same `FlightOffer[]` shape. Sandbox mode falls back to the deterministic WMPC inventory; the booking/payment lifecycle is unchanged either way (client prices always recomputed from the returned inventory). Admin config + test endpoints (`/ng/admin/providers/gds*`) + admin UI panel. Live credentials remain operational (config-driven). |
+| Native mobile WebRTC dialing | `react-native-webrtc@118.0.7` + `NativeVoiceDialerScreen` — real peer-to-peer audio on mobile (dev build required; graceful fallback to the web dialer otherwise). Signaling rides REST relay endpoints added to `/voice/calls/:id/{offer,answer,ice}` (participation-validated, forwarded through the socket layer). |
 
-**Tests:** GDS fallback test in `flightBooking.test.ts` (11 total) + REST
+Tests: GDS fallback test in `flightBooking.test.ts` (11 total) + REST
 signal-relay test in `webrtcCall.test.ts` (6 total).
 
 ## Update 2026-08-15 (session 45) — SANDBOX eSIM journey made reachable
@@ -252,19 +252,19 @@ signal-relay test in `webrtcCall.test.ts` (6 total).
 Continuation of the unfinished-module pass. The previous session closed the
 `searchCommunicationNumbers` 501 by observing that SANDBOX advertises every
 service type (`supportedServices: '*'`) and the catalog seeds SANDBOX rows, so
-those paths are genuinely reachable. **The same defect class was still open on
-the eSIM leg, in two places.**
+those paths are genuinely reachable. The same defect class was still open on
+the eSIM leg, in two places.
 
 ### The defect
 
 `sandboxProvider.purchase()` returned no `fulfillment` payload for any service
 type. `processPaidServiceOrder` only encrypts a `fulfillment_data` blob when the
 adapter supplies one, and `ownedEsimOrder` refuses to serve an eSIM whose
-credentials are missing. So a SANDBOX **ESIM** order — purchasable, because
+credentials are missing. So a SANDBOX ESIM order — purchasable, because
 `defaultCatalog()` seeds `{ service_type: 'ESIM', provider: 'SANDBOX' }` —
 completed as `SUCCESS`, took the customer's money path, and then failed every
 read with `409 ESIM_CREDENTIALS_UNAVAILABLE`. The `getSandboxEsimUsage` branch
-added earlier to fix the 501 was therefore **dead code**: nothing could ever
+added earlier to fix the 501 was therefore dead code: nothing could ever
 reach it, because the order it served never had credentials to decrypt.
 
 Reproduced before the fix:
@@ -310,9 +310,9 @@ capability map now has a handled branch. These guards originally returned HTTP
 501 for a provider with no operation adapter; the 2026-09-26 capability-routing
 update below supersedes that behavior with an explicit 422 capability response.
 
-**Verification:** 12 new regression tests in `tests/stubHardening.test.ts` —
-**8 of them fail against the pre-fix code** (verified by reverting the fix, not
-assumed). Full backend suite **178 files · 2,131 tests · 0 failures**;
+Verification: 12 new regression tests in `tests/stubHardening.test.ts` —
+8 of them fail against the pre-fix code (verified by reverting the fix, not
+assumed). Full backend suite 178 files · 2,131 tests · 0 failures;
 `typecheck`, `lint`, `baseline:check` and `openapi:check` (1,192 paths) green.
 
 ## Update 2026-08-16 (session 46) — sweep schedulers were half-dead
@@ -321,15 +321,15 @@ Not a Nigerian-services defect, but it disabled the Nigerian-service
 reconciliation sweep's siblings and is recorded here because that sweep lives
 in the same file.
 
-`src/jobs/sweeps.job.ts` had a **stray `}` that closed `startSweepSchedulers()`
-early**. The last five scheduler blocks therefore sat at module top level, with
+`src/jobs/sweeps.job.ts` had a stray `}` that closed `startSweepSchedulers()`
+early. The last five scheduler blocks therefore sat at module top level, with
 two consequences, both measured before the fix:
 
-1. **Importing the module started 5 `setInterval` loops** — on any import, and
+1. Importing the module started 5 `setInterval` loops — on any import, and
    crucially *including under `NODE_ENV=test`*, defeating the
    `NODE_ENV !== 'test'` guard in `src/index.ts` that is supposed to keep
    background work out of the test process.
-2. **Those five sweeps never started through the intended entry point.**
+2. Those five sweeps never started through the intended entry point.
    `startSweepSchedulers()` registered 6 loops where it should have registered
    11.
 
@@ -349,13 +349,13 @@ was not a total outage — but they ran *unconditionally on import* rather than
 under the worker guard, and any process that touched the module for any reason
 inherited six background loops it never asked for.
 
-**Verification:** `tests/sweepSchedulerWiring.test.ts` (5 tests) asserts timer
+Verification: `tests/sweepSchedulerWiring.test.ts` (5 tests) asserts timer
 registration *behaviour*, not the presence of a substring — the pre-existing
 assertion in `nigerianServiceWebhook.test.ts` only grepped for
 `runServiceReconciliationSweep`, which passes happily while the code is
-orphaned at module scope. That is precisely how this survived. **4 of the 5 new
-tests fail against the pre-fix code** (verified by reverting). Suite
-**179 files · 2,136 tests · 0 failures**; typecheck, lint, baseline:check,
+orphaned at module scope. That is precisely how this survived. 4 of the 5 new
+tests fail against the pre-fix code (verified by reverting). Suite
+179 files · 2,136 tests · 0 failures; typecheck, lint, baseline:check,
 openapi:check and docs-portal:check green.
 
 ### Follow-on findings in the same file (session 46)
@@ -365,16 +365,16 @@ this?" question surfaced two more:
 
 | Finding | Detail |
 |---|---|
-| **`campaignDispatcher.job.ts` was entirely dead** | It exported `runCampaignDispatcher` + `startCampaignDispatcher`, but **nothing in `src/`, `tests/` or `scripts/` ever called either**. Its body duplicated the sweep block above, so the platform carried two definitions of "activate campaigns and promotions" with only one reachable. Fixed by having the sweep delegate to `runCampaignDispatcher()` — one definition, no drift. No functional gap existed (the sweep already did the work), so this is dead-code removal, not a restored feature. |
-| **`subscriptionRenewal.job.ts` never `unref()`d its timer** | Its 24-hour `setInterval` was the **only** scheduler across `src/jobs` and `src/queue` missing `.unref()` (15 of 16 complied). A referenced timer keeps Node's event loop alive — verified: `hasRef()` is `true` before `unref()`, `false` after — so it blocked graceful shutdown. |
+| `campaignDispatcher.job.ts` was entirely dead | It exported `runCampaignDispatcher` + `startCampaignDispatcher`, but nothing in `src/`, `tests/` or `scripts/` ever called either. Its body duplicated the sweep block above, so the platform carried two definitions of "activate campaigns and promotions" with only one reachable. Fixed by having the sweep delegate to `runCampaignDispatcher()` — one definition, no drift. No functional gap existed (the sweep already did the work), so this is dead-code removal, not a restored feature. |
+| `subscriptionRenewal.job.ts` never `unref()`d its timer | Its 24-hour `setInterval` was the only scheduler across `src/jobs` and `src/queue` missing `.unref()` (15 of 16 complied). A referenced timer keeps Node's event loop alive — verified: `hasRef()` is `true` before `unref()`, `false` after — so it blocked graceful shutdown. |
 
 Both are pinned by the same suite, which now also enforces the `unref()`
 convention across every file in `src/jobs` and `src/queue` so a future outlier
-fails immediately. Suite **179 files · 2,138 tests · 0 failures**.
+fails immediately. Suite 179 files · 2,138 tests · 0 failures.
 
 ## Update 2026-08-19 — SMM Service Management: `VERIFY` action removed
 
-**Defect.** The `SMM` catalog entry shipped the product codes
+Defect. The `SMM` catalog entry shipped the product codes
 `VERIFY, BOOST, LIKE, FOLLOW, COMMENT`. `VERIFY` is not a deliverable SMM
 engagement service — selling "account verification / blue badge" is
 platform-owned identity verification (which the panel already covers properly
@@ -382,18 +382,18 @@ through `NIN_BVN` and `CAC`), no SMM provider adapter can fulfil it, and every
 order placed against it was destined to sit unfulfilled or be refunded. It was
 also the only SMM action with no quantity semantics.
 
-**Fix (backend, `src/services/nigerianService.service.ts`):**
+Fix (backend, `src/services/nigerianService.service.ts`):
 
 | Change | Detail |
 |---|---|
 | Catalog | SMM now exposes `SMM_SERVICE_ACTIONS` — `FOLLOW`, `LIKE`, `VIEW`, `SUBSCRIBE`, `COMMENT`, `SHARE`, `BOOST` — each with a display label. `VERIFY` is gone. |
 | Block list | `NigerianCatalogConfig.blockedProductCodes` is a new server-owned deny list. SMM carries `SMM_RETIRED_ACTIONS` (`VERIFY`, `VERIFICATION`, `VERIFIED_BADGE`, `BLUE_BADGE`, `BLUE_TICK`). |
-| Quote guard | `quoteServicePurchase` rejects a blocked code with `400 PRODUCT_CODE_NOT_AVAILABLE` **before** pricing, and for `SMM` it applies `SMM_RETIRED_ACTIONS` unconditionally — so a legacy DB row that still advertises `VERIFY` fails closed rather than quoting. |
+| Quote guard | `quoteServicePurchase` rejects a blocked code with `400 PRODUCT_CODE_NOT_AVAILABLE` before pricing, and for `SMM` it applies `SMM_RETIRED_ACTIONS` unconditionally — so a legacy DB row that still advertises `VERIFY` fails closed rather than quoting. |
 | Read path | `listCatalog` and the purchase quote path run `sanitizeCatalogConfig`, stripping blocked codes from `products` so the storefront and admin console can never render a retired action. |
 | Admin path | `upsertCatalogEntry` normalizes SMM configs through `normalizeAdminCatalogConfig`: the block list is re-applied and retired products are dropped, so an admin cannot re-introduce `VERIFY` through the catalog console. Other service types (NIN/BVN, CAC) are untouched. |
 | Migration | `prisma/migrations/20260819090000_smm_remove_verify_action` rewrites existing `nigerian_service_catalog` SMM rows: retired products removed from `config.products`, `config.blockedProductCodes` set. Existing orders are left alone — status flips that move money are never done in a data migration. |
 
-**Verification:** `tests/nigerianService.test.ts` — four new cases cover the
+Verification: `tests/nigerianService.test.ts` — four new cases cover the
 catalog shape, a live `FOLLOW` quote plus rejection of every retired code, the
 legacy-row fail-closed path, and the admin re-introduction guard.
 
@@ -404,7 +404,7 @@ reseller engine — external SMM providers, a synced service catalog priced per
 1,000 units, wallet-funded orders with drip-feed/refill/cancel and a background
 status machine — now lives in its own module. It is a native
 Prisma/Express/Next.js rebuild of the legacy SmartPanel PHP script (no PHP,
-CodeIgniter or MySQL anywhere in it). See **`SMM_PANEL.md`**.
+CodeIgniter or MySQL anywhere in it). See `SMM_PANEL.md`.
 
 ## Update 2026-08-19 — provider health feed, certification report, top-up & refund
 
@@ -413,8 +413,8 @@ credential gaps, and are now closed.
 
 ### 1. Provider health feed (was item 3 on the go-live list)
 
-`ProviderHealthMetric` rows were already **read** by payment routing
-(`smartProviderScore`) and the alert dashboard — but nothing ever **wrote**
+`ProviderHealthMetric` rows were already read by payment routing
+(`smartProviderScore`) and the alert dashboard — but nothing ever wrote
 them for the Nigerian service providers, so their health was permanently the
 95/99 defaults. Now:
 
@@ -430,14 +430,14 @@ Three judgement calls worth knowing:
 | Rule | Why |
 |---|---|
 | In-flight orders count in `total` but not in the rate denominators | Counting a pending order as a failure makes every busy hour look broken |
-| A provider with no settled traffic reports **100%**, not 0% | Absence of evidence must not look like total failure to the router |
+| A provider with no settled traffic reports 100%, not 0% | Absence of evidence must not look like total failure to the router |
 | `availability` ≠ `successRate` | A declined top-up is a healthy provider answering clearly; a timeout is not. Only transport failures (TIMEOUT/NETWORK/UNCERTAIN) reduce availability |
 
 ### 2. Go-live certification report (was item 1)
 
 The checklist above used to live only in this document, so "are we ready?"
 could not be answered without reading prose and guessing.
-`GET /ng/admin/certification` now **derives** it: per provider — credentials
+`GET /ng/admin/certification` now derives it: per provider — credentials
 stored, adapter enabled, environment (sandbox vs live), observed health, last
 successful order; plus platform rows for the LLM key, stream ingest, object
 storage, tenant backfill and staging migrations. Every non-READY row carries
@@ -446,16 +446,16 @@ only by the system being in the required state.
 
 ### 3. 1GLOBAL top-up + Airalo refund (was item 2)
 
-Both were missing from the `Provider` interface entirely. Added as **optional**
+Both were missing from the `Provider` interface entirely. Added as optional
 capabilities (`topUpResource`, `refundOrder`) so an adapter that cannot do
 them omits the method. The capability router now rejects those requests with
 422 before money movement instead of pretending the operation succeeded:
 
-* **1GLOBAL top-up** — `POST /esims/{iccid}/top-ups`. A transport failure
+* 1GLOBAL top-up — `POST /esims/{iccid}/top-ups`. A transport failure
   returns PROCESSING with an `UNCERTAIN` ref, never FAILED: a top-up that may
   have landed must not be silently refunded.
-* **Airalo refund** — `POST /v2/orders/refunds`. An explicit provider refusal
-  is FAILED and **no wallet credit is issued**; the wallet moves only on a
+* Airalo refund — `POST /v2/orders/refunds`. An explicit provider refusal
+  is FAILED and no wallet credit is issued; the wallet moves only on a
   confirmed provider refund, otherwise it stays pending for reconciliation.
 * Deterministic sandbox implementations of both, so buy → top up → refund is
   exercisable with no provider account.
@@ -463,7 +463,7 @@ them omits the method. The capability router now rejects those requests with
   wallet path, creating its own order row so the ledger keeps one charge per
   fulfilment) and admin `POST /ng/admin/orders/:id/provider-refund`.
 
-**Still credential-blocked** (unchanged, and not something code can close):
+Still credential-blocked (unchanged, and not something code can close):
 provider UAT with live credentials, telecom/sender-ID approvals, and enabling
 the live environment for each provider. The certification report now names
 exactly which of these remain.

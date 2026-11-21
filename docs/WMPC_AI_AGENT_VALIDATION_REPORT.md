@@ -1,6 +1,6 @@
 # WMPC AI Agent — Validation Report
 
-**Implementation date:** 2026-08-19
+Implementation date: 2026-08-19
 
 ## 1. Removed or replaced
 
@@ -51,15 +51,15 @@ Executed validation:
 
 | Check | Result |
 |---|---|
-| Dedicated Agent/runtime/SEO tests | **11 passed** |
-| Full backend regression suite | **190 files / 2,310 tests passed; 0 failed; 47 DB-gated files skipped by the existing test configuration** |
-| Backend TypeScript | **passed** |
-| Frontend TypeScript | **passed** |
-| New backend/frontend ESLint targets | **passed** |
-| OpenAPI generation | **passed — 1,252 paths / 1,630 operations** |
-| SDK generation | **passed — 1,630 operations × 5 languages** |
-| Website production build | **passed — 285 generated routes** |
-| HTTP route traversal | **190 static pages visited; 190 returned HTTP 200** |
-| GraphQL, docs portal, architecture diagrams | **passed** |
+| Dedicated Agent/runtime/SEO tests | 11 passed |
+| Full backend regression suite | 190 files / 2,310 tests passed; 0 failed; 47 DB-gated files skipped by the existing test configuration |
+| Backend TypeScript | passed |
+| Frontend TypeScript | passed |
+| New backend/frontend ESLint targets | passed |
+| OpenAPI generation | passed — 1,252 paths / 1,630 operations |
+| SDK generation | passed — 1,630 operations × 5 languages |
+| Website production build | passed — 285 generated routes |
+| HTTP route traversal | 190 static pages visited; 190 returned HTTP 200 |
+| GraphQL, docs portal, architecture diagrams | passed |
 
 The end-to-end Agent test exercises intent planning → authorized tool result → local inference → grounded response, plus a separate local-runtime outage recovery path. Native provider tests verify that LOCAL mode sends no Authorization header or external provider key.

@@ -12,11 +12,11 @@
  *
  * Two rules:
  *
- *  1. **Estimates come from real shipping rules.** Every number here is a
+ *  1. Estimates come from real shipping rules. Every number here is a
  *     `ProductShippingLocation.delivery_days_min/max` row. There is no fallback
  *     that guesses a window: a product with no rule covering the destination is
  *     reported as *unknown*, never as "3-5 days".
- *  2. **A missing rule is not "won't ship".** The checkout seam treats no
+ *  2. A missing rule is not "won't ship". The checkout seam treats no
  *     configured rules as worldwide (`shipment.service`). The assistant must
  *     match that, or it would tell a shopper a product cannot be delivered when
  *     checkout would happily accept the order.

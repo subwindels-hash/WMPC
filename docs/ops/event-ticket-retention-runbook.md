@@ -4,10 +4,10 @@
 
 WMPC uses a durable PostgreSQL cleanup schedule for each event ticket type. The worker starts with the normal hosted workers, runs immediately, and then sweeps every 15 minutes. Redis is not the source of truth for this work.
 
-- **Ended events:** 30 local calendar days after the official `end_time`, using the event's IANA `time_zone`.
-- **Cancelled events:** 90 local calendar days after `cancelled_at`. Cancellation is never treated as event completion.
-- **Rescheduled events:** the existing schedule is recalculated from the updated official end time and zone. A claimed worker re-reads that schedule before doing destructive work.
-- **Draft/reverted events:** cleanup is deferred as `EVENT_NOT_OFFICIAL`.
+- Ended events: 30 local calendar days after the official `end_time`, using the event's IANA `time_zone`.
+- Cancelled events: 90 local calendar days after `cancelled_at`. Cancellation is never treated as event completion.
+- Rescheduled events: the existing schedule is recalculated from the updated official end time and zone. A claimed worker re-reads that schedule before doing destructive work.
+- Draft/reverted events: cleanup is deferred as `EVENT_NOT_OFFICIAL`.
 
 Timestamps are UTC instants. The configured zone controls local calendar-day arithmetic. DST gaps and repeated wall times resolve to the later safe instant, preventing early deletion.
 
@@ -17,8 +17,8 @@ Example: an event ending at 18:00 in `Africa/Lagos` on 10 October 2026 has a cle
 
 1. At the due boundary, it sets the ticket type to `DELISTED` and archives linked ticket products. Public event reads and both purchase paths only accept `ACTIVE` ticket types.
 2. It checks active retention policies, disputes, refunds, payment state, escrow, and vendor settlements. A hold defers destructive work but does not make the listing public again.
-3. **No purchases and `quantity_sold = 0`:** the delisted ticket-type/inventory row is permanently deleted. A quantity/purchase mismatch instead defers for reconciliation.
-4. **Any sold, refunded, cancelled, or checked-in purchase:** the ticket type remains as an internal tombstone. QR data is removed and access is revoked, but the purchase row, order reference, ticket code, amount, status, check-in timestamps, orders, payments, wallet entries, refunds, disputes, and settlements are retained.
+3. No purchases and `quantity_sold = 0`: the delisted ticket-type/inventory row is permanently deleted. A quantity/purchase mismatch instead defers for reconciliation.
+4. Any sold, refunded, cancelled, or checked-in purchase: the ticket type remains as an internal tombstone. QR data is removed and access is revoked, but the purchase row, order reference, ticket code, amount, status, check-in timestamps, orders, payments, wallet entries, refunds, disputes, and settlements are retained.
 5. Completion/deferral/failure and the cleanup job update share a transaction with an `audit_logs` entry. There is no cascade from the cleanup table to any business record.
 
 The cleanup does not anonymize buyer data. Existing data-subject-rights and legal-retention processes remain authoritative for that decision.
@@ -97,4 +97,4 @@ Alert on sustained growth in `dueNow`, any oldest due boundary materially older 
 
 For a suspected safety issue, pause the affected rows with a reasoned `DEFER` override. Do not manually delete ticket types, purchases, or related products. Preserve the cleanup/audit rows for investigation.
 
-The rollback script is `backend/scripts/event-ticket-cleanup-rollback.sql`. It removes the feature schema but **cannot restore permanently deleted unsold inventory or revoked QR artefacts**. Use only after the cleanup is paused and a backup/recovery plan has been approved.
+The rollback script is `backend/scripts/event-ticket-cleanup-rollback.sql`. It removes the feature schema but cannot restore permanently deleted unsold inventory or revoked QR artefacts. Use only after the cleanup is paused and a backup/recovery plan has been approved.

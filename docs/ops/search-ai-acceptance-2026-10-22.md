@@ -21,13 +21,13 @@ Nothing in these flows is mocked:
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Backend (full) | `npx vitest run --maxWorkers=2` | **3042 passed**, 2 pre-existing failures (see below), 302 skipped |
-| Web (full) | `npx vitest run` | **782 passed / 782** |
-| Mobile (full) | `npx jest` | **136 passed / 137** (1 pre-existing `useWindowDimensions` suite failure in `hero.tsx`) |
-| Discovery engine | `npx vitest run tests/discoveryIntent.test.ts` | **20 / 20** |
-| Assistant policy | `npx vitest run tests/aiPlatformAssistant.test.ts` | **25 / 25** |
-| Discovery + assistant on PostgreSQL | `WMPC_RUN_DB_TESTS=1 npx vitest run tests/professionalServicesDiscoveryDb.test.ts` | **9 / 9** |
-| Realtime outbox (delivered on `main`) | `npx vitest run tests/realtimeOutbox.test.ts` | **3 / 3** |
+| Backend (full) | `npx vitest run --maxWorkers=2` | 3042 passed, 2 pre-existing failures (see below), 302 skipped |
+| Web (full) | `npx vitest run` | 782 passed / 782 |
+| Mobile (full) | `npx jest` | 136 passed / 137 (1 pre-existing `useWindowDimensions` suite failure in `hero.tsx`) |
+| Discovery engine | `npx vitest run tests/discoveryIntent.test.ts` | 20 / 20 |
+| Assistant policy | `npx vitest run tests/aiPlatformAssistant.test.ts` | 25 / 25 |
+| Discovery + assistant on PostgreSQL | `WMPC_RUN_DB_TESTS=1 npx vitest run tests/professionalServicesDiscoveryDb.test.ts` | 9 / 9 |
+| Realtime outbox (delivered on `main`) | `npx vitest run tests/realtimeOutbox.test.ts` | 3 / 3 |
 
 The 2 backend failures are pre-existing at `eaacc0a` and unrelated to search/AI:
 `tenantIsolationTenantContextAdoption` asserts 5 `authUserWriteContext` call sites in
@@ -37,7 +37,7 @@ the file is untouched by this work.
 
 ### What the PostgreSQL suite proves
 
-1. the main search returns the listing **and** its provider, grouped and labelled;
+1. the main search returns the listing and its provider, grouped and labelled;
 2. price / availability / location filters apply to the same rows (and exclude
    listings that do not match);
 3. unpublished (INACTIVE) listings leave search immediately; publishing without a
@@ -148,16 +148,16 @@ Docs — new: `docs/development/professional-services-discovery.md`,
 
 ## Deployment
 
-1. **Database first** — apply `20261022140000_professional_services_discovery`
+1. Database first — apply `20261022140000_professional_services_discovery`
    (`npx prisma migrate deploy`, or the existing evidence script in staging).
    RLS is enabled *and forced* on the new table inside the same migration, so there is
    no window where it is unprotected. Verify: 719 tenant-bound tables.
-2. **Backend** — deploy the API. New routes are additive; `GET /search` keeps its
+2. Backend — deploy the API. New routes are additive; `GET /search` keeps its
    response shape and adds `meta.groups`. Rolling back the backend leaves the old
    clients working.
-3. **Seed (staging only)** — `npm run db:seed:services` for realistic discovery data.
-4. **Web / mobile** — deploy clients. They treat `meta.groups` as optional.
-5. **Verify on staging** — run the listed acceptance tests plus the manual smoke above
+3. Seed (staging only) — `npm run db:seed:services` for realistic discovery data.
+4. Web / mobile — deploy clients. They treat `meta.groups` as optional.
+5. Verify on staging — run the listed acceptance tests plus the manual smoke above
    against staging before requesting production approval.
 
 Rollback: deploy the previous backend (search stays valid), then drop

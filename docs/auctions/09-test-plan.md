@@ -7,11 +7,11 @@ npm --prefix backend run db:generate:offline
 npm --prefix backend test -- auction
 ```
 
-`backend/tests/auction.test.ts` — **183 tests**, all green, no database or Redis
+`backend/tests/auction.test.ts` — 183 tests, all green, no database or Redis
 required. The suite is intentionally built on:
 
-- the **pure decision functions** exported from `auction.service.ts`, and
-- **static assertions** over the Prisma schema, the migration SQL and the route table.
+- the pure decision functions exported from `auction.service.ts`, and
+- static assertions over the Prisma schema, the migration SQL and the route table.
 
 That choice is what lets the suite run in a sandbox with no services and still catch
 the failure modes that matter (wrong winner, double sale, missing constraint, missing
@@ -36,7 +36,7 @@ audit).
 | 12 | Buy Now cannot double-sell | `one-sale-per-auction guarantees` | Unique constraints present and enforced; Buy Now takes the same lock |
 | 13 | Payment deadline enforced | `winner fallback policy` | Bid before deadline accepted; after deadline rejected |
 | 14 | Expired winner falls back | `winner fallback policy` | Next bidder offered their own amount; depth capped at 3; `UNSOLD` at the end |
-| 14a | Fallback writes a **new attempt row** | `winner fallback policy` | `auction_id` is not unique in schema or SQL; the `auction_winners_one_live` partial index is the real guard; `pickCurrentWinner` resolves PAID → newest PENDING_PAYMENT → newest |
+| 14a | Fallback writes a new attempt row | `winner fallback policy` | `auction_id` is not unique in schema or SQL; the `auction_winners_one_live` partial index is the real guard; `pickCurrentWinner` resolves PAID → newest PENDING_PAYMENT → newest |
 | 14b | Lapsed winner cannot resurrect their order | `winner fallback policy` | Expiry cancels the abandoned `PENDING` order, writes `order_status_history`, emits `admin_action` + `payment_expired` events |
 | 14c | A lapsed bidder is never re-offered the lot | `winner fallback policy` | Fallback query excludes bidders/bids whose earlier attempts are `EXPIRED`/`CANCELLED`, and never drops below the reserve |
 | 14d | Expiry records `WINNER_PAYMENT_EXPIRED` first | `winner fallback policy` | The sweep writes the lapse edge before the fallback edge, so a `PAYMENT_PENDING` auction never jumps straight to `ENDED_AWAITING_PAYMENT` |
@@ -69,7 +69,7 @@ audit).
 | E — winner non-payment | fallback depth, self-amount offer, explicit acceptance, `UNSOLD` terminal, attempt-per-winner rows, abandoned-order void, reserve floor | unit |
 | F — policy-gated cancellation | cancellation policy matrix + audit assertions | unit |
 
-## 4. What the suite does **not** prove
+## 4. What the suite does not prove
 
 | Gap | Where it must be closed |
 |---|---|
@@ -98,7 +98,7 @@ node scripts/docs-reference-check.mjs                # PASS
 
 ### Pre-existing failures (not caused by this module)
 
-Current result: **2904 passed | 8 failed | 287 skipped**, 6 pre-existing failing files.
+Current result: 2904 passed | 8 failed | 287 skipped, 6 pre-existing failing files.
 
 All 8 are pre-existing and fail identically on the pre-auction tree (verified by
 stashing this work, running the suite and popping the stash):
@@ -115,10 +115,10 @@ Do not "fix" the gate by deleting those tests. They need their own piece of work
 
 ## 6. Adding a test
 
-1. If the behaviour is a **decision**, test the pure function. No mocks, no DB.
-2. If the behaviour is a **constraint**, assert it in the static schema/migration
+1. If the behaviour is a decision, test the pure function. No mocks, no DB.
+2. If the behaviour is a constraint, assert it in the static schema/migration
    section — a dropped `@unique` must fail the build.
-3. If the behaviour is a **transaction**, write the assertion against the source
+3. If the behaviour is a transaction, write the assertion against the source
    structure (lock order, post-commit placement) *and* add a note to §4 so the
    integration test is not forgotten.
 4. Never make the suite depend on a live database; it must keep running in CI without

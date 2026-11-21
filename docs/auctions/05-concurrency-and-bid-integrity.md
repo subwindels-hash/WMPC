@@ -71,7 +71,7 @@ if (newEnd) {
 }
 ```
 
-**The new end is `ends_at + extension`, never `now + extension`.** Extending from
+The new end is `ends_at + extension`, never `now + extension`. Extending from
 `now` only ever grants the remainder of the window: a bid landing the instant the
 window opens (2 min − 1 ms before close) would move the end out by 1 ms, and a bid
 90 s before close would add 30 s. That silently defeats the mechanism for exactly
@@ -116,8 +116,8 @@ auctions) fail loudly instead of silently.
 3. then `id` ascending as a final deterministic tie-break,
 4. return the head, or `null` for an empty set.
 
-The DB index `(auction_id, amount, accepted_at)` supports the same ordering. **Do not
-replace this with `ORDER BY amount DESC LIMIT 1`** — that drops step 2 and can return
+The DB index `(auction_id, amount, accepted_at)` supports the same ordering. Do not
+replace this with `ORDER BY amount DESC LIMIT 1` — that drops step 2 and can return
 the second bid at an equal amount.
 
 The test `winner selection` runs every permutation of an input set containing equal
@@ -130,7 +130,7 @@ Four constraints plus one code path:
 
 | Guard | Effect |
 |---|---|
-| `auction_winners_one_live` (partial unique on `auction_id` where status is `PENDING_PAYMENT`/`PAID`) | Second `closeAuction` cannot insert a second **live** winner; expired attempts remain as history. |
+| `auction_winners_one_live` (partial unique on `auction_id` where status is `PENDING_PAYMENT`/`PAID`) | Second `closeAuction` cannot insert a second live winner; expired attempts remain as history. |
 | `auction_winners.winning_bid_id @unique` | A bid cannot be reused as a winner elsewhere. |
 | `auction_winners.order_id @unique` + `orders.auction_winner_id @unique` | One win → one order, from both sides. |
 | `buyNow` takes the same `FOR UPDATE` lock and re-checks status | Buy Now during the last second of a bid war cannot sell an already-won lot. |
@@ -143,7 +143,7 @@ first and pushes the price above the Buy Now trigger — both outcomes are corre
 
 ## 7. What is *not* proven here
 
-Unit tests prove the **decision functions** and the **schema constraints**. They do
+Unit tests prove the decision functions and the schema constraints. They do
 not open two PostgreSQL connections. A real `FOR UPDATE` race, deadlock behaviour
 under load, and lock timeouts belong in staging:
 

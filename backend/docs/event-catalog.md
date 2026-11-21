@@ -4,8 +4,8 @@
 <!-- Regenerate: node scripts/generate-event-catalog.mjs -->
 <!-- Verify:     node scripts/generate-event-catalog.mjs --check -->
 
-Satisfies Enterprise Specification **STEP 202** (Enterprise Event Catalog) and
-**STEP 224** (Enterprise Event Repository).
+Satisfies Enterprise Specification STEP 202 (Enterprise Event Catalog) and
+STEP 224 (Enterprise Event Repository).
 
 Every entry below is derived from source at generation time:
 
@@ -42,18 +42,18 @@ bus is durable and replayable rather than fire-and-forget.
 | `delivered_at` | `DateTime?` | — |
 | `created_at` | `DateTime` | — |
 
-**Idempotency.** Emission is deduped on `event_key`, which is `@unique` and
+Idempotency. Emission is deduped on `event_key`, which is `@unique` and
 built deterministically by `eventKeyFor({prefix, aggregate, outcome})` — never
 time- or random-seeded. Re-emitting the same logical event is therefore a no-op,
 which is what makes at-least-once delivery safe.
 
-**Delivery status.** `status` ∈ `RECEIVED` | `DELIVERED` | `PARTIAL` | `DEAD`.
+Delivery status. `status` ∈ `RECEIVED` | `DELIVERED` | `PARTIAL` | `DEAD`.
 Each attempt appends `{consumer, ok, detail?, at}` to the `deliveries` JSON array,
 giving a per-consumer audit trail on the event row itself.
 
 ## 2. Transport & delivery policy
 
-Dispatch is **inline by default**; the BullMQ queue below is the opt-in async path.
+Dispatch is inline by default; the BullMQ queue below is the opt-in async path.
 
 | Queue | Redis key | Attempts | Backoff | Keep completed | Keep failed |
 |---|---|---|---|---|---|
@@ -65,14 +65,14 @@ Dispatch is **inline by default**; the BullMQ queue below is the opt-in async pa
 | `aiWorkforce` | `wmpc-ai-workforce` | 1 | — | 1000 | 500 |
 | `financialEvents` | `wmpc-financial-events` | 3 | exponential, 3000ms | 1000 | 500 |
 
-**Dead-letter behaviour.** A financial event whose consumers do not all succeed
+Dead-letter behaviour. A financial event whose consumers do not all succeed
 within its attempt budget is persisted with `status = DEAD` and the failure text
 in `last_error`. Dead events are not discarded: they remain queryable and can be
 re-driven through `replayFinancialEvent`, which re-runs the routing matrix.
 
 ## 3. Event catalogue
 
-**22 event types** across 3 domains.
+22 event types across 3 domains.
 
 ### Payment Intent Engine
 
@@ -124,26 +124,26 @@ routing contract is static and unit-testable without loading side effects.
 
 ## 5. Governance invariants
 
-- **AI consumers may not move money.** `revenue-guardian` may raise alerts, cases
+- AI consumers may not move money. `revenue-guardian` may raise alerts, cases
   and recommendations only. The `AI_MUST_NOT` rule forbids it from mutating the
   ledger, payments, escrow, refunds, credit limits or settlements; the reaction
   planner has no mutating branch and that invariant is unit-tested.
-- **Tenant scoping.** Events carry `tenant_id`; the bus itself spans tenants and
+- Tenant scoping. Events carry `tenant_id`; the bus itself spans tenants and
   runs under an explicit platform context rather than ambient tenant state.
-- **Replay is auditable.** Replays append to `deliveries` rather than overwriting,
+- Replay is auditable. Replays append to `deliveries` rather than overwriting,
   so the original failure remains visible after recovery.
 
 ## 6. Coverage & known gaps
 
-This catalogue currently covers the **durable financial event bus**, which is the
+This catalogue currently covers the durable financial event bus, which is the
 only bus in the platform with persistence, idempotency and replay.
 
 Not yet catalogued, and deliberately not fabricated here:
 
-- **Socket.IO channels** (`message:new`, `message:read`, `typing`) — ephemeral
+- Socket.IO channels (`message:new`, `message:read`, `typing`) — ephemeral
   transport with no persistence or delivery guarantee, so the STEP 202 fields
   (retry, DLQ, idempotency) do not meaningfully apply.
-- **Domain lifecycle notifications** routed through the notification queue
+- Domain lifecycle notifications routed through the notification queue
   (`order.created`, `refund.completed`, `giftcard.applied`, …). These are
   notification triggers rather than first-class domain events; promoting them
   onto the durable bus is tracked as follow-up work.

@@ -1,22 +1,22 @@
 # FINAL PRODUCTION COMPLETION DIRECTIVE — WINDELS MARKETPLACE COMMUNITY
 
-The WINDELS Marketplace Community codebase is considered substantially complete at the application/code level. However, it must **not be declared 100% production complete** until every remaining infrastructure, operational, security, compliance, deployment, and certification requirement below has been completed and verified.
+The WINDELS Marketplace Community codebase is considered substantially complete at the application/code level. However, it must not be declared 100% production complete until every remaining infrastructure, operational, security, compliance, deployment, and certification requirement below has been completed and verified.
 
 ## PRIMARY OBJECTIVE
 
 Move WMPC from:
 
-> **CODE COMPLETE / NOT PRODUCTION CERTIFIED**
+> CODE COMPLETE / NOT PRODUCTION CERTIFIED
 
 to:
 
-> **100% PRODUCTION READY / DEPLOYED / VALIDATED / CERTIFIED FOR LIVE USE**
+> 100% PRODUCTION READY / DEPLOYED / VALIDATED / CERTIFIED FOR LIVE USE
 
 Do not add major new features until the production-readiness work below is complete.
 
 The required workflow is:
 
-**VALIDATE → DOCUMENT FAILURE → FIX → RE-VALIDATE → DEPLOY TO STAGING → TEST WITH REAL SERVICES → DEPLOY TO PRODUCTION → MONITOR → CERTIFY**
+VALIDATE → DOCUMENT FAILURE → FIX → RE-VALIDATE → DEPLOY TO STAGING → TEST WITH REAL SERVICES → DEPLOY TO PRODUCTION → MONITOR → CERTIFY
 
 ---
 
@@ -103,7 +103,7 @@ Deploy real:
 * Observability stack
 * Secrets management
 
-The current embedded PostgreSQL validation is useful, but it is **not a replacement for real staging**.
+The current embedded PostgreSQL validation is useful, but it is not a replacement for real staging.
 
 Run:
 
@@ -335,7 +335,7 @@ Configure alerts for:
 * High resource usage
 * Security events
 
-Then perform a **real incident drill**:
+Then perform a real incident drill:
 
 ```text
 Simulate failure
@@ -699,7 +699,7 @@ Prepare production builds for:
 * Google Play
 * Apple App Store
 
-The mobile code existing in the repository does **not automatically mean the mobile app is production released**.
+The mobile code existing in the repository does not automatically mean the mobile app is production released.
 
 ---
 
@@ -740,7 +740,7 @@ Create a final checklist like this:
 
 # FINAL RULE FOR THE DEVELOPER
 
-**Do not simply change the status from "NOT PRODUCTION CERTIFIED" to "PRODUCTION READY."**
+Do not simply change the status from "NOT PRODUCTION CERTIFIED" to "PRODUCTION READY."
 
 Every item must have:
 
@@ -755,23 +755,23 @@ Every item must have:
 
 The final workflow must be:
 
-> **Provision → Configure → Deploy → Test → Break → Recover → Document → Fix → Re-test → Sign Off → Launch**
+> Provision → Configure → Deploy → Test → Break → Recover → Document → Fix → Re-test → Sign Off → Launch
 
 When all of these requirements are complete, update the repository status to:
 
 # 🟢 WINDELS MARKETPLACE COMMUNITY — 100% PRODUCTION READY
 
-**Code Complete**
-**Infrastructure Deployed**
-**External Providers Connected**
-**Staging Validated**
-**Security Validated**
-**Disaster Recovery Tested**
-**Monitoring Active**
-**CI/CD Active**
-**Accessibility Validated**
-**Compliance Sign-Off Complete**
-**Production Environment Live**
-**Final Release Certification Approved**
+Code Complete
+Infrastructure Deployed
+External Providers Connected
+Staging Validated
+Security Validated
+Disaster Recovery Tested
+Monitoring Active
+CI/CD Active
+Accessibility Validated
+Compliance Sign-Off Complete
+Production Environment Live
+Final Release Certification Approved
 
-**Important:** based on the latest repository status, the developer's next priority should **not** be building more marketplace features. The priority is closing the remaining production gates: **CI/CD → staging → Redis/workers → provider credentials → real integrations → observability → disaster recovery → security/accessibility/compliance → load testing → production deployment → final certification.**
+Important: based on the latest repository status, the developer's next priority should not be building more marketplace features. The priority is closing the remaining production gates: CI/CD → staging → Redis/workers → provider credentials → real integrations → observability → disaster recovery → security/accessibility/compliance → load testing → production deployment → final certification.

@@ -1,8 +1,8 @@
 # Embedded PostgreSQL Evidence Transcript — 2026-08-16
 
-**Engine:** real PostgreSQL 17.10 via embedded-postgres
-**Port:** 55432
-**Database:** wmpc
+Engine: real PostgreSQL 17.10 via embedded-postgres
+Port: 55432
+Database: wmpc
 
 ## Results
 

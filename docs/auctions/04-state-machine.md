@@ -78,7 +78,7 @@ automatic transitions" but the graph still allows an explicit dispute.
 | Vendor (owner) | `DRAFT → SCHEDULED` via `publish` | `publishAuction` re-reads `vendor_id`, re-validates product/stock/config/cap and honours the kill switch |
 | Vendor | `cancel` while `DRAFT`/`SCHEDULED`/`ACTIVE`/… | `cancelAuction` + published `rules.cancellation_policy`; also closes any live winner attempt and voids its unpaid order |
 | Winner | `ENDED_AWAITING_PAYMENT → PAYMENT_PENDING/SOLD` via `pay` | `finalizeWinnerPurchase` checks `bidder_id` |
-| Next bidder | `WINNER_PAYMENT_EXPIRED → ENDED_AWAITING_PAYMENT` when the sweep creates the fallback attempt; `accept-fallback` records consent and does **not** move the auction | `acceptFallbackOffer` checks the offer target; paying still goes through `finalizeWinnerPurchase` |
+| Next bidder | `WINNER_PAYMENT_EXPIRED → ENDED_AWAITING_PAYMENT` when the sweep creates the fallback attempt; `accept-fallback` records consent and does not move the auction | `acceptFallbackOffer` checks the offer target; paying still goes through `finalizeWinnerPurchase` |
 | Scheduler | `SCHEDULED → ACTIVE`, `ACTIVE → ENDING`, close, expiry | `auctionLifecycle.job.ts` |
 | Payment callback | `→ SOLD` | `reconcileAuctionOrderPayment` from the wallet/gateway settle path only; refuses the edge when the sale is already dead and raises `payment_after_auction_closed` for refund |
 | ADMIN / SUPER_ADMIN | `cancel`, `dispute`, `resolve` | `adminCancelAuction`, `adminFlagDispute`, `adminResolveDispute` + audit row; `SOLD` requires a `PAID` attempt, `ENDED_AWAITING_PAYMENT` requires a live one |
@@ -152,7 +152,7 @@ WINNER_PAYMENT_EXPIRED  --(no eligible fallback)-------->  UNSOLD
 
 The intermediate step is not cosmetic. An auction whose winner opened a gateway
 checkout is in `PAYMENT_PENDING`, and `PAYMENT_PENDING → ENDED_AWAITING_PAYMENT` is
-deliberately **not** a legal edge — a failed payment attempt must be recorded as a
+deliberately not a legal edge — a failed payment attempt must be recorded as a
 failure before the lot can be re-offered. Writing the direct edge would have let the
 code quietly violate the graph it publishes. The first update is guarded by
 `auctionTransitionAllowed`, so an unexpected source state fails the sweep (and is

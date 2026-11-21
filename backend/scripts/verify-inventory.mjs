@@ -225,7 +225,7 @@ for (const key of unknownKeys) {
 const PROSE_CLAIMS = [
   {
     file: 'README.md',
-    pattern: /\*\*Tenant context\.\*\* (\d+) tables enforce row-level security/,
+    pattern: /Tenant context\. (\d+) tables enforce row-level security/,
     expected: () => DERIVED.rlsTenantTables,
     label: 'README tenant-context RLS table count',
   },

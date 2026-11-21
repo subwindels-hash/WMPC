@@ -10,14 +10,14 @@ separate POS credentials, no hardcoded secrets, no API keys in the frontend.
 
 ## Role model
 
-- **Platform roles** gate the retail API surfaces at the router
+- Platform roles gate the retail API surfaces at the router
   (`requireRoles(...)`): vendor-manager and super-admin capabilities for
   configuration, suppliers, transfers, reporting and reconciliation.
-- **CASHIER** is a platform role created idempotently (`ensureCashierRole`) for
+- CASHIER is a platform role created idempotently (`ensureCashierRole`) for
   till staff. Cashier *permissions within* the till are a capability matrix
   (`cashierCan(...)`) — coarse platform roles are never used to represent
   cashier levels.
-- A **CashierProfile** binds a user to one branch and holds the concrete
+- A CashierProfile binds a user to one branch and holds the concrete
   capabilities (sell, discount, void-own, approve-return, …). Missing profile ⇒
   no POS actions.
 
@@ -51,14 +51,14 @@ readable by the owning tenant (fixed and covered by scenario 12).
 
 ## Data handling
 
-- **No raw card details** are stored or transmitted by WMPC POS; card tenders
+- No raw card details are stored or transmitted by WMPC POS; card tenders
   are represented only as provider references after verification. Offline mode
   refuses card tenders entirely (see `offline-sync.md`).
-- **No fake confirmations**: a payment is only marked confirmed after provider
+- No fake confirmations: a payment is only marked confirmed after provider
   verification, or after a legitimate offline cash/wallet reconciliation.
-- **Customer/vendor privacy**: cashier endpoints return only what the till
+- Customer/vendor privacy: cashier endpoints return only what the till
   needs; private vendor and customer records are not exposed on POS surfaces.
-- **Auditability**: every stock change is a ledger movement with before/after,
+- Auditability: every stock change is a ledger movement with before/after,
   actor, reason and audit reference; voids/returns are audited workflows, not
   silent edits. Corrections require their own actor and reason.
 

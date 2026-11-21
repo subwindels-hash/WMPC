@@ -1,7 +1,7 @@
 # TikTok Pixel integration (Phase 1)
 
 WMPC can report events to TikTok through the TikTok Pixel. An admin controls
-it; it is **off by default** and nothing is loaded or sent until it is switched
+it; it is off by default and nothing is loaded or sent until it is switched
 on with a valid Pixel ID.
 
 | WMPC event | TikTok event | Sent from | Reported when… |
@@ -13,8 +13,8 @@ on with a valid Pixel ID.
 | `remove_from_cart` | `RemoveFromCart` (a custom event; TikTok has no equivalent standard event) | Browser | a consenting visitor removes a line from the cart |
 | `initiate_checkout` | `InitiateCheckout` | Browser | a consenting visitor opens the checkout page with items in the cart |
 | `add_payment_info` | `AddPaymentInfo` | Browser | a consenting visitor submits the checkout form. An attempt, never proof of payment |
-| `place_order` | `PlaceAnOrder` | **Server only** | an order row exists and is stored server-side. The browser never originates it |
-| `complete_payment` | `CompletePayment` | **Server only** | the payment layer reports the order paid after gateway verification |
+| `place_order` | `PlaceAnOrder` | Server only | an order row exists and is stored server-side. The browser never originates it |
+| `complete_payment` | `CompletePayment` | Server only | the payment layer reports the order paid after gateway verification |
 | `contact` | `Contact` | Browser | a consenting signed-in customer starts a direct conversation with a vendor or service provider |
 | `submit_form` | `SubmitForm` | Browser | a consenting visitor submits a marketplace form (currently the sourcing request / RFQ form) |
 
@@ -23,13 +23,13 @@ These eleven are the complete list. `CompleteRegistration` and `Subscribe`
 consent, so sign-up conversion tracking is excluded unless the owner
 separately approves it.
 
-The nine browser events are **intent signals, never proof of anything**. Only
+The nine browser events are intent signals, never proof of anything. Only
 the two server-released events count as verified outcomes, because the browser
 never tells the server that a purchase happened — the server derives its answer
 from stored records.
 
-A conversion is reported only if it happened **after the person allowed it**
-and **after its event was switched on**. Nothing from before either moment is
+A conversion is reported only if it happened after the person allowed it
+and after its event was switched on. Nothing from before either moment is
 ever reported, and no setting changes this.
 
 Related documents:
@@ -46,10 +46,10 @@ owner sign-off on the consent wording (see “Decisions that need an owner”).
 
 ## For admins
 
-1. Go to **Dashboard → Admin → Settings → TikTok Pixel**.
+1. Go to Dashboard → Admin → Settings → TikTok Pixel.
 2. Paste the Pixel ID from TikTok Events Manager (8–32 letters and digits).
-3. Switch on **Enable TikTok Pixel** and the events you want, then save.
-4. Optionally switch on **Test Events mode** while setting up; see
+3. Switch on Enable TikTok Pixel and the events you want, then save.
+4. Optionally switch on Test Events mode while setting up; see
    "Test Events mode" below.
 
 The status line shows whether the Pixel is live. It is live only when the
@@ -57,36 +57,36 @@ master switch is on, the ID is valid and at least one event is on.
 
 Things to know before switching it on:
 
-- **People are asked first, on every device and for every account.** TikTok's
+- People are asked first, on every device and for every account. TikTok's
   script loads only after the person using the browser chooses "Allow". A
   different account on the same browser is asked again, and the same account
   on another device is asked again.
-- **Only what happens after consent is reported.** A conversion counts only if
+- Only what happens after consent is reported. A conversion counts only if
   it happened after the customer allowed TikTok measurement, and after its
   event was switched on. There is no backfill and no look-back, and the admin
   screen and the API have no setting for one.
-- **Switching the Pixel on does not replay history.** Changing the Pixel ID,
+- Switching the Pixel on does not replay history. Changing the Pixel ID,
   or switching the Pixel or an event off and on again, restarts the clock for
   that event.
-- **PageView is sent.** Unlike the Meta integration (which sends no PageView),
+- PageView is sent. Unlike the Meta integration (which sends no PageView),
   this Pixel fires `ttq.page()` once per public route change for consenting
   visitors. Navigation inside `/dashboard`, `/admin`, `/login`, `/register`,
   `/auth`, `/checkout`, `/messages`, `/orders`, `/wallet`, `/account`,
   `/settings` and `/api` sends nothing.
-- **The other eight browser events are not wired to any route yet.** They are
+- The other eight browser events are not wired to any route yet. They are
   available in the dispatcher (`dispatchTikTokBrowserEvent`) and the admin
   screen can switch them on, but no page calls them in this phase. Nothing
   leaves the browser except PageView and the two server-released conversions
   until a follow-up change wires a specific route and reviews it.
-- **No secrets anywhere.** A Pixel ID is public by design. Neither the web app
+- No secrets anywhere. A Pixel ID is public by design. Neither the web app
   nor the server holds a TikTok access token, and this feature never talks to
   TikTok's Events API.
-- **Every change is audit-logged** (`tiktok_pixel_settings_update`) with the
+- Every change is audit-logged (`tiktok_pixel_settings_update`) with the
   previous and new values, like other platform settings.
-- **Before production:** run the Events Manager test with the real Pixel and
+- Before production: run the Events Manager test with the real Pixel and
   have the consent wording on the prompt and on the Privacy page approved
   (see "Decisions that need an owner").
-- **API artifact convention:** the OpenAPI document (`x-schema-derived: false`)
+- API artifact convention: the OpenAPI document (`x-schema-derived: false`)
   follows the generator's convention — POST operations answer `201` with an
   untyped object. The handlers actually answer `200` (`conversions/claim`, the
   `successResponse` default) and `204` (`.../diagnostics`, no body). The
@@ -95,9 +95,9 @@ Things to know before switching it on:
 
 ### Test Events mode
 
-**Test Events mode** stores `testMode` on the setting and echoes it in the
+Test Events mode stores `testMode` on the setting and echoes it in the
 public configuration. It tells the browser the traffic is test traffic; Events
-Manager → your Pixel → **Test Events** shows this traffic labelled as test
+Manager → your Pixel → Test Events shows this traffic labelled as test
 while the mode is on. It grants no capability, changes no consent rule and
 releases nothing by itself. It does not retroactively label earlier events.
 Turn it off before directing real ad traffic. The admin diagnostics view shows
@@ -113,21 +113,21 @@ filtering on TikTok's side.
 Nothing is loaded from TikTok and nothing is reported without consent. Consent
 has two parts, and a conversion is released only when both are present.
 
-1. **This device, this person.** The answer to the prompt is stored in the
+1. This device, this person. The answer to the prompt is stored in the
    browser per person: one record for visitors who are not signed in and one
    per account. A "yes" is personal — it is never passed on to another account
    or to a signed-out visitor on the same browser. A "no" also becomes the
    browser's default. Each record keeps the time and the version of the
    consent notice.
-2. **The account.** For a signed-in person, "Allow" also stores a consent of
+2. The account. For a signed-in person, "Allow" also stores a consent of
    type `tiktok_measurement` in the Consent Center, with the notice version.
    This is the account-wide record. Withdrawing it — on the Privacy page of
    any device, or in the Consent Center — stops reporting for that account
    everywhere.
 
-`tiktok_measurement` is its own consent type. It is deliberately **not** the
+`tiktok_measurement` is its own consent type. It is deliberately not the
 `marketing` type (which the campaign engine reads as permission to send
-marketing messages) and **not** `advertising_measurement` (which authorises
+marketing messages) and not `advertising_measurement` (which authorises
 the Meta Pixel release path). Allowing TikTok measurement does not opt anyone
 into messages or into Meta reporting, and turning either of those off does
 not change this one.
@@ -142,23 +142,23 @@ What each choice does:
 
 Further rules:
 
-- **Signed-in accounts are checked with the server before TikTok's script
-  loads.** If the account's consent has been withdrawn on another device,
+- Signed-in accounts are checked with the server before TikTok's script
+  loads. If the account's consent has been withdrawn on another device,
   this device turns itself off and loads nothing. If the account's consent
   cannot be read, nothing is loaded.
-- **Visitors who are not signed in** have only the device record. For them
+- Visitors who are not signed in have only the device record. For them
   "Allow" loads TikTok's script; no conversion is reported, because
   conversions belong to accounts.
-- **TikTok's first-party cookie (`_ttp`) stays in the browser only while the
-  person using it has allowed measurement.** It is removed on "No thanks" or
+- TikTok's first-party cookie (`_ttp`) stays in the browser only while the
+  person using it has allowed measurement. It is removed on "No thanks" or
   "Turn off", on sign-out, and when an account that has not answered signs in.
-- **A withdrawal reaches a page that is already open at its next load or its
-  next conversion request.** The server releases nothing in the meantime.
-- **A new notice version asks everyone again.** The version lives in
+- A withdrawal reaches a page that is already open at its next load or its
+  next conversion request. The server releases nothing in the meantime.
+- A new notice version asks everyone again. The version lives in
   `frontend/src/lib/tiktokPixel/noticeVersion.ts` and in
   `TIKTOK_PIXEL_CONSENT_POLICY_VERSION` on the server. Raise both when the
   prompt or the Privacy page wording changes in substance.
-- **The notice version is still 1.** If any environment did run an earlier
+- The notice version is still 1. If any environment did run an earlier
   build of this branch with the Pixel switched on, then before using this
   build there, either delete that environment's `tiktok_measurement` consent
   records or raise the version to 2 in both places.
@@ -168,7 +168,7 @@ Further rules:
 Owner decision, 10 November 2026. Consent covers what a person does after they
 give it. It never reaches back.
 
-The server works out one moment for each request: **the later of** the time the
+The server works out one moment for each request: the later of the time the
 account's consent was recorded in the Consent Center (the server's clock) and
 the time this device was opted in (the browser's clock). A record is reported
 only if it is dated at or after that moment — and at or after the event's
@@ -177,19 +177,19 @@ move the floor later.
 
 What follows from this:
 
-- **Nothing from before consent, however recent.** An order placed one minute
+- Nothing from before consent, however recent. An order placed one minute
   before "Allow" is never reported — not then and not later.
-- **An order placed before consent and paid after it is reported.** The
+- An order placed before consent and paid after it is reported. The
   payment is the conversion, and it happened after consent.
-- **Withdrawing and allowing again starts a new moment.** Nothing from the
+- Withdrawing and allowing again starts a new moment. Nothing from the
   withdrawn period, and nothing from before the new consent, is reported.
-- **Each device counts from its own opt-in.** A second device that is opted in
+- Each device counts from its own opt-in. A second device that is opted in
   later reports only what happens after that.
-- **The browser's clock can only delay.** A browser that states an early
+- The browser's clock can only delay. A browser that states an early
   opt-in time cannot reach back before the account's recorded consent.
-- **There is no backfill.** The settings and the claim request reject any
+- There is no backfill. The settings and the claim request reject any
   field that asks for one.
-- **A 72-hour upper limit still applies.** It can only withhold: a conversion
+- A 72-hour upper limit still applies. It can only withhold: a conversion
   that happened after consent but is not collected by a consenting browser
   within 72 hours is dropped rather than reported late.
 
@@ -221,7 +221,7 @@ name, a value, an order number — is rejected with `400`.
 
 ### PlaceAnOrder and CompletePayment are verified on the server
 
-**PlaceAnOrder** is released for an order that meets **all** of these, read
+PlaceAnOrder is released for an order that meets all of these, read
 from the stored order in the same transaction that records the release:
 
 - it was created at or after the floor for `place_order` (consent moment,
@@ -229,7 +229,7 @@ from the stored order in the same transaction that records the release:
 - it is not a demo order;
 - it has no cancellation time.
 
-**CompletePayment** is released only for an order that additionally meets the
+CompletePayment is released only for an order that additionally meets the
 full paid-order test (`isVerifiedPaidOrder`):
 
 - status is PAID, PROCESSING, SHIPPED, OUT_FOR_DELIVERY, DELIVERED or COMPLETED;
@@ -249,18 +249,18 @@ they are reportable, since TikTok recommends them.
 
 ### Duplicate prevention
 
-- **One conversion per record.** The event ID is derived from the record
+- One conversion per record. The event ID is derived from the record
   (`wmpc.<event>.<sha256>`), deterministic, so one order is one PlaceAnOrder and
   one CompletePayment however many payment attempts, gateway retries or
   webhook replays it took. PlaceAnOrder and CompletePayment for one order are
   two separate releases with separate event IDs; they never deduplicate against
   each other.
-- **Released once, ever.** Each release is written to the audit log
+- Released once, ever. Each release is written to the audit log
   (`tiktok_pixel_conversion_released`) in the same transaction that hands the
   event to the browser, under a per-user advisory lock. A refresh, a second
   tab or a second device gets nothing for a conversion that was already
   released.
-- **The browser refuses repeats too.** The dispatcher remembers the event IDs
+- The browser refuses repeats too. The dispatcher remembers the event IDs
   it has sent (in memory, and in `localStorage` under
   `wmpc:tiktok-pixel:fired:v1`, capped at 200) and passes the ID to TikTok as
   `event_id`.
@@ -343,7 +343,7 @@ TikTok Events Manager can answer. What the server does know, and exposes at
 - `attempted` (per browser event key), `failed`, `blockedByConsent`,
   `duplicatesPrevented`, `lastError`, `lastEventAt`: best-effort counters
   merged from the public `POST /api/v1/analytics/tiktok-pixel/diagnostics`
-  endpoint. **The current web build does not call this endpoint**, so these
+  endpoint. The current web build does not call this endpoint, so these
   counters read zero until a follow-up wires a reporter; the audit-log counts
   above them are unaffected. The endpoint exists so a reporter can be added
   without a schema change, and it is public by design because it carries no
@@ -423,17 +423,17 @@ TikTok Events Manager can answer. What the server does know, and exposes at
 
 ## Decisions that need an owner
 
-1. **Sign-up conversions.** Whether to support `CompleteRegistration` /
+1. Sign-up conversions. Whether to support `CompleteRegistration` /
    `Subscribe` at all, and under what rule, given an account can only consent
    after it exists.
-2. **The consent wording** on the prompt, the Privacy page and the
+2. The consent wording on the prompt, the Privacy page and the
    `TikTokMeasurementPreference` card — these are the notice whose version is
    recorded with every consent; approval should be obtained before production.
-3. **Whether to wire the browser events** (`view_content`, `search`,
+3. Whether to wire the browser events (`view_content`, `search`,
    `add_to_cart`, …) to routes, and in which phase.
-4. **Test Events mode in the web build** — whether the dispatcher should
+4. Test Events mode in the web build — whether the dispatcher should
    visibly label test traffic when `testMode` is on.
-5. **The Events Manager test with a real Pixel** — cannot be done from the
+5. The Events Manager test with a real Pixel — cannot be done from the
    development sandbox; it is a release condition.
 
 ## Verification status

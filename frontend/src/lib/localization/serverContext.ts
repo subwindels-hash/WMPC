@@ -2,7 +2,7 @@ import { headers } from 'next/headers';
 import type { ServerContextPayload } from '@/components/localization/LocalizationProvider';
 
 /**
- * Resolve the visitor's localization context **on the server**, before the
+ * Resolve the visitor's localization context on the server, before the
  * first byte of HTML is written.
  *
  * Why this exists: if the storefront rendered its fallback currency and only

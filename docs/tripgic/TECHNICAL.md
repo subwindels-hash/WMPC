@@ -1,6 +1,6 @@
 # TripGic travel integration — technical design
 
-Status: **control plane implemented; supplier booking workflows not certified**.
+Status: control plane implemented; supplier booking workflows not certified.
 This document describes what WMPC now enforces in code. The companion
 [INTEGRATION_STATUS.md](./INTEGRATION_STATUS.md) records what has actually been
 verified against TripGic and what remains blocked.
@@ -9,7 +9,7 @@ verified against TripGic and what remains blocked.
 
 TripGic advertises twelve travel products. WMPC registers all twelve, but only
 the flight-search transport is executable today. Flight aggregation is the
-primary product; the other eleven are **disabled by default** and can only be
+primary product; the other eleven are disabled by default and can only be
 enabled individually by an active `SUPER_ADMIN`.
 
 A disabled or uncertified product must not:
@@ -20,7 +20,7 @@ A disabled or uncertified product must not:
 - be reported as available to customers.
 
 The implementation reuses WMPC's existing flight supplier, credential, search,
-booking, payment, ledger, refund, and audit rails. It does **not** create a
+booking, payment, ledger, refund, and audit rails. It does not create a
 parallel travel commerce system and does not change the homepage.
 
 ## 2. Public supplier contract evidence
@@ -36,7 +36,7 @@ Sources reviewed on 2026-11-01:
 
 The public documentation lists 73 POST endpoints across eight families:
 Flight 15, Hotel 11, Activity 7, Tour Package 9, Train 8, Transfer 6, eSIM 11,
-Visa 6. It does **not** publish complete request/response schemas, the account
+Visa 6. It does not publish complete request/response schemas, the account
 base URL, the authentication contract, webhook signatures, idempotency
 guarantees, or settlement/refund semantics. Cars, Business Lounge, Meet & Greet,
 and Fast Track have no published endpoint contract; their marketing samples are
@@ -146,7 +146,7 @@ It validates that a tracking ID is present, then throws
 `TRIPGIC_CONTRACT_BLOCKED` because the full itinerary/fare schema is not
 available for safe normalization. Price verification and booking are explicitly
 blocked. The health check is a real LOS→ABV search 14 days ahead; it is a
-connectivity probe, **not** supplier certification.
+connectivity probe, not supplier certification.
 
 Legacy flight admin paths are guarded:
 
@@ -154,7 +154,7 @@ Legacy flight admin paths are guarded:
   `409 USE_TRIPGIC_ADMIN`;
 - credential saves and connection tests route through the TripGic control plane;
 - coverage probing returns `503 TRIPGIC_CONTRACT_BLOCKED`;
-- historical paid TripGic bookings are blocked **before** fulfilment claim with
+- historical paid TripGic bookings are blocked before fulfilment claim with
   `503 TRIPGIC_CONTRACT_BLOCKED`. Payment remains held for reconciliation; the
   system does not auto-refund an ambiguous historical supplier reservation.
 

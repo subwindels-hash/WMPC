@@ -1,6 +1,6 @@
 # Global logistics security review — work in progress
 
-**Decision: do not merge or deploy yet.** This is a scoped engineering review, not a certification. No external CI run, formal approval, production rollout, or complete platform-wide authorization audit is claimed.
+Decision: do not merge or deploy yet. This is a scoped engineering review, not a certification. No external CI run, formal approval, production rollout, or complete platform-wide authorization audit is claimed.
 
 ## Containment
 
@@ -20,7 +20,7 @@
 | `POST /shipments/:id/assign` | Orders permission; assignment currently fails closed. | Replace with verified-agent assignment, capacity reservation, conditional writes, reassignment and concurrency tests. |
 | `GET /shipments/vendor/all`, `GET /shipments/driver/jobs` | Permission/vendor scoped, and DELIVERY role/assigned-user scoped respectively. | Broader tenant and privacy coverage remains needed. |
 | `PUT /shipments/:id/status` | Authenticated, service checks vendor/assigned courier/admin; unverified completion disabled. | Review all non-completion transitions and race cases. |
-| `POST /shipments/:id/proof` | Authenticated, service checks assigned driver/admin; storing a URL is **not** verified delivery. | Evidence provenance, URL validation and retention need review. |
+| `POST /shipments/:id/proof` | Authenticated, service checks assigned driver/admin; storing a URL is not verified delivery. | Evidence provenance, URL validation and retention need review. |
 | `GET /logistics/couriers` | ADMIN/SUPER_ADMIN; selects only id, name and catalog status, never config. | Historical plaintext config may contain credentials; audit and rotate them. |
 | `POST /logistics/couriers` | SUPER_ADMIN only; accepts name only, writes an audit record transactionally. | Legacy audit store has not been proven append-only. A catalog row is not an integration. |
 | `POST /logistics/routes` | ADMIN/SUPER_ADMIN; bounded valid waypoints, transactional audit. | Route creation is not a production route planner; validate fleet/order association and tenant authorization before use. Legacy audit store has not been proven immutable. |
@@ -32,9 +32,9 @@ These are the legacy `/shipments` and `/logistics` routes, not an exhaustive aud
 - All 143 migrations, including the three new global-logistics migrations, applied to a freshly created disposable PostgreSQL 17 database. The DB-backed registry, legacy HTTP, policy and portal suites passed there (68 tests in the targeted run). Tests use actual `SET LOCAL ROLE wmpc_runtime` and exercise cross-country reads and writes, grant revocation, concurrent duplicate rates, role escalation, expired tokens and suspended accounts.
 - The new country audit table has a database trigger rejecting update/delete. Rates are immutable except deactivation; agents cannot be activated. Tests cover role-scoped audit reads and mutation denial, including a privileged application context. The DB owner/superuser can disable triggers; separate access governance and external tamper-evident storage are still required.
 - `scripts/pg-evidence/apply-migrations.mjs` previously re-granted broad DML after migration. It now re-applies the registry's restricted grants after its blanket grant; the trigger guards also fail closed if grants drift. Other administrative scripts and deployment roles must be audited for privilege drift.
-- The `ADMIN` role is a legacy global admin, **not** a global logistics registry role: it is denied registry access. `SUPER_ADMIN` is global and country admins are grant-scoped. A separately authorized global logistics admin has not been designed.
+- The `ADMIN` role is a legacy global admin, not a global logistics registry role: it is denied registry access. `SUPER_ADMIN` is global and country admins are grant-scoped. A separately authorized global logistics admin has not been designed.
 - Rate overlap is serialized per country, with half-open distance/time bands; currencies are stored separately as integer minor units. Code validates ISO-shaped strings only, not an authoritative ISO currency list, currency exponent, or country-currency association. No payment calculation consumes these rates.
-- CI now includes a named PostgreSQL security step in the RLS job, but **no remote CI evidence is available for this unmerged branch**. Run and inspect all required checks before approval.
+- CI now includes a named PostgreSQL security step in the RLS job, but no remote CI evidence is available for this unmerged branch. Run and inspect all required checks before approval.
 
 ## Rollback and open release gates
 

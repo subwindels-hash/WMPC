@@ -1,6 +1,6 @@
 # API-reference fingerprint review: `backend/src/services/auth.service.ts`
 
-Status: **awaiting owner approval. The pin has NOT been updated.** Accepting the fingerprint is a human decision. This review makes no change to `backend/docs/api-reference-review.json`, and it does not run `--accept-source-changes`.
+Status: awaiting owner approval. The pin has NOT been updated. Accepting the fingerprint is a human decision. This review makes no change to `backend/docs/api-reference-review.json`, and it does not run `--accept-source-changes`.
 
 Review date: 2026-11-05. Branch `arena/bc854844-wmpc`. Source commit under review: `2eb5f44b` (refresh-token identity fix). Related commits: `002d724a` (migration guard), `a34151c6` (assistant tenant-less accounts), `36cb9be1` (docs). None of the follow-on commits touches `auth.service.ts`.
 
@@ -26,7 +26,7 @@ The mismatch was introduced by `2eb5f44b` alone. At the base commit the auth pin
 ## 3. Contract impact (verified)
 
 - `node scripts/generate-openapi.mjs --check` on a clean export of `HEAD`: exit 0, "OpenAPI spec current: 1929 paths, 2391 operations".
-- In a scratch copy only (`git archive HEAD` to `/tmp`, `--accept-source-changes` run there): the regenerated `frontend/src/lib/public-api-reference.json` is **byte-identical** to the committed artifact. No public REST, GraphQL, or SDK surface changed.
+- In a scratch copy only (`git archive HEAD` to `/tmp`, `--accept-source-changes` run there): the regenerated `frontend/src/lib/public-api-reference.json` is byte-identical to the committed artifact. No public REST, GraphQL, or SDK surface changed.
 - The repository itself was not modified by these checks. Its pins and working tree are unchanged.
 
 ## 4. Security review of the change (summary)
@@ -54,7 +54,7 @@ Correction to an earlier note: these five did not change "only in the pins". The
 
 ## 6. Decision needed from the owner
 
-1. **The accept script is all-or-nothing.** `generate-public-api-reference.mjs --accept-source-changes` rewrites the whole pin file, so it would also accept the five older drifts. Accepting only `auth.service.ts` needs either a human approval of all six, or a separate, approved change to the tooling. No such change has been made.
+1. The accept script is all-or-nothing. `generate-public-api-reference.mjs --accept-source-changes` rewrites the whole pin file, so it would also accept the five older drifts. Accepting only `auth.service.ts` needs either a human approval of all six, or a separate, approved change to the tooling. No such change has been made.
 2. Options:
    - (a) Review and approve all six. Then run `--accept-source-changes` in a separate commit. This needs the owner's explicit sign-off.
    - (b) Approve `auth.service.ts` only, and approve a per-file tooling change in a separate commit.

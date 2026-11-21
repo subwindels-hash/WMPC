@@ -80,7 +80,7 @@ export function normalizeGatewayStatus(status: string): 'SUCCESS' | 'PENDING' | 
 
 /**
  * Order-less successful payment transactions are wallet top-ups (Step 17 × Steps 8–9)
- * **unless** the transaction metadata declares a different purpose.
+ * unless the transaction metadata declares a different purpose.
  *
  * Flight bookings (and any other non-order, non-wallet product introduced later)
  * deliberately have no marketplace `order_id`; treating those as top-ups would

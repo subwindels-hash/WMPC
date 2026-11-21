@@ -172,7 +172,7 @@ export function formatCartSummary(cart: { items: any[]; total: number | string; 
     return `• ${it.name ?? it.productName ?? 'Item'} x${qty} — ${formatMoney(unit * qty, currency)}`;
   });
   lines.push('');
-  lines.push(`**Total: ${formatMoney(cart.total ?? 0, currency)}**`);
+  lines.push(`Total: ${formatMoney(cart.total ?? 0, currency)}`);
   return lines.join('\n');
 }
 
@@ -212,7 +212,7 @@ export function formatPaymentRequest(input: {
     `Subtotal: ${formatMoney(input.subtotal, currency)}`,
     `Delivery: ${formatMoney(input.delivery ?? 0, currency)}`,
     `Fees/Taxes: ${formatMoney(input.feesTaxes ?? 0, currency)}`,
-    `**Total: ${formatMoney(input.total, currency)}**`,
+    `Total: ${formatMoney(input.total, currency)}`,
   ];
   if (input.link) lines.push(`\n🔗 Pay here (secure, short-lived): ${input.link}`);
   return lines.join('\n');

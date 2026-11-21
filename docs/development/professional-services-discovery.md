@@ -6,8 +6,8 @@ services publish through that same outbox (`appendRealtimeEvent`).
 
 ## What changed, in one paragraph
 
-The existing search bar now returns **products, professional services and service
-providers** from the **same `GET /api/v1/search` call**. There is no second search
+The existing search bar now returns products, professional services and service
+providers from the same `GET /api/v1/search` call. There is no second search
 experience, no second database and no client-side catalogue: the product payload is
 byte-identical to before, and the new groups ride along in `meta.groups`. Services
 are ordinary catalogue products (`product_type = 'SERVICE'`) so checkout, orders and
@@ -33,18 +33,18 @@ Every new table appears in exactly one backfill audit file
 
 `backend/src/services/discoveryIntent.ts` is pure and deterministic:
 
-- **intent detection** – product vs service vs vendor vs professional vs comparison vs booking;
-- **normalisation** – lowercase, accent/diacritic fold, punctuation strip, light stemming
+- intent detection – product vs service vs vendor vs professional vs comparison vs booking;
+- normalisation – lowercase, accent/diacritic fold, punctuation strip, light stemming
   (`tutoring` → `tutor`, `cleaning` → `clean`, `plumbing` → `plumb`), typo tolerance
   (Levenshtein ≤ 2 for tokens ≥ 4 chars) and a curated services synonym map;
-- **filters** – category, service category, location (`country`/`state`/`city` and ids),
+- filters – category, service category, location (`country`/`state`/`city` and ids),
   price range (money is parsed from the message with thousands separators preserved),
   rating, availability (`today`/`tomorrow`/`weekend`/`week`), delivery mode
   (`REMOTE`/`ONSITE`/`HYBRID`), provider kind, verified-only, product type;
-- **ranking** – relevance floor (`score ≥ 20`, `matchedOn` required) then rating,
+- ranking – relevance floor (`score ≥ 20`, `matchedOn` required) then rating,
   price, distance and next-available ordering; `sort=distance|availability` are
   additive values (catalogue sorts unchanged);
-- **grouping/facets** – `Products`, `Professional services`, `Service providers & vendors`.
+- grouping/facets – `Products`, `Professional services`, `Service providers & vendors`.
 
 `backend/src/services/discovery.service.ts` loads only `ACTIVE` rows through
 `searchPlatformContext()` (the existing publication/tenant gate), joins providers to
@@ -87,7 +87,7 @@ and `service.profile_updated`, so both clients converge without polling.
 
 ## Client surface
 
-- **Web** – `ProductCatalog` renders the labelled groups under the (unchanged) product
+- Web – `ProductCatalog` renders the labelled groups under the (unchanged) product
   grid, plus related bookings and a "did you mean" line when the query was corrected.
   It also re-runs its own query when the platform publishes `product.*`, `inventory.*`,
   `service.*` or `promotion.*` events (the `wmpc:realtime` DOM event emitted by the
@@ -96,10 +96,10 @@ and `service.profile_updated`, so both clients converge without polling.
   verified-only; existing filter URLs are untouched (empty values are not written).
   New pages: `/services/listings/[id]` (detail + real slot picker + booking) and
   `/services/providers/[userId]` (profile, credentials, portfolio, packages).
-- **Vendor dashboard** – `/dashboard/vendor/services` creates/updates the provider
+- Vendor dashboard – `/dashboard/vendor/services` creates/updates the provider
   profile and publishes or pauses listings through the same API, so a new listing is
   searchable (web + mobile) as soon as it is ACTIVE.
-- **Mobile** – `SearchScreen` shows the same labelled service/provider sections from the
+- Mobile – `SearchScreen` shows the same labelled service/provider sections from the
   same response; `ServiceListingScreen` books through the same endpoint.
 
 ## Verification

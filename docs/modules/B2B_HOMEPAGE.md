@@ -2,7 +2,7 @@
 
 ## Status
 
-Integrated redesign in progress — **not staging-approved or production-ready**.
+Integrated redesign in progress — not staging-approved or production-ready.
 See [implementation and verification report](../design/b2b-redesign-report.md)
 and [pre-development audit](../design/b2b-redesign-audit.md).
 
@@ -32,7 +32,7 @@ commerce engine, order calculator or payment flow has been introduced.
   This endpoint exposes published ACTIVE products only. Full owner inventory,
   including drafts, remains blocked pending explicit API approval. There is no
   `/products/mine` addition in this patch.
-- Variations save through the existing unified-product service. They are **not**
+- Variations save through the existing unified-product service. They are not
   represented as purchasable variants in a cart contract that lacks their identity.
 - Supplier contact opens `/messages?recipientId=…`; conversation creation requires
   an explicit button click and preserves the recipient through sign-in.
@@ -85,7 +85,7 @@ Existing section keys are retained for compatibility:
 
 ## RFQ
 
-`POST /marketplace/rfq` **already exists** and accepts the form's string fields
+`POST /marketplace/rfq` already exists and accepts the form's string fields
 `productName, description, quantity, targetPrice, location, specs, deadline`.
 Signed-in submission is confirmed only when the endpoint returns an RFQ ID.
 Guests save a device-only draft under `wmpc:rfq-drafts`; it is not posted and is

@@ -1,11 +1,11 @@
 # Google Analytics 4 integration
 
 WMPC can measure how the site is used with Google Analytics 4. An admin
-controls it; it is **off by default**, and nothing is loaded from Google and
-nothing is sent until it is switched on with a valid Measurement ID **and** the
+controls it; it is off by default, and nothing is loaded from Google and
+nothing is sent until it is switched on with a valid Measurement ID and the
 person using the browser has chosen "Allow".
 
-**Status: not approved for production.** Nothing here has been run against a
+Status: not approved for production. Nothing here has been run against a
 real Google Analytics property or with Google's own tag. The website has been
 run in a real browser, with a stand-in for Google's tag. What was verified, and
 how, is in [the verification report](google-analytics-verification.md); what
@@ -50,8 +50,8 @@ released by the server.
 | `generate_lead` | a sourcing request (RFQ) is submitted | API response |
 | `review_submitted` | a review is submitted | API response |
 | `service_booking_requested` | a professional-services booking is requested. Pharmacy and health bookings have a different address and are never reported | API response |
-| `purchase` | **Server only.** The payment layer has marked the order paid and it is still a completed sale | server release |
-| `refund` | **Server only.** A refund is COMPLETED, for an order whose purchase was itself reported | server release |
+| `purchase` | Server only. The payment layer has marked the order paid and it is still a completed sale | server release |
+| `refund` | Server only. A refund is COMPLETED, for an order whose purchase was itself reported | server release |
 
 The browser events are noticed by three passive observers — responses of the
 shared API client, the cart's own actions, and clicks on product links. No
@@ -74,9 +74,9 @@ areas.
 
 | Area | Pages | What is reported |
 | --- | ---: | --- |
-| **excluded** | 167 | Nothing. Google Analytics is not loaded on a direct visit, and is switched off if it was loaded earlier |
-| **standard** (the default) | 138 | A page view under the page's *pattern* — `/dashboard/invoices/[id]`, never the real address — and only shopping and sign-in events: cart, checkout, payment, purchase, refund, `login`, `sign_up` |
-| **catalogue** (an explicit list) | 34 | Also product, list, search and enquiry events. Ten of these report their real address, because it names public content and nothing about the visitor |
+| excluded | 167 | Nothing. Google Analytics is not loaded on a direct visit, and is switched off if it was loaded earlier |
+| standard (the default) | 138 | A page view under the page's *pattern* — `/dashboard/invoices/[id]`, never the real address — and only shopping and sign-in events: cart, checkout, payment, purchase, refund, `login`, `sign_up` |
+| catalogue (an explicit list) | 34 | Also product, list, search and enquiry events. Ten of these report their real address, because it names public content and nothing about the visitor |
 
 Excluded, and why:
 
@@ -99,23 +99,23 @@ containing `@` or a space, falls back to the pattern.
 
 Further rules:
 
-- **A page added tomorrow is `standard`** without anyone deciding anything: its
+- A page added tomorrow is `standard` without anyone deciding anything: its
   page views are reported under its pattern and it can report no product,
   search or enquiry event. Whether a new page belongs in an excluded section
   is a decision to make when it is added; the admin dashboard lists every page
   with its area ("All 339 pages").
-- **The page title is never read from the browser.** It comes from the site
+- The page title is never read from the browser. It comes from the site
   catalogue or from a table in the code, so a title such as "Order 1234"
   cannot reach Google.
-- **Query strings are dropped**, except campaign and ad-click parameters
+- Query strings are dropped, except campaign and ad-click parameters
   (`utm_*`, `gclid`, `dclid`, `gbraid`, `wbraid`, `gad_source`, `srsltid`) —
   and those too when the value looks like an email address or a phone number.
-- **The referrer** is another site's origin only, never its path; from this
+- The referrer is another site's origin only, never its path; from this
   site, the reported address of the previous page.
-- **An address that is not a page of this site** is reported as
+- An address that is not a page of this site is reported as
   `/(not-found)`. An address that cannot be classified at all is treated as no
   page: nothing is sent and Google Analytics is switched off.
-- **If deciding what a page may do fails, the page is excluded.**
+- If deciding what a page may do fails, the page is excluded.
 
 ### Pharmacy and health are never reported
 
@@ -124,20 +124,20 @@ platform a medicine is an ordinary product with a pharmacy record attached, so
 it turns up in the general catalogue, in search results and in carts, and
 nothing in a product payload marks it.
 
-- **In the browser**, before any product is named in an event, the server is
+- In the browser, before any product is named in an event, the server is
   asked which of the ids are pharmacy products
   (`GET /api/v1/analytics/google-analytics/products/screen`). Those are left
   out; an event with nothing left is not sent. A product page is treated as an
   excluded page if its product is one. The term of a search whose results
   include one is not reported: such a search is very likely about health.
-- **On the server**, an order is left out altogether — purchase and refund,
+- On the server, an order is left out altogether — purchase and refund,
   value included — when the pharmacy vertical holds a fulfilment record for
   it or a medicine record for any product in it.
-- **Both fail closed.** If the pharmacy records cannot be read, nothing is
+- Both fail closed. If the pharmacy records cannot be read, nothing is
   released and every product asked about is answered "do not report". The
   browser remembers an answer for 10 minutes (at most 2,000 ids) and does not
   ask again about a failure for 30 seconds.
-- **"Cannot be read" includes the case the database does not call an error.**
+- "Cannot be read" includes the case the database does not call an error.
   A medicine record belongs to the pharmacy's tenant, and the database decides
   whose rows a lookup may see; when it decides "not these" it answers with
   fewer rows, not with a failure. A lookup that could not see the pharmacy's
@@ -149,29 +149,29 @@ nothing in a product payload marks it.
 
 ## For admins
 
-1. Go to **Dashboard → Admin → Settings** and find the card **Google
-   Analytics 4**.
-2. Enter the **Measurement ID** of the web data stream (`G-` followed by
+1. Go to Dashboard → Admin → Settings and find the card Google
+   Analytics 4.
+2. Enter the Measurement ID of the web data stream (`G-` followed by
    letters and digits; Google Analytics → Admin → Data streams).
-3. Optionally enter the numeric **Property ID** and store a **service-account
-   key**: both are needed only for the dashboard and for "Test connection".
-4. Switch on **Enable Google Analytics** and save.
-5. Run **Test connection**, then work through the
+3. Optionally enter the numeric Property ID and store a service-account
+   key: both are needed only for the dashboard and for "Test connection".
+4. Switch on Enable Google Analytics and save.
+5. Run Test connection, then work through the
    [console runbook](google-analytics-console-runbook.md).
 
-The reporting dashboard is at **Dashboard → Admin → Google Analytics**
+The reporting dashboard is at Dashboard → Admin → Google Analytics
 (`/dashboard/admin/google-analytics`), for ADMIN and SUPER_ADMIN.
 
 Things to know before switching it on:
 
-- **People are asked first, on every device and for every account.** Google's
+- People are asked first, on every device and for every account. Google's
   script is requested only after "Allow". Another account on the same browser
   is asked for itself.
-- **Only what happens after consent is measured.** Nothing from before is
+- Only what happens after consent is measured. Nothing from before is
   reported, and there is no setting for a look-back.
-- **A new Measurement ID starts from now.** A purchase paid before tracking
+- A new Measurement ID starts from now. A purchase paid before tracking
   became effective for the current Measurement ID is never released to it.
-- **The status line does not overstate.** "Switched on" never means
+- The status line does not overstate. "Switched on" never means
   "connected", and a later failed test takes a "connected" status away again:
 
   | Status | Meaning |
@@ -184,24 +184,24 @@ Things to know before switching it on:
 
   No status says that the tag on this site works. That is confirmed in
   Google's DebugView (see the runbook).
-- **"Test connection"** uses the saved settings (it is disabled while there
+- "Test connection" uses the saved settings (it is disabled while there
   are unsaved changes) and reports five steps: the key, the Data API, whether
   the Measurement ID is a web stream of the property, recent activity on that
   stream, and whether Google's own page-change tracking is switched off — see
   "Known limits" for why that last one matters.
-- **The service-account key is write-only.** It is stored encrypted in the
+- The service-account key is write-only. It is stored encrypted in the
   secrets vault (`secret_entries`, AES-256-GCM under `SECRETS_MASTER_KEY`). No
   endpoint returns it, in whole or in part. The integration asks Google for
   read-only access (`analytics.readonly`) and nothing else.
-- **A Tag Manager container can only be set, changed or removed by a
-  SUPER_ADMIN.** A container can run any script its publishers choose on
+- A Tag Manager container can only be set, changed or removed by a
+  SUPER_ADMIN. A container can run any script its publishers choose on
   every page it loads on. When one is set, the site loads the container
   *instead of* gtag.js, never both, and the container must be configured as
   the runbook says.
-- **Every change is audit-logged**: `google_analytics_settings_update` (with
+- Every change is audit-logged: `google_analytics_settings_update` (with
   the previous and new values), `google_analytics_credentials_update`,
   `google_analytics_connection_test`.
-- **If Google Ads is also switched on,** read "Beside the other integrations"
+- If Google Ads is also switched on, read "Beside the other integrations"
   below before enabling this.
 - `NEXT_PUBLIC_GA_MEASUREMENT_ID`, if set, only pre-fills the admin form. It
   switches nothing on.
@@ -216,7 +216,7 @@ that Google rejects is shown as unavailable without hiding the others. Answers
 are kept for 5 minutes in the server's memory. The figures are Google's: they
 can lag by a day or two and Google withholds small numbers.
 
-The dashboard also has a per-browser **DebugView** switch: it adds
+The dashboard also has a per-browser DebugView switch: it adds
 `debug_mode` to this browser's own events from the next page load, so an admin
 can watch them arrive in Google's DebugView. It is stored in that browser
 only and affects nobody else.
@@ -231,21 +231,21 @@ and in the test result.
 Nothing is loaded from Google for analytics and nothing is reported without
 consent. Consent has two parts.
 
-1. **This device, this person.** The answer to the prompt is kept in the
+1. This device, this person. The answer to the prompt is kept in the
    browser per person: one record for the visitor who is not signed in and one
    per account (`wmpc:analytics-measurement-consent:v1`, at most 25 people per
    browser). A "yes" is personal — it is never passed on to another account or
    to a signed-out visitor on the same browser. A "no" also becomes the
    browser's default, so the same person is not asked again after signing in
    or out. Each record keeps the time and the version of the notice.
-2. **The account.** For a signed-in person, "Allow" also stores a consent of
+2. The account. For a signed-in person, "Allow" also stores a consent of
    type `google_analytics_measurement` in the Consent Center, with the notice
    version. Withdrawing it — on the Privacy page of any device, or in the
    Consent Center — stops measurement for that account everywhere.
 
-`google_analytics_measurement` is its own consent type. It is **not** `marketing`
-(permission to send messages), **not** `advertising_measurement` (the Meta
-Pixel and Google Ads), **not** `tiktok_measurement`, and not the generic
+`google_analytics_measurement` is its own consent type. It is not `marketing`
+(permission to send messages), not `advertising_measurement` (the Meta
+Pixel and Google Ads), not `tiktok_measurement`, and not the generic
 `cookie` type. Allowing Google Analytics allows none of those, and none of
 those allows Google Analytics.
 
@@ -264,23 +264,23 @@ renamed before any release, so no stored record carries the old name.)
 
 Further rules:
 
-- **One question at a time.** The prompt is shown only when Google Analytics
+- One question at a time. The prompt is shown only when Google Analytics
   is switched on, it is known who is using the browser, that person has not
   answered, the page may be measured, and no other question is on the screen:
   not the Meta Pixel's, not the TikTok Pixel's, and not Visitor Intelligence's
   bar (see "Beside the other integrations" for how that last one is waited
   for).
-- **On a phone the question stands above the site's bottom navigation bar**,
+- On a phone the question stands above the site's bottom navigation bar,
   and it is never taller than the screen: the notice scrolls inside it and the
   two buttons stay in view. Until the first run in a real browser at a
   phone's size (11 November 2026) both buttons lay under that bar, and on a
   phone the question could be neither answered nor closed.
-- **A signed-in account is checked with the server before Google's script
-  loads.** If the account's consent was withdrawn on another device, this
+- A signed-in account is checked with the server before Google's script
+  loads. If the account's consent was withdrawn on another device, this
   device turns itself off. If it cannot be read, nothing is loaded.
-- **A visitor who is not signed in** has only the device record. Purchases
+- A visitor who is not signed in has only the device record. Purchases
   and refunds belong to accounts and are never released to such a browser.
-- **Google Analytics' cookies** (`_ga`, `_ga_<stream>`, `_gid`, `_gat*`,
+- Google Analytics' cookies (`_ga`, `_ga_<stream>`, `_gid`, `_gat*`,
   `_gac_<property>`) stay in the browser only while the person using it has
   said yes. Google Ads' cookies (`_gcl_…`, `_gac_gb_…`) are not touched: they
   are kept under the advertising permission.
@@ -288,19 +288,19 @@ Further rules:
   known to be used by someone who has not answered. When an admin switches
   Google Analytics off, they are removed from browsers that still hold them;
   an unreachable server is not treated as "off".
-- **A new notice version asks everyone again.** The version is
+- A new notice version asks everyone again. The version is
   `ANALYTICS_CONSENT_NOTICE_VERSION` in
   `frontend/src/lib/analytics/noticeVersion.ts` and
   `GOOGLE_ANALYTICS_CONSENT_POLICY_VERSION` in the backend service. Raise both
   when the prompt or the Privacy Policy's "Google Analytics" section changes
   in substance.
-- **The notice version is 1 and has never been shown to anyone.** Its wording
+- The notice version is 1 and has never been shown to anyone. Its wording
   was changed twice on 11 November 2026, each time because of something that
   had arrived on `main` (see "Beside the other integrations").
   If any environment did run an earlier build of this branch with Google
   Analytics switched on, raise the version to 2 in both places before using
   this build there.
-- **The notice speaks for Google Analytics only, and by name** — "Allow Google
+- The notice speaks for Google Analytics only, and by name — "Allow Google
   Analytics?", "For Google Analytics we do not send Google…", "left out of
   Google Analytics altogether", "Google Analytics measures only what you do
   after you choose Allow", "Your answer is about Google Analytics only". The
@@ -311,7 +311,7 @@ Further rules:
 
 ### Purchases and refunds: consent is prospective only
 
-The server works out one moment for each request: **the later of** the time
+The server works out one moment for each request: the later of the time
 the account's consent was recorded in the Consent Center (the server's clock)
 and the time this device was opted in (the browser's clock). A record is
 reported only if it is dated at or after that moment, at or after the moment
@@ -377,11 +377,11 @@ gateway, a failed payment. So the browser never states that a purchase
 happened. It asks which of its events it may report, and the server answers
 from stored records only:
 
-- **`purchase`** — an order with a paid status (PAID, PROCESSING, SHIPPED,
-  OUT_FOR_DELIVERY, DELIVERED or COMPLETED) **and** a recorded payment time,
+- `purchase` — an order with a paid status (PAID, PROCESSING, SHIPPED,
+  OUT_FOR_DELIVERY, DELIVERED or COMPLETED) and a recorded payment time,
   not a demo order, never cancelled, and with no refund other than a rejected
   one.
-- **`refund`** — a refund whose status is COMPLETED, for an order whose
+- `refund` — a refund whose status is COMPLETED, for an order whose
   purchase was itself released. A refund without a purchase would subtract
   revenue that was never added.
 
@@ -392,7 +392,7 @@ reported as the transaction value. The transaction id is a digest of the order
 id (`wmpc.<24 hex>`), never the order number or a payment reference. At most
 200 lines per order and 20 events per claim.
 
-**Released once, ever.** Each release writes one audit-log row
+Released once, ever. Each release writes one audit-log row
 (`google_analytics_event_released`) in the same transaction, under a per-user
 advisory lock (7316405 — this integration's own number). A refresh, a second
 tab, another device, a payment retry or a replayed webhook finds the row and
@@ -400,7 +400,7 @@ gets nothing. Release is at-most-once by design: if the response is lost after
 the release is recorded, that event is not reported. Under-reporting was
 preferred to double-counting revenue.
 
-**Three steps, one database connection at a time.** A claim first finds which
+Three steps, one database connection at a time. A claim first finds which
 orders there could be (ids only), then asks the pharmacy records about them,
 then releases — and each step gives its database connection back before the
 next begins. Only the third step takes the lock, and only orders the second
@@ -443,7 +443,7 @@ nothing breaks.
 Google Analytics shares nothing with the Meta Pixel and the TikTok Pixel
 except the screen: only one consent question is shown at a time.
 
-**On a phone that rule has a consequence on `main` as it stands.** The Meta
+On a phone that rule has a consequence on `main` as it stands. The Meta
 Pixel's question sits at the very bottom of the screen, under the site's
 navigation bar, and cannot be answered there: in the browser run a tap on
 either of its buttons landed on the navigation bar. The TikTok Pixel's question
@@ -456,22 +456,22 @@ it need consent (below). Each is a small change in another feature's file, and
 is left to that feature's owner; all three are listed in the
 [review](google-analytics-security-privacy-review.md).
 
-**Google Ads is different: it uses the same Google tag.** One queue
+Google Ads is different: it uses the same Google tag. One queue
 (`window.dataLayer`), one `gtag`, one Consent Mode state per page — under two
 different permissions. Google Ads' code is not changed by this integration and
 knows nothing of it; the rules that keep the two apart are all in
 `frontend/src/lib/analytics/gtag.ts`:
 
-1. **Routing.** The Google Analytics property is configured in a group of its
+1. Routing. The Google Analytics property is configured in a group of its
    own (`groups: 'wmpc_analytics'`), and every event sent for it names its
    destination (`send_to`). Google's tag delivers an event that names no
    destination to its default group — which is how Google Ads sends — so
    neither integration's events reach the other's destination.
-2. **Consent.** After the page's first all-denied default, this integration
+2. Consent. After the page's first all-denied default, this integration
    writes one Consent Mode setting, `analytics_storage`. The three advertising
    settings are Google Ads' to grant or deny. A default that is already queued
    is not repeated.
-3. **`analytics_storage` follows the analytics choice.** Google Ads writes
+3. `analytics_storage` follows the analytics choice. Google Ads writes
    that setting too — from the advertising choice, on every navigation, also
    while Google Ads is switched off. While Google Analytics is measuring, a
    command from anyone else that takes `analytics_storage` away is noticed and
@@ -480,10 +480,10 @@ knows nothing of it; the rules that keep the two apart are all in
    finished. After 20 such answers within 10 seconds it stops answering on its
    own for that page load, so that it cannot be drawn into a loop. When Google
    Analytics is not measuring it has no say and writes nothing.
-4. **Nothing global.** The page's address, referrer and title are given to
+4. Nothing global. The page's address, referrer and title are given to
    this property's configuration and to each event, never with
    `gtag('set', …)`, which would rewrite them for Google Ads as well.
-5. **The off switch does not wait for a tag of our own.** Google's tag can be
+5. The off switch does not wait for a tag of our own. Google's tag can be
    on the page for Google Ads, on every page, and what a Google tag measures
    for is also decided in Google's own settings. While Google Analytics is
    switched on for the site and this browser, or this page, may not be
@@ -494,18 +494,18 @@ knows nothing of it; the rules that keep the two apart are all in
 
 What follows for admins who use both:
 
-- **Never enter the Google Analytics Measurement ID (`G-…`) as Google Ads'
-  "Google tag ID".** Google Ads accepts it, and would then send its own events
+- Never enter the Google Analytics Measurement ID (`G-…`) as Google Ads'
+  "Google tag ID". Google Ads accepts it, and would then send its own events
   — product names that Google Analytics screens out, vendor ids, search terms
   as typed — to the Google Analytics property. Rule 5 stops that where Google
   Analytics may not measure; nothing in this code can stop it on a page that
   is being measured.
-- **Keep the two Google tags separate in Google's settings** (do not combine
-  them), and **keep "User-provided data collection" off in the Google
-  Analytics property.** Google Ads can set hashed contact details on the
+- Keep the two Google tags separate in Google's settings (do not combine
+  them), and keep "User-provided data collection" off in the Google
+  Analytics property. Google Ads can set hashed contact details on the
   shared tag under the advertising permission; a property that collects
   user-provided data would take them. Both are in the runbook.
-- **Google Ads has no excluded areas and does no pharmacy screening.** Under
+- Google Ads has no excluded areas and does no pharmacy screening. Under
   the advertising permission its tag is on every page, pharmacy and
   credential pages included. That is Google Ads' behaviour on `main` and is
   not changed here; it is why this integration's notice speaks for analytics
@@ -523,7 +523,7 @@ Since 11 November `main` has a second thing that calls itself analytics:
 Visitor Intelligence (`frontend/src/lib/visitorTracker.ts`, admin pages
 "Visitor Analytics", "Who's online", "Live Visitor Map" and others). It is
 WMPC's own: it sends nothing to Google and loads nothing from Google. Google
-Analytics and Visitor Intelligence share **nothing** — no consent, no storage,
+Analytics and Visitor Intelligence share nothing — no consent, no storage,
 no setting, no table, no code beyond the two readers named below — and each
 is unaware of the other. Tests pin that in both directions.
 
@@ -531,24 +531,24 @@ What an admin should know, because the two are easy to take for one:
 
 | | Google Analytics (this integration) | Visitor Intelligence (on `main`, not part of this change) |
 | --- | --- | --- |
-| Out of the box | Off | **On** |
+| Out of the box | Off | On |
 | Asks the visitor | Always, before anything is loaded | Only if an admin switches "consent required" on; off by default |
 | Pharmacy, health, identity and personal-link pages | Left out | Not left out by anything in this change |
 | Recorded where | In the Google Analytics property | In WMPC's own database |
 | Figures | Only people who allowed it, only measured pages | Its own rules; the two dashboards will not agree |
 
-So the rules on this page are Google Analytics' rules. **Switching Google
-Analytics off, or a visitor refusing it, does not stop Visitor Intelligence,**
+So the rules on this page are Google Analytics' rules. Switching Google
+Analytics off, or a visitor refusing it, does not stop Visitor Intelligence,
 and nothing a visitor answers to one is an answer to the other.
 
 Three things in this integration exist because of it:
 
-1. **Its wording names Google Analytics every time.** "Left out of analytics"
+1. Its wording names Google Analytics every time. "Left out of analytics"
    or "only what you do after Allow is measured" would be read as covering
    the site's own statistics, and would not be true. The prompt's heading is
    "Allow Google Analytics?"; Visitor Intelligence's own bar has a button that
    reads "Allow analytics".
-2. **One question at a time.** Where an admin has made Visitor Intelligence
+2. One question at a time. Where an admin has made Visitor Intelligence
    need consent, it asks in a bar across the bottom of the page, about two
    seconds after the page appears. The Google Analytics prompt waits while
    that bar is on the screen and appears once it has been answered. Because
@@ -557,7 +557,7 @@ Three things in this integration exist because of it:
    coming. It does not wait when the bar was answered on this device before,
    and it stops waiting as soon as that server says that Visitor Intelligence
    is switched off or will not record this visitor.
-3. **Once on the screen, the prompt stays.** If Visitor Intelligence's server
+3. Once on the screen, the prompt stays. If Visitor Intelligence's server
    takes longer than those three seconds, its bar can still appear while the
    prompt is open. The prompt does not step aside then: a question that
    vanishes under somebody's finger hands the tap to whatever lies beneath,
@@ -603,7 +603,7 @@ The setting is stored as the platform setting `google_analytics` (category
 `analytics`). The generic `PUT /api/v1/admin/settings/:key` route refuses that
 key (`400 RESERVED_SETTING_KEY`) so the validation above cannot be bypassed.
 
-**API artifact convention.** The OpenAPI document (`x-schema-derived: false`)
+API artifact convention. The OpenAPI document (`x-schema-derived: false`)
 follows the generator's convention: every POST answers `201` with an untyped
 object. The two POST handlers here answer `200`. This paragraph is the
 authoritative response-code note.
@@ -634,69 +634,69 @@ consent type or takes another's database lock.
 
 ## Known limits
 
-- **Not run against Google.** No real property, and Google's own tag has
+- Not run against Google. No real property, and Google's own tag has
   never been loaded: in the tests and in the run in a real browser a stand-in
   written from Google's documentation took its place. The first real request
   to Google's reporting APIs will be the owner's "Test connection"; the first
   real event, the owner's check in DebugView.
-- **One browser.** The browser run used Chromium, at a desktop's and at a
+- One browser. The browser run used Chromium, at a desktop's and at a
   phone's size. Safari, Firefox and a real phone — with its own safe area,
   keyboard and tracking protection — have not been tried.
-- **A burst of claims from one account uses database connections while it
-  lasts.** Claims for the same account are answered one after the other; each
+- A burst of claims from one account uses database connections while it
+  lasts. Claims for the same account are answered one after the other; each
   one that is waiting its turn holds a connection. They are short (40 at once
   were answered in about a second and a half on a development machine, and another
   person's request during the burst in half a second), and the API's general
   rate limit applies, but a signed-in account can slow the API down for the
   length of such a burst. The Meta Pixel's and the TikTok Pixel's claims work
   the same way.
-- **The pharmacy check is a look at one moment.** An order is released if, at
+- The pharmacy check is a look at one moment. An order is released if, at
   the time of the claim, the pharmacy holds no fulfilment record for it and no
   medicine record for any product in it. A record created later does not take
   a released purchase back.
-- **Google's own page-change tracking must be off.** GA4's Enhanced
+- Google's own page-change tracking must be off. GA4's Enhanced
   measurement has an option "Page changes based on browser history events".
   While it is on, Google's tag records a page view of its own on every in-site
   navigation, with the browser's full address — which this code cannot clean
   or stop. "Test connection" reports whether it is on; the runbook says where
   to switch it off.
-- **On a phone, Google Analytics depends on other features' questions being
-  answerable — and on `main` three of them are not.** See "Beside the other
+- On a phone, Google Analytics depends on other features' questions being
+  answerable — and on `main` three of them are not. See "Beside the other
   integrations". With the Meta Pixel and the TikTok Pixel off and Visitor
   Intelligence not asking for consent — the state `main` is delivered in —
   nothing stands in the way.
-- **The wait for Visitor Intelligence's bar is a guess about its server.** The
+- The wait for Visitor Intelligence's bar is a guess about its server. The
   prompt gives that server three seconds to say that a bar is coming. If it
   takes longer, both questions can be on the screen together (the prompt
   above the bar). Visitor Intelligence announces nothing, so its state is
   looked at twice a second while the prompt is waiting or open. And where
   Visitor Intelligence records without asking — the default — everybody who
   has not answered sees the prompt three seconds later than before.
-- **Consent Mode is shared with Google Ads.** While advertising is refused and
+- Consent Mode is shared with Google Ads. While advertising is refused and
   analytics allowed, `analytics_storage` is taken away and restored on every
   navigation. What Google's tag does in that instant cannot be observed from
   here.
-- **The off switch is toggled at run time.** Google documents
+- The off switch is toggled at run time. Google documents
   `ga-disable-<ID>` as something to set before its tag is called. That it is
   honoured when set later is to be confirmed in a browser.
-- **Search terms** are filtered by pattern (email addresses, runs of seven or
+- Search terms are filtered by pattern (email addresses, runs of seven or
   more digits). Free text that identifies somebody in another way would be
   reported.
-- **Cookie removal** covers the site's own host and its parent domains.
+- Cookie removal covers the site's own host and its parent domains.
   Removal on the site's own host was seen in a real browser's cookie store;
   removal on parent domains could not be exercised, because the site under
   test had no parent domain.
-- **A cart line does not record its currency.** It is taken from the product
+- A cart line does not record its currency. It is taken from the product
   as last seen on this browser (500 products, for the session); when it is not
   known, the event goes without value, currency and prices.
-- **One page, one property.** After the site is pointed at another Measurement
+- One page, one property. After the site is pointed at another Measurement
   ID, a page that already started the earlier one sends nothing more until it
   is reloaded. A change of settings reaches open tabs within 30 seconds of a
   page load, or when a tab comes back to the front after 5 minutes.
-- **Tag Manager mode** hands events to the container as data-layer objects.
+- Tag Manager mode hands events to the container as data-layer objects.
   Routing and the DebugView switch are then the container's business; the
   runbook says how it must be set up.
-- **Under-reporting by design:** at-most-once release; the 72-hour limit; a
+- Under-reporting by design: at-most-once release; the 72-hour limit; a
   refund only after its purchase was reported; a sign-in that completes on a
   credential page (the return page of "Sign in with Google", for one) is
   reported from the next page that may be measured, if one follows within two
@@ -705,11 +705,11 @@ consent type or takes another's database lock.
 
 ## Decisions that need an owner
 
-1. **The consent wording** — the prompt and the Privacy Policy's "Google
+1. The consent wording — the prompt and the Privacy Policy's "Google
    Analytics" section. Not approved. Notice version 1.
-2. **The feature-freeze exception** —
+2. The feature-freeze exception —
    `docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md`.
-3. **`analytics_storage` under the advertising permission.** Google Ads grants
+3. `analytics_storage` under the advertising permission. Google Ads grants
    it when a person allows *advertising*, if its own "analytics_storage" box
    is ticked (the default on `main`). A person who refused analytics and
    allowed advertising therefore has `analytics_storage` granted on the shared
@@ -717,14 +717,14 @@ consent type or takes another's database lock.
    and does not overrule Google Ads' setting. Either untick that box when
    Google Analytics is in use, or decide that the setting should follow the
    analytics choice alone — which is a change to Google Ads' code.
-4. **Google Ads on excluded pages.** See "Beside the other integrations".
+4. Google Ads on excluded pages. See "Beside the other integrations".
    Whether Google Ads should observe the same excluded areas and the same
    pharmacy screening is a decision about that integration.
-5. **Who may see the dashboard.** ADMIN and SUPER_ADMIN, like the settings.
-6. **Settings in Google Analytics itself** — data retention, Google signals,
+5. Who may see the dashboard. ADMIN and SUPER_ADMIN, like the settings.
+6. Settings in Google Analytics itself — data retention, Google signals,
    user-provided data, the linked products. They decide what Google does with
    what it receives, and are not in this repository. The runbook lists them.
-7. **Two things called analytics.** Visitor Intelligence arrived on `main`
+7. Two things called analytics. Visitor Intelligence arrived on `main`
    while this was being built; it is on by default, by default asks nobody,
    records the pages this integration leaves out, and is not described in the
    Privacy Policy. This integration now says "Google Analytics" wherever it

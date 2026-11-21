@@ -1,10 +1,10 @@
 # PR #188 — Package 1A Implementation Evidence and Review Gate
 
-**Finding:** GA-01, send-time consent enforcement  
-**Authorization:** Package 1A only, recorded in `PR188_PACKAGE1A_AUTHORIZATION.md`  
-**Status:** **IMPLEMENTED — AWAITING INDEPENDENT IMPLEMENTATION/PRIVACY REVIEW**  
-**Next packages:** **1B–1E REMAIN UNAUTHORIZED**  
-**Release:** **NO GO — DO NOT MERGE OR DEPLOY**
+Finding: GA-01, send-time consent enforcement  
+Authorization: Package 1A only, recorded in `PR188_PACKAGE1A_AUTHORIZATION.md`  
+Status: IMPLEMENTED — AWAITING INDEPENDENT IMPLEMENTATION/PRIVACY REVIEW  
+Next packages: 1B–1E REMAIN UNAUTHORIZED  
+Release: NO GO — DO NOT MERGE OR DEPLOY
 
 ## 1. Implemented scope
 
@@ -50,13 +50,13 @@ Tests:      324 passed
 
 | Command | Result |
 |---|---|
-| `npm run lint -- --no-fix` | **PASS** |
-| `npm run security:check` | **PASS** — 1,059 source files, 11 rules |
-| `npm run openapi:check` | **PASS** — current, 1,950 paths / 2,417 operations |
-| `npm run graphql:check` | **PASS** — current, 870 models / 115 enums |
-| `npm run db:schema:check` | **PASS** — 17 schema files, 870 models / 115 enums |
-| `git diff --check` | **PASS** |
-| Expanded direct TypeScript check | **NO PACKAGE 1A ERRORS**; two known unrelated baseline errors remain |
+| `npm run lint -- --no-fix` | PASS |
+| `npm run security:check` | PASS — 1,059 source files, 11 rules |
+| `npm run openapi:check` | PASS — current, 1,950 paths / 2,417 operations |
+| `npm run graphql:check` | PASS — current, 870 models / 115 enums |
+| `npm run db:schema:check` | PASS — 17 schema files, 870 models / 115 enums |
+| `git diff --check` | PASS |
+| Expanded direct TypeScript check | NO PACKAGE 1A ERRORS; two known unrelated baseline errors remain |
 
 TypeScript baseline errors left untouched:
 
@@ -71,14 +71,14 @@ Dependency restoration used `npm ci` and `npm run db:generate:offline`; it gener
 
 | Requirement | Evidence | Assessment |
 |---|---|---|
-| Withdrawal before PENDING/RETRY/expired PROCESSING cannot upload | Parameterized worker tests assert `suppressed`, zero upload and no attempt increment | **LOCAL PASS** |
-| Event/global disablement fails closed | Worker tests assert bounded `EVENT_DISABLED` / `INTEGRATION_DISABLED` suppression | **LOCAL PASS** |
-| Expired/outdated/missing consent fails closed | Pure evaluator and worker tests | **LOCAL PASS** |
-| Activation and consent floors enforced at send time | Worker tests for event-before-activation and event-before-consent | **LOCAL PASS** |
-| Re-grant cannot revive historical suppression | Terminal-state selection test returns deferred with no update/upload | **LOCAL PASS** |
-| Eligible delivery remains functional | Existing accepted-delivery, retry and dead-letter tests pass | **LOCAL PASS** |
-| Shared claim/worker semantics | Both call the same pure evaluator; browser device check remains separate | **CODE REVIEW REQUIRED** |
-| Privacy/security acceptance | Local evidence prepared; no authorized independent decision yet | **PENDING** |
+| Withdrawal before PENDING/RETRY/expired PROCESSING cannot upload | Parameterized worker tests assert `suppressed`, zero upload and no attempt increment | LOCAL PASS |
+| Event/global disablement fails closed | Worker tests assert bounded `EVENT_DISABLED` / `INTEGRATION_DISABLED` suppression | LOCAL PASS |
+| Expired/outdated/missing consent fails closed | Pure evaluator and worker tests | LOCAL PASS |
+| Activation and consent floors enforced at send time | Worker tests for event-before-activation and event-before-consent | LOCAL PASS |
+| Re-grant cannot revive historical suppression | Terminal-state selection test returns deferred with no update/upload | LOCAL PASS |
+| Eligible delivery remains functional | Existing accepted-delivery, retry and dead-letter tests pass | LOCAL PASS |
+| Shared claim/worker semantics | Both call the same pure evaluator; browser device check remains separate | CODE REVIEW REQUIRED |
+| Privacy/security acceptance | Local evidence prepared; no authorized independent decision yet | PENDING |
 
 ## 5. Boundaries and rollback
 
@@ -92,4 +92,4 @@ Dependency restoration used `npm ci` and `npm run db:generate:offline`; it gener
 
 The independent implementation/privacy reviewer must inspect the exact diff, eligibility semantics, suppression transition, current-consent query, terminal-state behavior and tests. Any required correction remains within GA-01 and requires rerun evidence. Do not progress to Package 1B until Package 1A is explicitly accepted and Package 1B is separately authorized.
 
-**STOP HERE — PACKAGE 1A REVIEW REQUIRED. NO MERGE OR DEPLOY.**
+STOP HERE — PACKAGE 1A REVIEW REQUIRED. NO MERGE OR DEPLOY.

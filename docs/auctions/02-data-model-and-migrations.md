@@ -16,7 +16,7 @@ enum AuctionWinnerStatus { PENDING_PAYMENT PAID EXPIRED CANCELLED }
 (same transaction), and `CANCELLED` only through the audited admin dispute process.
 Bids are never deleted and never have their `amount` changed.
 
-There is deliberately **no `WON`/`LOST` bid status**: "this auction was won by this
+There is deliberately no `WON`/`LOST` bid status: "this auction was won by this
 bid" is already recorded twice, more authoritatively, on `auction_winners.winning_bid_id`
 and `auctions.winner_bid_id`. Duplicating it as a mutable bid status would add a
 second source of truth (and an `ALTER TYPE` migration) for no gain; the winning bid
@@ -125,13 +125,13 @@ because one auction could, in principle, produce a replacement order after a ref
 
 ### 3.1 One winner *row per attempt*, one live attempt per auction
 
-`auction_winners.auction_id` is **not** `@unique` on purpose. Scenario E
+`auction_winners.auction_id` is not `@unique` on purpose. Scenario E
 (winner does not pay → offer the lot to the next bidder) needs the expired
 attempt to survive: it records who won first, when their deadline lapsed, and
 which order had to be voided. A single-row model could not express that without
 destroying history, and the fallback `INSERT` violated the unique constraint.
 
-The "sold twice" guarantee moved to a **partial** unique index, which Prisma's
+The "sold twice" guarantee moved to a partial unique index, which Prisma's
 DSL cannot express. It is declared once, in
 `backend/src/utils/baselineDdl.ts` (`BASELINE_EXTRA_DDL`), and emitted by both the
 generated baseline and the module migration:
@@ -184,7 +184,7 @@ npx --prefix backend prisma generate      # or db:generate:offline without netwo
 bash backend/scripts/check-rls-coverage.sh   # if present in your environment
 ```
 
-The migration is **additive only**: 5 tables, 4 enums, 3 columns, 3 enum values.
+The migration is additive only: 5 tables, 4 enums, 3 columns, 3 enum values.
 Nothing is renamed or dropped, so a rollback is a clean `DROP` and existing rows are
 untouched.
 
@@ -209,7 +209,7 @@ psql "$DATABASE_URL" -f backend/scripts/auction-rollback.sql
 ```
 
 Drops the five tables (children first), the additive columns and the new enum types.
-It does **not** refund money or cancel live auctions — do that through the admin
+It does not refund money or cancel live auctions — do that through the admin
 screen first, and archive `auction_*` rows before running it.
 
 ## 7. Local development without a database
@@ -230,9 +230,9 @@ network-restricted sandbox — use `db:generate:offline`.
 Read-only reporting should join through the public view shaped by
 `decorateAuctionView`, or select explicitly. Two rules:
 
-1. **Never select `auction_bids` joined to `users` and return raw names/emails.**
+1. Never select `auction_bids` joined to `users` and return raw names/emails.
    Use `maskDisplayName(first_name, last_name)`.
-2. **Never compute a winner with `ORDER BY amount DESC LIMIT 1` in ad-hoc SQL.**
+2. Never compute a winner with `ORDER BY amount DESC LIMIT 1` in ad-hoc SQL.
    Use `resolveWinningBid` semantics: `ORDER BY amount DESC, accepted_at ASC,
    id ASC`. A plain `LIMIT 1` without the tie-break can return the *second* bid at an
    equal amount.

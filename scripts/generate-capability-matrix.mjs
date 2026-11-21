@@ -155,7 +155,7 @@ lines.push('Every figure below is measured from the repository at generation tim
 lines.push('No count in this file is maintained by hand, and no status tier can be');
 lines.push('claimed without the evidence described in "How a tier is earned".');
 lines.push('');
-lines.push(`Release status (docs/ops/production-status.json): **${status.releaseStatus}** as of ${status.asOf}.`);
+lines.push(`Release status (docs/ops/production-status.json): ${status.releaseStatus} as of ${status.asOf}.`);
 lines.push('');
 
 lines.push('## How a tier is earned');

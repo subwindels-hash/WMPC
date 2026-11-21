@@ -10,7 +10,7 @@ import MarketplaceIcon from '@/components/marketplace-home/MarketplaceIcon';
 /**
  * Country selector for the header and mobile navigation.
  *
- * The shopper chooses where they are shopping **from**; the currency follows
+ * The shopper chooses where they are shopping from; the currency follows
  * that country's official currency, resolved server-side. There is deliberately
  * no free-floating currency list: strict currency isolation means a UK visitor
  * cannot put the storefront into Naira, and the storefront can never show a

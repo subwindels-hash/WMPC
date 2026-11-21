@@ -25,18 +25,18 @@ Nothing assumes a Nigerian visitor.
 
 ## Detection order (server, per request)
 
-1. **Manual choice** — `wmpc_display_country` / `wmpc_display_currency` cookies
+1. Manual choice — `wmpc_display_country` / `wmpc_display_currency` cookies
    (or explicit `?country=` / `?currency=` on `/localization/context`) with
    `wmpc_display_source=manual`. Manual always wins until reset.
-2. **Trusted CDN geo header** — `CF-IPCountry`, `X-Vercel-IP-Country`,
+2. Trusted CDN geo header — `CF-IPCountry`, `X-Vercel-IP-Country`,
    `X-Geo-Country`.
-3. **IP geolocation** — keyless providers tried in order (`ipwho.is` →
+3. IP geolocation — keyless providers tried in order (`ipwho.is` →
    `ipapi.co` → `ip-api.com`), per-request wall-clock budget, per-provider
    timeout, cache keyed by SHA-256 of the address, circuit breaker on repeated
    failures. Private/loopback addresses are never sent to a provider, and the
    raw IP is never logged or stored.
-4. **`Accept-Language` region subtag** (`en-GB` → GB).
-5. **`WMPC_DEFAULT_COUNTRY`** (default `NG`).
+4. `Accept-Language` region subtag (`en-GB` → GB).
+5. `WMPC_DEFAULT_COUNTRY` (default `NG`).
 
 Currency resolution is independent of country detection: a manual currency
 ("shop from Germany, price in USD") is honoured on its own, otherwise the
@@ -45,24 +45,24 @@ registry decides.
 
 ## Prices
 
-* **Display conversion is server-side and stateless per request.** The
+* Display conversion is server-side and stateless per request. The
   storefront asks `POST /api/v1/localization/prices` with `{ currency, items[] }`
   and receives converted decimal strings. Batched: one request per render
   batch, one rate snapshot per batch, so cards, cart and checkout agree to the
   last minor unit.
-* **The browser never receives a rate it must apply.** The endpoint is
+* The browser never receives a rate it must apply. The endpoint is
   `.strict()` and rejects a body containing `rate`, `rates` or `provider` with
   `CLIENT_RATES_REJECTED`. The old client-side paths are gone: `formatNaira()`
   now formats NGN and nothing else (it used to multiply by a hardcoded demo
   table), `initCurrencyRates()` is a documented no-op, and the DOM translator
   no longer rewrites `₦` text nodes when a currency is selected — it only
   translates copy.
-* **Decimal arithmetic only.** Conversion uses `Prisma.Decimal`; the rate is
+* Decimal arithmetic only. Conversion uses `Prisma.Decimal`; the rate is
   never rounded, the converted amount is rounded once, HALF_UP, to the target
   currency's ISO 4217 minor units (JPY 0, NGN/USD/GBP 2, KWD/BHD 3).
-* **The seller's listing is never rewritten.** Every response carries
+* The seller's listing is never rewritten. Every response carries
   `originalAmount` + `originalCurrency` beside the converted figure.
-* **No invented or stale rates.** A rate is usable only if it is in `fx_rates`
+* No invented or stale rates. A rate is usable only if it is in `fx_rates`
   and inside the pricing freshness window (`fx.policy.maxRateAgeMinutes`,
   default 24h). Otherwise the conversion is `UNAVAILABLE`, or — when
   `WMPC_FX_BUNDLED_FALLBACK` is enabled — an `ESTIMATED` figure from the
@@ -85,7 +85,7 @@ retrieval time, age and staleness for operators.
 
 ## Cart, checkout, ledgers
 
-* Carts and checkout print the **actual charge amount and currency** and the
+* Carts and checkout print the actual charge amount and currency and the
   converted figure next to it, marked "estimated / converted for display only"
   (`ChargeCurrencyNotice`, `LocalizedPrice variant="estimate"`).
 * Orders, payments, refunds, invoices and ledger entries are unchanged: they

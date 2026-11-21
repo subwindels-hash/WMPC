@@ -1,25 +1,25 @@
 # Pharmacy & Healthcare Marketplace — Pharmacy, Prescriptions and Verified Providers
 
-**Status:** ✅ Implemented (infrastructure + enforcement). **No country is activated by this work.**
-**Added:** 2026-10-25 · **Vertical:** `commerce.pharmacy_healthcare` · **Surface:** `/api/v1/pharmacy`, `/pharmacy` (web), mobile router
-**Related:** [`../FEATURE_CONTROL_SYSTEM.md`](../../FEATURE_CONTROL_SYSTEM.md), [`../CAPABILITY_MATRIX.md`](../CAPABILITY_MATRIX.md), [`../ARCHITECTURE.md`](../../ARCHITECTURE.md)
+Status: ✅ Implemented (infrastructure + enforcement). No country is activated by this work.
+Added: 2026-10-25 · Vertical: `commerce.pharmacy_healthcare` · Surface: `/api/v1/pharmacy`, `/pharmacy` (web), mobile router
+Related: [`../FEATURE_CONTROL_SYSTEM.md`](../../FEATURE_CONTROL_SYSTEM.md), [`../CAPABILITY_MATRIX.md`](../CAPABILITY_MATRIX.md), [`../ARCHITECTURE.md`](../../ARCHITECTURE.md)
 
 ---
 
 ## 1. What this is, and what it deliberately is not
 
-This is a **regulated vertical on top of the one WMPC catalogue**. A medicine is an ordinary
+This is a regulated vertical on top of the one WMPC catalogue. A medicine is an ordinary
 `Product` row plus a `HealthcareMedicine` extension; a clinic appointment is an ordinary
 `Appointment` plus a `HealthcareServiceOffering`. Cart, checkout, payments, escrow, settlement,
 reviews, search, vendor dashboards and admin tooling are reused unchanged — there is no parallel
 commerce system.
 
-It is **not** a demo page. There is no seeded pharmacy, doctor, clinic or medicine anywhere in this
+It is not a demo page. There is no seeded pharmacy, doctor, clinic or medicine anywhere in this
 module. The public surfaces read `healthcare_provider_profiles` and `healthcare_medicines`, which can
 only be populated by a real vendor account after an administrator has verified the licences the
 provider type requires (see `PROVIDER_TYPE_RULES` in `healthcareCompliance.ts`).
 
-When a country has not been activated — which is **every** country at the time of writing — the
+When a country has not been activated — which is every country at the time of writing — the
 public API does not return an empty-but-working storefront. It returns:
 
 ```json
@@ -36,9 +36,9 @@ built to prevent.
 
 | Gate | Stored in | Default | Effect when closed |
 |---|---|---|---|
-| **Feature flag** | `platform_features` / `platform_feature_states` (`commerce.pharmacy_healthcare*`) | OFF | new use blocked with `423 FEATURE_DISABLED`; existing records untouched |
-| **Country policy** | `healthcare_region_policies.country_code` | `NOT_CONFIGURED` | catalogue empty + `unavailable: true`; checkout throws `403` |
-| **Per-item compliance** | provider/credential/medicine/batch/prescription rows | fail-closed | that specific order or listing is refused with a machine-readable code |
+| Feature flag | `platform_features` / `platform_feature_states` (`commerce.pharmacy_healthcare*`) | OFF | new use blocked with `423 FEATURE_DISABLED`; existing records untouched |
+| Country policy | `healthcare_region_policies.country_code` | `NOT_CONFIGURED` | catalogue empty + `unavailable: true`; checkout throws `403` |
+| Per-item compliance | provider/credential/medicine/batch/prescription rows | fail-closed | that specific order or listing is refused with a machine-readable code |
 
 A feature flag can never make a country available: `assertHealthcareCheckoutAllowed` reads the region
 policy directly from the database inside the pricing transaction. Conversely, activating a country
@@ -51,17 +51,17 @@ does not bypass the feature flag.
 `POST /pharmacy/provider/apply` → `POST /pharmacy/provider/credentials` → `POST /pharmacy/provider/submit-verification`
 → administrator review (`POST /pharmacy/admin/providers/:id/review`, `POST /pharmacy/admin/credentials/:id/review`).
 
-* The applicant must own a **WMPC vendor account with a vendor profile**. Healthcare onboarding reuses
+* The applicant must own a WMPC vendor account with a vendor profile. Healthcare onboarding reuses
   `vendor_profiles`; the existing vendor dashboard keeps working unchanged.
 * `PROVIDER_TYPE_RULES` decides what each type must supply — e.g. a `PHARMACY` needs
   `BUSINESS_REGISTRATION` + `PHARMACY_PERMIT` + `PHARMACIST_LICENCE`; a `CLINIC` needs
   `BUSINESS_REGISTRATION` + `FACILITY_LICENCE` + `MEDICAL_DIRECTOR_LICENCE`.
-* **Verification is state, not a badge.** `APPROVE`/`REINSTATE` re-evaluate every mandatory credential
+* Verification is state, not a badge. `APPROVE`/`REINSTATE` re-evaluate every mandatory credential
   and throw `409 VERIFICATION_INCOMPLETE` with `{missing, invalid}`, so an administrator cannot approve
   a provider whose licence is absent, unverified or expired. `SUSPEND` cascades to listings, services
   and staff.
 * Documents are sealed with AES-256-GCM (`healthcareCrypto.service.ts`) and written under
-  `HEALTHCARE_DOCUMENT_DIR` — **never** `/uploads`, so no licence scan is reachable from the public
+  `HEALTHCARE_DOCUMENT_DIR` — never `/uploads`, so no licence scan is reachable from the public
   static mount. Only `document_ref` (`HDOC-[A-F0-9]{32}`) is stored with the row.
 * Every decision is appended to `healthcare_review_decisions`, a hash-chained table
   (`prev_hash` → `entry_hash`, HMAC key `hmac:audit-chain`). Rows are never updated or deleted.
@@ -80,7 +80,7 @@ Flow: consent → document upload → `POST /pharmacy/prescriptions` (encrypted 
 review (`POST /pharmacy/prescriptions/:ref/review`, with a mandatory clinical checklist) →
 `APPROVED` / `PARTIALLY_APPROVED` → checkout with `prescriptionRef`.
 
-The gate lives in **`order.service.createOrder`**, inside the same transaction that prices and charges
+The gate lives in `order.service.createOrder`, inside the same transaction that prices and charges
 the order:
 
 ```
@@ -100,7 +100,7 @@ Documented error codes: `PRESCRIPTION_REQUIRED`, `PRESCRIPTION_NOT_FOUND`, `PRES
 `CONTROLLED_MEDICINES_NOT_ENABLED`, `MEDICINE_CATEGORY_NOT_ALLOWED_IN_REGION`,
 `HEALTHCARE_PROVIDER_REQUIRED`, `DELIVERY_COUNTRY_REQUIRED`.
 
-Because the check is inside `createOrder`, **there is no request shape that bypasses it**: not a
+Because the check is inside `createOrder`, there is no request shape that bypasses it: not a
 different controller, not a missing field, not a cart built through the public product API. A
 prescription belonging to another patient is indistinguishable from a missing one (404, not 403), so
 the endpoint cannot be used to probe for references.
@@ -141,7 +141,7 @@ the endpoint cannot be used to probe for references.
 | `healthcare.audit.view` | ✅ | ✅ | ✅ | ❌ |
 | `healthcare.sweep.run` | ✅ | ✅ | ❌ | ❌ |
 
-The role is **re-read from the database on every request** (never trusted from the JWT), and every
+The role is re-read from the database on every request (never trusted from the JWT), and every
 denial is written to `admin_audit_logs` as `healthcare.capability.denied`.
 
 ---
@@ -154,7 +154,7 @@ denial is written to `admin_audit_logs` as `healthcare.capability.denied`.
 transition writes a `REGION` decision.
 
 Ship-it honestly: until a market's licensing, prescription handling and data-protection rules have
-been reviewed and recorded, that market shows **"Not available in this country yet"** with the reason.
+been reviewed and recorded, that market shows "Not available in this country yet" with the reason.
 That is the intended state, not an unfinished one.
 
 ---
@@ -178,12 +178,12 @@ That is the intended state, not an unfinished one.
 ## 9. Rollback and data lifecycle
 
 `backend/scripts/pharmacy-healthcare-rollback.sql` drops the sixteen `healthcare_*` tables and is
-**destructive** (`DROP TABLE … CASCADE`). Before running it:
+destructive (`DROP TABLE … CASCADE`). Before running it:
 
-1. **Export before drop.** `SELECT * FROM healthcare_review_decisions` and
+1. Export before drop. `SELECT * FROM healthcare_review_decisions` and
    `SELECT * FROM healthcare_access_logs` are accountability records that may be required by a
    regulator; export them (they are the only copy of "who decided what, and who read what").
-2. Export patient prescriptions **only** with a documented legal basis, and store the export encrypted.
+2. Export patient prescriptions only with a documented legal basis, and store the export encrypted.
    The payloads are sealed with the platform key, so an export without the key is not readable —
    export the key reference, not the key.
 3. Record the deletion itself in `admin_audit_logs`.

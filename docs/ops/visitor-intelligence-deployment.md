@@ -37,24 +37,24 @@ it can reach the map. Deploy behind a trusted ingress that strips and overwrites
 Run every `npm run …` command in this runbook (§3 and §5) from `backend/`;
 §4 states the working directory for each verification gate explicitly.
 
-1. **Pre-checks (CI or local):**
+1. Pre-checks (CI or local):
    - `npm run db:schema:check` (domain schema validation)
    - `npm run typecheck`
    - `npm test`
    - `npm run db:migrate:baseline:check` (after regenerating the baseline once
      with `npm run db:migrate:baseline`)
-2. **Apply the migration** (additive only — creates tables, never alters or
+2. Apply the migration (additive only — creates tables, never alters or
    drops existing ones):
    - `npm run db:migrate:deploy`
    - Verify: six new tables exist, each with
      `rowsecurity = true`, `forcerowsecurity = true` and a `tenant_isolation`
      policy; the `visitor_tracking_configurations` row `scope_key = 'platform'`
      exists with `tracking_enabled = true`.
-3. **Roll out the backend**, then the frontend. The tracker is inert until the
+3. Roll out the backend, then the frontend. The tracker is inert until the
    `/track` endpoint answers, so frontend-first or backend-first both degrade
    safely (frontend-first: heartbeats 404 → tracker keeps retrying and drops
    nothing that mattered; backend-first: no heartbeats yet → no rows).
-4. **Smoke-check:**
+4. Smoke-check:
    - `POST /api/v1/visitor-intelligence/track` with a valid random key returns
      201 with `stored: true` and `heartbeatIntervalSeconds`;
    - `GET /api/v1/visitor-intelligence/online` as an admin returns 200 with
@@ -64,7 +64,7 @@ Run every `npm run …` command in this runbook (§3 and §5) from `backend/`;
    - navigate the storefront in a private window → the session appears in
      Who's Online, the country bubble appears on the map, `visitor_analytics_daily`
      gains today's row after the next rollup tick (≤ 5 min).
-5. **Confirm privacy posture:** no `ip_address`/coordinate columns anywhere;
+5. Confirm privacy posture: no `ip_address`/coordinate columns anywhere;
    `SELECT * FROM visitor_sessions LIMIT 1` shows only `ip_hash` /
    `visitor_key` digests.
 
@@ -88,7 +88,7 @@ DB-gated acceptance evidence (staging with a migrated database):
 
 ### 5.1 Fast kill (seconds, no deploy)
 
-Super Admin → **Analytics Configuration** → turn **Visitor tracking** off
+Super Admin → Analytics Configuration → turn Visitor tracking off
 (`PUT /api/v1/visitor-intelligence/config` with `{"tracking_enabled": false}`).
 The write path refuses every subsequent heartbeat (`stored: false,
 reason: 'disabled'`), the tracker stops, and reads keep working over whatever

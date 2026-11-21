@@ -1,10 +1,10 @@
 # Session 8 — Test and verification record (2026-11-05)
 
-**Branch:** `arena/bc854844-wmpc` · **Base HEAD:** `25c9d5da` · **Release status:** NOT_PRODUCTION_CERTIFIED (unchanged) · DRAFT
+Branch: `arena/bc854844-wmpc` · Base HEAD: `25c9d5da` · Release status: NOT_PRODUCTION_CERTIFIED (unchanged) · DRAFT
 
 This record lists every command that was run in Session 8 that produced a result, with its outcome, and every check that was not run. Results are quoted from saved logs or JSON in `docs/ops/evidence/session8/`. Where a command was a probe against the disposable clone, that is stated.
 
-Environment: disposable clone `t_s5_head` on 127.0.0.1:5433 (owner login). Shared database 5432: **not used**. Production: **not used**.
+Environment: disposable clone `t_s5_head` on 127.0.0.1:5433 (owner login). Shared database 5432: not used. Production: not used.
 
 ---
 
@@ -16,12 +16,12 @@ Environment: disposable clone `t_s5_head` on 127.0.0.1:5433 (owner login). Share
 | 2 | Runtime role forgery probe S1–S6 (rolled back) | `docs/ops/evidence/session8/authz/forgery_probe.mjs` | S1 no context: 21 rows, 0 tenant-scoped. S2 forged platform role: 1,145 rows across 326 tenants, 1,124 tenant-scoped. S3 forged tenant 42: 5 rows visible; control without setting: 0. S4 cross-tenant update: 1 row. S5/S5b ledger update and delete in-tenant: 1 row each. S6 forged-tenant update: 5 rows | `docs/ops/evidence/session8/authz/forgery_probe.json` |
 | 3 | Owner escape (`RESET ROLE`, `DISABLE ROW LEVEL SECURITY`, rolled back) | `docs/ops/evidence/session8/authz/owner_escape_probe.mjs` | Owner sees all 1,145 rows; RLS state restored after rollback | `docs/ops/evidence/session8/authz/owner_escape_probe.json` |
 | 4 | Pooling: transaction-local vs session-level setting | `docs/ops/evidence/session8/authz/pooling_probe.mjs` | Transaction-local does not persist to next transaction (A); session-level persists (B) | `docs/ops/evidence/session8/authz/pooling_probe.json` |
-| 5 | Whether a privilege restricts `SET` of the placeholder `app.platform_role` | `docs/ops/evidence/session8/authz/param_revoke_probe.mjs` (rolled back) | `REVOKE SET ON PARAMETER` accepted; subsequent `SET` as runtime role **allowed** | `docs/ops/evidence/session8/authz/param_revoke_probe.json` |
+| 5 | Whether a privilege restricts `SET` of the placeholder `app.platform_role` | `docs/ops/evidence/session8/authz/param_revoke_probe.mjs` (rolled back) | `REVOKE SET ON PARAMETER` accepted; subsequent `SET` as runtime role allowed | `docs/ops/evidence/session8/authz/param_revoke_probe.json` |
 | 6 | Cross-check: non-FORCE tables equal the out-of-band cutover script | Set comparison in the session (696 vs 696) | Equal. Migrations contain 72 FORCE statements over 64 tables | Recorded in report 01 (AUTHZ-03) |
 | 7 | Regression test file, default suite | `backend/tests/authzBoundarySession8.test.ts` without `WMPC_RUN_DB_TESTS` | 10 skipped | — |
-| 8 | Regression test file, DB mode, active tests | `WMPC_RUN_DB_TESTS=1 npx vitest run tests/authzBoundarySession8.test.ts` on the clone | **3 passed, 7 skipped** | `docs/ops/evidence/session8/authz/authz_boundary_test_run1.log` |
-| 9 | Pending tests forced on, to confirm they fail for the right reason | Temporary copy with `it.skip` → `it`, deleted afterwards (repository unchanged) | **7 failed, 3 passed.** Failure messages: `expected 1124 to be 0`; `expected 5 to be 0` (×2); `expected 696 to be 0`; ledger UPDATE succeeded; two `expect.fail` placeholders for unimplemented design | `docs/ops/evidence/session8/authz/authz_pending_enabled_FAILS_EXPECTED.log` |
-| 10 | Existing tests that touch the same modules | `npx vitest run tests/drIntegrity.test.ts tests/superAdminConfiguration.registry.test.ts` | **2 files, 50 tests passed** | Console output (this record) |
+| 8 | Regression test file, DB mode, active tests | `WMPC_RUN_DB_TESTS=1 npx vitest run tests/authzBoundarySession8.test.ts` on the clone | 3 passed, 7 skipped | `docs/ops/evidence/session8/authz/authz_boundary_test_run1.log` |
+| 9 | Pending tests forced on, to confirm they fail for the right reason | Temporary copy with `it.skip` → `it`, deleted afterwards (repository unchanged) | 7 failed, 3 passed. Failure messages: `expected 1124 to be 0`; `expected 5 to be 0` (×2); `expected 696 to be 0`; ledger UPDATE succeeded; two `expect.fail` placeholders for unimplemented design | `docs/ops/evidence/session8/authz/authz_pending_enabled_FAILS_EXPECTED.log` |
+| 10 | Existing tests that touch the same modules | `npx vitest run tests/drIntegrity.test.ts tests/superAdminConfiguration.registry.test.ts` | 2 files, 50 tests passed | Console output (this record) |
 | 11 | SEC-15 ratchet guard, real repository | `node scripts/audit/check-dev-credential-literal.mjs` | Exit 0; 21 of 21 tracked files in baseline | `sec15/guard-run-real-repo.txt` |
 | 12 | SEC-15 ratchet guard, canary (new file with token in temp tree) | Temp tree with baseline and a new file | Exit 1, lists the new file | Console output (this record) |
 | 13 | SEC-15 ratchet guard, clean temp tree | Temp tree | Exit 0 | Console output (this record) |

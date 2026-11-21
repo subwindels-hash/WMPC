@@ -1,8 +1,8 @@
 # Refresh-token identity remediation — 2026-11-05
 
-**Vulnerability:** refresh JWTs were stored as bcrypt hashes and matched by scanning every live row of the user (`bcrypt.compare`). bcrypt reads only the first 72 bytes. A refresh JWT's first 72 bytes are the header plus `{"userId":<id>,"tokenId":"…` — for user ids of five or more digits the window ends before the random `tokenId`, so all sessions of that user compared equal.
+Vulnerability: refresh JWTs were stored as bcrypt hashes and matched by scanning every live row of the user (`bcrypt.compare`). bcrypt reads only the first 72 bytes. A refresh JWT's first 72 bytes are the header plus `{"userId":<id>,"tokenId":"…` — for user ids of five or more digits the window ends before the random `tokenId`, so all sessions of that user compared equal.
 
-**Observed consequences (reproduced, `tests/authPortalDb.test.ts` "logout revokes the refresh token"):**
+Observed consequences (reproduced, `tests/authPortalDb.test.ts` "logout revokes the refresh token"):
 - `logout(token)` revoked the first matching row, which could be a different session; the logged-out token then still rotated.
 - A revoked/never-issued token of the same user could redeem a live sibling row.
 - Concurrent refreshes of one token could both succeed (read-then-write race).
@@ -20,11 +20,11 @@
 
 Migration `20261105100000_refresh_token_sha256_lookup` is data-only and idempotent. It revokes every live row whose `token_hash` is not 64 lowercase hex characters (legacy bcrypt rows). It runs no DDL.
 
-**Fail-loud guard (commit `002d724a`).** The update runs with `row_security = off`. If `refresh_tokens` is FORCE row-level security, the owner cannot see the legacy rows and the plain `UPDATE` would silently affect zero rows while reporting success. The migration now raises an error instead, and it also raises if any live legacy row remains after the update. A DBA must then run it under an approved role. The security property never depended on this migration: a legacy row can never match a SHA-256 digest lookup.
+Fail-loud guard (commit `002d724a`). The update runs with `row_security = off`. If `refresh_tokens` is FORCE row-level security, the owner cannot see the legacy rows and the plain `UPDATE` would silently affect zero rows while reporting success. The migration now raises an error instead, and it also raises if any live legacy row remains after the update. A DBA must then run it under an approved role. The security property never depended on this migration: a legacy row can never match a SHA-256 digest lookup.
 
-**Why legacy sessions are revoked rather than upgraded:** a bcrypt match on a legacy row does not prove which token was presented, because of the truncation defect. Accepting or upgrading such a row could accept a revoked token. The only safe option is revocation.
+Why legacy sessions are revoked rather than upgraded: a bcrypt match on a legacy row does not prove which token was presented, because of the truncation defect. Accepting or upgrading such a row could accept a revoked token. The only safe option is revocation.
 
-**Impact:** each user signs in once more after deployment. The frontend already clears tokens and redirects to `/login` when a refresh fails (`frontend/src/lib/api.ts`). Access tokens issued before deployment remain valid until their own expiry. New sessions, multi-device sessions, and rotation work as before.
+Impact: each user signs in once more after deployment. The frontend already clears tokens and redirects to `/login` when a refresh fails (`frontend/src/lib/api.ts`). Access tokens issued before deployment remain valid until their own expiry. New sessions, multi-device sessions, and rotation work as before.
 
 ## Verification
 
@@ -33,4 +33,4 @@ Migration `20261105100000_refresh_token_sha256_lookup` is data-only and idempote
 
 ## Open items
 
-- `backend/docs/api-reference-review.json` pins `src/services/auth.service.ts`. This change alters that file, so the pin mismatches. **The pin has not been updated**; it requires formal review acceptance.
+- `backend/docs/api-reference-review.json` pins `src/services/auth.service.ts`. This change alters that file, so the pin mismatches. The pin has not been updated; it requires formal review acceptance.

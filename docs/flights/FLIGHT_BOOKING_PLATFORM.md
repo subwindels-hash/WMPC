@@ -1,6 +1,6 @@
 # WMPC Flight Booking Platform — Domestic & International
 
-Status: **implemented and verified against the contract sandbox**. No live airline inventory has been
+Status: implemented and verified against the contract sandbox. No live airline inventory has been
 contacted from this repository, and no supplier is enabled in the shipped seed data. This document
 separates what is built, what has actually been tested, and what is blocked on commercial agreements
 or credentials, because conflating those three is how travel products end up "demo-complete" and
@@ -29,22 +29,22 @@ The legacy deterministic simulator at `GET /api/v1/ng/flights/*` is untouched an
 
 | Provider | Verdict from research | Role in WMPC |
 | --- | --- | --- |
-| **Duffel** | NDC/airline content for Emirates, Qatar, Turkish, Ethiopian. No Nigerian domestic carriers. Clean API: offer requests → offers → price → order. Offers expire in minutes. | Primary international adapter (`DUFFEL`) |
-| **Tripgic** | Advertises twelve travel products. Public docs list endpoints but omit full schemas/auth/base URL; four products have no endpoint contract. | Primary aggregator control plane (`TRIPGIC`) with default-off optional products; flight search transport only, booking fail-closed. See `docs/tripgic/INTEGRATION_STATUS.md`. |
-| **TRIPS (Trips Africa)** | Documented domestic **ticketing** lifecycle: search → price confirmation (`ConfirmationCode`, time limit) → issue ticket with a new `SessionId`. International confirmation uses a flatter body. | Alternative Nigerian aggregator adapter (`TRIPS`) |
-| **Travu Africa** | Flight API advertised as beta, no airline list, no ticketing lifecycle documentation. | Adapter present, not the domestic primary |
-| **Travelport** | Universal API closed to new customers; airline content requires an agency agreement. | Adapter present; commercial access required |
-| **Sabre** | Bargain Finder Max + PNR creation possible, **ticketing requires ARC/IATA accreditation**. | Adapter present; stops at PNR → `TICKET_PENDING`, tickets recorded manually by an admin |
-| **Amadeus** | Self-service APIs are search-focused; agency GDS access requires IATA/ARC accreditation. | Adapter present; search/order only where entitled |
+| Duffel | NDC/airline content for Emirates, Qatar, Turkish, Ethiopian. No Nigerian domestic carriers. Clean API: offer requests → offers → price → order. Offers expire in minutes. | Primary international adapter (`DUFFEL`) |
+| Tripgic | Advertises twelve travel products. Public docs list endpoints but omit full schemas/auth/base URL; four products have no endpoint contract. | Primary aggregator control plane (`TRIPGIC`) with default-off optional products; flight search transport only, booking fail-closed. See `docs/tripgic/INTEGRATION_STATUS.md`. |
+| TRIPS (Trips Africa) | Documented domestic ticketing lifecycle: search → price confirmation (`ConfirmationCode`, time limit) → issue ticket with a new `SessionId`. International confirmation uses a flatter body. | Alternative Nigerian aggregator adapter (`TRIPS`) |
+| Travu Africa | Flight API advertised as beta, no airline list, no ticketing lifecycle documentation. | Adapter present, not the domestic primary |
+| Travelport | Universal API closed to new customers; airline content requires an agency agreement. | Adapter present; commercial access required |
+| Sabre | Bargain Finder Max + PNR creation possible, ticketing requires ARC/IATA accreditation. | Adapter present; stops at PNR → `TICKET_PENDING`, tickets recorded manually by an admin |
+| Amadeus | Self-service APIs are search-focused; agency GDS access requires IATA/ARC accreditation. | Adapter present; search/order only where entitled |
 
-**Decision:** Duffel alone cannot serve Air Peace, Ibom Air, United Nigeria or Aero Contractors, so the
-platform integrates **Duffel for international** plus a **Nigerian aggregator (Tripgic or TRIPS)** for
+Decision: Duffel alone cannot serve Air Peace, Ibom Air, United Nigeria or Aero Contractors, so the
+platform integrates Duffel for international plus a Nigerian aggregator (Tripgic or TRIPS) for
 domestic ticketing. Everything else is a registered adapter with an honest capability flag, not a
 marketing claim.
 
 Every supplier row is seeded `is_enabled = false`; every supplier↔airline coverage row is seeded
 `UNVERIFIED`; the contract sandbox is `SANDBOX` and can only run when `NODE_ENV=test` or
-`FLIGHT_ALLOW_SANDBOX=true`. **Only a live coverage probe can set `VERIFIED`.** Search coverage is not
+`FLIGHT_ALLOW_SANDBOX=true`. Only a live coverage probe can set `VERIFIED`. Search coverage is not
 ticketing, and the UI never claims otherwise.
 
 ---
@@ -70,7 +70,7 @@ backend/src/services/flights/
 
 1. `validateSearchInput` rejects invalid trips/passengers/dates, resolves airports, decides
    `DOMESTIC` vs `INTERNATIONAL` from the airport table, and picks the charge currency.
-2. `eligibleSuppliers` returns only **enabled** suppliers whose coverage is not `UNSUPPORTED` for the
+2. `eligibleSuppliers` returns only enabled suppliers whose coverage is not `UNSUPPORTED` for the
    requested category/airline. No supplier → `503 NO_FLIGHT_SUPPLIER`.
 3. Adapters are fanned out with a per-supplier time budget; partial failures are reported per supplier
    and do not sink the whole search (`502 FLIGHT_SUPPLIERS_UNAVAILABLE` only if every supplier fails).
@@ -98,9 +98,9 @@ Invariants enforced in code:
   `PAYMENT_NOT_VERIFIED`);
 - the transition `PAID → SUPPLIER_PROCESSING` is a conditional `updateMany`, so concurrent callbacks
   cannot double-book;
-- a supplier error is recovered by `getOrder` **only** when the supplier returns a real PNR/booking
+- a supplier error is recovered by `getOrder` only when the supplier returns a real PNR/booking
   reference; an echoed idempotency key or `status: UNKNOWN` is not a booking;
-- `CONFIRMED` requires a supplier PNR/booking reference **and** ticket documents; a supplier claiming
+- `CONFIRMED` requires a supplier PNR/booking reference and ticket documents; a supplier claiming
   "ticketed" with no ticket numbers yields `TICKET_PENDING`;
 - paying twice is impossible: a second payment attempt returns the already-paid booking (`replay: true`)
   and the wallet is not debited again; a second *distinct* verified payment is refused
@@ -125,7 +125,7 @@ Ledger rows (all NGN, once per ticketed sale):
 
 Refunds write a separate `REFUND` debit when approved.
 
-**Interrupted checkouts.** A hosted gateway returns the customer to `/flights/book`, which calls
+Interrupted checkouts. A hosted gateway returns the customer to `/flights/book`, which calls
 `confirm-payment`. If the browser never comes back (closed tab, dropped mobile connection) the booking
 would sit in `PAYMENT_PENDING` while the supplier still holds inventory. `POST
 /api/v1/admin/flights/payments/reconcile` (also a *Reconcile pending payments* button in the console)
@@ -136,7 +136,7 @@ Duplicate ticketing remains impossible because fulfilment is claimed with a cond
 `status: 'PAID' → 'SUPPLIER_PROCESSING'` update and every supplier call is written to
 `flight_supplier_transactions`.
 
-**Shared-infrastructure fix:** `isWalletTopUp` in `paymentGateway.service.ts` used to treat *every*
+Shared-infrastructure fix: `isWalletTopUp` in `paymentGateway.service.ts` used to treat *every*
 order-less payment transaction as a wallet top-up. Flight purchases have no marketplace `order_id`, so
 that would have credited the customer's wallet with the ticket price on top of issuing the ticket. The
 predicate is now purpose-aware (`metadata.purpose` must be absent or `WALLET_TOPUP`) and the settle
@@ -161,20 +161,20 @@ requires explicit acceptance (`acceptPriceChange`), otherwise the API returns `4
 
 ## 5. Admin surface (`/admin/flights`)
 
-- **Overview** — bookings, ticketing, failures, 30-day gross/margin, open refunds, unreconciled
+- Overview — bookings, ticketing, failures, 30-day gross/margin, open refunds, unreconciled
   transactions, supplier performance, and alerts (no enabled supplier, failed health, failed bookings).
-- **Bookings & ticketing** — filter/search, timeline, retry supplier fulfilment, record airline-issued
+- Bookings & ticketing — filter/search, timeline, retry supplier fulfilment, record airline-issued
   ticket numbers (the only path for Sabre-type suppliers that ticket outside WMPC).
-- **Cancellations & refunds** — approve/reject with an approved amount, supplier cancellation attempt,
+- Cancellations & refunds — approve/reject with an approved amount, supplier cancellation attempt,
   wallet refund on approval, gateway refund completion with the provider reference, reschedule execution
   against a new offer reference (fare difference must be collectable first).
-- **Suppliers & coverage** — write-only credential forms, enable/disable with guards, health test, live
+- Suppliers & coverage — write-only credential forms, enable/disable with guards, health test, live
   coverage probe, per-airline coverage matrix and contract notes.
-- **Supplier reconciliation** — every supplier call is a transaction row; mark `MATCHED`, `MISMATCH` or
+- Supplier reconciliation — every supplier call is a transaction row; mark `MATCHED`, `MISMATCH` or
   `IGNORED` with an audit entry. *Reconcile pending payments* recovers gateway checkouts whose callback
   never arrived (see §3).
-- **Sales & performance** — revenue by day/airline/supplier/route, plus a failure report grouped by code.
-- **Markup & commission** — rule CRUD; markup changes the customer price, commission is recorded only.
+- Sales & performance — revenue by day/airline/supplier/route, plus a failure report grouped by code.
+- Markup & commission — rule CRUD; markup changes the customer price, commission is recorded only.
 
 Permissions follow the existing doctrine: `ADMIN` for operational reads and recovery, `SUPER_ADMIN` for
 credentials, enablement, verification and markup. Every mutation writes `recordAdminAudit`.
@@ -234,13 +234,13 @@ Environment used: local embedded PostgreSQL 17, migrations applied, `NODE_ENV=te
 
 | Suite | Result |
 | --- | --- |
-| `tests/flightPlatformSandbox.test.ts` — adapter contract for all eight airlines (search → price → book → ticket → cancel, idempotency, failure injection, cabin multipliers, registry) | **14 passed** |
-| `tests/flightPlatformBookingDb.test.ts` — end-to-end against the sandbox supplier: domestic/international search, booking + wallet payment + ticketing for **Air Peace, Ibom Air, United Nigeria, Aero Contractors, Emirates, Qatar, Turkish, Ethiopian**, ledger rows, double-payment prevention, refund approval, supplier-failure auto-refund | **12 passed** |
-| `tests/flightPlatformAdminDb.test.ts` — dashboard, filtered bookings, detail, supplier transactions + reconciliation, revenue report (day/airline/supplier/route), failure report, markup CRUD, stuck-gateway-payment recovery | **5 passed** |
-| `tests/flightTicketPdf.test.ts` — e-ticket PDF renders from the booking record (confirmed, ticket-pending, minimal) | **3 passed** |
-| `tests/session3.test.ts` — including new `isWalletTopUp` purpose cases | **13 passed** |
-| `tests/paymentGatewayVerificationRlsDb.test.ts`, `tests/paymentGatewayWebhookRlsDb.test.ts` | **9 passed** (no regression from the top-up predicate change) |
-| `tests/flightBooking.test.ts` (legacy simulator, unchanged) | **10 passed** |
+| `tests/flightPlatformSandbox.test.ts` — adapter contract for all eight airlines (search → price → book → ticket → cancel, idempotency, failure injection, cabin multipliers, registry) | 14 passed |
+| `tests/flightPlatformBookingDb.test.ts` — end-to-end against the sandbox supplier: domestic/international search, booking + wallet payment + ticketing for Air Peace, Ibom Air, United Nigeria, Aero Contractors, Emirates, Qatar, Turkish, Ethiopian, ledger rows, double-payment prevention, refund approval, supplier-failure auto-refund | 12 passed |
+| `tests/flightPlatformAdminDb.test.ts` — dashboard, filtered bookings, detail, supplier transactions + reconciliation, revenue report (day/airline/supplier/route), failure report, markup CRUD, stuck-gateway-payment recovery | 5 passed |
+| `tests/flightTicketPdf.test.ts` — e-ticket PDF renders from the booking record (confirmed, ticket-pending, minimal) | 3 passed |
+| `tests/session3.test.ts` — including new `isWalletTopUp` purpose cases | 13 passed |
+| `tests/paymentGatewayVerificationRlsDb.test.ts`, `tests/paymentGatewayWebhookRlsDb.test.ts` | 9 passed (no regression from the top-up predicate change) |
+| `tests/flightBooking.test.ts` (legacy simulator, unchanged) | 10 passed |
 | `npm run flights:verify -- --supplier=SANDBOX` | all eight airlines returned offers; health OK |
 
 Reproduce:
@@ -260,16 +260,16 @@ NODE_ENV=test WMPC_RUN_DB_TESTS=1 FLIGHT_ALLOW_SANDBOX=true DATABASE_URL="$DATAB
 
 | Gate | Result |
 | --- | --- |
-| `npx tsc --noEmit` (frontend, whole project) | **passes** |
-| `npx eslint` on the four flight pages, `lib/flights.ts`, `frontend/src/app/services/flights/page.tsx` | **clean** |
-| `npm run routes:check` (site catalogue ↔ `pageRoutes.json`) | **passes** (288 pages, 564 internal links) |
-| `npm run openapi:check` / `sdk:check` | **passes** (1907 paths, 2370 operations × 5 SDK languages) |
-| `npm run privacy:check` / `events:check` / `capability:matrix --check` | **passes** |
+| `npx tsc --noEmit` (frontend, whole project) | passes |
+| `npx eslint` on the four flight pages, `lib/flights.ts`, `frontend/src/app/services/flights/page.tsx` | clean |
+| `npm run routes:check` (site catalogue ↔ `pageRoutes.json`) | passes (288 pages, 564 internal links) |
+| `npm run openapi:check` / `sdk:check` | passes (1907 paths, 2370 operations × 5 SDK languages) |
+| `npm run privacy:check` / `events:check` / `capability:matrix --check` | passes |
 | `npm run inventory:check --strict` | passes against derived values; the *measured* evidence fields (`backendTestsPassed`, `frontendTestsPassed`, `frontendStaticPages`) still need a full `npm test` + `next build` run to be re-pinned |
-| `next build` (frontend) | **not completed on this host** — the static-generation worker was repeatedly OOM-killed at ~1.4–1.5 GB RSS (host has 3.9 GiB, no swap; compile reached 942 MB of `.next` output before the worker died and restarted). Run it in CI or on a ≥8 GB machine before release; nothing in the flight pages is build-time dynamic. |
-| backend `npx tsc --noEmit` (whole project) | **not verified on this host** — the backend has ~860 Prisma models and the sandbox has 3.9 GiB RAM / no swap. A single-file check OOMs at 2.6–3.4 GB, and the sharded runner (`WMPC_TYPECHECK_SHARDS=8`) was SIGKILLed on shard 1/8 (126 files) at a 3584 MiB heap. The new flight modules were type-checked through the frontend client, the emitted OpenAPI/SDK generators and the runtime suites below; a CI machine with ≥8 GB should run `npm run typecheck` as the closing gate. |
+| `next build` (frontend) | not completed on this host — the static-generation worker was repeatedly OOM-killed at ~1.4–1.5 GB RSS (host has 3.9 GiB, no swap; compile reached 942 MB of `.next` output before the worker died and restarted). Run it in CI or on a ≥8 GB machine before release; nothing in the flight pages is build-time dynamic. |
+| backend `npx tsc --noEmit` (whole project) | not verified on this host — the backend has ~860 Prisma models and the sandbox has 3.9 GiB RAM / no swap. A single-file check OOMs at 2.6–3.4 GB, and the sharded runner (`WMPC_TYPECHECK_SHARDS=8`) was SIGKILLed on shard 1/8 (126 files) at a 3584 MiB heap. The new flight modules were type-checked through the frontend client, the emitted OpenAPI/SDK generators and the runtime suites below; a CI machine with ≥8 GB should run `npm run typecheck` as the closing gate. |
 
-**What the sandbox does not prove:** that any airline or aggregator will sell inventory to WMPC, that
+What the sandbox does not prove: that any airline or aggregator will sell inventory to WMPC, that
 their fares match, that they will issue tickets, or that refunds settle. Those require the credentials
 and commercial approvals below.
 
@@ -288,37 +288,37 @@ and commercial approvals below.
 | Turkish Airlines (TK) | International | advertised | — | ✅ end-to-end |
 | Ethiopian Airlines (ET) | International | advertised | — | ✅ end-to-end |
 
-"Advertised" means the supplier documents the airline as NDC content; it is **not** verified from this
+"Advertised" means the supplier documents the airline as NDC content; it is not verified from this
 environment. Airline logos come from the airline profile table and are rendered with a text fallback.
 
 ---
 
 ## 10. Go-live checklist (blocked on commercial approval / credentials)
 
-1. **Duffel** — commercial agreement, `duffel_live_…` token, confirm the four international carriers and
+1. Duffel — commercial agreement, `duffel_live_…` token, confirm the four international carriers and
    your departure airport coverage, then `PUT /admin/flights/suppliers/DUFFEL/credentials`,
    `POST …/DUFFEL/verify`, review the coverage matrix, enable.
-2. **Nigerian aggregator** — Tripgic or TRIPS contract (ticketing, time limits, refund rules, settlement
+2. Nigerian aggregator — Tripgic or TRIPS contract (ticketing, time limits, refund rules, settlement
    currency), credentials, live probe, then a manual book+issue round trip in their sandbox before
    enabling. If the chosen aggregator cannot show all four domestic carriers, add the second one rather
    than dropping an airline.
-3. **Gateway currencies** — confirm which gateways will charge USD (international fares). `GATEWAY_CURRENCIES`
+3. Gateway currencies — confirm which gateways will charge USD (international fares). `GATEWAY_CURRENCIES`
    and `supportedChargeCurrencies()` currently govern this; Stripe/PayPal support USD, Paystack/Flutterwave
    are NGN-first.
-4. **Supplier webhooks** — Duffel/Tripgic order and refund callbacks should be wired to a verification
+4. Supplier webhooks — Duffel/Tripgic order and refund callbacks should be wired to a verification
    endpoint that calls `confirmBookingPayment`-style reconciliation before state changes. Today the
    platform reconciles on customer return, on the admin *Reconcile pending payments* action
    (`POST /admin/flights/payments/reconcile`) and on admin booking actions. Schedule that endpoint
    (e.g. every 5 minutes for payments older than 5 minutes) so a closed browser never strands a paid
    booking; a supplier-side webhook receiver is the next step for instant ticketing.
-5. **Refund SLAs** — decide the customer promise per fare rule; `flight_refund_requests` records the
+5. Refund SLAs — decide the customer promise per fare rule; `flight_refund_requests` records the
    supplier reference and the gateway reference separately so finance can close the loop.
-6. **Notifications** — ticket/refund emails are queued by the wider notification layer; template copy
+6. Notifications — ticket/refund emails are queued by the wider notification layer; template copy
    should include the PNR and the PDF link.
-7. **Legal/compliance** — passenger API data (passport) is stored on the booking; confirm retention and
+7. Legal/compliance — passenger API data (passport) is stored on the booking; confirm retention and
    the privacy registry entry before live traffic.
 
-**Configuration.** `FLIGHT_ALLOW_SANDBOX` (test-only contract sandbox, refused unless `NODE_ENV=test`)
+Configuration. `FLIGHT_ALLOW_SANDBOX` (test-only contract sandbox, refused unless `NODE_ENV=test`)
 and `FLIGHT_SUPPLIER_CREDENTIALS_KEY` (optional dedicated 32+ char AES key; otherwise HKDF-derived from
 `JWT_ACCESS_SECRET`) are documented in `backend/.env.example`.
 

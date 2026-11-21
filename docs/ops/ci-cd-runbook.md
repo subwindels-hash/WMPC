@@ -24,7 +24,7 @@ scripts/configure-main-protection.sh subwindels-hash/WMPC
 
 The script makes all seven CI jobs required, requires the branch to be current, requires one non-stale approval and resolved review conversations, applies the rule to administrators, and disables force pushes/deletion.
 
-The automation identity used during implementation had only `Administration:read`. GitHub also reported that protected branches/rulesets require GitHub Pro for this private repository. Consequently the workflow is active, but applying the server-side protection remains an account/plan operation. Do not describe the checks as *required* until the script succeeds and the rule is visible under **Settings → Branches**.
+The automation identity used during implementation had only `Administration:read`. GitHub also reported that protected branches/rulesets require GitHub Pro for this private repository. Consequently the workflow is active, but applying the server-side protection remains an account/plan operation. Do not describe the checks as *required* until the script succeeds and the rule is visible under Settings → Branches.
 
 ## Hosted frontend previews
 
@@ -56,7 +56,7 @@ cosign verify \
   ghcr.io/subwindels-hash/wmpc-backend@sha256:<digest>
 ```
 
-Verify both the signature and attestations before promotion. Keep the previously deployed backend/frontend digest pair in deployment history. Rollback means redeploying that pair; it does **not** mean rebuilding an old source tag. Database rollback remains forward-fix only unless a migration-specific, tested rollback procedure says otherwise.
+Verify both the signature and attestations before promotion. Keep the previously deployed backend/frontend digest pair in deployment history. Rollback means redeploying that pair; it does not mean rebuilding an old source tag. Database rollback remains forward-fix only unless a migration-specific, tested rollback procedure says otherwise.
 
 ## Operational ownership
 

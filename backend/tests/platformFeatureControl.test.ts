@@ -424,7 +424,7 @@ describe('feature registry census (keeps FEATURE_CONTROL_SYSTEM.md honest)', () 
       path.resolve(here, '../..', 'FEATURE_CONTROL_SYSTEM.md'),
       'utf8'
     );
-    expect(doc).toContain(`**${FEATURE_CATALOG.length}**`);
+    expect(doc).toContain(`${FEATURE_CATALOG.length}`);
     expect(doc).toContain('Platform Feature Control System');
   });
 });

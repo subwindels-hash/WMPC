@@ -5,11 +5,11 @@
  * ============================================================
  * Owns the two things a storefront needs to price a page correctly:
  *
- *  1. **Where the visitor is** — country, currency, symbol and locale, resolved
+ *  1. Where the visitor is — country, currency, symbol and locale, resolved
  *     by the SERVER (CDN header → IP geolocation → Accept-Language → default,
  *     with a manual choice winning). The browser never guesses a country from
  *     `navigator.language` for pricing purposes.
- *  2. **What each price converts to** — every amount is sent to
+ *  2. What each price converts to — every amount is sent to
  *     `POST /localization/prices`, batched into one request per render batch so
  *     a grid of 40 products costs one round trip and every card on the page
  *     uses the *same* rate snapshot.

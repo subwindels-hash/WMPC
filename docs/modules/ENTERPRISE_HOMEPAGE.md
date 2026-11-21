@@ -4,12 +4,12 @@
 
 `ENTERPRISE` is a flagship, enterprise-grade homepage variant for Windels Marketplace Community. It delivers the depth and organization of a major global marketplace (Best Buy-class UX structure) with original WMPC branding — one unified ecosystem for e-commerce, social commerce, livestream commerce, local marketplace, services, creators, digital products and AI shopping.
 
-> **Everything you need. From people and businesses you can trust.**
+> Everything you need. From people and businesses you can trust.
 
 ## Multi-homepage system integration
 
 - `HomepageTemplate` enum extended with `ENTERPRISE` (baseline regenerated + additive `ALTER TYPE ... ADD VALUE IF NOT EXISTS` migration for existing databases).
-- Seeded **WMPC Enterprise Marketplace** homepage (inactive by default) with 20 ordered sections and hero config.
+- Seeded WMPC Enterprise Marketplace homepage (inactive by default) with 20 ordered sections and hero config.
 - `HomepageRenderer` renders `ENTERPRISE` → `EnterpriseHome`; the Homepage Manager activates/configures it like any other template. `/` follows the active template.
 
 ## Component architecture

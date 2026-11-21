@@ -15,7 +15,7 @@ binary package already declared in `backend/package.json`.
 4. In another terminal: `npm --prefix backend run dev:local`.
 5. Start the existing frontend on port 3000 (the Arena preview already does this).
 
-The database listens **only on 127.0.0.1:55433**. The isolated database is named
+The database listens only on 127.0.0.1:55433. The isolated database is named
 `wmpc_local`. The script creates random database/JWT credentials in the gitignored
 `backend/.env.local` with owner-only permissions and never logs them. Existing
 configuration is not overwritten. It refuses non-local connection details and
@@ -35,12 +35,12 @@ persistent hosted staging or production storage.
 ## No fictional inventory
 
 `db:local:reference` creates only the platform tenant, roles and existing role
-permissions, using the guarded `--reference-only` seed mode. It creates **no
+permissions, using the guarded `--reference-only` seed mode. It creates no
 users, shared administrator password, products, food menus, reviews or financial
-records**. Do **not** run the general `db:seed` to populate a real marketplace:
+records. Do not run the general `db:seed` to populate a real marketplace:
 that legacy command includes demonstration users and listings.
 
-At initial verification there were **0 users, 0 products and 0 food menus**.
+At initial verification there were 0 users, 0 products and 0 food menus.
 Both public catalog endpoints returned HTTP 200 with empty records. The homepage
 therefore shows honest empty states, not API errors or sample kitchens.
 
@@ -71,5 +71,5 @@ real records through the existing tenant-scoped owner/admin APIs and workflows:
   weakened.
 
 Evidence: `release/b2b-redesign/local-catalog-review.json` and its repeatable
-`.mjs` runner. Those checks explicitly certify an **empty** local catalog, not
+`.mjs` runner. Those checks explicitly certify an empty local catalog, not
 populated product cards, food purchases, payments or staging readiness.

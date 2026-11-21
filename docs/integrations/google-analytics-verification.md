@@ -20,28 +20,28 @@ the [baseline failures](google-analytics-baseline-failures.md) and the
 | Deliberate-break check | 796 of 796 deliberate changes to the code were caught by a failing test |
 | Beside Google Ads' own code from `main`, on one Google tag | 56 of 56 pass — against a stand-in for Google's tag |
 | Beside Visitor Intelligence's own code from `main` | 16 of 16 pass in a simulated browser; then run in a real one (below) |
-| Real API, real PostgreSQL | 112 of 112 checks pass. **It found two defects first** (sections 5 and 6), both fixed. Google was not involved: a local stand-in answered for its reporting API |
+| Real API, real PostgreSQL | 112 of 112 checks pass. It found two defects first (sections 5 and 6), both fixed. Google was not involved: a local stand-in answered for its reporting API |
 | Race check: 40 claims at the same instant, real API and database | 24 of 24 checks pass: each purchase handed out once, none from before consent, other people's requests still served |
-| Real browser: Chromium at a desktop's and a phone's size, the built website, the real API and database | 128 of 128 checks pass. **It found one defect first** (section 7), fixed: on a phone the question could not be answered. Google was not involved: a stand-in took the place of its tag |
+| Real browser: Chromium at a desktop's and a phone's size, the built website, the real API and database | 128 of 128 checks pass. It found one defect first (section 7), fixed: on a phone the question could not be answered. Google was not involved: a stand-in took the place of its tag |
 | Whole backend test suite | 5,848 pass, 11 fail. The same 11 tests fail on `main`, with the same messages. No new failure |
 | Whole website test suite | 3,140 pass, 18 fail. The same 18 tests fail on `main`, with the same messages. No new failure |
 | Website type check, lint, production build | Pass |
 | Backend lint, backend type check | Pass. No type error in the whole backend, here or on `main` |
 | Checks run by CI (22 scripts) | 22 pass. On `main` 21 pass and one fails (the page list, which this branch brings up to date) |
 | GitHub Actions | No signal: every job stops within seconds because of an account billing problem, before any code runs |
-| Google: a real property, Google's real tag, Google's real reporting API | **NOT RUN.** Cannot be done from the development environment. Release condition: the [console runbook](google-analytics-console-runbook.md) |
-| Independent review | **NOT DONE.** Everything on this page was written and run by the author of the change |
+| Google: a real property, Google's real tag, Google's real reporting API | NOT RUN. Cannot be done from the development environment. Release condition: the [console runbook](google-analytics-console-runbook.md) |
+| Independent review | NOT DONE. Everything on this page was written and run by the author of the change |
 
-**Nothing on this page was checked against Google.** No request has been made
+Nothing on this page was checked against Google. No request has been made
 to Google, by a test, by the server or by a browser. The tests, the database
 run and the browser run show what WMPC hands to Google's tag and what it asks
 of Google's reporting API; they show nothing about what Google's tag then does
 or what Google records. A passing check here is not evidence for any step of
 the runbook and must not be filed as such.
 
-One thing to read before the rest: **the three most serious defects of this
+One thing to read before the rest: the three most serious defects of this
 change were each found late, by the first contact with something real — after
-every test and every deliberate break had passed.** Against a real database,
+every test and every deliberate break had passed. Against a real database,
 one account's claims arriving together stalled the whole API, and pharmacy
 purchases would have been reported to Google without any error if the database
 had been set up slightly differently. In a real browser at a phone's size, the
@@ -50,7 +50,7 @@ and each now has tests and a check that would notice it again. They are also
 the reason the last two rows above matter: Google's real tag and an
 independent reviewer have not looked at this yet.
 
-This integration is **not approved for production**. What is still needed is
+This integration is not approved for production. What is still needed is
 in section 8.
 
 ## 1. The tests written for this change
@@ -121,14 +121,14 @@ Limits of this check:
 
 - It covers the browser library, the components, and four server rules
   (consent separation, pharmacy screening, the three steps of a claim, the
-  legal pages in the assistant's snapshot). **The rest of the two backend
-  services — settings, the reporting service — has no list in the folder.**
+  legal pages in the assistant's snapshot). The rest of the two backend
+  services — settings, the reporting service — has no list in the folder.
   They were checked the same way while they were written — 138 changes, five
   missed at first — but those lists were not kept, so that figure cannot be
   reproduced and is not counted here.
 - The changes are hand-written, by the author of the code. They are the
-  mistakes the author thought of. **None of the three defects in sections 5
-  to 7 was among them.** Two lie in how the code meets a real database, which
+  mistakes the author thought of. None of the three defects in sections 5
+  to 7 was among them. Two lie in how the code meets a real database, which
   the tests replace with a stand-in; the third in where a box ends up on a
   real screen, which a simulated browser does not have. A list of deliberate
   breaks measures the tests against the code; it says nothing about what the
@@ -172,7 +172,7 @@ in the queue was this integration's grant, and every hit went out with
 analytics storage granted. With Google Ads switched on (scenario B10) the two
 destinations stayed apart in every combination of the two permissions.
 
-**What this cannot show.** Google's tag is Google's code and was not loaded.
+What this cannot show. Google's tag is Google's code and was not loaded.
 The test reads the queue with a model of Google's tag written from Google's
 documentation, and so does the stand-in of the browser run. The model is an
 assumption, and these are the things it assumes:
@@ -218,7 +218,7 @@ change has tests:
 Then the same rules were run in a real browser, with Visitor Intelligence's
 real server behind it (section 7, scenario B7).
 
-**What this cannot show.** The prompt gives Visitor Intelligence's server
+What this cannot show. The prompt gives Visitor Intelligence's server
 three seconds to say that a bar is coming; that figure is a guess about a
 server this change does not own. When the guess is wrong both questions are
 on the screen together — the case the tests and the browser run force with a
@@ -242,13 +242,13 @@ to a local stand-in.
 | S1 Off by default | 5 | An anonymous browser is told "off" and nothing else; the screening route answers "report none"; a claim releases nothing although a paid order is waiting |
 | S2 Who may configure it | 16 | 401 without a sign-in, 403 for a customer; a Universal Analytics id, a missing id, an unknown field and the generic settings route are refused and store nothing; an ADMIN cannot set a Tag Manager container, a Super Admin can; the change is in the audit log; the public answer has four fields and no more |
 | S3 The key, "Test connection", the reports | 28 | The key is one encrypted vault row and appears in no answer, no setting and no audit row; the token request is signed with that key, asks for the read-only scope only, and is addressed to Google's token endpoint, not to the address written in the uploaded file; nothing sent names a person, an order or a product; the status says "connected" and not "receiving" unless activity was seen on this stream; Google's page-change tracking being on is reported and kept |
-| S4 Pharmacy screening | 8 | Of three products exactly the one with a medicine record is restricted; **a medicine record belonging to another tenant is found too**; shown on the database itself: the customer's own context cannot see that record (fewer rows, no error), the screening's context can |
-| S5 Consent comes first | 23 | A device opt-in without the account's consent releases nothing, and the reverse; an opt-in given by somebody else, or dated in the future, does not count; a claim that names an order, a value or a start date is refused; **orders paid before consent are not released, then or later**; one paid after is released once, with the stored value, currency and lines; a second device that opted in later gets only what was paid after its own opt-in; of eight further orders (unpaid, cancelled, demo, pharmacy, mixed, pharmacy fulfilment record, refund in progress, refund rejected) only the last is released |
+| S4 Pharmacy screening | 8 | Of three products exactly the one with a medicine record is restricted; a medicine record belonging to another tenant is found too; shown on the database itself: the customer's own context cannot see that record (fewer rows, no error), the screening's context can |
+| S5 Consent comes first | 23 | A device opt-in without the account's consent releases nothing, and the reverse; an opt-in given by somebody else, or dated in the future, does not count; a claim that names an order, a value or a start date is refused; orders paid before consent are not released, then or later; one paid after is released once, with the stored value, currency and lines; a second device that opted in later gets only what was paid after its own opt-in; of eight further orders (unpaid, cancelled, demo, pharmacy, mixed, pharmacy fulfilment record, refund in progress, refund rejected) only the last is released |
 | S6 Refunds | 3 | A completed refund of a reported purchase is released once, with the purchase's transaction id; a refund of a purchase that was never reported, and of a pharmacy order, is not |
 | S7 Withdrawal | 4 | After withdrawal nothing is released although the device still presents its opt-in; allowing again does not release what was paid in between |
 | S8 Another person | 4 | Customer B gets nothing with customer A's opt-in; advertising and marketing consent do not stand in for analytics consent |
 | S9 Another Measurement ID | 5 | A browser that loaded another id is released nothing; a new property is not sent an order paid before it was configured; the stored currency is reported as stored |
-| S10 What ended up in the database | 12 | The release ledger holds six rows — five purchases and one refund — none twice; none of the withheld orders has a row; every row carries the customer's tenant, the Measurement ID and the two consents it relied on, and no name, e-mail address, order number or item name; **every released order was paid on or after the consent moment written in its own row**; counted from the pharmacy's own records, no released order or refund is a pharmacy one |
+| S10 What ended up in the database | 12 | The release ledger holds six rows — five purchases and one refund — none twice; none of the withheld orders has a row; every row carries the customer's tenant, the Measurement ID and the two consents it relied on, and no name, e-mail address, order number or item name; every released order was paid on or after the consent moment written in its own row; counted from the pharmacy's own records, no released order or refund is a pharmacy one |
 | S11 Switched off | 4 | "Off" again for an anonymous browser; a claim releases nothing; removing the key deletes the vault row |
 
 In the whole run 18 orders were created. 5 were reported. The other 13 were
@@ -269,8 +269,8 @@ that context.
 What no test could show is what happens if the database does not honour that
 context — a change to how contexts are passed, a changed policy, a role set up
 differently. A control run showed it: with the lookup's right taken away on
-purpose, **four pharmacy orders and refunds were released, with no error
-anywhere**. The lookup found no medicine record, because it could see none,
+purpose, four pharmacy orders and refunds were released, with no error
+anywhere. The lookup found no medicine record, because it could see none,
 and cleared everything.
 
 Fixed on 11 November: before it reads a single record, the lookup asks the
@@ -280,8 +280,8 @@ database has confirmed. The same control run now releases nothing at all.
 
 | Control run (server code broken on purpose) | Result |
 | --- | --- |
-| The lookup's right removed, and its question taken out — the code as it was | 101 of 112. **4 pharmacy orders and refunds released** |
-| The lookup's right removed — the code as it is | 91 of 112. **0 released**: every claim with something to screen is refused, and the screening route answers "report none" |
+| The lookup's right removed, and its question taken out — the code as it was | 101 of 112. 4 pharmacy orders and refunds released |
+| The lookup's right removed — the code as it is | 91 of 112. 0 released: every claim with something to screen is refused, and the screening route answers "report none" |
 
 This closes one way of failing open, not all of them. The question asks about
 the right the policies use today. A policy changed so that even that right no
@@ -290,15 +290,15 @@ scenario S4 would catch that, and only when it is run.
 
 ### What this run does not show
 
-- **Nothing about Google.** The stand-in for the reporting API answers in the
+- Nothing about Google. The stand-in for the reporting API answers in the
   shape of Google's published documentation as this code expects it. That
   shape is the assumption; the stand-in cannot contradict it.
-- **Orders, products and medicine records were written straight into the
-  database**, because paying for an order needs a payment provider. Settings,
+- Orders, products and medicine records were written straight into the
+  database, because paying for an order needs a payment provider. Settings,
   the key, consent, screening and claims went through the API.
-- **"Before" and "after" are seconds apart.** Enough to test a rule that
+- "Before" and "after" are seconds apart. Enough to test a rule that
   compares times; not a test over days, and not a test of the 72-hour limit.
-- **A development database.** One tenant with demo accounts, and a second
+- A development database. One tenant with demo accounts, and a second
   tenant holding one medicine record. The connection pool had its default
   size of 10.
 
@@ -320,7 +320,7 @@ claims sent together from two sessions of the same customer. Three rounds, and
 a fourth during which a request from somebody else is timed. One further order
 was paid before consent. Real API, real PostgreSQL.
 
-**24 checks, 24 pass.** In every round all 40 claims were answered normally,
+24 checks, 24 pass. In every round all 40 claims were answered normally,
 exactly 12 purchases were handed out, no event twice, and the release ledger
 had one row per order. The order paid before consent was never handed out, to
 any of the 160 claims in the four bursts. The other person's request was
@@ -336,7 +336,7 @@ and needed a second database connection for it. Requests for the same account
 wait for that lock, each holding a connection. With as many of them waiting as
 the pool has connections — ten — the one holding the lock could never get its
 second connection. Nothing moved until the pool gave up after five seconds.
-The pool is shared: **every request to the API, from anyone, waited as long.**
+The pool is shared: every request to the API, from anyone, waited as long.
 Two tabs do not cause this; ten simultaneous requests from one account do,
 and any signed-in customer can send them.
 
@@ -348,7 +348,7 @@ connections a claim holds at once.
 | Run | Result |
 | --- | --- |
 | The code as it is | 24 of 24. 40 claims in 1.3 to 1.6 s; the other person's request: 0.4 s |
-| The code as it was before the fix (commit `99890e1`, with the consent type's present name) | 19 of 24. 30 or 31 of every 40 claims failed after 5 s; **the other person's request failed after 5.4 s** |
+| The code as it was before the fix (commit `99890e1`, with the consent type's present name) | 19 of 24. 30 or 31 of every 40 claims failed after 5 s; the other person's request failed after 5.4 s |
 | Control: the per-user lock removed on purpose | 15 of 24. Purchases handed out two and three times over (24 and 36 instead of 12). So the check notices a double release, and the lock is what prevents one |
 
 The file checksum of the server code was compared before and after each
@@ -372,7 +372,7 @@ Google's tag was replaced by a stand-in, and every request to one of Google's
 hosts was answered locally and logged, whichever code made it. Nothing reached
 Google.
 
-**128 checks, 128 pass.** Run on 12 November 2026, 09:20 to 09:25 UTC.
+128 checks, 128 pass. Run on 12 November 2026, 09:20 to 09:25 UTC.
 
 | Scenario | Checks | What it shows |
 | --- | ---: | --- |
@@ -382,7 +382,7 @@ Google.
 | B3 A visitor says "No thanks" | 9 | Asked first, by name. Before any answer: no request to Google, no cookie, no script, the property already switched off. Nobody is asked on a pharmacy page. The "no" is kept on the device, and nothing is stored on the server |
 | B4 A visitor allows | 22 | Google's script is requested once, after "Allow". Analytics storage is the only consent this integration grants. Each page is reported once, with a cleaned address: a campaign tag is kept, an email address and a token in the address are not. Nothing is reported from a pharmacy page or a page opened through a personal link, and neither is named as a referrer. "Turn off" stops it at once and removes Google Analytics' cookies |
 | B5 A signed-in customer | 9 | Asked for themselves; "Allow" is stored with the account and creates no other permission. An order paid before "Allow" is never released; one paid after is reported once; a pharmacy order is not reported and its product is named nowhere |
-| B6 The same customer on a phone | 14 | Asked again there. **Both buttons of the question are on the screen, and a tap on each lands on it.** Three purchases, each reported once, by one device. A withdrawal on the phone reaches the laptop on its next page load, before Google's script |
+| B6 The same customer on a phone | 14 | Asked again there. Both buttons of the question are on the screen, and a tap on each lands on it. Three purchases, each reported once, by one device. A withdrawal on the phone reaches the laptop on its next page load, before Google's script |
 | B7 Beside Visitor Intelligence | 15 | While its bar is on the screen the question is not; once the bar is answered the question appears. Neither answer is the other's. With a slow server both end up on the screen, and a tap on either button of the question still lands on that button, on a desktop and on a phone |
 | B9 Beside the Meta Pixel | 5 | Its question is asked first and this one waits; "No thanks" to marketing is not an answer here |
 | B10 Beside Google Ads, switched on | 14 | Google Ads' own code from `main`, so that Google's tag is on the page for two destinations under two permissions. Advertising allowed, this question still open: the Google Analytics property is switched off on that tag, not configured, and has no cookie. Both allowed: each destination in a group of its own, and neither receives the other's events; nothing from a pharmacy page reaches the Google Analytics property. Advertising allowed, "No thanks" here: the property is never configured and receives nothing. Advertising refused, "Allow" here: Google Ads' code denies analytics storage again on every page, and every page view still goes out with it allowed |
@@ -425,21 +425,21 @@ one first contact in this report that found nothing.
 These are recorded in the results as observations, not as checks. They are
 `main`'s code:
 
-- **On a phone, Visitor Intelligence's bar and the Meta Pixel's question
-  cannot be answered**, for the reason above: taps on their buttons land on
+- On a phone, Visitor Intelligence's bar and the Meta Pixel's question
+  cannot be answered, for the reason above: taps on their buttons land on
   the navigation bar. The TikTok Pixel's question is placed the same way and
   was not run. This integration's question waits for theirs — so while one of
   them is switched on, nobody on a phone is asked about Google Analytics, and
   nobody there is measured. It fails closed; it is also not what an admin
   expects.
-- **Visitor Intelligence, as delivered, stored every page visit it was sent
-  without asking** — six of six in the scenario that counted.
-- **Google Ads' code, switched off, writes consent updates to Google's queue
-  on every page**, before anybody has set a default.
-- **Google Ads has no excluded areas**: with the advertising permission its
+- Visitor Intelligence, as delivered, stored every page visit it was sent
+  without asking — six of six in the scenario that counted.
+- Google Ads' code, switched off, writes consent updates to Google's queue
+  on every page, before anybody has set a default.
+- Google Ads has no excluded areas: with the advertising permission its
   page view was sent from the pharmacy page too. And with advertising allowed
-  and Google Analytics refused, **analytics storage on the shared tag is
-  granted**, by Google Ads' own setting. The Google Analytics property is
+  and Google Analytics refused, analytics storage on the shared tag is
+  granted, by Google Ads' own setting. The Google Analytics property is
   switched off for that person and received nothing; what the tag is told
   about consent is then Google Ads' to say (owner decision 3 in the guide).
 
@@ -447,18 +447,18 @@ All of these are in the review, for the owner.
 
 ### What this run does not show
 
-- **Nothing about Google.** The stand-in follows Google's documentation as
+- Nothing about Google. The stand-in follows Google's documentation as
   this integration reads it (the table in section 3). Where that reading is
   wrong, the stand-in is wrong in the same way.
-- **One browser engine.** Headless Chromium. Not Safari, not Firefox, and not
+- One browser engine. Headless Chromium. Not Safari, not Firefox, and not
   a real phone: the "phone" is Chromium in a phone-sized window with touch.
-- **Orders, products and the medicine record were written straight into the
-  database.** Everything a person does went through the pages.
-- **The site ran on `127.0.0.1`, without TLS and without a parent domain.**
+- Orders, products and the medicine record were written straight into the
+  database. Everything a person does went through the pages.
+- The site ran on `127.0.0.1`, without TLS and without a parent domain.
   Cookie removal on parent domains was not exercised.
-- **Of Google Ads, only its page view was switched on** — no conversions, no
-  enhanced conversions, no remarketing. **The TikTok Pixel's question and Tag
-  Manager mode were not run.**
+- Of Google Ads, only its page view was switched on — no conversions, no
+  enhanced conversions, no remarketing. The TikTok Pixel's question and Tag
+  Manager mode were not run.
 
 Scripts, results, screenshots and how to run it:
 [evidence folder](evidence/google-analytics/README.md).
@@ -467,15 +467,15 @@ Scripts, results, screenshots and how to run it:
 
 | Not run | What it leaves open | How it gets closed |
 | --- | --- | --- |
-| **Google's tag and a real property** | Everything in the table of section 3; whether Google's own automatic events are off; what Google's reports show | Runbook parts 1 to 12, on staging, with a test property |
-| **Google's reporting API** | The request and response shapes were written from Google's published documentation and exercised against a local stand-in. The first real request will be the owner's "Test connection" | Runbook 3.3 to 3.5 and 12.4 |
-| **Other browsers, and a real phone** | Section 7 used one engine. Safari and Firefox, a real phone's safe area and keyboard, and browsers that block trackers by themselves have not been seen | Runbook parts 4 to 9, in the browsers the site's visitors use; row 4.7 on a real phone |
-| **Google Ads beside it, on Google's real tag** | Sections 3 and 7 ran both on stand-ins for Google's tag. What Google's tag itself does with two destinations and two permissions has not been seen | Runbook part 9 |
-| **A production-like database** | Sections 5 and 6 used a development database: one machine, a pool of ten connections, two tenants, seconds between "before" and "after". The repository's own database tests (1,379, which need a live PostgreSQL) were not run; none belongs to this change. Nothing was run under load from many accounts at once | Staging; runbook 7.5 and 11.3; the CI job that runs against PostgreSQL, once CI runs |
-| **Payments** | Orders were written into the database as paid. That a real payment sets the fields the claim relies on is taken from the payment code, not observed | Runbook part 7 |
-| **Tag Manager mode** | Only what WMPC hands to the container | Runbook part 10, and only if a container will be used |
-| **Hosted CI** | Every job of every run for this pull request stopped within seconds, before any code was checked out | The account's billing; then the comparison in section 9 can be repeated there |
-| **Independent review** | Code, tests, deliberate-break lists, verification scripts and these documents have one author | A second person |
+| Google's tag and a real property | Everything in the table of section 3; whether Google's own automatic events are off; what Google's reports show | Runbook parts 1 to 12, on staging, with a test property |
+| Google's reporting API | The request and response shapes were written from Google's published documentation and exercised against a local stand-in. The first real request will be the owner's "Test connection" | Runbook 3.3 to 3.5 and 12.4 |
+| Other browsers, and a real phone | Section 7 used one engine. Safari and Firefox, a real phone's safe area and keyboard, and browsers that block trackers by themselves have not been seen | Runbook parts 4 to 9, in the browsers the site's visitors use; row 4.7 on a real phone |
+| Google Ads beside it, on Google's real tag | Sections 3 and 7 ran both on stand-ins for Google's tag. What Google's tag itself does with two destinations and two permissions has not been seen | Runbook part 9 |
+| A production-like database | Sections 5 and 6 used a development database: one machine, a pool of ten connections, two tenants, seconds between "before" and "after". The repository's own database tests (1,379, which need a live PostgreSQL) were not run; none belongs to this change. Nothing was run under load from many accounts at once | Staging; runbook 7.5 and 11.3; the CI job that runs against PostgreSQL, once CI runs |
+| Payments | Orders were written into the database as paid. That a real payment sets the fields the claim relies on is taken from the payment code, not observed | Runbook part 7 |
+| Tag Manager mode | Only what WMPC hands to the container | Runbook part 10, and only if a container will be used |
+| Hosted CI | Every job of every run for this pull request stopped within seconds, before any code was checked out | The account's billing; then the comparison in section 9 can be repeated there |
+| Independent review | Code, tests, deliberate-break lists, verification scripts and these documents have one author | A second person |
 
 Results of the runbook are to be recorded here when it has been run:
 
@@ -523,7 +523,7 @@ one; they are now `main`'s figure plus one, and pass.
 | Backend: `npm run lint` | Pass |
 | Backend type check | Pass. The compiler run over the whole backend in one go reports no error, here (1,067 files) or on `main` (1,065) |
 | Derived files — OpenAPI, GraphQL, the five SDKs, the documentation portal, the page list, the capability matrix, the assistant's snapshot | All in step with the code: `openapi:check`, `graphql:check`, `sdk:check`, `docs-portal:check`, `routes:check`, `capability:check` and `assistant:sources:check` pass. On `main` the page list is behind by Visitor Intelligence's eleven admin pages, and `routes:check` fails there; this branch brings it up to date in a commit of its own |
-| Governance — feature freeze, inventory | Pass, here and on `main`. This change's own additions (two services, one page, seven API paths, nine operations) are registered in `docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md`, which is **awaiting the owner's signature** |
+| Governance — feature freeze, inventory | Pass, here and on `main`. This change's own additions (two services, one page, seven API paths, nine operations) are registered in `docs/ops/owner-tickets/FF-2026-11-11-google-analytics.md`, which is awaiting the owner's signature |
 
 The API description after this change: 1,971 paths and 2,442 operations
 (`main`: 1,964 and 2,433); GraphQL 1,095 queries and 1,347 mutations (`main`:
@@ -531,7 +531,7 @@ The API description after this change: 1,971 paths and 2,442 operations
 
 ## 11. Things noticed along the way
 
-1. **`main` moved three times during the work**: the TikTok Pixel, Google Ads,
+1. `main` moved three times during the work: the TikTok Pixel, Google Ads,
    then Visitor Intelligence. Git reported the textual conflicts. It did not
    report that two integrations had chosen the same database lock number, that
    two consent questions could now be on screen at once, that Google Ads
@@ -541,7 +541,7 @@ The API description after this change: 1,971 paths and 2,442 operations
    the same number on both sides, for two different sets of files, and had to
    be one higher. The defects found and fixed — sixteen by now — are in the
    review.
-2. **The consent wording was changed twice on 11 November**, each time because
+2. The consent wording was changed twice on 11 November, each time because
    of something that had arrived on `main`. First to speak for this
    integration only: the earlier wording made statements about the whole site
    that stopped being true when Google Ads was merged. Then to say "Google
@@ -549,42 +549,42 @@ The API description after this change: 1,971 paths and 2,442 operations
    The consent type was renamed with it. The notice version stays 1: no
    earlier wording was ever shown to anyone. The wording still needs the
    owner's approval.
-3. **There is no "Integrations" level under Admin → Settings.** The card is
+3. There is no "Integrations" level under Admin → Settings. The card is
    on the Settings page itself, next to the Meta Pixel's. Messages and
    documents say "Admin → Settings → Google Analytics".
-4. **The deliberate-break tool changes a source file while it runs.** Stopping
+4. The deliberate-break tool changes a source file while it runs. Stopping
    an early version of it left one file changed. That was seen in `git status`
    before anything was committed, the file was restored, and the tool now
    restores the file when it is stopped and at its next start.
-5. **The first version of this change's backend service made three of the
-   Meta Pixel's tests fail.** This change's code was altered. The branch
+5. The first version of this change's backend service made three of the
+   Meta Pixel's tests fail. This change's code was altered. The branch
    changes no test of another integration; outside its own tests it touches
    three counts (the audit writers, the tenant-context census, the governance
    figures) and adds one page to the dashboard sweep.
-6. **Fewer purchases are reported than happen.** That follows from the rules:
+6. Fewer purchases are reported than happen. That follows from the rules:
    a purchase is reported only after this person allowed Google Analytics on
    this device and for this account, at most once, and only within 72 hours.
    A pharmacy or health order is never reported, nor an order that contains
    one such product.
-7. **Things were seen in other features' code on `main` and left as they
-   are**, because this change does not own that code: seven in Google Ads,
+7. Things were seen in other features' code on `main` and left as they
+   are, because this change does not own that code: seven in Google Ads,
    seven in Visitor Intelligence, one in the Meta Pixel and the TikTok Pixel.
    Among them: Google Ads has no excluded areas and no pharmacy screening in
    the browser; Visitor Intelligence is on by default, asks nobody, and is not
    in the Privacy Policy; three consent questions cannot be answered on a
    phone. They are listed in the review for the owner.
-8. **Two things that were wrong on `main` while this was being built are no
-   longer wrong there.** A fresh database could not be built with the
+8. Two things that were wrong on `main` while this was being built are no
+   longer wrong there. A fresh database could not be built with the
    repository's migration runner, and several counts and generated files were
    behind the code. `main` fixed both on 11 November. What is left on `main`
    is in [baseline failures](google-analytics-baseline-failures.md).
-9. **The runs against real things were made last, and should have been made
-   first.** The repository could start a real PostgreSQL all along, and a real
+9. The runs against real things were made last, and should have been made
+   first. The repository could start a real PostgreSQL all along, and a real
    browser could be had; both were assumed out of reach. Everything in
    sections 1 to 4 had passed by then, and what those two runs found are the
    three most serious of the sixteen defects in the review.
-10. **A generated file was left behind once, and running everything again at
-    the end found it.** The commit that fixed the phone defect (`7b1edec`)
+10. A generated file was left behind once, and running everything again at
+    the end found it. The commit that fixed the phone defect (`7b1edec`)
     also changed a sentence on the reports page, and did not regenerate the
     assistant's snapshot of the site, which holds that page's text. From then
     until it was regenerated four commits later (`7e288c7`), one check

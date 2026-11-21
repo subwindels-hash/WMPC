@@ -7,7 +7,7 @@ back up. This document is the contract the code enforces (verified by
 
 ## What may go offline
 
-Only **cash** and **wallet** tenders are permitted on an offline sale. A card or
+Only cash and wallet tenders are permitted on an offline sale. A card or
 other provider-verified tender cannot be started offline, because WMPC will not
 represent a card payment as confirmed without provider verification. Payments
 attached to an offline sale are stored as `PENDING` and are only confirmed after
@@ -24,7 +24,7 @@ selling entirely for a till.
 
 - Requires the terminal to be `OFFLINE_ENABLED`.
 - Validates tender type and the per-terminal credit limit.
-- Decrements branch `on_hand` **immediately** (the goods have physically left
+- Decrements branch `on_hand` immediately (the goods have physically left
   the shelf) and writes a `POS_SALE` ledger movement with before/after
   quantities, actor, reason and audit ref.
 - Stores the sale as `OFFLINE_PENDING` and captures the caller-supplied
@@ -40,7 +40,7 @@ unconnected till cannot oversell the shelf it is standing on.
 
 - The server derives the idempotency key from
   `offlineIdempotencyKey(terminalId, clientTxnId)`.
-- If that key already exists, the **original** transaction is returned and
+- If that key already exists, the original transaction is returned and
   nothing is deducted again — re-submitting the same `clientTxnId`, even many
   times or from a retried request, can never double-sell.
 - Otherwise the transaction is converted to `COMPLETED`, its `PENDING` cash

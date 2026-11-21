@@ -1,7 +1,7 @@
 # WMPC Gift Card Public API — integration & operator guide
 
-Status: **implemented, tested against PostgreSQL, and verified over HTTP in the local
-staging environment**. Production release remains gated by the deployment steps at the
+Status: implemented, tested against PostgreSQL, and verified over HTTP in the local
+staging environment. Production release remains gated by the deployment steps at the
 end of this document (HTTPS origin, approved developer, enabled production issuance).
 
 Audience: external developers integrating WMPC gift cards, and WMPC super-admin
@@ -36,22 +36,22 @@ super-admin console and the reviewed OpenAPI reference were already present.
 
 | # | Severity | Gap | Resolution |
 | --- | --- | --- | --- |
-| 1 | **Critical** | Any developer credential could read the balance **and redeem** (spend) any card by guessing sequential ids in the same environment — holder access required no secret. | Per-application scoping: by id, only the **issuing** application can read/validate/redeem/cancel; anything else is a uniform `404`. Redemption by a third party now requires the secret `code` (+ PIN when set). |
-| 2 | **High** | `POST /gift-cards` production issuance minted value from nothing. | Production issuance is **OFF by default**, requires an approved + issuance-enabled account, honours per-card and per-day caps and allowed currencies, and is **funded from the developer's WMPC wallet** in the same transaction (debit + ledger entry). |
-| 3 | **High** | Cancellation revoked stored value with no refund path. | Cancelling a wallet-funded production card returns the unredeemed balance to the funding wallet in the same transaction (`WGC-X-…`). Assigned customer cards cannot be cancelled through the API. |
-| 4 | **High** | The requirement listed refunds/reversals; no API existed. | `POST /gift-cards/redemptions/{reference}/reverse` — partial/full, bounded by the original amount and face value, 180-day window, only for redemptions the same developer performed, never on cancelled/expired/suspended cards, atomic against concurrent duplicates. |
-| 5 | **High** | No API-level account kill switches; only per-key revocation. | `api_access_enabled`, `sandbox_access_enabled` and `production_issuance_enabled` on `developer_accounts`, enforced in the auth middleware with distinct error codes. |
-| 6 | **Medium** | No deterministic sandbox cards; no way to exercise provider/service errors. | `POST /gift-cards/sandbox/test-cards` (8 scenarios) and `X-WMPC-Simulate: service_unavailable\|timeout\|rate_limited\|internal_error` (sandbox only). |
-| 7 | **Medium** | Rate-limit headers were documented but not emitted. | `RateLimit-Limit/-Remaining/-Reset` and `Retry-After` on throttling. |
-| 8 | **Medium** | No HTTPS enforcement for the credential API. | `403 HTTPS_REQUIRED` in production when `req.secure` is false (honours `TRUST_PROXY_HOPS`). |
-| 9 | **Medium** | Webhook URLs unvalidated (SSRF: any developer could point deliveries at internal hosts) and subscribed event names unvalidated. | Registration validates public HTTPS destinations (private/loopback/link-local refused), delivery re-resolves DNS, follows no redirects, and only `gift_card.*` events (or `*`) may be subscribed. |
-| 10 | **Medium** | Webhook secrets could not be rotated and endpoints not disabled; retry sweep was never scheduled. | `DELETE /developer/webhooks/{id}` (dead-letters pending), `POST …/rotate-secret`, and a 60-second retry scheduler. |
-| 11 | **Medium** | Webhook dispatch could join a caller's transaction (`withTenantContext` reuses an open tx). | Dispatch/delivery use `withFreshTenantContext` — events are persisted after the business transaction commits. |
-| 12 | **Medium** | Security evidence written inside failing transactions was rolled back. | Audit writes use their own committed transaction (`withFreshTenantContext`). |
-| 13 | **Low** | Admin "read" role could grant production access. | Granting actions (approval, account governance, key scopes/limits) are `SUPER_ADMIN` only; `ADMIN` keeps read + credential revocation. |
-| 14 | **Low** | Code guessing/enumeration was only rate-limited globally. | Per-credential code-failure shield (10 failures / 15 minutes → `429 CODE_ATTEMPTS_EXCEEDED`, audited). |
-| 15 | **Low** | `gift_card.expired` / `gift_card.refunded` were declared but never emitted; usage counters aggregated the whole platform. | Expiry sweep and merchant refund path now emit them post-commit; developer usage is scoped to that developer's keys/endpoints. |
-| 16 | **Low** | No async distribution for `recipient_email` on issuance; `Idempotency-Key` missing on cancellation. | Recipient delivery goes through the existing delivery service (production only); cancellation honours an optional key. |
+| 1 | Critical | Any developer credential could read the balance and redeem (spend) any card by guessing sequential ids in the same environment — holder access required no secret. | Per-application scoping: by id, only the issuing application can read/validate/redeem/cancel; anything else is a uniform `404`. Redemption by a third party now requires the secret `code` (+ PIN when set). |
+| 2 | High | `POST /gift-cards` production issuance minted value from nothing. | Production issuance is OFF by default, requires an approved + issuance-enabled account, honours per-card and per-day caps and allowed currencies, and is funded from the developer's WMPC wallet in the same transaction (debit + ledger entry). |
+| 3 | High | Cancellation revoked stored value with no refund path. | Cancelling a wallet-funded production card returns the unredeemed balance to the funding wallet in the same transaction (`WGC-X-…`). Assigned customer cards cannot be cancelled through the API. |
+| 4 | High | The requirement listed refunds/reversals; no API existed. | `POST /gift-cards/redemptions/{reference}/reverse` — partial/full, bounded by the original amount and face value, 180-day window, only for redemptions the same developer performed, never on cancelled/expired/suspended cards, atomic against concurrent duplicates. |
+| 5 | High | No API-level account kill switches; only per-key revocation. | `api_access_enabled`, `sandbox_access_enabled` and `production_issuance_enabled` on `developer_accounts`, enforced in the auth middleware with distinct error codes. |
+| 6 | Medium | No deterministic sandbox cards; no way to exercise provider/service errors. | `POST /gift-cards/sandbox/test-cards` (8 scenarios) and `X-WMPC-Simulate: service_unavailable\|timeout\|rate_limited\|internal_error` (sandbox only). |
+| 7 | Medium | Rate-limit headers were documented but not emitted. | `RateLimit-Limit/-Remaining/-Reset` and `Retry-After` on throttling. |
+| 8 | Medium | No HTTPS enforcement for the credential API. | `403 HTTPS_REQUIRED` in production when `req.secure` is false (honours `TRUST_PROXY_HOPS`). |
+| 9 | Medium | Webhook URLs unvalidated (SSRF: any developer could point deliveries at internal hosts) and subscribed event names unvalidated. | Registration validates public HTTPS destinations (private/loopback/link-local refused), delivery re-resolves DNS, follows no redirects, and only `gift_card.*` events (or `*`) may be subscribed. |
+| 10 | Medium | Webhook secrets could not be rotated and endpoints not disabled; retry sweep was never scheduled. | `DELETE /developer/webhooks/{id}` (dead-letters pending), `POST …/rotate-secret`, and a 60-second retry scheduler. |
+| 11 | Medium | Webhook dispatch could join a caller's transaction (`withTenantContext` reuses an open tx). | Dispatch/delivery use `withFreshTenantContext` — events are persisted after the business transaction commits. |
+| 12 | Medium | Security evidence written inside failing transactions was rolled back. | Audit writes use their own committed transaction (`withFreshTenantContext`). |
+| 13 | Low | Admin "read" role could grant production access. | Granting actions (approval, account governance, key scopes/limits) are `SUPER_ADMIN` only; `ADMIN` keeps read + credential revocation. |
+| 14 | Low | Code guessing/enumeration was only rate-limited globally. | Per-credential code-failure shield (10 failures / 15 minutes → `429 CODE_ATTEMPTS_EXCEEDED`, audited). |
+| 15 | Low | `gift_card.expired` / `gift_card.refunded` were declared but never emitted; usage counters aggregated the whole platform. | Expiry sweep and merchant refund path now emit them post-commit; developer usage is scoped to that developer's keys/endpoints. |
+| 16 | Low | No async distribution for `recipient_email` on issuance; `Idempotency-Key` missing on cancellation. | Recipient delivery goes through the existing delivery service (production only); cancellation honours an optional key. |
 
 ---
 
@@ -85,13 +85,13 @@ balance because they read the same rows.
 ## 3. Authentication & authorization
 
 * `Authorization: Bearer wmck_…` or `X-API-Key: wmck_…` (server-to-server only).
-* Keys are stored as SHA-256 hashes; the secret is returned **once** at creation or
+* Keys are stored as SHA-256 hashes; the secret is returned once at creation or
   rotation. Keys are never in URLs, logs, responses or browser storage.
 * Scopes: `gift_cards:read`, `gift_cards:write`, `gift_cards:redeem`,
   `gift_cards:refund`, `developers:read`.
 * Environments are separate credentials: `SANDBOX` keys can never touch `PRODUCTION`
   records (and vice versa). `X-WMPC-Environment` may narrow, never widen.
-* Production requires an approved application (`verified`) **and** working production
+* Production requires an approved application (`verified`) and working production
   issuance enablement for issuance.
 * Per-key rate limit (default 60/min, admin-configurable) plus optional daily quota;
   `RateLimit-*` and `Retry-After` headers are emitted.
@@ -145,24 +145,24 @@ IDEMPOTENCY_IN_PROGRESS`; a failed execution releases the claim so retries work.
 
 ## 5. Financial rules
 
-* **Funding.** Sandbox cards are test value. Production cards are funded from the
+* Funding. Sandbox cards are test value. Production cards are funded from the
   developer's WMPC wallet — the debit and the `wallet_ledger` row are in the same
   transaction as the card; a failed wallet debit rolls the card back. Intervals:
   per-card cap, per-day cap (evaluated under a per-developer row lock so it cannot be
   raced), allowed currencies, wallet currency must match.
-* **Redemption.** Authoritative atomic path: card row locked, conditional claim, then a
+* Redemption. Authoritative atomic path: card row locked, conditional claim, then a
   redemption row with `balance_after`; concurrent redemptions cannot overspend. Partial
   redemption leaves `PARTIAL`; exhausting the balance sets `COMPLETED`/`REDEEMED`.
-* **Negative balances** are impossible: the claim requires `balance ≥ amount`, and
+* Negative balances are impossible: the claim requires `balance ≥ amount`, and
   reversals are bounded by both the original redemption and the face value.
-* **Reversals/refunds** restore stored value to the card (not cash), at most the
+* Reversals/refunds restore stored value to the card (not cash), at most the
   original redemption amount in total, within 180 days, and never onto cancelled,
   expired or suspended cards. Merchant-network refunds keep using their own path.
-* **Cancellation** follows lifecycle rules; terminal cards cannot be cancelled;
+* Cancellation follows lifecycle rules; terminal cards cannot be cancelled;
   unredeemed value on wallet-funded cards returns to the funding wallet.
-* **Expiry** is enforced per request and by the sweep; `gift_card.expired` is emitted
+* Expiry is enforced per request and by the sweep; `gift_card.expired` is emitted
   after the expiry commits.
-* **No cash conversion.** Face value is stored value for goods and services. No endpoint
+* No cash conversion. Face value is stored value for goods and services. No endpoint
   promises or performs cash payout.
 
 ---

@@ -1,10 +1,10 @@
 # WMPC — External Gift Card Marketplace Integration
 
-**Session 36 addendum · 2026-08-15 · SEPARATE system from the WMPC Gift Card platform**
+Session 36 addendum · 2026-08-15 · SEPARATE system from the WMPC Gift Card platform
 
-> This integration lets WMPC **sell** third-party digital gift cards sourced from
+> This integration lets WMPC sell third-party digital gift cards sourced from
 > external providers (Reloadly, Tillo, Giftbit, …) through their APIs. It is a
-> **second, independent system**: separate tables, services, config, credentials,
+> second, independent system: separate tables, services, config, credentials,
 > webhooks, order/transaction records and admin controls. The existing WMPC
 > Gift Card platform (generation, wallet, merchant network, redemption) is
 > completely untouched.
@@ -29,15 +29,15 @@ WINDELS Marketplace Community (customer browse / orders / admin)
                    WMPC marketplace
 ```
 
-- **Provider-agnostic**: new providers implement the `ExternalGiftCardProviderAdapter`
+- Provider-agnostic: new providers implement the `ExternalGiftCardProviderAdapter`
   interface and register in `resolveProviderAdapter` — no changes to the rest of
   the marketplace.
-- **Sandbox provider** ships first (deterministic catalog + orders, credential-free)
-  so every flow is testable end-to-end. The **Reloadly adapter** follows the
+- Sandbox provider ships first (deterministic catalog + orders, credential-free)
+  so every flow is testable end-to-end. The Reloadly adapter follows the
   documented public API shape (OAuth2 client-credentials → `/products`, `/orders`)
   and activates only when `client_id`/`client_secret` credentials are stored;
   live verification needs staging credentials.
-- **No hard-coded brands**: the catalog is always retrieved from the provider API
+- No hard-coded brands: the catalog is always retrieved from the provider API
   during sync. The sandbox catalog is a small curated sample for testing only.
 
 ## 2. Data model (10 new tables — all tenant-isolated, FORCE RLS)
@@ -52,7 +52,7 @@ None of the internal WMPC gift-card tables are reused or modified. Migration:
 `prisma/migrations/20260815080000_external_gift_card_marketplace` (idempotent),
 rollback `scripts/external-gift-card-marketplace-rollback.sql`, RLS backfill
 audit `scripts/tenant-rls-external-gift-card-marketplace-backfill-audit.sql`.
-RLS census: **681/681 tenant tables FORCE** (was 671).
+RLS census: 681/681 tenant tables FORCE (was 671).
 
 ## 3. API surface (`/api/v1/external-gift-cards`)
 
@@ -66,25 +66,25 @@ RLS census: **681/681 tenant tables FORCE** (was 671).
 | GET/POST | `/admin/pricing` | ADMIN/SUPER_ADMIN | markup/discount/platform-fee rules |
 | GET | `/admin/orders`, `/admin/syncs`, `/admin/monitoring` | ADMIN/SUPER_ADMIN | order console + monitoring |
 
-OpenAPI regenerated: **1,184 paths · 1,548 operations**.
+OpenAPI regenerated: 1,184 paths · 1,548 operations.
 
 ## 4. Key behaviours
 
-- **Catalog sync** (`syncCatalog`) is automated and idempotent: brands/products/
+- Catalog sync (`syncCatalog`) is automated and idempotent: brands/products/
   denominations are upserted from the provider payload; `external_gift_card_catalog_syncs`
   records SUCCESS/PARTIAL/FAILED with counts and per-product errors.
-- **Pricing engine** (pure `computeCustomerPrice`): `customerPrice = providerCost +
+- Pricing engine (pure `computeCustomerPrice`): `customerPrice = providerCost +
   markup + platformFee − discount`; FIXED or PERCENT markup; promotional
   discount; lowest-priority matching rule wins; default 6.25% markup.
-- **Order lifecycle**: create → adapter order (network I/O outside the tenant tx)
-  → transaction PURCHASE → delivery row with **AES-encrypted code/pin**
+- Order lifecycle: create → adapter order (network I/O outside the tenant tx)
+  → transaction PURCHASE → delivery row with AES-encrypted code/pin
   (`encryptSecret`; never plaintext at rest, never in logs). Idempotent by
   `idempotency_key` (unique).
-- **Webhooks**: idempotent by `event_id` (unique — duplicate events return
+- Webhooks: idempotent by `event_id` (unique — duplicate events return
   DUPLICATE and never double-deliver); HMAC-SHA256 signature verified when a
   `webhook_secret` is configured; events: ORDER_CONFIRMED, FULFILLMENT/DELIVERY,
   FAILURE, CANCELLATION, REFUND.
-- **Security**: provider credentials stored in `secret_entries` (AES-256) under
+- Security: provider credentials stored in `secret_entries` (AES-256) under
   the `egc_provider_<code>_*` namespace; RBAC on all admin routes; no secrets in
   frontend; sensitive codes encrypted.
 
@@ -104,13 +104,13 @@ idempotency, failure/refund transitions, HMAC rejection, tenant isolation.
 
 ## 7. Honest status
 
-**Shipped:** data layer + provider abstraction + sandbox provider + Reloadly
+Shipped: data layer + provider abstraction + sandbox provider + Reloadly
 adapter (credential-gated) + catalog sync + pricing engine + order/delivery +
 webhooks + admin console + customer browse/orders + 18 tests + HTTP smoke
 (sync 8 brands/12 products/42 denominations → quote → order FULFILLED → webhook
 PROCESSED → monitoring).
 
-**Next (module B, not yet built):** wallet/gateway payment rail integration
+Next (module B, not yet built): wallet/gateway payment rail integration
 (`wmpc_order_id` linkage + paid-gate), order refund admin action, scheduled
 catalog re-sync job, provider failover routing (multi-provider), live Reloadly
 verification with staging credentials.

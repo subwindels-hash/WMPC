@@ -35,10 +35,10 @@ No commerce, payment, ledger, wallet, gift-card or settlement system was duplica
 
 `backend/src/services/windels/` — `constants.ts` (identity, capabilities, protected ops, event types, error codes, headers), `auth.service.ts` (register/issue/verify M2M JWT), `gateway.service.ts` (commerce adapters + DTOs), `events.service.ts` (publish/deliver/HMAC/retry/replay/health), `errors.ts` (error contract). Plus `middleware/windels.auth.middleware.ts`, `controllers/windels.controller.ts`, `routes/windels.routes.ts`, `queue/windels.events.worker.ts`.
 
-**Stage 2 additions (this pass):**
+Stage 2 additions (this pass):
 - `GET /catalog/products/:id/inventory` — read-only inventory DTO (§9).
 - `POST /checkout/:orderId/refresh` — authoritative snapshot + renewed expiry (§12).
-- `POST /orders/:orderId/cancel` — cancellation **request** through the WMPC order state machine (§23).
+- `POST /orders/:orderId/cancel` — cancellation request through the WMPC order state machine (§23).
 - `Idempotency-Key` header contract + gateway replay store on all state-changing endpoints (§31).
 - `auditGatewayOperation` — per-operation audit rows (actor service, client id, user, action, resource, request/correlation ids, result) (§34).
 - Event publication wired into gateway flows: `checkout.created`, `order.created`, `payment.created`, `order.cancelled` (+ existing `giftcard.applied`, `refund.completed`) (§28).
@@ -54,7 +54,7 @@ First-party service identity `WINDELS_AI_OS` (`FIRST_PARTY_SERVICE`, `ACTIVE`). 
 
 ## 6. Authorization
 
-Per-route capability checks (`requireCapability`). Grantable set: `catalog:read`, `search:read`, `cart:read|write`, `checkout:create|read`, `payment_methods:read`, `payment_status:read`, `giftcard:validate|apply`, `orders:read`, `tracking:read`, `customer_context:read`, `refund:request`, `orders:cancel_request`, `events:receive`. **Never grantable**: `ledger:write`, `wallet:write`, `settlement:write`, `payment_verification:override`, `admin:*`, `inventory:write`, `orders:create_paid`, `refund:execute`. WINDELS-supplied user/tenant ids are validated against the WMPC registry; resource ownership is enforced per operation.
+Per-route capability checks (`requireCapability`). Grantable set: `catalog:read`, `search:read`, `cart:read|write`, `checkout:create|read`, `payment_methods:read`, `payment_status:read`, `giftcard:validate|apply`, `orders:read`, `tracking:read`, `customer_context:read`, `refund:request`, `orders:cancel_request`, `events:receive`. Never grantable: `ledger:write`, `wallet:write`, `settlement:write`, `payment_verification:override`, `admin:*`, `inventory:write`, `orders:create_paid`, `refund:execute`. WINDELS-supplied user/tenant ids are validated against the WMPC registry; resource ownership is enforced per operation.
 
 ## 7–13. Product / Cart / Checkout / Payment / Gift card / Order / Tracking integrations
 
@@ -82,9 +82,9 @@ No DB credentials, no direct ledger/wallet/settlement/provider access from WINDE
 
 ## 19–21. Tests created / passed / failed
 
-- Created: `tests/windels.core.test.ts` (15), `tests/windels.gateway.test.ts` (22), `tests/windels.stage2.test.ts` (12) → **49 WINDELS tests, all passing**.
+- Created: `tests/windels.core.test.ts` (15), `tests/windels.gateway.test.ts` (22), `tests/windels.stage2.test.ts` (12) → 49 WINDELS tests, all passing.
 - Updated census pins consciously (adoption 861→862, audit sites 31→32, `STAMPS_BATCH.md`).
-- **Full backend suite: 1697 passed / 0 failed** (31 skipped files are pre-existing).
+- Full backend suite: 1697 passed / 0 failed (31 skipped files are pre-existing).
 - Failed during development (then fixed): 4 initial stage2 contract mismatches (doc path, comment-string, event-call spelling, OpenAPI path convention).
 
 ## 22. Existing WMPC regressions
@@ -93,7 +93,7 @@ None. Full suite green after census pin updates; frontend untouched this pass.
 
 ## 23. End-to-end WINDELS → WMPC test result
 
-The gateway test suite drives the full lifecycle through **real service functions** (search → product → cart → checkout (WMPC-computed total) → payment initiation → payment status (fake "paid" rejected, `verified:false`) → gift card validate/apply → refund request → tracking → customer context) with faked persistence, plus ownership (User B blocked from User A's payment), idempotency replay, event publication and HMAC verification. **Live provider-webhook E2E against staging Postgres/Redis/payment sandboxes is pending environment availability** (this sandbox has no Docker/PostgreSQL/Redis); the lifecycle seams are verified at the unit/contract level and the pipeline reuses the existing payment engine unchanged.
+The gateway test suite drives the full lifecycle through real service functions (search → product → cart → checkout (WMPC-computed total) → payment initiation → payment status (fake "paid" rejected, `verified:false`) → gift card validate/apply → refund request → tracking → customer context) with faked persistence, plus ownership (User B blocked from User A's payment), idempotency replay, event publication and HMAC verification. Live provider-webhook E2E against staging Postgres/Redis/payment sandboxes is pending environment availability (this sandbox has no Docker/PostgreSQL/Redis); the lifecycle seams are verified at the unit/contract level and the pipeline reuses the existing payment engine unchanged.
 
 ## 24. Remaining issues
 
@@ -103,4 +103,4 @@ The gateway test suite drives the full lifecycle through **real service function
 
 ## 25. Production-readiness status
 
-**CERTIFY-PENDING-STAGING.** All 25 Stage 2 Definition-of-Done items are implemented and unit/contract-tested; the only open item is the live staging E2E + provider-webhook verification, which requires infrastructure unavailable in this sandbox. No duplicate authoritative commerce/financial systems exist, and existing WMPC functionality remains intact.
+CERTIFY-PENDING-STAGING. All 25 Stage 2 Definition-of-Done items are implemented and unit/contract-tested; the only open item is the live staging E2E + provider-webhook verification, which requires infrastructure unavailable in this sandbox. No duplicate authoritative commerce/financial systems exist, and existing WMPC functionality remains intact.

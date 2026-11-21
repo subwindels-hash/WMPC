@@ -240,7 +240,7 @@ describe('module 8 withTenantContext adoption — money path', () => {
     // 46 sites existed before module 8; phases 1–3 converted 21; phase 4
     // converted the remaining 25 (incl. 8 array-form batches rewritten to
     // sequential in-tx statements + 4 `return prisma.$transaction(` shapes).
-    // **Zero base prisma.$transaction( sites remain in src/.**
+    // Zero base prisma.$transaction( sites remain in src/.
     let remaining = 0;
     const walk = (dir: string): void => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

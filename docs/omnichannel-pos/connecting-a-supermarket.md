@@ -68,8 +68,8 @@ history edits.
 
 ## 7. Go online for both channels
 
-- **Physical**: open `/pos` on each till, pick the terminal, start a shift, sell.
-- **Online**: the same catalogue/inventory serves the marketplace; online orders
+- Physical: open `/pos` on each till, pick the terminal, start a shift, sell.
+- Online: the same catalogue/inventory serves the marketplace; online orders
   reserve branch stock at checkout and convert to a sale on payment confirmation
   (see `docs/modules/OMNICHANNEL_POS.md`).
 
@@ -84,7 +84,7 @@ was not created rather than being promised phantom stock.
 
 - `POST /api/v1/admin/retail/reconcile-inventory` (admin) expires stale holds
   and repairs aggregate drift from the ledger.
-- Vendor dashboards under **Vendor → Retail** cover suppliers, POs, transfers,
+- Vendor dashboards under Vendor → Retail cover suppliers, POs, transfers,
   returns, shifts, cash and cross-channel reporting.
 
 ## Demo mode

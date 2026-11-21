@@ -1,9 +1,9 @@
 # WMPC .NET SDK
 
-WINDELS MarketPlace Community — .NET client (net8.0). **No NuGet
-dependencies** (`HttpClient` + `System.Text.Json`).
+WINDELS MarketPlace Community — .NET client (net8.0). No NuGet
+dependencies (`HttpClient` + `System.Text.Json`).
 
-- `src/WmpcOperations.cs` — **generated** (1,548 methods, one per REST
+- `src/WmpcOperations.cs` — generated (1,548 methods, one per REST
   operation). Regenerate with `npm --prefix backend run sdk:generate`;
   verify with `sdk:check`. See `GENERATED.md`.
 - `src/WmpcClient.cs` — hand-written runtime: bearer auth, `X-Tenant-ID`,

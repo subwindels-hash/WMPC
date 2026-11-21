@@ -8,12 +8,12 @@
 //
 // Two rules keep this honest:
 //
-// 1. **No second implementation of anything.** Reads go through each module's
+// 1. No second implementation of anything. Reads go through each module's
 //    own public-config getter and writes through its own saver, so the URL/phone
 //    /SID validation, the `enabled`-needs-credentials check, the sandbox
 //    branches and the encryption stay in exactly one place. The hub adds no
 //    rules of its own beyond "only the fields this registry declares get through".
-// 2. **A secret never leaves.** The vault is write-only by design (that is how
+// 2. A secret never leaves. The vault is write-only by design (that is how
 //    SMM provider keys already behave): the hub returns presence, activation,
 //    rotation state and the last four characters, and it strips `clientId`/
 //    `clientSecret` from modules whose loader returns them in plaintext.

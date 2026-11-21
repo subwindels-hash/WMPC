@@ -8,7 +8,7 @@
 // images, for high- and low-resolution sources, and for any device
 // pixel ratio.
 //
-// The rule this file exists to enforce: **never invent detail**. A
+// The rule this file exists to enforce: never invent detail. A
 // zoom level is capped at the point where one source pixel maps to
 // one device pixel, so a 1500×1500 photo can be inspected closely
 // while a 210×179 thumbnail is honestly reported as already shown at

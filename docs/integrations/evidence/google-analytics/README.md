@@ -4,7 +4,7 @@ What was run to check the Google Analytics integration, and what came out.
 Everything here can be run again from a checkout; nothing needs a Google
 account.
 
-**Nothing in this folder is evidence of what Google receives or does.** No
+Nothing in this folder is evidence of what Google receives or does. No
 request was made to Google. Where Google would have answered, a stand-in in
 this folder did. None of it counts towards the
 [console runbook](../../google-analytics-console-runbook.md), which has not
@@ -24,7 +24,7 @@ been run.
 
 A passing test suite says the code does what the tests ask. It does not say
 the tests would notice if the code stopped doing it. To check that, each entry
-in `scripts/mutations/` makes **one** small change to **one** source file — a
+in `scripts/mutations/` makes one small change to one source file — a
 rule removed, a condition weakened, a value swapped — runs the tests for that
 area, and puts the file back. If no test fails, the change is reported as
 `MISSED`: the tests would not have noticed that defect.
@@ -118,7 +118,7 @@ under "After `main` moved".)
 Each of the 72 was dealt with in one of three ways. (The lists then changed
 size: entries for removed code went, entries for new code came.)
 
-**1. A test was missing — it was added (62).** The more important ones:
+1. A test was missing — it was added (62). The more important ones:
 
 | Area | What the tests did not notice |
 |---|---|
@@ -138,7 +138,7 @@ at a time, `googleAnalyticsTrackerFailClosed.test.ts` makes the pharmacy check
 itself fail, and `googleAnalyticsSyncGuards.test.ts` lets the page say "yes,
 I can send" so that what stops a request is the sync's own check.
 
-**2. The condition did nothing — it was removed from the source (8).** A
+2. The condition did nothing — it was removed from the source (8). A
 condition that can be deleted without any observable effect is not protecting
 anything, and reads as if it were. Removed from the tracker: a second "is it
 switched on" check (one remains, applied on every send); two options of the
@@ -152,8 +152,8 @@ a clause for lists (a list has no "enabled" field).
 For the same reason, two preconditions of the purchase sync that a later one
 already implied were removed while its list was being written.
 
-**3. The change truly cannot alter behaviour — the entry was dropped (2, and 2
-more later).** Each for a stated reason:
+3. The change truly cannot alter behaviour — the entry was dropped (2, and 2
+more later). Each for a stated reason:
 
 | Dropped entry | Why no test can tell the difference |
 |---|---|
@@ -169,16 +169,16 @@ check itself led to (below); the other eight were caught.
 
 Three things were not just untested but wrong or undecided, and were changed:
 
-- **An address that cannot be classified is now no page at all.** Before, if
+- An address that cannot be classified is now no page at all. Before, if
   classifying an address failed, the previous page stayed "current": anything
   the visitor did next would have been reported as happening there. Now the
   tag is switched off and nothing is sent until a page that can be classified
   is entered. The same applies to an address that is not text.
-- **If deciding what a page may do fails, the page is treated as excluded.**
+- If deciding what a page may do fails, the page is treated as excluded.
   Before, the failure was swallowed and the tag was left in whatever state it
   was in.
-- **A cart or checkout event still being screened when the visitor moves on
-  is reported as the page it happened on** (if the page they moved to may be
+- A cart or checkout event still being screened when the visitor moves on
+  is reported as the page it happened on (if the page they moved to may be
   measured), like every other event. Before, it was meant to be dropped, but
   no test said so and the rule was unreachable for product views.
 
@@ -253,7 +253,7 @@ components, and each change added entries:
 These 40 entries were written with the code and first run together, after
 both changes. The two misses:
 
-- **Nobody had answered before the bar appeared.** When a person answers the
+- Nobody had answered before the bar appeared. When a person answers the
   question, what was known about Visitor Intelligence's bar at that moment is
   thrown away, so that the next person on the browser is not asked on it.
   Removing that line was not noticed: in every test where a second person
@@ -262,7 +262,7 @@ both changes. The two misses:
   Intelligence's server has said anything, the bar then appears, and an
   account signs in: the account must not be asked over the open bar, not even
   for an instant — and with the line removed it is, and stays asked.
-- **One entry changed nothing.** It was meant to make the question, once
+- One entry changed nothing. It was meant to make the question, once
   asked of one person, count as asked of anybody. As written it altered a
   value in a case that cannot occur (the value is only set while a person is
   known), so the changed code behaved exactly like the original. It was
@@ -287,7 +287,7 @@ and 6.
 |---|---|
 | `scripts/e2e/verify-api.cjs` | 112 checks in 11 scenarios: off by default; who may configure it; the key, "Test connection" and the reports; pharmacy screening; consent first; refunds; withdrawal; another person; another Measurement ID; what ended up in the database; switched off. |
 | `scripts/e2e/race.cjs` | The race check: 40 claims at the same instant, three rounds, one order paid before consent that must never be handed out, and a fourth burst during which another person's request is timed. |
-| `scripts/e2e/google-api-stand-in.cjs` | **A stand-in for Google's reporting APIs.** It answers the five requests the reporting service makes and records what it was asked. It is not Google and proves nothing about Google. |
+| `scripts/e2e/google-api-stand-in.cjs` | A stand-in for Google's reporting APIs. It answers the five requests the reporting service makes and records what it was asked. It is not Google and proves nothing about Google. |
 | `scripts/e2e/db.cjs`, `scripts/e2e/reset-db.cjs` | Connection to, and re-creation of, the verification database. |
 | `real-database/results.json` | Every check of the run with its result and the data it was judged on. |
 | `real-database/release-ledger.json` | The orders that were released and those that were withheld, with the reason; the server's release records as read from the database; the payment time of each released order beside the consent moment written in its record. |
@@ -304,13 +304,13 @@ migration runner, the API of this branch, Node 22.
 |---|---|---|
 | `results.json` | as it is | 112 of 112 |
 | `race-results.json` | as it is | 24 of 24 |
-| `race-before-fix-results.json` | **as it was at commit `99890e1`**, before the claim was split into three steps. One line of it was changed for the run: the name of the consent type, which was renamed after that commit and under which the script grants consent | 19 of 24: 30 or 31 of every 40 claims answered with an error after five seconds, and so was the other person's request |
-| `race-control-results.json` | **the per-user lock removed on purpose** | 15 of 24: purchases handed out two and three times over |
-| `screening-control-not-asked-results.json` | **the pharmacy lookup's right to see other tenants' records removed, and its question to the database taken out** — the code as it was | 101 of 112: four pharmacy orders and refunds released, no error |
-| `screening-control-results.json` | **that right removed** — the code as it is | 91 of 112: nothing released at all |
+| `race-before-fix-results.json` | as it was at commit `99890e1`, before the claim was split into three steps. One line of it was changed for the run: the name of the consent type, which was renamed after that commit and under which the script grants consent | 19 of 24: 30 or 31 of every 40 claims answered with an error after five seconds, and so was the other person's request |
+| `race-control-results.json` | the per-user lock removed on purpose | 15 of 24: purchases handed out two and three times over |
+| `screening-control-not-asked-results.json` | the pharmacy lookup's right to see other tenants' records removed, and its question to the database taken out — the code as it was | 101 of 112: four pharmacy orders and refunds released, no error |
+| `screening-control-results.json` | that right removed — the code as it is | 91 of 112: nothing released at all |
 
-The four files in bold rows are control runs. **They are meant to show
-failures.** Each has a `control` field saying what was broken. They show that
+The four files in bold rows are control runs. They are meant to show
+failures. Each has a `control` field saying what was broken. They show that
 the checks notice the defect, and what the fix prevents. After each one the
 server file was put back and its checksum compared with the one before.
 
@@ -320,7 +320,7 @@ the same checks pass and the same checks fail as then, check for check.
 
 ### What these runs do not show
 
-- **Nothing about Google.** The reporting requests went to the stand-in.
+- Nothing about Google. The reporting requests went to the stand-in.
 - Orders, products and medicine records were written straight into the
   verification database, because paying for an order needs a payment
   provider. Settings, the key, consent, screening and claims went through the
@@ -368,7 +368,7 @@ act through the site's own pages: the sign-in form, the question, the Privacy
 page, the admin settings card. Described in the
 [verification report](../../google-analytics-verification.md), section 7.
 
-**Google is not involved.** Google's hosts cannot be reached from the
+Google is not involved. Google's hosts cannot be reached from the
 development environment, and this run must not reach them. Every request a
 page makes to a host of Google's tag is answered by the harness — the script
 with a stand-in, anything the stand-in "sends" with an empty answer — and
@@ -381,7 +381,7 @@ Google's own tag, and nothing about what Google records.
 |---|---|
 | `scripts/browser/verify-browser.cjs` | 128 checks: a control (C0), ten scenarios (B1 to B10) and 15 totals over the whole run. |
 | `scripts/browser/harness.cjs` | Starts Chromium; gives each "device" a browser profile of its own; answers and logs every request to a host of Google's tag; refuses and lists requests to any other outside host; records the calls to WMPC's own API that matter here; takes the screenshots; works out what a tap on a button would land on. |
-| `scripts/browser/google-tag-stand-in.js` | **A stand-in for Google's tag. It is not Google's code.** It works through Google's queue the way Google's documentation says the tag does — consent, destinations and groups, the off switch, the two cookies — and its header lists each thing it assumes. Whether Google's tag behaves that way is what the console runbook is for. |
+| `scripts/browser/google-tag-stand-in.js` | A stand-in for Google's tag. It is not Google's code. It works through Google's queue the way Google's documentation says the tag does — consent, destinations and groups, the off switch, the two cookies — and its header lists each thing it assumes. Whether Google's tag behaves that way is what the console runbook is for. |
 | `real-browser/results.json` | Every check with its result and the data it was judged on. Things that were seen and not judged are under `observations`; what each device requested and sent under `devices`. |
 | `real-browser/network-log.json` | Every request to a host of Google's tag and every watched call to WMPC's API, in the order they were made, by device and scenario. |
 | `real-browser/screenshots/` | Sixteen screenshots: the question on a desktop and on a phone, the admin card and the dashboard, the Privacy page, the question beside Visitor Intelligence's bar, beside the Meta Pixel's question and with Google Ads switched on. |
@@ -406,7 +406,7 @@ through its own API with a placeholder ID, and switched off again.
 | B3 A visitor says "No thanks" | 9 | The question appears, by name. Before any answer: no request to Google, no cookie, no script tag, the property already switched off. Nobody is asked on a pharmacy page. "No thanks" is kept; nothing is stored on the server for a visitor who is not signed in |
 | B4 A visitor allows | 22 | Google's script is requested once, after "Allow". One consent default, everything denied; then this integration grants analytics storage and nothing else. The page is reported once, with a cleaned address: the campaign tag is kept, an email address and a token in the address are not. A search for an email address is reported without the term. Nothing from a pharmacy page or from a page opened through a personal link. "Turn off" stops it at once and removes the cookies |
 | B5 A signed-in customer | 9 | Asked for themselves. "Allow" is stored with the account, and creates no other permission. The order paid before "Allow" is never released; the one paid after is reported once, with value, currency and items, under an id that is not the order number; the pharmacy order is not reported. A reload does not report it again |
-| B6 The same customer on a phone | 14 | A "yes" on the laptop is not a "yes" on the phone. **Both buttons of the question are on the screen and a tap lands on them.** Each purchase is reported by one device only: three purchases, each once. "Turn off" on the phone withdraws the account's consent, and the laptop finds out on its next page load, before Google's script |
+| B6 The same customer on a phone | 14 | A "yes" on the laptop is not a "yes" on the phone. Both buttons of the question are on the screen and a tap lands on them. Each purchase is reported by one device only: three purchases, each once. "Turn off" on the phone withdraws the account's consent, and the laptop finds out on its next page load, before Google's script |
 | B7 Beside Visitor Intelligence's bar | 15 | While the bar is on the screen the question is not (nine seconds watched). Once the bar is answered the question appears. Neither answer is the other's, in both directions. With a server that takes six seconds the question is asked first and stays when the bar appears; a tap on either of its buttons still lands on that button, on a desktop and on a phone |
 | B9 Beside the Meta Pixel's question | 5 | The Meta Pixel's question is asked first and this one waits, on a desktop and on a phone; "No thanks" to marketing is not an answer here |
 | B10 Beside Google Ads, switched on | 14 | Google Ads' own code from `main`, switched on, so that Google's tag is on the page for two destinations under two permissions. The advertising permission is given or refused through the Meta Pixel's question. Advertising allowed and this question still open: Google's tag is on the page for Google Ads, and the Google Analytics property is switched off on it, not configured, without a cookie. Both allowed: each destination in a group of its own, neither receives the other's events, and nothing from the pharmacy page reaches the Google Analytics property. Advertising allowed and "No thanks" here: the property is never configured and receives nothing. Advertising refused and "Allow" here: one script; Google Ads' code denies analytics storage again on every page, and every page view still goes out with it allowed |
@@ -424,7 +424,7 @@ to it on every page, switched on or not. The checks now judge only what this
 integration wrote, and say so. (The split of those thirteen was not kept, and
 neither was that run's output.)
 
-One failure was real. **On a phone the question could not be answered.** The
+One failure was real. On a phone the question could not be answered. The
 site has a navigation bar fixed to the bottom of the screen on phones; the
 question sat at the very bottom too, underneath it. A tap on "Allow" landed on
 the bar's "Categories", a tap on "No thanks" on "Search". The question could
@@ -456,43 +456,43 @@ destination only, and it keeps a `set` command's value when that value is
 `results.json` lists these under `observations`. They concern `main`'s code,
 which this change does not own:
 
-- **Google Ads' code, switched off, writes to Google's queue on every page**:
+- Google Ads' code, switched off, writes to Google's queue on every page:
   five consent updates on the home page, each denying all four types, each
   followed by its own advertising switch set to false — all before anybody
   set a default.
-- **Visitor Intelligence stored every page visit it was sent without asking**:
+- Visitor Intelligence stored every page visit it was sent without asking:
   six of six in the scenario that counted them, as it is delivered.
-- **On a phone, Visitor Intelligence's bar and the Meta Pixel's question
-  cannot be tapped**, for the reason this integration's question could not: a
+- On a phone, Visitor Intelligence's bar and the Meta Pixel's question
+  cannot be tapped, for the reason this integration's question could not: a
   tap on "Decline" lands on "Home", on "Allow analytics" on "Search"; on the
   Meta Pixel's "Allow" on "Categories", on its "No thanks" on "Search". The
   TikTok Pixel's question is placed the same way; it was not run.
-- **Google Ads has no excluded areas.** With the advertising permission its
+- Google Ads has no excluded areas. With the advertising permission its
   page view was sent from the pharmacy page as from any other, with that
   page's path.
-- **With advertising allowed and Google Analytics refused, analytics storage
-  on the shared tag is granted** — by Google Ads' own setting. The Google
+- With advertising allowed and Google Analytics refused, analytics storage
+  on the shared tag is granted — by Google Ads' own setting. The Google
   Analytics property is switched off for that person and receives nothing;
   the consent state itself is Google Ads' to write (owner decision 3 in the
   guide).
 
 ### What this run does not show
 
-- **Nothing about Google.** The stand-in follows Google's documentation as
+- Nothing about Google. The stand-in follows Google's documentation as
   this integration reads it. Where that reading is wrong, the stand-in is
   wrong in the same way, and cannot say so.
-- **One browser engine, in one environment.** Headless Chromium. Not Safari,
+- One browser engine, in one environment. Headless Chromium. Not Safari,
   not Firefox, not a real phone: the "phone" is Chromium in a phone-sized
   window with touch. It has no notch, no on-screen keyboard and no tracking
   protection of its own.
-- **Orders, products and the medicine record were written straight into the
-  database**, because paying for an order needs a payment provider.
+- Orders, products and the medicine record were written straight into the
+  database, because paying for an order needs a payment provider.
   Everything a person does went through the site's pages.
-- **The site ran on `127.0.0.1` without TLS.** There is no parent domain
+- The site ran on `127.0.0.1` without TLS. There is no parent domain
   there, so the removal of cookies on parent domains was not exercised.
-- **"Before" and "after" are seconds apart**, and every device had the same
+- "Before" and "after" are seconds apart, and every device had the same
   IP address.
-- **The TikTok Pixel's question and Tag Manager mode were not run.** Of
+- The TikTok Pixel's question and Tag Manager mode were not run. Of
   Google Ads only its page view was switched on: no conversion, no enhanced
   conversions, no remarketing. What Google's own tag does with two
   destinations on it is the runbook's Part 9.

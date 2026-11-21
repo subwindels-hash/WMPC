@@ -8,11 +8,11 @@
  *  • `Product.variant_options` is a JSON definition (`colors`, `sizes`,
  *    `weights[{label, kg, priceAdjustment}]`), validated by
  *    `utils/variantOptions.ts` — the same schema the order flow uses.
- *  • **Stock is shared across the product**, explicitly: "stock is shared
+ *  • Stock is shared across the product, explicitly: "stock is shared
  *    across the product, and the buyer's quantity is how many they want". A
  *    specific size is not separately stocked, so claiming "size 42 is in stock"
  *    would be a fabrication.
- *  • Options are chosen at **order** time (`order.service` →
+ *  • Options are chosen at order time (`order.service` →
  *    `resolveSelectedOptions`), not in the cart: `addCartItem(userId,
  *    productId, quantity)` has no variant parameter and cart lines key on
  *    `productId`.

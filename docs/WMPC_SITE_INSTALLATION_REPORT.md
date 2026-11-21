@@ -1,7 +1,7 @@
 # WINDELS Site, SEO, Native Agent and Media Installation
 
-**Production domain:** https://www.windelslife.com  
-**Date:** 2026-08-19
+Production domain: https://www.windelslife.com  
+Date: 2026-08-19
 
 ## Native WMPC AI Agent
 
@@ -41,9 +41,9 @@ The per-homepage `AIShoppingAssistant` was removed. One global Agent now serves 
 
 ## Verification
 
-- Optimized Next.js production build: **passed**, 285 generated routes.
-- Static HTTP route traversal: **190/190 pages returned HTTP 200**, with no 404 or 5xx response.
+- Optimized Next.js production build: passed, 285 generated routes.
+- Static HTTP route traversal: 190/190 pages returned HTTP 200, with no 404 or 5xx response.
 - Domain metadata check: homepage output contains `https://www.windelslife.com` and the production social-card URL.
 - Media check: robots, sitemap, manifest, favicon, Apple icon, logo, Agent avatar, social card, review image and marketplace fallback all returned HTTP 200.
-- Backend regression suite: **190 files / 2,310 tests passed, 0 failed**.
-- Backend and frontend TypeScript plus targeted ESLint: **passed**.
+- Backend regression suite: 190 files / 2,310 tests passed, 0 failed.
+- Backend and frontend TypeScript plus targeted ESLint: passed.

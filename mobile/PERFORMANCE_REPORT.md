@@ -9,9 +9,9 @@ a production `expo export` Android Hermes bundle.
 
 | Area | Baseline finding | Evidence |
 |---|---|---|
-| Image caching | `expo-image` was already a dependency but used in **0 files**; 21 files rendered through RN `Image` with no cross-platform disk-cache policy | grep census; iOS RN `Image` has no guaranteed disk cache, unlike Android Fresco |
+| Image caching | `expo-image` was already a dependency but used in 0 files; 21 files rendered through RN `Image` with no cross-platform disk-cache policy | grep census; iOS RN `Image` has no guaranteed disk cache, unlike Android Fresco |
 | Background traffic | Realtime replay poll fired every 20 s unconditionally; message thread polled every 15 s unconditionally — even while the websocket was healthy and pushing the same events | `RealtimeSync.tsx`, `MessagesScreen.tsx` |
-| Home screen fan-out | Every authenticated focus/tab-return re-fired **all 9 home endpoints**, including immediately after the initial mount load and right after realtime refreshes | `HomeScreen.tsx` `useFocusEffect` |
+| Home screen fan-out | Every authenticated focus/tab-return re-fired all 9 home endpoints, including immediately after the initial mount load and right after realtime refreshes | `HomeScreen.tsx` `useFocusEffect` |
 | Search | Autocomplete had no request cancellation and no stale-response guard; `runSearch` had no re-entry guard — a slow older response could overwrite newer results, and double taps fired duplicate searches | `SearchScreen.tsx` |
 | Infinite lists | `usePagedList.loadMore` relied on React state to prevent duplicates; two `onEndReached` events in one frame (a documented RN behaviour) both pass before `loadingMore` re-renders, requesting the same page twice | hook source |
 | Product grid | `FlatList` used RN defaults (`windowSize=21`, `initialNumToRender=10`) with an inline `renderItem`, defeating the memoised `ProductCard` | `ProductListScreen.tsx` |
@@ -31,7 +31,7 @@ gift-card sections, brand lockup, wishlist, cart, auctions, blog, events,
 food, live, delivery, order detail, store and vendor screens.
 `resizeMode` → `contentFit`; the expo-av `Video` enum case was deliberately
 left untouched. expo-image defaults to `memory-disk` caching and recycles
-bitmaps: repeat views of an image cost **zero network requests** on both
+bitmaps: repeat views of an image cost zero network requests on both
 platforms (previously not guaranteed on iOS), and peak image memory on
 low-end Android is lower. A jest mock for `expo-image` was added to
 `jest.setup.js`; the lockup test was updated to the new component identity.
@@ -39,7 +39,7 @@ low-end Android is lower. A jest mock for `expo-image` was added to
 ### 2.2 Connection-aware fallback polling (fewer requests, same consistency)
 New `src/realtime/connection.ts` mirrors socket connection state.
 `RealtimeSync` now reports connect/disconnect and its 20 s reconciliation
-timer calls `/realtime/events` **only while the socket is disconnected**.
+timer calls `/realtime/events` only while the socket is disconnected.
 `MessagesScreen`'s 15 s timer is gated the same way (realtime pushes refresh
 the thread while connected). Degraded-mode behaviour is unchanged: when the
 socket is down the timers remain the safety net, and replay-on-reconnect plus
@@ -90,15 +90,15 @@ cold-start path on every native build.
 ### 2.9 On-device startup / crash / memory telemetry (privacy-safe)
 New `src/observability/metrics.ts` + `MetricsBridge.tsx` (mounted at the app
 root) close the mobile monitoring gap without a third-party SDK:
-- **Startup markers**: `app:root-mount`, `bootstrap:dispatch` and
+- Startup markers: `app:root-mount`, `bootstrap:dispatch` and
   `bootstrap:ready` (the point the splash gate opens) are timestamped against
   module-load zero, giving cold/warm-start duration once an endpoint is
   configured — measurable without changing any screen.
-- **Stability**: a wrapped global `ErrorUtils` handler records fatal/handled
+- Stability: a wrapped global `ErrorUtils` handler records fatal/handled
   JS errors before forwarding to the previous handler (idempotent, so native
   crash behaviour is unchanged); OS `memoryWarning` events are recorded as the
   low-end-device pressure signal.
-- **Privacy by construction**: a bounded 100-event ring buffer (crash loops
+- Privacy by construction: a bounded 100-event ring buffer (crash loops
   cannot grow memory), messages truncated at 200 chars and passed through a
   redactor that masks `Bearer`, `authorization`, `token`, `password`,
   `secret` and `api_key` values. No user ids, no auth headers, no request
@@ -110,10 +110,10 @@ root) close the mobile monitoring gap without a third-party SDK:
 
 ## 3. Verification gates
 
-- `npm run typecheck` — **clean**.
-- `npm run lint` — **0 errors**; 15 warnings, all pre-existing (verified by
+- `npm run typecheck` — clean.
+- `npm run lint` — 0 errors; 15 warnings, all pre-existing (verified by
   stashing the change set).
-- `npm test` — **219 passing / 219** across 26 suites (was 206; 13 new
+- `npm test` — 219 passing / 219 across 26 suites (was 206; 13 new
   tests: realtime connection gate ×3, paged-list latch/generation ×2,
   autocomplete cancellation ×2, on-device metrics ×6). The two flaky
   thunk-timing failures observed on the untouched baseline did not recur
@@ -126,7 +126,7 @@ root) close the mobile monitoring gap without a third-party SDK:
 
 | Metric | Before | After | Delta |
 |---|---|---|---|
-| Hermes JS bundle size | 4,841,235 B (4.84 MB) | 4,863,078 B (4.86 MB) | **+21,843 B (+0.45%)** |
+| Hermes JS bundle size | 4,841,235 B (4.84 MB) | 4,863,078 B (4.86 MB) | +21,843 B (+0.45%) |
 | Home refetch on tab return (authed) | 9 API calls every focus | 0 inside 30 s freshness window; pull-to-refresh/realtime still immediate | up to 9 calls per return eliminated |
 | Realtime replay poll while socket healthy | 1 call / 20 s (3/min) | 0 while connected; active only during outages | −3 calls/min |
 | Message thread poll while socket healthy | 1 call / 15 s (4/min) | 0 while connected | −4 calls/min |
@@ -154,7 +154,7 @@ root) close the mobile monitoring gap without a third-party SDK:
 
 ## 5. Files changed
 
-**New:** `src/realtime/connection.ts`,
+New: `src/realtime/connection.ts`,
 `src/observability/metrics.ts`, `src/observability/MetricsBridge.tsx`,
 `scripts/codemod-expo-image.cjs`,
 `__tests__/realtimeConnection.test.ts`,
@@ -163,7 +163,7 @@ root) close the mobile monitoring gap without a third-party SDK:
 `__tests__/metrics.test.ts`,
 this report.
 
-**Modified:** 21 files migrated to expo-image (listed via
+Modified: 21 files migrated to expo-image (listed via
 `scripts/codemod-expo-image.cjs` output), `src/realtime/RealtimeSync.tsx`,
 `src/screens/messages/MessagesScreen.tsx`, `src/screens/home/HomeScreen.tsx`,
 `src/screens/search/SearchScreen.tsx`,

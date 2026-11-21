@@ -7,21 +7,21 @@
  *
  * Design notes
  * ------------
- * • **Privacy by design.** The raw IP never leaves this module: results are
+ * • Privacy by design. The raw IP never leaves this module: results are
  *   cached and logged against a truncated SHA-256 hash, never the address
  *   itself. No IP is persisted to the database.
- * • **Provider chain, not a single vendor.** Three independent keyless
+ * • Provider chain, not a single vendor. Three independent keyless
  *   providers are supported (`ipwho.is`, `ipapi.co`, `ip-api.com`). The chain
  *   is tried in order and the first usable answer wins; a provider that keeps
  *   failing is short-circuited for a cooldown window so a dead vendor cannot
  *   add its timeout to every request.
- * • **Bounded.** Every lookup has a hard timeout and bounded retries; the whole
+ * • Bounded. Every lookup has a hard timeout and bounded retries; the whole
  *   chain is capped so a slow provider network can never stall a page render.
  *   Callers pass a total budget (`budgetMs`) and get `null` back rather than
  *   waiting.
- * • **Cache.** Positive results are cached per privacy hash (default 24h,
+ * • Cache. Positive results are cached per privacy hash (default 24h,
  *   bounded LRU). Private/loopback addresses are never sent to a provider.
- * • **Testable.** The HTTP transport is injectable, so the unit tests exercise
+ * • Testable. The HTTP transport is injectable, so the unit tests exercise
  *   the real parsing/fallback/circuit-breaker logic without any network.
  */
 

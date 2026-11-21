@@ -2,8 +2,8 @@
 
 WMPC uses Prisma 6 multi-file schema loading (`"prisma": { "schema": "prisma" }` in `backend/package.json`):
 
-- `backend/prisma/schema.prisma` contains **only** the `generator client` and `datasource db` blocks (keeping `backend/prisma/migrations` anchored at `backend/prisma/`).
-- `backend/prisma/domains/01_*.prisma` through `18_*.prisma` organize all **879 models** and **115 enums** by bounded context without altering table names, column types, indexes, relations, foreign keys, or migration history.
+- `backend/prisma/schema.prisma` contains only the `generator client` and `datasource db` blocks (keeping `backend/prisma/migrations` anchored at `backend/prisma/`).
+- `backend/prisma/domains/01_*.prisma` through `18_*.prisma` organize all 879 models and 115 enums by bounded context without altering table names, column types, indexes, relations, foreign keys, or migration history.
 
 ## Domain Map
 

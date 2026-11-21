@@ -2,7 +2,7 @@
 
 ## 1. The rule
 
-> An accepted bid is **not** a payment, and a won auction is **not** revenue.
+> An accepted bid is not a payment, and a won auction is not revenue.
 
 Everything in this document follows from that sentence.
 
@@ -26,14 +26,14 @@ Auction closes
                  └─ auction.status = SOLD
 ```
 
-The wallet debit happens **inside the same user-initiated request** as the order
+The wallet debit happens inside the same user-initiated request as the order
 creation, exactly like the standard checkout (`POST /orders` with
 `paymentMethod: 'WALLET'`). That is explicit authorisation by the customer at the
 payment step; it is never triggered by closing an auction or by placing a bid.
 Card payments are initialised server-side with the server-computed order total, so a
 browser cannot start a payment for a smaller amount than the order.
 
-The status `SOLD` is written **only** by the last step, and only after the order is
+The status `SOLD` is written only by the last step, and only after the order is
 verifiably `PAID`.
 
 ## 3. Order creation contract
@@ -65,7 +65,7 @@ if (authoritative.auction_id !== auctionId)     throw 'AUCTION_ITEM_MISMATCH';
 if (!moneyEqual(authoritative.final_amount, expected)) throw 'AUCTION_PRICE_MISMATCH';
 ```
 
-The price used in `resolveOrderPricing` is **rebuilt from that row**, never trusted
+The price used in `resolveOrderPricing` is rebuilt from that row, never trusted
 from the request. The client cannot buy a ₦500,000 lot for ₦1 by editing a payload.
 
 `idempotencyKey` is derived from the winner id, so a double-click or a retried
@@ -73,14 +73,14 @@ request returns the same order instead of creating a second one. `order_id @uniq
 on `auction_winners` and `auction_winner_id @unique` on `orders` back that up at the
 schema level.
 
-**Concurrent** double-clicks are the harder case: two transactions both read
+Concurrent double-clicks are the harder case: two transactions both read
 `winner.order_id = null`, both try to insert, and one loses on a unique constraint.
 The loser is not an error — it re-reads its own winning attempt, picks up the
 `order_id` the winner of the race just stamped, and returns that order with
 `createdOrder: false`. Only a failure that cannot be resolved that way (no order on
 the attempt) is rethrown. A customer who clicked twice sees one order either way.
 
-The replay lookup itself is **scoped to the caller**. `orders.idempotency_key` is
+The replay lookup itself is scoped to the caller. `orders.idempotency_key` is
 globally unique, and auction keys are deterministic (`auction-winner-order:<winnerId>`),
 so an unscoped `findUnique` would answer any caller who could guess a key with somebody
 else's order — its items, its totals, its status history. `createOrder` therefore
@@ -89,8 +89,8 @@ owned by anyone else is `409 IDEMPOTENCY_KEY_CONFLICT` and the order body is nev
 serialised back. The same check guards both the upstream replay read and the
 `P2002` recovery path.
 
-`payOrderWithWallet` re-derives the payer, the vendor and the amount **from the order
-row** before the guarded debit (`403 ORDER_FORBIDDEN`, `409 ORDER_VENDOR_MISMATCH`,
+`payOrderWithWallet` re-derives the payer, the vendor and the amount from the order
+row before the guarded debit (`403 ORDER_FORBIDDEN`, `409 ORDER_VENDOR_MISMATCH`,
 `400 ORDER_AMOUNT_MISMATCH`, `404 ORDER_NOT_FOUND`). Callers already pass the order's own
 values; the checks make the money-moving function safe on its own.
 
@@ -149,14 +149,14 @@ Net effect: the tenth webhook retry produces zero extra state.
 
 1. winner `PENDING_PAYMENT → PAYMENT_EXPIRED`;
 2. auction `→ WINNER_PAYMENT_EXPIRED`;
-3. if `config.fallback_to_next_bidder` **and** `auction.rules.fallback_to_next_bidder`
-   is not `false` **and** `fallback_depth < config.max_fallback_depth` (3):
-   - the next eligible bidder is offered **their own bid amount**, never the higher
+3. if `config.fallback_to_next_bidder` and `auction.rules.fallback_to_next_bidder`
+   is not `false` and `fallback_depth < config.max_fallback_depth` (3):
+   - the next eligible bidder is offered their own bid amount, never the higher
      failing price. "Eligible" is walked down the ladder, not just the top row: an
      active, verified account whose bid still clears the vendor's reserve, who has
      not already let a win lapse;
-   - the auction moves to `ENDED_AWAITING_PAYMENT` at that moment and a **new
-     `auction_winners` row** is created for them (`PENDING_PAYMENT`); the previous
+   - the auction moves to `ENDED_AWAITING_PAYMENT` at that moment and a new
+     `auction_winners` row is created for them (`PENDING_PAYMENT`); the previous
      attempt stays as `EXPIRED` history;
    - `auction:fallback_offered` event + a private notification. The public socket
      event carries only `{ auctionId }` — never the next bidder's account id;
@@ -171,7 +171,7 @@ Net effect: the tenth webhook retry produces zero extra state.
 
 Guarantees:
 
-- a fallback bidder can never be charged without explicit consent **and** an explicit
+- a fallback bidder can never be charged without explicit consent and an explicit
   payment action — accepting the offer is a prerequisite of `/pay`, and nothing is
   debited until the bidder then chooses a payment method;
 - the offer is time-boxed by the same `payment_deadline_minutes` setting;
@@ -198,7 +198,7 @@ order disputes with an auction-shaped audit trail on top.
 Any path that ends a sale — winner payment expiry, vendor cancellation, admin
 cancellation, a dispute resolved to `UNSOLD`/`CANCELLED` — closes the live
 `PENDING_PAYMENT` attempt (`CANCELLED`, or `EXPIRED` when the *bidder* ran out of
-time) **and cancels any `PENDING` order that attempt created**.
+time) and cancels any `PENDING` order that attempt created.
 
 Both halves matter:
 
@@ -220,7 +220,7 @@ A gateway webhook can settle an order after the auction stopped accepting that s
 `reconcileAuctionOrderPayment` refuses the `SOLD` transition when
 `auctionTransitionAllowed(<current>, 'SOLD')` is false (e.g. the auction is
 `CANCELLED`), records `payment_after_auction_closed` on the auction with
-`reason: refund required`, and tells the customer a refund is coming. It does **not**
+`reason: refund required`, and tells the customer a refund is coming. It does not
 flip the attempt to `PAID`. The money is real and must be refunded through the
 existing refund path — the auction row is never rewritten to pretend the sale was
 valid.

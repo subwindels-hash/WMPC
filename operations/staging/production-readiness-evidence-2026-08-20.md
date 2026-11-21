@@ -31,7 +31,7 @@ git push origin arena/01a01e58-shop
     `.github/workflows/ci.yml` without `workflows` permission)
 ```
 
-The GitHub App backing this repository still lacks `workflows: Read and write`. GitHub rejects the **entire push** when the workflow file is present, so the activation copy is held outside pushed history. **Required human action:** reconnect the GitHub App with the `workflows` scope, then run:
+The GitHub App backing this repository still lacks `workflows: Read and write`. GitHub rejects the entire push when the workflow file is present, so the activation copy is held outside pushed history. Required human action: reconnect the GitHub App with the `workflows` scope, then run:
 
 ```
 cp docs/ops/ci-workflow.yml .github/workflows/ci.yml
@@ -60,11 +60,11 @@ Negative tests: stale registry entry → FAIL (exit 1) as designed; unregistered
 
 ### Frontend — 9 high → 0
 
-- `next` 14.2.35 → **15.5.23** (14.2.x no longer receives security fixes), `eslint-config-next` 15.5.23.
+- `next` 14.2.35 → 15.5.23 (14.2.x no longer receives security fixes), `eslint-config-next` 15.5.23.
 - Overrides: `postcss ^8.5.26` (XSS/source-map advisories), `sharp ^0.35.3` (libvips CVEs); `nanoid` fixed via `npm audit fix`.
 - Next 15 migrations: `next lint` → `eslint src/`; `docs/[slug]` params → `Promise`; `s/[store]/[[...slug]]` already async-ready.
-- **Real defect surfaced and fixed:** `sitemap.ts` backend fetch had no timeout — build hung 3×60s and failed whenever the API was unreachable. Fixed with `AbortSignal.timeout(10_000)` (documented best-effort semantics preserved).
-- Verification: lint ✅ 0 errors, `tsc --noEmit` ✅ clean, `tokens:check` ✅, `ui:check` ✅, production build ✅ — **284 static routes** (release-gate floor 150), **First Load JS 102 kB** (budget 250 kB), 1 dynamic route.
+- Real defect surfaced and fixed: `sitemap.ts` backend fetch had no timeout — build hung 3×60s and failed whenever the API was unreachable. Fixed with `AbortSignal.timeout(10_000)` (documented best-effort semantics preserved).
+- Verification: lint ✅ 0 errors, `tsc --noEmit` ✅ clean, `tokens:check` ✅, `ui:check` ✅, production build ✅ — 284 static routes (release-gate floor 150), First Load JS 102 kB (budget 250 kB), 1 dynamic route.
 
 ### Mobile — 39 (26 high, 1 critical) → 30 (6 high, 0 critical)
 
@@ -80,4 +80,4 @@ Negative tests: stale registry entry → FAIL (exit 1) as designed; unregistered
 
 ## 4. Status documentation
 
-`PRODUCTION_READINESS_STATUS.md` updated: governing directive recorded; item 2 (GitHub CI) re-verified blocked with staged artifacts; new item 13 (dependency vulnerability remediation); changelog entries. Repository status remains **🔴 NOT PRODUCTION CERTIFIED** — no status inflation.
+`PRODUCTION_READINESS_STATUS.md` updated: governing directive recorded; item 2 (GitHub CI) re-verified blocked with staged artifacts; new item 13 (dependency vulnerability remediation); changelog entries. Repository status remains 🔴 NOT PRODUCTION CERTIFIED — no status inflation.

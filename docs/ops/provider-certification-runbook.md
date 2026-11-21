@@ -4,8 +4,8 @@
 
 Adapter existence is not provider certification. The `Provider certification` workflow makes real sandbox/network calls and emits redacted JSON plus Markdown evidence per provider.
 
-- **Connectivity**: sandbox-key guard, initiation, pending verification where supported, webhook positive/negative/duplicate normalization, disputes/chargebacks read access, object round-trip, malware scanning, SMTP acceptance, and AI health/generation.
-- **Full**: all connectivity checks plus explicitly configured sandbox refund mutations. Full mode fails when any requested mutation fixture is missing or any check is skipped.
+- Connectivity: sandbox-key guard, initiation, pending verification where supported, webhook positive/negative/duplicate normalization, disputes/chargebacks read access, object round-trip, malware scanning, SMTP acceptance, and AI health/generation.
+- Full: all connectivity checks plus explicitly configured sandbox refund mutations. Full mode fails when any requested mutation fixture is missing or any check is skipped.
 
 A green unit test proves deterministic adapter behavior. Only a green credentialed workflow run proves provider connectivity. Neither proves a customer completed an interactive hosted checkout unless the evidence contains the corresponding paid sandbox fixture.
 
@@ -13,7 +13,7 @@ A green unit test proves deterministic adapter behavior. Only a green credential
 
 - Put credentials in the protected GitHub environment `provider-certification`; never repository variables, source files, workflow inputs, artifacts, or chat.
 - Use sandbox/test credentials only. The runner rejects recognizable live Paystack and Stripe keys and non-test Flutterwave keys.
-- Protect the environment with reviewers. `full` plus `allow_mutations=true` can issue refunds against the configured **sandbox** transactions.
+- Protect the environment with reviewers. `full` plus `allow_mutations=true` can issue refunds against the configured sandbox transactions.
 - Evidence redacts known key formats. Still review artifacts before sharing externally.
 - Use a dedicated certification mailbox and synthetic customer identity.
 - The storage job uses a distinct short-lived OIDC role scoped to `s3:PutObject`, `s3:GetObject`, and `s3:DeleteObject` under the `certification/*` prefix. Never grant the provider-certification environment the staging deploy role or static AWS keys.
@@ -46,7 +46,7 @@ Storage malware and private AI endpoints must be reachable from the runner. Pref
 
 ## Running certification
 
-Use **Actions → Provider certification → Run workflow**:
+Use Actions → Provider certification → Run workflow:
 
 1. Run `connectivity` first.
 2. Review all seven provider artifacts. Missing configuration is a failure, not a silent pass.
@@ -80,7 +80,7 @@ Hosted API tasks include a pinned ClamAV sidecar. S3 uploads are buffered within
 
 Nigerian service adapters are the regional core of the product and now have
 their own certification target. They differ from the payment gateways in one
-important way: **their credentials live in encrypted database rows**
+important way: their credentials live in encrypted database rows
 (`SecretEntry` + `PlatformSetting`), not in the environment. Certification runs
 without a database, so it injects env-backed sandbox configuration into the
 same adapter code paths that serve production traffic. It does not

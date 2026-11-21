@@ -1,6 +1,6 @@
 # Google Ads integration
 
-Status: implementation and automated verification complete; **external Google account authorization, Tag Assistant verification and production activation remain separate, incomplete stages**. No real advertising statistics, conversion success or external verification are claimed in this repository.
+Status: implementation and automated verification complete; external Google account authorization, Tag Assistant verification and production activation remain separate, incomplete stages. No real advertising statistics, conversion success or external verification are claimed in this repository.
 
 ## Architecture
 
@@ -40,7 +40,7 @@ Otherwise the row is not reported as API-delivered. A gtag-only row can remain `
 
 ### Tag-only stage
 
-A Super Admin opens **Admin Dashboard → Marketing & Advertising → Google Ads**, supplies the public `AW-` conversion ID, 10-digit customer ID, optional Google tag/GTM IDs, labels and event switches, then saves. Conversion labels are required for enabled conversion events other than Page View. Activation timestamps prevent backfill when a destination or event is enabled later.
+A Super Admin opens Admin Dashboard → Marketing & Advertising → Google Ads, supplies the public `AW-` conversion ID, 10-digit customer ID, optional Google tag/GTM IDs, labels and event switches, then saves. Conversion labels are required for enabled conversion events other than Page View. Activation timestamps prevent backfill when a destination or event is enabled later.
 
 Tag Manager and gtag modes share one loader and check for existing Google scripts to avoid duplication. Conversion linker is configured by the Google tag; optional cross-domain entries accept hostnames only. Query strings are not included in page-view events.
 
@@ -73,7 +73,7 @@ Register the exact HTTPS callback in Google Cloud and authorize a Google user wi
 
 Refresh/access tokens are sealed as AES-256-GCM envelopes with a domain-separated HKDF key. Only connection metadata is returned to the dashboard. Disconnect makes a best-effort Google revocation, deletes local credentials, audits the action and makes reports unavailable until reconnection. API 401 refreshes once; authorization failures use sanitized status reporting.
 
-`GOOGLE_ADS_API_VERSION` defaults to `v23` in this implementation. Before production activation, pin a version currently supported for the target account and run staged contract tests. API verification performs a real customer GAQL query. It does **not** assert browser conversion health.
+`GOOGLE_ADS_API_VERSION` defaults to `v23` in this implementation. Before production activation, pin a version currently supported for the target account and run staged contract tests. API verification performs a real customer GAQL query. It does not assert browser conversion health.
 
 ## Reporting truthfulness
 
@@ -91,8 +91,8 @@ Run `npm --prefix backend run db:generate:offline` (or normal Prisma generation)
 
 ## Local validation evidence (2026-11-10)
 
-- Focused backend Meta/Google suites: **308 passed** across settings, consent, payment evidence, outbox retry/deduplication, HTTP authorization, OAuth recovery and lowerCamelCase click-upload contracts.
-- Affected frontend suites: **244 passed** across Google/Meta consent and runtime behavior, RFQ and registration. The broader full run reached **1,907 passed / 40 failed** before stale notice fixtures were fixed; those 22 integration-related failures were then resolved by the 244-test run. The remaining 18 failures are unrelated vendor, localization, layout, SMS and banner baselines.
+- Focused backend Meta/Google suites: 308 passed across settings, consent, payment evidence, outbox retry/deduplication, HTTP authorization, OAuth recovery and lowerCamelCase click-upload contracts.
+- Affected frontend suites: 244 passed across Google/Meta consent and runtime behavior, RFQ and registration. The broader full run reached 1,907 passed / 40 failed before stale notice fixtures were fixed; those 22 integration-related failures were then resolved by the 244-test run. The remaining 18 failures are unrelated vendor, localization, layout, SMS and banner baselines.
 - Frontend production build, frontend typecheck, monorepo ESLint, Prisma schema/baseline checks, OpenAPI, GraphQL, frontend API-contract, route/component inventory and backend security checks pass.
 - Backend typecheck retains two unrelated baseline errors in `oauthFlow.service.ts` and `isoReference.ts`. The tenant census and personal-data registry checks also have pre-existing baseline discrepancies; `google_ads_events` itself is now registered for rights export/erasure.
 - No real Google request, database migration application, Tag Assistant run, conversion diagnostic or production activation was performed.

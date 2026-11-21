@@ -19,7 +19,7 @@ Sidebar entries were added for all four roles in
 | Export | Contract |
 |---|---|
 | `AUCTION_POLL_MS = 10_000` | Fallback refresh interval used by every auction page. |
-| `formatCountdown(ms)` | Renders `d h m s` from **server** `time_remaining_ms`. |
+| `formatCountdown(ms)` | Renders `d h m s` from server `time_remaining_ms`. |
 | `formatLocalDateTime(iso)` | `toLocaleString()` in the viewer's zone. |
 | `firstImage(media)` | Product media → single URL for cards. |
 | `isBidAmountPlausible(amount)` | Client-side sanity only (server is authoritative). |
@@ -58,7 +58,7 @@ const res = await api.post(
 );
 ```
 
-- Generate the key **per submit attempt**, not per page load — a retried network
+- Generate the key per submit attempt, not per page load — a retried network
   request must reuse it, but a deliberate second bid must not.
 - On `AUCTION_BID_TOO_LOW` the page refetches immediately before showing the error, so
   the user sees the price that beat them.
@@ -68,7 +68,7 @@ const res = await api.post(
 
 ## 4b. Paying after winning
 
-`POST /auctions/:id/pay` both creates the order **and** settles it, so the client must
+`POST /auctions/:id/pay` both creates the order and settles it, so the client must
 not create an order anywhere else:
 
 ```ts
@@ -91,7 +91,7 @@ not exist in the payload, by design.
 
 ### 4c. Fallback offers (Scenario E) need an explicit accept
 
-When `winner.is_mine` is true and `fallback_depth > 0`, the lot did **not** come from
+When `winner.is_mine` is true and `fallback_depth > 0`, the lot did not come from
 this bidder winning the close — the previous winner failed to pay and the seller's
 published fallback policy offered the lot down the ladder. The page shows a consent
 panel first:
@@ -102,7 +102,7 @@ await api.post(`/auctions/${id}/accept-fallback`, {});   // records agreement on
 ```
 
 The panel says, in the UI text, that nothing is charged automatically and that the
-price is **the bidder's own bid**, not the expired winner's higher bid. Acceptance is
+price is the bidder's own bid, not the expired winner's higher bid. Acceptance is
 idempotent and does not move money; the actual order + payment still go through
 `POST /auctions/:id/pay`.
 
@@ -133,7 +133,7 @@ return () => {
 };
 ```
 
-Events are **hints**. Every handler calls the same `refresh()`, which re-fetches the
+Events are hints. Every handler calls the same `refresh()`, which re-fetches the
 authoritative `GET /auctions/:id`. Benefits:
 
 - no divergence between an optimistic local price and the committed one;

@@ -52,20 +52,20 @@ Default status set is the buyer-relevant one (`SCHEDULED`, `ACTIVE`, `ENDING`).
 }
 ```
 
-`reserve_met` is a boolean while live. **`reserve_price` is never included in a live
-response** — it appears only after the auction closes.
+`reserve_met` is a boolean while live. `reserve_price` is never included in a live
+response — it appears only after the auction closes.
 
 Every list item is decorated server-side with `minimum_next_bid`, `time_remaining_ms`,
 `is_open`, `reserve_set`, `reserve_met` and `buy_now_available`, so no client has to
-recompute a countdown from its own clock. List items carry **no** bid history and no
+recompute a countdown from its own clock. List items carry no bid history and no
 winner record.
 
-**Draft invisibility.** `DRAFT` auctions are not part of the marketplace:
+Draft invisibility. `DRAFT` auctions are not part of the marketplace:
 
 | Request | Result |
 |---|---|
-| no `status` | every status **except** `DRAFT` |
-| `?status=ALL` | every status **except** `DRAFT` |
+| no `status` | every status except `DRAFT` |
+| `?status=ALL` | every status except `DRAFT` |
 | `?status=DRAFT` | empty page (the filter is accepted but cannot match on the public route) |
 | `?status=<anything unknown>` | empty page — the value never reaches Prisma as an enum |
 
@@ -99,7 +99,7 @@ masked bids, `payment_deadline`, and (for the winner) `winner` with the order id
 `winner` never contains `bidder_id`. Identity is scoped to the caller as `is_mine`,
 so no account id ever leaves the server.
 
-`winner.fallback_accepted` is present **only when `is_mine` is true**, and reports
+`winner.fallback_accepted` is present only when `is_mine` is true, and reports
 whether the Scenario E consent step is already recorded. The pay page uses it so a
 reload does not re-ask for consent the server has already accepted; `/pay` enforces the
 same flag (`AUCTION_FALLBACK_NOT_ACCEPTED`).
@@ -174,15 +174,15 @@ Body:
 }
 ```
 
-Creates the winner's **normal WMPC order** and settles the payment method:
+Creates the winner's normal WMPC order and settles the payment method:
 
 | `paymentMethod` | What happens | Response |
 |---|---|---|
 | `WALLET` | Debited inline through `payOrderWithWallet` (guarded debit + escrow hold). Auction becomes `SOLD` in the same payment transaction. | `{ order, paid: true, payment: null }` |
 | `GIFT_CARD` | Existing gift-card settlement. | `{ order, paid: true }` |
-| `PAYSTACK` / `FLUTTERWAVE` / `STRIPE` / `PAYPAL` / `BLOCKONOMICS` | `initializePayment` is called server-side with **`order.total_amount`** (never a client value). | `{ order, paid: false, payment: { gateway, reference, authorizationUrl } }` |
+| `PAYSTACK` / `FLUTTERWAVE` / `STRIPE` / `PAYPAL` / `BLOCKONOMICS` | `initializePayment` is called server-side with `order.total_amount` (never a client value). | `{ order, paid: false, payment: { gateway, reference, authorizationUrl } }` |
 
-A **physical** lot requires `shippingAddress` with `country`, `state`, `city` and a
+A physical lot requires `shippingAddress` with `country`, `state`, `city` and a
 street line (`AUCTION_SHIPPING_ADDRESS_REQUIRED`) — without it the order engine would
 price the shipment at zero.
 
@@ -198,7 +198,7 @@ codes (`INSUFFICIENT_BALANCE`, `SHIPPING_ZONE_DENIED`, `GATEWAY_NOT_CONFIGURED`)
 
 ### `POST /auctions/:id/accept-fallback`
 
-The next bidder accepts a time-boxed fallback offer at **their own** bid amount.
+The next bidder accepts a time-boxed fallback offer at their own bid amount.
 Nothing is charged by this call and no auction status changes; it stamps
 `fallback_offered = true` on the live attempt and returns the auction so the client can
 proceed to `/pay`. Acceptance is enforced: `/pay` refuses with
@@ -251,7 +251,7 @@ available to other vendors.
 }
 ```
 
-`rules` keys are **snake_case** (`cancellation_policy`, `buy_now_rules`,
+`rules` keys are snake_case (`cancellation_policy`, `buy_now_rules`,
 `fallback_to_next_bidder`) because the stored JSON is the durable contract; unknown keys
 pass through.
 
@@ -275,7 +275,7 @@ Partial of the create body (no `productId`). Only `DRAFT` / `SCHEDULED`
 `DRAFT → SCHEDULED` (or straight to `ACTIVE` when `starts_at` has already passed).
 Fails with `AUCTION_INVALID_TRANSITION` if already published.
 
-Publishing **re-validates every precondition**, because a draft can sit for days while
+Publishing re-validates every precondition, because a draft can sit for days while
 the world moves:
 
 | Check | Code |
@@ -311,10 +311,10 @@ winner summary.
 ### `GET|PATCH /admin/auctions/config` (SUPER_ADMIN)
 
 `GET` returns the merged effective config. `PATCH` accepts any subset plus an optional
-`reason` string (≥ 5 chars) that is recorded in the audit row and **stripped before
-persistence** — it is operator context, not configuration.
+`reason` string (≥ 5 chars) that is recorded in the audit row and stripped before
+persistence — it is operator context, not configuration.
 
-Every key is validated by `validateAuctionConfigPatch` and the patch is **whitelisted**:
+Every key is validated by `validateAuctionConfigPatch` and the patch is whitelisted:
 unknown keys are dropped rather than merged, so a client that echoes the whole config
 back cannot pollute the stored value. Booleans are type-checked (no string coercion),
 category lists must be integers, and `anti_sniping` / `rate_limits` keep only their
@@ -347,8 +347,8 @@ Body: `{ note }`. Moves the auction to `DISPUTED`, freezing automatic transition
 { "status": "SOLD", "note": "Case AU-2026-1042: …" }
 ```
 
-Allowed `status`: `SOLD`, `UNSOLD`, `CANCELLED`, `ENDED_AWAITING_PAYMENT`. **There is no
-way to name a winner.** See `04-state-machine.md` §5.
+Allowed `status`: `SOLD`, `UNSOLD`, `CANCELLED`, `ENDED_AWAITING_PAYMENT`. There is no
+way to name a winner. See `04-state-machine.md` §5.
 
 Two preconditions keep a resolution from creating an unresolvable auction:
 

@@ -154,8 +154,8 @@ function renderMarkdown(ctx) {
   L.push('<!-- Regenerate: node scripts/generate-event-catalog.mjs -->');
   L.push('<!-- Verify:     node scripts/generate-event-catalog.mjs --check -->');
   L.push('');
-  L.push('Satisfies Enterprise Specification **STEP 202** (Enterprise Event Catalog) and');
-  L.push('**STEP 224** (Enterprise Event Repository).');
+  L.push('Satisfies Enterprise Specification STEP 202 (Enterprise Event Catalog) and');
+  L.push('STEP 224 (Enterprise Event Repository).');
   L.push('');
   L.push('Every entry below is derived from source at generation time:');
   L.push('');
@@ -184,12 +184,12 @@ function renderMarkdown(ctx) {
     L.push(`| \`${f.name}\` | \`${f.type}\` | ${note} |`);
   }
   L.push('');
-  L.push('**Idempotency.** Emission is deduped on `event_key`, which is `@unique` and');
+  L.push('Idempotency. Emission is deduped on `event_key`, which is `@unique` and');
   L.push('built deterministically by `eventKeyFor({prefix, aggregate, outcome})` — never');
   L.push('time- or random-seeded. Re-emitting the same logical event is therefore a no-op,');
   L.push('which is what makes at-least-once delivery safe.');
   L.push('');
-  L.push(`**Delivery status.** \`status\` ∈ ${statuses.map((s) => `\`${s}\``).join(' | ')}.`);
+  L.push(`Delivery status. \`status\` ∈ ${statuses.map((s) => `\`${s}\``).join(' | ')}.`);
   L.push('Each attempt appends `{consumer, ok, detail?, at}` to the `deliveries` JSON array,');
   L.push('giving a per-consumer audit trail on the event row itself.');
   L.push('');
@@ -197,7 +197,7 @@ function renderMarkdown(ctx) {
   /* -- transport -- */
   L.push('## 2. Transport & delivery policy');
   L.push('');
-  L.push('Dispatch is **inline by default**; the BullMQ queue below is the opt-in async path.');
+  L.push('Dispatch is inline by default; the BullMQ queue below is the opt-in async path.');
   L.push('');
   L.push('| Queue | Redis key | Attempts | Backoff | Keep completed | Keep failed |');
   L.push('|---|---|---|---|---|---|');
@@ -208,7 +208,7 @@ function renderMarkdown(ctx) {
     );
   }
   L.push('');
-  L.push('**Dead-letter behaviour.** A financial event whose consumers do not all succeed');
+  L.push('Dead-letter behaviour. A financial event whose consumers do not all succeed');
   L.push('within its attempt budget is persisted with `status = DEAD` and the failure text');
   L.push('in `last_error`. Dead events are not discarded: they remain queryable and can be');
   L.push('re-driven through `replayFinancialEvent`, which re-runs the routing matrix.');
@@ -217,7 +217,7 @@ function renderMarkdown(ctx) {
   /* -- catalogue -- */
   L.push('## 3. Event catalogue');
   L.push('');
-  L.push(`**${types.length} event types** across ${new Set(types.map(domainOf)).size} domains.`);
+  L.push(`${types.length} event types across ${new Set(types.map(domainOf)).size} domains.`);
   L.push('');
 
   const byDomain = new Map();
@@ -269,28 +269,28 @@ function renderMarkdown(ctx) {
   /* -- governance -- */
   L.push('## 5. Governance invariants');
   L.push('');
-  L.push('- **AI consumers may not move money.** `revenue-guardian` may raise alerts, cases');
+  L.push('- AI consumers may not move money. `revenue-guardian` may raise alerts, cases');
   L.push('  and recommendations only. The `AI_MUST_NOT` rule forbids it from mutating the');
   L.push('  ledger, payments, escrow, refunds, credit limits or settlements; the reaction');
   L.push('  planner has no mutating branch and that invariant is unit-tested.');
-  L.push('- **Tenant scoping.** Events carry `tenant_id`; the bus itself spans tenants and');
+  L.push('- Tenant scoping. Events carry `tenant_id`; the bus itself spans tenants and');
   L.push('  runs under an explicit platform context rather than ambient tenant state.');
-  L.push('- **Replay is auditable.** Replays append to `deliveries` rather than overwriting,');
+  L.push('- Replay is auditable. Replays append to `deliveries` rather than overwriting,');
   L.push('  so the original failure remains visible after recovery.');
   L.push('');
 
   /* -- coverage -- */
   L.push('## 6. Coverage & known gaps');
   L.push('');
-  L.push('This catalogue currently covers the **durable financial event bus**, which is the');
+  L.push('This catalogue currently covers the durable financial event bus, which is the');
   L.push('only bus in the platform with persistence, idempotency and replay.');
   L.push('');
   L.push('Not yet catalogued, and deliberately not fabricated here:');
   L.push('');
-  L.push('- **Socket.IO channels** (`message:new`, `message:read`, `typing`) — ephemeral');
+  L.push('- Socket.IO channels (`message:new`, `message:read`, `typing`) — ephemeral');
   L.push('  transport with no persistence or delivery guarantee, so the STEP 202 fields');
   L.push('  (retry, DLQ, idempotency) do not meaningfully apply.');
-  L.push('- **Domain lifecycle notifications** routed through the notification queue');
+  L.push('- Domain lifecycle notifications routed through the notification queue');
   L.push('  (`order.created`, `refund.completed`, `giftcard.applied`, …). These are');
   L.push('  notification triggers rather than first-class domain events; promoting them');
   L.push('  onto the durable bus is tracked as follow-up work.');

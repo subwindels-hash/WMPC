@@ -33,7 +33,7 @@ POST /api/v1/retail/terminals
 }
 ```
 
-Or from the vendor dashboard: **Vendor → Retail → Terminals → New terminal**.
+Or from the vendor dashboard: Vendor → Retail → Terminals → New terminal.
 
 Registration validates the branch belongs to the vendor's store and that the
 terminal name/code are unique within the store.

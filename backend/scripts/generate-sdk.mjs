@@ -283,7 +283,7 @@ function emitGeneratedMd(lang, ops, sourceSha) {
   return [
     '# WMPC SDK — TypeScript'.replace('TypeScript', label),
     '',
-    '**Generated artifact (STEP 217 / STEP 222) — do not edit by hand.**',
+    'Generated artifact (STEP 217 / STEP 222) — do not edit by hand.',
     '',
     `- Language: ${label}`,
     `- Operations: ${ops.length} (${gets} queries / ${mutations} mutations)`,
@@ -295,7 +295,7 @@ function emitGeneratedMd(lang, ops, sourceSha) {
     '',
     '- One method per REST operation, named from its `operationId`.',
     '- Operations whose OpenAPI shapes are not hand-authored (`x-schema-derived: false`)',
-    '  accept/return **untyped** values (`Record<string, unknown>` / `object` / `mixed` /',
+    '  accept/return untyped values (`Record<string, unknown>` / `object` / `mixed` /',
     '  `Object` / `object?`) — the untyped gap is preserved, never papered over.',
     '- Auth: the client attaches `Authorization: Bearer <token>` and `X-Tenant-ID` when',
     '  configured. Tenant scoping is enforced server-side by PostgreSQL row-level security.',

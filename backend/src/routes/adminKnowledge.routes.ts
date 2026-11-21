@@ -32,7 +32,7 @@ import {
  * Every endpoint here performs a real operation against the live knowledge
  * index; none of them return canned statistics. The index engine already
  * exposed `getWebsiteIndexingStatus`, `reindexAllWebsiteContent` and
- * `retryFailedWebsiteIndexOps`, but **nothing called them** — there was no
+ * `retryFailedWebsiteIndexOps`, but nothing called them — there was no
  * route and no page, so the sync system could fail silently and forever. This
  * router is that missing control surface.
  *

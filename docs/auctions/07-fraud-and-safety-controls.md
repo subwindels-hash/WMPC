@@ -17,13 +17,13 @@ path.*
 | Vendor bids on their own lot to inflate price | `evaluateBidEligibility` hard block (`AUCTION_SELF_BID_FORBIDDEN`), same check in `buyNow` (`AUCTION_SELF_PURCHASE_FORBIDDEN`) | Reject the request |
 | Vendor's staff / household account bids | `VENDOR_NETWORK_BID` signal (severity 80) via shared IP or address match with the vendor profile | `AUCTION_SHILL_BIDDING` alert; bid still accepted, review required |
 | Burner accounts push the price up | `NEW_ACCOUNT_HIGH_BID` (account age < `new_account_age_hours`, default 72 h, and amount ≥ `high_value_bid_amount`, default ₦5,000,000) | Alert; bid accepted |
-| Unverified account bids | `bidder_verification_required` config (default **off**) | When on: reject with `AUCTION_BIDDER_UNVERIFIED` |
+| Unverified account bids | `bidder_verification_required` config (default off) | When on: reject with `AUCTION_BIDDER_UNVERIFIED` |
 | Scripted bid spam | Per-user `bids_per_minute_per_user` (5) and `bids_per_hour_per_user` (30) inside the transaction, plus a route limiter (20/min per IP+user) | Reject with `AUCTION_BID_RATE_LIMITED` |
 | Duplicate / replayed request | `idempotency_key` UNIQUE + same-amount-within-60 s duplicate guard | Return the original bid / reject as replay |
 | Last-second sniping | `LAST_SECOND_BURST` signal (multiple bids inside the sniping window) + anti-sniping extension | Alert; deadline extended |
 | Winner refuses to pay | Deadline + expiry + fallback chain + `flagRepeatNonPayingBidder` at 2+ expired wins (called from `expireWinnerPayment`'s post-commit hook) | Auction re-offered / `UNSOLD`; repeat offenders flagged for review |
 | Vendor cancels to dodge a winner | Policy gate + audit row + `notifyAdminsOfSuspiciousCancellation` when bids existed | Admin notification |
-| Shared IP / café / corporate NAT | Recorded as a **signal only** | No action; review path |
+| Shared IP / café / corporate NAT | Recorded as a signal only | No action; review path |
 
 ## 3. Where the signals live
 
@@ -97,7 +97,7 @@ count as bids and do not appear in bid history.
 
 ## 8. Incident playbook
 
-**Suspected shill bidding**
+Suspected shill bidding
 
 1. Open the auction in `/dashboard/admin/auctions`, note status.
 2. Pull the bid rows and their `metadata.risk_signals`.
@@ -107,14 +107,14 @@ count as bids and do not appear in bid history.
 5. Never delete bids. Bid history is immutable; the resolution note is the record of
    the decision.
 
-**Suspected compromised account bidding**
+Suspected compromised account bidding
 
 1. Lock the account via the existing admin flow.
 2. Dispute the affected auctions so they cannot auto-close.
 3. Cancel the compromised bids through the fraud workflow, then let the auctions
    re-resolve from the remaining valid bids.
 
-**Vendor cancelling every auction with bids**
+Vendor cancelling every auction with bids
 
 1. Check `AUCTION_SUSPICIOUS_CANCEL` alerts.
 2. Repeat behaviour is a policy matter, not a technical one — escalate to vendor

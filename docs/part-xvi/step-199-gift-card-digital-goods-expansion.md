@@ -1,11 +1,11 @@
 # Step 199: External Gift Card & Digital Goods Expansion
 
 ## 1. Purpose
-**CRITICAL: THIS IS A SEPARATE INTEGRATION AND MUST NOT REPLACE THE EXISTING WMPC GIFT CARD MODULE.**
+CRITICAL: THIS IS A SEPARATE INTEGRATION AND MUST NOT REPLACE THE EXISTING WMPC GIFT CARD MODULE.
 
 The existing WMPC Gift Card functionality must remain intact.
 
-Build a separate **External Gift Card Integration Layer** that allows WINDELS Marketplace Community to sell gift cards supplied by approved external gift-card providers.
+Build a separate External Gift Card Integration Layer that allows WINDELS Marketplace Community to sell gift cards supplied by approved external gift-card providers.
 
 ## 2. Functional Requirements
 The system should be capable of supporting brands such as:

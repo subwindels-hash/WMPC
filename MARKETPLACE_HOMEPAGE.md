@@ -8,13 +8,13 @@
 
 `frontend/src/app/page.tsx` renders `HomepageRenderer`, which resolves the active homepage from the public `GET /storefront/homepage` endpoint and renders the matching template:
 
-- **MARKETPLACE** → the premium WMPC marketplace homepage (components below). **MARKETPLACE is the platform default.**
-- **ENTERPRISE** → the enterprise WMPC marketplace homepage (mega menus, flash deals, live commerce, stores/services/creators/digital/AI — see `docs/modules/ENTERPRISE_HOMEPAGE.md`).
-- **COMMERCE** → the Amazon-inspired commerce marketplace homepage (search-first header, mega menu, deals, live tabs, stories, AI comparison, local/food/agriculture — see `docs/modules/COMMERCE_HOMEPAGE.md`).
-- **SOURCING** → the 1688-inspired sourcing marketplace homepage (category sidebar + hero + account panel, wholesale, manufacturers, global sourcing, multi-currency/language — see `SOURCING_HOMEPAGE.md`).
-- **B2B** → the Alibaba-inspired B2B/B2C global marketplace homepage (utility bar, multimodal search tabs, RFQ, wholesale, manufacturers, inspiration — see `docs/modules/B2B_HOMEPAGE.md`).
-- **CHRISTMAS** → the seasonal Merry Christmas marketplace homepage (festive announcement bar, hero carousel + mega sale, gift guide, live shopping, scheduled campaign that auto-deactivates — see `docs/modules/CHRISTMAS_HOMEPAGE.md`).
-- **CLASSIC / MINIMAL / BOLD / EDITORIAL / DEALS** → `ClassicHomepage`, a template-aware storefront renderer (hero band, category chips, shuffled `/storefront/feed` grid via `StorefrontGrid`, skeletons and empty states).
+- MARKETPLACE → the premium WMPC marketplace homepage (components below). MARKETPLACE is the platform default.
+- ENTERPRISE → the enterprise WMPC marketplace homepage (mega menus, flash deals, live commerce, stores/services/creators/digital/AI — see `docs/modules/ENTERPRISE_HOMEPAGE.md`).
+- COMMERCE → the Amazon-inspired commerce marketplace homepage (search-first header, mega menu, deals, live tabs, stories, AI comparison, local/food/agriculture — see `docs/modules/COMMERCE_HOMEPAGE.md`).
+- SOURCING → the 1688-inspired sourcing marketplace homepage (category sidebar + hero + account panel, wholesale, manufacturers, global sourcing, multi-currency/language — see `SOURCING_HOMEPAGE.md`).
+- B2B → the Alibaba-inspired B2B/B2C global marketplace homepage (utility bar, multimodal search tabs, RFQ, wholesale, manufacturers, inspiration — see `docs/modules/B2B_HOMEPAGE.md`).
+- CHRISTMAS → the seasonal Merry Christmas marketplace homepage (festive announcement bar, hero carousel + mega sale, gift guide, live shopping, scheduled campaign that auto-deactivates — see `docs/modules/CHRISTMAS_HOMEPAGE.md`).
+- CLASSIC / MINIMAL / BOLD / EDITORIAL / DEALS → `ClassicHomepage`, a template-aware storefront renderer (hero band, category chips, shuffled `/storefront/feed` grid via `StorefrontGrid`, skeletons and empty states).
 - API unreachable → falls back to the WMPC Premium Marketplace template (`MARKETPLACE`).
 
 Switching templates in the existing Homepage Manager now visibly changes the storefront.
@@ -54,7 +54,7 @@ HomepageRenderer
 
 ## Promotional shopping carousel
 
-Directly below **More products to explore**, `PromoShoppingCarousel` renders the
+Directly below More products to explore, `PromoShoppingCarousel` renders the
 promotional campaign rail. It is web-only, backed by the existing banner
 (`banner_ads` → `HOMEPAGE_CAROUSEL`) authority, and administrable from the
 Super Admin homepage manager. Cards, validation rules, scheduling, accessibility
@@ -79,13 +79,13 @@ WMPC Premium Marketplace (`MARKETPLACE`) is the fresh-install/offline default an
 
 ## Admin configuration
 
-The Prisma `HomepageTemplate` enum includes `MARKETPLACE`. The seeded **WMPC Premium Marketplace** config contains ordered/enabled sections and hero campaign content.
+The Prisma `HomepageTemplate` enum includes `MARKETPLACE`. The seeded WMPC Premium Marketplace config contains ordered/enabled sections and hero campaign content.
 
 Admins can:
 
 - Activate any template from the existing Homepage Manager (single-active enforced server-side).
 - Enable or disable sections and move them up/down.
-- Manage **multiple hero campaigns**: per-slide eyebrow, heading, description, CTA text/URL, image, active toggle and start/end schedule (`datetime-local` in the manager, `startAt`/`endAt` respected by the carousel).
+- Manage multiple hero campaigns: per-slide eyebrow, heading, description, CTA text/URL, image, active toggle and start/end schedule (`datetime-local` in the manager, `startAt`/`endAt` respected by the carousel).
 - Continue managing scheduled top/lower announcements through the existing Announcement system.
 
 Config writes use `PUT /api/v1/storefront/homepages/:id/config` and create an audit-log entry.

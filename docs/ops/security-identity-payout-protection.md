@@ -1,9 +1,9 @@
 # WMPC — Security, Customer Identification, Administrator Access & Payout Protection
 
-**Status:** built and verified against the local PostgreSQL 17 instance
-(Session 40, 2026-10-25). **Live payouts and withdrawals remain switched off**
+Status: built and verified against the local PostgreSQL 17 instance
+(Session 40, 2026-10-25). Live payouts and withdrawals remain switched off
 until the staging checks in §10 pass.
-**Audience:** engineering, security operations, finance operations, Super Admins.
+Audience: engineering, security operations, finance operations, Super Admins.
 
 ---
 
@@ -13,39 +13,39 @@ Five things that must never be borrowed from each other:
 
 | Concern | New in Session 40 | Built on |
 | --- | --- | --- |
-| Who a customer *is* | 6-digit **Customer ID**, unique **username**, 4-digit **Security PIN** rotating every 24 h | `users`, `identity_sequences`, `user_security_pins` |
+| Who a customer *is* | 6-digit Customer ID, unique username, 4-digit Security PIN rotating every 24 h | `users`, `identity_sequences`, `user_security_pins` |
 | Who a staff member *is* | Super Admin / Admin / Control Admin capability matrix, enforced server-side | `roles` + `middleware/security.middleware.ts` |
-| What support may do | one-time challenge, time-limited scoped **administrative sessions** | `support_verification_challenges`, `support_access_sessions` |
-| Where money may go | **unverified destination is payout-restricted** until identity + ownership + review | `payout_destination_changes`, `customer_bank_accounts.payout_status` |
-| What must be provable | append-only, hash-chained **security audit trail** | `security_audit_events` |
+| What support may do | one-time challenge, time-limited scoped administrative sessions | `support_verification_challenges`, `support_access_sessions` |
+| Where money may go | unverified destination is payout-restricted until identity + ownership + review | `payout_destination_changes`, `customer_bank_accounts.payout_status` |
+| What must be provable | append-only, hash-chained security audit trail | `security_audit_events` |
 
 Nothing here duplicates the wallet, the ledger, the settlement engine or the
 payment rail. Withdrawals still leave through exactly one function
 (`withdrawal.service.ts → dispatchWithdrawal`), which now also runs the
-destination guard **immediately before** the provider call.
+destination guard immediately before the provider call.
 
 ---
 
 ## 2. The rules that never bend
 
-1. **A Customer ID and a username are how staff *find* an account, never how they
-   get into one.** Locating an account returns masked hints only.
-2. **A provider confirming that a bank account number exists is not proof of
-   ownership.** A changed destination is `VERIFICATION_REQUIRED` until identity
+1. A Customer ID and a username are how staff *find* an account, never how they
+   get into one. Locating an account returns masked hints only.
+2. A provider confirming that a bank account number exists is not proof of
+   ownership. A changed destination is `VERIFICATION_REQUIRED` until identity
    re-authentication, ownership evidence and an authorised reviewer's decision
    are all on record.
-3. **A successful login is not proof of ownership of a bank account.**
-4. **A PIN is an additional factor, never a standalone authentication.** It is
+3. A successful login is not proof of ownership of a bank account.
+4. A PIN is an additional factor, never a standalone authentication. It is
    stored as a keyed HMAC plus a sealed ciphertext, is never returned by a status
    endpoint, is never in a URL, log, e-mail or analytics event, and is revealed
    only after re-authentication.
-5. **Hiding a button is not access control.** Every restricted endpoint re-reads
+5. Hiding a button is not access control. Every restricted endpoint re-reads
    the caller's role from the database, and every denial is audited.
-6. **A hold freezes the specific money movement under review, not every naira the
-   customer owns.** Unrelated funds and unrelated withdrawals stay available
+6. A hold freezes the specific money movement under review, not every naira the
+   customer owns. Unrelated funds and unrelated withdrawals stay available
    unless there is a justified risk, a legal requirement or an authorised
    decision.
-7. **The audit trail records decisions, not secrets.** No passwords, PINs,
+7. The audit trail records decisions, not secrets. No passwords, PINs,
    tokens, full account numbers or full card credentials.
 
 ---
@@ -69,7 +69,7 @@ destination guard **immediately before** the provider call.
 * Chosen at registration (`registerSchema.username`, optional) or generated from
   the e-mail local part; uniqueness is enforced by the `users_username_key` and
   `users_username_lower_key` indexes, and a duplicate returns `409
-  USERNAME_TAKEN` **before** the unique index has to fail.
+  USERNAME_TAKEN` before the unique index has to fail.
 * Characters: letter first, then letters, digits, `.` or `_`; 3–20 characters.
 * Change policy: one change per 30 days (`USERNAME_CHANGE_COOLDOWN`, `429
   USERNAME_CHANGE_COOLDOWN`), audited (`USERNAME_CHANGED`) and announced to the
@@ -112,7 +112,7 @@ itself is not in the message.
 
 `CONTROL_ADMIN` is the oversight role: it sees everything and decides nothing
 financial (segregation of duties, asserted by AC-04). `requireCapability`
-re-reads the role from the **database** on every request, so a stale JWT cannot
+re-reads the role from the database on every request, so a stale JWT cannot
 grant a capability the account no longer has, and a denial writes a
 `CAPABILITY_DENIED` row attributed to the actor.
 
@@ -123,7 +123,7 @@ refuses self-changes, is audited (`STAFF_ROLE_ASSIGNED`) and notifies the target
 
 1. `POST /security-review/support/locate` — Customer ID and/or username →
    masked hints (`found`, masked e-mail/phone). Never an access grant.
-2. `POST /security-review/support/challenges` — sends a **one-time** code to the
+2. `POST /security-review/support/challenges` — sends a one-time code to the
    customer's verified channel; TTL 5 minutes, 5 attempts, stored as an HMAC.
    The code is never returned in the API response (asserted by AC-05).
 3. `POST /security-review/support/challenges/:uid/verify` — records the outcome,
@@ -186,7 +186,7 @@ request ──► VERIFICATION_REQUIRED ──► identity re-authenticated (ste
                                        queued PENDING withdrawals approved
 ```
 
-* Re-submitting the **same** change reuses the open case (`reused: true`) — it
+* Re-submitting the same change reuses the open case (`reused: true`) — it
   never creates a fresh chance at approval (AC-07).
 * `REJECT` → account `RESTRICTED`, safe correction/appeal notice.
 * `ESCALATE` → `ESCALATED` + second approval requirement + staff alert.
@@ -195,13 +195,13 @@ request ──► VERIFICATION_REQUIRED ──► identity re-authenticated (ste
 
 ### 5.4 Blocking at the execution layer (the critical one)
 
-`dispatchWithdrawal` runs `evaluateDestinationEligibility` **in a fresh read**
+`dispatchWithdrawal` runs `evaluateDestinationEligibility` in a fresh read
 immediately before `adapter.initiateTransfer`:
 
 * unverified / restricted destination, or an unresolved change case → the row
   is marked `provider_status = DESTINATION_UNVERIFIED`,
   `destination_guard_status = BLOCKED`, the block is audited
-  (`PAYOUT_DESTINATION_BLOCKED`) and the provider is **never called**
+  (`PAYOUT_DESTINATION_BLOCKED`) and the provider is never called
   (`provider_transfer_code` stays `NULL`, asserted by AC-08).
 * The guard runs on the same code path for queued and retried transfers, so a
   restriction applied after the request was created still blocks it.
@@ -229,7 +229,7 @@ Owner-scoped (`authenticate` only, never a target user id in the body):
 | --- | --- |
 | `GET /api/v1/account-security/me` | Customer ID + username + change eligibility |
 | `POST /api/v1/account-security/username` | 30-day cooldown, audited, notified |
-| `GET /api/v1/account-security/status` | one payload for web **and** mobile |
+| `GET /api/v1/account-security/status` | one payload for web and mobile |
 | `POST /api/v1/account-security/step-up` | password (+ TOTP) → purpose-bound token, 10 min |
 | `GET /api/v1/account-security/pin` | status only — never the PIN |
 | `POST /api/v1/account-security/pin/reveal` | requires `VIEW_SECURITY_PIN` step-up; rate limited |
@@ -273,7 +273,7 @@ Staff (`requireCapability` on every route):
 `security_audit_events` is append-only (`security_audit_events_immutable`
 trigger blocks `UPDATE`/`DELETE`) and hash-chained: each row stores
 `previous_hash` and `entry_hash = sha256(canonical entry)`. `metadata` keys are
-sorted **recursively** before hashing, because JSONB does not preserve key order
+sorted recursively before hashing, because JSONB does not preserve key order
 and a nested object would otherwise produce a false tamper alarm.
 
 Recorded: actor (type/id/role/session), target (type/id/Customer ID/username),
@@ -304,9 +304,9 @@ Two properties are enforced in the writer, and both were verified live:
 | Mobile security center | `mobile/src/screens/account/AccountSecurityScreen.tsx` |
 | Status vocabulary | `frontend/src/lib/securityStatus.ts`, `mobile/src/lib/securityStatus.ts` (identical tables; asserted by AC-11) |
 
-Statuses rendered identically on both clients: **Verification Required**,
-**Pending Security Review**, **Destination Unverified**, **Approved**,
-**Rejected** (plus `RESTRICTED`, `UNVERIFIED`, `VERIFIED`, `RELEASED`,
+Statuses rendered identically on both clients: Verification Required,
+Pending Security Review, Destination Unverified, Approved,
+Rejected (plus `RESTRICTED`, `UNVERIFIED`, `VERIFIED`, `RELEASED`,
 `ESCALATED`, `PENDING_APPROVAL`, `ACTIVE`, `LOCKED`, `EXPIRED`, `MISSING`).
 Filters: date range, account type, Customer ID, username, risk level, payout
 status, case status.
@@ -315,8 +315,8 @@ status, case status.
 
 ## 9. Verification evidence
 
-Database: fresh local PostgreSQL 17.10 (`wmpc_local`, port 55433) — **113
-migrations** applied from zero.
+Database: fresh local PostgreSQL 17.10 (`wmpc_local`, port 55433) — 113
+migrations applied from zero.
 
 ```
 WMPC_RUN_DB_TESTS=1 node --env-file=.env.local \
@@ -361,26 +361,26 @@ the password, where a coincidence is impossible.
 
 ### Defects found and fixed during verification
 
-1. **`vendor_profiles.cover_image_url` was in `schema.prisma` but in no
-   migration.** Prisma selects every scalar of a related model, so registration
+1. `vendor_profiles.cover_image_url` was in `schema.prisma` but in no
+   migration. Prisma selects every scalar of a related model, so registration
    (`user.create({ include: { vendor_profile } })`) failed on a database built
    from the migrations with `P2022 column vendor_profiles.cover_image_url does
    not exist`. Fixed by the additive, idempotent migration
    `20261025170000_schema_drift_repair_vendor_profiles`.
-2. **The audit hash chain could fork.** A tenant-scoped writer and a
+2. The audit hash chain could fork. A tenant-scoped writer and a
    tenant-less writer both chained onto the same predecessor, because tenant RLS
    hid the other tenant's rows from the "read the tail" step even though the
    advisory lock serialised the appends. Fixed by reading/appending under the
    platform bypass while still storing the real `tenant_id`.
-3. **Nested `metadata` keys were not canonically sorted** before hashing, so a
+3. Nested `metadata` keys were not canonically sorted before hashing, so a
    JSONB round-trip could have produced a false tamper alarm. Now sorted
    recursively.
-4. **`CONTROL_ADMIN` could reach `decideDestinationChange`** far enough to get a
+4. `CONTROL_ADMIN` could reach `decideDestinationChange` far enough to get a
    404 instead of a 403. Oversight roles are now rejected before any lookup.
-5. **The destination guard ran after the funding check**, so an unverified
+5. The destination guard ran after the funding check, so an unverified
    destination could be reported as "funding unavailable". The guard now runs
    first, at the exact point of no return, and records its block.
-6. **The session helper self-deadlocked on legacy accounts.** `issueSessionForUser`
+6. The session helper self-deadlocked on legacy accounts. `issueSessionForUser`
    (OAuth/code sign-in) calls `ensureUserIdentity` *after* updating the user's
    `last_login_at` in its own transaction. The first version of
    `ensureUserIdentity` always opened a NEW transaction, so it waited on the
@@ -388,7 +388,7 @@ the password, where a coincidence is impossible.
    transaction timeout killed it: every first sign-in for an account without
    identifiers failed (`P2028 Transaction API error: … expired`). It now accepts
    the caller's transaction. Found by the auth-provider suite.
-7. **Two risk counters trusted a recycled numeric id.** The
+7. Two risk counters trusted a recycled numeric id. The
    `RECENT_SECURITY_FRICTION` flag and the PIN-view rate limit both counted
    audit rows by id alone. Because the audit trail is append-only and outlives
    the account, an id that later belongs to a different account inherited its
@@ -398,11 +398,11 @@ the password, where a coincidence is impossible.
    creation time (`users.created_at`), so no account can inherit friction it
    could not have caused. Found by running the Session 39 withdrawal suite
    and the Session 40 suites against the same database.
-8. **The OpenAPI contract had drifted**, so `backend/docs/windels-platform.openapi.yaml`
+8. The OpenAPI contract had drifted, so `backend/docs/windels-platform.openapi.yaml`
    no longer matched the routes (the frontend-contract guard listed 21 frontend
    calls that "do not exist"; 16 predated this session). Regenerated with
    `node scripts/generate-openapi.mjs` — 1,516 paths / 1,924 operations.
-9. **The route-reachability sweep policed helpers, not handlers.** It flagged
+9. The route-reachability sweep policed helpers, not handlers. It flagged
    two exported masking utilities in `giftCardStore.controller.ts` as
    unreachable "endpoints" (pre-existing). The sweep now identifies handlers by
    signature (first parameter is an Express `Request`), so real orphans still
@@ -414,7 +414,7 @@ the password, where a coincidence is impossible.
 ## 10. Deployment checklist (staging → production)
 
 1. `node scripts/generate-client.mjs` (offline WASM) — 766 models, schema valid.
-2. Apply migrations **in order**: `20261025160000_security_identity_payout_protection`
+2. Apply migrations in order: `20261025160000_security_identity_payout_protection`
    then `20261025170000_schema_drift_repair_vendor_profiles`. Both are additive;
    the first also backfills identifiers for existing rows and installs the
    `security_audit_events` immutability trigger and FORCE-RLS on the six new
@@ -428,7 +428,7 @@ the password, where a coincidence is impossible.
    (`expireStaleSupportSessions`).
 6. Verify the review center loads for SUPER_ADMIN/ADMIN and that CONTROL_ADMIN
    receives `403 CAPABILITY_REQUIRED` on a decision endpoint.
-7. **Do not enable live payouts or withdrawals** until funding arrangement,
+7. Do not enable live payouts or withdrawals until funding arrangement,
    provider permissions, webhook security and payout reconciliation are verified
    (unchanged from Sessions 38–39). The destination guard is a blocker, not a
    release: it can only make payouts *less* likely, never more.

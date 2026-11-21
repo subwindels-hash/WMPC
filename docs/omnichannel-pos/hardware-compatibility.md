@@ -29,7 +29,7 @@ ESC/POS command output — there are no native vendor drivers bundled.
 
 ## Barcode scanners
 
-- USB scanners in **keyboard-wedge mode** (HID) — zero configuration: scan into
+- USB scanners in keyboard-wedge mode (HID) — zero configuration: scan into
   the focused barcode field.
 - Bluetooth scanners that pair as HID keyboards behave identically.
 - 1D codes: EAN-13/EAN-8/UPC-A/Code128/Code39. 2D (QR/DataMatrix) via camera

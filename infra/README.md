@@ -1,6 +1,6 @@
 # WMPC Infrastructure as Code (STEP 206 / STEP 226)
 
-**Status:** ✅ DONE (2026-08-15, session 37) — closes the audit row
+Status: ✅ DONE (2026-08-15, session 37) — closes the audit row
 "IaC: 🔴 No Terraform, no Helm charts, no Kubernetes manifests, no
 Dockerfile. Only a 38-line docker-compose.yml."
 
@@ -65,7 +65,7 @@ docker build -f infra/docker/backend.Dockerfile  -t <repo>/backend:<tag>  .
 docker build -f infra/docker/frontend.Dockerfile -t <repo>/frontend:<tag> .
 ```
 
-The backend image builds the Prisma client **offline** (embedded WASM query
+The backend image builds the Prisma client offline (embedded WASM query
 compiler — no `binaries.prisma.sh` download), so it builds in egress-restricted
 CI. `frontend/next.config.mjs` uses `output: 'standalone'` for a minimal
 runtime image.
@@ -114,4 +114,4 @@ Terraform, Helm, Docker or an AWS account:
 The staging workflow provides the higher evidence level: real Terraform
 validation/apply, Docker builds, AWS migration/seed tasks, ECS stabilization and
 HTTPS smoke tests. Until a successful credentialed run exists, the environment
-must remain labelled **deployable, not hosted/certified**.
+must remain labelled deployable, not hosted/certified.

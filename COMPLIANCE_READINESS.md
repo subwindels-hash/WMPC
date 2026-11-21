@@ -1,8 +1,8 @@
 # WINDELS Compliance Readiness
 
-> **Status:** ⬜ NOT STARTED — Application-level controls present; external legal/compliance sign-offs pending.
-> **Last Updated:** 2026-08-16
-> **Owner:** Legal / Compliance / Engineering
+> Status: ⬜ NOT STARTED — Application-level controls present; external legal/compliance sign-offs pending.
+> Last Updated: 2026-08-16
+> Owner: Legal / Compliance / Engineering
 
 ---
 
@@ -12,9 +12,9 @@ This document tracks compliance certification across three regimes:
 
 | Regime | Primary Authority | Scope | Status |
 |--------|-----------------|-------|--------|
-| **NDPR** | Nigeria Data Protection Regulation | Primary regime (marketplace operates from Abuja, NG) | ⬜ NOT STARTED |
-| **GDPR** | EU General Data Protection Regulation | Applies for EU data subjects | ⬜ NOT STARTED |
-| **PCI-DSS** | Payment Card Industry Data Security Standard | SAQ-A scope (card data delegated to providers) | ⬜ NOT STARTED |
+| NDPR | Nigeria Data Protection Regulation | Primary regime (marketplace operates from Abuja, NG) | ⬜ NOT STARTED |
+| GDPR | EU General Data Protection Regulation | Applies for EU data subjects | ⬜ NOT STARTED |
+| PCI-DSS | Payment Card Industry Data Security Standard | SAQ-A scope (card data delegated to providers) | ⬜ NOT STARTED |
 
 ---
 
@@ -41,8 +41,8 @@ This document tracks compliance certification across three regimes:
 | N5 | Establish evidence archive | Legal | TBD | ⬜ NOT STARTED | — |
 
 ### Sign-off
-- **Required:** DPO / Legal counsel
-- **Status:** ⬜ EXTERNAL SIGN-OFF REQUIRED
+- Required: DPO / Legal counsel
+- Status: ⬜ EXTERNAL SIGN-OFF REQUIRED
 
 ---
 
@@ -69,8 +69,8 @@ This document tracks compliance certification across three regimes:
 | G6 | Complete international transfer documentation (where applicable) | Legal | TBD | ⬜ NOT STARTED | — |
 
 ### Sign-off
-- **Required:** Legal counsel
-- **Status:** ⬜ EXTERNAL SIGN-OFF REQUIRED
+- Required: Legal counsel
+- Status: ⬜ EXTERNAL SIGN-OFF REQUIRED
 
 ---
 
@@ -79,9 +79,9 @@ This document tracks compliance certification across three regimes:
 ### Status: ⬜ NOT STARTED
 
 ### Scope Assessment
-WINDELS uses a **scope-reduction strategy**:
-- **No card data is stored, processed or transmitted by WINDELS.** Card capture is delegated to payment providers (Flutterwave / Paystack / Stripe).
-- This keeps the platform in **SAQ-A** scope.
+WINDELS uses a scope-reduction strategy:
+- No card data is stored, processed or transmitted by WINDELS. Card capture is delegated to payment providers (Flutterwave / Paystack / Stripe).
+- This keeps the platform in SAQ-A scope.
 - Tokenised references only; secret scanning enforced in the release gate.
 
 ### Required Actions
@@ -94,8 +94,8 @@ WINDELS uses a **scope-reduction strategy**:
 | P4 | Collect compliance evidence | Security | TBD | ⬜ NOT STARTED | — |
 
 ### Sign-off
-- **Required:** QSA / Security lead
-- **Status:** ⬜ EXTERNAL SIGN-OFF REQUIRED
+- Required: QSA / Security lead
+- Status: ⬜ EXTERNAL SIGN-OFF REQUIRED
 
 ---
 

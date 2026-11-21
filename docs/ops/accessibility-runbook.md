@@ -1,6 +1,6 @@
 # Accessibility runbook
 
-**Target:** WCAG 2.1 level AA.
+Target: WCAG 2.1 level AA.
 
 This document records what is *enforced*, what was *found and fixed*, and what
 is *still open*. The platform has an "accessibility framework" feature that
@@ -19,15 +19,15 @@ Until 2026-09-27 nothing measured the latter.
 
 `eslint-plugin-jsx-a11y`'s recommended ruleset is enabled in
 `frontend/.eslintrc.json`. Every remaining exception is an inline
-`eslint-disable` **with a written justification** — there are five, listed
+`eslint-disable` with a written justification — there are five, listed
 below. A disable without a reason should not pass review.
 
 The runtime tests use axe-core via `frontend/tests/a11y/harness.tsx`.
 
 ### What the runtime layer deliberately cannot check
 
-jsdom has no layout engine and no styling, so `color-contrast` is **disabled
-rather than reported as passing**. A rule that appears to run but can never
+jsdom has no layout engine and no styling, so `color-contrast` is disabled
+rather than reported as passing. A rule that appears to run but can never
 fail is worse than an absent one: it manufactures confidence. Contrast is
 governed by the design tokens (`npm run tokens:check`) and belongs to a real
 browser otherwise.
@@ -36,14 +36,14 @@ browser otherwise.
 
 ## Findings fixed on 2026-09-27
 
-An initial sweep found **67 static violations across 28 files** and a critical
+An initial sweep found 67 static violations across 28 files and a critical
 defect in a shared primitive. All are fixed.
 
 ### 1. 107 form labels announced nothing
 
 `frontend/src/components/ui/Input.tsx` rendered `<label htmlFor={undefined}>`
 whenever the caller omitted `id`. Of the 152 labelled `<Input>` usages in the
-application, **107 passed no id**. Those labels looked correct on screen, were
+application, 107 passed no id. Those labels looked correct on screen, were
 invisible to assistive technology, and did not focus the field when clicked.
 
 Fixed in the primitive with `useId`, so all 107 call sites were repaired by one
@@ -63,13 +63,13 @@ field is next focused.
 `packages/wmpc-ui/src/components/Modal.tsx` set `role="dialog"` and
 `aria-modal="true"` — which reads as a correct dialog — while:
 
-- having **no accessible name** (announced as an anonymous "dialog");
-- leaving **focus on the trigger behind the overlay**;
-- letting **Tab walk into the page behind it**. `aria-modal` asks assistive
+- having no accessible name (announced as an anonymous "dialog");
+- leaving focus on the trigger behind the overlay;
+- letting Tab walk into the page behind it. `aria-modal` asks assistive
   technology to ignore background content; it does not stop the browser
   focusing it, so a keyboard user silently ended up operating a page they
   could not see;
-- never **restoring focus** on close.
+- never restoring focus on close.
 
 All four are fixed and covered by tests. Focus moves to the panel rather than
 the first control, because in DOM order the first control is Close — entering
@@ -112,14 +112,14 @@ tripwire fails it if the count grows.
 | --- | --- | --- |
 | `no-autofocus` | 4 search/location popovers | Focus lands in a field the user just deliberately opened. Autofocus is harmful on page load; here it saves a tab rather than stealing focus. |
 | `media-has-caption` | 2 video renderers | A captions track *is* rendered when the author supplies one; the rule cannot see a conditional child. |
-| `media-has-caption` | `LiveStreamPlayer` | **A real gap, not a false positive.** See below. |
-| `media-has-caption` | `ProductMediaVideo` | **A real gap, not a false positive.** Vendor-uploaded product videos arrive with no caption track, and an empty track would falsely claim captions exist. One renderer serves both the product gallery and the full-size viewer, so the exception is stated once rather than once per surface. Closing it needs captions from the vendor or an ingest-side captioning service. |
+| `media-has-caption` | `LiveStreamPlayer` | A real gap, not a false positive. See below. |
+| `media-has-caption` | `ProductMediaVideo` | A real gap, not a false positive. Vendor-uploaded product videos arrive with no caption track, and an empty track would falsely claim captions exist. One renderer serves both the product gallery and the full-size viewer, so the exception is stated once rather than once per surface. Closing it needs captions from the vendor or an ingest-side captioning service. |
 
 ### The live-stream caption gap
 
 `frontend/src/components/live/LiveStreamPlayer.tsx` suppressed this rule with
-no explanation before 2026-09-27. Live video with no captions fails **WCAG
-1.2.4 (Captions, Live), level AA** — the level this platform claims. Closing
+no explanation before 2026-09-27. Live video with no captions fails WCAG
+1.2.4 (Captions, Live), level AA — the level this platform claims. Closing
 it requires a real-time captioning service on the ingest side, which is
 infrastructure rather than markup. It is recorded here and justified in the
 source instead of being silently suppressed, because a suppressed rule with
@@ -131,18 +131,18 @@ no reason is indistinguishable from a rule nobody understood.
 
 Recorded rather than quietly closed:
 
-- **Drag reordering in the page builder has no keyboard equivalent.** Node
+- Drag reordering in the page builder has no keyboard equivalent. Node
   selection and editing now work from the keyboard; moving a node by drag does
   not. This needs a keyboard reorder affordance (move up/down commands), which
   is a feature, not a fix.
-- **Colour contrast is not verified in CI.** It needs a real browser; the
+- Colour contrast is not verified in CI. It needs a real browser; the
   Playwright suite is the right home for an axe pass, and the tokens check
   only covers the palette, not every composed surface.
-- **Coverage is primitives-first.** The runtime tests cover shared components,
+- Coverage is primitives-first. The runtime tests cover shared components,
   not all 211 pages. Static linting covers every file, so the gap is DOM-level
   issues on individual pages.
-- **Live streams have no captions** (WCAG 1.2.4, level AA) — see above.
-- **No screen-reader testing by a human.** Automated tooling catches roughly
+- Live streams have no captions (WCAG 1.2.4, level AA) — see above.
+- No screen-reader testing by a human. Automated tooling catches roughly
   a third of WCAG issues. Phase 8 remains `FORMAL_AUDIT_REQUIRED` in
   `docs/ops/production-status.json` for exactly this reason: nothing here is a
   substitute for someone navigating the checkout with a screen reader.

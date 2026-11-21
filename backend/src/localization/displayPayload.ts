@@ -3,7 +3,7 @@
  * ============================================================
  * The storefront renders prices through one engine, but API consumers (mobile
  * apps, partners, server-rendered surfaces) need the same numbers. This module
- * attaches `displayPrice` to product payloads **in the visitor's currency**, so
+ * attaches `displayPrice` to product payloads in the visitor's currency, so
  * an API response and a rendered page can never disagree.
  *
  * Two rules make it cache-safe:

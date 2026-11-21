@@ -1,17 +1,17 @@
 # WMPC Gift Card — External Merchant Payment API
 
-**Version:** v1 · **Base URL:** `https://api.windels.com/api/v1/gift-cards/payments`
+Version: v1 · Base URL: `https://api.windels.com/api/v1/gift-cards/payments`
 
-The WMPC Gift Card is a **native WINDELS Marketplace Community store-value
-product**. Approved external websites, apps, marketplaces and merchants can
+The WMPC Gift Card is a native WINDELS Marketplace Community store-value
+product. Approved external websites, apps, marketplaces and merchants can
 accept WMPC Gift Cards as a payment method through this API. WMPC remains the
-**central authority and source of truth** for every gift card, balance,
+central authority and source of truth for every gift card, balance,
 authorization, redemption, payment transaction and audit trail.
 
-- External platforms do **not** own the gift card, do **not** maintain its
-  balance, and do **not** validate or redeem it independently.
-- This API is a WMPC-native product. There is **no Apple Gift Card or Google
-  Gift Card functionality** anywhere in it, and none may be added.
+- External platforms do not own the gift card, do not maintain its
+  balance, and do not validate or redeem it independently.
+- This API is a WMPC-native product. There is no Apple Gift Card or Google
+  Gift Card functionality anywhere in it, and none may be added.
 
 ---
 
@@ -19,7 +19,7 @@ authorization, redemption, payment transaction and audit trail.
 
 | Environment | Base URL | Behaviour |
 |---|---|---|
-| Sandbox | `https://api.windels.com/api/v1/gift-cards/payments` + header `X-WMPC-Environment: sandbox` | Simulated cards and balances. **Never** touches real gift-card balances or records. |
+| Sandbox | `https://api.windels.com/api/v1/gift-cards/payments` + header `X-WMPC-Environment: sandbox` | Simulated cards and balances. Never touches real gift-card balances or records. |
 | Production | same URL + header `X-WMPC-Environment: production` | Real WMPC Gift Cards, real ledger entries. |
 
 Sandbox and production credentials are issued separately at onboarding.
@@ -35,7 +35,7 @@ X-WMPC-Client-Secret: wmpc_sec_…
 X-WMPC-Environment:   sandbox | production
 ```
 
-**Optional request signing** (recommended for high-value flows) — add:
+Optional request signing (recommended for high-value flows) — add:
 
 ```
 X-WMPC-Timestamp: ISO-8601 UTC (max 5 minutes skew)
@@ -45,13 +45,13 @@ X-WMPC-Signature: hex HMAC-SHA256(client_secret, "{timestamp}.{METHOD}.{path}")
 `path` is the request path without the query string. Signed requests with a
 stale timestamp or invalid signature are rejected with `401`.
 
-**Rate limit:** per-merchant sliding window, default 60 requests/minute
+Rate limit: per-merchant sliding window, default 60 requests/minute
 (configurable per merchant). `429 MERCHANT_RATE_LIMIT` when exceeded.
 
 ## 3. Idempotency
 
 Every mutating operation accepts an `idempotency_key` (8–128 chars). Retrying
-the **same key** returns the **original result** — the gift card is never
+the same key returns the original result — the gift card is never
 charged twice. Reusing a key for a *different* request returns
 `409 IDEMPOTENCY_CONFLICT`.
 
@@ -65,7 +65,7 @@ intent CREATED → authorize AUTHORIZED → capture CAPTURED → (settle SETTLED
                     VOIDED
 ```
 
-Authorizations hold the amount for **10 minutes**; uncaptured authorizations
+Authorizations hold the amount for 10 minutes; uncaptured authorizations
 expire automatically and the hold is released. Illegal transitions (e.g.
 `DECLINED → CAPTURED`) are impossible.
 
@@ -114,7 +114,7 @@ GET /{intent_id}
 → 200 { intent_id, merchant_reference, status, amount, currency, expires_at,
         authorization: {…}, payment: { id, status, amount, refunded_amount, … } }
 ```
-**Never** trust only the browser result — mark orders paid from this
+Never trust only the browser result — mark orders paid from this
 endpoint or the signed webhook.
 
 ### 5.6 Refund
@@ -123,7 +123,7 @@ POST /payments/{payment_id}/refund
 { "amount": 5000, "reason": "…", "idempotency_key": "…" }  // amount optional (≤ refundable)
 → 200 { id, status: "COMPLETED", amount }
 ```
-Refunds restore value to the gift card **per WMPC policy** through the
+Refunds restore value to the gift card per WMPC policy through the
 immutable ledger; they can never exceed the payment or the card face value.
 
 ### 5.7 Lists (merchant-scoped)
@@ -139,8 +139,8 @@ Configure the webhook URL + secret at onboarding. Events:
 `payment.failed` · `payment.expired` · `payment.voided` ·
 `payment.refunded` · `gift_card.payment.completed`
 
-Every payload contains a unique `event_id` — **process each event exactly
-once** by persisting the event id. Delivery: up to 8 attempts with
+Every payload contains a unique `event_id` — process each event exactly
+once by persisting the event id. Delivery: up to 8 attempts with
 exponential backoff (1m → 24h), then the event is marked dead (replayable
 from `GET /webhook-events`).
 
@@ -149,9 +149,9 @@ Verification: the header `X-WMPC-Signature` is
 
 ## 7. Ledger, settlement & reconciliation
 
-Every transaction writes an **immutable ledger row** (`AUTHORIZE` /
+Every transaction writes an immutable ledger row (`AUTHORIZE` /
 `CAPTURE` / `VOID` / `EXPIRED` / `REFUND`) with previous/new available
-balance, idempotency key and references. Settlement is a **separate record**
+balance, idempotency key and references. Settlement is a separate record
 (gross, WMPC fee, net, batch, destination, reconciliation reference) —
 a captured payment does not mean the merchant is settled.
 

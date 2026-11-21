@@ -1,9 +1,9 @@
 # WMPC Python SDK
 
-WINDELS MarketPlace Community — Python client. **Zero dependencies**
+WINDELS MarketPlace Community — Python client. Zero dependencies
 (stdlib `urllib` only), Python ≥ 3.9.
 
-- `wmpc/operations.py` — **generated** (1,548 methods, one per REST
+- `wmpc/operations.py` — generated (1,548 methods, one per REST
   operation). Regenerate with `npm --prefix backend run sdk:generate`;
   verify with `sdk:check`. See `GENERATED.md`.
 - `wmpc/_runtime.py` — hand-written client: bearer auth, `X-Tenant-ID`,

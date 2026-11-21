@@ -1,6 +1,6 @@
 # WMPC Mobile — Web Parity Audit
 
-Audit of all **240** Next.js routes in `frontend/src/app` against the Expo app in `mobile/`. The route list was generated from the live `app/**/page.tsx` tree; every mobile route named here is registered in `mobile/src/navigation/types.ts` and `RootNavigator.tsx` and typechecks against its screen.
+Audit of all 240 Next.js routes in `frontend/src/app` against the Expo app in `mobile/`. The route list was generated from the live `app/**/page.tsx` tree; every mobile route named here is registered in `mobile/src/navigation/types.ts` and `RootNavigator.tsx` and typechecks against its screen.
 
 ## Legend
 
@@ -10,7 +10,7 @@ Audit of all **240** Next.js routes in `frontend/src/app` against the Expo app i
 | 🟨 Partial | Primary journey native; an adjacent web capability is missing (see *Gap*). |
 | ⬜ Web only | Deliberately not in the app (desktop console, marketing page, Telegram/WhatsApp channel). Unknown links never dead-end: they open the in-app Info screen or the system browser. |
 
-**Verification** is what was actually executed for this build: `tsc` strict typecheck, `lint` ESLint, `bundle` `expo export` for Android and iOS, `jest` unit tests. No emulator/device was available, so no screen was visually verified on hardware.
+Verification is what was actually executed for this build: `tsc` strict typecheck, `lint` ESLint, `bundle` `expo export` for Android and iOS, `jest` unit tests. No emulator/device was available, so no screen was visually verified on hardware.
 
 ## ✅ In app — 84 routes
 
@@ -269,8 +269,8 @@ Audit of all **240** Next.js routes in `frontend/src/app` against the Expo app i
 
 ## Coverage summary
 
-- **84** routes have a native equivalent (35% of the web surface).
-- **19** routes are partially covered on mobile.
-- **137** routes are web-only (desktop consoles, enterprise/marketing pages, Telegram/WhatsApp channels).
+- 84 routes have a native equivalent (35% of the web surface).
+- 19 routes are partially covered on mobile.
+- 137 routes are web-only (desktop consoles, enterprise/marketing pages, Telegram/WhatsApp channels).
 
 Customer marketplace, account, checkout, vendor operations, delivery and the marketplace-admin areas have native coverage. The remaining web surface is deliberately desktop: enterprise consoles (`/erp`, `/b2b`, `/iam`, `/data-*`), the CMS/page builder and analytics consoles that only work on a large screen.

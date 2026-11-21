@@ -1,9 +1,9 @@
 # Shipping the WMPC mobile binaries (APK / AAB / IPA)
 
-> **Short answer to "can you build the APK and the iOS file?"**
+> Short answer to "can you build the APK and the iOS file?"
 > The Android binaries (.apk / .aab) can be built on any Linux, macOS or Windows
 > machine with JDK 17 + the Android SDK, or on a free GitHub-hosted runner, or in
-> the cloud with EAS. The iOS installable (.ipa) **cannot** be built on Linux or
+> the cloud with EAS. The iOS installable (.ipa) cannot be built on Linux or
 > Windows at all — it needs Xcode on macOS (or EAS). An unsigned iOS *Simulator*
 > build can be produced on a macOS runner without an Apple Developer account.
 >
@@ -24,8 +24,8 @@ which backend it talks to), [`docs/mobile/redesign-report.md`](redesign-report.m
 | Android debug APK | `.apk` | Linux / macOS / Windows / GitHub runner | none (debug key) |
 | Android release APK | `.apk` | Linux / macOS / Windows / GitHub runner | upload key (optional; debug key works for sideloading) |
 | Google Play bundle | `.aab` | Linux / macOS / Windows / GitHub runner / EAS | upload key (mandatory for Play) |
-| iOS Simulator app | `.zip` of `.app` | **macOS only** (or the `ios-simulator` EAS profile) | none |
-| iOS ad-hoc / TestFlight / App Store | `.ipa` | **macOS + Xcode, or EAS** | Apple Distribution certificate + provisioning profile |
+| iOS Simulator app | `.zip` of `.app` | macOS only (or the `ios-simulator` EAS profile) | none |
+| iOS ad-hoc / TestFlight / App Store | `.ipa` | macOS + Xcode, or EAS | Apple Distribution certificate + provisioning profile |
 | Store submission | — | Google Play Console, App Store Connect / Transporter | store accounts |
 
 App identity (from `mobile/app.json`): bundle id / package
@@ -102,7 +102,7 @@ Install on a connected device:
 adb install -r mobile/dist-native/wmpc-2.0.0-1-release.apk
 ```
 
-**Release builds refuse to run without `EXPO_PUBLIC_API_URL`.** Without it the
+Release builds refuse to run without `EXPO_PUBLIC_API_URL`. Without it the
 bundle would be compiled against the `app.json` default
 (`http://localhost:5000`), which cannot resolve from a phone — the app would look
 "offline" on every screen. Pass `--allow-default-api` only for a throwaway build.
@@ -208,7 +208,7 @@ is a manual workflow ("Run workflow" in the Actions tab) with four tasks:
 | `ios-simulator` | `macos-14` (Xcode preinstalled) | `wmpc-ios-simulator` (`.zip` of `.app`) | none |
 | `eas-cloud` | `ubuntu-latest` | signed APK / AAB / IPA | `EXPO_TOKEN` + EAS credentials |
 
-Every run attaches the binary to the run page under **Artifacts** (30 days).
+Every run attaches the binary to the run page under Artifacts (30 days).
 
 Optional repository secrets for a Play-uploadable Android build:
 
@@ -238,7 +238,7 @@ Edit `mobile/app.json` and re-generate:
 | `expo.android.versionCode` | Android integer | must strictly increase for Play |
 | `expo.ios.buildNumber` | iOS string integer | must strictly increase for App Store Connect |
 
-EAS `autoIncrement` is deliberately **off** (`appVersionSource: "local"`), so the
+EAS `autoIncrement` is deliberately off (`appVersionSource: "local"`), so the
 committed `app.json` stays the single source of truth; bump it in the PR that
 ships the release.
 

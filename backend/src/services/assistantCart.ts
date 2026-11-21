@@ -3,10 +3,10 @@
  *
  * Two rules govern this module, both from the AI 2.0 brief (§6):
  *
- *  1. **No AI-owned cart.** Every write goes through the authoritative
+ *  1. No AI-owned cart. Every write goes through the authoritative
  *     `windels.gateway.service` cart functions, which already own the
  *     `CartSession` row, stock checks and totals. Nothing here stores state.
- *  2. **No invented targets.** A cart action is only prepared when a real
+ *  2. No invented targets. A cart action is only prepared when a real
  *     catalogue row matched. If "add the Samsung to my cart" is ambiguous, the
  *     assistant asks which one — it never guesses and never fabricates a
  *     product to make the action feel complete.

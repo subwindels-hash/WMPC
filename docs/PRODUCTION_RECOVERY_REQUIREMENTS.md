@@ -1,13 +1,13 @@
 # Production Database Recovery Requirements (Task 4) — 2026-11-05
 
-**Status: BLOCKED.** A disposable, production-*equivalent* rehearsal has been
+Status: BLOCKED. A disposable, production-*equivalent* rehearsal has been
 executed locally (separate embedded PostgreSQL instance, see
 `backend/scripts/pg-evidence/global-logistics-restore-rehearsal.mjs`), but no
 authorized production or production-equivalent managed environment has been
 restored. Production recovery readiness must not be claimed until §5 is done.
 
 ## 1. Backup requirements (production)
-- Managed PostgreSQL with **point-in-time recovery** (WAL archiving) or, at
+- Managed PostgreSQL with point-in-time recovery (WAL archiving) or, at
   minimum, automated daily base backups plus WAL retention ≥ 7 days.
 - Backups encrypted at rest, stored in a separate account/region from the
   primary, with access limited to a named recovery role (not the application
@@ -27,21 +27,21 @@ restored. Production recovery readiness must not be claimed until §5 is done.
 | Audit-relevant restores (legal hold) | Per counsel instruction; audit tables are append-only and restores must not rewrite them |
 
 ## 3. Recovery objectives (targets, not yet evidenced in production)
-- **RPO:** ≤ 15 minutes (PITR) — aspirational until WAL archiving is proven.
-- **RTO:** ≤ 4 hours for full platform restore; ≤ 1 hour for read-only
+- RPO: ≤ 15 minutes (PITR) — aspirational until WAL archiving is proven.
+- RTO: ≤ 4 hours for full platform restore; ≤ 1 hour for read-only
   forensic restore of audit tables.
-- Objectives are **NOT TESTED** against production infrastructure.
+- Objectives are NOT TESTED against production infrastructure.
 
 ## 4. Restore procedure (rehearsed locally; adapt tooling in production)
-1. Provision a **separate** instance (never restore over the primary).
+1. Provision a separate instance (never restore over the primary).
 2. Restore base backup + WAL to the target time (or load the checksummed
    COPY backup used by the rehearsal script).
 3. Run all migrations with `scripts/pg-evidence/apply-migrations.mjs`
    (145 migrations at the time of writing, incl. F-02/F-04) and confirm the
    runner's least-privilege exceptions are re-applied.
 4. If loading data manually: load with FK triggers deferred
-   (`session_replication_role=replica`), then **realign every identity
-   sequence** (`setval` to MAX(id)) — the rehearsal proved inserts collide
+   (`session_replication_role=replica`), then realign every identity
+   sequence (`setval` to MAX(id)) — the rehearsal proved inserts collide
    without this step.
 5. Verify before cutover: migration count, RLS enabled/FORCE on registry
    tables, trigger inventory, runtime-role privileges (no DELETE on
@@ -59,4 +59,4 @@ restored. Production recovery readiness must not be claimed until §5 is done.
 - [ ] Named recovery owner + on-call runbook sign-off.
 - [ ] Backup alerting demonstrated end-to-end.
 
-Until every box is checked: **production recovery readiness = BLOCKED.**
+Until every box is checked: production recovery readiness = BLOCKED.

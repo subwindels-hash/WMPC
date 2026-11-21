@@ -1,10 +1,10 @@
 # WMPC — Third-Party Gift Card Trading, Redemption & Payout
 
-**Session 38 implementation note · 2026-10-20**
+Session 38 implementation note · 2026-10-20
 
 ## Status at a glance
 
-A third-party gift-card trade module has been added alongside—not inside—the WMPC-branded gift-card platform and the external gift-card *sales* marketplace. It is **not production enabled**. No approved customer-card buyback provider, provider credentials, commercial settlement approval, or real-provider sandbox evidence is present in this checkout. The module therefore fails closed: provider rows and products default disabled; no provider capability is inferred from a brand name; Reloadly is classified as issuance/rate discovery only and is explicitly unable to buy back, verify, or settle customer-submitted cards.
+A third-party gift-card trade module has been added alongside—not inside—the WMPC-branded gift-card platform and the external gift-card *sales* marketplace. It is not production enabled. No approved customer-card buyback provider, provider credentials, commercial settlement approval, or real-provider sandbox evidence is present in this checkout. The module therefore fails closed: provider rows and products default disabled; no provider capability is inferred from a brand name; Reloadly is classified as issuance/rate discovery only and is explicitly unable to buy back, verify, or settle customer-submitted cards.
 
 The generic REST adapter is an integration boundary with strict request, status, timeout, signature, and idempotency contracts. It is not evidence that a real provider implements that contract. Do not enable a provider or product until it is selected, contracted, legally reviewed, integrated against its official current docs, and tested in its approved sandbox.
 
@@ -35,7 +35,7 @@ The toggle defaults to `false`; enabling it without either approval reference fa
 
 | Adapter/category | Quote | Verify | Customer-card buyback | Financial settlement | Current conclusion |
 |---|---:|---:|---:|---:|---|
-| Reloadly / `RATE_DISCOVERY` | No buyback quote | No | **No** | **No** | Issuance products are not customer-submitted redemption products. Adapter hard-fails buyback calls. |
+| Reloadly / `RATE_DISCOVERY` | No buyback quote | No | No | No | Issuance products are not customer-submitted redemption products. Adapter hard-fails buyback calls. |
 | Generic `BUYBACK_API` REST contract | If contract supports it | If contract supports it | If contract supports it | Only explicit final settlement reference + amount | Disabled until a selected, authorized provider and its official API contract are verified. Capabilities default false. |
 | `CONTROLLED_DESK` | No automated quote | Manual review | Controlled/manual | Never auto-settles | No UI or API path can turn review into an automatic wallet credit. |
 | Paystack / Flutterwave bank payout | Not applicable | Bank beneficiary resolution | Not applicable | Final transfer success/failure/reversal | Real adapters use the existing Nigerian payout rails; they fail closed without credentials. A queued/accepted transfer is still PROCESSING. |
@@ -117,28 +117,28 @@ Public callback paths (no JWT; signatures are mandatory):
 
 ## 7. Verification performed in this workspace (2026-10-20)
 
-**Passed**
+Passed
 
 - Fresh-database migration verification previously applied the full 94-migration chain, including this additive migration, to embedded PostgreSQL 17.10. New gift-card trade tables are FORCE RLS; schema/baseline migration checks pass.
 - `npm run lint` passed in both backend and frontend; frontend `npm run typecheck` passed.
 - Frontend production build passed: 357 generated static pages; shared first-load JavaScript 103 kB.
 - Security posture (769 source files / 9 rules), personal-data registry (127 tables), baseline migration check, OpenAPI/GraphQL/SDK/docs-portal/diagram drift checks, and verified inventory all passed.
 - Frontend-to-OpenAPI contract tests passed after the generated spec was corrected to include nested admin-router endpoints; regression checks now pin admin RBAC in `backend/tests/openapiSpec.test.ts`.
-- New gift-card trading PostgreSQL lifecycle/payout tests passed **4/4** against local embedded PostgreSQL, including no credit before settlement, duplicate signed webhook idempotency, rejection of account credentials, verified beneficiary, withdrawal hold, final debit, and reversal. The test process logged expected Redis connection-refused warnings; its PostgreSQL-backed behavior passed.
-- Full backend suite: **2,916 passed, 8 failed, 291 skipped**. The eight failures are existing homepage/static-source assertions in `b2bHomepage`, `christmasHomepage` (three), `commerceHomepage`, `enterpriseHomepage`, `partsXviXxiCommerce`, and `sourcingHomepage`; none is in the gift-card trading implementation. Full frontend suite: **667 passed, 1 failed**; the remaining failure is the existing navigation-catalog assertion that `/auctions` is absent from the site catalog/system-route allowlist. `ProductDetailReliability` and `ProductDetailLayout` focused tests pass (22/22); `formatNaira` now renders “Price unavailable” for missing/non-finite API price data rather than throwing or displaying a fabricated zero.
+- New gift-card trading PostgreSQL lifecycle/payout tests passed 4/4 against local embedded PostgreSQL, including no credit before settlement, duplicate signed webhook idempotency, rejection of account credentials, verified beneficiary, withdrawal hold, final debit, and reversal. The test process logged expected Redis connection-refused warnings; its PostgreSQL-backed behavior passed.
+- Full backend suite: 2,916 passed, 8 failed, 291 skipped. The eight failures are existing homepage/static-source assertions in `b2bHomepage`, `christmasHomepage` (three), `commerceHomepage`, `enterpriseHomepage`, `partsXviXxiCommerce`, and `sourcingHomepage`; none is in the gift-card trading implementation. Full frontend suite: 667 passed, 1 failed; the remaining failure is the existing navigation-catalog assertion that `/auctions` is absent from the site catalog/system-route allowlist. `ProductDetailReliability` and `ProductDetailLayout` focused tests pass (22/22); `formatNaira` now renders “Price unavailable” for missing/non-finite API price data rather than throwing or displaying a fabricated zero.
 
-**Not passed / incomplete**
+Not passed / incomplete
 
 - Backend strict typecheck was attempted twice, but the TypeScript child process was terminated by `SIGKILL` while using the configured 3,328 MiB heap budget, including on a standalone rerun. This is an environment/resource failure, not a reported TypeScript diagnostic; backend lint and the focused/full Vitest checks pass. Do not claim backend typecheck is green.
 - No third-party buyback provider was selected or sandbox-tested. No provider credentials, settlement approval/evidence, bank payout sandbox evidence, live withdrawal test, legal approval, hosted staging validation, or production deployment exists. There is no evidence of production eligibility or provider recoverability. This feature must remain disabled; the release gate is not met.
 
 ## 8. Latest continuation recheck (2026-10-21)
 
-- Full backend suite: **2,924 passed, 291 skipped** across 230 passing test files. Full frontend suite: **668 passed** across 82 test files. The skipped tests include database-gated suites; the current run did not validate the gift-card PostgreSQL lifecycle against a live database.
+- Full backend suite: 2,924 passed, 291 skipped across 230 passing test files. Full frontend suite: 668 passed across 82 test files. The skipped tests include database-gated suites; the current run did not validate the gift-card PostgreSQL lifecycle against a live database.
 - Frontend typecheck/lint and backend lint passed. Prisma offline generation validated 736 models and 89 enums. `git diff --check` passed.
 - Backend typecheck was retried with a 3,072 MiB heap. It reached the V8 heap limit and terminated with `SIGABRT`/out-of-memory, without producing a TypeScript diagnostic; do not report the backend typecheck as passed.
 - A second release-control layer is now implemented: the module's customer-facing trade and dedicated payout entrypoints remain unavailable unless `WMPC_GIFT_CARD_TRADING_ENABLED=true` and separate authorization and settlement approval references are supplied. Startup validation rejects an enabled toggle without both references. The example environment files keep this toggle false.
-- The production gate remains **not met**. No real buyback provider, current official provider API documentation, credentials, approved sandbox evidence, settlement approval/evidence, legal approval, or production deployment was verified in this continuation. Do not enable the capability or describe test-only provider fixtures as real provider success.
+- The production gate remains not met. No real buyback provider, current official provider API documentation, credentials, approved sandbox evidence, settlement approval/evidence, legal approval, or production deployment was verified in this continuation. Do not enable the capability or describe test-only provider fixtures as real provider success.
 
 ## 9. Instant redemption → wallet → withdrawal (2026-10-25, Session 39)
 
@@ -158,19 +158,19 @@ in `docs/ops/gift-card-instant-withdrawal.md`:
   the request instead of paying from invented funds. `COMPLETED` requires an exact
   provider-confirmed amount.
 - Two independent switches still gate live money: the deployment release gate
-  (`WMPC_INSTANT_WITHDRAWALS_ENABLED` + approval id) **and** the Super Admin policy.
-  Both default to off. The production gate in §7 therefore remains **not met**.
+  (`WMPC_INSTANT_WITHDRAWALS_ENABLED` + approval id) and the Super Admin policy.
+  Both default to off. The production gate in §7 therefore remains not met.
 - The legacy `POST /wallet/withdraw` endpoint (immediate debit, `COMPLETED` with no
   provider transfer) is retired and returns `410 LEGACY_WALLET_WITHDRAW_RETIRED`
   unless `WMPC_LEGACY_WALLET_WITHDRAW_ENABLED=true`.
 
 ## 10. Buyback provider selection — outstanding item (2026-11-06)
 
-**Status: BLOCKED — no live provider selected or approved.** Candidate providers
-identified for evaluation only — **Prestmit** (priority candidate), **Sogo Africa**,
-**NPay Africa**, **Ravex** — in that recommended evaluation order. Their advertised
+Status: BLOCKED — no live provider selected or approved. Candidate providers
+identified for evaluation only — Prestmit (priority candidate), Sogo Africa,
+NPay Africa, Ravex — in that recommended evaluation order. Their advertised
 capabilities (rate calculation, webhooks, NGN payout, transaction lifecycle) are
-**not** verified WMPC integrations and must not be treated as confirmed partners.
+not verified WMPC integrations and must not be treated as confirmed partners.
 
 Before any provider is selected, the ten-step evaluation applies: official API docs
 and developer access; auth/permissions/credential management; supported
@@ -182,12 +182,12 @@ transactions. The architecture above stays provider-neutral with individual
 adapters, and no provider receives direct unrestricted access to WMPC customer
 wallets or financial records.
 
-Activation restrictions (unchanged): provider selection **PENDING**, provider API
-verification **NOT VERIFIED**, sandbox integration **PENDING**, live provider
-connection **NOT APPROVED**, live gift-card trading / automatic wallet crediting /
-automated payouts **DISABLED**. No provider credentials may be invented, no API
+Activation restrictions (unchanged): provider selection PENDING, provider API
+verification NOT VERIFIED, sandbox integration PENDING, live provider
+connection NOT APPROVED, live gift-card trading / automatic wallet crediting /
+automated payouts DISABLED. No provider credentials may be invented, no API
 access assumed, and no customer wallet credited from unverified provider responses.
 Production activation requires a selected provider, verified API access, sandbox
 certification, reconciliation evidence and explicit authorization.
 
-**Final status: `GIFT_CARD_PROVIDER_SELECTION = PENDING`; `LIVE_PROVIDER_INTEGRATION = NOT_APPROVED`; `LIVE_TRADING = DISABLED`.**
+Final status: `GIFT_CARD_PROVIDER_SELECTION = PENDING`; `LIVE_PROVIDER_INTEGRATION = NOT_APPROVED`; `LIVE_TRADING = DISABLED`.

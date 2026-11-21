@@ -1,11 +1,11 @@
 # PR #188 — Phase 1 Implementation Authorization Package
 
-**Milestone:** Approved Remediation Phase 1: Consent, Privacy and Conversion Integrity  
-**Prepared:** 2026-11-10  
-**Proposal baseline:** `517084a`; proposal-only approval recorded at `c75d6df`  
-**Decision required:** separate explicit implementation authorization  
-**Current status:** **PREPARED FOR REVIEW — NOT APPROVED — DO NOT IMPLEMENT**  
-**Release:** **NO GO — DO NOT MERGE OR DEPLOY**
+Milestone: Approved Remediation Phase 1: Consent, Privacy and Conversion Integrity  
+Prepared: 2026-11-10  
+Proposal baseline: `517084a`; proposal-only approval recorded at `c75d6df`  
+Decision required: separate explicit implementation authorization  
+Current status: PREPARED FOR REVIEW — NOT APPROVED — DO NOT IMPLEMENT  
+Release: NO GO — DO NOT MERGE OR DEPLOY
 
 ## 1. Decision requested
 
@@ -25,30 +25,30 @@ Each package must be a separately reviewable commit or commit set. A failure sto
 
 ## 2. Exact proposed change inventory
 
-Paths are relative to the repository root. New files are marked **NEW**. Functions listed are the permitted implementation surface; helpers may be added only within the stated modules to avoid duplicated security logic.
+Paths are relative to the repository root. New files are marked NEW. Functions listed are the permitted implementation surface; helpers may be added only within the stated modules to avoid duplicated security logic.
 
 ### 2.1 Package 1A — GA-01: send-time consent enforcement
 
-**Root cause:** `deliverGoogleAdsEvent` checks global activation but not current event enablement or current account consent before upload.
+Root cause: `deliverGoogleAdsEvent` checks global activation but not current event enablement or current account consent before upload.
 
 | File | Exact function/section | Proposed correction |
 |---|---|---|
-| `backend/src/services/advertisingMeasurement.shared.ts` | existing consent constants and `isValidAdvertisingDeviceConsent`; **new pure eligibility result/helper** | Define shared bounded eligibility reasons and activation/consent floor semantics without financial or payload mutation. |
+| `backend/src/services/advertisingMeasurement.shared.ts` | existing consent constants and `isValidAdvertisingDeviceConsent`; new pure eligibility result/helper | Define shared bounded eligibility reasons and activation/consent floor semantics without financial or payload mutation. |
 | `backend/src/services/googleAds/googleAds.conversions.ts` | `claimGoogleAdsConversions` | Use the same eligibility evaluator as delivery; retain authenticated device-consent and notice-version checks. |
 | `backend/src/services/googleAds/googleAds.worker.ts` | `deliverGoogleAdsEvent`; worker-only eligibility/transition helper | Recheck active integration, current event enablement/activation and current valid consent immediately before delivery lease and upload. Suppress ineligible rows; never revive them after renewed consent. |
 | `backend/src/services/googleAds/googleAds.settings.ts` | `eventFloor` consumers via existing settings types only | No new settings behavior unless a type import is needed; do not alter OAuth, reporting or account binding. |
 | `backend/tests/googleAds.worker.test.ts` | `Google Ads conversion delivery` suite | Add withdrawal/disablement/floor/no-upload tests and update result-state expectations. |
 | `backend/tests/googleAds.service.test.ts` | verified conversion/consent tests | Add shared eligibility and historical-event suppression tests. |
 
-**Expected state semantics:** introduce `suppressed` and `waiting` return outcomes only where needed; use existing `SUPPRESSED` persistence for ineligible rows. Eligibility requires current consent of the required notice version and `occurred_at >= max(consent.granted_at, event.activatedAt)`. A re-grant must not make a historically suppressed row eligible.
+Expected state semantics: introduce `suppressed` and `waiting` return outcomes only where needed; use existing `SUPPRESSED` persistence for ineligible rows. Eligibility requires current consent of the required notice version and `occurred_at >= max(consent.granted_at, event.activatedAt)`. A re-grant must not make a historically suppressed row eligible.
 
-**Security/privacy effect:** consent withdrawal and event disablement become fail-closed at the final WMPC-controlled delivery point. No order/payment facts are changed. No new identifier is collected.
+Security/privacy effect: consent withdrawal and event disablement become fail-closed at the final WMPC-controlled delivery point. No order/payment facts are changed. No new identifier is collected.
 
-**Acceptance:** every ineligible case results in zero calls to `uploadGoogleAdsClickConversion`; eligible rows retain existing dedupe and retry semantics; consent re-grant does not resurrect historical rows.
+Acceptance: every ineligible case results in zero calls to `uploadGoogleAdsClickConversion`; eligible rows retain existing dedupe and retry semantics; consent re-grant does not resurrect historical rows.
 
 ### 2.2 Package 1B — GA-08: Sign Up exclusion and notice correction
 
-**Root cause:** registration emits an excluded Google `sign_up` event and enhanced identifiers; admin/public copy still advertises account creation.
+Root cause: registration emits an excluded Google `sign_up` event and enhanced identifiers; admin/public copy still advertises account creation.
 
 | File | Exact function/section | Proposed correction |
 |---|---|---|
@@ -63,39 +63,39 @@ Paths are relative to the repository root. New files are marked **NEW**. Functio
 | `frontend/tests/components/RegisterForm.test.tsx`; `frontend/tests/components/CustomerRegisterPage.test.tsx`; `frontend/tests/components/VendorRegisterPage.test.tsx` | registration success/failure suites | Assert zero Google event/enhanced-data calls while preserving registration behavior. |
 | `frontend/tests/lib/googleAds.test.ts` | config/event mapping tests | Assert legacy sign_up is ignored and remaining events are unchanged. |
 
-**Explicit exclusion:** do not execute Sign Up conversion verification, including browser dataLayer/network inspection intended to observe a real Sign Up conversion. Registration unit tests may assert that Google-bound functions are never called; no real Google request is authorized.
+Explicit exclusion: do not execute Sign Up conversion verification, including browser dataLayer/network inspection intended to observe a real Sign Up conversion. Registration unit tests may assert that Google-bound functions are never called; no real Google request is authorized.
 
-**Security/privacy effect:** removes the unapproved registration event and registration-time enhanced identifier flow, reducing processing scope. Final notice wording requires the authorized privacy reviewer’s acceptance.
+Security/privacy effect: removes the unapproved registration event and registration-time enhanced identifier flow, reducing processing scope. Final notice wording requires the authorized privacy reviewer’s acceptance.
 
-**Acceptance:** no active source/config path supports Sign Up; legacy settings fail closed; registration succeeds/fails without Google instrumentation; public/admin scope contains no account-creation offer.
+Acceptance: no active source/config path supports Sign Up; legacy settings fail closed; registration succeeds/fails without Google instrumentation; public/admin scope contains no account-creation offer.
 
 ### 2.3 Package 1C prerequisite — GA-05/M1: migration RLS hardening only
 
-M1 is a **reviewed prerequisite**, not approval for the later OAuth M3 work.
+M1 is a reviewed prerequisite, not approval for the later OAuth M3 work.
 
 | File | Exact section | Proposed correction |
 |---|---|---|
 | `backend/prisma/migrations/20261110120000_google_ads_integration/migration.sql` | current lines 54–67, Google credential/event policies | Because reviewed evidence says the migration is unapplied, amend only Google policies with FORCE RLS, intended runtime/service roles, and USING/WITH CHECK invariants. Reconfirm unapplied status before editing; if applied anywhere, stop and require a new corrective-migration plan. |
 | `backend/prisma/migrations/000000000000_baseline/migration.sql` | generated Google table/policy section | Regenerate only through the repository’s approved Prisma baseline process after M1 review; no hand-edited unrelated schema. |
 | `backend/tests/tenantRlsMigrationIntegrity.test.ts` | migration-policy assertions | Add exact Google FORCE/role/write-policy checks without changing unrelated census expectations. |
-| `backend/tests/migrationPrivilegeRegression.db.test.ts` or a **NEW** googleAds RLS DB test file (not yet created) | real PostgreSQL privilege tests | Exercise table-owner/runtime/service identities and null/global rows in isolated staging. |
+| `backend/tests/migrationPrivilegeRegression.db.test.ts` or a NEW googleAds RLS DB test file (not yet created) | real PostgreSQL privilege tests | Exercise table-owner/runtime/service identities and null/global rows in isolated staging. |
 | `backend/prisma/domains/03_storefront_food_marketing_governance.prisma` | Google models | M1 requires no model change; include only if generation reveals a reviewed policy/service annotation requirement. Otherwise excluded. |
 
-**Security/privacy effect:** prevents table-owner bypass and unintended writes before lease/token fields are added. OAuth tables remain Super Admin/service-only; no OAuth callback behavior changes.
+Security/privacy effect: prevents table-owner bypass and unintended writes before lease/token fields are added. OAuth tables remain Super Admin/service-only; no OAuth callback behavior changes.
 
-**Acceptance:** isolated real-PostgreSQL tests prove tenant isolation for table owner and every declared Google service identity; non-Google identities cannot read/write; migration diff touches only Google objects.
+Acceptance: isolated real-PostgreSQL tests prove tenant isolation for table owner and every declared Google service identity; non-Google identities cannot read/write; migration diff touches only Google objects.
 
 ### 2.4 Package 1C — GA-04/M2: browser dispatch acknowledgement and lease recovery
 
-**Root cause:** `browser_claimed_at` permanently consumes a row before browser dispatch, and `syncGoogleAdsConversions` has no acknowledgement/retry path.
+Root cause: `browser_claimed_at` permanently consumes a row before browser dispatch, and `syncGoogleAdsConversions` has no acknowledgement/retry path.
 
 | File | Exact function/section | Proposed correction |
 |---|---|---|
 | `backend/prisma/domains/03_storefront_food_marketing_governance.prisma` | `GoogleAdsEvent` model | Add nullable hashed claim token, lease expiry and browser-dispatched timestamp fields; add only the reviewed expired/unacknowledged claim index. |
-| **NEW** timestamped migration under `backend/prisma/migrations/` | M2 additive GoogleEvent changes | Add nullable columns/index only after M1; no financial-table or existing-order updates. Exact timestamp assigned only when authorized. |
+| NEW timestamped migration under `backend/prisma/migrations/` | M2 additive GoogleEvent changes | Add nullable columns/index only after M1; no financial-table or existing-order updates. Exact timestamp assigned only when authorized. |
 | `backend/prisma/migrations/000000000000_baseline/migration.sql` | generated GoogleEvent section | Regenerate after M2 approval/review using the standard process. |
-| `backend/src/services/googleAds/googleAds.conversions.ts` | `claimGoogleAdsConversions`; **new** `acknowledgeGoogleAdsConversions`; lease helper | Issue short leases and single-use random tokens, persist keyed hashes only, return claim IDs/tokens, atomically acknowledge dispatched rows, and permit reclaim after expiry. Recheck consent/settings at claim and acknowledgement. |
-| `backend/src/controllers/googleAds.controller.ts` | `claimSchema`, `claimGoogleAdsConversions`; **new** acknowledgement schema/controller | Validate bounded event IDs/tokens and authenticated actor; no payload/value/client-declared purchase input. |
+| `backend/src/services/googleAds/googleAds.conversions.ts` | `claimGoogleAdsConversions`; new `acknowledgeGoogleAdsConversions`; lease helper | Issue short leases and single-use random tokens, persist keyed hashes only, return claim IDs/tokens, atomically acknowledge dispatched rows, and permit reclaim after expiry. Recheck consent/settings at claim and acknowledgement. |
+| `backend/src/controllers/googleAds.controller.ts` | `claimSchema`, `claimGoogleAdsConversions`; new acknowledgement schema/controller | Validate bounded event IDs/tokens and authenticated actor; no payload/value/client-declared purchase input. |
 | `backend/src/routes/analytics.routes.ts` | Google conversion route section | Add authenticated, no-store acknowledgement endpoint with the existing analytics abuse controls; no anonymous or admin credential route. |
 | `frontend/src/lib/googleAds/events.ts` | `ClaimedGoogleAdsConversion`, `parseClaimedGoogleAdsConversion` | Parse bounded claim ID/token separately from conversion parameters; never place the token in dataLayer/gtag payloads. |
 | `frontend/src/lib/googleAds/sync.ts` | `syncGoogleAdsConversions` | Acknowledge only after `dispatchClaimedGoogleAdsConversion` returns success; parse/dispatch failures remain unacknowledged and reclaimable; batch acknowledgement without exposing tokens to Google. |
@@ -103,15 +103,15 @@ M1 is a **reviewed prerequisite**, not approval for the later OAuth M3 work.
 | `frontend/tests/lib/googleAds.test.ts` | claim parsing/sync tests | Add blocked script, malformed row, offline, partial acknowledgement and retry cases. |
 | `backend/docs/windels.openapi.yaml`; `backend/docs/windels-platform.openapi.yaml`; `backend/docs/windels-platform.graphql` | generated Google conversion contracts | Regenerate through repository scripts if the existing generation inventory includes this endpoint; review no unrelated output. |
 
-**Token/lease constraints:** raw tokens exist only in the claim response and browser memory; store only a keyed hash; acknowledgement means submitted to gtag, not accepted by Google. Consent withdrawal must prevent claim/ack and worker delivery. Stable transaction/event IDs remain the dedupe boundary.
+Token/lease constraints: raw tokens exist only in the claim response and browser memory; store only a keyed hash; acknowledgement means submitted to gtag, not accepted by Google. Consent withdrawal must prevent claim/ack and worker delivery. Stable transaction/event IDs remain the dedupe boundary.
 
-**Security/privacy effect:** prevents silent loss while avoiding bearer-token persistence, cross-user acknowledgement and indefinite claim retention. No real Tag Assistant or conversion network test is included.
+Security/privacy effect: prevents silent loss while avoiding bearer-token persistence, cross-user acknowledgement and indefinite claim retention. No real Tag Assistant or conversion network test is included.
 
-**Acceptance:** every pre-dispatch failure is reclaimable; replay/wrong-user/wrong-token acknowledgement fails; two tabs cannot both permanently consume a row; withdrawal wins over pending delivery; no token appears in logs, URLs, dataLayer or Google parameters.
+Acceptance: every pre-dispatch failure is reclaimable; replay/wrong-user/wrong-token acknowledgement fails; two tabs cannot both permanently consume a row; withdrawal wins over pending delivery; no token appears in logs, URLs, dataLayer or Google parameters.
 
 ### 2.5 Package 1D — GA-02: recoverable missing prerequisites
 
-**Root cause:** local attribution/configuration/value prerequisites throw non-retryable 422 errors after the attempt lease increments, causing first-attempt dead-letter.
+Root cause: local attribution/configuration/value prerequisites throw non-retryable 422 errors after the attempt lease increments, causing first-attempt dead-letter.
 
 | File | Exact function/section | Proposed correction |
 |---|---|---|
@@ -121,13 +121,13 @@ M1 is a **reviewed prerequisite**, not approval for the later OAuth M3 work.
 | `backend/tests/googleAds.worker.test.ts` | replace current missing-attribution dead-letter expectation | Test waiting, late recovery, no attempt consumption and genuine permanent rejection/exhaustion. |
 | `backend/tests/googleAds.service.test.ts` | attribution/configuration tests | Test late attribution and event configuration without changing verified financial evidence. |
 
-**Security/privacy effect:** recovery operates only on existing verified events and remains subordinate to GA-01 suppression. Error strings remain bounded and free of payloads, click IDs, OAuth data and PII.
+Security/privacy effect: recovery operates only on existing verified events and remains subordinate to GA-01 suppression. Error strings remain bounded and free of payloads, click IDs, OAuth data and PII.
 
-**Acceptance:** late-but-timely attribution/configuration can deliver exactly once; local waits consume no delivery attempt; genuine Google permanent rejection/exhausted attempts still dead-letter; withdrawn/disabled rows never recover into delivery.
+Acceptance: late-but-timely attribution/configuration can deliver exactly once; local waits consume no delivery attempt; genuine Google permanent rejection/exhausted attempts still dead-letter; withdrawn/disabled rows never recover into delivery.
 
 ### 2.6 Package 1E — GA-03: starvation-free reconciliation
 
-**Root cause:** repeated newest-first limited order/travel scans can select the same rows while older missing rows never enter the batch.
+Root cause: repeated newest-first limited order/travel scans can select the same rows while older missing rows never enter the batch.
 
 | File | Exact function/section | Proposed correction |
 |---|---|---|
@@ -136,11 +136,11 @@ M1 is a **reviewed prerequisite**, not approval for the later OAuth M3 work.
 | `backend/tests/googleAds.service.test.ts`; `backend/tests/googleAds.worker.test.ts` | reconciliation suites | Add continuous-insert, large-backlog, cursor-tie, travel, duplicate/race and eventual-completeness tests. |
 | `backend/docs/windels.openapi.yaml`; GraphQL artifacts | no direct change expected | Exclude unless a reviewed maintenance/admin response contract actually changes. |
 
-**Security/privacy effect:** reconciles only existing eligible verified records after activation and consent floors; no pre-activation backfill, arbitrary client event, financial mutation or expanded identifier set.
+Security/privacy effect: reconciles only existing eligible verified records after activation and consent floors; no pre-activation backfill, arbitrary client event, financial mutation or expanded identifier set.
 
-**Acceptance:** under continuous new payments, the oldest eligible missing event is eventually enqueued exactly once; duplicate/race runs preserve uniqueness; travel/specialist/gift-card/refund/currency behavior remains correct.
+Acceptance: under continuous new payments, the oldest eligible missing event is eventually enqueued exactly once; duplicate/race runs preserve uniqueness; travel/specialist/gift-card/refund/currency behavior remains correct.
 
-**Index stop condition:** M2b is not included. If representative `EXPLAIN` evidence shows an additional index is necessary, stop Package 1E and request separate M2b authorization with query plans, lock/online-index strategy and rollback.
+Index stop condition: M2b is not included. If representative `EXPLAIN` evidence shows an additional index is necessary, stop Package 1E and request separate M2b authorization with query plans, lock/online-index strategy and rollback.
 
 ## 3. Migration request and execution boundary
 
@@ -148,9 +148,9 @@ M1 is a **reviewed prerequisite**, not approval for the later OAuth M3 work.
 |---|---|---|---|
 | M1 | Mandatory prerequisite for M2 | Amend unapplied Google RLS migration and regenerate reviewed baseline; rehearse only in isolated staging after independent SQL review | Production execution; rewriting history if already applied; unrelated policy changes |
 | M2 | Required for GA-04 | Add nullable claim lease/hash/dispatch fields and one reviewed index; regenerate baseline; isolated forward/rollback rehearsal | Financial-table changes; raw-token storage; production execution |
-| M2b | **Excluded** | Query-plan inspection only; stop and request approval if an index is needed | Creating/applying an index under Phase 1 |
-| M3 | **Excluded** | None | OAuth state table/callback work |
-| M4 | **Excluded** | None | Retention metadata/job/deletion work |
+| M2b | Excluded | Query-plan inspection only; stop and request approval if an index is needed | Creating/applying an index under Phase 1 |
+| M3 | Excluded | None | OAuth state table/callback work |
+| M4 | Excluded | None | Retention metadata/job/deletion work |
 
 No production migration, destructive down migration or live data rewrite is authorized by this package. Migration application requires separately identified isolated staging credentials and independent database/security review; no credentials may be pasted into chat, source or logs.
 
@@ -211,17 +211,17 @@ Any rollback requires a recorded decision, backup/evidence preservation and inde
 
 Before Phase 1 acceptance:
 
-1. **Independent implementation reviewer:** inspect every diff against the five findings and this exact inventory; reject unrelated OAuth, search, GTM, retention or scale changes.
-2. **Privacy reviewer:** accept GA-01 enforcement, Sign Up removal and final notice scope. WMPC engineering cannot grant this approval.
-3. **Database/security reviewer:** approve M1/M2 SQL, real RLS matrix, token hashing, subject binding, lease races and isolated rollback rehearsal.
-4. **Reliability reviewer:** accept worker state-machine, late-attribution and starvation tests, including attempt/dedupe evidence.
-5. **External verifier:** remains blocked unless separately authorized. If later authorized, use a dedicated test account and approved administrative settings; real OAuth/GAQL/Tag Assistant/conversion diagnostics are not part of this request.
+1. Independent implementation reviewer: inspect every diff against the five findings and this exact inventory; reject unrelated OAuth, search, GTM, retention or scale changes.
+2. Privacy reviewer: accept GA-01 enforcement, Sign Up removal and final notice scope. WMPC engineering cannot grant this approval.
+3. Database/security reviewer: approve M1/M2 SQL, real RLS matrix, token hashing, subject binding, lease races and isolated rollback rehearsal.
+4. Reliability reviewer: accept worker state-machine, late-attribution and starvation tests, including attempt/dedupe evidence.
+5. External verifier: remains blocked unless separately authorized. If later authorized, use a dedicated test account and approved administrative settings; real OAuth/GAQL/Tag Assistant/conversion diagnostics are not part of this request.
 
 A green local suite is necessary but not sufficient for production approval. Every external gate remains BLOCKED/NOT RUN until separately authorized and independently evidenced.
 
 ## 7. Explicit exclusions
 
-- **No Sign Up instrumentation or Sign Up conversion verification.** Removal unit tests are permitted only after implementation approval; no real Google Sign Up request is permitted.
+- No Sign Up instrumentation or Sign Up conversion verification. Removal unit tests are permitted only after implementation approval; no real Google Sign Up request is permitted.
 - No GA-06/GA-07/GA-13 OAuth callback, disconnect, account-binding or M3 work.
 - No GA-09/GA-10 enhanced-data lifecycle or independent consent UI work beyond the shared eligibility calls required by GA-01/GA-04.
 - No GA-11 raw-search change, GA-12 GTM loader change, GA-14 retention/M4 work, GA-15 GAQL parsing or GA-16 throughput/replay expansion.
@@ -231,11 +231,11 @@ A green local suite is necessary but not sufficient for production approval. Eve
 
 ## 8. Approval record to complete only after explicit decision
 
-**Decision:** PENDING  
-**Authorized finding IDs:** PENDING  
-**M1/M2 isolated staging authorization:** PENDING  
-**External Google authorization:** NOT REQUESTED / REMAINS BLOCKED  
-**Required independent reviewers:** PENDING  
-**Conditions or rejected scope:** PENDING
+Decision: PENDING  
+Authorized finding IDs: PENDING  
+M1/M2 isolated staging authorization: PENDING  
+External Google authorization: NOT REQUESTED / REMAINS BLOCKED  
+Required independent reviewers: PENDING  
+Conditions or rejected scope: PENDING
 
-Until a separate explicit approval is recorded: **NO IMPLEMENTATION — NO MIGRATION AUTHORING OR EXECUTION — NO MERGE — NO DEPLOY.**
+Until a separate explicit approval is recorded: NO IMPLEMENTATION — NO MIGRATION AUTHORING OR EXECUTION — NO MERGE — NO DEPLOY.

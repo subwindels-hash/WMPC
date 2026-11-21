@@ -1,9 +1,9 @@
 # WMPC Java SDK
 
-WINDELS MarketPlace Community — Java client. **JDK 17 only, zero
-dependencies** (`HttpURLConnection`).
+WINDELS MarketPlace Community — Java client. JDK 17 only, zero
+dependencies (`HttpURLConnection`).
 
-- `src/main/java/com/windels/wmpc/sdk/WmpcOperations.java` — **generated**
+- `src/main/java/com/windels/wmpc/sdk/WmpcOperations.java` — generated
   (1,548 methods, one per REST operation). Regenerate with
   `npm --prefix backend run sdk:generate`; verify with `sdk:check`. See
   `GENERATED.md`.

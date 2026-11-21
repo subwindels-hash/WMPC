@@ -26,12 +26,12 @@ The API must run on host port 5000 for the local Compose profile. Production sho
 2. Mount the token into Prometheus and enable `authorization.credentials_file` in `prometheus.yml` through the deployment overlay.
 3. Keep Grafana and Prometheus private behind SSO/VPN or an authenticated ingress.
 4. Set `GRAFANA_ADMIN_PASSWORD` from a secret; never put it in Git.
-5. Add an approved **internal** Alertmanager receiver in a deployment overlay. The committed default intentionally does not transmit alerts outside WMPC.
+5. Add an approved internal Alertmanager receiver in a deployment overlay. The committed default intentionally does not transmit alerts outside WMPC.
 6. Restrict exporter ports to the observability network.
 
 ## Dashboards
 
-The provisioned **WMPC Production Overview** contains:
+The provisioned WMPC Production Overview contains:
 
 - API target availability
 - Requests per rolling window
@@ -77,7 +77,7 @@ platform-observability service identity (cross-tenant totals must not be
 hidden by RLS — a platform-wide outage would otherwise look like zero
 problems).
 
-A failed collection **never fails the scrape**. It serves the previous
+A failed collection never fails the scrape. It serves the previous
 snapshot and increments `wmpc_business_metrics_collection_errors_total`.
 
 ### Why staleness is itself an alert
@@ -88,8 +88,8 @@ the exporter went quiet on failure, every commerce panel would flatten to
 zero and read as "no failed payments, no stuck settlements" — a false
 all-clear during exactly the incident you need to see.
 
-When `WmpcBusinessMetricsStale` fires, treat **every green commerce panel as
-unverified** until it clears. One failed collection does not trip it; a
+When `WmpcBusinessMetricsStale` fires, treat every green commerce panel as
+unverified until it clears. One failed collection does not trip it; a
 sustained blind spot does.
 
 ## Alerts
@@ -121,13 +121,13 @@ sustained blind spot does.
 
 ## Incident lifecycle
 
-1. **Detect** — acknowledge the Prometheus alert and record its start time.
-2. **Alert** — confirm routing in Alertmanager; assign incident owner and severity.
-3. **Investigate** — correlate Grafana panels, deploy history, application logs, DB/Redis health and upstream providers.
-4. **Contain** — disable risky workflows, roll back a release, or isolate the dependency. Never weaken RLS or financial verification.
-5. **Recover** — restore service using the relevant service runbook.
-6. **Verify** — require at least three healthy probes and stable metrics through one full alert `for` interval.
-7. **Record** — preserve timeline, impact, root cause, actions, MTTD/MTTR and follow-ups.
+1. Detect — acknowledge the Prometheus alert and record its start time.
+2. Alert — confirm routing in Alertmanager; assign incident owner and severity.
+3. Investigate — correlate Grafana panels, deploy history, application logs, DB/Redis health and upstream providers.
+4. Contain — disable risky workflows, roll back a release, or isolate the dependency. Never weaken RLS or financial verification.
+5. Recover — restore service using the relevant service runbook.
+6. Verify — require at least three healthy probes and stable metrics through one full alert `for` interval.
+7. Record — preserve timeline, impact, root cause, actions, MTTD/MTTR and follow-ups.
 
 ## Drill
 

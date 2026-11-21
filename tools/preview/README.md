@@ -1,6 +1,6 @@
 # WMPC mobile design preview
 
-A **local-only** harness for clicking through the Expo app in a browser when the
+A local-only harness for clicking through the Expo app in a browser when the
 real backend (Postgres + Prisma) is not running. Nothing in this folder is
 bundled into the mobile app: the app always talks to the WMPC API configured in
 `mobile/src/constants/config.ts`.
@@ -11,7 +11,7 @@ bundled into the mobile app: the app always talks to the WMPC API configured in
   `{ success, data, meta }` envelopes as the real backend and mutable state so
   writes (cart orders, refunds, flag toggles) persist for the session.
 - Mirrors production auth: endpoints that return per-person data (profile,
-  orders, wallet, admin, vendor, delivery) answer **401** until you sign in, so
+  orders, wallet, admin, vendor, delivery) answer 401 until you sign in, so
   the app's own role gates are what you see.
 - Proxies every other request to the Expo web bundler on port 8081.
 - Serves placeholder product images from `public/` under `/preview-assets/`.
@@ -30,7 +30,7 @@ cd ..
 node tools/preview/server.mjs        # http://0.0.0.0:8080
 ```
 
-Open port **8080**. Ports can be overridden with `PREVIEW_PORT` and `METRO_PORT`.
+Open port 8080. Ports can be overridden with `PREVIEW_PORT` and `METRO_PORT`.
 
 `CI=1` disables Metro's file watcher, so restart the bundler after code edits.
 

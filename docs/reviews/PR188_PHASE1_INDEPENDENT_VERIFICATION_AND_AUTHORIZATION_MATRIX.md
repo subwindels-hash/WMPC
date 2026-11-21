@@ -1,23 +1,23 @@
 # PR #188 — Phase 1 Independent Verification and Final Authorization Matrix
 
-**Review date:** 2026-11-10  
-**Reviewed package commit:** `3745e7ec0d9fd8901d9d1f69f9f5e35f7fd93737`  
-**Implementation decision:** **PENDING — NOT AUTHORIZED**  
-**Release:** **NO GO — DO NOT MERGE OR DEPLOY**
+Review date: 2026-11-10  
+Reviewed package commit: `3745e7ec0d9fd8901d9d1f69f9f5e35f7fd93737`  
+Implementation decision: PENDING — NOT AUTHORIZED  
+Release: NO GO — DO NOT MERGE OR DEPLOY
 
 ## 1. Commit, divergence and preservation verification
 
 | Check | Evidence | Result |
 |---|---|---|
-| Exact commit identity | Local `HEAD`, fetched remote branch and requested `3745e7e` all resolve to `3745e7ec0d9fd8901d9d1f69f9f5e35f7fd93737` | **PASS** |
-| Commit scope | `git show --stat 3745e7e`: one added file, `docs/reviews/PR188_PHASE1_IMPLEMENTATION_AUTHORIZATION_PACKAGE.md`, 241 lines | **PASS — documentation only** |
-| Integration scope | `git diff --name-status c75d6df..3745e7e`: only the authorization package | **PASS** |
-| No implementation changed by integration | Path-limited diff over `backend` and `frontend`, excluding generated backend docs, returned empty | **PASS** |
-| Remote divergence | Fetched PR head reattached to session branch by ref update; index rebuilt with `git read-tree HEAD`; no checkout/reset/deletion of worktree files | **RESOLVED SAFELY** |
-| Original feature preservation | `91fb48b` remains an ancestor; `cf8dd43..91fb48b` contains 56 changed files / 3,553 insertions / 60 deletions | **PASS** |
-| No externally introduced feature loss | `91fb48b..3745e7e` contains only four added review/planning Markdown files, 808 insertions; no implementation file differs | **PASS** |
-| Worktree/index integrity | `git status --porcelain=v1` empty; both `git diff --quiet HEAD --` and `git diff --cached --quiet HEAD --` passed | **PASS — genuinely clean** |
-| PR state | GitHub reports PR #188 `OPEN`, `mergedAt: null`, head `3745e7e` | **PASS — open/unmerged** |
+| Exact commit identity | Local `HEAD`, fetched remote branch and requested `3745e7e` all resolve to `3745e7ec0d9fd8901d9d1f69f9f5e35f7fd93737` | PASS |
+| Commit scope | `git show --stat 3745e7e`: one added file, `docs/reviews/PR188_PHASE1_IMPLEMENTATION_AUTHORIZATION_PACKAGE.md`, 241 lines | PASS — documentation only |
+| Integration scope | `git diff --name-status c75d6df..3745e7e`: only the authorization package | PASS |
+| No implementation changed by integration | Path-limited diff over `backend` and `frontend`, excluding generated backend docs, returned empty | PASS |
+| Remote divergence | Fetched PR head reattached to session branch by ref update; index rebuilt with `git read-tree HEAD`; no checkout/reset/deletion of worktree files | RESOLVED SAFELY |
+| Original feature preservation | `91fb48b` remains an ancestor; `cf8dd43..91fb48b` contains 56 changed files / 3,553 insertions / 60 deletions | PASS |
+| No externally introduced feature loss | `91fb48b..3745e7e` contains only four added review/planning Markdown files, 808 insertions; no implementation file differs | PASS |
+| Worktree/index integrity | `git status --porcelain=v1` empty; both `git diff --quiet HEAD --` and `git diff --cached --quiet HEAD --` passed | PASS — genuinely clean |
+| PR state | GitHub reports PR #188 `OPEN`, `mergedAt: null`, head `3745e7e` | PASS — open/unmerged |
 
 ### Preserved implementation inventory
 
@@ -37,7 +37,7 @@ The full 241-line package was read. It contains the requested finding-by-finding
 
 ### Package 1A — GA-01: send-time consent
 
-**Review result: COMPLETE WITH CLARIFICATION.**
+Review result: COMPLETE WITH CLARIFICATION.
 
 - Approval would permit only shared eligibility logic, claim-path reuse and worker send-time enforcement in the listed modules/tests.
 - `eventFloor` is located in `googleAds.conversions.ts`, not `googleAds.settings.ts`. The settings-module permission is limited to existing settings/type access; no new settings behavior is authorized under 1A.
@@ -45,55 +45,55 @@ The full 241-line package was read. It contains the requested finding-by-finding
 - `waiting` is primarily a 1D outcome and must not be used to bypass 1A suppression.
 - Required acceptance remains zero external upload calls for every ineligible state and no revival after re-grant.
 
-**Gate:** focused tests plus independent implementation/privacy acceptance before 1B.
+Gate: focused tests plus independent implementation/privacy acceptance before 1B.
 
 ### Package 1B — GA-08: Sign Up exclusion
 
-**Review result: COMPLETE.**
+Review result: COMPLETE.
 
 - Approval would permit removal of existing legacy Sign Up instrumentation and enhanced-registration calls, legacy-config fail-closed normalization, admin/public scope correction and listed tests only.
 - It would not permit creating, retaining, reactivating or operationally rolling back to Sign Up instrumentation.
 - Registration tests may mock/spy Google-bound functions solely to prove non-invocation. They must not execute Sign Up conversion verification or any real Google request.
 - Final privacy wording requires the authorized privacy reviewer; engineering cannot self-approve it.
 
-**Gate:** focused backend/frontend tests and privacy-copy acceptance before 1C.
+Gate: focused backend/frontend tests and privacy-copy acceptance before 1C.
 
 ### Package 1C — GA-05/M1 prerequisite and GA-04/M2 browser acknowledgement
 
-**Review result: COMPLETE WITH EXPLICIT ACKNOWLEDGEMENT LIMIT.**
+Review result: COMPLETE WITH EXPLICIT ACKNOWLEDGEMENT LIMIT.
 
 - M1 permission is limited to the unapplied Google migration’s RLS policies, corresponding generated baseline and listed RLS tests. Reconfirm unapplied status before editing; if applied anywhere, stop and request a corrective-migration authorization.
 - M2 permission is limited to nullable browser lease/hash/dispatch fields, one reviewed claim index, additive migration/baseline generation, claim/ack service/controller/route logic, browser sync/parser changes and listed contracts/tests.
 - Raw claim tokens must never be persisted, logged, placed in URLs or sent in dataLayer/gtag parameters.
-- Acknowledgement means **submitted to gtag**, not accepted by Google. An acknowledgement-network failure after dispatch can cause a later duplicate browser submission; stable event/transaction IDs and later external diagnostics remain necessary. Approval must not be interpreted as a guarantee of exactly-once Google acceptance.
+- Acknowledgement means submitted to gtag, not accepted by Google. An acknowledgement-network failure after dispatch can cause a later duplicate browser submission; stable event/transaction IDs and later external diagnostics remain necessary. Approval must not be interpreted as a guarantee of exactly-once Google acceptance.
 - Real RLS/lease/concurrency evidence is required in isolated staging; production migration is not included.
 
-**Gate:** independent SQL/security review before rehearsal; isolated RLS/migration evidence, focused tests and independent implementation/security acceptance before 1D.
+Gate: independent SQL/security review before rehearsal; isolated RLS/migration evidence, focused tests and independent implementation/security acceptance before 1D.
 
 ### Package 1D — GA-02: recoverable prerequisites
 
-**Review result: COMPLETE.**
+Review result: COMPLETE.
 
 - Approval would permit prerequisite validation before attempt consumption, recoverable waiting state transitions, late attribution/configuration re-evaluation and listed tests.
 - Waiting must not increment delivery attempts or dead-letter solely for local missing prerequisites.
 - No client-supplied value, currency, order creation or revaluation is permitted.
 - GA-01 remains dominant: withdrawn/disabled events suppress rather than recover.
 
-**Gate:** worker state-machine/reliability evidence and independent acceptance before 1E.
+Gate: worker state-machine/reliability evidence and independent acceptance before 1E.
 
 ### Package 1E — GA-03: complete reconciliation
 
-**Review result: COMPLETE WITH STOP CONDITION.**
+Review result: COMPLETE WITH STOP CONDITION.
 
 - Approval would permit missing-row selection, deterministic bounded pagination/cursor logic and listed maintenance adaptations/tests.
 - It would not permit pre-activation backfill, financial mutation, expanded identifiers or GA-16 concurrency/throughput work.
 - Representative query-plan inspection is permitted only as evidence. If another index is needed, stop before creating it and request M2b separately.
 
-**Gate:** continuous-insert/eventual-completeness evidence, query plans and independent reliability acceptance.
+Gate: continuous-insert/eventual-completeness evidence, query plans and independent reliability acceptance.
 
 ## 3. Final authorization matrix
 
-A future explicit **“Approve Phase 1 implementation”** decision would permit only the following, in sequence and subject to each gate:
+A future explicit “Approve Phase 1 implementation” decision would permit only the following, in sequence and subject to each gate:
 
 | Item | Would be permitted | Would remain prohibited | Required evidence/acceptance |
 |---|---|---|---|
@@ -127,9 +127,9 @@ A future explicit **“Approve Phase 1 implementation”** decision would permit
 
 ## 5. Final decision boundary
 
-This verification confirms package completeness, commit integrity, preservation and clean state. It does **not** approve implementation.
+This verification confirms package completeness, commit integrity, preservation and clean state. It does not approve implementation.
 
 The pending decision must explicitly state whether Phase 1 is approved, whether M1/M2 isolated staging rehearsal is included, any package-specific conditions, and the required independent reviewers. Silence, proposal approval, documentation commits or package preparation mean no authorization.
 
-**PREPARED FOR REVIEW — NOT APPROVED — DO NOT IMPLEMENT.**  
-**NO GO — DO NOT MERGE OR DEPLOY.**
+PREPARED FOR REVIEW — NOT APPROVED — DO NOT IMPLEMENT.  
+NO GO — DO NOT MERGE OR DEPLOY.
