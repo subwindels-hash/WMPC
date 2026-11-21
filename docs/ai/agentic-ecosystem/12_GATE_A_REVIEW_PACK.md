@@ -30,6 +30,8 @@ Authorization demonstration: role is re-read from DB per request; profile `roles
 Tenant isolation demonstration: every agent read/write runs inside `withTenantContext` (ALS → GUCs → `FORCE RLS`, `wmpc_runtime`), 648 `tenant_isolation` policies, two-tenant negative tests in `backend/scripts/tenant-rls-verify.sql`.
 Execution infrastructure demonstration: durable ledger with unique `idempotency_key` + atomic `updateMany` claim; bounded `max_attempts`; BullMQ worker re-reads/re-plans/re-applies policy and never calls the LLM.
 
+**Executable proof:** the four demonstrations above are backed by 131 passing tests on this branch (orchestration 53, tool runtime 18, admin wiring 19, governance 20, tenant-isolation contracts 21; 3 DB-gated tests deferred to the hosted PostgreSQL CI job) — full chain in `13_VERIFICATION_EVIDENCE.md`.
+
 ## 3. Q-01 — roster reconciliation (decision D-A2)
 
 The master specification's "eleven agents" roster is not present in this repository; the registry holds 16 governed workforce profiles + 4 executive reporting profiles (`backend/src/services/aiWorkforce.service.ts`). **Option A (recommended):** map the eleven onto the existing governed profiles — no new runtimes; only genuinely missing capabilities become new profiles via freeze tickets. Mapping proposal by capability class:

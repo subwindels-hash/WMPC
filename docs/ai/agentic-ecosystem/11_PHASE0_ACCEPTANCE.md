@@ -48,6 +48,7 @@
 | `node scripts/generate-capability-matrix.mjs --check` | capability matrix in sync | pass expected: no capability surface changed |
 | Feature freeze review | no new business verticals | documentation only; no freeze exception needed |
 | Autonomous execution review | no production agent execution enabled | ✅ no code path changed; agents remain default-disabled (`AI_WORKFORCE_ASYNC=false`, `REGISTERED` + feature-control gates) |
+| Local test execution (Phase 0 verification evidence) | existing orchestration/auth/isolation/governance suites green on this branch | ✅ **131 passed / 0 failed / 3 skipped (DB-gated)** — suites, commands and scope limits in `13_VERIFICATION_EVIDENCE.md`; Prisma offline generation re-confirmed 879 models / 115 enums schema-valid |
 
 *(Exact command output for the run checks is recorded in the PR description; the checks were executed on this branch before submission.)*
 

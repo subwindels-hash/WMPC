@@ -23,6 +23,7 @@ This package implements the Phase 0 work order (§18) of the *WMPC Agentic AI Ec
 | `10_WEEKLY_TRACKING.md` | §17 | Weekly reporting template + Phase 0 checkpoint report |
 | `11_PHASE0_ACCEPTANCE.md` | Task 9 / §18 | Phase 0 acceptance checklist, Definition of Done, verification report |
 | `12_GATE_A_REVIEW_PACK.md` | §21 Gate A | Decision memo: D-A1…D-A8 decisions, Q-01 reconciliation options, Phase 1 freeze-ticket list, sign-off block |
+| `13_VERIFICATION_EVIDENCE.md` | §17/§18 | Local test execution evidence: 131 passed / 0 failed / 3 DB-gated skipped, suite-to-claim chain |
 
 ## Governing rules for this phase
 
