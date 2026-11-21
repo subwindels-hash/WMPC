@@ -20,6 +20,8 @@
 
 **Indicative total: 23–38 weeks** (directive §16), consistent with the per-phase estimates above.
 
+**Execution status (2026-11-21):** Phase 0 complete — Gate A approved (`12_GATE_A_REVIEW_PACK.md` §6, decisions adopted in `14_PHASE1_PLAN.md` §1). Phase 1 executed: cost-governor foundation landed behind default-inactive configuration (freeze exception FF-2026-11-21); emergency-stop and spend reporting designs frozen for Phase 2. No agent execution enabled at any point.
+
 ## 2. Database migration requirements (all additive)
 
 1. Phase 2: cost-governor tables/columns (agent budget, spend ledger) + approval expiry column — each tenant-scoped table ships with its `tenant_isolation` policy in the same migration.

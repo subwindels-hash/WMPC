@@ -89,6 +89,10 @@ export const envSchema = z.object({
   WMPC_AI_MODEL: z.string().default('qwen2.5:7b-instruct'),
   WMPC_AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   WMPC_AI_MAX_TOKENS: z.coerce.number().int().positive().default(800),
+  // Global daily AI spend ceiling in ledger cost units (all agents combined).
+  // Unset = ceiling off. Enforced server-side by the cost governor
+  // (docs/ai/agentic-ecosystem/14_PHASE1_PLAN.md, directive §20).
+  WMPC_AI_GLOBAL_DAILY_UNITS: z.coerce.number().int().positive().optional(),
 
   // Payment/provider transport. POST retries are used only with provider
   // idempotency keys/references.

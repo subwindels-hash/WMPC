@@ -70,3 +70,18 @@ Every milestone (M0–M10, `08_IMPLEMENTATION_ROADMAP.md`) carries: accountable 
 **10. Test results:** documentation-only change; repository checks run per `11_PHASE0_ACCEPTANCE.md` §3 — `docs:check` PASS, `freeze:check` PASS, capability matrix OK (no runtime code changed). **Local test execution evidence (`13_VERIFICATION_EVIDENCE.md`): 131 passed / 0 failed / 3 DB-gated skipped** across orchestration (53), runtime (18), wiring (19), governance repairs (14), data governance (6), tenant isolation helpers (21); offline Prisma generation confirmed 879 models / 115 enums schema-valid.
 **11. Open PRs:** PR #197 (`arena/172d603d-wmpc` → `main`), commit `57deead`; Gate A review pack added (doc 12).
 **12. Risks:** register initialized with R01–R20 at current statuses (`09_RISK_REGISTER.md`).
+
+## 4. Checkpoint report — Phase 1 kickoff (week 2, 2026-11-21)
+
+**1. Completed:** Gate A approved and recorded (D-A1…D-A8 adopted — `14_PHASE1_PLAN.md` §1); cost governor implemented and wired into the claim path (T3, default-inactive); freeze ticket FF-2026-11-21 + baseline exception filed (T2). States: **locally tested** (21 governor tests + 131-test regression green, lint clean); typecheck/freeze/docs evidence on PR #197.
+**2. In progress:** owner sign-off on FF-2026-11-21 exception; Phase 2 security work (FF-B approval TTL, FF-D emergency stop, FF-E spend endpoint) against Gate B criteria.
+**3. Planned:** Phase 2 implementation of the frozen designs (`14_PHASE1_PLAN.md` §3); hosted CI evidence when Actions billing is restored.
+**4. Milestones completed:** M0 (architecture approval) — Gate A recorded; M1 criteria met (§16 mapping in `14_PHASE1_PLAN.md` §4).
+**5. Milestones delayed:** none.
+**6. Estimated remaining effort:** Phases 2–10 ≈ 20–34 weeks.
+**7. Architectural discoveries:** (a) the ledger (`ai_agent_tasks.cost_units`) can back the cost governor without a new accounting system — hybrid decision D-A3; (b) one wiring point (`runTask`) covers both inline and queued execution, so control gates inherit the queued path automatically.
+**8. Security findings:** none new; R09 status upgraded (control landed, verification continues); governor designed fail-open-to-inactive and best-effort post-run so it can never enable or corrupt execution.
+**9. Integration blockers:** GitHub Actions billing (unchanged — hosted CI still cannot start jobs).
+**10. Test results:** governor suite 21/21; regression 131/131; lint clean on all touched files; `freeze:check` PASS (516 services with exception FF-2026-11-21); backend typecheck (260-project incremental) and `docs:check` evidence recorded on PR #197.
+**11. Open PRs:** PR #197 — Phase 0 package (commits `57deead`, `867c14f`, `db04e86`) + Phase 1 increment.
+**12. Risks:** R09 status change recorded (`09_RISK_REGISTER.md` §1); no new risks.

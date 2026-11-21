@@ -13,6 +13,7 @@ import {
   type AgentRole,
 } from './aiAgentRuntime.service.js';
 import { getAiInferenceProvider, AiRuntimeUnavailableError } from './aiInference.service.js';
+import { assertAgentWithinBudget, assertGlobalDailyCeiling, recordTaskSpend } from './aiCostGovernor.service.js';
 import { authIdentityContext } from './auth.service.js';
 
 const prisma = new PrismaClient(prismaClientOptions());
@@ -944,6 +945,11 @@ export async function runTask(taskId: number, actorInput: { userId: number }) {
       throw createError(409, 'APPROVAL_REQUIRED', 'This task requires human approval before it can run');
     }
 
+    // Cost governance (directive §20 / R09): server-side budget gates run
+    // BEFORE the atomic claim. Inactive unless a budget is configured.
+    await assertAgentWithinBudget(db, { agentId: task.agent_id, profileKey: profile.key, agentConfig: agent?.config });
+    await assertGlobalDailyCeiling(db);
+
     const claimed = await db.aiAgentTask.updateMany({
       where: { id: task.id, status: { in: ['PENDING', 'FAILED'] }, attempt_count: task.attempt_count },
       data: { status: 'RUNNING', started_at: new Date(), attempt_count: { increment: 1 }, error_code: null, error_message: null },
@@ -1017,6 +1023,15 @@ export async function runTask(taskId: number, actorInput: { userId: number }) {
     if (!failure) {
       await db.aiAgent.update({ where: { id: task.agent_id }, data: { tasks_completed: { increment: 1 } } }).catch(() => undefined);
     }
+
+    // Cost governance (directive §20 / R09): post-execution recording —
+    // supervision-event alert + optional auto-suspension. Best-effort.
+    await recordTaskSpend(db, {
+      agentId: task.agent_id,
+      profileKey: profile.key,
+      units: costUnits,
+      tenantId: task.tenant_id,
+    });
 
     await audit(db, actor, failure ? 'ai_workforce.task_failed' : 'ai_workforce.task_completed', {
       taskId: task.id, correlationId: task.correlation_id, agentKey: profile.key,

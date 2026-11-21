@@ -75,8 +75,8 @@ GitHub Actions is currently unable to start any job on this repository — all s
 
 | Role | Name/owner | Decision (per §1) | Date |
 |---|---|---|---|
-| Product owner | — | ☐ Approve / ☐ Approve with changes / ☐ Reject | — |
-| Engineering owner | — | ☐ | — |
-| Security reviewer | — | ☐ | — |
+| Product owner | Product owner (via session instruction "Phase 1", 2026-11-21) | **Approved as recommended** — all recommendations D-A1…D-A8 adopted; recorded in `14_PHASE1_PLAN.md` §1 | 2026-11-21 |
+| Engineering owner | Phase engineering | Executed per adopted decisions (`14_PHASE1_PLAN.md`) | 2026-11-21 |
+| Security reviewer | — | ☐ Gate B security review scheduled (Phases 2 evidence required per §21) | — |
 
-*Gate A is recorded against Milestone 0 and releases Phase 1 (`08_IMPLEMENTATION_ROADMAP.md`).*
+*Gate A is recorded against Milestone 0 and releases Phase 1 (`08_IMPLEMENTATION_ROADMAP.md`). Gate B requires the Phase 2 security evidence (permission enforcement, tenant isolation, threat mitigations verified) before any expansion beyond this foundation.*

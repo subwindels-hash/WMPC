@@ -59,7 +59,7 @@ Lifecycle service: `backend/src/services/aiAgentOs.service.ts` (registry CRUD, `
 
 | Gap | Directive reference | Today's state |
 |---|---|---|
-| G-01 Cost governor | §20 / R09 | Only global `WMPC_AI_MAX_TOKENS` and per-task `cost_units`; no per-agent budgets, no global ceiling, no abnormal-consumption alerts, no auto-suspension |
+| G-01 Cost governor | §20 / R09 | Only global `WMPC_AI_MAX_TOKENS` and per-task `cost_units`; no per-agent budgets, no global ceiling, no abnormal-consumption alerts, no auto-suspension → **Phase 1 landed the governor** (`backend/src/services/aiCostGovernor.service.ts`: per-agent budgets, global ceiling, supervision alerts, opt-in auto-suspension — inactive until a budget is configured); budget configuration + spend endpoint complete Phase 2 |
 | G-02 Approval expiry & one-time use | abuse scenario 9 | `approval_status` has no TTL; an `APPROVED` task can be replayed — expiry must be added |
 | G-03 Circuit breaker | R10 | Health probe + graceful degradation exist; no explicit open/half-open breaker or provider rate limits |
 | G-04 Cost/telemetry pipeline | §17/§20 | `cost_units` is recorded but not aggregated per agent/tenant or surfaced as spend reporting |
