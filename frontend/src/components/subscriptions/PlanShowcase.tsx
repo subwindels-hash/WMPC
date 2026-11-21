@@ -252,7 +252,7 @@ export default function PlanShowcase() {
 
   if (loading) {
     return (
-      <div className="grid gap-4 md:grid-cols-3" aria-busy="true" aria-label="Loading subscription plans">
+      <div className="grid gap-8 md:grid-cols-3" aria-busy="true" aria-label="Loading subscription plans">
         {[0, 1, 2].map((item) => (
           <div key={item} className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white" />
         ))}
@@ -332,7 +332,7 @@ export default function PlanShowcase() {
             </p>
           </div>
         ) : (
-          <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-6 grid gap-8 md:grid-cols-2 xl:grid-cols-3">
             {visiblePlans.map((plan) => (
               <PlanCard
                 key={plan.id}
