@@ -22,6 +22,7 @@ This package implements the Phase 0 work order (§18) of the *WMPC Agentic AI Ec
 | `09_RISK_REGISTER.md` | §19 | Risk register R01–R20 + autonomous-abuse test matrix |
 | `10_WEEKLY_TRACKING.md` | §17 | Weekly reporting template + Phase 0 checkpoint report |
 | `11_PHASE0_ACCEPTANCE.md` | Task 9 / §18 | Phase 0 acceptance checklist, Definition of Done, verification report |
+| `12_GATE_A_REVIEW_PACK.md` | §21 Gate A | Decision memo: D-A1…D-A8 decisions, Q-01 reconciliation options, Phase 1 freeze-ticket list, sign-off block |
 
 ## Governing rules for this phase
 

@@ -33,7 +33,7 @@
 4. **Security and financial boundaries documented** — ✅ `04_SECURITY_ASSESSMENT.md` + `AI_FORBIDDEN_ACTIONS` mapping.
 5. **Avoids unnecessary duplication** — ✅ explicit "what this architecture does NOT do" list (`06_TECHNICAL_ARCHITECTURE.md` §11).
 6. **Roadmap with measurable milestones** — ✅ phase/milestone/gate table with acceptance criteria.
-7. **First PR passed applicable documentation and repository checks** — see §3 below.
+7. **First PR passed applicable documentation and repository checks** — ✅ locally executed on this branch: `node scripts/docs-reference-check.mjs` PASS (2881 paths), `node scripts/verify-feature-freeze.mjs` PASS, `node scripts/generate-capability-matrix.mjs --check` PASS. ⚠️ Hosted CI could not execute: all GitHub Actions jobs on PR #197 and `main` failed at scheduling with a repository-account billing/spending-limit error ("The job was not started because recent account payments have failed or your spending limit needs to be increased") — no step ran; not a code failure. Recorded as integration blocker (`10_WEEKLY_TRACKING.md` §3 item 9) and in `12_GATE_A_REVIEW_PACK.md` §5; hosted CI evidence to be attached once Actions billing is restored.
 8. **Outstanding architectural questions explicitly recorded** — ✅ Q-01…Q-06 (`06_TECHNICAL_ARCHITECTURE.md` §12).
 9. **Required engineering and security reviews obtained** — ⏳ pending Gate A review sign-off (the only outstanding DoD item; Phase 0 is *not* complete until obtained).
 

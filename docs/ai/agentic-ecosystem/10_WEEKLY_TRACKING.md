@@ -66,7 +66,7 @@ Every milestone (M0–M10, `08_IMPLEMENTATION_ROADMAP.md`) carries: accountable 
 **6. Estimated remaining effort:** Phases 1–10 ≈ 22–36 weeks after Gate A.
 **7. Architectural discoveries:** (a) a governed workforce layer already exists (16+4 profiles) — architecture extends it; (b) roster reconciliation required (Q-01); (c) `docs-reference-check` + feature-freeze gates shape every implementation PR.
 **8. Security findings:** gaps S-01…S-08 recorded (`04_SECURITY_ASSESSMENT.md` §8); no new critical vulnerabilities found in this audit; D1–D14 from the 2026-10-17 audit confirmed remediated.
-**9. Integration blockers:** none.
-**10. Test results:** documentation-only change; repository checks run per `11_PHASE0_ACCEPTANCE.md` §3 (no runtime code changed).
-**11. Open PRs:** this Phase 0 PR (commit reference recorded on the PR page).
+**9. Integration blockers:** GitHub Actions cannot start jobs — repository-account billing/spending limit (all 7 CI jobs on PR #197 and the `main` push run 44941167638 failed at scheduling, 0 steps executed; not a code failure). Local repository checks green. **Action required by repository owner: resolve GitHub Actions billing ("Billing & plans").** Hosted CI evidence will be attached to the PR once restored.
+**10. Test results:** documentation-only change; repository checks run per `11_PHASE0_ACCEPTANCE.md` §3 — `docs:check` PASS, `freeze:check` PASS, capability matrix OK (no runtime code changed).
+**11. Open PRs:** PR #197 (`arena/172d603d-wmpc` → `main`), commit `57deead`; Gate A review pack added (doc 12).
 **12. Risks:** register initialized with R01–R20 at current statuses (`09_RISK_REGISTER.md`).
