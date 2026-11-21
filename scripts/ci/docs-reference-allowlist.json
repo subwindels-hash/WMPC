@@ -66,6 +66,11 @@
       "reference": "pdp-screenshots",
       "justification": "Session 43 verification note in SESSION_TRACKER.md explicitly cites screenshots captured outside the repo in workspace pdp-screenshots/ during headless Chromium runs.",
       "owner": "frontend-platform"
+    },
+    {
+      "reference": "node_modules/.prisma/client/index.d.ts",
+      "justification": "Generated Prisma client type declaration inside node_modules, produced by prisma generate and never tracked. docs/ai/AI_INTELLIGENCE_UPGRADE.md cites its generated size (55 MB) as a factual statement about a build artifact.",
+      "owner": "backend-platform"
     }
   ],
   "scripts": []
