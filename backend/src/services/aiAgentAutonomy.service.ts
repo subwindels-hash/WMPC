@@ -1048,6 +1048,164 @@ export async function learningInsights(limit = 200) {
 }
 
 // ------------------------------------------------------------------
+// Playbook-level learning (Phase 10 of the ecosystem roadmap, brief §8
+// "identify operational inefficiencies ... recommend improvements").
+// Where buildLearningInsights is per-AGENT, this is per-PLAYBOOK: it
+// answers "which collaboration flows actually finish, and which keep
+// stalling in approval or failing a step". Pure so the thresholds and
+// arithmetic are unit-tested; the recommendations are ADVISORY.
+// ------------------------------------------------------------------
+
+export type GoalInsightRow = {
+  playbookKey: string | null;
+  status: string;
+  errorCode: string | null;
+  stepsTotal: number;
+  stepsCompleted: number;
+  stepsFailed: number;
+  stepsAwaiting: number;
+  source: string;
+};
+
+export interface PlaybookInsight {
+  playbookKey: string;
+  goals: number;
+  completed: number;
+  failed: number;
+  executing: number;
+  awaitingApproval: number;
+  successRate: number;
+  /** Mean share of steps completed across goals that finished (COMPLETED or FAILED). */
+  avgStepCompletion: number | null;
+  topErrorCodes: Array<{ code: string; count: number }>;
+  recommendations: string[];
+}
+
+export function buildPlaybookInsights(rows: GoalInsightRow[]): PlaybookInsight[] {
+  const groups = new Map<string, {
+    goals: number; completed: number; failed: number; executing: number; awaiting: number;
+    finishedGoals: number; stepsCompletedSum: number; stepsTotalSum: number;
+    codes: Map<string, number>; autonomous: number; autonomousCompleted: number;
+  }>();
+  for (const row of rows) {
+    const key = row.playbookKey ?? 'generic';
+    const entry = groups.get(key) ?? {
+      goals: 0, completed: 0, failed: 0, executing: 0, awaiting: 0,
+      finishedGoals: 0, stepsCompletedSum: 0, stepsTotalSum: 0, codes: new Map<string, number>(),
+      autonomous: 0, autonomousCompleted: 0,
+    };
+    entry.goals += 1;
+    if (row.status === 'COMPLETED') entry.completed += 1;
+    if (row.status === 'FAILED') entry.failed += 1;
+    if (row.status === 'EXECUTING' || row.status === 'MONITORING') entry.executing += 1;
+    if (row.status === 'AWAITING_APPROVAL') entry.awaiting += 1;
+    if (row.source === 'AUTONOMOUS_MONITOR') {
+      entry.autonomous += 1;
+      if (row.status === 'COMPLETED') entry.autonomousCompleted += 1;
+    }
+    if (row.status === 'COMPLETED' || row.status === 'FAILED') {
+      entry.finishedGoals += 1;
+      entry.stepsCompletedSum += row.stepsCompleted;
+      entry.stepsTotalSum += row.stepsTotal;
+    }
+    if (row.errorCode) entry.codes.set(row.errorCode, (entry.codes.get(row.errorCode) ?? 0) + 1);
+    groups.set(key, entry);
+  }
+
+  const insights: PlaybookInsight[] = [];
+  for (const [playbookKey, entry] of groups) {
+    const successRate = entry.goals ? Math.round((entry.completed / entry.goals) * 1000) / 10 : 100;
+    const avgStepCompletion = entry.finishedGoals && entry.stepsTotalSum > 0
+      ? Math.round((entry.stepsCompletedSum / entry.stepsTotalSum) * 1000) / 10
+      : null;
+    const topErrorCodes = [...entry.codes.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([code, count]) => ({ code, count }));
+    const recommendations: string[] = [];
+    if (entry.goals >= 3 && successRate >= 80) {
+      recommendations.push(`${successRate}% of goals finish — a candidate for AI_AUTONOMY_AUTO_GOALS enablement on its linked monitor.`);
+    }
+    if (entry.goals >= 2 && successRate < 50) {
+      recommendations.push(`Success rate ${successRate}% — review the playbook's step allowlists and failure notes before raising more ${playbookKey} goals.`);
+    }
+    if (entry.awaiting > 0) {
+      recommendations.push(`${entry.awaiting} goal(s) parked awaiting plan or task approval — assign an approval owner in the Goals tab.`);
+    }
+    if (topErrorCodes.some((failure) => failure.code === 'GOAL_STEP_FAILED' || failure.code === 'GOAL_STEP_UNVERIFIED')) {
+      recommendations.push('Step failures dominate — open the goal detail and read the failing step notes before re-running.');
+    }
+    if (entry.autonomous > 0 && entry.autonomousCompleted === 0) {
+      recommendations.push('Autonomously raised goals have not completed yet — keep AI_AUTONOMY_AUTO_GOALS on only if the plan approvals are being reviewed.');
+    }
+    insights.push({
+      playbookKey, goals: entry.goals, completed: entry.completed, failed: entry.failed,
+      executing: entry.executing, awaitingApproval: entry.awaiting, successRate,
+      avgStepCompletion, topErrorCodes, recommendations,
+    });
+  }
+  return insights.sort((a, b) => a.successRate - b.successRate);
+}
+
+export async function playbookInsights(limit = 300) {
+  return withTenantContext(getServiceContext('aiAgentAutonomy.service'), async (db) => {
+    const tenantId = getTenantContext()?.tenantId;
+    const rows = await db.aiAgentGoal.findMany({
+      where: tenantId != null ? { tenant_id: tenantId } : {},
+      orderBy: { created_at: 'desc' },
+      take: Math.min(500, Math.max(1, limit)),
+      select: {
+        playbook_key: true, status: true, error_code: true, source: true,
+        steps_total: true, steps_completed: true, steps_failed: true, steps_awaiting: true,
+      },
+    });
+    return buildPlaybookInsights(rows.map((row) => ({
+      playbookKey: row.playbook_key,
+      status: row.status,
+      errorCode: row.error_code,
+      stepsTotal: row.steps_total,
+      stepsCompleted: row.steps_completed,
+      stepsFailed: row.steps_failed,
+      stepsAwaiting: row.steps_awaiting,
+      source: row.source,
+    })));
+  });
+}
+
+// ------------------------------------------------------------------
+// Retention policy (Phase 11 of the ecosystem roadmap, brief §5:
+// "Memory must have appropriate ... retention policies and auditability").
+// The agent-memory purge already existed (expires_at per row). This adds
+// explicit, env-tunable retention for the goal ledger, the collaboration
+// log and resolved findings, computed as pure cutoff helpers so the
+// arithmetic and the operator contract are unit-tested.
+//
+// Purge ORDER inside a sweep is deliberate: resolved findings and old
+// messages first, terminal goals last. References are plain integer
+// columns (no FK); independently retained rows may outlive their goal,
+// so a retained goal_id is historical context, not a referential guarantee.
+// 0 = keep forever.
+// ------------------------------------------------------------------
+
+export const DEFAULT_GOAL_RETENTION_DAYS = 365;
+export const DEFAULT_MESSAGE_RETENTION_DAYS = 180;
+export const DEFAULT_FINDING_RETENTION_DAYS = 180;
+export const MAX_RETENTION_DAYS = 3650;
+
+export function resolveRetentionDays(value: string | undefined, fallback: number): number | null {
+  if (value == null || String(value).trim() === '') return fallback;
+  const parsed = Number(String(value).trim());
+  if (!Number.isFinite(parsed) || parsed < 0) return fallback;
+  if (parsed === 0) return null;
+  return Math.min(Math.floor(parsed), MAX_RETENTION_DAYS);
+}
+
+export function retentionCutoff(days: number | null, now: Date = new Date()): Date | null {
+  if (days == null) return null;
+  return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+}
+
+// ------------------------------------------------------------------
 // Self-monitoring (brief §8) — pure evaluators + one collector
 // ------------------------------------------------------------------
 
@@ -1263,12 +1421,16 @@ export type SweepResult = {
   findings: Array<{ monitorKey: string; severity: Severity; title: string; dedupeKey: string; goalId: number | null; created: boolean }>;
   goalsAutoCreated: number;
   memoriesPurged: number;
+  /** Retention purges (Phase 11): terminal goals, old collaboration messages, resolved findings. */
+  goalsPurged: number;
+  messagesPurged: number;
+  findingsPurged: number;
 };
 
 /**
  * One autonomous sweep: collect → evaluate → upsert deduped findings →
- * (optional) auto-raise playbook goals → purge expired memories. Read-only
- * over marketplace data; writes are confined to findings/goals/memory.
+ * (optional) auto-raise playbook goals → retention purges. Read-only over
+ * marketplace data; writes are confined to findings/goals/messages/memory.
  */
 export async function runAutonomousSweep(actorInput: { userId: number } | null = null): Promise<SweepResult> {
   const halt = await getWorkforceHaltState();
@@ -1363,14 +1525,36 @@ export async function runAutonomousSweep(actorInput: { userId: number } | null =
       findings.push({ monitorKey: monitor.key, severity: evaluation.severity, title: evaluation.title, dedupeKey: evaluation.dedupeKey, goalId, created });
     }
 
-    // Retention policy: expired SHORT memories are purged every sweep.
+    // Retention policy: expired SHORT memories are purged every sweep, then
+    // the Phase 11 ledger retention (resolved findings and old messages
+    // first, terminal goals last — see the helper block above for why).
     const memoriesPurged = await db.aiAgentMemory.deleteMany({ where: { expires_at: { lt: new Date() } } });
+    const findingCutoff = retentionCutoff(resolveRetentionDays(process.env.AI_FINDING_RETENTION_DAYS, DEFAULT_FINDING_RETENTION_DAYS));
+    const messageCutoff = retentionCutoff(resolveRetentionDays(process.env.AI_MESSAGE_RETENTION_DAYS, DEFAULT_MESSAGE_RETENTION_DAYS));
+    const goalCutoff = retentionCutoff(resolveRetentionDays(process.env.AI_GOAL_RETENTION_DAYS, DEFAULT_GOAL_RETENTION_DAYS));
+    const findingsPurged = findingCutoff
+      ? (await db.aiAgentFinding.deleteMany({
+          where: { status: { in: ['DISMISSED', 'ACTED', 'ESCALATED'] }, resolved_at: { lt: findingCutoff } },
+        })).count
+      : 0;
+    const messagesPurged = messageCutoff
+      ? (await db.aiAgentMessage.deleteMany({ where: { created_at: { lt: messageCutoff } } })).count
+      : 0;
+    const goalsPurged = goalCutoff
+      ? (await db.aiAgentGoal.deleteMany({
+          where: { status: { in: ['COMPLETED', 'FAILED', 'CANCELLED'] }, completed_at: { lt: goalCutoff } },
+        })).count
+      : 0;
 
     await audit(db, actor, 'ai_agent_ecosystem.sweep_completed', 0, {
       findingsCount: findings.length, goalsAutoCreated, memoriesPurged: memoriesPurged.count,
+      goalsPurged, messagesPurged, findingsPurged,
     });
 
-    return { halted: false, metrics, findings, goalsAutoCreated, memoriesPurged: memoriesPurged.count };
+    return {
+      halted: false, metrics, findings, goalsAutoCreated, memoriesPurged: memoriesPurged.count,
+      goalsPurged, messagesPurged, findingsPurged,
+    };
   });
 }
 
@@ -1521,12 +1705,13 @@ export async function autonomyOverview() {
   return withTenantContext(getServiceContext('aiAgentAutonomy.service'), async (db) => {
     const tenantId = getTenantContext()?.tenantId;
     const scope = { ...(tenantId != null ? { tenant_id: tenantId } : {}) };
-    const [goalCounts, openFindings, recentFindings, recentMessages, insights] = await Promise.all([
+    const [goalCounts, openFindings, recentFindings, recentMessages, insights, playbookLearning] = await Promise.all([
       db.aiAgentGoal.groupBy({ by: ['status'], where: scope, _count: { _all: true } }),
       db.aiAgentFinding.count({ where: { ...scope, status: { in: ['OPEN', 'ACKNOWLEDGED'] } } }),
       db.aiAgentFinding.findMany({ where: scope, orderBy: { detected_at: 'desc' }, take: 8 }),
       db.aiAgentMessage.findMany({ where: scope, orderBy: { created_at: 'desc' }, take: 12 }),
       learningInsights(),
+      playbookInsights(),
     ]);
     const counts = Object.fromEntries(GOAL_STATUSES.map((status) => [status, 0])) as Record<string, number>;
     for (const row of goalCounts) counts[row.status] = row._count._all;
@@ -1540,6 +1725,7 @@ export async function autonomyOverview() {
       recentFindings,
       recentMessages,
       insights,
+      playbookInsights: playbookLearning,
     };
   });
 }

@@ -345,7 +345,7 @@ describe('module 8 phase 3 — catalog/vendor/logistics specifics', () => {
 });
 
 describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
-  it('total adoption census: 1242 withTenantContext(getServiceContext) wrappers across src/services', () => {
+  it('total adoption census: 1243 withTenantContext(getServiceContext) wrappers across src/services', () => {
     // 870 as of phase 4; -2 since module 10 (2026-08-12): storefront
     // activateHomepage/updateHomepageConfig moved from the tenant-ambient
     // getServiceContext wrapper to the explicit homepagePlatformContext()
@@ -675,7 +675,9 @@ describe('module 8 phase 4 — remainder adoption (census invariants)', () => {
     // 15 ambient wrappers, withTenantContext(getServiceContext(
     // 'aiAgentAutonomy.service')) — goal lifecycle, sweeps, read models and
     // learning insights, each stamped with the caller's tenant.
-    expect(spans).toBe(1242);
+    // 2026-11-21 (ecosystem Phase 10): 1242 -> 1243 spans, files unchanged.
+    // playbookInsights adds one tenant-scoped read model in the existing service.
+    expect(spans).toBe(1243);
     expect(files).toBe(255);
   });
 

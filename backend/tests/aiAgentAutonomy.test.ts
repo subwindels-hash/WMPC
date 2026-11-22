@@ -10,6 +10,12 @@ import {
   verifyStepOutcome,
   buildGoalReport,
   buildLearningInsights,
+  buildPlaybookInsights,
+  resolveRetentionDays,
+  retentionCutoff,
+  DEFAULT_GOAL_RETENTION_DAYS,
+  DEFAULT_MESSAGE_RETENTION_DAYS,
+  DEFAULT_FINDING_RETENTION_DAYS,
   evaluateSalesDecline,
   evaluateInventoryStockouts,
   evaluateFraudSpike,
@@ -20,6 +26,7 @@ import {
   weekBucket,
   dayBucket,
   type GoalStep,
+  type GoalInsightRow,
   type MonitorMetrics,
 } from '../src/services/aiAgentAutonomy.service.js';
 import { WORKFORCE_PROFILES, resolveHaltState } from '../src/services/aiWorkforce.service.js';
@@ -218,6 +225,117 @@ describe('learning insights', () => {
       { agentKey: 'bi', status: 'FAILED', errorCode: 'TOOL_FAILED', durationMs: null },
     ]);
     expect(mixed[0].recommendations.some((r) => r.includes('good candidate'))).toBe(false);
+  });
+});
+
+describe('playbook effectiveness insights (Phase 10)', () => {
+  const row = (overrides: Partial<GoalInsightRow>): GoalInsightRow => ({
+    playbookKey: 'declining-sales-recovery',
+    status: 'COMPLETED',
+    errorCode: null,
+    stepsTotal: 6,
+    stepsCompleted: 6,
+    stepsFailed: 0,
+    stepsAwaiting: 0,
+    source: 'ADMIN',
+    ...overrides,
+  });
+
+  it('computes per-playbook success rates and average step completion', () => {
+    const insights = buildPlaybookInsights([
+      row({ status: 'COMPLETED' }),
+      row({ status: 'COMPLETED' }),
+      row({ status: 'COMPLETED' }),
+      row({ status: 'FAILED', stepsCompleted: 3 }),
+    ]);
+    expect(insights).toHaveLength(1);
+    const insight = insights[0];
+    expect(insight.playbookKey).toBe('declining-sales-recovery');
+    expect(insight.goals).toBe(4);
+    expect(insight.completed).toBe(3);
+    expect(insight.failed).toBe(1);
+    expect(insight.successRate).toBe(75);
+    // Finished goals: 6+6+6+3 completed of 6+6+6+6 total.
+    expect(insight.avgStepCompletion).toBe(87.5);
+  });
+
+  it('recommends auto-goal enablement only with a proven record, and review when failing', () => {
+    const proven = buildPlaybookInsights([
+      row({ status: 'COMPLETED' }), row({ status: 'COMPLETED' }), row({ status: 'COMPLETED' }),
+    ]);
+    expect(proven[0].recommendations.some((r) => r.includes('AI_AUTONOMY_AUTO_GOALS'))).toBe(true);
+    const failing = buildPlaybookInsights([row({ status: 'FAILED' }), row({ status: 'FAILED' })]);
+    expect(failing[0].recommendations.some((r) => r.includes('review the playbook'))).toBe(true);
+    expect(failing[0].recommendations.some((r) => r.includes('AI_AUTONOMY_AUTO_GOALS'))).toBe(false);
+    const unproven = buildPlaybookInsights([row({ status: 'COMPLETED' })]);
+    expect(unproven[0].recommendations.some((r) => r.includes('AI_AUTONOMY_AUTO_GOALS'))).toBe(false);
+  });
+
+  it('flags approval parking and step-failure modes', () => {
+    const parked = buildPlaybookInsights([
+      row({ status: 'AWAITING_APPROVAL' }),
+      row({ status: 'EXECUTING', errorCode: 'GOAL_STEP_FAILED' }),
+    ]);
+    expect(parked[0].awaitingApproval).toBe(1);
+    expect(parked[0].recommendations.some((r) => r.includes('approval owner'))).toBe(true);
+    expect(parked[0].recommendations.some((r) => r.includes('Step failures dominate'))).toBe(true);
+    expect(parked[0].topErrorCodes[0]).toEqual({ code: 'GOAL_STEP_FAILED', count: 1 });
+  });
+
+  it('groups goals without a playbook under generic and counts autonomous raising', () => {
+    const insights = buildPlaybookInsights([
+      row({ playbookKey: null, status: 'COMPLETED' }),
+      row({ playbookKey: null, status: 'COMPLETED' }),
+      row({ playbookKey: null, source: 'AUTONOMOUS_MONITOR', status: 'EXECUTING' }),
+    ]);
+    const generic = insights.find((insight) => insight.playbookKey === 'generic')!;
+    expect(generic.goals).toBe(3);
+    expect(generic.executing).toBe(1);
+    // An autonomous goal with zero completions on this key triggers the caution.
+    expect(generic.recommendations.some((r) => r.includes('Autonomously raised goals'))).toBe(true);
+    // Only 2 completions of 3 goals (66.7%) — the enablement recommendation must NOT fire.
+    expect(generic.recommendations.some((r) => r.includes('candidate for AI_AUTONOMY_AUTO_GOALS enablement'))).toBe(false);
+  });
+
+  it('sorts worst-performing playbooks first', () => {
+    const insights = buildPlaybookInsights([
+      row({ playbookKey: 'a-good', status: 'COMPLETED' }),
+      row({ playbookKey: 'a-good', status: 'COMPLETED' }),
+      row({ playbookKey: 'a-good', status: 'COMPLETED' }),
+      row({ playbookKey: 'b-bad', status: 'FAILED' }),
+      row({ playbookKey: 'b-bad', status: 'FAILED' }),
+    ]);
+    expect(insights[0].playbookKey).toBe('b-bad');
+    expect(insights[1].playbookKey).toBe('a-good');
+  });
+});
+
+describe('ecosystem retention policy (Phase 11)', () => {
+  it('falls back to documented defaults when the env is unset, empty or invalid', () => {
+    expect(resolveRetentionDays(undefined, DEFAULT_GOAL_RETENTION_DAYS)).toBe(DEFAULT_GOAL_RETENTION_DAYS);
+    expect(resolveRetentionDays('', DEFAULT_MESSAGE_RETENTION_DAYS)).toBe(DEFAULT_MESSAGE_RETENTION_DAYS);
+    expect(resolveRetentionDays('   ', DEFAULT_MESSAGE_RETENTION_DAYS)).toBe(DEFAULT_MESSAGE_RETENTION_DAYS);
+    expect(resolveRetentionDays('not-a-number', DEFAULT_FINDING_RETENTION_DAYS)).toBe(DEFAULT_FINDING_RETENTION_DAYS);
+    expect(resolveRetentionDays('-30', DEFAULT_FINDING_RETENTION_DAYS)).toBe(DEFAULT_FINDING_RETENTION_DAYS);
+    expect(resolveRetentionDays('90.9', 90)).toBe(90); // floors to whole days
+  });
+
+  it('honours an explicit operator value and treats 0 as keep-forever', () => {
+    expect(resolveRetentionDays('180', 365)).toBe(180);
+    expect(resolveRetentionDays('0', 365)).toBeNull();
+    expect(resolveRetentionDays('4000', 365)).toBe(3650); // capped, never absurd
+  });
+
+  it('computes cutoffs as now minus the retention window; null keeps everything', () => {
+    const now = new Date('2026-11-21T12:00:00Z');
+    expect(retentionCutoff(null, now)).toBeNull();
+    expect(retentionCutoff(30, now).toISOString()).toBe('2026-10-22T12:00:00.000Z');
+    expect(retentionCutoff(DEFAULT_GOAL_RETENTION_DAYS, now).getUTCFullYear()).toBe(2025);
+  });
+
+  it('ships sane defaults: goals outlive the messages and findings that reference them', () => {
+    expect(DEFAULT_GOAL_RETENTION_DAYS).toBeGreaterThan(DEFAULT_MESSAGE_RETENTION_DAYS);
+    expect(DEFAULT_GOAL_RETENTION_DAYS).toBeGreaterThan(DEFAULT_FINDING_RETENTION_DAYS);
   });
 });
 

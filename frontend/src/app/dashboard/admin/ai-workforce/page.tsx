@@ -181,6 +181,19 @@ interface InsightRow {
   recommendations: string[];
 }
 
+interface PlaybookInsightRow {
+  playbookKey: string;
+  goals: number;
+  completed: number;
+  failed: number;
+  executing: number;
+  awaitingApproval: number;
+  successRate: number;
+  avgStepCompletion: number | null;
+  topErrorCodes: Array<{ code: string; count: number }>;
+  recommendations: string[];
+}
+
 interface AutonomyOverview {
   halt: HaltState;
   monitors: Array<{ key: string; name: string; domain: string; description: string; autoGoal: boolean }>;
@@ -191,6 +204,7 @@ interface AutonomyOverview {
   recentFindings: FindingRow[];
   recentMessages: MessageRow[];
   insights: InsightRow[];
+  playbookInsights: PlaybookInsightRow[];
 }
 
 interface SweepResult {
@@ -198,6 +212,9 @@ interface SweepResult {
   findings: Array<{ monitorKey: string; severity: string; title: string; dedupeKey: string; goalId: number | null; created: boolean }>;
   goalsAutoCreated: number;
   memoriesPurged: number;
+  goalsPurged: number;
+  messagesPurged: number;
+  findingsPurged: number;
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -392,7 +409,7 @@ function AiWorkforceAdmin() {
       const res = await api.post('/ai-workforce/sweep', {});
       const data = res?.data?.data as SweepResult | undefined;
       toast.success(data
-        ? `Sweep complete: ${data.findings.length} finding(s), ${data.goalsAutoCreated} goal(s) auto-raised`
+        ? `Sweep complete: ${data.findings.length} finding(s), ${data.goalsAutoCreated} goal(s) auto-raised, retention purged ${data.goalsPurged} goal(s) / ${data.messagesPurged} message(s) / ${data.findingsPurged} finding(s)`
         : 'Sweep complete');
       await load();
     } catch (error: unknown) {
@@ -999,38 +1016,74 @@ function AiWorkforceAdmin() {
       )}
 
       {tab === 'learning' && (
-        <Card
-          title="Learning & improvement insights"
-          subtitle="Deterministic per-agent analysis of the retained task window. Recommendations are advisory — an administrator applies them through the agent roster controls."
-        >
-          {(autonomy?.insights ?? []).length === 0 ? (
-            <p className="text-sm text-gray-500">No task history yet — insights appear as agents complete work.</p>
-          ) : (
-            <div className="space-y-3">
-              {(autonomy?.insights ?? []).map((insight) => (
-                <div key={insight.agentKey} className="rounded-lg border border-gray-100 px-3 py-3 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-gray-900">{insight.agentKey}</p>
-                    <span className={`rounded px-2 py-0.5 ${insight.successRate >= 70 ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-800'}`}>
-                      {insight.successRate}% success
-                    </span>
+        <>
+          <Card
+            title="Learning & improvement insights"
+            subtitle="Deterministic per-agent analysis of the retained task window. Recommendations are advisory — an administrator applies them through the agent roster controls."
+          >
+            {(autonomy?.insights ?? []).length === 0 ? (
+              <p className="text-sm text-gray-500">No task history yet — insights appear as agents complete work.</p>
+            ) : (
+              <div className="space-y-3">
+                {(autonomy?.insights ?? []).map((insight) => (
+                  <div key={insight.agentKey} className="rounded-lg border border-gray-100 px-3 py-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-medium text-gray-900">{insight.agentKey}</p>
+                      <span className={`rounded px-2 py-0.5 ${insight.successRate >= 70 ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-800'}`}>
+                        {insight.successRate}% success
+                      </span>
+                    </div>
+                    <p className="mt-1 text-gray-500">
+                      {insight.completed} completed · {insight.failed} failed of {insight.tasks} retained tasks
+                      {insight.topFailureCodes.length ? ` · top failures: ${insight.topFailureCodes.map((code) => `${code.code}×${code.count}`).join(', ')}` : ''}
+                    </p>
+                    {insight.recommendations.length > 0 && (
+                      <ul className="mt-2 list-inside list-disc text-gray-600">
+                        {insight.recommendations.map((recommendation) => (
+                          <li key={recommendation}>{recommendation}</li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
-                  <p className="mt-1 text-gray-500">
-                    {insight.completed} completed · {insight.failed} failed of {insight.tasks} retained tasks
-                    {insight.topFailureCodes.length ? ` · top failures: ${insight.topFailureCodes.map((code) => `${code.code}×${code.count}`).join(', ')}` : ''}
-                  </p>
-                  {insight.recommendations.length > 0 && (
-                    <ul className="mt-2 list-inside list-disc text-gray-600">
-                      {insight.recommendations.map((recommendation) => (
-                        <li key={recommendation}>{recommendation}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          <Card
+            title="Playbook effectiveness"
+            subtitle="Per-playbook outcomes across the retained goal ledger — which collaboration flows finish, which stall in approval, and which keep failing a step."
+          >
+            {(autonomy?.playbookInsights ?? []).length === 0 ? (
+              <p className="text-sm text-gray-500">No goals recorded yet — playbook insights appear after goals run.</p>
+            ) : (
+              <div className="space-y-3">
+                {(autonomy?.playbookInsights ?? []).map((insight) => (
+                  <div key={insight.playbookKey} className="rounded-lg border border-gray-100 px-3 py-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-medium text-gray-900">{insight.playbookKey}</p>
+                      <span className={`rounded px-2 py-0.5 ${insight.successRate >= 80 ? 'bg-green-50 text-green-700' : insight.successRate >= 50 ? 'bg-amber-50 text-amber-800' : 'bg-red-50 text-red-700'}`}>
+                        {insight.successRate}% goals finished
+                      </span>
+                    </div>
+                    <p className="mt-1 text-gray-500">
+                      {insight.completed} completed · {insight.failed} failed · {insight.executing} executing · {insight.awaitingApproval} awaiting approval
+                      {insight.avgStepCompletion != null ? ` · ${insight.avgStepCompletion}% of steps completed across finished goals` : ''}
+                      {insight.topErrorCodes.length ? ` · top errors: ${insight.topErrorCodes.map((code) => `${code.code}×${code.count}`).join(', ')}` : ''}
+                    </p>
+                    {insight.recommendations.length > 0 && (
+                      <ul className="mt-2 list-inside list-disc text-gray-600">
+                        {insight.recommendations.map((recommendation) => (
+                          <li key={recommendation}>{recommendation}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </>
       )}
 
       {tab === 'controls' && (

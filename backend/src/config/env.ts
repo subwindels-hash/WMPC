@@ -61,6 +61,13 @@ export const envSchema = z.object({
   // 'true' = triggered findings may auto-raise a playbook goal (the goal's
   // plan approval is still attributed to a human before anything runs).
   AI_AUTONOMY_AUTO_GOALS: z.enum(['true', 'false']).default('false'),
+  // AI Agent Ecosystem ledger retention (Phase 11), in days. 0 = keep
+  // forever; unset applies the documented defaults (goals 365, messages 180,
+  // resolved findings 180). Terminal goals are purged by completed_at, old
+  // collaboration messages by created_at, resolved findings by resolved_at.
+  AI_GOAL_RETENTION_DAYS: z.coerce.number().int().min(0).max(3650).optional(),
+  AI_MESSAGE_RETENTION_DAYS: z.coerce.number().int().min(0).max(3650).optional(),
+  AI_FINDING_RETENTION_DAYS: z.coerce.number().int().min(0).max(3650).optional(),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
   // Gift-card pricing (2026-10-26). GIFT_CARD_QUOTE_SECRET signs the quote token

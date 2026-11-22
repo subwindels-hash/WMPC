@@ -48,6 +48,39 @@ and skipped). `AI_AUTONOMY_SWEEP_MINUTES` + `AI_AUTONOMY_AUTO_GOALS` declared in
 zod schema; `.env.example` gains an "AI Agent Ecosystem" section documenting the full
 operator contract. Docs updated to match implementation.
 
+Phase 0–14 roadmap (same session, owner-requested): `AI_AGENT_ECOSYSTEM.md` §7 now tracks
+the ecosystem as 15 phases with per-phase status + test evidence. Two remaining locally
+executable phases implemented: **Phase 10** playbook effectiveness learning
+(`buildPlaybookInsights` + `autonomyOverview.playbookInsights` + Learning tab — per-playbook
+success rates, step completion, auto-goal enablement recommendations, failure modes) and
+**Phase 11** ledger retention (`resolveRetentionDays`/`retentionCutoff`, 0 = keep forever,
+3650-day cap; sweep purges resolved findings + old messages BEFORE terminal goals;
+`AI_GOAL/AI_MESSAGE/AI_FINDING_RETENTION_DAYS` env contract). Phases 13–14 (staging
+verification, production certification) remain honestly blocked on externally provisioned
+PostgreSQL/Redis/hosted CI and sign-off, mirroring `docs/ops/production-status.json`.
+
+Phase 0–14 verification (2026-11-21):
+- AI suites: **142/142 passed**, including a mocked `autonomyOverview` integration
+  regression for the playbook collector (fixed a local-variable shadow/TDZ bug).
+- Tenant-context adoption: **234/234 passed** after independently measuring the
+  one added read-model wrapper: **1243 spans / 255 files** (was 1242 / 255).
+- Frontend full `tsc --noEmit` and eslint on the changed admin page: **passed**.
+- Changed backend files (`env.ts`, `aiAgentAutonomy.service.ts`): **zero strict
+  diagnostics** via TypeScript's compiler API with the full repository source graph
+  and existing tsconfig options. This is a targeted check, NOT a full-program pass.
+- Full backend typecheck: **resource-blocked on this revision**. OS killed the
+  4096 MB heap attempt; bounded 2800/3400 MB attempts hit V8 heap OOM in this
+  4 GB sandbox. Phase 12 stays PARTIAL; the earlier revision's pass is not reused.
+- Full backend suite (before derived-artifact/census repairs): **5985 passed,
+  2 failed, 877 skipped**, plus the Redis-dependent `queueIsolation` suite hook
+  timeout. The two failed assertions were the stale portal and the 1242 census;
+  both are repaired and rerun separately. Database-gated skips are not passes.
+- Feature freeze, OpenAPI freshness, verified inventory (8 values), documentation
+  references and regenerated portal checks: **passed**. Portal tests rerun after
+  generation; no new surface exceptions or inventory inflation needed.
+- `.env.example` now documents all three retention settings and defaults. Retention
+  affects only the ecosystem ledger; existing audit events remain untouched.
+
 ## Session 43 — Product detail page rebuild (2026-11-13)
 
 Code status: implemented on `arena/42fc4280-wmpc`; typecheck and tests verified; NOT deployed; no PR opened; browser checks ran against fixture data.

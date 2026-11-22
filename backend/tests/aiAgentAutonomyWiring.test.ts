@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Router } from 'express';
@@ -135,6 +135,64 @@ describe('goal execution uses the governed runtime', () => {
     const envSource = fs.readFileSync(path.join(root, 'config', 'env.ts'), 'utf8');
     expect(envSource).toContain('AI_AUTONOMY_SWEEP_MINUTES');
     expect(envSource).toContain('AI_AUTONOMY_AUTO_GOALS');
+  });
+
+  it('applies the retention policy inside every sweep (goals, messages, findings)', async () => {
+    const autonomy = await import('../src/services/aiAgentAutonomy.service.js');
+    for (const name of ['resolveRetentionDays', 'retentionCutoff', 'playbookInsights', 'buildPlaybookInsights']) {
+      expect(autonomy, name).toHaveProperty(name);
+    }
+    const source = fs.readFileSync(path.join(root, 'services', 'aiAgentAutonomy.service.ts'), 'utf8');
+    // Purge order: findings and messages BEFORE the goals they reference.
+    const findingsIdx = source.indexOf('findingsPurged = findingCutoff');
+    const messagesIdx = source.indexOf('messagesPurged = messageCutoff');
+    const goalsIdx = source.indexOf('goalsPurged = goalCutoff');
+    expect(findingsIdx).toBeGreaterThan(-1);
+    expect(messagesIdx).toBeGreaterThan(findingsIdx);
+    expect(goalsIdx).toBeGreaterThan(messagesIdx);
+    // Terminal goals only — an EXECUTING or AWAITING_APPROVAL goal is never purged.
+    expect(source).toContain("status: { in: ['COMPLETED', 'FAILED', 'CANCELLED'] }, completed_at: { lt: goalCutoff }");
+    expect(source).toContain("status: { in: ['DISMISSED', 'ACTED', 'ESCALATED'] }, resolved_at: { lt: findingCutoff }");
+  });
+
+  it('declares the retention env contract with 0 = keep forever', () => {
+    const envSource = fs.readFileSync(path.join(root, 'config', 'env.ts'), 'utf8');
+    for (const key of ['AI_GOAL_RETENTION_DAYS', 'AI_MESSAGE_RETENTION_DAYS', 'AI_FINDING_RETENTION_DAYS']) {
+      expect(envSource, key).toContain(key);
+    }
+  });
+});
+
+describe('overview learning integration', () => {
+  it('returns playbook learning through the overview without shadowing the collector', async () => {
+    const database = await import('../src/config/database.js');
+    const autonomy = await import('../src/services/aiAgentAutonomy.service.js');
+    const goalRows = [{
+      playbook_key: 'declining-sales-recovery', status: 'COMPLETED', error_code: null,
+      source: 'ADMIN', steps_total: 5, steps_completed: 5, steps_failed: 0, steps_awaiting: 0,
+    }];
+    const db = {
+      platformSetting: { findUnique: vi.fn().mockResolvedValue(null) },
+      aiAgentGoal: {
+        groupBy: vi.fn().mockResolvedValue([{ status: 'COMPLETED', _count: { _all: 1 } }]),
+        findMany: vi.fn().mockResolvedValue(goalRows),
+      },
+      aiAgentFinding: { count: vi.fn().mockResolvedValue(0), findMany: vi.fn().mockResolvedValue([]) },
+      aiAgentMessage: { findMany: vi.fn().mockResolvedValue([]) },
+      aiAgentTask: { findMany: vi.fn().mockResolvedValue([]) },
+    };
+    const context = vi.spyOn(database, 'withTenantContext').mockImplementation(async (_scope, work) => work(db as never));
+    try {
+      const overview = await autonomy.autonomyOverview();
+      expect(overview.totalGoals).toBe(1);
+      expect(overview.insights).toEqual([]);
+      expect(overview.playbookInsights).toEqual([
+        expect.objectContaining({ playbookKey: 'declining-sales-recovery', completed: 1, successRate: 100 }),
+      ]);
+      expect(db.aiAgentGoal.findMany).toHaveBeenCalledOnce();
+    } finally {
+      context.mockRestore();
+    }
   });
 });
 

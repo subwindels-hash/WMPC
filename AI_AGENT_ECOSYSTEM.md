@@ -137,16 +137,34 @@ route module and admin page are extended in place — no new route file, no new 
   exports, frontend endpoint references, freeze-registration sanity.
 - Full existing suites must stay green.
 
-## 7. Rollout order (incremental, foundations first)
+## 7. Rollout roadmap — Phase 0 to Phase 14
 
-1. Foundations: schema + kill switch + goal/playbook/monitor services (this change).
-2. Enable monitors in observe-only mode — sweeps are triggered by an operator from the
-   command center (`POST /ai-workforce/sweep`), or continuously with
-   `AI_WORKFORCE_ASYNC=true` + `AI_AUTONOMY_SWEEP_MINUTES=<1..1440>`.
-3. Enable auto-goals per monitor after operators trust findings
-   (`AI_AUTONOMY_AUTO_GOALS=true` — still requires plan approval).
-4. Enable async execution (`AI_WORKFORCE_ASYNC=true`) once queue capacity is planned.
+The brief asked for foundations first, then incremental agents. The delivery is tracked
+as 15 phases; status is asserted against source and the test suites, never against
+intent. Phases 0–11 are implemented on this branch; Phase 12 has the verification
+limitations recorded below. Phases 13–14 are blocked on externally provisioned
+infrastructure and sign-off (mirroring the posture of
+`docs/ops/production-status.json`).
+
+| Phase | Scope (brief §) | Status | Evidence |
+|---|---|---|---|
+| **0 — Audit & governance authorization** | §9 | SHIPPED | Verified audit in this file §1 (every Phase-1 capability re-checked in source); surface expansion registered in `docs/ops/feature-freeze-baseline.json` (`AI-AGENT-ECOSYSTEM-2026-11-21`); migration `20261121000000_ai_agent_ecosystem` |
+| **1 — Security foundation: kill switch + permission boundaries** | §6 | SHIPPED | `resolveHaltState`/`assertWorkforceNotHalted` (platform setting + env override, env can only ADD a halt) enforced in `submitTask`, `runTask`, goal runs and sweeps; "emergency halt resolution" tests in `tests/aiAgentAutonomy.test.ts`; no financial writer in the tool registry (`tests/aiWorkforceOrchestration.test.ts`) |
+| **2 — Objective ledger & deterministic decomposition** | §2.1–2.5 | SHIPPED | `AiAgentGoal` + `decomposeObjective`/`orderGoalSteps` (cycle-safe, deterministic) — "deterministic goal decomposition" and "goal plan ordering" tests |
+| **3 — Governed execution engine** | §2.6–2.10 | SHIPPED (DB-gated integration evidence pending staging) | Every step runs through the existing `submitTask`/`runTask` (policy gate, attributable approvals, idempotency `goal-<id>-<step>`, retries inherited) — `tests/aiAgentAutonomyWiring.test.ts` "goal execution uses the governed runtime"; `verifyStepOutcome` refuses empty/partial successes; terminal failure escalates instead of silently succeeding |
+| **4 — Multi-agent collaboration & playbooks** | §3 | SHIPPED | 5 playbooks incl. the brief's declining-sales flow; `validatePlaybook` allowlist-safety tests; redacted `AiAgentMessage` ledger + `/messages` endpoint |
+| **5 — Agent memory & outcome learning** | §5 | SHIPPED | Verified outcomes → existing `AiAgentMemory` (SHORT 90d / LONG); `buildLearningInsights` tests; retention purge |
+| **6 — Self-monitoring: monitors, findings, deduped sweeps** | §8 | SHIPPED | 7 monitor evaluators with threshold tests; `AiAgentFinding` lifecycle (dedupe per tenant+bucket, resolve/escalate into the existing support workflow) |
+| **7 — Command Center v2** | §7 | SHIPPED | Six tabs (Overview/Goals/Collaboration/Findings/Learning/Controls), real endpoints only; frontend assertions in `tests/aiAgentAutonomyWiring.test.ts`; admin page extended in place (no new page under freeze) |
+| **8 — Async execution + recurring sweep scheduler** | §2.6 | SHIPPED | `AI_WORKFORCE_ASYNC` goal enqueue; `src/jobs/aiAgentAutonomy.job.ts` repeatable scheduler (`ai-autonomy-sweep`, `AI_AUTONOMY_SWEEP_MINUTES=1..1440`, unset removes the schedule) with parse tests |
+| **9 — Autonomous goal raising (opt-in, plan-approval-gated)** | §8 | SHIPPED (staging verification pending) | `AI_AUTONOMY_AUTO_GOALS=true` path: monitor-triggered goals are born `AWAITING_APPROVAL` with a human owner; wiring test asserts the approval gate |
+| **10 — Playbook effectiveness learning** | §8 | SHIPPED (this PR) | `buildPlaybookInsights` + `autonomyOverview.playbookInsights` + Learning tab; tests for success rates, step completion, auto-goal enablement recommendations and failure modes |
+| **11 — Ledger retention policy** | §5 | SHIPPED (this PR) | `resolveRetentionDays`/`retentionCutoff` (0 = keep forever, capped at 3650d); sweep purges resolved findings + old messages BEFORE terminal goals (wiring test asserts the order); `AI_GOAL/AI_MESSAGE/AI_FINDING_RETENTION_DAYS` env contract |
+| **12 — Full verification & governance gates** | §9 | PARTIAL — full backend check resource-blocked | 142 AI-suite tests pass (including a mocked overview integration regression); frontend `tsc --noEmit` + page lint pass; changed backend files have zero strict TypeScript diagnostics using the repository's compiler options and complete source graph. Full backend `tsc` exceeds this 4 GB sandbox (OS kill at 4096 MB heap, V8 OOM at 2800/3400 MB); an earlier revision passed. Feature-freeze / OpenAPI `--check` and documentation gates are recorded in `SESSION_TRACKER.md`. The full suite's known Redis-only failure is not waived as a pass. |
+| **13 — Staging verification** | — | BLOCKED (external) | Requires provisioned PostgreSQL 17 + Redis: RLS probes on the three new tables, live goal/sweep runs, scheduler convergence across replicas |
+| **14 — Production rollout & certification** | — | BLOCKED (external) | Hosted CI (`workflows: write`), `AI_AUTONOMY_AUTO_GOALS` enablement decision, executive sign-off — same blockers as `docs/ops/production-status.json` |
 
 Operator environment contract (all optional, safe defaults off): see `.env.example`
 §"AI Agent Ecosystem" — `AI_WORKFORCE_ASYNC`, `AI_AUTONOMY_SWEEP_MINUTES`,
-`AI_AUTONOMY_AUTO_GOALS`, `AI_WORKFORCE_EMERGENCY_HALT`.
+`AI_AUTONOMY_AUTO_GOALS`, `AI_WORKFORCE_EMERGENCY_HALT`, `AI_GOAL_RETENTION_DAYS`,
+`AI_MESSAGE_RETENTION_DAYS`, `AI_FINDING_RETENTION_DAYS`.
