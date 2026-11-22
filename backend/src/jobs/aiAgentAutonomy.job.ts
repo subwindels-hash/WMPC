@@ -1,4 +1,3 @@
-import type { Queue } from 'bullmq';
 import { getAiWorkforceQueue } from '../queue/queueProducers.js';
 
 // ============================================================
@@ -7,8 +6,8 @@ import { getAiWorkforceQueue } from '../queue/queueProducers.js';
 // The command center can always run a sweep manually (POST
 // /ai-workforce/sweep). This job makes the ecosystem genuinely
 // self-monitoring: one repeatable BullMQ job on the EXISTING
-// ai-workforce queue runs `runAutonomousSweep(null)` on a fixed
-// cadence, following the knowledgeSync.job.ts pattern
+// ai-workforce queue runs tenant-scoped `runScheduledAutonomousSweeps`
+// on a fixed cadence, following the knowledgeSync.job.ts pattern
 // (upsertJobScheduler — replicas converge on one schedule, never
 // duplicate timers).
 //
@@ -19,7 +18,7 @@ import { getAiWorkforceQueue } from '../queue/queueProducers.js';
 //
 // The job payload is handled by aiWorkforce.worker.ts ({sweep:true});
 // a sweep is halt-gated and read-only over marketplace data — writes
-// are confined to findings, goals (plan-approval-gated) and memory.
+// are confined to the ecosystem ledger and its retention/audit records.
 // ============================================================
 
 export const AI_SWEEP_SCHEDULER_ID = 'ai-autonomy-sweep';
@@ -51,16 +50,14 @@ export function sweepIntervalMinutes(value: string | undefined): number | null {
  */
 export async function scheduleAiAutonomySweep(envValue: string | undefined = process.env.AI_AUTONOMY_SWEEP_MINUTES): Promise<'scheduled' | 'removed' | 'disabled'> {
   const minutes = sweepIntervalMinutes(envValue);
-  const queue = getAiWorkforceQueue() as Queue & {
-    removeJobScheduler?: (id: string) => Promise<boolean>;
-  };
+  const queue = getAiWorkforceQueue();
   if (minutes == null) {
     // Environment opted out: make sure a previously scheduled repeatable
     // sweep (e.g. left over from an older config) is not still firing.
-    if (typeof queue.removeJobScheduler === 'function') {
-      await queue.removeJobScheduler(AI_SWEEP_SCHEDULER_ID).catch(() => false);
-    }
-    return 'disabled';
+    // A Redis outage must be visible: do not claim the stale schedule was
+    // disabled when removal actually failed.
+    const removed = await queue.removeJobScheduler(AI_SWEEP_SCHEDULER_ID);
+    return removed ? 'removed' : 'disabled';
   }
   await queue.upsertJobScheduler(
     AI_SWEEP_SCHEDULER_ID,

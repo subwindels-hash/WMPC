@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import {
   getServiceContext,
   getTenantContext,
+  runWithTenantContext,
   withTenantContext,
   withTenantId,
 } from '../config/database.js';
@@ -344,6 +345,8 @@ function parseDecomposition(value: Prisma.JsonValue): DecompositionJson {
       tool: String(record.tool ?? ''),
       description: String(record.description ?? ''),
       taskMessage: String(record.taskMessage ?? ''),
+      args: typeof record.args === 'object' && record.args !== null && !Array.isArray(record.args)
+        ? record.args as Record<string, unknown> : undefined,
       dependsOn: Array.isArray(record.dependsOn) ? record.dependsOn.filter((d): d is string => typeof d === 'string') : [],
       taskId: typeof record.taskId === 'number' ? record.taskId : undefined,
       outcome: typeof record.outcome === 'string' ? record.outcome : undefined,
@@ -693,6 +696,10 @@ async function runGoalInternal(goalId: number, actor: AgentActor) {
   assertWorkforceNotHalted(halt);
 
   return withTenantContext(getServiceContext('aiAgentAutonomy.service'), async (db) => {
+    // Serialize duplicate manual/queue deliveries before reading progress.
+    // RLS still filters the lock query; after waiting, re-read the committed
+    // status so a second delivery cannot overwrite a finished goal.
+    await db.$queryRaw(Prisma.sql`SELECT id FROM ai_agent_goals WHERE id = ${goalId} FOR UPDATE`);
     const goal = await loadGoal(db, goalId);
     if (GOAL_TERMINAL.includes(goal.status as GoalStatus)) {
       throw createError(409, 'GOAL_NOT_RUNNABLE', `Goal ${goalId} is ${goal.status}`);
@@ -719,6 +726,9 @@ async function runGoalInternal(goalId: number, actor: AgentActor) {
 
     for (const step of ordered) {
       if (completedKeys.has(step.key)) continue;
+      // Recompute parked-step accounting on resume instead of carrying an
+      // already-approved task forever in the awaiting counter.
+      if (step.outcome === 'AWAITING_APPROVAL') awaiting = Math.max(0, awaiting - 1);
       if (!step.dependsOn.every((dependency) => completedKeys.has(dependency))) {
         // A dependency did not verify this pass. If it is waiting for a human
         // approval the goal stays EXECUTING (resume after approval); a failed
@@ -831,8 +841,8 @@ async function runGoalInternal(goalId: number, actor: AgentActor) {
     }
 
     // All steps accounted for.
-    const report = buildGoalReport({ ...goal, steps_completed: completed, steps_failed: failed, steps_awaiting: awaiting }, decomposition);
     const finalStatus: GoalStatus = failed > 0 ? 'FAILED' : awaiting > 0 ? 'EXECUTING' : 'COMPLETED';
+    const report = buildGoalReport({ ...goal, status: finalStatus, steps_completed: completed, steps_failed: failed, steps_awaiting: awaiting }, ordered);
     await persistStep(db, goal.id, ordered, { completed, failed, awaiting, report });
     if (finalStatus === 'COMPLETED') {
       await writeGoalMemory(db, goal, report);
@@ -848,7 +858,7 @@ async function runGoalInternal(goalId: number, actor: AgentActor) {
     await audit(db, actor, finalStatus === 'COMPLETED' ? 'ai_agent_ecosystem.goal_completed' : 'ai_agent_ecosystem.goal_progress', goal.id, {
       correlationId: goal.correlation_id, status: finalStatus, agentKey: goal.playbook_key ?? 'generic',
     });
-    return { goal: await db.aiAgentGoal.findUnique({ where: { id: goal.id } }), report, halted: false };
+    return finishGoal(db, goal.id, finalStatus, null, null);
   });
 }
 
@@ -909,7 +919,7 @@ async function escalateGoalFailure(
 async function finishGoal(db: Prisma.TransactionClient, goalId: number, status: GoalStatus, errorCode: string | null, errorMessage: string | null) {
   const goal = await db.aiAgentGoal.findUnique({ where: { id: goalId } });
   if (!goal) throw createError(404, 'GOAL_NOT_FOUND', 'AI goal not found');
-  const report = (goal.report as GoalReport | null) ?? buildGoalReport(goal, parseDecomposition(goal.decomposition));
+  const report = buildGoalReport({ ...goal, status }, parseDecomposition(goal.decomposition));
   const updated = await db.aiAgentGoal.update({
     where: { id: goalId },
     data: {
@@ -1558,11 +1568,39 @@ export async function runAutonomousSweep(actorInput: { userId: number } | null =
   });
 }
 
-/**
- * Autonomous goals need a requesting identity to own them. The most recently
- * active platform administrator is used when a sweep runs without an actor
- * (queued system sweep); if none exists the sweep cannot raise a goal —
- * autonomy never invents an identity.
+/** Trusted queue entry: enumerate tenant IDs only, then drop platform scope.
+ * Marketplace reads, findings, retention and audit writes run independently
+ * under each active tenant's runtime RLS context, never as a super-admin.
+ * Failures propagate to BullMQ; retries reuse each tenant's finding buckets.
+ */
+export async function runScheduledAutonomousSweeps() {
+  let afterId = 0;
+  let tenantsSwept = 0;
+  let findingsCount = 0;
+  while (true) {
+    const tenants = await withTenantContext(
+      { tenantId: null, userId: null, platformRole: 'SUPER_ADMIN', tenantRole: null,
+        serviceIdentity: 'aiAgentAutonomy.scheduler.directory' },
+      db => db.tenant.findMany({ where: { id: { gt: afterId }, status: 'ACTIVE' },
+        orderBy: { id: 'asc' }, take: 100, select: { id: true } }),
+    );
+    if (!tenants.length) break;
+    for (const tenant of tenants) {
+      const result = await runWithTenantContext(
+        { tenantId: tenant.id, userId: null, platformRole: null, tenantRole: null,
+          serviceIdentity: 'aiAgentAutonomy.scheduler' },
+        () => runAutonomousSweep(null),
+      );
+      tenantsSwept += 1;
+      findingsCount += result.findings.length;
+    }
+    afterId = tenants[tenants.length - 1].id;
+  }
+  return { tenantsSwept, findingsCount };
+}
+
+/** Select an active administrator visible within the tenant's RLS scope.
+ * Without an owner a scheduled sweep raises findings only, never invents identity.
  */
 async function systemGoalOwnerId(db: Prisma.TransactionClient): Promise<number> {
   const admin = await db.user.findFirst({

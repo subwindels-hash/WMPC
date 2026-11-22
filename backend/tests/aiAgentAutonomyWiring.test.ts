@@ -103,7 +103,7 @@ describe('goal execution uses the governed runtime', () => {
 
   it('the worker handles goal and sweep payloads', async () => {
     const worker = fs.readFileSync(path.join(root, 'queue', 'aiWorkforce.worker.ts'), 'utf8');
-    expect(worker).toContain('runAutonomousSweep');
+    expect(worker).toContain('runScheduledAutonomousSweeps');
     expect(worker).toContain('runQueuedGoal');
     expect(worker).toContain('runQueuedTask');
   });
@@ -129,7 +129,8 @@ describe('goal execution uses the governed runtime', () => {
 
   it('queues the recurring sweep behind the async worker and the explicit cadence only', () => {
     const queueSource = fs.readFileSync(path.join(root, 'queue', 'queue.ts'), 'utf8');
-    expect(queueSource).toContain("env.AI_WORKFORCE_ASYNC === 'true' && process.env.AI_AUTONOMY_SWEEP_MINUTES");
+    expect(queueSource).toContain("env.AI_WORKFORCE_ASYNC === 'true' ? process.env.AI_AUTONOMY_SWEEP_MINUTES : '0'");
+    expect(queueSource).not.toContain("&& process.env.AI_AUTONOMY_SWEEP_MINUTES");
     expect(queueSource).toContain('scheduleAiAutonomySweep');
     // The env contract documents both ecosystem toggles.
     const envSource = fs.readFileSync(path.join(root, 'config', 'env.ts'), 'utf8');
@@ -155,10 +156,36 @@ describe('goal execution uses the governed runtime', () => {
     expect(source).toContain("status: { in: ['DISMISSED', 'ACTED', 'ESCALATED'] }, resolved_at: { lt: findingCutoff }");
   });
 
+  it('preserves sweep counts through the shared audit redactor', async () => {
+    const { redactAuditPayload } = await import('../src/services/aiWorkforce.service.js');
+    const counts = { findingsCount: 4, goalsAutoCreated: 1, memoriesPurged: 2, goalsPurged: 3, messagesPurged: 5, findingsPurged: 6 };
+    expect(redactAuditPayload({ ...counts, message: 'private text', args: { secret: 'hidden' } })).toEqual(counts);
+  });
+
+  it('accepts disabled cadence values in the startup env schema', async () => {
+    const { envSchema } = await import('../src/config/env.js');
+    const schema = envSchema.shape.AI_AUTONOMY_SWEEP_MINUTES;
+    for (const value of [undefined, '', '0', '-1', 'invalid', '1441']) expect(schema.parse(value)).toBeUndefined();
+    expect(schema.parse('60')).toBe(60);
+  });
+
   it('declares the retention env contract with 0 = keep forever', () => {
     const envSource = fs.readFileSync(path.join(root, 'config', 'env.ts'), 'utf8');
     for (const key of ['AI_GOAL_RETENTION_DAYS', 'AI_MESSAGE_RETENTION_DAYS', 'AI_FINDING_RETENTION_DAYS']) {
       expect(envSource, key).toContain(key);
+    }
+  });
+});
+
+describe('halt control read failures', () => {
+  it('does not treat a database outage as permission to resume work', async () => {
+    const database = await import('../src/config/database.js');
+    const workforce = await import('../src/services/aiWorkforce.service.js');
+    const context = vi.spyOn(database, 'withTenantContext').mockRejectedValue(new Error('settings unavailable'));
+    try {
+      await expect(workforce.getWorkforceHaltState()).rejects.toThrow('settings unavailable');
+    } finally {
+      context.mockRestore();
     }
   });
 });

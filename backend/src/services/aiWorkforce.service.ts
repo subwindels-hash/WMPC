@@ -561,6 +561,7 @@ const AUDIT_KEYS = new Set([
   'taskId', 'correlationId', 'agentKey', 'agentType', 'intent', 'tool', 'status',
   'attempt', 'maxAttempts', 'errorCode', 'approvalStatus', 'decision', 'reason',
   'durationMs', 'resultCount', 'actorRole', 'tenantId', 'sessionKey', 'handoff',
+  'findingsCount', 'goalsAutoCreated', 'memoriesPurged', 'goalsPurged', 'messagesPurged', 'findingsPurged',
 ]);
 
 /**
@@ -691,7 +692,9 @@ export function assertWorkforceNotHalted(state: WorkforceHaltState): void {
 export async function getWorkforceHaltState(): Promise<WorkforceHaltState> {
   const setting = await withTenantContext(getServiceContext('aiWorkforce.service'), (db) =>
     db.platformSetting.findUnique({ where: { key: AI_HALT_SETTING_KEY }, select: { value: true } }),
-  ).catch(() => null);
+  );
+  // Failure to read the persisted stop control must block work, not silently
+  // behave as an absent setting and resume execution.
   return resolveHaltState(setting?.value, process.env.AI_WORKFORCE_EMERGENCY_HALT);
 }
 

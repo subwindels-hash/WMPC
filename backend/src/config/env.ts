@@ -57,7 +57,10 @@ export const envSchema = z.object({
   // 2026-11-21 — AI Agent Ecosystem: opt-in recurring autonomous sweep
   // cadence in minutes (1..1440). Unset/0 disables the schedule; the sweep
   // also requires AI_WORKFORCE_ASYNC=true so a worker exists to consume it.
-  AI_AUTONOMY_SWEEP_MINUTES: z.coerce.number().int().min(1).max(1440).optional(),
+  AI_AUTONOMY_SWEEP_MINUTES: z.preprocess((value) => {
+    const minutes = Math.floor(Number(value));
+    return Number.isFinite(minutes) && minutes >= 1 && minutes <= 1440 ? minutes : undefined;
+  }, z.number().int().min(1).max(1440).optional()),
   // 'true' = triggered findings may auto-raise a playbook goal (the goal's
   // plan approval is still attributed to a human before anything runs).
   AI_AUTONOMY_AUTO_GOALS: z.enum(['true', 'false']).default('false'),

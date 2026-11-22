@@ -14,12 +14,12 @@ workforce layer. Every claim below was re-verified in source on this branch:
 | Brief requirement | Verified implementation |
 |---|---|
 | Agent registry, departments, memory, sessions, metrics | `AiAgent`, `AiAgentDepartment`, `AiAgentMemory`, `AiAgentSession`, `AiAgentMetric` (domain 11); `aiAgentOs.service.ts` |
-| Governed orchestration layer | `aiWorkforce.service.ts` — 16 named profiles + 4 executive reporting profiles, deterministic routing, server-side policy gate, allowlists, forbidden-action sets |
+| Governed orchestration layer | `aiWorkforce.service.ts` — 18 governed profiles (including the two added here), deterministic routing, server-side policy gate, allowlists, forbidden-action sets |
 | Durable task ledger | `AiAgentTask` with `correlation_id`, `idempotency_key` (unique), `parent_task_id`, `approval_status` (attributable), `attempt_count`/`max_attempts`, error fields, cancellation audit (migration `20261017000000_ai_workforce_orchestration`) |
 | Tool runtime + permissions | `aiAgentRuntime.service.ts` — ~30 registered tools, RBAC + risk tiers, approval-gated writes, **no financial writer exists** |
 | Human approval | `AWAITING_APPROVAL` state, `approveTask`/`rejectTask` with approver identity, re-planning at execution time so rule changes cannot be bypassed |
 | Human handoff | `assertAiReplyAllowed` + `handoffToHuman` → existing `EscalationCase`; AI replies blocked while a human owns the conversation |
-| Tenant isolation | ALS context + `SET LOCAL ROLE wmpc_runtime` + 648 `tenant_isolation` RLS policies; role re-read from DB on every actor verification |
+| Tenant isolation | ALS context + `SET LOCAL ROLE wmpc_runtime` + 855 RLS-enabled tables (849 `tenant_isolation` policies measured on the fresh migrated catalog); role re-read from DB on every actor verification |
 | Prompt-injection defense | `detectPromptInjection`, `sanitizeUntrusted`, `wrapUntrusted` — untrusted content is delimited data, never instructions |
 | Audit | `redactAuditPayload` allowlist; `ai_workforce.*` action types; world-readable AI audit fixed by governance repairs |
 | Async execution | BullMQ `wmpc-ai-workforce` queue + worker (opt-in `AI_WORKFORCE_ASYNC`), atomic claim, no double execution |
@@ -84,6 +84,11 @@ layers** — Phase 2 adds exactly those, on top of the existing governed primiti
   queue scheduler (`AI_WORKFORCE_ASYNC=true` plus `AI_AUTONOMY_SWEEP_MINUTES=1..1440`;
   unset/0 removes the schedule — `src/jobs/aiAgentAutonomy.job.ts`, scheduler id
   `ai-autonomy-sweep`, so every replica upserts one cadence and never duplicates timers).
+  Worker entry `runScheduledAutonomousSweeps` enumerates active tenant IDs only in a
+  directory context, then drops platform privileges: each tenant gets its own runtime-RLS
+  sweep and audit record. Marketplace data is never combined into another tenant's finding.
+  Unset cadence or disabling async removes an existing schedule during worker startup.
+  Failed removal is an error, not a reported success.
 
 ### 3.4 Memory & learning
 - Task/goal outcomes are written to the **existing** `AiAgentMemory` (tenant-scoped,
@@ -141,30 +146,104 @@ route module and admin page are extended in place — no new route file, no new 
 
 The brief asked for foundations first, then incremental agents. The delivery is tracked
 as 15 phases; status is asserted against source and the test suites, never against
-intent. Phases 0–11 are implemented on this branch; Phase 12 has the verification
-limitations recorded below. Phases 13–14 are blocked on externally provisioned
-infrastructure and sign-off (mirroring the posture of
-`docs/ops/production-status.json`).
+intent. Phases 0–12 are implemented and locally verified on this branch. Phase 13
+has real local integration evidence but still requires hosted staging replay; Phase 14
+has a rollout package but no production certification. Nothing marked SHIPPED below
+means deployed to production. External gates retain the posture of
+`docs/ops/production-status.json`.
 
 | Phase | Scope (brief §) | Status | Evidence |
 |---|---|---|---|
 | **0 — Audit & governance authorization** | §9 | SHIPPED | Verified audit in this file §1 (every Phase-1 capability re-checked in source); surface expansion registered in `docs/ops/feature-freeze-baseline.json` (`AI-AGENT-ECOSYSTEM-2026-11-21`); migration `20261121000000_ai_agent_ecosystem` |
 | **1 — Security foundation: kill switch + permission boundaries** | §6 | SHIPPED | `resolveHaltState`/`assertWorkforceNotHalted` (platform setting + env override, env can only ADD a halt) enforced in `submitTask`, `runTask`, goal runs and sweeps; "emergency halt resolution" tests in `tests/aiAgentAutonomy.test.ts`; no financial writer in the tool registry (`tests/aiWorkforceOrchestration.test.ts`) |
 | **2 — Objective ledger & deterministic decomposition** | §2.1–2.5 | SHIPPED | `AiAgentGoal` + `decomposeObjective`/`orderGoalSteps` (cycle-safe, deterministic) — "deterministic goal decomposition" and "goal plan ordering" tests |
-| **3 — Governed execution engine** | §2.6–2.10 | SHIPPED (DB-gated integration evidence pending staging) | Every step runs through the existing `submitTask`/`runTask` (policy gate, attributable approvals, idempotency `goal-<id>-<step>`, retries inherited) — `tests/aiAgentAutonomyWiring.test.ts` "goal execution uses the governed runtime"; `verifyStepOutcome` refuses empty/partial successes; terminal failure escalates instead of silently succeeding |
+| **3 — Governed execution engine** | §2.6–2.10 | SHIPPED + locally integration-verified | Every step runs through the existing `submitTask`/`runTask` (policy gate, attributable approvals, idempotency `goal-<id>-<step>`, retries inherited) — `tests/aiAgentAutonomyWiring.test.ts` "goal execution uses the governed runtime"; `verifyStepOutcome` refuses empty/partial successes; terminal failure escalates instead of silently succeeding |
 | **4 — Multi-agent collaboration & playbooks** | §3 | SHIPPED | 5 playbooks incl. the brief's declining-sales flow; `validatePlaybook` allowlist-safety tests; redacted `AiAgentMessage` ledger + `/messages` endpoint |
 | **5 — Agent memory & outcome learning** | §5 | SHIPPED | Verified outcomes → existing `AiAgentMemory` (SHORT 90d / LONG); `buildLearningInsights` tests; retention purge |
 | **6 — Self-monitoring: monitors, findings, deduped sweeps** | §8 | SHIPPED | 7 monitor evaluators with threshold tests; `AiAgentFinding` lifecycle (dedupe per tenant+bucket, resolve/escalate into the existing support workflow) |
 | **7 — Command Center v2** | §7 | SHIPPED | Six tabs (Overview/Goals/Collaboration/Findings/Learning/Controls), real endpoints only; frontend assertions in `tests/aiAgentAutonomyWiring.test.ts`; admin page extended in place (no new page under freeze) |
 | **8 — Async execution + recurring sweep scheduler** | §2.6 | SHIPPED | `AI_WORKFORCE_ASYNC` goal enqueue; `src/jobs/aiAgentAutonomy.job.ts` repeatable scheduler (`ai-autonomy-sweep`, `AI_AUTONOMY_SWEEP_MINUTES=1..1440`, unset removes the schedule) with parse tests |
-| **9 — Autonomous goal raising (opt-in, plan-approval-gated)** | §8 | SHIPPED (staging verification pending) | `AI_AUTONOMY_AUTO_GOALS=true` path: monitor-triggered goals are born `AWAITING_APPROVAL` with a human owner; wiring test asserts the approval gate |
+| **9 — Autonomous goal raising (opt-in, plan-approval-gated)** | §8 | SHIPPED + locally integration-verified | `AI_AUTONOMY_AUTO_GOALS=true` path: monitor-triggered goals are born `AWAITING_APPROVAL` with a human owner; wiring test asserts the approval gate |
 | **10 — Playbook effectiveness learning** | §8 | SHIPPED (this PR) | `buildPlaybookInsights` + `autonomyOverview.playbookInsights` + Learning tab; tests for success rates, step completion, auto-goal enablement recommendations and failure modes |
 | **11 — Ledger retention policy** | §5 | SHIPPED (this PR) | `resolveRetentionDays`/`retentionCutoff` (0 = keep forever, capped at 3650d); sweep purges resolved findings + old messages BEFORE terminal goals (wiring test asserts the order); `AI_GOAL/AI_MESSAGE/AI_FINDING_RETENTION_DAYS` env contract |
-| **12 — Full verification & governance gates** | §9 | PARTIAL — full backend check resource-blocked | 142 AI-suite tests pass (including a mocked overview integration regression); frontend `tsc --noEmit` + page lint pass; changed backend files have zero strict TypeScript diagnostics using the repository's compiler options and complete source graph. Full backend `tsc` exceeds this 4 GB sandbox (OS kill at 4096 MB heap, V8 OOM at 2800/3400 MB); an earlier revision passed. Feature-freeze / OpenAPI `--check` and documentation gates are recorded in `SESSION_TRACKER.md`. The full suite's known Redis-only failure is not waived as a pass. |
-| **13 — Staging verification** | — | BLOCKED (external) | Requires provisioned PostgreSQL 17 + Redis: RLS probes on the three new tables, live goal/sweep runs, scheduler convergence across replicas |
-| **14 — Production rollout & certification** | — | BLOCKED (external) | Hosted CI (`workflows: write`), `AI_AUTONOMY_AUTO_GOALS` enablement decision, executive sign-off — same blockers as `docs/ops/production-status.json` |
+| **12 — Full verification & governance gates** | §9 | VERIFIED LOCALLY | Full strict backend checker: all 1,075 source files across 45 dependency-aware projects, no weakened compiler options; frontend `tsc --noEmit` and changed-file lint pass. Full backend suite with Redis: **5,994 passed, zero failures, 884 skipped**; 145 AI tests are included. The ten gated AI integration checks were also executed separately against real PG17 + Redis. Freeze / OpenAPI / baseline / domain-schema / inventory / docs-reference / portal gates pass. Exact commands and skip scope are recorded in `SESSION_TRACKER.md`. |
+| **13 — Staging verification** | — | LOCAL EVIDENCE PASSED; hosted replay pending | Real PostgreSQL 17.10 + Redis 7.4.2: eight DB checks cover three-table RLS, goal execution/resume, approvals, halt, auto-goal dedupe and retention; two Redis checks cover replica registration convergence, removal and real worker dispatch. `npm run ai:verify:integration` reproduces them on disposable services. This is not evidence from a provisioned hosted staging deployment. |
+| **14 — Production rollout & certification** | — | ROLLOUT PACKAGE READY; external certification blocked | Runbook and rollback below; hosted jobs have no executed steps because GitHub reports failed account payments/spending limit (run `44976025592`, check `137066031990`). Owner must repair billing, replay staging evidence and sign off. Auto-goals remain off; no deployment or executive approval is implied. |
 
 Operator environment contract (all optional, safe defaults off): see `.env.example`
 §"AI Agent Ecosystem" — `AI_WORKFORCE_ASYNC`, `AI_AUTONOMY_SWEEP_MINUTES`,
 `AI_AUTONOMY_AUTO_GOALS`, `AI_WORKFORCE_EMERGENCY_HALT`, `AI_GOAL_RETENTION_DAYS`,
 `AI_MESSAGE_RETENTION_DAYS`, `AI_FINDING_RETENTION_DAYS`.
+
+
+## 8. Reproducible integration evidence (local or disposable staging services)
+
+Use a **disposable, migrated PostgreSQL 17+ database and disposable Redis**. The
+integration checks create synthetic tenants/users/products, execute approved read
+work, purge eligible fixture ledger rows and retain append-only audit events.
+Never point this at production or a shared customer-data database.
+
+1. Generate the client with `npm run db:generate:offline` (backend directory).
+2. Apply reviewed migrations with `npm run db:migrate:deploy`. In restricted local
+   sandboxes, the existing `scripts/pg-evidence/start-embedded-pg.mjs` and
+   `scripts/pg-evidence/apply-migrations.mjs` provide real PG17 and the established
+   SQL migration runner; this is not a new database implementation.
+3. Set `DATABASE_URL` and `REDIS_URL` through the environment (do not commit secrets).
+   Set `WMPC_AI_EVIDENCE_DISPOSABLE=true`, then run `npm run ai:verify:integration`
+   from `backend`. The runner refuses missing acknowledgment and production mode.
+4. Retain `operations/evidence/ai-ecosystem/summary.json` and its two test logs in
+   controlled evidence storage. The directory is deliberately gitignored. The
+   summary records server versions, Git revision, dirty-tree flag, source SHA-256
+   hashes and exit codes, never credentials. Run on the exact release candidate.
+
+Executed here: all 156 SQL migrations applied on PostgreSQL 17.10; all eight
+new database checks and both Redis scheduler/worker checks passed on Redis 7.4.2.
+The existing seven queue-isolation tests passed too (formerly blocked without Redis).
+No database RLS policy or audit immutability control was relaxed to pass a check.
+The runner does not enable auto-goals in deployment: the opt-in is confined to an
+isolated test with an attributed owner, and every raised plan remains unapproved.
+
+Live checks caught and pinned these repairs: terminal goal status/time/report were
+not persisted; duplicate goal deliveries needed row-level serialization; stored step arguments were dropped on resume; awaiting counters could
+remain after approval; queue sweeps lacked tenant/audit scope; startup skipped stale
+schedule removal; cadence `0` was rejected by startup validation; sweep purge counts
+were being dropped by the audit redactor. A failed settings read now blocks execution
+rather than treating the kill switch as absent.
+
+## 9. Production rollout, rollback and required owner actions
+
+This is a deployment procedure, **not a deployment record or sign-off**.
+
+| Gate | Required evidence / owner action |
+|---|---|
+| Release candidate | Reviewed PR, successful full verification, immutable commit ID; no unrelated D-27 authorization expansion |
+| Hosted CI | Repository/account owner repairs GitHub Billing & plans, then reruns every job on the candidate; do not waive skipped jobs |
+| Hosted staging | Apply migrations through the deployment migration job; replay §8 against disposable staging services, verify API/admin access and tenant isolation under deployed roles |
+| Operations | Assign approval owner, monitor queue lag/failures and sweep audit counts, review retention settings against legal requirements |
+| Enablement | Begin with `AI_WORKFORCE_ASYNC=false`, no recurring cadence, `AI_AUTONOMY_AUTO_GOALS=false`; approve an observe-only scheduled canary only after worker capacity is verified |
+| Go-live | Authorized operations/executive sign-off stored in the existing release evidence process; only then approve production deployment |
+
+Canary progression after those gates:
+1. Apply the additive migration and deploy the reviewed build with autonomy toggles off.
+2. From the admin command center, create/run a read-only goal, inspect its task,
+   completion report, collaboration messages and audit. Engage the emergency halt;
+   confirm task submission, goal execution and sweeps return `WORKFORCE_HALTED`.
+3. Lift halt deliberately. Set `AI_WORKFORCE_ASYNC=true` and a conservative cadence
+   (e.g. `AI_AUTONOMY_SWEEP_MINUTES=60`) on workers. Keep auto-goals off. Confirm the
+   single scheduler ID, per-tenant sweep audit events and no duplicate findings.
+4. Only with explicit operator approval, set `AI_AUTONOMY_AUTO_GOALS=true`. This
+   toggle is **global**, not per-monitor: it enables goal raising for all four
+   auto-goal-capable monitors. Every plan still requires attributed human approval.
+   Learning recommendations do not change configuration automatically.
+
+Rollback / incident response:
+- Engage `AI_WORKFORCE_EMERGENCY_HALT=true` on API and worker processes (and the
+  persisted command-center halt if accessible). Active external calls cannot be
+  retroactively undone; the next guarded work boundary refuses further work.
+- Set auto-goals false and cadence `0`; restart workers to remove the stable
+  scheduler. Disabling async also removes it. Verify removal in BullMQ and watch
+  for worker failures rather than assuming the restart succeeded.
+- Cancel pending goals/tasks through the existing admin controls after incident
+  review. Roll application code back to the reviewed compatible build if needed.
+- Do not drop ledger tables or erase audit evidence as a rollback shortcut.
+  Preserve findings/reports for diagnosis; financial controls remain human-owned.

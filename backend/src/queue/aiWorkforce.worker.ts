@@ -30,8 +30,8 @@ export function startAiWorkforceWorker(): Worker<AiWorkforceJobPayload> | null {
       // Phase 2 payloads: {sweep:true} runs one autonomous monitoring sweep;
       // {goalId} runs/resumes a whole goal; the default runs a single task.
       if (job.data.sweep === true) {
-        const { runAutonomousSweep } = await import('../services/aiAgentAutonomy.service.js');
-        await runAutonomousSweep(null);
+        const { runScheduledAutonomousSweeps } = await import('../services/aiAgentAutonomy.service.js');
+        await runScheduledAutonomousSweeps();
         return;
       }
       if (typeof job.data.goalId === 'number' && job.data.goalId > 0) {

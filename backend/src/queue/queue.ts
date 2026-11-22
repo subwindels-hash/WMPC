@@ -201,10 +201,10 @@ export function startWorkers(): Promise<Worker[]> {
     // AI Agent Ecosystem — opt-in recurring autonomous sweep. Requires the
     // async workforce worker (the job runs on the same queue) and an explicit
     // cadence (AI_AUTONOMY_SWEEP_MINUTES); unset disables/removes the schedule.
-    if (env.AI_WORKFORCE_ASYNC === 'true' && process.env.AI_AUTONOMY_SWEEP_MINUTES) {
-      const autonomy = await import('../jobs/aiAgentAutonomy.job.js');
-      await autonomy.scheduleAiAutonomySweep();
-    }
+    const autonomy = await import('../jobs/aiAgentAutonomy.job.js');
+    await autonomy.scheduleAiAutonomySweep(
+      env.AI_WORKFORCE_ASYNC === 'true' ? process.env.AI_AUTONOMY_SWEEP_MINUTES : '0',
+    );
     registerWorker('windelsEvents', windels.startWindelsEventsWorker());
     // Start only after all existing worker startup steps have succeeded.
     smsDispatch.startSmsDispatchWorker();

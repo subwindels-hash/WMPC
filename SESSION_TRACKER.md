@@ -9,7 +9,7 @@ Today's Focus at the start and end of every session.
 
 ## Session 103 — AI Agent Ecosystem Phase 2: autonomous layer (2026-11-21)
 
-Code status: implemented on `arena/5a378137-wmpc`; AI test suites + governance gates verified locally; NOT deployed; no PR opened.
+Code status: implemented on `arena/5a378137-wmpc`, PR #199 open; local integration evidence executed against real PG17 + Redis; NOT deployed or production-certified.
 
 Scope: the developer brief asked for a full agentic AI ecosystem, not a chatbot. The audit (`AI_AGENT_ECOSYSTEM.md` §1) re-verified that the Phase-1 governed workforce (`aiWorkforce.service.ts`, migration `20261017000000_ai_workforce_orchestration`) already provides the orchestration, approval, isolation and audit spine. Phase 2 adds ONLY the missing autonomy layers on top of it — no parallel runtime, no new tool surfaces, no financial writers.
 
@@ -36,7 +36,7 @@ Verification:
 - Backend eslint on all changed files: clean. Frontend `tsc --noEmit` + eslint on the page and sidebar: clean.
 - `node scripts/verify-feature-freeze.mjs`: PASS. `generate-openapi.mjs --check`: PASS. `validate-prisma-domains.mjs`: PASS (882 models). `docs-reference-check`: PASS. `capability:matrix` regenerated.
 
-Rollout order (foundations first, per the brief): monitors observe-only now (sweep is operator-triggered) → `AI_AUTONOMY_AUTO_GOALS=true` per monitor after trust → `AI_WORKFORCE_ASYNC=true` after queue capacity planning.
+Rollout order (foundations first, per the brief): monitors observe-only → async workforce plus a conservative sweep cadence after queue-capacity planning → `AI_AUTONOMY_AUTO_GOALS=true` only after explicit approval. This toggle is global across the four auto-goal-capable monitors, not per-monitor configuration.
 
 Continuation (same session): closed the one documented-but-missing piece — the recurring
 sweep scheduler. `src/jobs/aiAgentAutonomy.job.ts` follows the `knowledgeSync.job.ts`
@@ -80,6 +80,51 @@ Phase 0–14 verification (2026-11-21):
   generation; no new surface exceptions or inventory inflation needed.
 - `.env.example` now documents all three retention settings and defaults. Retention
   affects only the ecosystem ledger; existing audit events remain untouched.
+
+Final local closure (owner requested “complete all”, same session):
+- **Phase 12 is now VERIFIED LOCALLY**, superseding the memory/Redis blockers in
+  the historical entries above. Full strict backend coverage completed for **all
+  1,075 source files across 45 projects** using the existing dependency-aware
+  checker, the original compiler options, 3,000 MiB heap and larger project groups
+  (no files excluded, no strictness disabled). The changed service project was
+  rechecked after the last edit. Reproduction from `backend`:
+  `WMPC_TSC_HEAP_MB=3000 WMPC_TSC_KEEP_CACHE=true node --input-type=module -e 'import {runProjectTypecheck} from "./scripts/typecheck.mjs"; process.exitCode = runProjectTypecheck({ maxSourceFiles: 64, maxSourceBytes: 1048576, cacheRoot: ".cache/ai-typecheck-projects" });'`
+- **Full backend suite: 5,994 passed, 0 failed, 884 skipped** (395 passed files,
+  134 skipped files), with disposable Redis available; exit 0. Command:
+  `REDIS_URL=redis://127.0.0.1:56379 node node_modules/vitest/vitest.mjs run --maxWorkers=1`.
+  This is the default suite, not every legacy DB-gated suite: skips remain skips.
+- **Phase 13 local evidence executed** using the existing embedded PostgreSQL
+  **17.10** runner and disposable Redis **7.4.2**. All **156 SQL migrations** applied;
+  the ecosystem migration also reapplied twice successfully. No RLS policy or
+  append-only audit control weakened. **8 DB tests + 2 Redis integration tests**
+  passed separately; the existing **7 queue-isolation tests** also passed.
+- The eight live DB checks cover cross-tenant read/insert/update/delete isolation
+  on all three ledger tables under `wmpc_runtime`, duplicate-delivery serialization,
+  real six-step declining-sales collaboration and outcome memory, task-approval
+  resume, halt, attributed autonomous plan approval, scheduled auto-goal raising
+  and dedupe, and tenant-safe retention with durable purge-count audit metadata.
+- Live tests uncovered and fixed: missing terminal status/time/report persistence;
+  dropped stored tool args; stale awaiting counters after approval; missing tenant
+  scope in queued sweeps; stale schedules left behind when cadence was unset or
+  async disabled; startup rejecting cadence 0; purge counts lost by audit redaction.
+  Halt-setting read errors now fail closed. Findings and goal approvals remain gated.
+- Added `npm run ai:verify:integration`: requires explicit disposable-environment
+  acknowledgment, refuses production mode, runs actual services and writes only
+  ignored evidence (source hashes, revision + dirty flag, versions, exit codes and
+  logs) under `operations/evidence/ai-ecosystem`. Both refusal guards tested.
+- Frontend full `tsc --noEmit`, changed-page eslint, changed-backend-file eslint,
+  baseline/domain-schema/OpenAPI/freeze/inventory/docs-reference/portal checks pass.
+  Governance-focused regression run: **259/259 passed**. Pure/wiring AI suites now
+  total **145 passed**, included in the full backend result.
+- **Phase 14 rollout package complete**, including observe-only canary, global
+  auto-goal toggle semantics, emergency halt, scheduler removal and evidence-safe
+  rollback. See `AI_AGENT_ECOSYSTEM.md` §§8–9. Production remains NOT deployed.
+- **External blockers are specific, not waived:** hosted check `137066031990`, run
+  `44976025592`, has zero steps and GitHub's annotation says recent account payments
+  failed or the spending limit needs increasing. Repository/account owner must fix
+  Billing & plans and rerun CI. Hosted staging replay and authorized operations /
+  executive sign-off still require the provisioned environment and responsible owner.
+  Local PG evidence is not mislabeled as hosted certification; D-27 is untouched.
 
 ## Session 43 — Product detail page rebuild (2026-11-13)
 
