@@ -81,7 +81,7 @@ describe('retrieval relevance and result mixing', () => {
   // 6. Product search with no matching results.
   it('reports an empty product result honestly', async () => {
     const result = await publicAssistantTurn('Find zqxjk shoes');
-    expect(result.answer).toBe('I couldn’t find a matching product right now. Would you like to try another product name or explore a similar category?');
+    expect(result.answer).toContain('I couldn’t find a matching product right now. Would you like to try another product name or explore a similar category?');
     expect(result.grounding.source).toBe('discovery.public');
   });
 

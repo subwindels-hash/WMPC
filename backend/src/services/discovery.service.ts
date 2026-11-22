@@ -53,6 +53,8 @@ const prisma = new PrismaClient(prismaClientOptions());
 
 export interface DiscoveryQuery {
   strictErrors?: boolean;
+  /** Internal read-only identity restriction; visibility checks still apply. */
+  listingIds?: number[];
   inStockOnly?: boolean;
   availableOnly?: boolean;
   q?: string;
@@ -211,6 +213,8 @@ function serviceCategoryName(slug: string | null | undefined): string | null {
 /* ------------------------------------------------------------------ products */
 
 interface ProductRow {
+  attributes?: Array<{ name: string; value: string }>;
+  warranty_info?: string | null;
   stock: number;
   brand?: { name: string } | null;
   id: number;
@@ -246,6 +250,7 @@ interface ProductRow {
 
 async function loadProductRows(tokens: string[], query: DiscoveryQuery): Promise<ProductRow[]> {
   const where: Record<string, unknown> = { status: 'ACTIVE', vendor: { account_status: 'ACTIVE', ...(query.verifiedOnly ? { vendor_profile: { is_verified: true } } : {}) } };
+  if (query.listingIds) where.id = { in: query.listingIds.filter(id => Number.isSafeInteger(id) && id > 0).slice(0, 10) };
   if (query.minRating != null) where.average_rating = { gte: query.minRating };
   if (query.currency) where.currency = query.currency.toUpperCase();
   if (query.availableOnly) where.AND = [{ OR: [{ product_type: { notIn: ['PHYSICAL', 'ANIMAL'] } }, { stock: { gt: 0 } }] }];
@@ -282,12 +287,13 @@ async function loadProductRows(tokens: string[], query: DiscoveryQuery): Promise
   }
   return withFreshTenantContext(searchPlatformContext(), async db => {
     const backingIds = await giftCardBackingProductIds(db);
-    if (backingIds.length) where.id = { notIn: backingIds };
+    if (backingIds.length) where.id = { ...(where.id as object ?? {}), notIn: backingIds };
     const include = {
       category: { select: { id: true, name: true, slug: true, parent: { select: { name: true } } } },
       brand: { select: { name: true } },
       vendor: { select: { id: true, vendor_profile: { select: { business_name: true, is_verified: true, vendor_type: true, logo_url: true } } } },
       service_extension: true,
+      attributes: { select: { name: true, value: true }, take: 40 },
       booking_extension: { select: { availability: true, timezone: true, max_per_slot: true } },
     } as const;
     // Exact names must not disappear behind the popularity-bounded pool.
@@ -312,6 +318,7 @@ function productToItem(row: ProductRow, coords: Map<string, { lat: number; lng: 
   };
   const price = num(row.price);
   return {
+    specifications: Object.fromEntries([...(row.attributes ?? []).map(a => [a.name.slice(0, 80), a.value.slice(0, 300)]), ...(row.warranty_info ? [['Warranty', row.warranty_info.slice(0, 300)]] : [])]),
     stock: isService ? undefined : row.stock,
     productType: row.product_type,
     skills: [...(extension?.skills ?? []), ...(row.tags ?? []), ...(row.brand?.name ? [row.brand.name] : []), ...(row.category?.parent?.name ? [row.category.parent.name] : []), row.product_type.replace(/_/g, ' '), row.product_type.replace(/_/g, ' ') + 's'],
@@ -592,6 +599,7 @@ export async function searchDiscovery(query: DiscoveryQuery): Promise<DiscoveryR
   }
 
   const filtered = items.filter((item) => {
+    if (query.listingIds && !query.listingIds.includes(item.id)) return false;
     // A keyword query must actually match something on the row; otherwise a
     // verified/popular unrelated listing would leak into every search.
     if (tokens.length && item.matchedOn.length === 0) return false;

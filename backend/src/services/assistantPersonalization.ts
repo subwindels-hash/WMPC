@@ -65,6 +65,7 @@ export function hasPreferences(preferences: StatedPreferences): boolean {
 }
 
 export interface PreferenceState {
+  clearedPreferences?: Array<'city' | 'maxPrice' | 'verifiedOnly'>;
   city?: string;
   maxPrice?: number;
   minPrice?: number;
@@ -86,9 +87,9 @@ export function applyPreferences<T extends PreferenceState>(state: T, preference
   // stored consent; anything presented as remembered across sessions is not.
   if (options.sessionScoped === false && !options.consentGranted) return state;
   const next = { ...state };
-  if (preferences.city && !next.city) next.city = preferences.city;
-  if (preferences.maxPrice != null && next.maxPrice == null && next.minPrice == null) next.maxPrice = preferences.maxPrice;
-  if (preferences.verifiedOnly && next.verifiedOnly == null) next.verifiedOnly = true;
+  if (preferences.city && !next.city && !next.clearedPreferences?.includes('city')) next.city = preferences.city;
+  if (preferences.maxPrice != null && next.maxPrice == null && next.minPrice == null && !next.clearedPreferences?.includes('maxPrice')) next.maxPrice = preferences.maxPrice;
+  if (preferences.verifiedOnly && next.verifiedOnly == null && !next.clearedPreferences?.includes('verifiedOnly')) next.verifiedOnly = true;
   return next;
 }
 

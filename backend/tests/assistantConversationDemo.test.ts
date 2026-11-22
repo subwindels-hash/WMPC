@@ -60,9 +60,12 @@ describe('multi-turn shopper demonstration', () => {
     expect(budget.answer).not.toContain('₦1,250,000');
 
     const comparison = await turn('which one has better battery?');
-    expect(comparison.intent).toBe('comparison');
-    expect(comparison.answer).toContain('can’t verify durability');
-    expect(comparison.groups.products.map(row => row.title)).toEqual(['Samsung Galaxy A55', 'Tecno Spark 20']);
+    expect(comparison.intent).toBe('product_specs');
+    // Retrieval matches phones, but these fixtures have no photography or
+    // battery evidence. Do not turn broad search recall into a recommendation.
+    expect(comparison.answer).toContain('not guessed any specifications');
+    expect(comparison.groups.products).toEqual([]);
+    expect(comparison.groups.comparison ?? []).toEqual([]);
 
     const correction = await turn('no, I meant laptops');
     expect(correction.answer).toContain('HP Pavilion 15 Laptop');

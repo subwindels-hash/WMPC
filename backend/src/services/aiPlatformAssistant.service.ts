@@ -1,3 +1,4 @@
+import { buildShoppingComparison, eligibleShoppingItems, explainShoppingShortfall, composeSpecificationAnswer, shoppingControls, inventedAmounts, ungroundedStockClaims } from './assistantEvaluation.js';
 import { categorySearchKey, categoryNameFromAnswer, contentReference, retrieveKnowledge, retrieveMarketplaceCategories, retrieveMarketplaceCategoryDetail, summarizeSource, retrieveNavigation, type MarketplaceCategoryDetail } from './assistantKnowledge.service.js';
 import { labelForType, resolveName } from './nameResolution.service.js';
 import { aliasTokens, pageIntentPreference } from './searchAlias.service.js';
@@ -8,7 +9,7 @@ import { buildSiteAnswer, siteLookupShape, sitePageInText, SITE_PAGES, type Site
 import { buildServiceAnswer, buildServiceComparisonAnswer, classifyServiceComparison } from './serviceCatalogueKnowledge.service.js';
 import { executeWebsiteSearchPlan, routeWebsiteSearch, type PublicContentCard, type WebsiteSearchIntent, toPublicContentCard } from './websiteSearchRouter.js';
 import { discoverWebsiteContent } from './websiteContentDiscovery.service.js';
-import { understand, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
+import { understand, resolveShoppingReference, refineShoppingConstraints, replayConversationTurns, lastAssistantMessageIn, type ConversationTurn } from './assistantConversation.js';
 import { applyPreferences, hasPreferences, isPreferenceStatement, parseStatedPreferences, type StatedPreferences } from './assistantPersonalization.js';
 import { detectCartIntent, resolveCartTarget, targetTokens, type CartDecision } from './assistantCart.js';
 import { authorizeStaffRequest, capabilityAnswer, claimsStaffAuthority, detectStaffRequest, isCapabilityQuestion, personaCapabilities, resolvePersona, type StaffRequest } from './assistantPersona.js';
@@ -71,7 +72,7 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import { withTenantContext, getServiceContext, withTenantId } from '../config/database.js';
 import { createError } from '../middleware/errorHandler.js';
-import { getAiInferenceProvider, AiRuntimeUnavailableError } from './aiInference.service.js';
+import { getAiInferenceProvider, interpretShoppingRefinement, AiRuntimeUnavailableError } from './aiInference.service.js';
 import {
   planAgentRequest,
   WMPC_AGENT_TOOLS,
@@ -139,6 +140,8 @@ export interface AssistantTurnResult {
   fallbackSearch: { query: string; url: string };
   grounding: { source: string; counts: Record<string, number>; toolCalls: string[] };
   runtime: { available: boolean; provider: string; model: string; error?: string };
+  searchControls?: Array<{ key: string; label: string; removeCommand?: string; editCommand?: string }>;
+  searchInsights?: { checked: number; expanded: boolean; incomplete?: boolean; reasons: Record<string, number> };
   blocked?: { reason: string; escalated: boolean };
 }
 
@@ -275,7 +278,7 @@ function compactService(item: DiscoveryItem): Record<string, unknown> {
 }
 
 function compactProduct(item: DiscoveryItem): Record<string, unknown> {
-  return { id: item.id, title: item.title, price: item.price, currency: item.currency, url: item.url, rating: item.rating, image: item.image ?? null, stock: item.stock, source: item.source, sourceKey: item.sourceKey, productType: item.productType, denomination: item.denomination, availabilityStatus: item.availabilityStatus, priceUnit: item.priceUnit, category: item.category, description: item.description, vendor: item.vendorName ?? null };
+  return { specifications: item.specifications ?? {}, id: item.id, title: item.title, price: item.price, currency: item.currency, url: item.url, rating: item.rating, ratingCount: item.ratingCount, verified: item.verified, city: item.location?.city ?? null, image: item.image ?? null, stock: item.stock, source: item.source, sourceKey: item.sourceKey, productType: item.productType, denomination: item.denomination, availabilityStatus: item.availabilityStatus, priceUnit: item.priceUnit, category: item.category, description: item.description, vendor: item.vendorName ?? null };
 }
 
 /** Wall-clock HH:MM of an instant in a provider's timezone. */
@@ -385,13 +388,7 @@ function collectGroups(toolResults: Array<{ tool: string; status: string; data?:
 export function validateGroundedAnswer(text: string, grounding: unknown): { ok: boolean; unsupported: string[] } {
   const haystack = JSON.stringify(grounding ?? {});
   const unsupported: string[] = [];
-  const money = text.match(/(?:₦|NGN\s*)\s?\d[\d,]*(?:\.\d{1,2})?/gi) ?? [];
-  for (const raw of money) {
-    const numeric = raw.replace(/[^\d.]/g, '');
-    const plain = numeric.replace(/\.00$/, '');
-    const allowed = haystack.includes(numeric) || haystack.includes(plain) || haystack.includes(Number(numeric).toString());
-    if (!allowed) unsupported.push(raw.trim());
-  }
+  unsupported.push(...inventedAmounts(text, grounding), ...ungroundedStockClaims(text, grounding));
   const availability = text.match(/\bavailable\s+(today|tomorrow|this weekend|this week)\b/gi) ?? [];
   for (const phrase of availability) {
     const day = phrase.replace(/^available\s+/i, '').toLowerCase();
@@ -649,14 +646,34 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     }
   }
   const websitePlan = routeWebsiteSearch(rawTrimmed, turns);
-  const decision = understand(
+  const previousSearch = replayConversationTurns(turns);
+  const shoppingReference = resolveShoppingReference(trimmed, previousSearch, { lastAssistantMessage: lastAssistantMessageIn(turns), currentListingUrl: context?.pathname ?? undefined });
+  if (shoppingReference) { websitePlan.handlesTurn = false; websitePlan.augmentsCatalogueTurn = false; }
+  let decision = understand(
     websitePlan.augmentsCatalogueTurn && websitePlan.catalogueQuery ? websitePlan.catalogueQuery : trimmed,
-    replayConversationTurns(turns),
-    { lastAssistantMessage: lastAssistantMessageIn(turns) },
+    previousSearch,
+    { lastAssistantMessage: lastAssistantMessageIn(turns), currentListingUrl: context?.pathname ?? undefined },
   );
+  let interpretedChanges: string | undefined;
+  if (!blocked.blocked && previousSearch?.query && !decision.answer && !decision.knowledge && ['PRODUCT', 'SERVICE', 'PROVIDER'].includes(decision.intent) && !refineShoppingConstraints(trimmed, previousSearch)) {
+    const proposed = await interpretShoppingRefinement(trimmed, previousSearch);
+    if (proposed) {
+      const patch = {
+        ...(proposed.query !== previousSearch.query ? { brand: proposed.query.split(' ')[0] } : {}),
+        ...(proposed.city !== previousSearch.city ? { city: proposed.city } : {}),
+        ...(proposed.maxPrice !== previousSearch.maxPrice ? { maxPrice: proposed.maxPrice } : {}),
+        ...(proposed.verifiedOnly !== previousSearch.verifiedOnly ? { verifiedOnly: proposed.verifiedOnly } : {}),
+        ...(proposed.excludedTerms?.some(term => !previousSearch.excludedTerms?.includes(term)) ? { excludedTerms: proposed.excludedTerms.filter(term => !previousSearch.excludedTerms?.includes(term)) } : {}),
+      };
+      if (Object.keys(patch).length) interpretedChanges = JSON.stringify(patch);
+      decision = { intent: proposed.comparisonLimit ? 'comparison' : proposed.kind, group: proposed.comparisonLimit ? 'comparison_pricing' : 'product_discovery', state: proposed };
+    }
+  }
+  if (decision.intent === 'product_specs' || refineShoppingConstraints(trimmed, previousSearch)) { websitePlan.handlesTurn = false; websitePlan.augmentsCatalogueTurn = false; }
   // Stated preferences are applied to the search state as defaults. An explicit
   // request in this message always wins (applyPreferences never overwrites).
   const statedNow = parseStatedPreferences(trimmed);
+  const verificationFollowup = Boolean(previousSearch?.query) && /^(?:only|just|show (?:me )?only)\s+verified\s+(?:vendors|sellers|providers)[.!?]*$/i.test(trimmed);
   const preferences: StatedPreferences = { ...(options.preferences ?? {}), ...(isPreferenceStatement(trimmed) ? statedNow : {}) };
   if (decision.state && hasPreferences(preferences)) {
     decision.state = applyPreferences(decision.state, preferences, { consentGranted: options.consentGranted ?? false, sessionScoped: true });
@@ -707,6 +724,8 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
   let effectiveIntent = comparisonServices ? 'service_catalogue' : decision.intent;
   let answer = decision.answer;
   let source = 'conversation';
+  let searchInsights: AssistantTurnResult['searchInsights'];
+  let shortfallExplanation: string | undefined;
   const actions: AssistantAction[] = [];
   // Product searches retain their ordinary results. If an exact category was
   // searched but no listings matched, offer its live link as the next step.
@@ -769,7 +788,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     source = 'personalization';
     answer = 'Done — I’ve stopped using remembered preferences in this conversation, and I won’t store new ones. Your saved consent for AI personalization is managed in Privacy settings; clearing it there removes it for every future conversation. Your current request can still be answered from WMPC’s public catalogue and help content.';
     actions.push({ type: 'OPEN_SEARCH', label: 'Privacy settings', permission: 'READ', requiresConfirmation: false, url: '/settings/privacy' });
-  } else if (!blocked.blocked && isPreferenceStatement(trimmed) && hasPreferences(statedNow)) {
+  } else if (!blocked.blocked && isPreferenceStatement(trimmed) && hasPreferences(statedNow) && !verificationFollowup && !refineShoppingConstraints(trimmed, previousSearch) && decision.intent !== 'comparison') {
     source = 'personalization.session';
     const parts = [
       statedNow.city ? `location: ${statedNow.city}` : null,
@@ -1112,16 +1131,54 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     source = 'discovery.public';
     try {
       const state = decision.state;
+      // Follow-ups describe what to do with the previous search, not a new
+      // entity name. Resolving “more options” as a help article about shipping
+      // options can overwrite an otherwise correct catalogue answer.
+      const slotRefinement = Boolean(refineShoppingConstraints(trimmed, previousSearch));
+      const contextualSearch = slotRefinement || ['more_options', 'retry_request', 'price_feedback', 'comparison', 'product_specs', 'listing_details'].includes(decision.intent) || Boolean(state.selectedListingUrls?.length || state.excludedTerms?.length || state.excludedListingUrls?.length);
+      const strictShopping = contextualSearch || (state.kind === 'PRODUCT' && !/\b(?:for|photography|gaming|work)\b/i.test(state.query) && !state.productType);
+      const identityIds = state.selectedListingUrls?.map(url => Number(url.split('/').at(-1))).filter(Number.isSafeInteger);
       groundingToolCalls.push('discovery.search');
-      const result = await searchDiscovery({ q: state.query, entityTypes: [state.kind], minPrice: state.minPrice, maxPrice: state.maxPrice, city: state.city, sort: state.sort, availability: state.availability, inStockOnly: state.inStockOnly, availableOnly: state.availableOnly, verifiedOnly: state.verifiedOnly, productType: state.productType, currency: state.currency, denomination: state.denomination, limit: state.productType === 'GIFT_CARD' ? 100 : state.broaden ? 12 : 6, strictErrors: true });
+      const searchArgs = { q: identityIds?.length ? '' : state.query, ...(identityIds?.length ? { listingIds: identityIds } : {}), entityTypes: [state.kind], minPrice: state.minPrice, maxPrice: state.maxPrice, city: state.city, sort: state.sort, availability: state.availability, inStockOnly: state.inStockOnly, availableOnly: state.availableOnly, verifiedOnly: state.verifiedOnly, productType: state.productType, currency: state.currency, denomination: state.denomination, limit: state.productType === 'GIFT_CARD' ? 100 : state.broaden ? 12 : 6, strictErrors: true };
+      const result = await searchDiscovery(searchArgs);
+      const identity = (item: DiscoveryItem) => item.sourceKey ?? `${item.entityType}:${item.id}`;
+      let checked = [...result.items];
+      let expanded = false;
+      let incomplete = false;
+      const required = decision.intent === 'comparison' ? state.comparisonLimit ?? 2 : 1;
+      if (strictShopping && !identityIds?.length && eligibleShoppingItems(checked, state).length < required) {
+        // One bounded deeper read, same requirements. Never an unbounded search loop.
+        try {
+          const deeper = await searchDiscovery({ ...searchArgs, limit: 30 });
+          checked = [...new Map([...checked, ...deeper.items].map(item => [identity(item), item])).values()];
+          expanded = true;
+          groundingToolCalls.push('discovery.expand');
+        } catch (error) { incomplete = true; recordToolError('discovery.expand', error); }
+      }
+      if (strictShopping) result.items = eligibleShoppingItems(checked, state);
+      if (strictShopping) {
+        let diagnosticPool = checked;
+        if (!result.items.length && !identityIds?.length && (state.maxPrice != null || state.minPrice != null || state.city || state.verifiedOnly || state.inStockOnly)) {
+          // Diagnostic-only public read. These rows NEVER become recommendation cards.
+          // It explains observed exclusions without changing the active filters.
+          try {
+            const probe = await searchDiscovery({ q: state.query, entityTypes: [state.kind], limit: 24, strictErrors: true });
+            diagnosticPool = [...new Map([...checked, ...probe.items].map(item => [identity(item), item])).values()];
+            groundingToolCalls.push('discovery.diagnostics');
+          } catch (error) { incomplete = true; recordToolError('discovery.diagnostics', error); }
+        }
+        const explanation = explainShoppingShortfall(diagnosticPool, state);
+        shortfallExplanation = `${incomplete ? 'I could not complete the additional catalogue checks; these results may be incomplete.\n' : ''}${explanation.answer}`;
+        searchInsights = { checked: diagnosticPool.length, expanded, ...(incomplete ? { incomplete: true } : {}), reasons: explanation.reasons };
+      }
       groups.products = result.items.filter(item => item.entityType === 'PRODUCT').map(compactProduct);
       groups.services = result.items.filter(item => item.entityType === 'SERVICE').map(compactService);
       groups.providers = result.items.filter(item => item.entityType === 'PROVIDER').map(compactService);
       // An empty catalogue result is answered as an empty catalogue result.
       // Unrelated Help/blog/forum content is NEVER substituted for missing
       // listings — only an explicit knowledge/policy intent retrieves those.
-      answer = result.items.length ? (decision.intent === 'price_feedback' ? `Understood — here are the cheapest matches for “${state.query}”, lowest price first. Tell me your maximum budget and I’ll filter to it:\n` : decision.intent === 'comparison' ? (state.sort === 'rating' ? 'Here are the listings in your current search ordered by their ratings — highest rated first, with unrated listings after them. These are the ratings shown on WMPC listings; I can’t verify durability or quality beyond that:\n' : 'Here is the current comparison from live WMPC listings (cheapest first where priced). Only prices, ratings and details shown on the listings are used — I can’t verify durability or quality beyond that:\n') : decision.intent === 'more_options' ? 'Here are more options — I widened the search (price and location filters removed) so nothing relevant is hidden by the earlier filters:\n' : decision.intent === 'retry_request' ? 'I ran that search again. Here is what the catalogue currently returns:\n' : '') + deterministicAnswer({ message: trimmed, ...groups, comparison: [] })
-        : state.broaden ? `I widened the search for “${state.query}” — removed the price and location filters and checked more listings — and still couldn’t find a match. Try a broader description or a category name, and I’ll search again. Nothing is being claimed to exist until it appears in the catalogue.`
+      answer = result.items.length ? (decision.intent === 'price_feedback' ? `Understood — here are the cheapest matches for “${state.query}”, lowest price first. Tell me your maximum budget and I’ll filter to it:\n` : decision.intent === 'comparison' ? (state.sort === 'rating' ? 'Here are the listings in your current search ordered by their ratings — highest rated first, with unrated listings after them. These are the ratings shown on WMPC listings; I can’t verify durability or quality beyond that:\n' : 'Here is the current comparison from live WMPC listings (cheapest first where priced). Only prices, ratings and details shown on the listings are used — I can’t verify durability or quality beyond that:\n') : decision.intent === 'more_options' ? 'I checked more listings while keeping your existing budget, location and availability filters:\n' : decision.intent === 'retry_request' ? 'I ran that search again. Here is what the catalogue currently returns:\n' : '') + deterministicAnswer({ message: trimmed, ...groups, comparison: [] })
+        : state.broaden ? `I checked more listings for “${state.query}” while keeping your existing filters, and still couldn’t find a match. You can change the budget or location, or try a broader description or category name. Nothing is being claimed to exist until it appears in the catalogue.`
         : siteLookupShape(trimmed) ? `I couldn’t find a published WMPC page, product or service called “${state.query}”. WMPC publishes ${SITE_PAGES.length} pages — All pages lists every one, and Categories shows the departments with live listings. If you meant a listing, give me a broader name or a category and I’ll search it.`
         : state.kind === 'SERVICE' ? 'I couldn’t find a matching service right now. Would you like to try another service name or explore a similar category?'
         : state.kind === 'PROVIDER' ? 'I couldn’t find a matching vendor right now. Would you like to try another vendor name or explore a similar category?'
@@ -1130,7 +1187,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
       // also match, so this runs even when the catalogue returned rows; the guard
       // is that EVERY word of the query belongs to the store's own name (tier 1–2),
       // which keeps "macbook from Gadget World" a product search.
-      if (result.items.length) {
+      if (result.items.length && !contextualSearch) {
         // A term that denotes a CATEGORY ("baby", "phones") is ambiguous by nature,
         // and alias expansion now makes the catalogue return a stray product or two
         // for it. Answering with one backpack when nineteen categories fit is worse
@@ -1151,7 +1208,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
           }
         }
       }
-      if (result.items.length) {
+      if (result.items.length && !contextualSearch) {
         const store = await resolveName(trimmed, { entityTypes: ['VENDOR_STORE'], limit: 2 }).catch(() => undefined);
         // A single generic word must not resolve to any shop whose name happens to
         // contain it: "laptops" is a category, not "FixIt Laptop Clinic". Require the
@@ -1177,14 +1234,14 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
           }
         }
       }
-      if (!result.items.length) answer = await offerCategoryForEmptySearch() ?? answer;
+      if (!result.items.length && !contextualSearch) answer = await offerCategoryForEmptySearch() ?? answer;
       // Nothing in the catalogue matched the literal words. Before telling the
       // customer there is nothing, check whether the words are simply a NAME for
       // something that does exist — an abbreviation ("tv"), a partial name
       // ("baby"), a nickname ("questions"), a typo ("macboo"), or a colloquial way
       // of asking to become a seller. Resolution only ever returns a real, active
       // record, and when several records fit equally it asks instead of choosing.
-      if (!result.items.length) {
+      if (!result.items.length && !contextualSearch) {
         // The intent parser reduces a sentence to its search terms — "I want to
         // sell here" arrives as "here", which resolves to nothing. If the reduced
         // form finds no record, retry with the customer's own words, which is what
@@ -1242,7 +1299,25 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
           actions.push({ type: 'OPEN_SEARCH', label: 'Categories', permission: 'READ', requiresConfirmation: false, url: '/categories' });
         }
       }
-      if (state.productType === 'GIFT_CARD') {
+      if (decision.intent === 'comparison') {
+        const comparison = buildShoppingComparison(result.items, state);
+        groups.comparison = comparison.rows;
+        const bySource = new Map(result.items.map(item => [item.sourceKey ?? `${item.entityType}:${item.id}`, item]));
+        const candidates = comparison.rows.map(row => bySource.get(row.sourceKey)!).filter(Boolean);
+        // Cards and prose must describe the same eligible candidates, never an
+        // unfiltered catalogue row whose brand, location or price did not fit.
+        groups.products = candidates.filter(item => item.entityType === 'PRODUCT').map(compactProduct);
+        groups.services = candidates.filter(item => item.entityType === 'SERVICE').map(compactService);
+        groups.providers = candidates.filter(item => item.entityType === 'PROVIDER').map(compactService);
+        answer = comparison.answer;
+        source = 'discovery.comparison';
+        if (comparison.rows.length < required && shortfallExplanation) answer += '\n' + shortfallExplanation;
+      }
+      if (decision.intent === 'product_specs') {
+        answer = composeSpecificationAnswer(result.items, state.requestedSpecs ?? []);
+        source = 'discovery.specifications';
+      } else if (decision.intent !== 'comparison' && strictShopping && !result.items.length && shortfallExplanation) answer += '\n' + shortfallExplanation;
+      if (state.productType === 'GIFT_CARD' && decision.intent !== 'comparison') {
         source = 'catalogue.gift_cards';
         const currencies = result.catalogue?.currencies ?? [];
         const denominations = result.catalogue?.denominations ?? [];
@@ -1333,6 +1408,11 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     source = `${source}+no_repeat_guard`;
     actions.push({ type: 'ESCALATE', label: 'Ask Customer Care instead', permission: 'ESCALATE', requiresConfirmation: false, url: '/support' });
   }
+  if (source.startsWith('discovery.') && (groups.products.length || groups.services.length)) {
+    const shown = [...groups.products, ...groups.services].filter(row => typeof row.url === 'string' && /^\/(?:products|services\/listings)\/[1-9]\d*$/.test(row.url));
+    answer = `${answer ?? ''}\n\nListings shown:\n${shown.slice(0, 10).map((row, i) => `${i + 1}. ${String(row.title).replace(/[\r\n]/g, ' ')} — ${row.url}`).join('\n')}`;
+  }
+  if (interpretedChanges && source.startsWith('discovery.')) answer = `Interpreted filter changes: ${interpretedChanges}\n${answer ?? ''}`;
   const totalGroundedRows = groups.products.length + groups.services.length + groups.providers.length + contentResults.length;
   recordAssistantTurn({
     intent: effectiveIntent,
@@ -1354,6 +1434,8 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
     websiteIntent: websitePlan.primaryIntent,
     websiteIntents: websitePlan.combinedIntents,
     contentResults,
+    ...(decision.state && (source.startsWith('discovery.') || decision.intent === 'clarify') ? { searchControls: shoppingControls(decision.state) } : {}),
+    ...(searchInsights ? { searchInsights } : {}),
     permission: 'READ',
     groups,
     actions,
@@ -1366,6 +1448,7 @@ export async function publicAssistantTurn(message: string, history: AssistantHis
         products: groups.products.length,
         services: groups.services.length,
         providers: groups.providers.length,
+        ...(groups.comparison ? { comparison: groups.comparison.length } : {}),
         ...(contentResults.length > 0 ? { content: contentResults.length } : {}),
       },
       toolCalls: [],

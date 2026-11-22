@@ -115,7 +115,7 @@ describe('marketplace category knowledge', () => {
     expect(unknown.answer).not.toContain('marketplace subcategory');
     const constrained = await publicAssistantTurn('find Solar Street Lights under 10000');
     expect(constrained.answer).not.toContain('marketplace subcategory');
-    mocks.search.mockResolvedValue({ items: [{ entityType: 'PRODUCT', id: 1, title: 'Solar Street Light' }] });
+    mocks.search.mockResolvedValue({ items: [{ entityType: 'PRODUCT', id: 1, title: 'Solar Street Light', url: '/products/1', currency: 'NGN' }] });
     const products = await publicAssistantTurn('find Solar Street Lights');
     expect(products.groups.products).toHaveLength(1);
     expect(products.grounding.toolCalls).not.toContain('catalogue.categories');

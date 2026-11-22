@@ -492,7 +492,7 @@ describe('existing routing is preserved', () => {
     const turn = await assistantTurn('Find zqxjk shoes');
     expect(turn.intent).toBe('PRODUCT');
     expect(mocks.search).toHaveBeenCalled();
-    expect(turn.answer).toBe('I couldn’t find a matching product right now. Would you like to try another product name or explore a similar category?');
+    expect(turn.answer).toContain('I couldn’t find a matching product right now. Would you like to try another product name or explore a similar category?');
   });
 
   it('keeps policy questions on the Help corpus', async () => {

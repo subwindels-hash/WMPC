@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { configureStore } from '@reduxjs/toolkit';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import api from '@/lib/api';
 import authReducer from '@/store/authSlice';
 import cartReducer from '@/store/cartSlice';
@@ -186,6 +186,40 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
     expect(screen.getByRole('link', { name: /Blue Backpack/ })).toHaveAttribute('href', '/products/42');
   });
 
+  it('renders comparison evidence returned by the shopping orchestrator', async () => {
+    vi.mocked(api.post).mockResolvedValueOnce({ data: { data: {
+      answer: 'Here are two matching listings from the retrieved results.',
+      groups: { products: [], services: [], providers: [], comparison: [{
+        id: 12, title: 'Samsung Galaxy A', url: '/products/12', price: 150000, currency: 'NGN',
+        rating: 4.5, ratingCount: 10, verified: true, vendor: 'Lagos Tech', city: 'Lagos', stock: 4,
+        reasons: ['Within your stated maximum budget.'], caveats: [],
+      }] },
+    } } } as never);
+    renderWithStore(<GlobalAiAgentChat />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message WMPC AI Agent' }), { target: { value: 'Compare Samsung phones under ₦200k' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByRole('region', { name: 'Evidence-backed comparison' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View listing: Samsung Galaxy A' })).toHaveAttribute('href', '/products/12');
+    expect(screen.getByText('Within your stated maximum budget.')).toBeInTheDocument();
+  });
+
+  it('shows active filters and sends an explicit read-only filter removal', async () => {
+    vi.mocked(api.post).mockResolvedValueOnce({ data: { data: {
+      answer: 'No eligible phones in the checked results.', groups: { products: [], services: [], providers: [] },
+      searchControls: [{ key: 'city', label: 'Vendor location: Lagos', removeCommand: 'Remove location filter', editCommand: 'Change city to ' }],
+    } } } as never).mockResolvedValueOnce({ data: { data: { answer: 'Searched without the location filter.', groups: {} } } } as never);
+    renderWithStore(<GlobalAiAgentChat />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message WMPC AI Agent' }), { target: { value: 'Find phones in Lagos' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Vendor location: Lagos' }));
+    expect(screen.getByRole('textbox', { name: 'Message WMPC AI Agent' })).toHaveValue('Change city to ');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Vendor location: Lagos' }));
+    await screen.findByText('Searched without the location filter.');
+    expect(api.post).toHaveBeenLastCalledWith('/ai/assistant/public/turn', expect.objectContaining({ message: 'Remove location filter' }));
+  });
+
   it('sends singular category navigation questions to the live assistant', async () => {
     const post = vi.mocked(api.post);
     post.mockClear();
@@ -250,6 +284,39 @@ describe('WMPC AI Agent silver surface styling and WCAG accessibility', () => {
 });
 
 describe('WMPC AI Agent failure reporting', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ['delta seconds', { 'retry-after': '3' }, 3],
+    ['HTTP date', { 'retry-after': 'Sun, 22 Nov 2026 12:00:03 GMT' }, 3],
+    ['missing header', {}, 5],
+    ['invalid header', { 'retry-after': 'not-a-date' }, 5],
+  ])('respects %s cooldown without replaying a POST', async (_label, headers, seconds) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2026-11-22T12:00:00Z'));
+    const post = vi.mocked(api.post);
+    post.mockClear();
+    post.mockRejectedValueOnce({ response: { status: 429, headers } });
+    post.mockResolvedValueOnce({ data: { data: { answer: 'Retry succeeded.' } } } as never);
+    renderWithStore(<GlobalAiAgentChat />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
+    const retry = await screen.findByRole('button', { name: `Retry in ${seconds}s` });
+    expect(retry).toBeDisabled();
+    // Even a direct form submission cannot bypass the cooldown.
+    const input = screen.getByRole('textbox', { name: 'Message WMPC AI Agent' });
+    fireEvent.change(input, { target: { value: 'Find phones' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(post).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(seconds * 1000); });
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled();
+    expect(post).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Retry succeeded.')).toBeInTheDocument();
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.mock.calls[1][1]).toEqual(expect.objectContaining({ message: 'Help me find products' }));
+  });
+
   it('recovers a closed conversation instead of claiming search is unavailable', async () => {
     const post = vi.mocked(api.post);
     post.mockClear();
@@ -272,16 +339,15 @@ describe('WMPC AI Agent failure reporting', () => {
   it('reports a momentary request limit as a limit (with retry), not as an outage', async () => {
     const post = vi.mocked(api.post);
     post.mockClear();
-    post
-      .mockRejectedValueOnce({ response: { status: 429, data: { error: { code: 'RATE_LIMIT_EXCEEDED' } } } })
-      .mockRejectedValueOnce({ response: { status: 429, data: { error: { code: 'ASSISTANT_RATE_LIMIT_EXCEEDED' } } } });
+    post.mockRejectedValueOnce({ response: { status: 429, headers: { 'retry-after': '60' }, data: { error: { code: 'RATE_LIMIT_EXCEEDED' } } } });
 
     renderWithStore(<GlobalAiAgentChat />);
     fireEvent.click(screen.getByRole('button', { name: 'Open WMPC AI Agent' }));
     fireEvent.click(screen.getByRole('button', { name: 'Help me find products' }));
 
     expect(await screen.findByText(/temporary request limit/, {}, { timeout: 4000 })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Retry in \d+s/ })).toBeDisabled();
+    expect(post).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(/Search or support is temporarily unavailable/)).not.toBeInTheDocument();
   });
 

@@ -498,6 +498,8 @@ export interface DiscoveryItem {
   id: number;
   title: string;
   subtitle?: string | null;
+  /** Published product attributes only; never inferred from marketing prose. */
+  specifications?: Record<string, string>;
   description?: string | null;
   category?: string | null;
   categorySlug?: string | null;

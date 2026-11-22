@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-const mocks = vi.hoisted(() => ({ search: vi.fn(), help: vi.fn(), faq: vi.fn(), blog: vi.fn(), page: vi.fn(), forum: vi.fn(), reply: vi.fn(), community: vi.fn() }));
+const mocks = vi.hoisted(() => ({ resolve: vi.fn(), search: vi.fn(), help: vi.fn(), faq: vi.fn(), blog: vi.fn(), page: vi.fn(), forum: vi.fn(), reply: vi.fn(), community: vi.fn() }));
+vi.mock('../src/services/nameResolution.service.js', () => ({ resolveName: mocks.resolve, labelForType: () => 'help articles' }));
 vi.mock('../src/services/discovery.service.js', () => ({ searchDiscovery: mocks.search, relatedServiceBookings: vi.fn() }));
 vi.mock('../src/config/database.js', () => ({ getServiceContext: vi.fn(), withFreshTenantContext: (_: unknown, fn: (db: unknown) => unknown) => fn({ productCategory: { findMany: vi.fn().mockResolvedValue([]) }, helpArticle: { findMany: mocks.help }, faqItem: { findMany: mocks.faq }, blogPost: { findMany: mocks.blog }, page: { findMany: mocks.page }, forumTopic: { findMany: mocks.forum }, forumPost: { findMany: mocks.reply }, communityPost: { findMany: mocks.community } }) }));
 import { publicAssistantTurn } from '../src/services/aiPlatformAssistant.service.js';
 import { understand, classifyFeedback, replayConversation } from '../src/services/assistantConversation.js';
 
-const shoe = { entityType: 'PRODUCT', id: 5, title: 'Running Shoes', price: 42000, currency: 'NGN', url: '/products/5', rating: 4.2, ratingCount: 3, image: null, stock: 7, vendorName: 'ShoeHub' };
+const shoe = { entityType: 'PRODUCT', id: 5, title: 'Running Shoes', price: 42000, currency: 'NGN', url: '/products/5', rating: 4.2, ratingCount: 3, image: null, stock: 7, vendorName: 'ShoeHub', location: { city: 'Lagos' } };
 const EMPTY_SEARCH_ANSWER = 'I couldn’t find a matching product right now. Would you like to try another product name or explore a similar category?';
 const afterFailedSearch: Array<{ role: 'user' | 'assistant'; text: string }> = [
   { role: 'user', text: 'Find shoes' },
@@ -14,6 +15,7 @@ const afterFailedSearch: Array<{ role: 'user' | 'assistant'; text: string }> = [
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.resolve.mockResolvedValue({ status: 'none', matches: [] });
   mocks.search.mockResolvedValue({ items: [] });
   for (const fn of [mocks.page, mocks.forum, mocks.reply, mocks.community, mocks.faq, mocks.blog, mocks.help]) fn.mockResolvedValue([]);
 });
@@ -57,14 +59,37 @@ describe('conversational challenges and dissatisfaction (the "Is that all you go
     expect(mocks.search).not.toHaveBeenCalled();
   });
 
-  // 4. "Give me more options" uses the previous context, with filters relaxed.
-  it('"Give me more options" broadens the preserved search', async () => {
-    mocks.search.mockResolvedValue({ items: [shoe] });
+  // 4. "Give me more options" keeps explicit requirements and checks more rows.
+  it('"Give me more options" checks more listings without dropping budget or city', async () => {
+    mocks.search.mockResolvedValue({ items: [{ ...shoe, price: 9000 }] });
     const result = await publicAssistantTurn('Give me more options', [{ role: 'user', text: 'Find shoes under ₦10,000 in Lagos' }, { role: 'assistant', text: EMPTY_SEARCH_ANSWER }]);
     expect(result.intent).toBe('more_options');
-    expect(mocks.search).toHaveBeenCalledWith(expect.objectContaining({ q: 'shoes', minPrice: undefined, maxPrice: undefined, city: undefined, limit: 12 }));
-    expect(result.answer).toContain('widened the search');
+    expect(mocks.search).toHaveBeenCalledWith(expect.objectContaining({ q: 'shoes', minPrice: undefined, maxPrice: 10000, city: 'Lagos', limit: 12 }));
+    expect(result.answer).toContain('keeping your existing');
     expect(result.groups.products[0]).toMatchObject({ title: 'Running Shoes' });
+  });
+
+  it.each(['More options', 'Try again'])('does not reinterpret %s as the name of unrelated website content', async message => {
+    mocks.resolve.mockResolvedValue({ status: 'resolved', matches: [{ title: 'Understanding shipping options', entityType: 'HELP_ARTICLE', canonicalUrl: '/help/shipping-options', tier: 1 }] });
+    const result = await publicAssistantTurn(message, [{ role: 'user', text: 'Find headsets under ₦10,000 in Lagos' }]);
+    expect(mocks.search).toHaveBeenCalledWith(expect.objectContaining({ q: 'headsets', maxPrice: 10000, city: 'Lagos' }));
+    expect(result.answer).not.toContain('Understanding shipping options');
+    expect(result.grounding.source).toBe('discovery.public');
+    expect(mocks.resolve).not.toHaveBeenCalled();
+  });
+
+  it('preserves every explicit constraint and never mutates prior state', () => {
+    const previous = { kind: 'PRODUCT' as const, query: 'phones', minPrice: 10000, maxPrice: 200000, city: 'Lagos', deliveryCity: 'Abuja', currency: 'NGN', inStockOnly: true, verifiedOnly: true };
+    const decision = classifyFeedback('more options', previous);
+    expect(decision?.state).toEqual({ ...previous, broaden: true });
+    expect(previous).not.toHaveProperty('broaden');
+  });
+
+  it('explains an empty expanded search without claiming filters were removed', async () => {
+    const result = await publicAssistantTurn('More options', [{ role: 'user', text: 'Find shoes under ₦10,000 in Lagos' }]);
+    expect(mocks.search).toHaveBeenCalledWith(expect.objectContaining({ maxPrice: 10000, city: 'Lagos', limit: 12 }));
+    expect(result.answer).toContain('keeping your existing filters');
+    expect(result.answer).not.toContain('removed');
   });
 
   it('"Give me more options" with no context asks what to widen, without searching', async () => {
@@ -100,7 +125,8 @@ describe('conversational challenges and dissatisfaction (the "Is that all you go
   // 6 + 7. Genuine empty results vs technical failure remain distinct.
   it('keeps genuine no-results helpful and failures technical', async () => {
     const empty = await publicAssistantTurn('Find zqxjk shoes');
-    expect(empty.answer).toBe(EMPTY_SEARCH_ANSWER);
+    expect(empty.answer).toContain(EMPTY_SEARCH_ANSWER);
+    expect(empty.answer).toContain('bounded search');
     mocks.search.mockRejectedValue(new Error('database down'));
     const failed = await publicAssistantTurn('Find shoes');
     expect(failed.grounding.source).toBe('retrieval_error');

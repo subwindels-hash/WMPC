@@ -5,7 +5,7 @@ vi.mock('../src/config/database.js', () => ({ getServiceContext: vi.fn(), withFr
 import { publicAssistantTurn } from '../src/services/aiPlatformAssistant.service.js';
 import { understand, replayConversation } from '../src/services/assistantConversation.js';
 
-const phone = { entityType: 'PRODUCT', id: 11, title: 'Samsung Galaxy A55', price: 185000, currency: 'NGN', url: '/products/11', rating: 4.5, ratingCount: 9, image: '/img/a55.jpg', stock: 4, vendorName: 'Lagos Phones' };
+const phone = { entityType: 'PRODUCT', id: 11, title: 'Samsung Galaxy A55', price: 185000, currency: 'NGN', url: '/products/11', rating: 4.5, ratingCount: 9, image: '/img/a55.jpg', stock: 4, vendorName: 'Lagos Phones', category: 'Phones' };
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -121,8 +121,9 @@ describe('shopping journeys with conversation memory (§3, §4, §14)', () => {
     mocks.search.mockResolvedValue({ items: [phone] });
     const result = await publicAssistantTurn('Which one is better?', ['Find phones']);
     expect(result.intent).toBe('comparison');
-    expect(result.answer).toContain('current comparison');
-    expect(result.answer).toContain('can’t verify durability');
+    expect(result.answer).toContain('only one matching listing');
+    expect(result.answer).toContain('not independently verified quality, durability');
+    expect(result.groups.comparison).toEqual([expect.objectContaining({ id: 11, price: 185000, url: '/products/11' })]);
     expect(mocks.search).toHaveBeenCalledWith(expect.objectContaining({ q: 'phones' }));
   });
 

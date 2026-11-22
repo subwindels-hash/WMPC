@@ -1,5 +1,8 @@
+import { shoppingBrand, type ConversationState } from './assistantConversation.js';
+import type { DiscoveryItem } from './discoveryIntent.js';
+import { aliasTokens, normalizeAliasText, tokenVariants } from './searchAlias.service.js';
 /**
- * Assistant evaluation primitives (no I/O, no clock surprises).
+ * Assistant grounding, comparison and evaluation primitives (no I/O).
  *
  * The evaluation suite measures what the acceptance criteria ask for —
  * retrieval relevance, factual accuracy, task success, latency and error rate —
@@ -39,32 +42,79 @@ export function retrievalRecall(items: RetrievalItem[], relevantIds: Array<numbe
   return hits / relevantIds.length;
 }
 
-const MONEY_PATTERN = /(?:₦|NGN\s*)\s?\d[\d,]*(?:\.\d{1,2})?/gi;
+// Match explicit currencies, never arbitrary numbers in prose. Keep currency
+// paired with amount: NGN 500 cannot justify a claim of USD 500.
+const MONEY_PATTERN = /(?:₦|\$|£|€|\b(?:NGN|USD|GBP|EUR|CAD|AUD|GHS|KES|ZAR|AED|INR|CHF|JPY|CNY)\s*)\s*\d[\d,]*(?:\.\d{1,2})?/gi;
+const CURRENCY_SYMBOLS: Record<string, string> = { '₦': 'NGN', '$': 'USD', '£': 'GBP', '€': 'EUR' };
+const MONEY_FIELD = /^(?:price|amount|balance|total|subtotal|fee|cost|discount|shipping|tax|denomination|(?:min|max|unit|original|sale|base|total|shipping|delivery|service|discount|tax|available|pending|wallet)[_-]?(?:price|amount|fee|cost|balance|total))$/i;
 
-/**
- * Every currency amount written into an answer must exist in the grounding the
- * answer was built from. This is the anti-hallucination measure: it catches a
- * plausible-looking price that no WMPC record supports.
- */
-export function inventedAmounts(answer: string, grounding: unknown): string[] {
-  const haystack = JSON.stringify(grounding ?? {}).replace(/[,]/g, '');
-  const found = answer.match(MONEY_PATTERN) ?? [];
-  return [...new Set(found.filter(raw => {
-    const numeric = raw.replace(/[^\d.]/g, '').replace(/\.00$/, '').replace(/\.$/, '');
-    if (!numeric) return false;
-    return !haystack.includes(numeric) && !haystack.includes(Number(numeric).toString());
-  }))];
+function normalizedAmount(value: unknown): string | undefined {
+  if (typeof value !== 'number' && typeof value !== 'string') return undefined;
+  const text = String(value).trim();
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(text)) return undefined;
+  const numeric = Number(text.replaceAll(',', ''));
+  return Number.isFinite(numeric) ? String(numeric) : undefined;
 }
 
-/** Stock claims ("in stock", "5 left") with no grounded stock figure. */
-export function ungroundedStockClaims(answer: string, grounding: unknown): string[] {
-  const haystack = JSON.stringify(grounding ?? {});
-  const claims: string[] = [];
-  for (const match of answer.matchAll(/\b(?:in stock|left in stock|(\d+) (?:left|in stock|available))\b/gi)) {
-    if (match[1] && !haystack.includes(match[1])) claims.push(match[0]);
-    if (!match[1] && !/"stock"\s*:\s*\d+/i.test(haystack)) claims.push(match[0]);
+/** Read structured monetary fields, never ids, descriptions or substrings.
+ * Missing currency retains the marketplace's legacy NGN default.
+ */
+function groundedAmounts(grounding: unknown): Set<string> {
+  const amounts = new Set<string>();
+  const walk = (value: unknown, inheritedCurrency = 'NGN') => {
+    if (Array.isArray(value)) { value.forEach(item => walk(item, inheritedCurrency)); return; }
+    if (!value || typeof value !== 'object') return;
+    const row = value as Record<string, unknown>;
+    const currency = typeof row.currency === 'string' ? row.currency.trim().toUpperCase() : inheritedCurrency;
+    for (const [key, field] of Object.entries(row)) {
+      if (MONEY_FIELD.test(key)) {
+        const amount = normalizedAmount(field);
+        if (amount !== undefined) amounts.add(`${currency}:${amount}`);
+      }
+      if (field && typeof field === 'object') walk(field, currency);
+    }
+  };
+  walk(grounding);
+  return amounts;
+}
+
+/** Every stated currency amount must match a complete, structured money value.
+ * This is a conservative guard, not proof that a price belongs to the right item.
+ */
+export function inventedAmounts(answer: string, grounding: unknown): string[] {
+  const allowed = groundedAmounts(grounding);
+  const unsupported: string[] = [];
+  for (const match of answer.matchAll(MONEY_PATTERN)) {
+    const raw = match[0].trim();
+    const prefix = raw.match(/^(?:[₦$£€]|[a-z]{3})/i)![0];
+    const currency = CURRENCY_SYMBOLS[prefix] ?? prefix.toUpperCase();
+    // A comma immediately following a price may just be sentence punctuation.
+    const amount = normalizedAmount(raw.slice(prefix.length).trim().replace(/,$/, ''));
+    if (amount === undefined || !allowed.has(`${currency}:${amount}`)) unsupported.push(raw);
   }
-  return claims;
+  return [...new Set(unsupported)];
+}
+
+/** Stock claims need a structured stock count, not a matching id or price. */
+export function ungroundedStockClaims(answer: string, grounding: unknown): string[] {
+  const stocks = new Set<number>();
+  const walk = (value: unknown) => {
+    if (Array.isArray(value)) { value.forEach(walk); return; }
+    if (!value || typeof value !== 'object') return;
+    for (const [key, field] of Object.entries(value)) {
+      if (/^(?:stock|stock_quantity|stockQuantity)$/.test(key) && (typeof field === 'number' || typeof field === 'string') && String(field).trim() !== '') {
+        const count = Number(field);
+        if (Number.isInteger(count) && count >= 0) stocks.add(count);
+      }
+      if (field && typeof field === 'object') walk(field);
+    }
+  };
+  walk(grounding);
+  const claims: string[] = [];
+  for (const match of answer.matchAll(/\b(?:(\d+)\s+(?:left(?: in stock)?|in stock|available)|in stock|left in stock)\b/gi)) {
+    if (match[1] ? !stocks.has(Number(match[1])) : ![...stocks].some(count => count > 0)) claims.push(match[0]);
+  }
+  return [...new Set(claims)];
 }
 
 export function percentile(values: number[], p: number): number | null {
@@ -139,4 +189,190 @@ export function summarize(records: EvaluationRecord[]): EvaluationSummary {
     latencyMax: latencies.length ? Math.max(...latencies) : null,
     byCategory,
   };
+}
+
+
+/* ---------------------- evidence-backed comparison composition ---------------------- */
+/** Pure, read-only comparison composition. Each sentence is built from one
+ * retrieved row; a valid price on a different item can never justify it. */
+
+export interface ShoppingComparisonRow {
+  [key: string]: unknown;
+  id: number;
+  sourceKey: string;
+  title: string;
+  url: string;
+  price: number | null;
+  currency: string;
+  priceUnit: string | null;
+  rating: number | null;
+  ratingCount: number;
+  stock: number | null;
+  verified: boolean;
+  vendor: string | null;
+  city: string | null;
+  reasons: string[];
+  caveats: string[];
+  specifications?: Record<string, string>;
+}
+
+const numeric = (value: unknown): number | null => {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null;
+  return value;
+};
+const formatMoney = (value: number, currency: string) => `${currency === 'NGN' ? '₦' : currency + ' '}${value.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
+
+/** Only public, same-origin listing URLs can become comparison sources. */
+export function isComparisonSource(url: unknown): url is string {
+  return typeof url === 'string' && /^\/(?:products|services\/listings|store|stores|gift-cards)\/[a-z0-9][a-z0-9/_?=&%.-]*$/i.test(url)
+    && !/%(?:2f|5c|2e|25|0[ad])/i.test(url) && !/(?:^|\/)\.{1,2}(?:\/|$)/.test(url);
+}
+
+export function matchesShoppingSubject(item: DiscoveryItem, query: string): boolean {
+  // Reuse marketplace aliases rather than a second synonym dictionary. All
+  // requested terms must have evidence in public listing fields; popularity or
+  // a single incidental word is not enough for a recommendation.
+  const pair = query.match(/^(phones?|laptops?|tablets?|cameras?|shoes|dresses)\s+(phones?|laptops?|tablets?|cameras?|shoes|dresses)$/i);
+  if (pair && pair[1] !== pair[2]) return matchesShoppingSubject(item, pair[1]) || matchesShoppingSubject(item, pair[2]);
+  const queryWords = aliasTokens(query);
+  const requestedAccessory = /\b(?:case|cover|charger|cable|protector|guide|manual|ebook|course|repair|stand|holder|battery|parts?|accessor(?:y|ies))\b/i.test(query);
+  const deviceRequest = /\b(?:phones?|smartphones?|mobiles?|laptops?|computers?|tablets?|televisions?|tvs?|cameras?)\b/i.test(query);
+  // Public title/type contradictions override an incidental category match.
+  // A "Samsung phone case" is not a Samsung phone, even in a Phones category.
+  if (item.entityType === 'PRODUCT' && deviceRequest && !requestedAccessory && (
+    /\b(?:case|cover|charger|cable|protector|guide|manual|ebook|course|repair|stand|holder|replacement|accessor(?:y|ies))\b/i.test(item.title)
+    || /^(?:EBOOK|COURSE|DIGITAL_DOWNLOAD)$/i.test(item.productType ?? '')
+  )) return false;
+  if (!queryWords.length) return false;
+  const words = new Set(aliasTokens([item.title, item.category, ...(item.skills ?? [])].filter(Boolean).join(' ')));
+  return queryWords.every(token => tokenVariants(token).some(variant => aliasTokens(variant).every(word => words.has(word))));
+}
+
+/** Recheck explicit constraints when fuzzy discovery recall is too broad. */
+export function eligibleShoppingItems(items: DiscoveryItem[], state: ConversationState): DiscoveryItem[] {
+  const requestedCurrency = state.currency ?? 'NGN';
+  return items.filter(item => shoppingRejectionReasons(item, state, requestedCurrency).length === 0);
+}
+
+export function shoppingRejectionReasons(item: DiscoveryItem, state: ConversationState, requestedCurrency = state.currency ?? 'NGN'): string[] {
+  const reasons: string[] = [];
+  if (item.entityType !== state.kind || !isComparisonSource(item.url)) reasons.push('unsupported listing type or source');
+  if (state.selectedListingUrls?.length ? !state.selectedListingUrls.includes(item.url) : !matchesShoppingSubject(item, state.query)) reasons.push('not the requested product or service');
+  if (state.excludedListingUrls?.includes(item.url) || state.excludedTerms?.some(term => aliasTokens(term).length > 0 && aliasTokens(term).every(token => aliasTokens([item.title, item.category, ...(item.skills ?? [])].join(' ')).includes(token)))) reasons.push('explicitly excluded');
+  const price = numeric(item.price);
+  if (state.currency && item.currency !== state.currency) reasons.push('different currency');
+  if (state.minPrice != null || state.maxPrice != null) {
+    if (price == null) reasons.push('price missing');
+    else if (item.currency !== requestedCurrency) reasons.push('different currency');
+    else if ((state.minPrice != null && price < state.minPrice) || (state.maxPrice != null && price > state.maxPrice)) reasons.push('outside your budget');
+  }
+  if (state.verifiedOnly && item.verified !== true) reasons.push('vendor not marked verified');
+  if (state.inStockOnly && !(numeric(item.stock) != null && item.stock! > 0)) reasons.push(item.stock === 0 ? 'out of stock' : 'stock unknown');
+  if (state.availableOnly && item.entityType === 'PRODUCT' && !(numeric(item.stock) != null && item.stock! > 0)) reasons.push('availability not confirmed');
+  if (state.city && normalizeAliasText(item.location?.city ?? '') !== normalizeAliasText(state.city)) reasons.push(item.location?.city ? 'different listed location' : 'vendor location unknown');
+  return reasons;
+}
+
+/** Observations about the checked public pool, never claims about the entire marketplace. */
+export function explainShoppingShortfall(items: DiscoveryItem[], state: ConversationState): { reasons: Record<string, number>; answer: string } {
+  const reasons: Record<string, number> = {};
+  const unique = [...new Map(items.map(item => [item.sourceKey ?? `${item.entityType}:${item.id}`, item])).values()];
+  for (const item of unique) for (const reason of shoppingRejectionReasons(item, state)) reasons[reason] = (reasons[reason] ?? 0) + 1;
+  const lines = Object.entries(reasons).map(([reason, count]) => `${count} checked listing(s): ${reason}`);
+  const next = reasons['vendor location unknown'] ? 'Choose whether to remove the vendor-location filter; delivery coverage is a separate check.'
+    : reasons['outside your budget'] ? 'You can choose a different budget; I have not changed it automatically.'
+    : reasons['not the requested product or service'] ? 'Try a precise model name or share a WMPC listing link.'
+    : 'Try changing one filter or share specific WMPC listing links.';
+  return { reasons, answer: `${lines.length ? 'In the bounded public results I checked:\n' + lines.join('\n') : 'No matching public listings were returned in the bounded search; I cannot tell whether more exist elsewhere.'}\n${next} Your requirements remain unchanged.` };
+}
+
+const SPEC_KEYS: Record<string, RegExp> = { battery: /^(?:battery|battery capacity|battery life)(?:\s*\([^)]*\))?$/i, camera: /^(?:camera|rear camera|front camera|main camera)(?:\s*\([^)]*\))?$/i, ram: /^(?:ram|memory|ram size)(?:\s*\([^)]*\))?$/i, storage: /^(?:storage|storage capacity|internal storage|rom)(?:\s*\([^)]*\))?$/i, warranty: /^(?:warranty|warranty info|warranty period)$/i };
+
+export function publishedSpecifications(item: DiscoveryItem, requested: string[]): Record<string, string> {
+  const specs: Record<string, string> = {};
+  for (const [name, value] of Object.entries(item.specifications ?? {}).slice(0, 40)) {
+    if (typeof value === 'string' && value.trim() && requested.some(key => SPEC_KEYS[key]?.test(name))) specs[name.slice(0, 80)] = value.slice(0, 300);
+  }
+  return specs;
+}
+
+export function composeSpecificationAnswer(items: DiscoveryItem[], requested: string[]): string {
+  if (!items.length) return 'I could not retrieve an eligible public listing for that specification question. Share its WMPC listing link. I have not guessed any specifications.';
+  return ['Published listing specifications (not independently tested):', ...items.slice(0, 5).map(item => {
+    const specs = publishedSpecifications(item, requested);
+    return `${item.title}\n${Object.entries(specs).map(([name, value]) => `• ${name}: ${value}`).join('\n') || '• No requested specifications supplied.'}\nMissing: ${requested.filter(key => !Object.keys(specs).some(name => SPEC_KEYS[key]?.test(name))).join(', ') || 'none of the requested fields'}.\nSource: ${item.url}`;
+  }), 'Values are reproduced from public attributes. Different units, test conditions and missing fields prevent a reliable better-battery/camera or quality verdict. Warranty text is a listing claim; confirm its terms before purchase.'].join('\n');
+}
+
+export function buildShoppingComparison(items: DiscoveryItem[], state: ConversationState): { rows: ShoppingComparisonRow[]; answer: string } {
+  const limit = Math.min(5, Math.max(2, Math.trunc(Number.isFinite(state.comparisonLimit) ? state.comparisonLimit! : 2)));
+  const eligible = eligibleShoppingItems(items, state);
+  const unique = [...new Map(eligible.map(item => [item.sourceKey ?? `${item.entityType}:${item.id}`, item])).values()];
+  const hasRating = (item: DiscoveryItem) => item.ratingCount > 0 && item.rating >= 1 && item.rating <= 5 && Number.isFinite(item.rating);
+  const comparable = new Set(unique.map(item => `${item.currency}:${item.priceUnit ?? 'ITEM'}`)).size <= 1;
+  // Preserve retrieval order when prices have different currencies or units.
+  const ranked = [...unique].sort((a, b) => state.sort === 'rating'
+    ? (hasRating(b) ? b.rating : -1) - (hasRating(a) ? a.rating : -1)
+    : state.sort === 'price_asc' && comparable ? (numeric(a.price) ?? Infinity) - (numeric(b.price) ?? Infinity) : 0);
+  const rows = ranked.slice(0, limit).map(item => {
+    const price = numeric(item.price);
+    const rating = hasRating(item) ? item.rating : null;
+    const stock = numeric(item.stock);
+    const reasons = ['Listing title, category or tags support the search terms.'];
+    const caveats: string[] = [];
+    if (/WMPC demonstration listing|sample marketplace listing/i.test(item.description ?? '')) caveats.push('This listing is labelled as demonstration data; prices and stock are samples, not confirmed live inventory.');
+    if (state.maxPrice != null && price != null) reasons.push('Within your stated maximum budget.');
+    if (state.minPrice != null && price != null) reasons.push('Meets your stated minimum budget.');
+    if (item.verified === true) reasons.push('Vendor is marked verified on WMPC.');
+    else caveats.push('Vendor is not marked verified.');
+    if (state.city) reasons.push(`Listed location: ${item.location!.city}.`);
+    if (stock != null && stock > 0) reasons.push(`Listing reports ${stock} in stock.`);
+    else if (item.entityType === 'PRODUCT') caveats.push(stock === 0 ? 'Listing reports out of stock.' : 'Stock count was not supplied.');
+    if (price == null) caveats.push('Price was not supplied.');
+    if (rating == null) caveats.push('No rated-review evidence was supplied.');
+    if (!item.location?.city) caveats.push('Vendor city was not supplied.');
+    return {
+      id: item.id, sourceKey: item.sourceKey ?? `${item.entityType}:${item.id}`, title: item.title, url: item.url,
+      price, currency: item.currency, priceUnit: item.priceUnit ?? null, rating, ratingCount: rating == null ? 0 : item.ratingCount,
+      stock, verified: item.verified === true, vendor: item.vendorName ?? null, city: item.location?.city ?? null,
+      reasons, caveats, specifications: publishedSpecifications(item, ['battery', 'camera', 'ram', 'storage', 'warranty']),
+    };
+  });
+  if (!rows.length) return { rows, answer: 'I could not verify any comparison candidates against all your search requirements. I have not relaxed your budget, location or vendor filters. Try changing one requirement or share specific WMPC listing links.' };
+  const heading = rows.length < 2 ? 'I could verify only one matching listing, so I cannot make a two-item comparison.'
+    : `Here are ${rows.length} matching listings from the retrieved results${state.sort === 'rating' ? ', ordered by listed ratings where review counts are supplied' : state.sort === 'price_asc' && comparable ? ', lowest listed price first' : ', in search relevance order'}.`;
+  const lines = [heading];
+  for (const row of rows) {
+    lines.push(`• ${row.title} — ${row.price == null ? 'price not supplied' : formatMoney(row.price, row.currency)}${row.priceUnit ? ` per ${row.priceUnit.toLowerCase()}` : ''}.`);
+    if (row.rating != null) lines.push(`  Listed rating: ${row.rating.toFixed(1)}/5 from ${row.ratingCount} review(s).`);
+    lines.push(`  Why shown: ${row.reasons.join(' ')}`);
+    if (row.caveats.length) lines.push(`  Not verified here: ${row.caveats.join(' ')}`);
+    lines.push(`  Source: ${row.url}`);
+  }
+  if (rows.length < limit && rows.length > 1) lines.push(`Only ${rows.length} eligible listings were returned; you requested ${limit}.`);
+  if (!comparable && rows.length > 1) lines.push('Prices use different currencies or billing units, so I have not declared a cheapest option or calculated a price difference.');
+  else if (rows.length === 2 && rows.every(row => row.price != null)) {
+    if (rows[0].price === rows[1].price) lines.push('These two listings have the same listed price.');
+    else {
+      const [lower, higher] = rows[0].price! < rows[1].price! ? rows : [rows[1], rows[0]];
+      lines.push(`“${lower.title}” has a lower listed price than “${higher.title}” in this comparison.`);
+    }
+  }
+  lines.push('This compares published listing data, not independently verified quality, durability or delivery guarantees. Prices and availability may change; confirm them on the listing before checkout.');
+  return { rows, answer: lines.join('\n') };
+}
+
+
+/** User-visible, editable representation of the exact active search constraints. */
+export function shoppingControls(state: ConversationState): Array<{ key: string; label: string; removeCommand?: string; editCommand?: string }> {
+  const chips = [{ key: 'subject', label: `Subject: ${state.query}`, editCommand: 'Find ' + state.query }];
+  const brand = shoppingBrand(state);
+  const optional: Array<{ key: string; label: string; removeCommand?: string; editCommand?: string }> = [];
+  if (brand) optional.push({ key: 'brand', label: `Brand: ${brand}`, removeCommand: 'Remove brand filter', editCommand: 'Change brand to ' });
+  if (state.maxPrice != null || state.minPrice != null) optional.push({ key: 'budget', label: `Budget: ${state.currency ?? 'NGN'} ${state.minPrice ?? 0}–${state.maxPrice ?? 'any'}`, removeCommand: 'Remove budget filter', editCommand: 'Set budget to ' });
+  if (state.city) optional.push({ key: 'city', label: `Vendor location: ${state.city}`, removeCommand: 'Remove location filter', editCommand: 'Change city to ' });
+  if (state.deliveryCity) optional.push({ key: 'delivery', label: `Delivery destination: ${state.deliveryCity}` });
+  if (state.verifiedOnly) optional.push({ key: 'verified', label: 'Verified vendors only', removeCommand: 'Remove verification filter' });
+  if (state.excludedTerms?.length || state.excludedListingUrls?.length) optional.push({ key: 'exclusions', label: `Excluded: ${state.excludedTerms?.join(', ') || ''}${state.excludedListingUrls?.length ? ' · ' + state.excludedListingUrls.length + ' listing(s)' : ''}`, removeCommand: 'Remove exclusions filter' });
+  return [...chips, ...optional];
 }

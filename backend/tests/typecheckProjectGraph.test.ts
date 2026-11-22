@@ -12,6 +12,8 @@ import {
   collectLocalJsonDependencies,
   groupComponents,
   planTypecheckProjects,
+  selectDependencyClosure,
+  parseTypecheckArguments,
   stronglyConnectedComponents,
   topologicallyOrderComponents,
 } from '../scripts/typecheck.mjs';
@@ -226,5 +228,39 @@ describe('dependency-aware TypeScript project graph', () => {
   it('fails the coverage audit for missing or duplicated source roots', () => {
     expect(() => auditSourceCoverage(['a.ts', 'b.ts'], [['a.ts']])).toThrow('1 missing');
     expect(() => auditSourceCoverage(['a.ts'], [['a.ts'], ['a.ts']])).toThrow('1 duplicated');
+  });
+});
+
+
+describe('explicitly scoped backend typechecks', () => {
+  it('includes transitive dependencies, cycles and ambient support without unrelated sources', () => {
+    const root = path.resolve('/tmp/typecheck-scope');
+    const file = (name: string) => path.join(root, 'src', name);
+    const graph = new Map([
+      [file('agent.ts'), new Set([file('search.ts'), file('global-support.ts')])],
+      [file('search.ts'), new Set([file('model.ts')])],
+      [file('model.ts'), new Set([file('search.ts')])],
+      [file('global-support.ts'), new Set<string>()],
+      [file('unrelated.ts'), new Set<string>()],
+    ]);
+    const selected = selectDependencyClosure(graph, ['src/agent.ts'], root);
+    expect([...selected.keys()]).toEqual([file('agent.ts'), file('search.ts'), file('model.ts'), file('global-support.ts')]);
+    expect(selected.get(file('search.ts'))).toEqual(new Set([file('model.ts')]));
+    expect(graph.size).toBe(5);
+    expect(selectDependencyClosure(graph)).toBe(graph);
+  });
+  it('fails for unknown entries or incomplete dependency graphs instead of silently reducing coverage', () => {
+    const root = path.resolve('/tmp/typecheck-scope');
+    const graph = new Map([[path.join(root, 'src/agent.ts'), new Set([path.join(root, 'src/missing.ts')])]]);
+    expect(() => selectDependencyClosure(graph, ['src/no-such-file.ts'], root)).toThrow('not a backend source file');
+    expect(() => selectDependencyClosure(graph, ['../outside.ts'], root)).toThrow('not a backend source file');
+    expect(() => selectDependencyClosure(graph, ['src/agent.ts'], root)).toThrow('missing from source graph');
+  });
+  it('keeps the default full check and requires explicit valid entry flags for scoped checks', () => {
+    expect(parseTypecheckArguments([])).toEqual({ entrypoints: [] });
+    expect(parseTypecheckArguments(['--entry', 'src/a.ts', '--entry=src/b.ts'])).toEqual({ entrypoints: ['src/a.ts', 'src/b.ts'] });
+    for (const args of [['--entry'], ['--entry='], ['--entry', '--entry'], ['--skip-errors'], ['src/a.ts']]) {
+      expect(() => parseTypecheckArguments(args)).toThrow('Expected --entry');
+    }
   });
 });

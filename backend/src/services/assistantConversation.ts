@@ -1,10 +1,11 @@
+import { aliasTokens } from './searchAlias.service.js';
 import { isGiftCardQuery, giftCardSelection, normalizeCatalogueQuery } from './catalogueQuery.js';
 import { detectCartIntent } from './assistantCart.js';
 import { classifySiteQuestion, type SiteMatch } from './siteKnowledge.service.js';
 import { classifyServiceQuestion, type PlannedService } from './serviceCatalogue.js';
 import { correctToken, detectDiscoveryIntent, meaningfulTokens, normalizeText, parseDiscoveryFilters, type AvailabilityFilter } from './discoveryIntent.js';
 
-export interface ConversationState { kind: 'PRODUCT' | 'SERVICE' | 'PROVIDER'; query: string; /** The website page the conversation is currently about (`/creator`). Carries informational questions into their follow-ups so the user never repeats the page name. */ siteEntity?: string; /** Published digital service slug carried into follow-up questions. */ serviceEntity?: string; minPrice?: number; maxPrice?: number; city?: string; /** Where it must be DELIVERED (distinct from `city`, which filters vendor location). */ deliveryCity?: string; sort?: 'price_asc' | 'rating'; availability?: AvailabilityFilter; inStockOnly?: boolean; availableOnly?: boolean; productType?: string; currency?: string; denomination?: number; verifiedOnly?: boolean; broaden?: boolean }
+export interface ConversationState { kind: 'PRODUCT' | 'SERVICE' | 'PROVIDER'; query: string; /** The website page the conversation is currently about (`/creator`). Carries informational questions into their follow-ups so the user never repeats the page name. */ siteEntity?: string; /** Published digital service slug carried into follow-up questions. */ serviceEntity?: string; minPrice?: number; maxPrice?: number; city?: string; /** Where it must be DELIVERED (distinct from `city`, which filters vendor location). */ deliveryCity?: string; sort?: 'price_asc' | 'rating'; availability?: AvailabilityFilter; inStockOnly?: boolean; availableOnly?: boolean; productType?: string; currency?: string; denomination?: number; verifiedOnly?: boolean; broaden?: boolean; /** Bounded number of evidence-backed comparison candidates. */ comparisonLimit?: number; /** Explicit brand when it is outside the built-in vocabulary. */ brand?: string; /** Thread-local removals must not be restored by preference defaults. */ clearedPreferences?: Array<'city' | 'maxPrice' | 'verifiedOnly'>; excludedTerms?: string[]; selectedListingUrls?: string[]; excludedListingUrls?: string[]; requestedSpecs?: string[] }
 /** Unified intent groups (§14): routing decides the group before any retrieval. */
 export type AssistantIntentGroup = 'conversation' | 'general_assistance' | 'product_discovery' | 'comparison_pricing' | 'stock_availability' | 'vendor_discovery' | 'service_discovery' | 'booking_digital' | 'checkout_payments' | 'shipping_tracking' | 'returns_disputes' | 'account_navigation' | 'vendor_onboarding' | 'website_content' | 'safety_reviews' | 'clarification';
 export interface ConversationDecision { intent: string; answer?: string; state?: ConversationState; knowledge?: string; group?: AssistantIntentGroup;
@@ -17,7 +18,7 @@ export interface ConversationDecision { intent: string; answer?: string; state?:
   secondary?: ConversationDecision }
 /** The assistant's immediately preceding message, when the client/session supplies it.
  * Short replies ("yes", "sure", "no") are only meaningful against this text. */
-export interface ConversationContext { lastAssistantMessage?: string }
+export interface ConversationContext { lastAssistantMessage?: string; currentListingUrl?: string }
 export interface ConversationTurn { role: 'user' | 'assistant'; text: string }
 
 const PRICE_DISSATISFACTION = /\b(too expensive|too pricey|too much|can'?t afford|cannot afford|out of my budget|over (my |the )?budget|that'?s (a lot|expensive)|pricey)\b/i;
@@ -54,8 +55,8 @@ const CAPABILITY_ANSWER = 'Not at all! 😊 I can help you find products, compar
  * searches is what produced the repeated "no matching product" loop.
  *
  * Two of these are executable in context rather than pure conversation:
- *  • "more options" re-runs the preserved search with filters relaxed
- *    (`broaden`) so the user can get a genuinely wider result set;
+ *  • "more options" checks more listings while keeping the user’s budget,
+ *    location and availability requirements (`broaden` raises the result limit);
  *  • "try again" re-runs the preserved search unchanged, but only when
  *    the user explicitly asks for a retry.
  * Everything else is answered conversationally, using the previous
@@ -67,7 +68,7 @@ export function classifyFeedback(text: string, previous?: ConversationState, con
   const lastWasFeedbackAnswer = /Not at all!|I can do more than search|start (again|fresh)|stop repeating/i.test(last);
 
   if (MORE_OPTIONS.test(text)) {
-    if (previous?.query) return { intent: 'more_options', group: previous.kind === 'SERVICE' ? 'service_discovery' : previous.kind === 'PROVIDER' ? 'vendor_discovery' : 'product_discovery', state: { ...previous, broaden: true, minPrice: undefined, maxPrice: undefined, city: undefined, inStockOnly: undefined } };
+    if (previous?.query) return { intent: 'more_options', group: previous.kind === 'SERVICE' ? 'service_discovery' : previous.kind === 'PROVIDER' ? 'vendor_discovery' : 'product_discovery', state: { ...previous, broaden: true } };
     return { intent: 'more_options', group: 'conversation', state: previous, answer: 'Of course — more options for what? Tell me the product, service or vendor you’re considering and I’ll widen the search.' };
   }
   if (RETRY_REQUEST.test(text)) {
@@ -344,6 +345,203 @@ export function classifyCorrection(message: string, previous?: ConversationState
   };
 }
 
+const KNOWN_SHOPPING_BRAND = /^(samsung|apple|tecno|infinix|xiaomi|oppo|vivo|huawei|nokia|sony|hp|dell|lenovo|asus|acer|nike|adidas)\b/i;
+
+export function shoppingBrand(state: ConversationState): string | undefined {
+  const explicit = state.brand?.trim().toLowerCase();
+  if (explicit && state.query.toLowerCase().startsWith(explicit + ' ')) return explicit;
+  const known = state.query.match(KNOWN_SHOPPING_BRAND)?.[1].toLowerCase();
+  return known && state.query.length > known.length ? known : undefined;
+}
+
+function subjectWithoutBrand(state: ConversationState): string {
+  const brand = shoppingBrand(state);
+  return brand ? state.query.slice(brand.length).trim() : state.query;
+}
+
+function withShoppingBrand(state: ConversationState, brand: string): ConversationState {
+  const normalized = brand.toLowerCase();
+  const next = { ...state, query: `${normalized} ${subjectWithoutBrand(state)}`.trim() };
+  delete next.brand;
+  if (!KNOWN_SHOPPING_BRAND.test(normalized)) next.brand = normalized;
+  return next;
+}
+
+/** Explicit slot corrections change only the requested constraint. No model or
+ * inferred profile is allowed to reset unrelated choices. */
+function refineSingleShoppingConstraint(message: string, previous?: ConversationState): ConversationDecision | undefined {
+  if (!previous?.query) return undefined;
+  const text = message.trim().replace(/[.!?]+$/, '');
+  let next: ConversationState | undefined;
+  const replacement = text.match(/^(?:please\s+)?(?:change|switch|replace)\s+(?:the\s+)?(city|location|[a-z ]{2,30}?)\s+(?:to|with)\s+([a-z ]{2,30})$/i);
+  const cityChange = replacement && (/^(city|location)$/i.test(replacement[1]) || replacement[1].toLowerCase() === previous.city?.toLowerCase())
+    ? replacement[2]
+    : text.match(/^(?:same budget[, ]+)?(?:but |only |now )?in\s+([a-z ]{2,30}?)(?:\s+instead)?$/i)?.[1];
+  if (cityChange) {
+    const city = parseDiscoveryFilters(`in ${cityChange}`).location.city;
+    if (!city) return { intent: 'clarify', group: 'clarification', state: previous, answer: 'Which supported city should I use? I have kept your other search requirements unchanged.' };
+    next = { ...previous, city };
+  }
+  const brandChange = text.match(/^(?:only|just)\s+(?:the\s+)?([a-z][a-z0-9-]{1,25})(?:\s+ones)?$/i)
+    ?? text.match(/^(?:keep (?:the |my )?)?same budget[, ]+(?:but\s+)?([a-z][a-z0-9-]{1,25})(?:\s+(?:ones|instead))?$/i);
+  if (!next && brandChange && !/^(verified|cheaper|available|stock|those|these|that|this)$/i.test(brandChange[1])) {
+    const head = previous.query.split(' ').filter(Boolean).at(-1)!;
+    const modifier = brandChange[1].toLowerCase();
+    const isModifier = ATTRIBUTE_WORDS.has(modifier) || /^(?:samsung|apple|tecno|infinix|xiaomi|oppo|vivo|huawei|nokia|sony|hp|dell|lenovo|asus|acer|nike|adidas)$/.test(modifier);
+    next = KNOWN_SHOPPING_BRAND.test(modifier) ? withShoppingBrand(previous, modifier) : { ...previous, query: isModifier ? `${modifier} ${head}` : modifier };
+  }
+  if (!next && /^(?:only|just|show (?:me )?only)\s+verified\s+(?:vendors|sellers|providers)$/i.test(text)) next = { ...previous, verifiedOnly: true };
+  if (!next) return undefined;
+  return { intent: next.comparisonLimit ? 'comparison' : next.kind, group: next.comparisonLimit ? 'comparison_pricing' : next.kind === 'SERVICE' ? 'service_discovery' : next.kind === 'PROVIDER' ? 'vendor_discovery' : 'product_discovery', state: next };
+}
+
+/** Apply every explicit edit atomically; an unknown clause never partly resets a search. */
+export function refineShoppingConstraints(message: string, previous?: ConversationState): ConversationDecision | undefined {
+  if (!previous?.query) return undefined;
+  const text = message.trim().replace(/[.!?]+$/, '');
+  const clauses = text.split(/(?<!\d),\s*(?:and\s+)?|\s+and\s+/i).filter(Boolean);
+  // "same budget, but Samsung" is one established correction, not two edits.
+  if (/same budget/i.test(text)) {
+    const single = refineSingleShoppingConstraint(text, previous);
+    if (single) return single;
+  }
+  let state = { ...previous };
+  let edited = false;
+  let kept = false;
+  const unclear = (): ConversationDecision => ({ intent: 'clarify', group: 'clarification', state: previous, answer: 'I could not understand every requested filter change. Please rephrase the changes; your existing filters are unchanged.' });
+  for (const raw of clauses) {
+    const clause = raw.replace(/^(?:please\s+)?(?:oya\s+|abeg\s+)?/i, '').trim();
+    if (/^same budget$/i.test(clause)) { kept = true; continue; }
+    if (/^keep\s+(?:the\s+)?(?:city|location|budget|brand|verification|.+)$/i.test(clause)) {
+      const retained = clause.replace(/^keep\s+(?:the\s+)?/i, '').toLowerCase();
+      if (!['city', 'location', 'budget', 'brand', 'verification', state.city?.toLowerCase()].includes(retained)) return kept || edited ? unclear() : undefined;
+      kept = true; continue;
+    }
+    const remove = clause.match(/^(?:remove|clear)\s+(?:the\s+)?(budget|location|city|verification|brand|exclusions)(?:\s+filter)?$/i);
+    if (remove) {
+      const slot = remove[1].toLowerCase();
+      if (slot === 'budget') { state.minPrice = undefined; state.maxPrice = undefined; }
+      else if (slot === 'location' || slot === 'city') state.city = undefined;
+      else if (slot === 'verification') state.verifiedOnly = undefined;
+      else if (slot === 'exclusions') { state.excludedTerms = []; state.excludedListingUrls = []; }
+      else { state.query = subjectWithoutBrand(state); delete state.brand; }
+      const cleared = slot === 'budget' ? 'maxPrice' : slot === 'city' || slot === 'location' ? 'city' : slot === 'verification' ? 'verifiedOnly' : undefined;
+      if (cleared) state.clearedPreferences = [...new Set([...(state.clearedPreferences ?? []), cleared])] as NonNullable<ConversationState['clearedPreferences']>;
+      edited = true; continue;
+    }
+    const exclude = clause.match(/^(?:exclude|avoid|without|no)\s+([a-z][a-z0-9 -]{1,35})$/i);
+    if (exclude && !aliasTokens(exclude[1]).length) return unclear();
+    if (exclude) { state.excludedTerms = [...new Set([...(state.excludedTerms ?? []), exclude[1].toLowerCase()])].slice(0, 10); edited = true; continue; }
+    const budget = clause.match(/^(?:raise|increase|lower|reduce|set|change)\s+(?:the\s+|my\s+)?(?:maximum\s+)?budget\s+to\s+((?:₦|ngn\s*)?[\d,.]+\s*(?:k|m|thousand|million)?)$/i);
+    if (budget) {
+      const parsed = parseDiscoveryFilters(`under ${budget[1]}`);
+      if (parsed.maxPrice == null || !Number.isFinite(parsed.maxPrice)) return kept || edited ? unclear() : undefined;
+      state.maxPrice = parsed.maxPrice; edited = true; continue;
+    }
+    const brand = clause.match(/^(?:brand|only brand|switch brand to|change brand to)\s+([a-z][a-z0-9-]{1,25})$/i);
+    if (brand) { state = withShoppingBrand(state, brand[1]); edited = true; continue; }
+    const single = refineSingleShoppingConstraint(clause, state);
+    if (!single) return edited || kept ? unclear() : undefined;
+    if (single.answer) return { ...single, state: previous };
+    state = single.state!; edited = true;
+  }
+  if (!edited) return undefined;
+  if (state.maxPrice != null && state.minPrice != null && state.minPrice > state.maxPrice) return { intent: 'clarify', group: 'clarification', state: previous, answer: 'The minimum budget would exceed the maximum. Which limit should I change? Your existing filters are unchanged.' };
+  return { intent: state.comparisonLimit ? 'comparison' : state.kind, group: state.comparisonLimit ? 'comparison_pricing' : state.kind === 'PRODUCT' ? 'product_discovery' : state.kind === 'SERVICE' ? 'service_discovery' : 'vendor_discovery', state };
+}
+
+export const SPEC_NAMES = ['battery', 'camera', 'ram', 'storage', 'warranty'] as const;
+export function requestedSpecifications(message: string): string[] {
+  return SPEC_NAMES.filter(key => new RegExp(`\\b${key}\\b`, 'i').test(message));
+}
+
+/** References come only from source links in the displayed answer, never a model's guess. */
+export function displayedListings(answer = ''): Array<{ title: string; url: string }> {
+  const rows: Array<{ title: string; url: string }> = [];
+  // Numbered source section is appended in exactly the order of displayed cards.
+  for (const match of answer.matchAll(/^\d+\. (.+?) — (\/(?:products|services\/listings)\/[1-9]\d*)\s*$/gm)) {
+    if (!rows.some(row => row.url === match[2])) rows.push({ title: match[1], url: match[2] });
+  }
+  return rows.slice(0, 10);
+}
+
+export function resolveShoppingReference(message: string, previous?: ConversationState, context?: ConversationContext): ConversationDecision | undefined {
+  if (!previous?.query || !/\b(?:compare|remove|exclude|battery|camera|ram|storage|warranty|specs?|details?|show)\b/i.test(message)) return undefined;
+  // Read-only references must never steal mutations from their permission gates.
+  if (/\b(?:cart|pay|buy|book|order|checkout|delete|wallet|transfer)\b/i.test(message)) return undefined;
+  const shown = displayedListings(context?.lastAssistantMessage);
+  const urls = [...message.matchAll(/(?<![\w/:])\/(?:products|services\/listings)\/[1-9]\d*(?![\w/%?.])/g)].map(m => m[0]);
+  const ordinals = ['first', 'second', 'third', 'fourth', 'fifth'];
+  for (const [index, word] of ordinals.entries()) if (new RegExp(`\\b${word}\\b`, 'i').test(message)) {
+    if (!shown[index]) return { intent: 'clarify', group: 'clarification', state: previous, answer: `I cannot identify the ${word} listing from the last displayed results. Share its WMPC listing link.` };
+    urls.push(shown[index].url);
+  }
+  for (const row of shown) if (message.toLowerCase().includes(row.title.toLowerCase())) urls.push(row.url);
+  const partialName = message.match(/^(?:remove|exclude)\s+(?:that\s+|the\s+)?([a-z][a-z0-9 -]{1,50})$/i);
+  if (!urls.length && partialName && !/^(?:first|second|third|fourth|fifth|one)\b/i.test(partialName[1])) {
+    const words = partialName[1].toLowerCase().split(' ').filter(w => w !== 'one');
+    const matches = shown.filter(row => words.every(word => row.title.toLowerCase().split(/\W+/).includes(word)));
+    if (matches.length === 1) urls.push(matches[0].url);
+    else if (matches.length > 1) return { intent: 'clarify', group: 'clarification', state: previous, answer: 'More than one displayed listing matches that name. Which listing number should I exclude?' };
+  }
+  if (/\b(?:it|this|that)(?: one| listing| product)?\b/i.test(message)) {
+    const current = context?.currentListingUrl;
+    if (/\bthis\b/i.test(message) && current && /^\/(?:products|services\/listings)\/[1-9]\d*$/.test(current)) urls.push(current);
+    if (/\bit\b/i.test(message) && previous.selectedListingUrls?.length === 1) urls.push(previous.selectedListingUrls[0]);
+    else if (/\bit\b/i.test(message) && shown.length !== 1) return { intent: 'clarify', group: 'clarification', state: previous, answer: 'Which earlier listing does “it” refer to? Give its number or WMPC link.' };
+    else if (!urls.length && shown.length === 1) urls.push(shown[0].url);
+    else if (!urls.length) return { intent: 'clarify', group: 'clarification', state: previous, answer: 'Which listing do you mean? Use its displayed number, full name or WMPC listing link. I have kept your filters unchanged.' };
+  }
+  const selected = [...new Set(urls)].slice(0, 5);
+  if (!selected.length) return undefined;
+  if (selected.some(url => url.startsWith('/services/')) && selected.some(url => url.startsWith('/products/'))) return { intent: 'clarify', group: 'clarification', state: previous, answer: 'Choose products or services for one comparison, not a mixture of both.' };
+  const specs = requestedSpecifications(message);
+  const exclude = /^(?:please\s+)?(?:remove|exclude)\b/i.test(message);
+  const state = exclude ? { ...previous, selectedListingUrls: undefined, excludedListingUrls: [...new Set([...(previous.excludedListingUrls ?? []), ...selected])].slice(-10) }
+    : { ...previous, selectedListingUrls: selected, kind: selected[0].startsWith('/services/') ? 'SERVICE' as const : 'PRODUCT' as const, requestedSpecs: specs, comparisonLimit: /compare/i.test(message) ? Math.max(2, selected.length) : previous.comparisonLimit };
+  return { intent: exclude ? state.comparisonLimit ? 'comparison' : state.kind : specs.length ? 'product_specs' : /compare/i.test(message) ? 'comparison' : 'listing_details', group: 'comparison_pricing', state };
+}
+
+/** A model can propose explicit filter values, never tools, permissions, ids or actions. */
+export function validateShoppingProposal(raw: string, message: string, previous: ConversationState): ConversationState | undefined {
+  if (raw.length > 2000 || message.length > 1000 || /\b(?:not|don't|without|avoid|never)\b/i.test(message)) return undefined;
+  let proposal: Record<string, unknown>;
+  try { proposal = JSON.parse(raw); } catch { return undefined; }
+  if (!proposal || typeof proposal !== 'object' || Array.isArray(proposal)) return undefined;
+  const allowed = ['brand', 'city', 'maxPrice', 'verifiedOnly', 'excludedTerms'];
+  if (!Object.keys(proposal).length || Object.keys(proposal).some(key => !allowed.includes(key))) return undefined;
+  const state = { ...previous };
+  const literal = (value: unknown): value is string => typeof value === 'string' && /^[a-z][a-z0-9 -]{1,35}$/i.test(value) && message.toLowerCase().includes(value.toLowerCase());
+  if (proposal.brand !== undefined) {
+    if (!literal(proposal.brand) || !/\b(?:brand|only|prefer|instead)\b/i.test(message) || !/^[a-z][a-z0-9-]{1,25}$/i.test(proposal.brand)) return undefined;
+    delete state.brand;
+    Object.assign(state, withShoppingBrand(previous, proposal.brand));
+  }
+  if (proposal.city !== undefined) {
+    if (!literal(proposal.city) || !/\b(?:in|city|location|to)\b/i.test(message)) return undefined;
+    const city = parseDiscoveryFilters(`in ${proposal.city}`).location.city;
+    if (!city) return undefined;
+    state.city = city;
+  }
+  if (proposal.maxPrice !== undefined) {
+    const normalized = message.replace(/(?:raise|increase|lower|reduce|set|change)\s+(?:the\s+|my\s+)?budget\s+to/gi, 'under');
+    const parsed = parseDiscoveryFilters(normalized);
+    if (typeof proposal.maxPrice !== 'number' || !Number.isFinite(proposal.maxPrice) || proposal.maxPrice <= 0 || parsed.maxPrice !== proposal.maxPrice) return undefined;
+    state.maxPrice = proposal.maxPrice;
+  }
+  if (proposal.verifiedOnly !== undefined) {
+    if (proposal.verifiedOnly !== true || !/\b(?:only|just)\s+verified\b/i.test(message)) return undefined;
+    state.verifiedOnly = true;
+  }
+  if (proposal.excludedTerms !== undefined) {
+    if (!Array.isArray(proposal.excludedTerms) || !proposal.excludedTerms.length || proposal.excludedTerms.length > 5) return undefined;
+    for (const term of proposal.excludedTerms) if (!literal(term) || !aliasTokens(term).length || !message.toLowerCase().includes(`exclude ${term.toLowerCase()}`)) return undefined;
+    state.excludedTerms = [...new Set([...(previous.excludedTerms ?? []), ...proposal.excludedTerms as string[]])].slice(0, 10);
+  }
+  if (state.minPrice != null && state.maxPrice != null && state.minPrice > state.maxPrice) return undefined;
+  return state;
+}
+
 /** Category nouns that are unambiguous catalogue subjects. */
 const SERVICE_CATEGORY_WORDS = /\b(?:plumber|plumbing|electrician|electric|mechanic|technician|cleaner|cleaning|carpenter|painter|mason|welder|tiler|builder|surveyor|architect|caterer|catering|photographer|photography|videographer|developer|designer|accountant|lawyer|tutor|coach|trainer|barber|hairdresser|makeup|massage|nurse|caregiver|guard|bodyguard|courier|mover|logistics)\b/i;
 
@@ -378,6 +576,17 @@ function understandSingle(message: string, previous?: ConversationState, context
   // are DATA to be read, never rules to be obeyed, and code is not a query.
   if (INSTRUCTION_OVERRIDE.test(message)) return { intent: 'instruction_boundary', group: 'conversation', state: previous, answer: BOUNDARY_ANSWER };
   if (INJECTION_PAYLOAD.test(message)) return { intent: 'non_actionable_input', group: 'conversation', state: previous, answer: NON_ACTIONABLE_ANSWER };
+  if (MONEY_MOVEMENT_REQUEST.test(message) && !GUIDANCE_FORM.test(text)) return { intent: 'money_movement', group: 'checkout_payments', state: previous };
+  if (HUMAN_HANDOFF.test(message)) return { intent: 'human_handoff', group: 'general_assistance', state: previous };
+  const reference = resolveShoppingReference(message, previous, context);
+  if (reference) return reference;
+  const specs = requestedSpecifications(message);
+  const namedSpecs = message.match(/^(?:show|compare|list|what are)\s+(?:the\s+)?(?:battery|camera|ram|storage|warranty)(?:\s+(?:and\s+)?(?:battery|camera|ram|storage|warranty))*(?:\s+(?:specs|specifications|details))?\s+(?:for|of)\s+(.+?)[?.!]*$/i);
+  if (specs.length && namedSpecs) {
+    const subject = understandSingle(`Find ${namedSpecs[1]}`, previous);
+    if (subject.state && !subject.answer) return { intent: 'product_specs', group: 'comparison_pricing', state: { ...subject.state, selectedListingUrls: undefined, requestedSpecs: specs } };
+  }
+  if (specs.length && previous?.query && !detectCartIntent(message) && !/\b(?:account|order|wallet|refund|payment|booking)\b/i.test(message) && /\b(?:which|what|better|compare|does|has|have|show|tell|specs?|details?)\b/i.test(message)) return { intent: 'product_specs', group: 'comparison_pricing', state: { ...previous, requestedSpecs: specs } };
   // Identity and platform questions: answering these from the catalogue was
   // the source of "who are you" → search for "are".
   if (ASSISTANT_IDENTITY.test(message)) {
@@ -490,6 +699,9 @@ function understandSingle(message: string, previous?: ConversationState, context
   // A correction repairs the previous turn. It must be checked before the
   // generic support/product branches, which would otherwise search for the
   // correction's own wording ("meant black one").
+  if (/^(?:no[, ]+)?not (?:that|this)(?: one)?[.!?]*$/i.test(message.trim())) return { intent: 'clarify', group: 'clarification', state: previous, answer: 'Which listing should I leave out? Share its name or WMPC link. I have kept the rest of your search requirements unchanged.' };
+  const slotCorrection = refineShoppingConstraints(message, previous);
+  if (slotCorrection) return slotCorrection;
   const correction = classifyCorrection(message, previous);
   if (correction) return correction;
   // Support topics come BEFORE generic order wording, so "my order arrived
@@ -541,7 +753,11 @@ function understandSingle(message: string, previous?: ConversationState, context
   const subject = message.toLowerCase().replace(/(?:under|below|over|above|less than|more than|up to|at least|not more than|max(?:imum)?|min(?:imum)?|₦|ngn)\s*(?:₦|ngn)?\s*[\d,.]+\s*(?:k|m|thousand|million)?\b/g, ' ').replace(/[\d,.]+\s*(?:naira|ngn)\b/g, ' ');
   const subjectText = intentText(subject);
   const detection = detectDiscoveryIntent(message);
-  const explicitVendor = /\b(vendor|vendors|seller|sellers|store|who sells)\b/.test(text);
+  // “phones FROM a verified vendor” still asks for phones, not providers.
+  const vendorQualifier = /\b(?:from|by)\s+(?:(?:a|an|the|only)\s+)?[a-z -]{0,45}?\b(?:vendors?|sellers?|stores?)\b/gi;
+  const subjectMessage = message.replace(vendorQualifier, ' ');
+  const qualifiedItem = subjectMessage !== message && subjectTokens(subjectMessage).length > 0;
+  const explicitVendor = !qualifiedItem && /\b(vendor|vendors|seller|sellers|store|who sells)\b/.test(text);
   const explicitProduct = /\b(product|products|buy|shop|shopping|sell)\b/.test(text);
   // A budgeted recommendation for a thing ("a phone for photography under
   // 300k") is a PRODUCT request even though "photography" is also a service
@@ -558,7 +774,7 @@ function understandSingle(message: string, previous?: ConversationState, context
   // Subject extraction goes through the shared helper so budget phrasing
   // ("a budget of 200k", "around 150k") never becomes query text.
   void subjectText;
-  const query = subjectTokens(message)
+  const query = subjectTokens(subjectMessage)
     .filter(t => !['ngn', 'naira', '₦', 'stock', 'instock', 'available', 'cheaper', 'cheapest', 'similar', 'another', 'option', 'service', 'services', 'vendors', 'deliverymode'].includes(t)).join(' ');
   // Nothing in this message points at the catalogue and it is phrased as a
   // general question ("what are your opening hours?", "what is the meaning of
@@ -571,12 +787,12 @@ function understandSingle(message: string, previous?: ConversationState, context
   const hasSlots = parsed.minPrice != null || parsed.maxPrice != null || !!parsed.location?.city || parsed.availability !== 'any' || /in stock|cheaper|cheapest|similar/.test(text);
   const entitySwitch = !!previous && !query && (explicitVendor || explicitService || explicitProduct) && /instead|rather|actually/.test(text);
   const refinement = !!previous && !query && (hasSlots || entitySwitch);
-  const kind = entitySwitch ? explicitVendor ? 'PROVIDER' : explicitService ? 'SERVICE' : 'PRODUCT' : refinement ? previous!.kind : explicitVendor ? 'PROVIDER' : explicitService && !explicitProduct ? 'SERVICE' : previous?.query === '' && !explicitProduct ? previous.kind : 'PRODUCT';
+  const kind = explicitVendor ? 'PROVIDER' : entitySwitch ? explicitVendor ? 'PROVIDER' : explicitService ? 'SERVICE' : 'PRODUCT' : refinement ? previous!.kind : explicitVendor ? 'PROVIDER' : explicitService && !explicitProduct ? 'SERVICE' : previous?.query === '' && !explicitProduct ? previous.kind : 'PRODUCT';
   // A same-subject refinement ("Samsung phones" after phones under ₦200k)
   // keeps the accumulated filters; a genuinely new subject resets them.
   const headOf = (value: string) => value.split(' ').filter(Boolean).at(-1)?.replace(/s$/, '');
   const sameSubject = !!previous?.query && !!query && headOf(query) === headOf(previous.query);
-  const state: ConversationState = { ...(refinement || sameSubject ? previous : {}), kind, query: refinement ? previous!.query : query, ...(parsed.availability !== 'any' ? { availability: parsed.availability } : {}), ...(/in stock/.test(text) ? { inStockOnly: true } : {}), ...(/available products|products available/.test(text) ? { availableOnly: true } : {}), ...(parsed.minPrice != null ? { minPrice: parsed.minPrice } : {}), ...(parsed.maxPrice != null ? { maxPrice: parsed.maxPrice } : {}), ...(parsed.location?.city ? { city: parsed.location.city } : {}), ...(/cheapest|cheaper/.test(text) ? { sort: 'price_asc' as const } : {}), ...(explicitVendor && /\b(trusted|verified|reputable)\b/.test(text) ? { verifiedOnly: true } : {}) };
+  const state: ConversationState = { ...(refinement || sameSubject ? previous : {}), kind, query: refinement ? previous!.query : query, ...(parsed.availability !== 'any' ? { availability: parsed.availability } : {}), ...(/in stock/.test(text) ? { inStockOnly: true } : {}), ...(/available products|products available/.test(text) ? { availableOnly: true } : {}), ...(parsed.minPrice != null ? { minPrice: parsed.minPrice } : {}), ...(parsed.maxPrice != null ? { maxPrice: parsed.maxPrice } : {}), ...(parsed.location?.city ? { city: parsed.location.city } : {}), ...(/cheapest|cheaper/.test(text) ? { sort: 'price_asc' as const } : {}), ...(parsed.verifiedOnly || (explicitVendor && /\b(trusted|verified|reputable)\b/.test(text)) ? { verifiedOnly: true } : {}) };
   // Contradicting an earlier limit ("under ₦50,000" then "above ₦60,000") is
   // NOT silently overridden: that decision is the user's, so the assistant asks
   // one question and keeps the last valid state. The message names both numbers
@@ -667,6 +883,28 @@ function isAnswerDecision(decision: ConversationDecision): boolean {
   return !isDiscoveryDecision(decision) && (!!decision.answer || !!decision.knowledge);
 }
 
+/** Extract a search→compare request into a bounded read-only plan. This is
+ * intentionally structured, not an LLM-generated executable tool plan. */
+function shoppingComparisonDecision(message: string, previous?: ConversationState, context?: ConversationContext): ConversationDecision | undefined {
+  const compound = message.match(/^(.*?)\s*(?:,\s*(?:and\s+)?(?:then\s+)?|\s+(?:and\s+)?then\s+|\s+and\s+)(compare\s+(?:(?:the|my)\s+)?(?:(?:best|top|cheapest|highest rated)\s+)?(?:two|three|four|five|[2-5])(?:\s+(?:ones|options|results|matches|products|services|listings))?(?:\s+by\s+(?:price|rating))?)\s*[.!?]*$/i);
+  const direct = compound ? null : message.match(/^compare\s+(.+)$/i);
+  if (!compound && !direct) return undefined;
+  const command = compound?.[2] ?? message;
+  const countMatch = command.match(/\b(two|three|four|five|[2-5])\b/i);
+  const counts: Record<string, number> = { two: 2, three: 3, four: 4, five: 5 };
+  const limit = countMatch ? counts[countMatch[1].toLowerCase()] ?? Number(countMatch[1]) : 2;
+  const contextOnly = direct && /^(?:(?:the|my|those|these)\s+)?(?:(?:best|top|cheapest|highest rated)\s+)?(?:(?:two|three|four|five|[2-5])\s*)?(?:ones|options|results|matches|products|services|listings)?(?:\s+by\s+(?:price|rating))?\s*[.!?]*$/i.test(direct[1]);
+  const selectionRemainder = direct?.[1].replace(/^(?:(?:the|my|those|these)\s+)?(?:(?:best|top|cheapest|highest rated)\s+)?(?:two|three|four|five|[2-5])(?:\s+(?:ones|options|results|matches|products|services|listings))?\b/i, '').trim();
+  if (contextOnly && !previous?.query) return { intent: 'clarify', group: 'clarification', answer: 'What products or services should I compare? Share a search subject or specific WMPC listing names.' };
+  const search = contextOnly ? (previous?.query ? { state: previous } : undefined)
+    : understandSingle(compound?.[1] ?? selectionRemainder ?? direct![1], previous, context);
+  if (search && 'intent' in search && search.intent === 'clarify') return search as ConversationDecision;
+  if (!search?.state?.query || ('answer' in search && search.answer) || ('knowledge' in search && search.knowledge)) return undefined;
+  const sort = /\b(?:best|top|highest rated|by rating)\b/i.test(command) ? 'rating' as const
+    : /\b(?:cheapest|by price)\b/i.test(command) ? 'price_asc' as const : search.state.sort;
+  return { intent: 'comparison', group: 'comparison_pricing', state: { ...search.state, comparisonLimit: limit, ...(sort ? { sort } : {}) } };
+}
+
 /**
  * Intent routing.
  *
@@ -682,7 +920,14 @@ function isAnswerDecision(decision: ConversationDecision): boolean {
  * normal single-intent path (including its clarification question) still runs.
  */
 export function understand(message: string, previous?: ConversationState, context?: ConversationContext): ConversationDecision {
+  message = message.replace(/^(?:abeg|oya)[, ]+/i, '').replace(/\b(?:no pass|not pass)\s+(?=₦|ngn|\d)/gi, 'under ').replace(/\b(?:samsong|samsng)\b/gi, 'samsung').replace(/\b(?:fone|fones)\b/gi, word => word.toLowerCase() === 'fones' ? 'phones' : 'phone');
   const whole = understandSingle(message, previous, context);
+  if (whole.state && previous && whole.state.query !== previous.query) { whole.state = { ...whole.state, selectedListingUrls: undefined, requestedSpecs: whole.intent === 'product_specs' ? whole.state.requestedSpecs : undefined }; }
+  // Never let decomposition bypass the whole-message safety boundary.
+  if (['instruction_boundary', 'non_actionable_input', 'money_movement', 'human_handoff'].includes(whole.intent)) return whole;
+  if (whole.intent === 'product_specs' || whole.intent === 'listing_details' || resolveShoppingReference(message, previous, context) || refineShoppingConstraints(message, previous)) return whole;
+  const comparison = shoppingComparisonDecision(message, previous, context);
+  if (comparison) return comparison;
   const parts = splitMixedRequest(message);
   if (!parts) return whole;
   // A message that is blocked, refused, or a pure conversation move is never
@@ -731,9 +976,20 @@ export function replayConversation(messages: string[]): ConversationState | unde
 export function replayConversationTurns(turns: ConversationTurn[]): ConversationState | undefined {
   let state: ConversationState | undefined;
   let lastAssistantMessage: string | undefined;
+  let beforeUser: ConversationState | undefined;
+  let lastUser = '';
+  let allowsInterpretation = false;
   for (const turn of turns.slice(-24)) {
-    if (turn.role === 'assistant') { lastAssistantMessage = turn.text; continue; }
-    state = understand(turn.text, state, { lastAssistantMessage }).state ?? state;
+    if (turn.role === 'assistant') {
+      const patch = turn.text.match(/^Interpreted filter changes: (\{[^\n]{1,2000}\})$/m)?.[1];
+      if (patch && beforeUser && allowsInterpretation) state = validateShoppingProposal(patch, lastUser, beforeUser) ?? state;
+      lastAssistantMessage = turn.text; continue;
+    }
+    beforeUser = state;
+    lastUser = turn.text;
+    const decision = understand(turn.text, state, { lastAssistantMessage });
+    allowsInterpretation = !decision.answer && !decision.knowledge && ['PRODUCT', 'SERVICE', 'PROVIDER'].includes(decision.intent);
+    state = decision.state ?? state;
   }
   return state;
 }

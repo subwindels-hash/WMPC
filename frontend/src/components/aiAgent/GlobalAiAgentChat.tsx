@@ -1,6 +1,8 @@
 'use client';
 
 import Image from 'next/image';
+import AssistantComparisonCards from './AssistantComparisonCards';
+import AssistantSearchControls, { assistantHistoryText, type SearchControl } from './AssistantSearchControls';
 import { formatPrice } from '@/lib/constants';
 import { discoverPages, type PageFeature } from '@/lib/pageDiscovery';
 import Link from 'next/link';
@@ -35,6 +37,8 @@ type ChatMessage = {
   products?: AgentProductLink[];
   services?: AgentServiceLink[];
   contentItems?: AgentContentCard[];
+  comparison?: unknown[];
+  searchControls?: SearchControl[];
   pages?: PageFeature[];
   pendingApproval?: { sessionId: number; messageId: number };
 };
@@ -87,6 +91,7 @@ type AssistantNotice = {
   text: string;
   /** True when re-sending the last question is a safe, meaningful action. */
   retryable: boolean;
+  retryAt?: number;
 };
 
 function assistantErrorInfo(error: unknown): { status?: number; code?: string } {
@@ -103,13 +108,26 @@ function isRateLimited(status?: number, code?: string): boolean {
   return status === 429 || /RATE_LIMIT/i.test(code ?? '');
 }
 
+/** Retry-After supports both delta seconds and HTTP dates. A missing/invalid
+ * header gets a short conservative cooldown, never an automatic POST replay. */
+function retryAtFrom(error: unknown): number {
+  const headers = (error as { response?: { headers?: Record<string, unknown> & { get?: (name: string) => unknown } } })?.response?.headers;
+  const raw = headers?.get?.('retry-after') ?? headers?.['retry-after'] ?? headers?.['Retry-After'];
+  const value = String(raw ?? '').trim();
+  const now = Date.now();
+  if (/^\d+$/.test(value) && Number.isFinite(Number(value))) return now + Number(value) * 1000;
+  const date = value ? Date.parse(value) : NaN;
+  return Number.isFinite(date) ? Math.max(now, date) : now + 5000;
+}
+
 function describeFailure(error: unknown, retryable: boolean): AssistantNotice {
   const { status, code } = assistantErrorInfo(error);
   if (isRateLimited(status, code)) {
     return {
       kind: 'rate_limited',
-      text: 'Too many messages reached WMPC in a short time (a temporary request limit, not a search outage). Nothing was changed — wait a few seconds and try again.',
+      text: 'Too many messages reached WMPC in a short time (a temporary request limit, not a search outage). Wait for the retry countdown, then try again.',
       retryable,
+      retryAt: retryAtFrom(error),
     };
   }
   if (status === 401 || status === 403) {
@@ -121,8 +139,6 @@ function describeFailure(error: unknown, retryable: boolean): AssistantNotice {
   }
   return { kind: 'offline', text: OUTAGE_TEXT, retryable };
 }
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Website-wide entry point to WMPC's private local Agent runtime. */
 export default function GlobalAiAgentChat() {
@@ -137,6 +153,14 @@ export default function GlobalAiAgentChat() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<AssistantNotice | null>(null);
   const [retryPrompt, setRetryPrompt] = useState<string | null>(null);
+  const [retrySeconds, setRetrySeconds] = useState(0);
+  useEffect(() => {
+    const update = () => setRetrySeconds(Math.max(0, Math.ceil(((notice?.retryAt ?? 0) - Date.now()) / 1000)));
+    update();
+    if (!notice?.retryAt) return;
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [notice?.retryAt]);
   // The cart drawer owns the full viewport while open. On cart/checkout pages
   // the assistant remains available and sits above the shared mobile bar.
   const suppressAssistant = cartOpen;
@@ -184,7 +208,7 @@ export default function GlobalAiAgentChat() {
 
   async function send(preset?: string) {
     const text = (preset ?? draft).trim();
-    if (!text || busy) return;
+    if (!text || busy || (notice?.retryAt ?? 0) > Date.now()) return;
     setDraft(''); setBusy(true); setMessages(current => [...current, { role: 'user', text }]);
     try {
       // Navigation descriptions come from the actual shared site catalogue,
@@ -215,14 +239,14 @@ export default function GlobalAiAgentChat() {
       }
       // Send both sides of the conversation so short replies ("ok", "yes")
       // are read as answers to the assistant's last message, not new searches.
-      const history = messages.slice(-24).map(message => ({ role: message.role === 'user' ? 'user' as const : 'assistant' as const, text: message.text.slice(0, 1000) }));
+      const history = messages.slice(-24).map(message => ({ role: message.role === 'user' ? 'user' as const : 'assistant' as const, text: assistantHistoryText(message.text) }));
       const context = { pathname, screen: undefined };
       const request = (activeSession?: number) => authenticated
         ? api.post('/ai/assistant/turn', { message: text, sessionId: activeSession ?? null, context })
         : api.post('/ai/assistant/public/turn', { message: text, history, context });
-      // One transparent recovery attempt for the two failures that are not
-      // real outages: a conversation the server no longer has (start a fresh
-      // one) and a momentary request limit (wait, then ask once more).
+      // Only recover a session the server explicitly says is unusable.
+      // Never automatically replay a rate-limited POST: it may prepare an action
+      // and repeated requests also consume the shared request budget.
       let response;
       try {
         response = await request(sessionId);
@@ -231,9 +255,6 @@ export default function GlobalAiAgentChat() {
         if (authenticated && isUnusableSession(status, code)) {
           setSessionId(undefined);
           response = await request(undefined);
-        } else if (isRateLimited(status, code)) {
-          await sleep(1200);
-          response = await request(sessionId);
         } else {
           throw error;
         }
@@ -258,7 +279,7 @@ export default function GlobalAiAgentChat() {
         .filter((row: any) => row.url && !row.url.startsWith('/api/') && !contentUrlSet.has(row.url))
         .map((row: any) => ({ route: row.url, name: row.label, description: '' }));
       const pendingApproval = authenticated && data.sessionId && data.messageId && data.pendingApproval ? { sessionId: data.sessionId, messageId: data.messageId } : undefined;
-      setMessages(current => [...current, { role: 'agent', text: data.answer, vendors, products, services, contentItems, pages: links, pendingApproval }]);
+      setMessages(current => [...current, { role: 'agent', text: data.answer, vendors, products, services, contentItems, comparison: rows.comparison, searchControls: data.searchControls, pages: links, pendingApproval }]);
     } catch (error) {
       const failure = describeFailure(error, true);
       setNotice(failure);
@@ -320,7 +341,7 @@ export default function GlobalAiAgentChat() {
           {notice.kind === 'auth' ? (
             <Link href="/login" onClick={() => setOpen(false)} className="shrink-0 font-bold underline">Sign in</Link>
           ) : notice.retryable && retryPrompt ? (
-            <button type="button" onClick={retryLast} disabled={busy} className="shrink-0 font-bold underline disabled:opacity-50">Retry</button>
+            <button type="button" onClick={retryLast} disabled={busy || retrySeconds > 0} className="shrink-0 font-bold underline disabled:opacity-50">{retrySeconds > 0 ? `Retry in ${retrySeconds}s` : 'Retry'}</button>
           ) : null}
         </div>
       )}
@@ -328,7 +349,9 @@ export default function GlobalAiAgentChat() {
         {messages.map((message, index) => (
           <div key={index} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-5 ${message.role === 'user' ? 'rounded-br-sm bg-[#232F3E] text-white' : 'rounded-bl-sm border border-slate-200 bg-white text-slate-800'}`}>
-              <p>{message.text}</p>
+              <p className="whitespace-pre-line">{message.text}</p>
+              {index === messages.length - 1 && <AssistantSearchControls controls={message.searchControls} disabled={busy || (notice?.retryAt ?? 0) > Date.now()} onRefine={command => void send(command)} onEdit={setDraft} />}
+              <AssistantComparisonCards rows={message.comparison} onNavigate={() => setOpen(false)} />
               {message.pendingApproval && (
                 <button type="button" onClick={() => void confirmPreparedAction(message.pendingApproval!)} disabled={busy || !authenticated} className="mt-2 rounded-lg bg-emerald-700 px-3 py-2 text-[11px] font-bold text-white disabled:opacity-50">Confirm this action</button>
               )}
@@ -422,7 +445,7 @@ export default function GlobalAiAgentChat() {
         {busy && <p className="text-xs font-medium text-[#232F3E]">WMPC Agent is working…</p>}
         {messages.length === 1 && <div className="flex flex-wrap gap-2">{STARTERS.map(item => <button key={item} onClick={() => send(item)} className="rounded-full border border-[#A8B0BA] bg-[#E5E7EB] px-3 py-1.5 text-[10px] font-semibold text-[#131A22] transition-colors hover:bg-[#D1D5DB]">{item}</button>)}</div>}
       </div>
-      <form onSubmit={event => { event.preventDefault(); void send(); }} className="border-t border-slate-200 bg-white p-3"><div className="flex gap-2"><input value={draft} onChange={event => setDraft(event.target.value)} maxLength={1000} placeholder="Ask WMPC about products, services, vendors or orders…" aria-label="Message WMPC AI Agent" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#232F3E]"/><button disabled={busy || !draft.trim()} className="rounded-xl border border-[#9CA3AF] wmpc-metallic-silver px-4 text-sm font-bold text-[#131A22] transition hover:brightness-95 disabled:opacity-40">Send</button></div>{!authenticated && <p className="mt-2 text-[9px] text-slate-600">Public help only. <Link href="/login" className="font-bold text-[#131A22] underline">Sign in</Link> for order and account help.</p>}</form>
+      <form onSubmit={event => { event.preventDefault(); void send(); }} className="border-t border-slate-200 bg-white p-3"><div className="flex gap-2"><input value={draft} onChange={event => setDraft(event.target.value)} maxLength={1000} placeholder="Ask WMPC about products, services, vendors or orders…" aria-label="Message WMPC AI Agent" className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#232F3E]"/><button disabled={busy || retrySeconds > 0 || !draft.trim()} className="rounded-xl border border-[#9CA3AF] wmpc-metallic-silver px-4 text-sm font-bold text-[#131A22] transition hover:brightness-95 disabled:opacity-40">Send</button></div>{!authenticated && <p className="mt-2 text-[9px] text-slate-600">Public help only. <Link href="/login" className="font-bold text-[#131A22] underline">Sign in</Link> for order and account help.</p>}</form>
     </section>}
     <button
       type="button"
