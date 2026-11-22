@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import AssistantComparisonCards from '@/components/aiAgent/AssistantComparisonCards';
+import AssistantSearchControls, { assistantHistoryText, type SearchControl } from '@/components/aiAgent/AssistantSearchControls';
 import api, { getAccessToken } from '@/lib/api';
 import AssistantModalityControls, { type ModalityResult } from './AssistantModalityControls';
 
@@ -68,6 +70,7 @@ interface AssistantResponse {
   intent: string;
   permission: Permission;
   contentResults?: AssistantContentCard[];
+  searchControls?: SearchControl[];
   groups: {
     products: AssistantItem[];
     services: AssistantItem[];
@@ -145,6 +148,7 @@ export function mergeModalityResult(previous: AssistantResponse | null, payload:
     messageId: null,
     answer: payload.answer ?? 'That input did not return an answer.',
     intent: 'multimodal',
+    searchControls: undefined,
     permission: 'READ',
     groups: shaped?.groups ?? { products: [], services: [], providers: [], bookings: [] },
     actions: shaped?.actions ?? [],
@@ -213,7 +217,7 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
       // Assistant answers can be long; the turn endpoint accepts 1000 characters
       // of context per entry, so the stored copy is trimmed to keep every
       // follow-up request valid.
-      visitorHistory.current = [...visitorHistory.current, { role: 'user' as const, text }, ...(data?.answer ? [{ role: 'assistant' as const, text: data.answer.slice(0, 1000) }] : [])].slice(-24);
+      visitorHistory.current = [...visitorHistory.current, { role: 'user' as const, text }, ...(data?.answer ? [{ role: 'assistant' as const, text: assistantHistoryText(data.answer) }] : [])].slice(-24);
       setResult(data);
       if (data?.sessionId) setSessionId(data.sessionId);
     } catch (err) {
@@ -329,6 +333,8 @@ export default function PlatformAssistantPanel({ initialQuery = '', autoRun = fa
             </p>
           )}
           <p className="whitespace-pre-line text-sm leading-6 text-gray-800">{result.answer || 'No answer was returned. Use normal search below — it returns the same listings.'}</p>
+          <AssistantSearchControls controls={result.searchControls} disabled={busy} onRefine={command => { setQuery(command); void ask(command); }} onEdit={setQuery} />
+          <AssistantComparisonCards rows={groups?.comparison} />
           {result.safetyNote && (
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">{result.safetyNote}</p>
           )}

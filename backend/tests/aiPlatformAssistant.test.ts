@@ -125,6 +125,13 @@ describe('grounded answers only', () => {
     expect(verdict.unsupported.join(' ')).toContain('9,500');
   });
 
+  it('rejects substring prices, unrelated ids, currency mismatches and unsupported stock', () => {
+    expect(validateGroundedAnswer('Only ₦20.', grounding).ok).toBe(false);
+    expect(validateGroundedAnswer('Costs ₦21.', grounding).ok).toBe(false);
+    expect(validateGroundedAnswer('Costs USD 20000.', grounding).ok).toBe(false);
+    expect(validateGroundedAnswer('In stock.', { stock: 0 }).ok).toBe(false);
+  });
+
   it('rejects an availability claim the results do not support', () => {
     expect(validateGroundedAnswer('It is available this weekend.', grounding).ok).toBe(false);
   });

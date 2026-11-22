@@ -15,6 +15,8 @@
  * reference metadata required by tsc -b are added. Temporary configs and
  * declarations are removed after the run unless WMPC_TSC_KEEP_CACHE=true is
  * set for iterative diagnostics.
+ * With repeated --entry src/path.ts arguments, checks the complete dependency
+ * closure of those entries (including ambient support), not the whole backend.
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -240,6 +242,37 @@ export function addGlobalSupportDependencies(sourceGraph, globalSupportSourceFil
     for (const supportFile of supportFiles) dependencies.add(supportFile);
   }
   return graph;
+}
+
+/** A scoped check is closed over every local dependency, including cycles and ambient support. */
+export function selectDependencyClosure(graph, entries = [], projectRoot = backendRoot) {
+  if (!entries.length) return graph;
+  const selected = new Set();
+  const pending = entries.map(entry => {
+    if (typeof entry !== 'string' || !entry.trim()) throw new Error('[typecheck] --entry requires a source file');
+    const file = canonical(path.resolve(projectRoot, entry));
+    if (!graph.has(file)) throw new Error(`[typecheck] Entry is not a backend source file: ${entry}`);
+    return file;
+  });
+  while (pending.length) {
+    const file = pending.pop();
+    if (selected.has(file)) continue;
+    if (!graph.has(file)) throw new Error(`[typecheck] Dependency is missing from source graph: ${file}`);
+    selected.add(file);
+    pending.push(...graph.get(file));
+  }
+  return new Map([...graph].filter(([file]) => selected.has(file)).map(([file, dependencies]) => [file, new Set(dependencies)]));
+}
+
+export function parseTypecheckArguments(args = []) {
+  const entrypoints = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
+    const entry = argument === '--entry' ? args[++index] : argument.startsWith('--entry=') ? argument.slice('--entry='.length) : undefined;
+    if (!entry || entry.startsWith('-')) throw new Error(`[typecheck] Expected --entry src/path.ts, received ${argument}`);
+    entrypoints.push(entry);
+  }
+  return { entrypoints };
 }
 
 /** Return deterministic strongly connected components for a directed graph. */
@@ -562,7 +595,7 @@ export function planTypecheckProjects({ sourceFiles, globalDeclarations, graph, 
   return { components, ordered, dependencies, groups, coveredFiles };
 }
 
-export function runProjectTypecheck({ projectRoot = backendRoot, cacheRoot, maxSourceFiles, maxSourceBytes } = {}) {
+export function runProjectTypecheck({ projectRoot = backendRoot, cacheRoot, maxSourceFiles, maxSourceBytes, entrypoints = [] } = {}) {
   const inputs = readProjectInputs();
   const sourceGraph = collectLocalDependencyGraph(inputs.sourceFiles, inputs.compilerOptions, srcRoot);
   const globalSupportSourceFiles = collectGlobalSupportClosure(
@@ -572,17 +605,19 @@ export function runProjectTypecheck({ projectRoot = backendRoot, cacheRoot, maxS
     inputs.compilerOptions,
     srcRoot,
   );
-  const graph = addGlobalSupportDependencies(sourceGraph, globalSupportSourceFiles);
+  const graph = selectDependencyClosure(addGlobalSupportDependencies(sourceGraph, globalSupportSourceFiles), entrypoints, projectRoot);
+  const selectedSourceFiles = [...graph.keys()];
+  if (entrypoints.length) console.log(`[typecheck] SCOPED dependency check for ${entrypoints.join(", ")} — not a full backend check`);
   const jsonDependenciesByFile = collectLocalJsonDependencies(inputs.sourceFiles, inputs.compilerOptions, srcRoot);
   const globalJsonDependencies = [...new Set(
     [...collectLocalJsonDependencies(inputs.globalDeclarations, inputs.compilerOptions, srcRoot).values()].flatMap((dependencies) => [...dependencies]),
   )].sort();
   const plan = planTypecheckProjects({
-    sourceFiles: inputs.sourceFiles,
+    sourceFiles: selectedSourceFiles,
     globalDeclarations: inputs.globalDeclarations,
     graph,
     sourceRoot: srcRoot,
-    maxSourceFiles,
+    maxSourceFiles: maxSourceFiles ?? (entrypoints.length ? 16 : undefined),
     maxSourceBytes,
   });
 
@@ -639,7 +674,7 @@ export function runProjectTypecheck({ projectRoot = backendRoot, cacheRoot, maxS
       }
     }
     console.log(
-      `[typecheck] OK — all ${plan.coveredFiles} source files checked across ${generated.projectPaths.length} `
+      `[typecheck] OK — ${entrypoints.length ? "selected dependency closure:" : "all backend sources:"} ${plan.coveredFiles} source files checked across ${generated.projectPaths.length} `
       + `projects; ${retainCache ? `diagnostic cache retained at ${path.relative(projectRoot, actualCacheRoot)}` : 'temporary declarations removed'}`,
     );
     return 0;
@@ -650,7 +685,7 @@ export function runProjectTypecheck({ projectRoot = backendRoot, cacheRoot, maxS
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    process.exitCode = runProjectTypecheck();
+    process.exitCode = runProjectTypecheck(parseTypecheckArguments(process.argv.slice(2)));
   } catch (error) {
     console.error(`[typecheck] ${error.stack ?? error.message}`);
     process.exitCode = 1;

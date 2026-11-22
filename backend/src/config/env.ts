@@ -105,6 +105,7 @@ export const envSchema = z.object({
   WMPC_AI_BASE_URL: z.string().url().refine(isPrivateAiRuntimeUrl, 'WMPC AI runtime must use localhost, Docker service DNS, .internal DNS, or a private network address').default('http://localhost:11434'),
   WMPC_AI_MODEL: z.string().default('qwen2.5:7b-instruct'),
   WMPC_AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
+  WMPC_AI_SHOPPING_INTERPRETER: z.enum(['true', 'false']).default('false'),
   WMPC_AI_MAX_TOKENS: z.coerce.number().int().positive().default(800),
 
   // Payment/provider transport. POST retries are used only with provider

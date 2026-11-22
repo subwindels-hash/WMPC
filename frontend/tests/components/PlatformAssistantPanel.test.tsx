@@ -36,6 +36,25 @@ beforeEach(() => {
 });
 
 describe('assistant panel modality integration', () => {
+  it('shows filter chips and routes their removal through the existing text endpoint', async () => {
+    const base = {
+      sessionId: null, messageId: null, intent: 'PRODUCT', permission: 'READ',
+      groups: { products: [], services: [], providers: [], bookings: [] }, actions: [],
+      requiresConfirmation: false, pendingApproval: false,
+      fallbackSearch: { query: 'phones', url: '/search?q=phones' },
+      grounding: { source: 'discovery.public', counts: {}, toolCalls: [] },
+      runtime: { available: false, provider: 'NONE', model: 'deterministic' },
+    };
+    mocks.post.mockResolvedValueOnce({ data: { data: { ...base, answer: 'Checked your requirements.', searchControls: [
+      { key: 'budget', label: 'Budget: NGN 0–200000', removeCommand: 'Remove budget filter' },
+    ] } } }).mockResolvedValueOnce({ data: { data: { ...base, answer: 'Budget filter removed.' } } });
+    render(<PlatformAssistantPanel initialQuery="Find phones under ₦200k" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove Budget: NGN 0–200000' }));
+    expect(await screen.findByText('Budget filter removed.')).toBeInTheDocument();
+    expect(mocks.post).toHaveBeenLastCalledWith('/ai/assistant/public/turn', expect.objectContaining({ message: 'Remove budget filter' }));
+  });
+
   it('renders a barcode result in the same answer view as text answers', async () => {
     mocks.post.mockImplementation((url: string) => {
       if (url === '/ai/assistant/public/multimodal/turn') {

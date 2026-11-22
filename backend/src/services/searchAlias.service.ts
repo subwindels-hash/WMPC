@@ -58,6 +58,9 @@ export const ABBREVIATIONS: Record<string, string[]> = {
   ups: ['uninterruptible power supply'],
   gen: ['generator'],
   fridge: ['refrigerator'],
+  iphon: ['iphone'],
+  samsong: ['samsung'],
+  fone: ['phone'],
   mobile: ['phone', 'smartphone'],
   phone: ['mobile', 'smartphone'],
   lappy: ['laptop'],
@@ -219,7 +222,7 @@ export function tokenVariants(token: string): string[] {
   const plural = pluralize(singular);
   out.add(singular);
   out.add(plural);
-  for (const expansion of ABBREVIATIONS[token] ?? []) {
+  for (const expansion of new Set([token, singular, plural].flatMap(form => ABBREVIATIONS[form] ?? []))) {
     for (const word of aliasTokens(expansion)) out.add(word);
   }
   // "television" also answers to "tv"; "refrigerator" to "fridge".
