@@ -17,6 +17,7 @@
     "db:studio": "prisma studio",
     "test": "vitest run",
     "test:watch": "vitest",
+    "ai:verify:integration": "node scripts/verify-ai-ecosystem.mjs",
     "lint": "eslint src/ tests/",
     "lint:fix": "eslint src/ tests/ --fix",
     "typecheck": "node scripts/typecheck.mjs",

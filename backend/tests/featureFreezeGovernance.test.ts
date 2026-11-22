@@ -18,17 +18,20 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
       expect.objectContaining({
         // 864 frozen + 4 (PR #184 drift) + 6 (Visitor Intelligence) + 2 (Google Ads, PR #188)
         // + 3 (Barcode & Label Studio: barcode_studio_templates, barcode_generation_records, barcode_bulk_jobs; FF-2026-11-13)
-        prismaModels: 879,
+        // + 3 (AI Agent Ecosystem Phase 2, 2026-11-21: AiAgentGoal, AiAgentMessage, AiAgentFinding; registered in approvedExceptions under AI-AGENT-ECOSYSTEM-2026-11-21)
+        prismaModels: 882,
         // 114 + 1 (Google Ads, PR #188)
         prismaEnums: 115,
         // 1929 + 9 (PR #184) + 9 (Visitor Intelligence) + 3 (Meta Pixel, PR #186) + 5 (TikTok Pixel, PR #189) + 9 (Google Ads, PR #188)
         // + 7 (Google Analytics, PR #190) + 17 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers path, PR #192; approvedExceptions under FF-2026-11-14)
-        openApiPaths: 1989,
+        // + 13 (AI Agent Ecosystem Phase 2: goals/messages/findings/insights/sweep/halt/autonomy endpoints on the existing /ai-workforce router; AI-AGENT-ECOSYSTEM-2026-11-21)
+        openApiPaths: 2002,
         // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
         // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
-        openApiOperations: 2463,
+        // + 15 (AI Agent Ecosystem Phase 2 operations; AI-AGENT-ECOSYSTEM-2026-11-21)
+        openApiOperations: 2478,
       }),
     );
   });
@@ -66,7 +69,9 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
 
   it('measures non-zero surface across models, enums, services, routes, OpenAPI, and frontend pages', () => {
     const surface = measureSurface(repoRoot);
-    expect(surface.prismaModels).toBe(879);
+    // 879 -> 882 (2026-11-21): AI Agent Ecosystem Phase 2 adds AiAgentGoal,
+    // AiAgentMessage and AiAgentFinding (approvedExceptions, AI-AGENT-ECOSYSTEM-2026-11-21).
+    expect(surface.prismaModels).toBe(882);
     expect(surface.prismaEnums).toBe(115);
     expect(surface.backendServices).toBeGreaterThanOrEqual(514);
     expect(surface.backendRoutes).toBeGreaterThanOrEqual(239);

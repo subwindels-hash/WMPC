@@ -7317,6 +7317,68 @@ erDiagram
         DateTime cancelled_at
         Int tenant_id
     }
+    AIAGENTGOAL {
+        Int id
+        Int tenant_id
+        String title
+        String objective
+        String status
+        String priority
+        String source
+        String playbook_key
+        Json decomposition
+        String plan_approval_status
+        Int approved_by
+        DateTime approved_at
+        String approval_note
+        Int steps_total
+        Int steps_completed
+        Int steps_failed
+        Int steps_awaiting
+        Json report
+        String correlation_id
+        String error_code
+        String error_message
+        Int requested_by
+        DateTime created_at
+        DateTime started_at
+        DateTime completed_at
+        DateTime cancelled_at
+    }
+    AIAGENTMESSAGE {
+        Int id
+        Int tenant_id
+        Int goal_id
+        Int task_id
+        String from_agent_type
+        String to_agent_type
+        String kind
+        String subject
+        String body
+        Json payload
+        String correlation_id
+        DateTime created_at
+    }
+    AIAGENTFINDING {
+        Int id
+        Int tenant_id
+        String monitor_key
+        String domain
+        String severity
+        String title
+        String detail
+        Json evidence
+        String recommendation
+        String status
+        String dedupe_key
+        Int goal_id
+        String playbook_key
+        DateTime detected_at
+        Int acknowledged_by
+        DateTime acknowledged_at
+        DateTime resolved_at
+        DateTime created_at
+    }
     DIGITALIDENTITY {
         Int id
         Int tenant_id

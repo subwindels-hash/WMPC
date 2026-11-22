@@ -1801,6 +1801,90 @@ final class WmpcOperations
         return $this->client->request('GET', '/api/v1/ai-workforce/audit');
     }
 
+    /** GET /api/v1/ai-workforce/autonomy · operationId: aiWorkforce_autonomyOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_autonomyOverview(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-workforce/autonomy');
+    }
+
+    /** GET /api/v1/ai-workforce/findings · operationId: aiWorkforce_listFindings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_listFindings(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-workforce/findings');
+    }
+
+    /** POST /api/v1/ai-workforce/findings/{id}/resolve · operationId: aiWorkforce_resolveFinding · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_resolveFinding(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/findings/{id}/resolve', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/ai-workforce/goals · operationId: aiWorkforce_listGoals · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_listGoals(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-workforce/goals');
+    }
+
+    /** POST /api/v1/ai-workforce/goals · operationId: aiWorkforce_createGoal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_createGoal(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/goals', body: $body);
+    }
+
+    /** GET /api/v1/ai-workforce/goals/{id} · operationId: aiWorkforce_getGoal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_getGoal(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-workforce/goals/{id}', ['id' => $id]);
+    }
+
+    /** POST /api/v1/ai-workforce/goals/{id}/approve · operationId: aiWorkforce_approveGoalPlan · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_approveGoalPlan(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/goals/{id}/approve', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/ai-workforce/goals/{id}/cancel · operationId: aiWorkforce_cancelGoal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_cancelGoal(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/goals/{id}/cancel', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/ai-workforce/goals/{id}/reject · operationId: aiWorkforce_rejectGoalPlan · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_rejectGoalPlan(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/goals/{id}/reject', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/ai-workforce/goals/{id}/run · operationId: aiWorkforce_runGoal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_runGoal(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/goals/{id}/run', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/ai-workforce/halt · operationId: aiWorkforce_getHalt · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_getHalt(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-workforce/halt');
+    }
+
+    /** POST /api/v1/ai-workforce/halt · operationId: aiWorkforce_setHalt · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_setHalt(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/halt', body: $body);
+    }
+
+    /** GET /api/v1/ai-workforce/insights · operationId: aiWorkforce_learningInsights · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_learningInsights(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-workforce/insights');
+    }
+
+    /** GET /api/v1/ai-workforce/messages · operationId: aiWorkforce_listAgentMessages · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_listAgentMessages(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/ai-workforce/messages');
+    }
+
     /** GET /api/v1/ai-workforce/overview · operationId: aiWorkforce_overview · requires bearer JWT (tenant scoping server-side via RLS) */
     public function aiWorkforce_overview(): mixed
     {
@@ -1817,6 +1901,12 @@ final class WmpcOperations
     public function aiWorkforce_resumeSession(string $sessionKey, array $body): mixed
     {
         return $this->client->request('POST', '/api/v1/ai-workforce/sessions/{sessionKey}/resume', ['sessionKey' => $sessionKey], body: $body);
+    }
+
+    /** POST /api/v1/ai-workforce/sweep · operationId: aiWorkforce_runSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function aiWorkforce_runSweep(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/ai-workforce/sweep', body: $body);
     }
 
     /** GET /api/v1/ai-workforce/tasks · operationId: aiWorkforce_listTasks · requires bearer JWT (tenant scoping server-side via RLS) */

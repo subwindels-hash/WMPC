@@ -1502,6 +1502,76 @@ export class WmpcOperations {
     return this.client.request('/api/v1/ai-workforce/audit', { method: 'GET' });
   }
 
+  /** GET /api/v1/ai-workforce/autonomy · operationId: aiWorkforce_autonomyOverview · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_autonomyOverview(): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/autonomy', { method: 'GET' });
+  }
+
+  /** GET /api/v1/ai-workforce/findings · operationId: aiWorkforce_listFindings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_listFindings(): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/findings', { method: 'GET' });
+  }
+
+  /** POST /api/v1/ai-workforce/findings/{id}/resolve · operationId: aiWorkforce_resolveFinding · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_resolveFinding(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/findings/{id}/resolve', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/ai-workforce/goals · operationId: aiWorkforce_listGoals · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_listGoals(): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/goals', { method: 'GET' });
+  }
+
+  /** POST /api/v1/ai-workforce/goals · operationId: aiWorkforce_createGoal · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_createGoal(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/goals', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/ai-workforce/goals/{id} · operationId: aiWorkforce_getGoal · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_getGoal(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/goals/{id}', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/ai-workforce/goals/{id}/approve · operationId: aiWorkforce_approveGoalPlan · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_approveGoalPlan(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/goals/{id}/approve', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/ai-workforce/goals/{id}/cancel · operationId: aiWorkforce_cancelGoal · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_cancelGoal(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/goals/{id}/cancel', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/ai-workforce/goals/{id}/reject · operationId: aiWorkforce_rejectGoalPlan · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_rejectGoalPlan(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/goals/{id}/reject', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/ai-workforce/goals/{id}/run · operationId: aiWorkforce_runGoal · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_runGoal(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/goals/{id}/run', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/ai-workforce/halt · operationId: aiWorkforce_getHalt · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_getHalt(): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/halt', { method: 'GET' });
+  }
+
+  /** POST /api/v1/ai-workforce/halt · operationId: aiWorkforce_setHalt · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_setHalt(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/halt', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/ai-workforce/insights · operationId: aiWorkforce_learningInsights · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_learningInsights(): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/insights', { method: 'GET' });
+  }
+
+  /** GET /api/v1/ai-workforce/messages · operationId: aiWorkforce_listAgentMessages · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_listAgentMessages(): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/messages', { method: 'GET' });
+  }
+
   /** GET /api/v1/ai-workforce/overview · operationId: aiWorkforce_overview · requires bearer JWT (tenant scoping server-side via RLS) */
   async aiWorkforce_overview(): Promise<unknown> {
     return this.client.request('/api/v1/ai-workforce/overview', { method: 'GET' });
@@ -1515,6 +1585,11 @@ export class WmpcOperations {
   /** POST /api/v1/ai-workforce/sessions/{sessionKey}/resume · operationId: aiWorkforce_resumeSession · requires bearer JWT (tenant scoping server-side via RLS) */
   async aiWorkforce_resumeSession(sessionKey: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/ai-workforce/sessions/{sessionKey}/resume', { method: 'POST', pathParams: { sessionKey }, body });
+  }
+
+  /** POST /api/v1/ai-workforce/sweep · operationId: aiWorkforce_runSweep · requires bearer JWT (tenant scoping server-side via RLS) */
+  async aiWorkforce_runSweep(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/ai-workforce/sweep', { method: 'POST', body });
   }
 
   /** GET /api/v1/ai-workforce/tasks · operationId: aiWorkforce_listTasks · requires bearer JWT (tenant scoping server-side via RLS) */

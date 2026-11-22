@@ -39,4 +39,21 @@ router.post('/tasks/:id/handoff', aiWorkforceLimiter, c.handoffTask);
 
 router.post('/sessions/:sessionKey/resume', c.resumeSession);
 
+// ---- AI Agent Ecosystem — Phase 2 (goals, collaboration, findings, learning, halt) ----
+router.get('/autonomy', c.autonomyOverview);
+router.get('/goals', c.listGoals);
+router.post('/goals', aiWorkforceLimiter, c.createGoal);
+router.get('/goals/:id', c.getGoal);
+router.post('/goals/:id/approve', aiWorkforceLimiter, c.approveGoalPlan);
+router.post('/goals/:id/reject', aiWorkforceLimiter, c.rejectGoalPlan);
+router.post('/goals/:id/run', aiWorkforceLimiter, c.runGoal);
+router.post('/goals/:id/cancel', aiWorkforceLimiter, c.cancelGoal);
+router.get('/messages', c.listAgentMessages);
+router.get('/findings', c.listFindings);
+router.post('/findings/:id/resolve', aiWorkforceLimiter, c.resolveFinding);
+router.get('/insights', c.learningInsights);
+router.post('/sweep', aiWorkforceLimiter, c.runSweep);
+router.get('/halt', c.getHalt);
+router.post('/halt', aiWorkforceLimiter, c.setHalt);
+
 export { router as aiWorkforceRoutes };

@@ -4,7 +4,7 @@
 ' keyword table, deterministic). Arrows are derived from cross-context
 ' Prisma relations — an arrow means at least one FK between the contexts.
 skinparam componentStyle rectangle
-package "AI & Intelligence (44 models)" {
+package "AI & Intelligence (47 models)" {
   component "AI & Intelligence" as C_AIIntelligence
   note right of C_AIIntelligence
     sample tables: fraud_alerts, fraud_rules, analytics_events, recommendation_feedback, risk_scores, …

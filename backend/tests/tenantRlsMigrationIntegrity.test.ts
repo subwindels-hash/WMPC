@@ -218,6 +218,9 @@ describe('tenant RLS migration integrity', () => {
     // tenant_isolation policy in 20261113120000_barcode_label_studio, so the
     // completeness assertion above stays empty and the pin moves with the
     // system.
-    expect(tenantBoundTables.size).toBe(848);
+    // 848 -> 851 (2026-11-21): AI Agent Ecosystem Phase 2's three tenant-bound
+    // tables (ai_agent_goals, ai_agent_messages, ai_agent_findings), each with
+    // a tenant_isolation policy in 20261121000000_ai_agent_ecosystem.
+    expect(tenantBoundTables.size).toBe(851);
   });
 });

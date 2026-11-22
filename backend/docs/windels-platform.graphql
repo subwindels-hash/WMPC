@@ -1312,6 +1312,60 @@ type AiAgentDepartment {
   created_at: DateTime!
   tenant_id: Int
 }
+"""Prisma model `AiAgentFinding` — see prisma/schema.prisma for constraints.
+Maps to table `ai_agent_findings`.
+"""
+type AiAgentFinding {
+  id: Int!
+  tenant_id: Int
+  monitor_key: String!
+  domain: String!
+  severity: String!
+  title: String!
+  detail: String!
+  evidence: JSON!
+  recommendation: String
+  status: String!
+  dedupe_key: String!
+  goal_id: Int
+  playbook_key: String
+  detected_at: DateTime!
+  acknowledged_by: Int
+  acknowledged_at: DateTime
+  resolved_at: DateTime
+  created_at: DateTime!
+}
+"""Prisma model `AiAgentGoal` — see prisma/schema.prisma for constraints.
+Maps to table `ai_agent_goals`.
+"""
+type AiAgentGoal {
+  id: Int!
+  tenant_id: Int
+  title: String!
+  objective: String!
+  status: String!
+  priority: String!
+  source: String!
+  playbook_key: String
+  decomposition: JSON!
+  plan_approval_status: String!
+  approved_by: Int
+  approved_at: DateTime
+  approval_note: String
+  steps_total: Int!
+  steps_completed: Int!
+  steps_failed: Int!
+  steps_awaiting: Int!
+  report: JSON
+  correlation_id: String!
+  error_code: String
+  error_message: String
+  requested_by: Int!
+  created_at: DateTime!
+  started_at: DateTime
+  completed_at: DateTime
+  cancelled_at: DateTime
+}
 """Prisma model `AiAgentMemory` — see prisma/schema.prisma for constraints.
 Maps to table `ai_agent_memories`.
 """
@@ -1325,6 +1379,23 @@ type AiAgentMemory {
   expires_at: DateTime
   created_at: DateTime!
   tenant_id: Int
+}
+"""Prisma model `AiAgentMessage` — see prisma/schema.prisma for constraints.
+Maps to table `ai_agent_messages`.
+"""
+type AiAgentMessage {
+  id: Int!
+  tenant_id: Int
+  goal_id: Int
+  task_id: Int
+  from_agent_type: String!
+  to_agent_type: String
+  kind: String!
+  subject: String!
+  body: String!
+  payload: JSON!
+  correlation_id: String!
+  created_at: DateTime!
 }
 """Prisma model `AiAgentMetric` — see prisma/schema.prisma for constraints.
 Maps to table `ai_agent_metrics`.
@@ -16716,6 +16787,20 @@ type Query {
   aiTrainingDataset_get_statistics: JSON
   """GET /api/v1/ai-workforce/audit · operationId `aiWorkforce_auditTrail` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiWorkforce_auditTrail: JSON
+  """GET /api/v1/ai-workforce/autonomy · operationId `aiWorkforce_autonomyOverview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_autonomyOverview: JSON
+  """GET /api/v1/ai-workforce/findings · operationId `aiWorkforce_listFindings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_listFindings: JSON
+  """GET /api/v1/ai-workforce/goals · operationId `aiWorkforce_listGoals` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_listGoals: JSON
+  """GET /api/v1/ai-workforce/goals/{id} · operationId `aiWorkforce_getGoal` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_getGoal(id: String!): JSON
+  """GET /api/v1/ai-workforce/halt · operationId `aiWorkforce_getHalt` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_getHalt: JSON
+  """GET /api/v1/ai-workforce/insights · operationId `aiWorkforce_learningInsights` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_learningInsights: JSON
+  """GET /api/v1/ai-workforce/messages · operationId `aiWorkforce_listAgentMessages` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_listAgentMessages: JSON
   """GET /api/v1/ai-workforce/overview · operationId `aiWorkforce_overview` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiWorkforce_overview: JSON
   """GET /api/v1/ai-workforce/runtime · operationId `aiWorkforce_runtimeStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18963,8 +19048,24 @@ type Mutation {
   aiWorkforce_setAgentStatus(agentType: String!, input: JSON!): JSON
   """PUT /api/v1/ai-workforce/agents/{agentType}/tools · operationId `aiWorkforce_setAgentTool` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiWorkforce_setAgentTool(agentType: String!, input: JSON!): JSON
+  """POST /api/v1/ai-workforce/findings/{id}/resolve · operationId `aiWorkforce_resolveFinding` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_resolveFinding(id: String!, input: JSON!): JSON
+  """POST /api/v1/ai-workforce/goals · operationId `aiWorkforce_createGoal` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_createGoal(input: JSON!): JSON
+  """POST /api/v1/ai-workforce/goals/{id}/approve · operationId `aiWorkforce_approveGoalPlan` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_approveGoalPlan(id: String!, input: JSON!): JSON
+  """POST /api/v1/ai-workforce/goals/{id}/cancel · operationId `aiWorkforce_cancelGoal` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_cancelGoal(id: String!, input: JSON!): JSON
+  """POST /api/v1/ai-workforce/goals/{id}/reject · operationId `aiWorkforce_rejectGoalPlan` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_rejectGoalPlan(id: String!, input: JSON!): JSON
+  """POST /api/v1/ai-workforce/goals/{id}/run · operationId `aiWorkforce_runGoal` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_runGoal(id: String!, input: JSON!): JSON
+  """POST /api/v1/ai-workforce/halt · operationId `aiWorkforce_setHalt` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_setHalt(input: JSON!): JSON
   """POST /api/v1/ai-workforce/sessions/{sessionKey}/resume · operationId `aiWorkforce_resumeSession` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiWorkforce_resumeSession(sessionKey: String!, input: JSON!): JSON
+  """POST /api/v1/ai-workforce/sweep · operationId `aiWorkforce_runSweep` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  aiWorkforce_runSweep(input: JSON!): JSON
   """POST /api/v1/ai-workforce/tasks · operationId `aiWorkforce_submitTask` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   aiWorkforce_submitTask(input: JSON!): JSON
   """POST /api/v1/ai-workforce/tasks/{id}/approve · operationId `aiWorkforce_approveTask` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

@@ -7,6 +7,125 @@ Today's Focus at the start and end of every session.
 >
 > The long session narrative below is historical and preserves decisions made before the current campaign.
 
+## Session 103 — AI Agent Ecosystem Phase 2: autonomous layer (2026-11-21)
+
+Code status: implemented on `arena/5a378137-wmpc`, PR #199 open; local integration evidence executed against real PG17 + Redis; NOT deployed or production-certified.
+
+Scope: the developer brief asked for a full agentic AI ecosystem, not a chatbot. The audit (`AI_AGENT_ECOSYSTEM.md` §1) re-verified that the Phase-1 governed workforce (`aiWorkforce.service.ts`, migration `20261017000000_ai_workforce_orchestration`) already provides the orchestration, approval, isolation and audit spine. Phase 2 adds ONLY the missing autonomy layers on top of it — no parallel runtime, no new tool surfaces, no financial writers.
+
+Delivered:
+- Schema: `AiAgentGoal` / `AiAgentMessage` / `AiAgentFinding` (domain 11 + migration `20261121000000_ai_agent_ecosystem`, idempotent, tenant-isolation RLS policy on each table).
+- `aiAgentAutonomy.service.ts`: deterministic goal decomposition (`decomposeObjective`, no model in the loop), topological step ordering with cycle rejection, goal executor that creates every sub-task through the existing `submitTask` (goal idempotency `goal-<id>-<step>`; resumable; verification `verifyStepOutcome` refuses empty/partial successes) and runs it through the existing `runTask`; failure escalates (message + audit) instead of silently succeeding.
+- Playbooks: `declining-sales-recovery` (the brief's BI→Sales→Vendor→Marketing→Ops flow), `stockout-replenishment`, `fraud-response`, `delivery-delay-triage`, `marketplace-health-review`; `validatePlaybook` enforces allowlist ownership + forbidden-action safety.
+- Agent-to-agent collaboration ledger (`postAgentMessage` — payloads redacted with the audit allowlist) read by the command center.
+- Self-monitoring: 7 monitor evaluators (sales decline, stockouts, fraud spike, delivery delays, approval backlog, AI failure rate, stuck tasks) + `runAutonomousSweep` (halt-gated, deduped findings per tenant+bucket, opt-in auto-goal raising still plan-approval-gated, expired-memory retention purge).
+- Learning: verified outcomes written to the existing `AiAgentMemory` (SHORT 90d / LONG), `buildLearningInsights` deterministic per-agent recommendations (advisory only).
+- Emergency shutdown: `ai_workforce_emergency_halt` platform setting + `AI_WORKFORCE_EMERGENCY_HALT` env override (env can only ADD a halt); enforced in `submitTask`, goal runs and sweeps; engage/lift audited.
+- Registry: `business-intelligence` (reporting-only) + `business-operations` (coordinator; single write surface is the approval-gated `workflow.trigger`).
+- Queue: worker handles `{sweep}` and `{goalId}` payloads; goal runs enqueue when `AI_WORKFORCE_ASYNC=true`.
+- Command Center v2: existing `/dashboard/admin/ai-workforce` page extended in place with Goals / Collaboration / Findings / Learning / Controls tabs (real endpoints only, no simulated state).
+- Tests: `aiAgentAutonomy.test.ts` (28) + `aiAgentAutonomyWiring.test.ts` (17); Phase-1 suite updated for the 18-profile registry. Full AI-suite: 128/128 green.
+- Governance: freeze exceptions registered (`docs/ops/feature-freeze-baseline.json`, prismaModels +3, backendServices +1, openApiPaths +13, openApiOperations +15); OpenAPI regenerated (2002 paths / 2478 operations, `--check` green); capability matrix regenerated; docs reference check PASS; feature freeze verify PASS.
+
+Verification:
+- `npx vitest run` on the five AI suites: 128 passed.
+- Full backend suite: 5974 passed / 0 failed / 877 skipped (DB-gated suites skip without Postgres); the single failing file, `queueIsolation.test.ts`, requires live Redis and fails identically on the pristine base commit (`ECONNREFUSED 127.0.0.1:6379`).
+- Full backend typecheck (`tsc -p tsconfig.json --noEmit`): clean after fixing two real diagnostics the sweep surfaced (FraudAlert.severity is a 0-100 Int, not a string; the compound-unique finding lookup needed a NULL-tenant branch).
+- Regenerated derived artifacts: OpenAPI spec, baseline migration (`db:migrate:baseline:check` green), ER/domain diagrams, GraphQL schema, SDK (4 languages), docs portal, events catalog, assistant public sources; public API reference source hashes reviewed and accepted (only `prisma/domains/11_*.prisma` changed — additive).
+- Governance censuses re-pinned with dated comments: feature-freeze surface (882/2002/2478), prismaDomainSchema (882), RLS cutover (855/154/701, artifacts regenerated), RLS migration integrity (851), backfill-audit coverage (+`tenant-rls-ai-agent-ecosystem-backfill-audit.sql`), auditLog attribution census (72), withTenantContext adoption census (1242 spans / 255 files), production-status verified inventory (6 values re-measured; `verify-inventory.mjs` exit 0).
+- Backend eslint on all changed files: clean. Frontend `tsc --noEmit` + eslint on the page and sidebar: clean.
+- `node scripts/verify-feature-freeze.mjs`: PASS. `generate-openapi.mjs --check`: PASS. `validate-prisma-domains.mjs`: PASS (882 models). `docs-reference-check`: PASS. `capability:matrix` regenerated.
+
+Rollout order (foundations first, per the brief): monitors observe-only → async workforce plus a conservative sweep cadence after queue-capacity planning → `AI_AUTONOMY_AUTO_GOALS=true` only after explicit approval. This toggle is global across the four auto-goal-capable monitors, not per-monitor configuration.
+
+Continuation (same session): closed the one documented-but-missing piece — the recurring
+sweep scheduler. `src/jobs/aiAgentAutonomy.job.ts` follows the `knowledgeSync.job.ts`
+precedent (`upsertJobScheduler`, fixed id `ai-autonomy-sweep` so replicas converge on one
+cadence): enabled only when `AI_WORKFORCE_ASYNC=true` AND `AI_AUTONOMY_SWEEP_MINUTES=1..1440`
+is set; unset/0/invalid removes a stale schedule instead of leaving a timer. Worker payload
+dispatch made explicit (`taskId` optional, sweep/goal/task branches, unknown payloads logged
+and skipped). `AI_AUTONOMY_SWEEP_MINUTES` + `AI_AUTONOMY_AUTO_GOALS` declared in the env
+zod schema; `.env.example` gains an "AI Agent Ecosystem" section documenting the full
+operator contract. Docs updated to match implementation.
+
+Phase 0–14 roadmap (same session, owner-requested): `AI_AGENT_ECOSYSTEM.md` §7 now tracks
+the ecosystem as 15 phases with per-phase status + test evidence. Two remaining locally
+executable phases implemented: **Phase 10** playbook effectiveness learning
+(`buildPlaybookInsights` + `autonomyOverview.playbookInsights` + Learning tab — per-playbook
+success rates, step completion, auto-goal enablement recommendations, failure modes) and
+**Phase 11** ledger retention (`resolveRetentionDays`/`retentionCutoff`, 0 = keep forever,
+3650-day cap; sweep purges resolved findings + old messages BEFORE terminal goals;
+`AI_GOAL/AI_MESSAGE/AI_FINDING_RETENTION_DAYS` env contract). Phases 13–14 (staging
+verification, production certification) remain honestly blocked on externally provisioned
+PostgreSQL/Redis/hosted CI and sign-off, mirroring `docs/ops/production-status.json`.
+
+Phase 0–14 verification (2026-11-21):
+- AI suites: **142/142 passed**, including a mocked `autonomyOverview` integration
+  regression for the playbook collector (fixed a local-variable shadow/TDZ bug).
+- Tenant-context adoption: **234/234 passed** after independently measuring the
+  one added read-model wrapper: **1243 spans / 255 files** (was 1242 / 255).
+- Frontend full `tsc --noEmit` and eslint on the changed admin page: **passed**.
+- Changed backend files (`env.ts`, `aiAgentAutonomy.service.ts`): **zero strict
+  diagnostics** via TypeScript's compiler API with the full repository source graph
+  and existing tsconfig options. This is a targeted check, NOT a full-program pass.
+- Full backend typecheck: **resource-blocked on this revision**. OS killed the
+  4096 MB heap attempt; bounded 2800/3400 MB attempts hit V8 heap OOM in this
+  4 GB sandbox. Phase 12 stays PARTIAL; the earlier revision's pass is not reused.
+- Full backend suite (before derived-artifact/census repairs): **5985 passed,
+  2 failed, 877 skipped**, plus the Redis-dependent `queueIsolation` suite hook
+  timeout. The two failed assertions were the stale portal and the 1242 census;
+  both are repaired and rerun separately. Database-gated skips are not passes.
+- Feature freeze, OpenAPI freshness, verified inventory (8 values), documentation
+  references and regenerated portal checks: **passed**. Portal tests rerun after
+  generation; no new surface exceptions or inventory inflation needed.
+- `.env.example` now documents all three retention settings and defaults. Retention
+  affects only the ecosystem ledger; existing audit events remain untouched.
+
+Final local closure (owner requested “complete all”, same session):
+- **Phase 12 is now VERIFIED LOCALLY**, superseding the memory/Redis blockers in
+  the historical entries above. Full strict backend coverage completed for **all
+  1,075 source files across 45 projects** using the existing dependency-aware
+  checker, the original compiler options, 3,000 MiB heap and larger project groups
+  (no files excluded, no strictness disabled). The changed service project was
+  rechecked after the last edit. Reproduction from `backend`:
+  `WMPC_TSC_HEAP_MB=3000 WMPC_TSC_KEEP_CACHE=true node --input-type=module -e 'import {runProjectTypecheck} from "./scripts/typecheck.mjs"; process.exitCode = runProjectTypecheck({ maxSourceFiles: 64, maxSourceBytes: 1048576, cacheRoot: ".cache/ai-typecheck-projects" });'`
+- **Full backend suite: 5,994 passed, 0 failed, 884 skipped** (395 passed files,
+  134 skipped files), with disposable Redis available; exit 0. Command:
+  `REDIS_URL=redis://127.0.0.1:56379 node node_modules/vitest/vitest.mjs run --maxWorkers=1`.
+  This is the default suite, not every legacy DB-gated suite: skips remain skips.
+- **Phase 13 local evidence executed** using the existing embedded PostgreSQL
+  **17.10** runner and disposable Redis **7.4.2**. All **156 SQL migrations** applied;
+  the ecosystem migration also reapplied twice successfully. No RLS policy or
+  append-only audit control weakened. **8 DB tests + 2 Redis integration tests**
+  passed separately; the existing **7 queue-isolation tests** also passed.
+- The eight live DB checks cover cross-tenant read/insert/update/delete isolation
+  on all three ledger tables under `wmpc_runtime`, duplicate-delivery serialization,
+  real six-step declining-sales collaboration and outcome memory, task-approval
+  resume, halt, attributed autonomous plan approval, scheduled auto-goal raising
+  and dedupe, and tenant-safe retention with durable purge-count audit metadata.
+- Live tests uncovered and fixed: missing terminal status/time/report persistence;
+  dropped stored tool args; stale awaiting counters after approval; missing tenant
+  scope in queued sweeps; stale schedules left behind when cadence was unset or
+  async disabled; startup rejecting cadence 0; purge counts lost by audit redaction.
+  Halt-setting read errors now fail closed. Findings and goal approvals remain gated.
+- Added `npm run ai:verify:integration`: requires explicit disposable-environment
+  acknowledgment, refuses production mode, runs actual services and writes only
+  ignored evidence (source hashes, revision + dirty flag, versions, exit codes and
+  logs) under `operations/evidence/ai-ecosystem`. Both refusal guards tested.
+- Frontend full `tsc --noEmit`, changed-page eslint, changed-backend-file eslint,
+  baseline/domain-schema/OpenAPI/freeze/inventory/docs-reference/portal checks pass.
+  Governance-focused regression run: **259/259 passed**. Pure/wiring AI suites now
+  total **145 passed**, included in the full backend result.
+- **Phase 14 rollout package complete**, including observe-only canary, global
+  auto-goal toggle semantics, emergency halt, scheduler removal and evidence-safe
+  rollback. See `AI_AGENT_ECOSYSTEM.md` §§8–9. Production remains NOT deployed.
+- **External blockers are specific, not waived:** hosted check `137066031990`, run
+  `44976025592`, has zero steps and GitHub's annotation says recent account payments
+  failed or the spending limit needs increasing. Repository/account owner must fix
+  Billing & plans and rerun CI. Hosted staging replay and authorized operations /
+  executive sign-off still require the provisioned environment and responsible owner.
+  Local PG evidence is not mislabeled as hosted certification; D-27 is untouched.
+
 ## Session 43 — Product detail page rebuild (2026-11-13)
 
 Code status: implemented on `arena/42fc4280-wmpc`; typecheck and tests verified; NOT deployed; no PR opened; browser checks ran against fixture data.

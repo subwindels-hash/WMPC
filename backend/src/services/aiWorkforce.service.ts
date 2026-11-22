@@ -218,6 +218,30 @@ const RAW_PROFILES: Omit<WorkforceProfile, 'roles'>[] = [
     forbidden: [...AI_FORBIDDEN_ACTIONS, 'change_security_settings', 'restrict_account'],
   },
 
+  // ---- Ecosystem profiles (2026-11-21 Phase 2) ----
+  // The brief names a Business Intelligence agent and a Business Operations
+  // coordinator explicitly. Both follow the identical governed pattern:
+  // allowlisted read tools, persisted forbidden set, role scope. The
+  // coordinator gets exactly ONE write surface — workflow.trigger — which is
+  // approval-gated by the existing tool registry, so coordination happens
+  // through the orchestrator, not through special powers.
+  {
+    key: 'business-intelligence', name: 'Business Intelligence Agent', agentType: 'business_intelligence',
+    department: 'Business Intelligence', defaultTool: 'marketplace.summary', reportingOnly: true,
+    description: 'Marketplace-wide analysis: performance, trends, anomalies and actionable intelligence.',
+    tools: ['marketplace.summary', 'orders.find', 'inventory.low_stock', 'revenue.cases', 'fraud.alerts', 'knowledge.search'],
+    intents: ['business intelligence', 'marketplace-wide', 'trend', 'anomaly', 'insight', 'why did sales', 'market analysis', 'detect decline'],
+    forbidden: [...AI_FORBIDDEN_ACTIONS],
+  },
+  {
+    key: 'business-operations', name: 'Business Operations Agent', agentType: 'business_operations',
+    department: 'Business Operations', defaultTool: 'marketplace.summary',
+    description: 'Coordinates marketplace operations: aggregates specialist findings into action plans; any workflow it proposes requires human approval.',
+    tools: ['marketplace.summary', 'orders.find', 'inventory.low_stock', 'knowledge.search', 'workflow.trigger'],
+    intents: ['coordinate', 'operations plan', 'business operations', 'optimize operations', 'action plan', 'coordinate the recommended actions'],
+    forbidden: [...AI_FORBIDDEN_ACTIONS],
+  },
+
   // ---- Executive profiles: reporting views only, never executors ----
   {
     key: 'executive-ceo', name: 'AI CEO (reporting profile)', agentType: 'executive_ceo',
@@ -280,13 +304,15 @@ const PROFILE_ROLES: Record<string, AgentRole[]> = {
   'inventory-ops': STAFF,
   'incident-communication': PLATFORM_STAFF,
   'security-abuse-guardian': PLATFORM_STAFF,
+  'business-intelligence': PLATFORM_STAFF,
+  'business-operations': PLATFORM_STAFF,
   'executive-ceo': PLATFORM_STAFF,
   'executive-coo': PLATFORM_STAFF,
   'executive-cfo': PLATFORM_STAFF,
   'executive-cmo': PLATFORM_STAFF,
 };
 
-/** The governed registry: 16 named agents + 4 executive reporting profiles. */
+/** The governed registry: 16 named agents, 2 ecosystem agents + 4 executive reporting profiles. */
 export const WORKFORCE_PROFILES: WorkforceProfile[] = RAW_PROFILES.map((profile) => ({
   ...profile,
   roles: PROFILE_ROLES[profile.key] ?? PLATFORM_STAFF,
@@ -352,7 +378,27 @@ export function routeWorkforceTask(input: { agentKey?: string; message: string }
  */
 const GENERIC_TOOLS = new Set(['marketplace.summary', 'knowledge.search']);
 
-export function planForProfile(profile: WorkforceProfile, message: string, allowedTools: string[] = profile.tools): AgentPlan {
+export function planForProfile(
+  profile: WorkforceProfile,
+  message: string,
+  allowedTools: string[] = profile.tools,
+  explicitSteps?: Array<{ tool: string; args?: Record<string, unknown> }>,
+): AgentPlan {
+  // Explicit steps (goal decomposition) are honoured ONLY when every one is
+  // inside the profile's effective allowlist — the planner path can never be
+  // used to smuggle a tool the profile does not own. Otherwise fall through
+  // to the deterministic planner, which keeps the governed fallback behaviour.
+  if (explicitSteps?.length) {
+    const allowed = explicitSteps
+      .filter((step) => WMPC_AGENT_TOOLS.some((tool) => tool.name === step.tool) && allowedTools.includes(step.tool))
+      .map((step) => ({ tool: step.tool, args: step.args ?? {} }));
+    if (allowed.length) {
+      const requiresApproval = allowed.some(
+        (step) => WMPC_AGENT_TOOLS.find((tool) => tool.name === step.tool)?.approvalRequired === true,
+      );
+      return { intent: 'goal_step', confidence: 1, steps: allowed, requiresApproval };
+    }
+  }
   const base = planAgentRequest(message);
   // Generic analytics/FAQ tools lose to the profile's own domain tool. A
   // "revenue at risk" question routed to Revenue Guardian must read revenue
@@ -515,6 +561,7 @@ const AUDIT_KEYS = new Set([
   'taskId', 'correlationId', 'agentKey', 'agentType', 'intent', 'tool', 'status',
   'attempt', 'maxAttempts', 'errorCode', 'approvalStatus', 'decision', 'reason',
   'durationMs', 'resultCount', 'actorRole', 'tenantId', 'sessionKey', 'handoff',
+  'findingsCount', 'goalsAutoCreated', 'memoriesPurged', 'goalsPurged', 'messagesPurged', 'findingsPurged',
 ]);
 
 /**
@@ -593,12 +640,84 @@ function tenantScope(): { tenant_id?: number } {
 }
 
 /** Re-read the role from the database; a stale JWT can never authorize work. */
-async function verifiedActor(userId: number): Promise<AgentActor> {
+export async function verifiedActor(userId: number): Promise<AgentActor> {
   const user = await withTenantContext(authIdentityContext(), (db) =>
     db.user.findUnique({ where: { id: userId }, select: { role: { select: { name: true } } } }),
   );
   if (!user) throw createError(401, 'UNAUTHORIZED', 'User not found');
   return { userId, role: normalizeRole(user.role.name) };
+}
+
+// ------------------------------------------------------------------
+// Emergency shutdown (kill switch) — AI Agent Ecosystem Phase 2
+//
+// One flag, checked at EVERY entry point that can start work: task
+// submission, queued execution, goal runs and autonomous sweeps.
+// Stored as an existing platform setting (no new infrastructure) with
+// an environment override so a break-glass stop still works when the
+// settings table or admin UI is the thing that is broken.
+// ------------------------------------------------------------------
+
+export const AI_HALT_SETTING_KEY = 'ai_workforce_emergency_halt';
+
+export type WorkforceHaltState = { halted: boolean; source: 'SETTING' | 'ENV' | 'NONE'; reason: string | null };
+
+/**
+ * Pure precedence: the platform setting decides, and the environment
+ * override can only ever ADD a halt (an operator must be able to stop
+ * the workforce even when the setting row is missing, wrong or stale).
+ */
+export function resolveHaltState(
+  settingValue: unknown,
+  envValue: string | undefined,
+): WorkforceHaltState {
+  const setting = (settingValue as { halted?: unknown; reason?: unknown } | null)?.halted === true
+    ? { halted: true, reason: typeof (settingValue as { reason?: unknown }).reason === 'string' ? (settingValue as { reason: string }).reason.slice(0, 300) : null }
+    : { halted: false, reason: null as string | null };
+  if (setting.halted) return { halted: true, source: 'SETTING', reason: setting.reason };
+  if (envValue === 'true') return { halted: true, source: 'ENV', reason: 'AI_WORKFORCE_EMERGENCY_HALT=true' };
+  return { halted: false, source: 'NONE', reason: null };
+}
+
+export function assertWorkforceNotHalted(state: WorkforceHaltState): void {
+  if (state.halted) {
+    throw createError(
+      409,
+      'WORKFORCE_HALTED',
+      `The AI workforce is under emergency halt (${state.source})${state.reason ? `: ${state.reason}` : ''}. Resume from the AI command center to continue.`,
+    );
+  }
+}
+
+export async function getWorkforceHaltState(): Promise<WorkforceHaltState> {
+  const setting = await withTenantContext(getServiceContext('aiWorkforce.service'), (db) =>
+    db.platformSetting.findUnique({ where: { key: AI_HALT_SETTING_KEY }, select: { value: true } }),
+  );
+  // Failure to read the persisted stop control must block work, not silently
+  // behave as an absent setting and resume execution.
+  return resolveHaltState(setting?.value, process.env.AI_WORKFORCE_EMERGENCY_HALT);
+}
+
+/**
+ * Engage or lift the emergency halt. An administrator decision, persisted in
+ * the existing platform settings (no new infrastructure), audited, and
+ * enforced by `assertWorkforceNotHalted` at every work entry point.
+ */
+export async function setWorkforceHalt(actorInput: { userId: number }, halted: boolean, reason?: string) {
+  const actor = await verifiedActor(actorInput.userId);
+  assertAdmin(actor, 'change the AI emergency halt');
+  return withTenantContext(getServiceContext('aiWorkforce.service'), async (db) => {
+    const value = { halted, reason: reason?.slice(0, 300) ?? null };
+    const row = await db.platformSetting.upsert({
+      where: { key: AI_HALT_SETTING_KEY },
+      update: { value: value as Prisma.InputJsonValue, updated_by: actor.userId, category: 'operations' },
+      create: { key: AI_HALT_SETTING_KEY, value: value as Prisma.InputJsonValue, category: 'operations', updated_by: actor.userId },
+    });
+    await audit(db, actor, halted ? 'ai_workforce.emergency_halt_engaged' : 'ai_workforce.emergency_halt_lifted', {
+      reason: reason?.slice(0, 120) ?? (halted ? 'no reason given' : undefined), source: 'SETTING',
+    });
+    return resolveHaltState(row.value, process.env.AI_WORKFORCE_EMERGENCY_HALT);
+  });
 }
 
 async function audit(db: Prisma.TransactionClient, actor: AgentActor, action: string, payload: Record<string, unknown>) {
@@ -683,12 +802,17 @@ export type SubmitTaskInput = {
   maxAttempts?: number;
   /** Optional customer the task concerns; used to open a real support handoff. */
   customerUserId?: number;
+  /** Owning objective when the task was raised as a goal step (Phase 2). */
+  goalId?: number;
+  /** Explicit, allowlist-checked plan steps (goal decomposition). Optional. */
+  steps?: Array<{ tool: string; args?: Record<string, unknown> }>;
 };
 
 export async function submitTask(actorInput: { userId: number }, input: SubmitTaskInput) {
   if (typeof input.message !== 'string' || !input.message.trim()) {
     throw createError(400, 'EMPTY_TASK', 'A task message is required');
   }
+  await assertWorkforceNotHalted(await getWorkforceHaltState());
   const actor = await verifiedActor(actorInput.userId);
   const tenantId = getTenantContext()?.tenantId ?? null;
   const idemKey = input.idempotencyKey ? idempotencyHash(tenantId, actor.userId, input.idempotencyKey) : null;
@@ -706,7 +830,7 @@ export async function submitTask(actorInput: { userId: number }, input: SubmitTa
     // The registry row can disable individual tools; the task is planned and
     // gated against that effective set, not the static profile list.
     const { tools } = effectiveTools(routed.profile, agent.config);
-    const plan = planForProfile(routed.profile, input.message, tools);
+    const plan = planForProfile(routed.profile, input.message, tools, input.steps);
     const policy = evaluatePolicy(routed.profile, plan, actor, tools);
 
     const status: TaskStatus =
@@ -740,6 +864,7 @@ export async function submitTask(actorInput: { userId: number }, input: SubmitTa
             // Requesting identity enables queued execution and re-verification.
             requestedBy: actor.userId,
             customerUserId: input.customerUserId ?? null,
+            goalId: input.goalId ?? null,
             injection,
           } as Prisma.InputJsonValue,
         }),
@@ -894,6 +1019,9 @@ function withTimeout<T>(promise: Promise<T>, ms: number, onTimeout: () => Error)
  */
 export async function runTask(taskId: number, actorInput: { userId: number }) {
   const actor = await verifiedActor(actorInput.userId);
+  // The kill switch stops execution, not just submission: an approved task
+  // cannot start (or retry) while the workforce is under emergency halt.
+  await assertWorkforceNotHalted(await getWorkforceHaltState());
   const timeoutMs = Number(process.env.AI_WORKFORCE_STEP_TIMEOUT_MS ?? 15000);
 
   return withTenantContext(getServiceContext('aiWorkforce.service'), async (db) => {
@@ -928,7 +1056,11 @@ export async function runTask(taskId: number, actorInput: { userId: number }) {
     assertAgentRunnable({ name: profile.name, status: agent?.status ?? 'ACTIVE' });
     const { tools: allowedTools } = effectiveTools(profile, agent?.config);
     const replanned = planForProfile(profile, String((task.input as { request?: string })?.request ?? ''), allowedTools);
-    const policy = evaluatePolicy(profile, replanned, actor, allowedTools);
+    // Evaluate the steps that will ACTUALLY run — the stored plan when it has
+    // one — so a persisted step can never dodge the policy gate at run time
+    // (registry changes, role changes and disabled tools all re-apply here).
+    const plannedSteps = steps.length ? steps : replanned.steps;
+    const policy = evaluatePolicy(profile, { ...replanned, steps: plannedSteps }, actor, allowedTools);
     if (policy.decision === 'BLOCK') {
       const blocked = await db.aiAgentTask.update({
         where: { id: task.id },
@@ -1262,6 +1394,7 @@ function toTaskView(
   const input = (row.input ?? {}) as {
     agentKey?: string; intent?: string; request?: string; steps?: unknown;
     injection?: { suspected?: boolean; signals?: string[] }; customerUserId?: number | null;
+    goalId?: number | null;
   };
   const output = (row.output ?? {}) as { summary?: string; degraded?: boolean; results?: unknown[] };
   return {
@@ -1283,6 +1416,7 @@ function toTaskView(
     result_count: Array.isArray(output.results) ? output.results.length : 0,
     session_key: row.session_key,
     customer_user_id: input.customerUserId ?? null,
+    goal_id: input.goalId ?? null,
     injection_suspected: input.injection?.suspected === true,
     injection_signals: input.injection?.signals ?? [],
     created_at: row.created_at,

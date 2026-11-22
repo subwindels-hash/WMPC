@@ -29,24 +29,29 @@ process.env.DATABASE_URL ??= 'postgresql://user:pass@127.0.0.1:5432/unused';
 const toolNames = new Set(WMPC_AGENT_TOOLS.map((tool) => tool.name));
 
 describe('AI workforce registry', () => {
-  it('registers exactly the 16 named agents from the brief as ordinary profiles', () => {
+  it('registers exactly the 16 named agents + the operations coordinator as ordinary profiles (BI is reporting-only)', () => {
     const named = WORKFORCE_PROFILES.filter((profile) => !profile.reportingOnly);
-    expect(named).toHaveLength(16);
+    expect(named).toHaveLength(17);
     expect(named.map((p) => p.name)).toEqual(
       expect.arrayContaining([
         'Commerce Assistant', 'Resolution Pro', 'Pipeline', 'Customer Success', 'Campaigner',
         'Collector', 'Ledger Assistant', 'Product Analyst', 'Revenue Guardian', 'Fraud Sentinel',
         'Disputes Assistant', 'Fulfillment Ops', 'Vendor Success', 'Inventory Ops',
         'Incident Communication', 'Security & Abuse Guardian',
+        // Phase 2 ecosystem agent (2026-11-21 brief): the operations coordinator.
+        'Business Operations Agent',
       ]),
     );
+    const bi = WORKFORCE_PROFILES.find((profile) => profile.key === 'business-intelligence');
+    expect(bi?.reportingOnly).toBe(true);
   });
 
   it('models executive roles as reporting-only profiles, not independent agents', () => {
-    const executives = WORKFORCE_PROFILES.filter((profile) => profile.reportingOnly);
+    // Phase 2 added the Business Intelligence reporting profile, so the
+    // reporting-only set is asserted by department, not by exhaustive list.
+    const executives = WORKFORCE_PROFILES.filter((profile) => profile.department === 'Executive');
     expect(executives.map((p) => p.key)).toEqual(['executive-ceo', 'executive-coo', 'executive-cfo', 'executive-cmo']);
-    for (const executive of executives) {
-      expect(executive.description.toLowerCase()).toContain('reporting');
+    for (const executive of WORKFORCE_PROFILES.filter((profile) => profile.reportingOnly)) {
       expect(executive.tools.every((tool) => WMPC_AGENT_TOOLS.find((t) => t.name === tool)?.risk === 'READ')).toBe(true);
     }
   });

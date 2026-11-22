@@ -54,6 +54,23 @@ export const envSchema = z.object({
   // 2026-10-17 — AI workforce: 'true' = execute tasks on the BullMQ worker,
   // 'false' = inline execution (default, and required for Redis-less deploys).
   AI_WORKFORCE_ASYNC: z.enum(['true', 'false']).default('false'),
+  // 2026-11-21 — AI Agent Ecosystem: opt-in recurring autonomous sweep
+  // cadence in minutes (1..1440). Unset/0 disables the schedule; the sweep
+  // also requires AI_WORKFORCE_ASYNC=true so a worker exists to consume it.
+  AI_AUTONOMY_SWEEP_MINUTES: z.preprocess((value) => {
+    const minutes = Math.floor(Number(value));
+    return Number.isFinite(minutes) && minutes >= 1 && minutes <= 1440 ? minutes : undefined;
+  }, z.number().int().min(1).max(1440).optional()),
+  // 'true' = triggered findings may auto-raise a playbook goal (the goal's
+  // plan approval is still attributed to a human before anything runs).
+  AI_AUTONOMY_AUTO_GOALS: z.enum(['true', 'false']).default('false'),
+  // AI Agent Ecosystem ledger retention (Phase 11), in days. 0 = keep
+  // forever; unset applies the documented defaults (goals 365, messages 180,
+  // resolved findings 180). Terminal goals are purged by completed_at, old
+  // collaboration messages by created_at, resolved findings by resolved_at.
+  AI_GOAL_RETENTION_DAYS: z.coerce.number().int().min(0).max(3650).optional(),
+  AI_MESSAGE_RETENTION_DAYS: z.coerce.number().int().min(0).max(3650).optional(),
+  AI_FINDING_RETENTION_DAYS: z.coerce.number().int().min(0).max(3650).optional(),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
   // Gift-card pricing (2026-10-26). GIFT_CARD_QUOTE_SECRET signs the quote token

@@ -77,7 +77,7 @@ const navItemsByRole: Record<string, NavItem[]> = {
     { label: 'Compliance', href: '/dashboard/admin/compliance', icon: '⚖️' },
     { label: 'Blog', href: '/dashboard/admin/blog', icon: '📝' },
     { label: 'AI-SOC', href: '/dashboard/admin/ai-soc', icon: '🛰️' },
-    { label: 'AI Workforce', href: '/dashboard/admin/ai-workforce', icon: '🤖' },
+    { label: 'AI Command Center', href: '/dashboard/admin/ai-workforce', icon: '🤖' },
     { label: 'SEO & Security', href: '/dashboard/admin/seo-intelligence', icon: '🔍' },
     { label: 'Campaigns', href: '/dashboard/admin/campaigns', icon: '📣' },
     { label: 'Google Ads', href: '/dashboard/admin/marketing/google-ads', icon: '🎯' },

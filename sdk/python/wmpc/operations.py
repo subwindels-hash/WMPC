@@ -1209,6 +1209,62 @@ class WmpcOperations:
         """GET /api/v1/ai-workforce/audit · operationId: aiWorkforce_auditTrail · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-workforce/audit")
 
+    def aiWorkforce_autonomyOverview(self) -> object:
+        """GET /api/v1/ai-workforce/autonomy · operationId: aiWorkforce_autonomyOverview · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ai-workforce/autonomy")
+
+    def aiWorkforce_listFindings(self) -> object:
+        """GET /api/v1/ai-workforce/findings · operationId: aiWorkforce_listFindings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ai-workforce/findings")
+
+    def aiWorkforce_resolveFinding(self, id: str, body: object) -> object:
+        """POST /api/v1/ai-workforce/findings/{id}/resolve · operationId: aiWorkforce_resolveFinding · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/findings/{id}/resolve", path_params={"id": id}, body=body)
+
+    def aiWorkforce_listGoals(self) -> object:
+        """GET /api/v1/ai-workforce/goals · operationId: aiWorkforce_listGoals · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ai-workforce/goals")
+
+    def aiWorkforce_createGoal(self, body: object) -> object:
+        """POST /api/v1/ai-workforce/goals · operationId: aiWorkforce_createGoal · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/goals", body=body)
+
+    def aiWorkforce_getGoal(self, id: str) -> object:
+        """GET /api/v1/ai-workforce/goals/{id} · operationId: aiWorkforce_getGoal · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ai-workforce/goals/{id}", path_params={"id": id})
+
+    def aiWorkforce_approveGoalPlan(self, id: str, body: object) -> object:
+        """POST /api/v1/ai-workforce/goals/{id}/approve · operationId: aiWorkforce_approveGoalPlan · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/goals/{id}/approve", path_params={"id": id}, body=body)
+
+    def aiWorkforce_cancelGoal(self, id: str, body: object) -> object:
+        """POST /api/v1/ai-workforce/goals/{id}/cancel · operationId: aiWorkforce_cancelGoal · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/goals/{id}/cancel", path_params={"id": id}, body=body)
+
+    def aiWorkforce_rejectGoalPlan(self, id: str, body: object) -> object:
+        """POST /api/v1/ai-workforce/goals/{id}/reject · operationId: aiWorkforce_rejectGoalPlan · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/goals/{id}/reject", path_params={"id": id}, body=body)
+
+    def aiWorkforce_runGoal(self, id: str, body: object) -> object:
+        """POST /api/v1/ai-workforce/goals/{id}/run · operationId: aiWorkforce_runGoal · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/goals/{id}/run", path_params={"id": id}, body=body)
+
+    def aiWorkforce_getHalt(self) -> object:
+        """GET /api/v1/ai-workforce/halt · operationId: aiWorkforce_getHalt · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ai-workforce/halt")
+
+    def aiWorkforce_setHalt(self, body: object) -> object:
+        """POST /api/v1/ai-workforce/halt · operationId: aiWorkforce_setHalt · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/halt", body=body)
+
+    def aiWorkforce_learningInsights(self) -> object:
+        """GET /api/v1/ai-workforce/insights · operationId: aiWorkforce_learningInsights · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ai-workforce/insights")
+
+    def aiWorkforce_listAgentMessages(self) -> object:
+        """GET /api/v1/ai-workforce/messages · operationId: aiWorkforce_listAgentMessages · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/ai-workforce/messages")
+
     def aiWorkforce_overview(self) -> object:
         """GET /api/v1/ai-workforce/overview · operationId: aiWorkforce_overview · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/ai-workforce/overview")
@@ -1220,6 +1276,10 @@ class WmpcOperations:
     def aiWorkforce_resumeSession(self, sessionKey: str, body: object) -> object:
         """POST /api/v1/ai-workforce/sessions/{sessionKey}/resume · operationId: aiWorkforce_resumeSession · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/ai-workforce/sessions/{sessionKey}/resume", path_params={"sessionKey": sessionKey}, body=body)
+
+    def aiWorkforce_runSweep(self, body: object) -> object:
+        """POST /api/v1/ai-workforce/sweep · operationId: aiWorkforce_runSweep · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/ai-workforce/sweep", body=body)
 
     def aiWorkforce_listTasks(self) -> object:
         """GET /api/v1/ai-workforce/tasks · operationId: aiWorkforce_listTasks · requires bearer JWT (tenant scoping server-side via RLS)"""
