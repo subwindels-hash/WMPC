@@ -39,8 +39,12 @@ export function startAiWorkforceWorker(): Worker<AiWorkforceJobPayload> | null {
         await runQueuedGoal(job.data.goalId);
         return;
       }
-      const { runQueuedTask } = await import('../services/aiWorkforce.service.js');
-      await runQueuedTask(job.data.taskId);
+      if (typeof job.data.taskId === 'number' && job.data.taskId > 0) {
+        const { runQueuedTask } = await import('../services/aiWorkforce.service.js');
+        await runQueuedTask(job.data.taskId);
+        return;
+      }
+      console.warn(`[ai-workforce] job ${job?.id ?? '?'} had no runnable payload (taskId/goalId/sweep) — skipped`);
     },
     {
       connection: getRedisConnection(),

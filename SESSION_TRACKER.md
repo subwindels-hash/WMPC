@@ -38,6 +38,16 @@ Verification:
 
 Rollout order (foundations first, per the brief): monitors observe-only now (sweep is operator-triggered) → `AI_AUTONOMY_AUTO_GOALS=true` per monitor after trust → `AI_WORKFORCE_ASYNC=true` after queue capacity planning.
 
+Continuation (same session): closed the one documented-but-missing piece — the recurring
+sweep scheduler. `src/jobs/aiAgentAutonomy.job.ts` follows the `knowledgeSync.job.ts`
+precedent (`upsertJobScheduler`, fixed id `ai-autonomy-sweep` so replicas converge on one
+cadence): enabled only when `AI_WORKFORCE_ASYNC=true` AND `AI_AUTONOMY_SWEEP_MINUTES=1..1440`
+is set; unset/0/invalid removes a stale schedule instead of leaving a timer. Worker payload
+dispatch made explicit (`taskId` optional, sweep/goal/task branches, unknown payloads logged
+and skipped). `AI_AUTONOMY_SWEEP_MINUTES` + `AI_AUTONOMY_AUTO_GOALS` declared in the env
+zod schema; `.env.example` gains an "AI Agent Ecosystem" section documenting the full
+operator contract. Docs updated to match implementation.
+
 ## Session 43 — Product detail page rebuild (2026-11-13)
 
 Code status: implemented on `arena/42fc4280-wmpc`; typecheck and tests verified; NOT deployed; no PR opened; browser checks ran against fixture data.

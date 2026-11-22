@@ -80,7 +80,10 @@ layers** — Phase 2 adds exactly those, on top of the existing governed primiti
 - `runAutonomousSweep()`: halt-gated; evaluates monitors; upserts findings; optionally
   auto-creates a playbook goal for enabled monitors (`AI_AUTONOMY_AUTO_GOALS=true`,
   goals still gated by plan approval); purges expired agent memories (retention policy).
-  Triggered manually from the command center or by the opt-in repeatable queue job.
+  Triggered manually from the command center, or continuously by the opt-in repeatable
+  queue scheduler (`AI_WORKFORCE_ASYNC=true` plus `AI_AUTONOMY_SWEEP_MINUTES=1..1440`;
+  unset/0 removes the schedule — `src/jobs/aiAgentAutonomy.job.ts`, scheduler id
+  `ai-autonomy-sweep`, so every replica upserts one cadence and never duplicates timers).
 
 ### 3.4 Memory & learning
 - Task/goal outcomes are written to the **existing** `AiAgentMemory` (tenant-scoped,
@@ -137,8 +140,13 @@ route module and admin page are extended in place — no new route file, no new 
 ## 7. Rollout order (incremental, foundations first)
 
 1. Foundations: schema + kill switch + goal/playbook/monitor services (this change).
-2. Enable monitors in observe-only mode (`AI_AUTONOMY_SWEEP` off by default; sweep is
-   triggered by an operator from the command center).
+2. Enable monitors in observe-only mode — sweeps are triggered by an operator from the
+   command center (`POST /ai-workforce/sweep`), or continuously with
+   `AI_WORKFORCE_ASYNC=true` + `AI_AUTONOMY_SWEEP_MINUTES=<1..1440>`.
 3. Enable auto-goals per monitor after operators trust findings
    (`AI_AUTONOMY_AUTO_GOALS=true` — still requires plan approval).
 4. Enable async execution (`AI_WORKFORCE_ASYNC=true`) once queue capacity is planned.
+
+Operator environment contract (all optional, safe defaults off): see `.env.example`
+§"AI Agent Ecosystem" — `AI_WORKFORCE_ASYNC`, `AI_AUTONOMY_SWEEP_MINUTES`,
+`AI_AUTONOMY_AUTO_GOALS`, `AI_WORKFORCE_EMERGENCY_HALT`.

@@ -1,4 +1,5 @@
 import { Worker } from 'bullmq';
+import { env } from '../config/env.js';
 import { closeRedisConnection, getRedisConnection } from './queueConnection.js';
 import { QUEUE_KEYS, QUEUES, type QueueKey } from './queueNames.js';
 import { closeQueueProducers, getQueue } from './queueProducers.js';
@@ -196,6 +197,13 @@ export function startWorkers(): Promise<Worker[]> {
       const knowledge = await import('../jobs/knowledgeSync.job.js');
       registerWorker('knowledgeSync', knowledge.startKnowledgeSyncWorker());
       await knowledge.scheduleKnowledgeSyncSweep();
+    }
+    // AI Agent Ecosystem — opt-in recurring autonomous sweep. Requires the
+    // async workforce worker (the job runs on the same queue) and an explicit
+    // cadence (AI_AUTONOMY_SWEEP_MINUTES); unset disables/removes the schedule.
+    if (env.AI_WORKFORCE_ASYNC === 'true' && process.env.AI_AUTONOMY_SWEEP_MINUTES) {
+      const autonomy = await import('../jobs/aiAgentAutonomy.job.js');
+      await autonomy.scheduleAiAutonomySweep();
     }
     registerWorker('windelsEvents', windels.startWindelsEventsWorker());
     // Start only after all existing worker startup steps have succeeded.

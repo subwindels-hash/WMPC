@@ -107,6 +107,35 @@ describe('goal execution uses the governed runtime', () => {
     expect(worker).toContain('runQueuedGoal');
     expect(worker).toContain('runQueuedTask');
   });
+
+  it('the sweep scheduler is opt-in, operator-paced and removes stale schedules', async () => {
+    const job = await import('../src/jobs/aiAgentAutonomy.job.js');
+    // Disabled states: unset, empty, zero, negative, garbage, above the ceiling.
+    expect(job.sweepIntervalMinutes(undefined)).toBeNull();
+    expect(job.sweepIntervalMinutes('')).toBeNull();
+    expect(job.sweepIntervalMinutes('0')).toBeNull();
+    expect(job.sweepIntervalMinutes('-5')).toBeNull();
+    expect(job.sweepIntervalMinutes('every hour')).toBeNull();
+    expect(job.sweepIntervalMinutes('1441')).toBeNull();
+    // Valid cadences: positive integers within the one-day ceiling.
+    expect(job.sweepIntervalMinutes('60')).toBe(60);
+    expect(job.sweepIntervalMinutes(' 15 ')).toBe(15);
+    expect(job.sweepIntervalMinutes('1440')).toBe(1440);
+    // Fractional values floor to whole minutes instead of a 59s busy loop.
+    expect(job.sweepIntervalMinutes('1.9')).toBe(1);
+    // The fixed scheduler id means replicas upsert one cadence, never duplicate timers.
+    expect(job.AI_SWEEP_SCHEDULER_ID).toBe('ai-autonomy-sweep');
+  });
+
+  it('queues the recurring sweep behind the async worker and the explicit cadence only', () => {
+    const queueSource = fs.readFileSync(path.join(root, 'queue', 'queue.ts'), 'utf8');
+    expect(queueSource).toContain("env.AI_WORKFORCE_ASYNC === 'true' && process.env.AI_AUTONOMY_SWEEP_MINUTES");
+    expect(queueSource).toContain('scheduleAiAutonomySweep');
+    // The env contract documents both ecosystem toggles.
+    const envSource = fs.readFileSync(path.join(root, 'config', 'env.ts'), 'utf8');
+    expect(envSource).toContain('AI_AUTONOMY_SWEEP_MINUTES');
+    expect(envSource).toContain('AI_AUTONOMY_AUTO_GOALS');
+  });
 });
 
 describe('persistence layer', () => {

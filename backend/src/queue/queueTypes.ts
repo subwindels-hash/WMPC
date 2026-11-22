@@ -1,5 +1,7 @@
 export interface AiWorkforceJobPayload {
-  taskId: number;
+  // Required for single-task jobs; `sweep` jobs carry the fixed placeholder
+  // 0 (the worker dispatches on `sweep` before ever reading `taskId`).
+  taskId?: number;
   /** Phase 2: run (or resume) a whole goal instead of one task. */
   goalId?: number;
   /** Phase 2: run one autonomous monitoring sweep. */
