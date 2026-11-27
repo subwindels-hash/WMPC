@@ -36,6 +36,10 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
+    // The full suite mounts more than 200 jsdom files in parallel; source
+    // inventory and accessibility checks can exceed Vitest's 5s default
+    // under that load even though they pass when run on their own.
+    testTimeout: 15_000,
     // These suites assert on localStorage / sessionStorage contents and on
     // module-level state in the API client, so mocks must not leak between
     // tests.

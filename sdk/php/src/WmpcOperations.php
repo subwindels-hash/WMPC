@@ -10375,6 +10375,12 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/payment-intent-engine/webhooks/{id}/processed', ['id' => $id], body: $body);
     }
 
+    /** GET /api/v1/payment-intent-engine/webhooks/{provider} · operationId: paymentExecution_engineWebhook_2 · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function paymentExecution_engineWebhook_2(string $provider): mixed
+    {
+        return $this->client->request('GET', '/api/v1/payment-intent-engine/webhooks/{provider}', ['provider' => $provider]);
+    }
+
     /** POST /api/v1/payment-intent-engine/webhooks/{provider} · operationId: paymentExecution_engineWebhook · requires bearer JWT (tenant scoping server-side via RLS) */
     public function paymentExecution_engineWebhook(string $provider, array $body): mixed
     {
@@ -10403,6 +10409,12 @@ final class WmpcOperations
     public function payment_verifyPayment(): mixed
     {
         return $this->client->request('GET', '/api/v1/payments/verify');
+    }
+
+    /** GET /api/v1/payments/webhook/{gateway} · operationId: payment_webhook_2 · public endpoint (no bearer token required) */
+    public function payment_webhook_2(string $gateway): mixed
+    {
+        return $this->client->request('GET', '/api/v1/payments/webhook/{gateway}', ['gateway' => $gateway]);
     }
 
     /** POST /api/v1/payments/webhook/{gateway} · operationId: payment_webhook · public endpoint (no bearer token required) */

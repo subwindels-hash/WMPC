@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   API_INTEGRATIONS,
   EDITABLE_PLATFORM_SETTINGS,
@@ -320,7 +321,7 @@ function envSchemaKeys(): string[] {
 }
 
 function processEnvKeys(): string[] {
-  const root = new URL('../src/', import.meta.url).pathname;
+  const root = fileURLToPath(new URL('../src/', import.meta.url));
   const found = new Set<string>();
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {

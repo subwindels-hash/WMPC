@@ -23,8 +23,8 @@
     "prismaModels": 882,
     "prismaEnums": 115,
     "openApiPaths": 2002,
-    "openApiOperations": 2478,
-    "graphQlQueries": 1111,
+    "openApiOperations": 2480,
+    "graphQlQueries": 1113,
     "graphQlMutations": 1367,
     "rlsTenantTables": 855
   },

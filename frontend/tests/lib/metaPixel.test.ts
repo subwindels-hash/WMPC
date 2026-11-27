@@ -245,7 +245,7 @@ describe('four-event allowlist', () => {
         if (entry.isDirectory()) walk(full);
         else if (/\.(ts|tsx)$/.test(entry.name)) {
           const source = fs.readFileSync(full, 'utf8');
-          if (/fbq\s*\(\s*['"]track/.test(source) || source.includes('fbevents.js')) offenders.push(path.relative(root, full));
+          if (/fbq\s*\(\s*['"]track/.test(source) || source.includes('fbevents.js')) offenders.push(path.relative(root, full).split(path.sep).join('/'));
         }
       }
     };
@@ -1131,7 +1131,7 @@ describe('no secrets in the browser', () => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full);
-        else if (/\.(ts|tsx|js|jsx|json)$/.test(entry.name)) out.push({ file: path.relative(root, full), source: fs.readFileSync(full, 'utf8') });
+        else if (/\.(ts|tsx|js|jsx|json)$/.test(entry.name)) out.push({ file: path.relative(root, full).split(path.sep).join('/'), source: fs.readFileSync(full, 'utf8') });
       }
     };
     walk(root);

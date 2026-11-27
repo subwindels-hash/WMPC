@@ -67,10 +67,13 @@ describe('reviewed public API reference', () => {
   it('pins the actual reviewed source bytes, including ownership, serializers and tenant middleware', () => {
     const pins = JSON.parse(fs.readFileSync(path.join(root, 'docs/api-reference-review.json'), 'utf8'));
     expect(Object.keys(pins)).toEqual(expect.arrayContaining(['src/services/order.service.ts', 'src/middleware/auth.middleware.ts', 'src/middleware/tenant.middleware.ts', 'prisma/schema.prisma']));
-    for (const [file, digest] of Object.entries(pins)) expect(createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex')).toBe(digest);
+    for (const [file, digest] of Object.entries(pins)) {
+      const source = fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n?/g, '\n');
+      expect(createHash('sha256').update(source).digest('hex')).toBe(digest);
+    }
   });
 
-  it('fails closed on source changes, without touching the real checkout', () => {
+  it('fails closed on source changes, without touching the real checkout', ({ skip }) => {
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wmpc-api-reference-'));
     const backend = path.join(temp, 'backend');
     const copy = (relative: string) => { const dest = path.join(backend, relative); fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.copyFileSync(path.join(root, relative), dest); };
@@ -79,7 +82,13 @@ describe('reviewed public API reference', () => {
       for (const file of Object.keys(pins)) copy(file);
       fs.cpSync(path.join(root, 'src/routes'), path.join(backend, 'src/routes'), { recursive: true });
       for (const file of ['scripts/generate-openapi.mjs', 'scripts/generate-public-api-reference.mjs', 'scripts/api-reference-contracts.mjs', 'docs/windels-platform.openapi.yaml', 'docs/api-reference-review.json']) copy(file);
-      fs.symlinkSync(path.join(root, 'node_modules'), path.join(backend, 'node_modules'), 'dir');
+      try {
+        fs.symlinkSync(path.join(root, 'node_modules'), path.join(backend, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code === 'EPERM' || code === 'EACCES' || code === 'ENOTSUP') skip('This environment does not permit temporary dependency junctions/symlinks.');
+        throw error;
+      }
       fs.appendFileSync(path.join(backend, 'src/services/order.service.ts'), '\n// simulated backend contract change\n');
       const result = spawnSync('node', ['scripts/generate-public-api-reference.mjs', '--check'], { cwd: backend, encoding: 'utf8' });
       expect(result.status).not.toBe(0);

@@ -432,11 +432,27 @@ function isoDate(date: Date): string {
 /** Next bookable day within the horizon, ISO date (or null when specified-but-never). */
 export function nextAvailableDate(schedule: ServiceSchedule, now: Date = new Date(), horizonDays = 30): string | null {
   if (!scheduleIsSpecified(schedule)) return null;
-  const cursor = new Date(now.getTime());
-  cursor.setHours(0, 0, 0, 0);
+  let today: { year: number; month: number; day: number };
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: schedule.timezone || 'UTC',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now);
+    const value = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+    today = { year: value('year'), month: value('month'), day: value('day') };
+  } catch {
+    // Invalid saved time zones must not make discovery fail for every provider.
+    return null;
+  }
+  const cursor = new Date(Date.UTC(today.year, today.month - 1, today.day));
   for (let index = 0; index < horizonDays; index++) {
     const day = new Date(cursor.getTime() + index * 86_400_000);
-    if (worksOnDay(schedule, day)) return isoDate(day);
+    const weekday = day.getUTCDay();
+    if ((schedule.weekends && (weekday === 0 || weekday === 6)) || !schedule.days?.length || schedule.days.includes(weekday)) {
+      return isoDate(day);
+    }
   }
   return null;
 }

@@ -21,6 +21,8 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('integrated server-filtered catalog', () => {
   it('requests server filters, displays authoritative totals, and infinitely loads the next page on scroll without pagination buttons', async () => {
+    const bounds = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    bounds.mockReturnValue({ top: 2000, bottom: 2016, left: 0, right: 100, width: 100, height: 16, x: 0, y: 2000, toJSON: () => ({}) } as DOMRect);
     mocks.get.mockImplementation((url: string, config?: { params?: { page?: number } }) => {
       if (url === '/products/categories') return Promise.resolve({ data: { data: [{ id: 4, name: 'Hardware' }] } });
       const reqPage = config?.params?.page ?? 2;
@@ -32,6 +34,7 @@ describe('integrated server-filtered catalog', () => {
     expect(mocks.get).toHaveBeenCalledWith('/search', expect.objectContaining({ params: expect.objectContaining({ q: 'bolts', page: 2, sort: 'price_asc', limit: 24 }) }));
     expect(screen.getByText('61 results')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /load more|next|previous/i })).not.toBeInTheDocument();
+    bounds.mockReturnValue({ top: 1000, bottom: 1016, left: 0, right: 100, width: 100, height: 16, x: 0, y: 1000, toJSON: () => ({}) } as DOMRect);
     fireEvent.scroll(window);
     // findBy* defaults to a 1s deadline, which the scroll -> fetch -> render chain
     // can exceed when the whole suite runs in parallel. Generous timeout, same

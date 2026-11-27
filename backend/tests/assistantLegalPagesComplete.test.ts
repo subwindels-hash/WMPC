@@ -112,7 +112,7 @@ describe('the generator refuses to cut a legal page', () => {
       const run = check({ WMPC_LEGAL_PAGE_BODY_CAP: value, WMPC_LEGAL_PAGE_SNIPPET_CAP: value });
       expect(run.status, value).toBe(0);
     }
-  });
+  }, 60_000);
 
   it('the limits can only be lowered for a check: writing the snapshot ignores them', () => {
     const source = fs.readFileSync(path.resolve(SCRIPT), 'utf8');

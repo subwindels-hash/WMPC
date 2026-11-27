@@ -16,6 +16,8 @@ router.post(
   captureRawBody,
   paymentController.webhook
 );
+// Blockonomics' raw-payment callback is an HTTP GET with query parameters.
+router.get('/webhook/:gateway', paymentController.webhook);
 
 // Customer
 router.post('/initialize', authenticate, paymentController.initializePayment);

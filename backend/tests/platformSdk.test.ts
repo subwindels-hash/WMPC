@@ -95,17 +95,31 @@ describe('platform SDKs (STEP 217/222, derived)', () => {
     ).not.toThrow();
   });
 
-  it('Python SDK parses (ast) and .NET/PHP/Java files are structurally sane', () => {
+  it('Python SDK parses (ast) when a Python runtime is available', ({ skip }) => {
     const pyFiles = [
       'python/wmpc/operations.py',
       'python/wmpc/_runtime.py',
       'python/wmpc/__init__.py',
     ].map((f) => path.join(sdk, f));
-    expect(() =>
-      execFileSync('python3', ['-c', 'import ast, sys\nfor f in sys.argv[1:]:\n    ast.parse(open(f, encoding="utf-8").read(), f)', ...pyFiles], {
-        stdio: 'pipe',
-      }),
-    ).not.toThrow();
+    const snippet = 'import ast, sys\nfor f in sys.argv[1:]:\n    ast.parse(open(f, encoding="utf-8").read(), f)';
+    const candidates: Array<[string, string[]]> = process.platform === 'win32'
+      ? [['py', ['-3']], ['python', []], ['python3', []]]
+      : [['python3', []], ['python', []]];
+    let parsed = false;
+    for (const [command, prefix] of candidates) {
+      try {
+        execFileSync(command, [...prefix, '-c', snippet, ...pyFiles], { stdio: 'pipe' });
+        parsed = true;
+        break;
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code !== 'ENOENT' && code !== 'EACCES' && code !== 'EPERM') throw error;
+      }
+    }
+    if (!parsed) skip('Python SDK syntax check needs a Python 3 runtime, which is not available here.');
+  });
+
+  it('PHP, Java and .NET SDKs are structurally sane', () => {
     // brace/namespace sanity for the toolchain-less languages
     const php = fs.readFileSync(path.join(sdk, 'php/src/WmpcOperations.php'), 'utf8');
     expect((php.match(/\{/g) ?? []).length).toBe((php.match(/\}/g) ?? []).length);

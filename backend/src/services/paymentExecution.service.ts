@@ -80,6 +80,13 @@ export function adapterForProvider(provider: string) {
   return gateways[provider as GatewayName] ?? null;
 }
 
+/** Keep live provider PENDING results confirmable instead of converting them to failure. */
+export function providerConfirmationDisposition(status: VerifyResult['status']): 'SUCCEEDED' | 'PENDING' | 'FAILED' {
+  if (status === 'SUCCESS') return 'SUCCEEDED';
+  if (status === 'PENDING') return 'PENDING';
+  return 'FAILED';
+}
+
 /** Deterministic per-attempt idempotency key (attempt N of an intent). */
 export function attemptKey(intentKeyVal: string, attemptNumber: number): string {
   return `${intentKeyVal}:a${attemptNumber}`;
@@ -465,7 +472,7 @@ export async function executePaymentIntent(intentId: number, opts: { email?: str
       email,
       metadata: { intentId: intent.id, attemptId: attempt.id, attemptNumber, idempotencyKey: idemKey, callbackPath: '/api/v1/payment-intent-engine/webhooks/blockonomics' },
     });
-    await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'PROCESSING', provider_transaction_id: result.reference } });
+    await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'PROCESSING', provider_transaction_id: result.providerTransactionId ?? result.reference } });
     await updateIntentStatus(intentId, 'REQUIRES_ACTION');
     return { intentId, attemptId: attempt.id, attemptNumber, provider: pick.provider, mode: mode.mode, status: 'REQUIRES_ACTION', authorizationUrl: result.authorizationUrl ?? null, reference: intent.intent_key, score: pick.score, reasons: pick.reasons };
   }
@@ -507,21 +514,31 @@ export async function confirmPaymentIntent(intentId: number, opts: { sandboxForc
   const attempt = await latestAttempt(intentId, prisma);
 
   let succeeded: boolean;
+  let providerPending = false;
   let note: string;
   let providerTx: string | undefined;
   let providerVerification: VerifyResult | undefined;
   if (mode.mode === 'LIVE') {
     const adapter = adapterForProvider(provider)!;
-    const result = await adapter.verify(intent.intent_key);
-    succeeded = result.status === 'SUCCESS';
+    const result = await adapter.verify(intent.intent_key, { providerTransactionId: attempt?.provider_transaction_id ?? undefined });
+    const disposition = providerConfirmationDisposition(result.status);
+    succeeded = disposition === 'SUCCEEDED';
+    providerPending = disposition === 'PENDING';
     note = `live verify → ${result.status}`;
-    providerTx = result.reference;
+    providerTx = result.providerTransactionId ?? result.reference;
     providerVerification = result;
   } else {
     const outcome = sandboxOutcome({ force: opts.sandboxForce, amount: Number(intent.amount) });
     succeeded = outcome.success;
     note = outcome.reason;
     providerTx = `SBX-${intent.intent_key}`;
+  }
+
+  // A valid provider response that says payment is still pending must remain
+  // confirmable. In particular, a crypto intent can take minutes to confirm;
+  // treating PENDING as FAILED would close the intent before its callback lands.
+  if (providerPending) {
+    return { intentId, provider, mode: mode.mode, status: 'PENDING', note, providerTransactionId: providerTx };
   }
 
   if (intent.status === 'REQUIRES_ACTION' || intent.status === 'PENDING') await updateIntentStatus(intentId, 'PROCESSING');
@@ -629,7 +646,7 @@ export async function processEngineWebhook(provider: string, headers: Record<str
             await updateIntentStatus(intent.id, 'PROCESSING');
           }
           if (attempt && attempt.status !== 'SUCCEEDED') {
-            await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'SUCCEEDED', provider_transaction_id: result.reference ?? attempt.provider_transaction_id } });
+            await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { status: 'SUCCEEDED', provider_transaction_id: result.providerTransactionId ?? attempt.provider_transaction_id } });
           }
           await updateIntentStatus(intent.id, 'SUCCEEDED');
         }

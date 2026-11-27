@@ -91,13 +91,15 @@ export const paypalGateway: GatewayAdapter = {
       // Preferred: we stored the PayPal order id at initialize.
       const res = await fetch(`${getBase()}/v2/checkout/orders/${encodeURIComponent(context.providerTransactionId)}`, { headers });
       const json = await res.json() as any;
-      if (res.ok) order = json;
+      if (!res.ok) throw createError(502, 'GATEWAY_ERROR', json.message || `PayPal order lookup failed (HTTP ${res.status})`);
+      order = json;
     } else {
       // Fallback: list recent orders and match by the reference_id we set at
       // initialize. Only an order whose purchase_unit reference_id equals the
       // requested reference is accepted (a different order is NOT a match).
       const res = await fetch(`${getBase()}/v2/checkout/orders`, { headers });
       const json = await res.json() as any;
+      if (!res.ok) throw createError(502, 'GATEWAY_ERROR', json.message || `PayPal order search failed (HTTP ${res.status})`);
       const orders: any[] = Array.isArray(json.orders) ? json.orders : [];
       order = orders.find((o) => o?.purchase_units?.[0]?.reference_id === reference);
     }

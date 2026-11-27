@@ -40,7 +40,8 @@ export async function executionModes(_req: Request, res: Response, next: NextFun
 export async function engineWebhook(req: Request, res: Response, next: NextFunction) {
   try {
     const provider = String(req.params.provider ?? '').toUpperCase();
-    const rawBody = req.rawBody ?? (typeof req.body === 'object' ? JSON.stringify(req.body ?? {}) : String(req.body ?? ''));
-    successResponse(res, await exec.processEngineWebhook(provider, req.headers as Record<string, string | undefined>, rawBody));
+    const rawBody = req.method === 'GET' ? JSON.stringify(req.query ?? {}) : req.rawBody ?? (typeof req.body === 'object' ? JSON.stringify(req.body ?? {}) : String(req.body ?? ''));
+    const headers = { ...req.headers, ...(req.method === 'GET' ? { 'x-callback-url': req.originalUrl } : {}) } as Record<string, string | undefined>;
+    successResponse(res, await exec.processEngineWebhook(provider, headers, rawBody));
   } catch (e) { next(e); }
 }

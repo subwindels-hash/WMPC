@@ -142,7 +142,7 @@ export const envSchema = z.object({
   PAYPAL_MODE: z.enum(['sandbox', 'live']).default('sandbox'),
   PAYPAL_WEBHOOK_ID: z.string().optional(), // Session 30 DB2 — required to verify PayPal webhook signatures
   BLOCKONOMICS_API_KEY: z.string().optional(),
-  BLOCKONOMICS_XPUB: z.string().optional(),
+  BLOCKONOMICS_CALLBACK_SECRET: z.string().min(32).optional(),
 
   // Session 3 — SMS provider (abstraction; any HTTP provider)
   SMS_API_URL: z.string().optional(),

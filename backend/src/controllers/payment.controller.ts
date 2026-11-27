@@ -55,8 +55,9 @@ export async function verifyPayment(req: Request, res: Response, next: NextFunct
 export async function webhook(req: Request, res: Response, next: NextFunction) {
   try {
     const gateway = req.params.gateway as 'PAYSTACK' | 'FLUTTERWAVE' | 'STRIPE' | 'PAYPAL' | 'BLOCKONOMICS';
-    const rawBody = req.rawBody ?? JSON.stringify(req.body ?? {});
-    const result = await paymentService.handleWebhook(gateway, req.headers as Record<string, string | undefined>, rawBody);
+    const rawBody = req.method === 'GET' ? JSON.stringify(req.query ?? {}) : req.rawBody ?? JSON.stringify(req.body ?? {});
+    const headers = { ...req.headers, ...(req.method === 'GET' ? { 'x-callback-url': req.originalUrl } : {}) } as Record<string, string | undefined>;
+    const result = await paymentService.handleWebhook(gateway, headers, rawBody);
     successResponse(res, result);
   } catch (error) {
     next(error);

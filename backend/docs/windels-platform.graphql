@@ -18055,12 +18055,16 @@ type Query {
   paymentIntentEngine_listReconCases: JSON
   """GET /api/v1/payment-intent-engine/webhooks · operationId `paymentIntentEngine_listWebhooks` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   paymentIntentEngine_listWebhooks: JSON
+  """GET /api/v1/payment-intent-engine/webhooks/{provider} · operationId `paymentExecution_engineWebhook_2` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  paymentExecution_engineWebhook_2(provider: String!): JSON
   """GET /api/v1/payments/gateways · operationId `payment_listConfiguredGateways` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   payment_listConfiguredGateways: JSON
   """GET /api/v1/payments/transactions · operationId `payment_myTransactions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   payment_myTransactions: JSON
   """GET /api/v1/payments/verify · operationId `payment_verifyPayment` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   payment_verifyPayment: JSON
+  """GET /api/v1/payments/webhook/{gateway} · operationId `payment_webhook_2` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  payment_webhook_2(gateway: String!): JSON
   """GET /api/v1/pharmacy · operationId `pharmacy_getHealthcareOverview` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   pharmacy_getHealthcareOverview: JSON
   """GET /api/v1/pharmacy/admin/audit/access · operationId `pharmacy_adminAccessLogs` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

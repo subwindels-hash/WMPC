@@ -35332,6 +35332,21 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: paymentExecution_engineWebhook_2
+      summary: Engine webhook
+      tags: [Payment Execution]
+      description: Handled by paymentExecution.controller.engineWebhook
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/payments/gateways:
     get:
       operationId: payment_listConfiguredGateways
@@ -35417,6 +35432,21 @@ paths:
             schema: { type: object, additionalProperties: true }
       responses:
         '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: payment_webhook_2
+      summary: Webhook
+      tags: [Payment]
+      description: Handled by payment.controller.webhook
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
           description: Successful response
           content:
             application/json:

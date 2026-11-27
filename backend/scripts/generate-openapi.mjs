@@ -486,7 +486,7 @@ function main() {
       console.error('❌ OpenAPI spec missing. Run: node scripts/generate-openapi.mjs');
       process.exit(1);
     }
-    const current = readFileSync(OUT_FILE, 'utf8');
+    const current = readFileSync(OUT_FILE, 'utf8').replace(/\r\n?/g, '\n');
     if (current !== yaml) {
       console.error('❌ OpenAPI spec is STALE. Run: node scripts/generate-openapi.mjs');
       process.exit(1);

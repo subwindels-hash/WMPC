@@ -264,6 +264,12 @@
       "delta": 15,
       "reason": "AI Agent Ecosystem Phase 2: operations for the new goals/messages/findings/insights/sweep/halt/autonomy endpoints; spec regenerated from the live route tree.",
       "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (docs/windels-platform.openapi.yaml regenerated)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 2,
+      "reason": "Blockonomics callback correctness/security: add the provider's documented GET callback method to the existing payment and payment-intent webhook paths; callbacks require a configured random secret and API reconciliation.",
+      "ticket": "FF-2026-11-27 (docs/ops/owner-tickets/FF-2026-11-27-blockonomics-callback.md; owner sign-off pending)"
     }
   ]
 }

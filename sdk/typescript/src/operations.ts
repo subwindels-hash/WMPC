@@ -8647,6 +8647,11 @@ export class WmpcOperations {
     return this.client.request('/api/v1/payment-intent-engine/webhooks/{id}/processed', { method: 'POST', pathParams: { id }, body });
   }
 
+  /** GET /api/v1/payment-intent-engine/webhooks/{provider} · operationId: paymentExecution_engineWebhook_2 · requires bearer JWT (tenant scoping server-side via RLS) */
+  async paymentExecution_engineWebhook_2(provider: string): Promise<unknown> {
+    return this.client.request('/api/v1/payment-intent-engine/webhooks/{provider}', { method: 'GET', pathParams: { provider } });
+  }
+
   /** POST /api/v1/payment-intent-engine/webhooks/{provider} · operationId: paymentExecution_engineWebhook · requires bearer JWT (tenant scoping server-side via RLS) */
   async paymentExecution_engineWebhook(provider: string, body: Record<string, unknown>): Promise<unknown> {
     return this.client.request('/api/v1/payment-intent-engine/webhooks/{provider}', { method: 'POST', pathParams: { provider }, body });
@@ -8670,6 +8675,11 @@ export class WmpcOperations {
   /** GET /api/v1/payments/verify · operationId: payment_verifyPayment · requires bearer JWT (tenant scoping server-side via RLS) */
   async payment_verifyPayment(): Promise<unknown> {
     return this.client.request('/api/v1/payments/verify', { method: 'GET' });
+  }
+
+  /** GET /api/v1/payments/webhook/{gateway} · operationId: payment_webhook_2 · public endpoint (no bearer token required) */
+  async payment_webhook_2(gateway: string): Promise<unknown> {
+    return this.client.request('/api/v1/payments/webhook/{gateway}', { method: 'GET', pathParams: { gateway } });
   }
 
   /** POST /api/v1/payments/webhook/{gateway} · operationId: payment_webhook · public endpoint (no bearer token required) */
