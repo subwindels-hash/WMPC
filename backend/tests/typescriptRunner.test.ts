@@ -65,7 +65,7 @@ describe('bounded-memory TypeScript runner', () => {
     expect(runTypeScript(['--noEmit', '--extendedDiagnostics'], { env, totalMemory: 4096 * MiB, swapMiB: 0, spawn })).toBe(0);
     expect(spawn).toHaveBeenCalledWith(process.execPath, [
       '--max-old-space-size=3328', '--max-semi-space-size=4', '--optimize-for-size',
-      expect.stringMatching(/node_modules\/typescript\/bin\/tsc$/), '--noEmit', '--extendedDiagnostics',
+      expect.stringMatching(/node_modules[\\/]typescript[\\/]bin[\\/]tsc$/), '--noEmit', '--extendedDiagnostics',
     ], { cwd: path.resolve(__dirname, '..'), env, stdio: 'inherit' });
   });
 

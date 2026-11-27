@@ -1216,7 +1216,7 @@ describe('a tracking failure cannot affect core operations', () => {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full);
         else if (entry.name.endsWith('.ts') && /(from\s+|import\()\s*['"][^'"]*tiktokPixel\.service/.test(fs.readFileSync(full, 'utf8'))) {
-          importers.push(path.relative(path.resolve('src'), full));
+          importers.push(path.relative(path.resolve('src'), full).split(path.sep).join('/'));
         }
       }
     };

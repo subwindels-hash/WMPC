@@ -6930,6 +6930,10 @@ public sealed class WmpcOperations
     public Task<object?> PaymentIntentEngineMarkWebhookProcessed(string id, object? body) =>
         _client.Request("POST", "/api/v1/payment-intent-engine/webhooks/{id}/processed", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
+    /// <summary>GET /api/v1/payment-intent-engine/webhooks/{provider} · operationId: paymentExecution_engineWebhook_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> PaymentExecutionEngineWebhook_2(string provider) =>
+        _client.Request("GET", "/api/v1/payment-intent-engine/webhooks/{provider}", new Dictionary<string, object?> { ["provider"] = provider });
+
     /// <summary>POST /api/v1/payment-intent-engine/webhooks/{provider} · operationId: paymentExecution_engineWebhook · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> PaymentExecutionEngineWebhook(string provider, object? body) =>
         _client.Request("POST", "/api/v1/payment-intent-engine/webhooks/{provider}", new Dictionary<string, object?> { ["provider"] = provider }, body: body);
@@ -6949,6 +6953,10 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/payments/verify · operationId: payment_verifyPayment · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> PaymentVerifyPayment() =>
         _client.Request("GET", "/api/v1/payments/verify");
+
+    /// <summary>GET /api/v1/payments/webhook/{gateway} · operationId: payment_webhook_2 · public endpoint (no bearer token required)</summary>
+    public Task<object?> PaymentWebhook_2(string gateway) =>
+        _client.Request("GET", "/api/v1/payments/webhook/{gateway}", new Dictionary<string, object?> { ["gateway"] = gateway });
 
     /// <summary>POST /api/v1/payments/webhook/{gateway} · operationId: payment_webhook · public endpoint (no bearer token required)</summary>
     public Task<object?> PaymentWebhook(string gateway, object? body) =>

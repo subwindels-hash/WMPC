@@ -257,6 +257,7 @@ export async function initializePayment(input: {
         status: 'INITIATED',
         metadata: {
           ...(input.metadata ?? {}),
+          ...(result.providerTransactionId ? { provider_transaction_id: result.providerTransactionId } : {}),
           ...(result.raw ? { provider_initialize: JSON.parse(JSON.stringify(result.raw)) } : {}),
         } as never,
       }),
@@ -272,20 +273,27 @@ export async function verifyPayment(userId: number, gateway: GatewayName, refere
   const adapter = gateways[gateway];
   if (!adapter) throw createError(400, 'UNSUPPORTED_GATEWAY', 'Unsupported gateway');
 
+  // Resolve ownership and the provider-side intent ID before the network call.
+  // This avoids probing a provider for another user's reference and lets
+  // intent-based gateways verify against the exact object created at checkout.
+  const transaction = await withTenantContext(getServiceContext('paymentGateway.service'), async (dbtx) =>
+    dbtx.paymentTransaction.findUnique({ where: { gateway_gateway_reference: { gateway, gateway_reference: reference } } }),
+  );
+  if (!transaction) throw createError(404, 'PAYMENT_TRANSACTION_NOT_FOUND', 'No payment transaction matches this reference');
+  if (transaction.user_id !== userId) throw createError(403, 'FORBIDDEN', 'Payment transaction belongs to another user');
+  const transactionMetadata = transaction.metadata && typeof transaction.metadata === 'object' && !Array.isArray(transaction.metadata)
+    ? transaction.metadata as Record<string, unknown>
+    : {};
+  const providerTransactionId = typeof transactionMetadata.provider_transaction_id === 'string'
+    ? transactionMetadata.provider_transaction_id
+    : undefined;
+
   // Module 8: network verify hoisted outside the tenant-scoped transaction.
-  const result = await adapter.verify(reference);
+  const result = await adapter.verify(reference, { providerTransactionId });
 
   return withTenantContext(getServiceContext('paymentGateway.service'), async (dbtx) => {
     const prisma = dbtx;
-    const existingTransaction = await prisma.paymentTransaction.findUnique({
-      where: { gateway_gateway_reference: { gateway, gateway_reference: reference } },
-    });
-    if (!existingTransaction) {
-      throw createError(404, 'PAYMENT_TRANSACTION_NOT_FOUND', 'No payment transaction matches this reference');
-    }
-    if (existingTransaction.user_id !== userId) {
-      throw createError(403, 'FORBIDDEN', 'Payment transaction belongs to another user');
-    }
+    const existingTransaction = transaction;
     const existingMetadata = existingTransaction?.metadata && typeof existingTransaction.metadata === 'object' && !Array.isArray(existingTransaction.metadata)
       ? existingTransaction.metadata as Record<string, unknown>
       : {};

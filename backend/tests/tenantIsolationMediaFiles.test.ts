@@ -18,7 +18,7 @@ import path from 'node:path';
 const backendRoot = path.resolve(__dirname, '..');
 
 function readService(name: string): string {
-  return fs.readFileSync(path.join(backendRoot, 'src/services', name), 'utf8');
+  return fs.readFileSync(path.join(backendRoot, 'src/services', name), 'utf8').replace(/\r\n?/g, '\n');
 }
 
 function allMigrationSql(): string {

@@ -71,7 +71,7 @@ function toSegment(raw: Record<string, unknown>, cabin: CabinClass): NormalizedS
     airlineCode: carrier,
     airlineName: String(pick(raw, ['airline_name', 'airlineName', 'carrier_name']) ?? carrier),
     flightNumber: number.startsWith(carrier) ? number : `${carrier}${number}`,
-    origin: String(pick(raw, ['origin', 'departure', 'from', 'departure_airort']) ?? ''),
+    origin: String(pick(raw, ['origin', 'departure', 'from', 'departure_airport', 'departure_airort']) ?? ''),
     destination: String(pick(raw, ['destination', 'arrival', 'to', 'arrival_airport']) ?? ''),
     departAt,
     arriveAt,
@@ -130,7 +130,7 @@ function mapBooking(payload: unknown, fallback: string): SupplierOrderResult {
   const root = record(payload);
   const booking = record(root.booking ?? root.data ?? root);
   const pnr = String(pick(booking, ['pnr', 'booking_reference', 'reference', 'booking_code']) ?? '');
-  const id = String(pick(booking, ['booking_id', 'id', 'reference']) ?? pnr ?? fallback);
+  const id = String(pick(booking, ['booking_id', 'id', 'reference']) ?? (pnr || fallback));
   const tickets = arr(booking.tickets)
     .map((ticket, index) => ({
       passengerIndex: index,

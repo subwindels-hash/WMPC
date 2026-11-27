@@ -55,7 +55,10 @@ function graphQlFields(typeName) {
 }
 
 function openApiCounts() {
-  const source = read('backend/docs/windels-platform.openapi.yaml');
+  // Repository files may use CRLF on Windows checkouts. Normalize the source
+  // before applying line-anchored YAML scans so the inventory gate behaves the
+  // same on Windows and Unix.
+  const source = read('backend/docs/windels-platform.openapi.yaml').replace(/\r\n?/g, '\n');
   const block = /^paths:\n(.*?)(?=^\w)/sm.exec(source);
   if (!block) throw new Error('OpenAPI paths block not found');
   return {

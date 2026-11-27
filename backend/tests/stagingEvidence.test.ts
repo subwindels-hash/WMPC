@@ -85,7 +85,7 @@ describe('hosted staging deployment evidence', () => {
     const inputPath = path.join(directory, 'input.json');
     const reportPath = path.join(directory, 'report.json');
     fs.writeFileSync(inputPath, JSON.stringify(validInput()));
-    execFileSync(script, [], { env: { ...process.env, STAGING_EVIDENCE_INPUT: inputPath, STAGING_EVIDENCE_REPORT: reportPath } });
+    execFileSync(process.execPath, [script], { env: { ...process.env, STAGING_EVIDENCE_INPUT: inputPath, STAGING_EVIDENCE_REPORT: reportPath } });
 
     const workflow = fs.readFileSync(path.join(root, '.github/workflows/staging.yml'), 'utf8');
     expect(workflow).toContain('node scripts/staging-evidence.mjs');

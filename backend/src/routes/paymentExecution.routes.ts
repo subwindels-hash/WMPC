@@ -14,6 +14,8 @@ router.post(
   captureRawBody,
   c.engineWebhook
 );
+// Blockonomics callbacks use GET query parameters (the provider does not POST JSON).
+router.get('/webhooks/:provider', c.engineWebhook);
 
 router.use(authenticate);
 router.post('/intents/:id/execute', c.executeIntent);

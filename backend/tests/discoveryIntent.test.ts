@@ -122,6 +122,11 @@ describe('availability rules', () => {
     expect(nextAvailableDate(weekend, now)).toBe('2026-10-24');
     expect(nextAvailableDate({}, now)).toBeNull();
   });
+
+  it('uses the provider timezone when its calendar day differs from UTC', () => {
+    const lagosMonday = parseSchedule({ days: [1], timezone: 'Africa/Lagos' });
+    expect(nextAvailableDate(lagosMonday, new Date('2026-10-25T23:30:00.000Z'))).toBe('2026-10-26');
+  });
 });
 
 /* --------------------------------------------------------------- ranking */

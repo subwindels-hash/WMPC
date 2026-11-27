@@ -6925,6 +6925,10 @@ class WmpcOperations:
         """POST /api/v1/payment-intent-engine/webhooks/{id}/processed · operationId: paymentIntentEngine_markWebhookProcessed · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/payment-intent-engine/webhooks/{id}/processed", path_params={"id": id}, body=body)
 
+    def paymentExecution_engineWebhook_2(self, provider: str) -> object:
+        """GET /api/v1/payment-intent-engine/webhooks/{provider} · operationId: paymentExecution_engineWebhook_2 · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/payment-intent-engine/webhooks/{provider}", path_params={"provider": provider})
+
     def paymentExecution_engineWebhook(self, provider: str, body: object) -> object:
         """POST /api/v1/payment-intent-engine/webhooks/{provider} · operationId: paymentExecution_engineWebhook · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("POST", "/api/v1/payment-intent-engine/webhooks/{provider}", path_params={"provider": provider}, body=body)
@@ -6944,6 +6948,10 @@ class WmpcOperations:
     def payment_verifyPayment(self) -> object:
         """GET /api/v1/payments/verify · operationId: payment_verifyPayment · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/payments/verify")
+
+    def payment_webhook_2(self, gateway: str) -> object:
+        """GET /api/v1/payments/webhook/{gateway} · operationId: payment_webhook_2 · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/payments/webhook/{gateway}", path_params={"gateway": gateway})
 
     def payment_webhook(self, gateway: str, body: object) -> object:
         """POST /api/v1/payments/webhook/{gateway} · operationId: payment_webhook · public endpoint (no bearer token required)"""

@@ -1360,7 +1360,7 @@ describe('the consent purpose is registered and separate', () => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full);
-        else if (entry.name.endsWith('.ts') && fs.readFileSync(full, 'utf8').includes('google_analytics_measurement')) offenders.push(path.relative(path.resolve('src'), full));
+        else if (entry.name.endsWith('.ts') && fs.readFileSync(full, 'utf8').includes('google_analytics_measurement')) offenders.push(path.relative(path.resolve('src'), full).split(path.sep).join('/'));
       }
     };
     walk(path.resolve('src'));

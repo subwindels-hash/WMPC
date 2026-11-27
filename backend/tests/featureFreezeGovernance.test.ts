@@ -31,7 +31,8 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
         // + 15 (AI Agent Ecosystem Phase 2 operations; AI-AGENT-ECOSYSTEM-2026-11-21)
-        openApiOperations: 2478,
+        // + 2 Blockonomics GET webhook routes (approved exception FF-2026-11-27)
+        openApiOperations: 2480,
       }),
     );
   });

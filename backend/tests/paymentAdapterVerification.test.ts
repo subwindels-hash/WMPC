@@ -5,7 +5,7 @@ import { paystackGateway } from '../src/services/gateways/paystack.gateway.js';
 import { flutterwaveGateway } from '../src/services/gateways/flutterwave.gateway.js';
 import { stripeGateway } from '../src/services/gateways/stripe.gateway.js';
 import { paypalGateway } from '../src/services/gateways/paypal.gateway.js';
-import { blockonomicsGateway, blockonomicsCallbackSecret } from '../src/services/gateways/blockonomics.gateway.js';
+import { blockonomicsGateway } from '../src/services/gateways/blockonomics.gateway.js';
 
 // Provider credentials used by the offline adapter tests. Set before the
 // first `env` access (validateEnv in beforeAll re-parses process.env).
@@ -19,7 +19,7 @@ process.env.PAYPAL_CLIENT_SECRET = 'unit-paypal-secret';
 process.env.PAYPAL_WEBHOOK_ID = 'unit-paypal-webhook-id';
 process.env.PAYPAL_MODE = 'sandbox';
 process.env.BLOCKONOMICS_API_KEY = 'unit-blockonomics-key';
-process.env.BLOCKONOMICS_XPUB = 'xpub1unit';
+process.env.BLOCKONOMICS_CALLBACK_SECRET = 'unit-blockonomics-callback-secret-32chars';
 process.env.PUBLIC_BASE_URL = 'http://localhost:5000';
 process.env.FRONTEND_URL = 'http://localhost:3000';
 
@@ -289,6 +289,11 @@ describe('PayPal adapter verification', () => {
     expect(result).toMatchObject({ status: 'SUCCESS', reference: 'PAY-1', providerTransactionId: 'ORDER-4', amount: 125 });
   });
 
+  it('surfaces PayPal lookup failures instead of masking them as PENDING', async () => {
+    mockFetch([{ match: (u) => u.includes('/v2/checkout/orders/'), status: 503, json: { message: 'temporarily unavailable' } }]);
+    await expect(paypalGateway.verify('PAY-1', { providerTransactionId: 'ORDER-1' })).rejects.toMatchObject({ code: 'GATEWAY_ERROR' });
+  });
+
   it('verifyWebhook maps PAYMENT.CAPTURE.COMPLETED to SUCCESS', async () => {
     const raw = JSON.stringify({
       event_type: 'PAYMENT.CAPTURE.COMPLETED',
@@ -337,42 +342,70 @@ describe('PayPal adapter verification', () => {
 });
 
 describe('Blockonomics adapter verification', () => {
-  it('verify returns the confirmed tx amount in BTC with confirmations', async () => {
+  it('creates a fiat intent and uses the provider BTC quote in satoshis', async () => {
     mockFetch([
-      {
-        match: (u) => u.includes('/txlist'),
-        json: [{ status: 2, value: 12345678, txid: 'tx1', confirmations: 2, time: 1767225845 }],
-      },
+      { match: (u, init) => u.endsWith('/v2/payment_intents') && init?.method === 'POST', json: { data: { id: 'pi_12345678' } } },
+      { match: (u, init) => u.endsWith('/v2/pay/pi_12345678') && init?.method === 'POST', json: { data: { address: 'bc1qtest', crypto_amount: '123456', expires_timestamp: 1767226000 } } },
     ]);
-    const result = await blockonomicsGateway.verify('PAY-BTC');
-    expect(result).toMatchObject({
-      status: 'SUCCESS',
+    const result = await blockonomicsGateway.initialize({
+      amount: 12.5,
+      currency: 'USD',
       reference: 'PAY-BTC',
-      providerTransactionId: 'tx1',
-      currency: 'BTC',
-      confirmations: 2,
+      email: 'buyer@example.com',
+      metadata: { callbackPath: '/api/v1/payment-intent-engine/webhooks/blockonomics' },
     });
-    expect(result!.amount).toBeCloseTo(0.12345678, 8);
-    expect(result!.paidAt).toBe(new Date(1767225845 * 1000).toISOString());
+    expect(result).toMatchObject({ gateway: 'BLOCKONOMICS', reference: 'PAY-BTC', providerTransactionId: 'pi_12345678', amount: 12.5, currency: 'USD' });
+    expect(result.authorizationUrl).toContain('/checkout/blockonomics?intentId=pi_12345678');
+    expect(result.raw).toMatchObject({ address: 'bc1qtest', cryptoAmount: '0.00123456', satoshis: 123456 });
   });
 
-  it('verify returns PENDING when no confirmed transaction exists', async () => {
-    mockFetch([{ match: (u) => u.includes('/txlist'), json: [{ status: 0, value: 1, time: 1 }] }]);
-    expect((await blockonomicsGateway.verify('PAY-BTC')).status).toBe('PENDING');
+  it('verifies a paid fiat intent against its stored provider ID and WMPC reference', async () => {
+    mockFetch([{
+      match: (u) => u.endsWith('/v2/payment_intents/pi_12345678'),
+      json: { data: { id: 'pi_12345678', extra_data: 'PAY-BTC', status: 'paid', amount: '12.50', currency: 'USD', payments: [{ status: 'confirmed', txid: 'tx1', paid_timestamp: 1767225845 }] } },
+    }]);
+    const result = await blockonomicsGateway.verify('PAY-BTC', { providerTransactionId: 'pi_12345678' });
+    expect(result).toMatchObject({ status: 'SUCCESS', reference: 'PAY-BTC', providerTransactionId: 'pi_12345678', amount: 12.5, currency: 'USD', paidAt: new Date(1767225845 * 1000).toISOString() });
   });
 
-  it('verifyWebhook returns amount/currency/confirmations bound to the reference', async () => {
+  it('returns PENDING for an unconfirmed intent and for a mismatched reference', async () => {
+    mockFetch([{
+      match: (u) => u.endsWith('/v2/payment_intents/pi_12345678'),
+      json: { data: { id: 'pi_12345678', extra_data: 'SOMEONE-ELSE', status: 'processing', amount: '12.50', currency: 'USD' } },
+    }]);
+    expect((await blockonomicsGateway.verify('PAY-BTC', { providerTransactionId: 'pi_12345678' })).status).toBe('PENDING');
+  });
+
+  it('surfaces Blockonomics API failures instead of treating them as unpaid', async () => {
+    mockFetch([{ match: (u) => u.includes('/v2/payment_intents/'), status: 503, json: { message: 'temporarily unavailable' } }]);
+    await expect(blockonomicsGateway.verify('PAY-BTC', { providerTransactionId: 'pi_12345678' })).rejects.toMatchObject({ code: 'GATEWAY_ERROR' });
+  });
+
+  it('verifies GET intent callbacks against canonical API state', async () => {
     const reference = 'PAY-BTC';
-    const url = `http://localhost:5000/callback?secret=${blockonomicsCallbackSecret(reference)}&ref=${reference}`;
-    const raw = JSON.stringify({ status: 2, value: 12345678, txid: 'tx2', confirmations: 3, time: 1767225845 });
+    const url = `http://localhost:5000/callback?secret=${process.env.BLOCKONOMICS_CALLBACK_SECRET}&id=pi_12345678`;
+    const raw = JSON.stringify({ status: 'paid', amount: '999999', extra_data: 'FORGED' });
+    mockFetch([{
+      match: (u) => u.endsWith('/v2/payment_intents/pi_12345678'),
+      json: { data: { id: 'pi_12345678', extra_data: reference, status: 'paid', amount: '12.50', currency: 'USD' } },
+    }]);
     const result = await blockonomicsGateway.verifyWebhook({ 'x-callback-url': url }, raw);
-    expect(result).toMatchObject({ status: 'SUCCESS', reference, providerTransactionId: 'tx2', currency: 'BTC', confirmations: 3 });
-    expect(result!.amount).toBeCloseTo(0.12345678, 8);
+    expect(result).toMatchObject({ status: 'SUCCESS', reference, providerTransactionId: 'pi_12345678', amount: 12.5, currency: 'USD' });
   });
 
-  it('verifyWebhook rejects a callback whose secret does not bind to the reference', async () => {
-    const reference = 'PAY-BTC';
-    const url = `http://localhost:5000/callback?secret=${blockonomicsCallbackSecret('OTHER')}&ref=${reference}`;
+  it('rejects callbacks with the wrong configured secret', async () => {
+    const url = 'http://localhost:5000/callback?secret=wrong-secret&id=pi_12345678';
     await expect(blockonomicsGateway.verifyWebhook({ 'x-callback-url': url }, '{}')).rejects.toMatchObject({ code: 'INVALID_SIGNATURE' });
+  });
+
+  it('does not trust forged paid status, amount or reference from callback parameters', async () => {
+    const url = `http://localhost:5000/callback?secret=${process.env.BLOCKONOMICS_CALLBACK_SECRET}&id=pi_12345678`;
+    mockFetch([{ match: (u) => u.endsWith('/v2/payment_intents/pi_12345678'), json: { data: { id: 'pi_12345678', extra_data: 'PAY-BTC', status: 'unpaid', amount: '12.50', currency: 'USD' } } }]);
+    const result = await blockonomicsGateway.verifyWebhook(
+      { 'x-callback-url': url },
+      JSON.stringify({ status: 'paid', amount: '999999999', extra_data: 'FORGED' }),
+    );
+    expect(result).toMatchObject({ status: 'PENDING', reference: 'PAY-BTC' });
+    expect(result?.providerTransactionId).toBe('pi_12345678');
   });
 });

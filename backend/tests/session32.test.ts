@@ -283,6 +283,6 @@ describe('baseline DDL builder — full schema generation', () => {
     const dmmf = (await pkg.getDMMF({ datamodel })) as unknown as Parameters<typeof buildBaselineSql>[0]['dmmf'];
     const fresh = buildBaselineSql({ datamodel, dmmf }).sql;
     const checkedIn = fs.readFileSync(path.join(root, 'prisma', 'migrations', '000000000000_baseline', 'migration.sql'), 'utf8');
-    expect(checkedIn).toBe(fresh);
+    expect(checkedIn.replace(/\r\n?/g, '\n')).toBe(fresh.replace(/\r\n?/g, '\n'));
   }, 30000);
 });

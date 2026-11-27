@@ -409,10 +409,10 @@ export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
     id: 'blockonomics',
     label: 'Blockonomics (Bitcoin)',
     group: 'payments',
-    purpose: 'Bitcoin payment addresses and on-chain confirmation callbacks.',
+    purpose: 'BTC payment intents, payer quotes, and verified intent callbacks. Configure each Blockonomics store callback with the WMPC callback path and BLOCKONOMICS_CALLBACK_SECRET.',
     credentials: [
       { name: 'apiKey', label: 'API key', source: 'env', envVar: 'BLOCKONOMICS_API_KEY', required: false },
-      { name: 'xpub', label: 'Extended public key (xpub)', source: 'env', envVar: 'BLOCKONOMICS_XPUB', required: false },
+      { name: 'callbackSecret', label: 'Callback secret (at least 32 characters)', source: 'env', envVar: 'BLOCKONOMICS_CALLBACK_SECRET', required: false },
     ],
     fields: [],
   },

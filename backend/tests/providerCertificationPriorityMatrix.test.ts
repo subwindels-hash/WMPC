@@ -325,7 +325,10 @@ describe('Session 4 — Priority 1–8 External Provider Contract, Signature, Id
     // Uncredentialed provider-certification harness fails closed and sets productionCertified=false
     const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wmpc-prov-cert-'));
     try {
-      const run = spawnSync('npx', ['tsx', 'scripts/provider-certification.ts'], {
+      const run = spawnSync(process.execPath, [
+        path.join(backendRoot, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
+        'scripts/provider-certification.ts',
+      ], {
         cwd: backendRoot,
         env: {
           PATH: process.env.PATH ?? '',

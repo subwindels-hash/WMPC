@@ -79,6 +79,10 @@ export function useInfiniteScroll({
 
     window.addEventListener('scroll', checkScrollPosition, { passive: true });
     window.addEventListener('resize', checkScrollPosition, { passive: true });
+    // The user may have reached the bottom while a request was in flight.
+    // Recheck when the observer becomes active again so loading the current
+    // page does not require an extra scroll event to resume pagination.
+    checkScrollPosition();
 
     return () => {
       observer?.disconnect();

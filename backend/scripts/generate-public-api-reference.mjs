@@ -24,7 +24,9 @@ const accept = process.argv.includes('--accept-source-changes');
 const reviewFile = path.join(backend, 'docs/api-reference-review.json');
 const outputFile = path.join(repo, 'frontend/src/lib/public-api-reference.json');
 const read = (relative) => fs.readFileSync(path.join(backend, relative), 'utf8');
-const hash = (text) => createHash('sha256').update(text).digest('hex');
+// Git may check these UTF-8 files out with CRLF on Windows. Pin semantic source
+// content independent of the checkout's line-ending convention.
+const hash = (text) => createHash('sha256').update(text.replace(/\r\n?/g, '\n')).digest('hex');
 
 // These private source paths are NEVER emitted into the frontend artifact.
 const sources = new Set([
@@ -238,7 +240,7 @@ const document = {
 await SwaggerParser.validate(structuredClone(document), { resolve: { external: false } });
 const json = JSON.stringify(document, null, 2) + '\n';
 if (check) {
-  if (!fs.existsSync(outputFile) || fs.readFileSync(outputFile, 'utf8') !== json) throw new Error('Public API reference is stale. Run api-reference:generate after reviewing sources.');
+  if (!fs.existsSync(outputFile) || fs.readFileSync(outputFile, 'utf8').replace(/\r\n?/g, '\n') !== json) throw new Error('Public API reference is stale. Run api-reference:generate after reviewing sources.');
   console.log(`PASS: public API reference — ${PUBLIC_OPERATIONS.length + giftCardOperationIds.size} reviewed operations; OpenAPI and examples valid; sources unchanged.`);
 } else {
   fs.writeFileSync(outputFile, json);

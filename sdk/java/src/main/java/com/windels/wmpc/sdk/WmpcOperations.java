@@ -10382,6 +10382,12 @@ public final class WmpcOperations
         return client.request("POST", "/api/v1/payment-intent-engine/webhooks/{id}/processed", WmpcClient.of("id", id), Map.of(), body);
     }
 
+    /** GET /api/v1/payment-intent-engine/webhooks/{provider} · operationId: paymentExecution_engineWebhook_2 · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object paymentExecution_engineWebhook_2(String provider)
+    {
+        return client.request("GET", "/api/v1/payment-intent-engine/webhooks/{provider}", WmpcClient.of("provider", provider), Map.of(), null);
+    }
+
     /** POST /api/v1/payment-intent-engine/webhooks/{provider} · operationId: paymentExecution_engineWebhook · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object paymentExecution_engineWebhook(String provider, String body)
     {
@@ -10410,6 +10416,12 @@ public final class WmpcOperations
     public Object payment_verifyPayment()
     {
         return client.request("GET", "/api/v1/payments/verify", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/payments/webhook/{gateway} · operationId: payment_webhook_2 · public endpoint (no bearer token required) */
+    public Object payment_webhook_2(String gateway)
+    {
+        return client.request("GET", "/api/v1/payments/webhook/{gateway}", WmpcClient.of("gateway", gateway), Map.of(), null);
     }
 
     /** POST /api/v1/payments/webhook/{gateway} · operationId: payment_webhook · public endpoint (no bearer token required) */

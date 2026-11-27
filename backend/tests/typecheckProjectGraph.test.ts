@@ -62,7 +62,7 @@ describe('dependency-aware TypeScript project graph', () => {
     const { root, src, sourceFiles, options } = temporarySourceTree();
     const graph = collectLocalDependencyGraph(sourceFiles, options, src);
     const a = path.join(src, 'a.ts');
-    const dependencies = [...(graph.get(a) ?? [])].map((file) => path.relative(root, file)).sort();
+    const dependencies = [...(graph.get(a) ?? [])].map((file) => path.relative(root, file).split(path.sep).join('/')).sort();
 
     expect(dependencies).toEqual([
       'src/b.ts',

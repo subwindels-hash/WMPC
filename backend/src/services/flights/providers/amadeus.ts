@@ -324,7 +324,7 @@ export const amadeusAdapter: SupplierAdapter = {
     try {
       await supplierRequest(ctx, {
         path: '/v1/reference-data/locations',
-        query: { subType: 'AIRPORT', keyword: 'LOS', page: { limit: 1 } as unknown as string },
+        query: { subType: 'AIRPORT', keyword: 'LOS', 'page[limit]': 1 },
         headers: await authHeaders(ctx),
         operation: 'health',
       });

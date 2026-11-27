@@ -297,7 +297,7 @@ const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frida
 /** Parse a natural booking request into an absolute instant (deterministic). */
 export function parseRequestedSlot(message: string, now: Date = new Date()): { dateISO: string; time: string } | null {
   const text = message.toLowerCase();
-  const iso = message.match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
+  const iso = message.match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?/i);
   if (iso) {
     const parsed = new Date(iso[0]);
     if (!Number.isNaN(parsed.getTime())) return { dateISO: parsed.toISOString().slice(0, 10), time: parsed.toISOString().slice(11, 16) };

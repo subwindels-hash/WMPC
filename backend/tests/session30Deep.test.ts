@@ -5,10 +5,10 @@ import {
   FINANCIAL_EVENT_TYPES,
   FINANCIAL_EVENT_CONSUMERS,
 } from '../src/services/financialEvents.service.js';
-import { blockonomicsCallbackSecret, blockonomicsCallbackRef } from '../src/services/gateways/blockonomics.gateway.js';
+import { blockonomicsCallbackRef } from '../src/services/gateways/blockonomics.gateway.js';
 import { paypalWebhookSignatureHeaders } from '../src/services/gateways/paypal.gateway.js';
 import { failoverSelect, intentState, providerEligible, webhookEventNormalize } from '../src/services/paymentIntentEngine.service.js';
-import { mergeHealthIntoAccounts } from '../src/services/paymentExecution.service.js';
+import { mergeHealthIntoAccounts, providerConfirmationDisposition } from '../src/services/paymentExecution.service.js';
 
 // Session 30 Deep Batch 2 — pure-helper tests for the repaired surfaces:
 // LIVE money landing (settlement_failure bus signal), honest payout ledger
@@ -47,28 +47,21 @@ describe('payment.settlement_failure — LIVE money-landing signal (Session 30 D
   });
 });
 
-describe('blockonomics callback reference binding (Session 30 DB2)', () => {
-  it('secret is deterministic sha256(ref)[0..16] and binds to the reference', () => {
-    const ref = 'PI-WMPC-0001';
-    const secret = blockonomicsCallbackSecret(ref);
-    expect(secret).toMatch(/^[0-9a-f]{16}$/);
-    expect(blockonomicsCallbackSecret(ref)).toBe(secret); // deterministic — replays dedupe
-    expect(blockonomicsCallbackSecret('PI-WMPC-0002')).not.toBe(secret);
+describe('blockonomics callback parsing', () => {
+  it('callback URL carries the configured secret and provider intent ID', () => {
+    const id = 'pi_12345678';
+    const secret = 'deployment-secret-which-is-long-and-random-123';
+    const url = `https://api.example.com/api/v1/payment-intent-engine/webhooks/blockonomics?secret=${secret}&id=${id}`;
+    const parsed = blockonomicsCallbackRef(url);
+    expect(parsed.id).toBe(id);
+    expect(parsed.secret).toBe(secret);
   });
 
-  it('callback URL carries both the secret binding and the actual ref (engine can resolve the intent)', () => {
-    const ref = 'PI-WMPC-0001';
-    const url = `https://api.example.com/api/v1/payment-intent-engine/webhooks/blockonomics?secret=${blockonomicsCallbackSecret(ref)}&ref=${encodeURIComponent(ref)}`;
+  it('parses both callback query string and bare query parameters', () => {
+    const url = `secret=deployment-secret&id=pi_12345678`;
     const parsed = blockonomicsCallbackRef(url);
-    expect(parsed.ref).toBe(ref);
-    expect(parsed.secret).toBe(blockonomicsCallbackSecret(ref));
-  });
-
-  it('secret mismatch vs ref is detectable (rejected in the adapter)', () => {
-    const url = `https://api.example.com/webhook?secret=${blockonomicsCallbackSecret('OTHER-REF')}&ref=PI-WMPC-0001`;
-    const parsed = blockonomicsCallbackRef(url);
-    expect(parsed.ref).toBe('PI-WMPC-0001');
-    expect(parsed.secret).not.toBe(blockonomicsCallbackSecret('PI-WMPC-0001'));
+    expect(parsed.id).toBe('pi_12345678');
+    expect(parsed.secret).toBe('deployment-secret');
   });
 });
 
@@ -143,6 +136,14 @@ describe('provider health feeds routing — no dead seam (Session 30 DB2)', () =
     );
     expect(Number(healthy[0].success_rate)).toBe(96);
     expect(Number(healthy[1].success_rate)).toBe(88);
+  });
+});
+
+describe('live payment confirmation disposition', () => {
+  it('keeps pending provider payments open for later verification or callbacks', () => {
+    expect(providerConfirmationDisposition('PENDING')).toBe('PENDING');
+    expect(providerConfirmationDisposition('SUCCESS')).toBe('SUCCEEDED');
+    expect(providerConfirmationDisposition('FAILED')).toBe('FAILED');
   });
 });
 

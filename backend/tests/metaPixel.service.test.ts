@@ -723,7 +723,8 @@ describe('no Purchase without a server-verified payment', () => {
   describe('every order status the database can hold', () => {
     const schema = fs.readFileSync(path.resolve('prisma/domains/01_identity_orders_escrow_wallet.prisma'), 'utf8');
     const enumValues = (name: string, source: string): string[] => {
-      const block = source.match(new RegExp(`enum ${name} \\{([^}]*)\\}`));
+      const uncommented = source.replace(/\/\/.*$/gm, '');
+      const block = uncommented.match(new RegExp(`^enum ${name} \\{([^}]*)\\}`, 'm'));
       if (!block) throw new Error(`enum ${name} not found`);
       return block[1].split('\n').map((line) => line.replace(/\/\/.*$/, '').trim()).filter(Boolean);
     };
@@ -1034,7 +1035,7 @@ describe('a tracking failure cannot affect core operations', () => {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full);
         else if (entry.name.endsWith('.ts') && /(from\s+|import\()\s*['"][^'"]*metaPixel\.service/.test(fs.readFileSync(full, 'utf8'))) {
-          importers.push(path.relative(path.resolve('src'), full));
+          importers.push(path.relative(path.resolve('src'), full).split(path.sep).join('/'));
         }
       }
     };
@@ -1305,7 +1306,7 @@ describe('server-side forwarding cannot bypass consent, because there is none', 
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full);
-        else if (/\.(ts|js|json)$/.test(entry.name)) files.push([path.relative(path.resolve('.'), full), fs.readFileSync(full, 'utf8')]);
+        else if (/\.(ts|js|json)$/.test(entry.name)) files.push([path.relative(path.resolve('.'), full).split(path.sep).join('/'), fs.readFileSync(full, 'utf8')]);
       }
     };
     walk(path.resolve('src'));
