@@ -65,9 +65,10 @@ function randomKey(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function readKey(storage: Storage, name: string): string | null {
+function readKey(storage: 'localStorage' | 'sessionStorage', name: string): string | null {
   try {
-    const value = storage.getItem(name);
+    // Resolve the property inside the guard: the getter itself can throw.
+    const value = window[storage].getItem(name);
     return value && KEY_PATTERN.test(value) ? value : null;
   } catch {
     return null;
@@ -222,7 +223,7 @@ export function initVisitorTracker(): void {
   if (typeof window === 'undefined') return;
   started = true;
 
-  let visitorKey = readKey(localStorage, VISITOR_KEY_STORAGE);
+  let visitorKey = readKey('localStorage', VISITOR_KEY_STORAGE);
   if (!visitorKey) {
     visitorKey = randomKey();
     try {
@@ -232,7 +233,7 @@ export function initVisitorTracker(): void {
     }
   }
 
-  let sessionKey = readKey(sessionStorage, SESSION_KEY_STORAGE);
+  let sessionKey = readKey('sessionStorage', SESSION_KEY_STORAGE);
   if (!sessionKey) {
     sessionKey = randomKey();
     try {

@@ -5,6 +5,7 @@ import { ReactReduxContext } from 'react-redux';
 import { detectBrowserCountry } from '@/lib/countryDetection';
 import type { RootState } from '@/store';
 import { loadMarketCountry } from '@/lib/marketPreferences';
+import { preferenceStorage } from '@/lib/browserStorage';
 
 /** `true` for a plausible ISO 3166-1 alpha-2 code. */
 function isCountryCode(value: unknown): value is string {
@@ -43,7 +44,7 @@ export default function useDetectedCountry(): string {
       } catch {
         accountCountry = undefined;
       }
-      const marketSelected = Boolean(window.localStorage.getItem('wmpc:market-country'));
+      const marketSelected = Boolean(preferenceStorage.getItem('wmpc:market-country'));
       setCountry(
         marketSelected ? loadMarketCountry() : isCountryCode(accountCountry)
           ? accountCountry.trim().toUpperCase()

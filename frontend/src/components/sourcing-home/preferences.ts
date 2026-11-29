@@ -1,5 +1,7 @@
 'use client';
 
+import { preferenceStorage } from '@/lib/browserStorage';
+
 import { detectBrowserLocale } from '@/lib/localeDetection';
 import {
   clearManualSelection,
@@ -9,7 +11,7 @@ import {
 
 function formattingLocale(): string {
   if (typeof window === 'undefined') return 'en-US';
-  const country = window.localStorage.getItem('wmpc:market-country') || 'NG';
+  const country = preferenceStorage.getItem('wmpc:market-country') || 'NG';
   try { return new Intl.Locale(loadLanguage(), { region: country }).toString(); } catch { return 'en-US'; }
 }
 
@@ -108,9 +110,9 @@ export const LANGUAGES: Array<{ code: string; label: string }> = [
 export function loadCurrency(): string {
   if (typeof window === 'undefined') return 'NGN';
   return (
-    window.localStorage.getItem('wmpc:display-currency') ||
-    window.localStorage.getItem('wmpc:currency') ||
-    window.localStorage.getItem('wmpc_display_currency') ||
+    preferenceStorage.getItem('wmpc:display-currency') ||
+    preferenceStorage.getItem('wmpc:currency') ||
+    preferenceStorage.getItem('wmpc_display_currency') ||
     'NGN'
   );
 }
@@ -119,7 +121,7 @@ export function loadCurrency(): string {
 export function hasSavedCurrency(): boolean {
   if (typeof window === 'undefined') return false;
   return Boolean(
-    window.localStorage.getItem('wmpc:currency') || window.localStorage.getItem('wmpc_display_currency'),
+    preferenceStorage.getItem('wmpc:currency') || preferenceStorage.getItem('wmpc_display_currency'),
   );
 }
 
@@ -129,20 +131,20 @@ let applyingDetectedPreferences = false;
 
 function markManualChoice() {
   if (typeof window === 'undefined' || applyingDetectedPreferences) return;
-  window.localStorage.setItem(PREFERENCE_SOURCE_KEY, 'manual');
+  preferenceStorage.setItem(PREFERENCE_SOURCE_KEY, 'manual');
 }
 
 /** True while both values simply follow what the browser reports. */
 export function isFollowingDevice(): boolean {
   if (typeof window === 'undefined') return false;
-  return window.localStorage.getItem(PREFERENCE_SOURCE_KEY) === 'auto';
+  return preferenceStorage.getItem(PREFERENCE_SOURCE_KEY) === 'auto';
 }
 
 export function saveCurrency(code: string) {
   if (typeof window === 'undefined') return;
   markManualChoice();
-  window.localStorage.setItem('wmpc:currency', code);
-  window.localStorage.setItem('wmpc_display_currency', code);
+  preferenceStorage.setItem('wmpc:currency', code);
+  preferenceStorage.setItem('wmpc_display_currency', code);
   // An explicit pick by the visitor is a manual display-currency choice; the
   // localization layer records it (and keeps the country they are shopping
   // from) so the server resolves the rate. Automatic detection never lands
@@ -158,22 +160,22 @@ export function saveCurrency(code: string) {
 
 export function loadLanguage(): string {
   if (typeof window === 'undefined') return 'en';
-  return window.localStorage.getItem('wmpc:lang') || window.localStorage.getItem('wmpc_display_language') || 'en';
+  return preferenceStorage.getItem('wmpc:lang') || preferenceStorage.getItem('wmpc_display_language') || 'en';
 }
 
 /** True once the shopper has chosen a language (a manual choice always wins). */
 export function hasSavedLanguage(): boolean {
   if (typeof window === 'undefined') return false;
   return Boolean(
-    window.localStorage.getItem('wmpc:lang') || window.localStorage.getItem('wmpc_display_language'),
+    preferenceStorage.getItem('wmpc:lang') || preferenceStorage.getItem('wmpc_display_language'),
   );
 }
 
 export function saveLanguage(code: string) {
   if (typeof window === 'undefined') return;
   markManualChoice();
-  window.localStorage.setItem('wmpc:lang', code);
-  window.localStorage.setItem('wmpc_display_language', code);
+  preferenceStorage.setItem('wmpc:lang', code);
+  preferenceStorage.setItem('wmpc_display_language', code);
   if (typeof document !== 'undefined') {
     document.documentElement.lang = code;
     document.documentElement.dir = ['ar', 'ur', 'fa', 'he'].includes(code.toLowerCase()) ? 'rtl' : 'ltr';
@@ -216,7 +218,7 @@ export function applyDetectedPreferences(options: { force?: boolean } = {}): {
     applyingDetectedPreferences = false;
   }
   if (languageApplied || currencyApplied) {
-    window.localStorage.setItem(PREFERENCE_SOURCE_KEY, 'auto');
+    preferenceStorage.setItem(PREFERENCE_SOURCE_KEY, 'auto');
   }
   return {
     language: languageApplied ? detected.language : loadLanguage(),

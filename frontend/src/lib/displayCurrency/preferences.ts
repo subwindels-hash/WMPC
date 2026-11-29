@@ -1,5 +1,7 @@
 'use client';
 
+import { preferenceStorage } from '@/lib/browserStorage';
+
 /**
  * Visitor country / display-currency preferences
  * ============================================================
@@ -55,22 +57,28 @@ export function normalizeCurrency(value: unknown): string | null {
 
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;
-  for (const part of document.cookie.split(';')) {
-    const [key, ...rest] = part.split('=');
-    if (key?.trim() === name) return decodeURIComponent(rest.join('=').trim());
-  }
+  try {
+    for (const part of document.cookie.split(';')) {
+      const [key, ...rest] = part.split('=');
+      if (key?.trim() === name) return decodeURIComponent(rest.join('=').trim());
+    }
+  } catch { /* Cookies may be blocked or contain a malformed escape sequence. */ }
   return null;
 }
 
 function writeCookie(name: string, value: string, maxAge = COOKIE_MAX_AGE_SECONDS): void {
   if (typeof document === 'undefined') return;
   const secure = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
+  try {
+    document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
+  } catch { /* A blocked cookie must not prevent the UI preference change. */ }
 }
 
 function deleteCookie(name: string): void {
   if (typeof document === 'undefined') return;
-  document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax`;
+  try {
+    document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax`;
+  } catch { /* Cookie storage is optional. */ }
 }
 
 /**
@@ -81,10 +89,10 @@ function deleteCookie(name: string): void {
  */
 export function loadManualSelection(): DisplaySelection | null {
   if (typeof window === 'undefined') return null;
-  const source = window.localStorage.getItem(DISPLAY_SOURCE_KEY) ?? readCookie(DISPLAY_COOKIES.source);
+  const source = preferenceStorage.getItem(DISPLAY_SOURCE_KEY) ?? readCookie(DISPLAY_COOKIES.source);
   if (source !== 'manual') return null;
-  const country = normalizeCountry(window.localStorage.getItem(DISPLAY_COUNTRY_KEY) ?? readCookie(DISPLAY_COOKIES.country));
-  const currency = normalizeCurrency(window.localStorage.getItem(DISPLAY_CURRENCY_KEY) ?? readCookie(DISPLAY_COOKIES.currency));
+  const country = normalizeCountry(preferenceStorage.getItem(DISPLAY_COUNTRY_KEY) ?? readCookie(DISPLAY_COOKIES.country));
+  const currency = normalizeCurrency(preferenceStorage.getItem(DISPLAY_CURRENCY_KEY) ?? readCookie(DISPLAY_COOKIES.currency));
   if (!country && !currency) return null;
   return { country, currency };
 }
@@ -95,24 +103,24 @@ export function saveManualSelection(selection: DisplaySelection): DisplaySelecti
   const currency = normalizeCurrency(selection.currency);
   if (typeof window !== 'undefined') {
     if (country) {
-      window.localStorage.setItem(DISPLAY_COUNTRY_KEY, country);
+      preferenceStorage.setItem(DISPLAY_COUNTRY_KEY, country);
       writeCookie(DISPLAY_COOKIES.country, country);
     } else {
-      window.localStorage.removeItem(DISPLAY_COUNTRY_KEY);
+      preferenceStorage.removeItem(DISPLAY_COUNTRY_KEY);
       deleteCookie(DISPLAY_COOKIES.country);
     }
     if (currency) {
-      window.localStorage.setItem(DISPLAY_CURRENCY_KEY, currency);
+      preferenceStorage.setItem(DISPLAY_CURRENCY_KEY, currency);
       writeCookie(DISPLAY_COOKIES.currency, currency);
     } else {
-      window.localStorage.removeItem(DISPLAY_CURRENCY_KEY);
+      preferenceStorage.removeItem(DISPLAY_CURRENCY_KEY);
       deleteCookie(DISPLAY_COOKIES.currency);
     }
     if (country || currency) {
-      window.localStorage.setItem(DISPLAY_SOURCE_KEY, 'manual');
+      preferenceStorage.setItem(DISPLAY_SOURCE_KEY, 'manual');
       writeCookie(DISPLAY_COOKIES.source, 'manual');
     } else {
-      window.localStorage.removeItem(DISPLAY_SOURCE_KEY);
+      preferenceStorage.removeItem(DISPLAY_SOURCE_KEY);
       deleteCookie(DISPLAY_COOKIES.source);
     }
     window.dispatchEvent(new CustomEvent(DISPLAY_CHANGED_EVENT, { detail: { country, currency, source: country || currency ? 'manual' : 'auto' } }));
@@ -126,9 +134,9 @@ export function saveManualSelection(selection: DisplaySelection): DisplaySelecti
 /** Restore automatic detection: the next request re-detects from the IP. */
 export function clearManualSelection(): void {
   if (typeof window === 'undefined') return;
-  window.localStorage.removeItem(DISPLAY_COUNTRY_KEY);
-  window.localStorage.removeItem(DISPLAY_CURRENCY_KEY);
-  window.localStorage.removeItem(DISPLAY_SOURCE_KEY);
+  preferenceStorage.removeItem(DISPLAY_COUNTRY_KEY);
+  preferenceStorage.removeItem(DISPLAY_CURRENCY_KEY);
+  preferenceStorage.removeItem(DISPLAY_SOURCE_KEY);
   deleteCookie(DISPLAY_COOKIES.country);
   deleteCookie(DISPLAY_COOKIES.currency);
   deleteCookie(DISPLAY_COOKIES.source);
