@@ -9908,10 +9908,16 @@ public final class WmpcOperations
         return client.request("DELETE", "/api/v1/notifications/{id}", WmpcClient.of("id", id), Map.of(), null);
     }
 
-    /** PUT /api/v1/notifications/{id}/archive · operationId: notification_archive · requires bearer JWT (tenant scoping server-side via RLS) */
+    /** POST /api/v1/notifications/{id}/archive · operationId: notification_archive · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object notification_archive(String id, String body)
     {
-        return client.request("PUT", "/api/v1/notifications/{id}/archive", WmpcClient.of("id", id), Map.of(), body);
+        return client.request("POST", "/api/v1/notifications/{id}/archive", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/notifications/{id}/read · operationId: notification_markRead_2 · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object notification_markRead_2(String id, String body)
+    {
+        return client.request("POST", "/api/v1/notifications/{id}/read", WmpcClient.of("id", id), Map.of(), body);
     }
 
     /** PUT /api/v1/notifications/{id}/read · operationId: notification_markRead · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -9920,10 +9926,10 @@ public final class WmpcOperations
         return client.request("PUT", "/api/v1/notifications/{id}/read", WmpcClient.of("id", id), Map.of(), body);
     }
 
-    /** PUT /api/v1/notifications/{id}/unarchive · operationId: notification_unarchive · requires bearer JWT (tenant scoping server-side via RLS) */
+    /** POST /api/v1/notifications/{id}/unarchive · operationId: notification_unarchive · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object notification_unarchive(String id, String body)
     {
-        return client.request("PUT", "/api/v1/notifications/{id}/unarchive", WmpcClient.of("id", id), Map.of(), body);
+        return client.request("POST", "/api/v1/notifications/{id}/unarchive", WmpcClient.of("id", id), Map.of(), body);
     }
 
     /** POST /api/v1/notifications/archive-all · operationId: notification_archiveAll · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -9948,6 +9954,36 @@ public final class WmpcOperations
     public Object notification_updatePreference(String body)
     {
         return client.request("PUT", "/api/v1/notifications/preferences", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/notifications/push/public-key · operationId: notification_getPushPublicKey · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object notification_getPushPublicKey()
+    {
+        return client.request("GET", "/api/v1/notifications/push/public-key", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/notifications/push/subscribe · operationId: notification_registerPushSubscription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object notification_registerPushSubscription(String body)
+    {
+        return client.request("POST", "/api/v1/notifications/push/subscribe", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/notifications/push/subscriptions · operationId: notification_listPushSubscriptions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object notification_listPushSubscriptions()
+    {
+        return client.request("GET", "/api/v1/notifications/push/subscriptions", Map.of(), Map.of(), null);
+    }
+
+    /** DELETE /api/v1/notifications/push/subscriptions/{id} · operationId: notification_removePushSubscription · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object notification_removePushSubscription(String id)
+    {
+        return client.request("DELETE", "/api/v1/notifications/push/subscriptions/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/notifications/push/test · operationId: notification_sendTestPush · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object notification_sendTestPush(String body)
+    {
+        return client.request("POST", "/api/v1/notifications/push/test", Map.of(), Map.of(), body);
     }
 
     /** POST /api/v1/notifications/read-all · operationId: notification_markAllRead · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -10116,6 +10152,24 @@ public final class WmpcOperations
     public Object order_getOrder(String id)
     {
         return client.request("GET", "/api/v1/orders/{id}", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/orders/{id}/cancel · operationId: order_cancelOrder · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object order_cancelOrder(String id, String body)
+    {
+        return client.request("POST", "/api/v1/orders/{id}/cancel", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/orders/{id}/confirm-delivery · operationId: order_confirmOrderDelivery · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object order_confirmOrderDelivery(String id, String body)
+    {
+        return client.request("POST", "/api/v1/orders/{id}/confirm-delivery", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/orders/{id}/receipt · operationId: order_getOrderReceipt · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object order_getOrderReceipt(String id)
+    {
+        return client.request("GET", "/api/v1/orders/{id}/receipt", WmpcClient.of("id", id), Map.of(), null);
     }
 
     /** PUT /api/v1/orders/{id}/status · operationId: order_updateOrderStatus · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -11408,6 +11462,24 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/products/{id}/offers", WmpcClient.of("id", id), Map.of(), null);
     }
 
+    /** GET /api/v1/products/{id}/questions · operationId: product_listProductQuestions · public endpoint (no bearer token required) */
+    public Object product_listProductQuestions(String id)
+    {
+        return client.request("GET", "/api/v1/products/{id}/questions", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/products/{id}/questions · operationId: product_askProductQuestion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object product_askProductQuestion(String id, String body)
+    {
+        return client.request("POST", "/api/v1/products/{id}/questions", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/products/{id}/questions/{questionId}/answers · operationId: product_answerProductQuestion · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object product_answerProductQuestion(String id, String questionId, String body)
+    {
+        return client.request("POST", "/api/v1/products/{id}/questions/{questionId}/answers", WmpcClient.of("id", "questionId", id, questionId), Map.of(), body);
+    }
+
     /** PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object product_setReaction(String id, String body)
     {
@@ -11454,6 +11526,30 @@ public final class WmpcOperations
     public Object product_listManagedCategories()
     {
         return client.request("GET", "/api/v1/products/categories/manage", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/products/compare · operationId: product_compareProducts · public endpoint (no bearer token required) */
+    public Object product_compareProducts()
+    {
+        return client.request("GET", "/api/v1/products/compare", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/products/compare/saved · operationId: product_getSavedComparison · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object product_getSavedComparison()
+    {
+        return client.request("GET", "/api/v1/products/compare/saved", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/products/compare/saved · operationId: product_addSavedComparison · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object product_addSavedComparison(String body)
+    {
+        return client.request("POST", "/api/v1/products/compare/saved", Map.of(), Map.of(), body);
+    }
+
+    /** DELETE /api/v1/products/compare/saved/{productId} · operationId: product_removeSavedComparison · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object product_removeSavedComparison(String productId)
+    {
+        return client.request("DELETE", "/api/v1/products/compare/saved/{productId}", WmpcClient.of("productId", productId), Map.of(), null);
     }
 
     /** POST /api/v1/products/media-upload · operationId: product_uploadProductMedia · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -12144,6 +12240,12 @@ public final class WmpcOperations
     public Object review_listProductReviews(String productId)
     {
         return client.request("GET", "/api/v1/reviews/product/{productId}", WmpcClient.of("productId", productId), Map.of(), null);
+    }
+
+    /** POST /api/v1/reviews/upload-photo · operationId: review_uploadReviewPhoto · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object review_uploadReviewPhoto(String body)
+    {
+        return client.request("POST", "/api/v1/reviews/upload-photo", Map.of(), Map.of(), body);
     }
 
     /** GET /api/v1/search · operationId: search_search · public endpoint (no bearer token required) */
@@ -14832,6 +14934,24 @@ public final class WmpcOperations
     public Object wishlist_isInWishlist(String productId)
     {
         return client.request("GET", "/api/v1/wishlist/{productId}/status", WmpcClient.of("productId", productId), Map.of(), null);
+    }
+
+    /** POST /api/v1/wishlist/alerts · operationId: wishlist_upsertAlert · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object wishlist_upsertAlert(String body)
+    {
+        return client.request("POST", "/api/v1/wishlist/alerts", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/wishlist/alerts/{productId} · operationId: wishlist_getAlertStatus · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object wishlist_getAlertStatus(String productId)
+    {
+        return client.request("GET", "/api/v1/wishlist/alerts/{productId}", WmpcClient.of("productId", productId), Map.of(), null);
+    }
+
+    /** DELETE /api/v1/wishlist/alerts/{productId} · operationId: wishlist_disableAlert · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object wishlist_disableAlert(String productId)
+    {
+        return client.request("DELETE", "/api/v1/wishlist/alerts/{productId}", WmpcClient.of("productId", productId), Map.of(), null);
     }
 
     /** POST /api/v1/wishlist/items/move · operationId: wishlist_moveItem · requires bearer JWT (tenant scoping server-side via RLS) */

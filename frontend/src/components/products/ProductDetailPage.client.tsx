@@ -19,6 +19,9 @@ import VariantOptionsPicker from '@/components/products/VariantOptionsPicker';
 import { hasVariantOptions, weightPremium } from '@/lib/variantOptions';
 import type { SelectedOptions } from '@/types/store.types';
 import WishlistButton from '@/components/wishlist/WishlistButton';
+import CompareButton from '@/components/products/CompareButton';
+import ProductAlertControl from '@/components/products/ProductAlertControl';
+import ProductQASection from '@/components/products/ProductQASection';
 import ShowLoveButton from '@/components/showLove/ShowLoveButton';
 import ApplauseButton from '@/components/applause/ApplauseButton';
 import ReviewList from '@/components/reviews/ReviewList';
@@ -610,6 +613,13 @@ export default function ProductDetailPageClient() {
               <ProductActions product={product} quantity={effectiveQty} layout="buybox" selectedOptions={options} disabled={!inStock} />
             </div>
 
+            <ProductAlertControl
+              productId={product.id}
+              inStock={inStock}
+              currentPrice={unitPrice}
+              currency={product.currency || 'NGN'}
+            />
+
             {/* Shipping facts the vendor recorded, per zone. Fees for a given
                 address are worked out at checkout, never guessed here. */}
             <div className="mt-4 space-y-1 border-t border-[#E7E7E7] pt-3 text-xs text-slate-700" data-testid="shipping-summary">
@@ -643,6 +653,7 @@ export default function ProductDetailPageClient() {
 
             <div className="mt-3 flex flex-wrap gap-2">
               <WishlistButton productId={product.id} />
+              <CompareButton productId={product.id} />
               <ShareProduct name={product.name} />
             </div>
             <div className="mt-3">
@@ -673,6 +684,9 @@ export default function ProductDetailPageClient() {
       <div className="mt-8">
         <OtherSellers productId={productId} currentPrice={unitPrice} />
       </div>
+
+      {/* Public Product Q&A ("Ask the Seller") */}
+      <ProductQASection productId={productId} vendorId={product.vendor_id} />
 
       {/* Reviews */}
       <section id="reviews" className="mt-10 scroll-mt-24">

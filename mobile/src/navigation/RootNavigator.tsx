@@ -93,6 +93,14 @@ import {
 } from "../screens/content/AuctionScreens";
 import { LiveScreen, LivePlayerScreen } from "../screens/content/LiveScreens";
 import { FoodScreen, FoodVendorScreen } from "../screens/content/FoodScreens";
+import {
+  CoursePlayerScreen,
+  FlightsScreen,
+  ForumScreen,
+  ForumTopicScreen,
+  InstallmentsScreen,
+} from "../screens/content/ParityScreens";
+import { registerExpoPushNotifications } from "../services/pushNotifications.service";
 import { AccessDeniedScreen } from "../screens/system/AccessDeniedScreen";
 import { infoPageFor } from "./linkRouter";
 import { rootNavigationRef } from "./navigationRef";
@@ -220,6 +228,11 @@ const linking: LinkingOptions<RootStackParamList> = {
       HelpArticle: "help/:slug",
       FAQ: "faq",
       Affiliate: "affiliate",
+      CoursePlayer: { path: "courses/:id", parse: num.parse },
+      Flights: "flights",
+      Installments: "installments",
+      Forum: "forum",
+      ForumTopic: { path: "forum/:topicId", parse: { topicId: Number } },
       RecentlyViewed: "recently-viewed",
       Recommendations: "recommendations",
       VendorWorkspace: "vendor",
@@ -532,8 +545,14 @@ const STARTUP_FALLBACK_MS = 800;
 export function RootNavigator() {
   const dispatch = useAppDispatch();
   const authLoading = useAppSelector((s) => s.auth.isLoading);
+  const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
   const hydratedCart = useAppSelector((s) => s.cart.hydrated);
   const [startupFallbackReached, setStartupFallbackReached] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void registerExpoPushNotifications().catch(() => undefined);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     const timer = setTimeout(() => setStartupFallbackReached(true), STARTUP_FALLBACK_MS);
@@ -641,6 +660,11 @@ export function RootNavigator() {
         <RootStack.Screen name="Library" component={LibraryScreen} />
         <RootStack.Screen name="Bookings" component={BookingsScreen} />
         <RootStack.Screen name="Affiliate" component={AffiliateScreen} />
+        <RootStack.Screen name="CoursePlayer" component={CoursePlayerScreen} />
+        <RootStack.Screen name="Flights" component={FlightsScreen} />
+        <RootStack.Screen name="Installments" component={InstallmentsScreen} />
+        <RootStack.Screen name="Forum" component={ForumScreen} />
+        <RootStack.Screen name="ForumTopic" component={ForumTopicScreen} />
         <RootStack.Screen name="GiftCards" component={GiftCardsScreen} />
         <RootStack.Screen
           name="GiftCardDetail"

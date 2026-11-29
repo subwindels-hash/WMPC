@@ -72,9 +72,13 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     // ENABLE-only from 20261121000000_ai_agent_ecosystem, so they grow the
     // ENABLE-only candidate set by three (regenerated with
     // `node scripts/force-rls-cutover.mjs` — cutover and rollback include them).
-    expect(enabled.size).toBe(855);
-    expect(forced.size).toBe(154);
-    expect(candidates.length).toBe(701); // 855 enabled - 154 already FORCE
+    // 855/154/701 -> 856/155/701 (2026-11-27): Post-purchase & push notifications
+    // table (push_subscriptions) ships ENABLE+FORCE from
+    // 20261127120000_post_purchase_reviews_alerts_push, moving `enabled` and
+    // `forced` together while keeping the ENABLE-only candidate set at 701.
+    expect(enabled.size).toBe(856);
+    expect(forced.size).toBe(155);
+    expect(candidates.length).toBe(701); // 856 enabled - 155 already FORCE
   });
 
   it('covers every ENABLE-only candidate exactly once in the cutover script', () => {

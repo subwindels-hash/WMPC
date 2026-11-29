@@ -1803,7 +1803,7 @@ describe('module 25 — wallet/escrow/payments read posture', () => {
 describe('module 26 — orders/checkout read posture', () => {
   it('order.service: getOrder + resolveOrderPromotionDiscount run platform-scoped', () => {
     const svc = read('src/services/order.service.ts');
-    expect((svc.match(/withTenantContext\(orderPlatformContext\(\)/g) ?? []).length).toBe(2);
+    expect((svc.match(/withTenantContext\(orderPlatformContext\(\)/g) ?? []).length).toBe(5);
     expect(svc).toContain("serviceIdentity: 'order.public'");
     const getStart = svc.indexOf('export async function getOrder');
     const getBody = svc.slice(getStart, svc.indexOf('export async function listOrders'));

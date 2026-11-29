@@ -214,3 +214,53 @@ export async function updateOrderStatus(req: Request, res: Response, next: NextF
     next(error);
   }
 }
+
+export async function cancelOrder(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const orderId = parseInt(req.params.id, 10);
+    if (isNaN(orderId)) throw createError(400, 'INVALID_INPUT', 'Invalid order ID');
+    const body = z.object({ reason: z.string().max(500).optional() }).parse(req.body ?? {});
+    const order = await orderService.cancelOrderByCustomer(orderId, req.user.userId, body.reason);
+    try {
+      const { onOrderStatusChanged } = await import('../services/vendorPayout.service.js');
+      await onOrderStatusChanged(orderId, order.status, req.user.userId, body.reason);
+    } catch (hookError) {
+      console.error('[vendor-payout] cancel hook failed:', (hookError as Error).message);
+    }
+    successResponse(res, order);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function confirmOrderDelivery(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const orderId = parseInt(req.params.id, 10);
+    if (isNaN(orderId)) throw createError(400, 'INVALID_INPUT', 'Invalid order ID');
+    const body = z.object({ note: z.string().max(500).optional() }).parse(req.body ?? {});
+    const order = await orderService.confirmOrderDeliveryByCustomer(orderId, req.user.userId, body.note);
+    try {
+      const { onOrderStatusChanged } = await import('../services/vendorPayout.service.js');
+      await onOrderStatusChanged(orderId, 'COMPLETED', req.user.userId, body.note);
+    } catch (hookError) {
+      console.error('[vendor-payout] confirm-delivery hook failed:', (hookError as Error).message);
+    }
+    successResponse(res, order);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getOrderReceipt(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const orderId = parseInt(req.params.id, 10);
+    if (isNaN(orderId)) throw createError(400, 'INVALID_INPUT', 'Invalid order ID');
+    const receipt = await orderService.getOrderReceipt(orderId, req.user.userId, req.user.roleName);
+    successResponse(res, receipt);
+  } catch (error) {
+    next(error);
+  }
+}

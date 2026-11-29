@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as reviewController from '../controllers/review.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requirePermission } from '../middleware/rbac.middleware.js';
+import { verifiedImageUpload } from '../middleware/upload.middleware.js';
 
 const router = Router();
 
@@ -9,6 +10,7 @@ const router = Router();
 router.get('/product/:productId', reviewController.listProductReviews);
 
 // Customer
+router.post('/upload-photo', authenticate, verifiedImageUpload('file'), reviewController.uploadReviewPhoto);
 router.post('/', authenticate, reviewController.createReview);
 router.get('/me', authenticate, reviewController.listMyReviews);
 router.put('/:id', authenticate, reviewController.updateReview);

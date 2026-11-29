@@ -67,7 +67,7 @@ which is the correct reading while hosted blockers remain open.
 | Capability | Implemented | Tested | Staged | Certified | Tier |
 |---|---|---|---|---|---|
 | Nigerian services (`nigerian-services`) | yes | yes | yes | no | `STAGED` |
-| TripGic travel control plane (`tripgic`) | yes | yes | no | no | `TESTED` |
+| TripGic travel control plane (`tripgic`) | yes | yes | yes | no | `STAGED` |
 
 ### Segments
 
@@ -89,8 +89,8 @@ which is the correct reading while hosted blockers remain open.
 | Tier | Capabilities |
 |---|---|
 | `PRODUCTION_CERTIFIED` | 0 |
-| `STAGED` | 22 |
-| `TESTED` | 1 |
+| `STAGED` | 23 |
+| `TESTED` | 0 |
 | `IMPLEMENTED` | 0 |
 | `ABSENT` | 0 |
 
@@ -98,17 +98,17 @@ which is the correct reading while hosted blockers remain open.
 
 | Artifact | Count | Measured from |
 |---|---|---|
-| Prisma models | 882 | `backend/prisma/schema.prisma` |
+| Prisma models | 883 | `backend/prisma/schema.prisma` |
 | Prisma enums | 115 | `backend/prisma/schema.prisma` |
-| Migrations | 156 | `backend/prisma/migrations/` |
+| Migrations | 157 | `backend/prisma/migrations/` |
 | Mounted API route groups | 239 | `backend/src/routes/index.ts` |
 | Route modules | 238 | `backend/src/routes/*.routes.ts` |
 | Service modules | 516 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 526 | `backend/tests/` |
-| Frontend test files | 219 | `frontend/tests/` |
-| Browser E2E specs | 10 | `frontend/e2e/` |
-| Frontend pages | 348 | `frontend/src/app/**/page.tsx` |
+| Backend test files | 534 | `backend/tests/` |
+| Frontend test files | 222 | `frontend/tests/` |
+| Browser E2E specs | 11 | `frontend/e2e/` |
+| Frontend pages | 349 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 9 | `.github/workflows/` |
 | Operational runbooks | 15 | `docs/ops/*-runbook.md` |
 

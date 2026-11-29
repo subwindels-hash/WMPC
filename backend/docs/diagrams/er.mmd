@@ -39,6 +39,7 @@ erDiagram
     USER ||--o{ EVENTWAITLIST : "event_waitlists"
     USER ||--o{ NOTIFICATION : "notifications"
     USER ||--o{ NOTIFICATIONPREFERENCE : "notification_preferences"
+    USER ||--o{ PUSHSUBSCRIPTION : "push_subscriptions"
     USER ||--o{ ANALYTICSEVENT : "analytics_events"
     USER ||--o{ ANALYTICSEVENT : "analytics_vendor_events"
     USER ||--o{ PAYMENTTRANSACTION : "payment_transactions"
@@ -273,6 +274,7 @@ erDiagram
     SHIPMENTSTATUSHISTORY ||--|| SHIPMENT : "shipment"
     COMMISSIONRECORD ||--|| ORDER : "order"
     COMMISSIONRECORD ||--|| USER : "vendor"
+    PUSHSUBSCRIPTION ||--|| USER : "user"
     HOMEPAGE ||--o| USER : "manager"
     HOMEPAGE ||--o| USER : "activator"
     VENDORSTORESETTING ||--|| USER : "vendor"
@@ -1292,6 +1294,7 @@ erDiagram
         Int rating
         String title
         String body
+        String images[]
         Boolean is_verified_purchase
         Boolean is_demo
         String vendor_reply
@@ -1318,6 +1321,10 @@ erDiagram
         Int list_id
         Decimal saved_price
         Decimal notified_price
+        Boolean notify_on_restock
+        Boolean notify_on_price_drop
+        Decimal target_price
+        DateTime restock_notified_at
     }
     WISHLIST {
         Int id
@@ -1715,6 +1722,20 @@ erDiagram
         DateTime created_at
         DateTime updated_at
         Int tenant_id
+    }
+    PUSHSUBSCRIPTION {
+        Int id
+        Int tenant_id
+        Int user_id
+        String platform
+        String endpoint
+        String p256dh_key
+        String auth_key
+        String device_label
+        Boolean is_active
+        DateTime last_delivered_at
+        DateTime created_at
+        DateTime updated_at
     }
     HOMEPAGE {
         Int id

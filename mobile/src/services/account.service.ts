@@ -775,3 +775,77 @@ export async function submitDestinationOwnershipEvidence(
     input,
   );
 }
+
+/* ---------------- Product Q&A & Stock/Price Alerts ---------------- */
+
+export interface ProductQuestionItem {
+  id: number;
+  product_id?: number;
+  productId?: number;
+  question: string;
+  is_answered?: boolean;
+  isAnswered?: boolean;
+  created_at?: string;
+  createdAt?: string;
+  authorName?: string;
+  user?: { first_name?: string; last_name?: string } | null;
+  answers?: {
+    id: number;
+    answer: string;
+    is_official?: boolean;
+    isVendor?: boolean;
+    authorName?: string;
+    created_at?: string;
+    createdAt?: string;
+    user?: { first_name?: string; last_name?: string; role?: string } | null;
+  }[];
+}
+
+export async function getProductQuestions(
+  productId: number,
+): Promise<ProductQuestionItem[]> {
+  try {
+    const data = await getData<
+      ProductQuestionItem[] | { items?: ProductQuestionItem[] }
+    >(`/products/${productId}/questions`);
+    return Array.isArray(data) ? data : (data?.items ?? []);
+  } catch {
+    return [];
+  }
+}
+
+export async function askProductQuestion(
+  productId: number,
+  question: string,
+): Promise<ProductQuestionItem> {
+  return postData<ProductQuestionItem>(`/products/${productId}/questions`, {
+    question,
+  });
+}
+
+export interface ProductAlertStatus {
+  saved: boolean;
+  notifyOnRestock: boolean;
+  notifyOnPriceDrop: boolean;
+  targetPrice: number | null;
+}
+
+export async function getProductAlertStatus(
+  productId: number,
+): Promise<ProductAlertStatus | null> {
+  try {
+    return await getData<ProductAlertStatus>(`/wishlist/alerts/${productId}`);
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertProductAlert(input: {
+  productId: number;
+  notifyOnRestock?: boolean;
+  notifyOnPriceDrop?: boolean;
+  targetPrice?: number | null;
+}): Promise<ProductAlertStatus> {
+  return postData<ProductAlertStatus>("/wishlist/alerts", input);
+}
+

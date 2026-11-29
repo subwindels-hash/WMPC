@@ -25,6 +25,7 @@ import { computeListingQuality } from './productQuality.service.js';
 import { sanitizeProductHtml } from '../utils/productHtml.js';
 import { notify } from './notification.service.js';
 import { appendRealtimeEvent } from './realtimeEvent.service.js';
+import { dispatchProductAlerts } from './wishlist.service.js';
 
 type Tx = Parameters<Parameters<typeof withTenantContext>[1]>[0];
 
@@ -904,8 +905,9 @@ export async function bulkAction(vendorId: number, productIds: number[], action:
   const ids = [...new Set(productIds)].slice(0, 500);
   if (!ids.length) throw createError(400, 'NO_PRODUCTS', 'Select at least one product.');
   const ctx = await vendorCtx(vendorId);
-  return withTenantContext(ctx, async (tx) => {
-    const owned = await tx.product.findMany({ where: { id: { in: ids }, vendor_id: vendorId }, select: { id: true, price: true, status: true } });
+  const alertQueue: Array<{ id: number; previousStock: number; newStock: number; previousPrice: number; newPrice: number }> = [];
+  const summary = await withTenantContext(ctx, async (tx) => {
+    const owned = await tx.product.findMany({ where: { id: { in: ids }, vendor_id: vendorId }, select: { id: true, price: true, stock: true, status: true } });
     const ownedIds = owned.map((p) => p.id);
     let affected = 0;
     switch (action.kind) {
@@ -934,12 +936,16 @@ export async function bulkAction(vendorId: number, productIds: number[], action:
       case 'price_percent': {
         if (!(action.percent > -100 && action.percent <= 1000)) throw createError(400, 'INVALID_PERCENT', 'Percent must be between -100 and 1000.');
         for (const p of owned) {
-          const next = Math.round(Number(p.price) * (1 + action.percent / 100) * 100) / 100;
+          const prevPrice = Number(p.price);
+          const next = Math.round(prevPrice * (1 + action.percent / 100) * 100) / 100;
           if (next <= 0) continue;
           await tx.product.update({ where: { id: p.id }, data: { price: next } });
           await tx.productPriceHistory.create({
             data: withTenantId({ product_id: p.id, old_price: p.price, new_price: next, reason: `Bulk ${action.percent}% adjustment`, changed_by: vendorId }),
           });
+          if (next < prevPrice) {
+            alertQueue.push({ id: p.id, previousStock: p.stock ?? 0, newStock: p.stock ?? 0, previousPrice: prevPrice, newPrice: next });
+          }
           affected++;
         }
         break;
@@ -949,6 +955,7 @@ export async function bulkAction(vendorId: number, productIds: number[], action:
         for (const p of owned) {
           const inv = await tx.productInventory.findUnique({ where: { product_id: p.id } });
           const before = inv?.quantity ?? 0;
+          const prevAvail = inv?.available ?? p.stock ?? 0;
           const next = action.kind === 'stock_set' ? action.quantity : Math.max(0, before + action.delta);
           const reserved = inv?.reserved ?? 0; const damaged = inv?.damaged ?? 0;
           const available = Math.max(0, next - reserved - damaged);
@@ -958,6 +965,9 @@ export async function bulkAction(vendorId: number, productIds: number[], action:
             data: withTenantId({ product_id: p.id, type: 'ADJUSTMENT', quantity: next, balance_before: before, balance_after: next, note: 'Bulk stock update' }),
           });
           await tx.product.update({ where: { id: p.id }, data: { stock: available } });
+          if (prevAvail <= 0 && available > 0) {
+            alertQueue.push({ id: p.id, previousStock: prevAvail, newStock: available, previousPrice: Number(p.price), newPrice: Number(p.price) });
+          }
           affected++;
         }
         break;
@@ -966,6 +976,10 @@ export async function bulkAction(vendorId: number, productIds: number[], action:
     for (const id of ownedIds) invalidateCatalogCaches(id);
     return { requested: ids.length, owned: ownedIds.length, affected };
   });
+  for (const item of alertQueue) {
+    void dispatchProductAlerts(item.id, item).catch(() => undefined);
+  }
+  return summary;
 }
 
 // ---------------------------------------------------------------------------
@@ -1167,7 +1181,18 @@ export async function safeAdjustInventory(
     }
     await tx.product.update({ where: { id: productId }, data: { stock: after!.available } });
     invalidateCatalogCaches(productId);
-    return tx.productInventory.findUnique({ where: { product_id: productId } });
+    const updatedInv = await tx.productInventory.findUnique({ where: { product_id: productId } });
+    return { updatedInv, previousStock: inv.available ?? product.stock ?? 0, price: Number(product.price) };
+  }).then(({ updatedInv, previousStock, price }) => {
+    if (previousStock <= 0 && (updatedInv?.available ?? 0) > 0) {
+      void dispatchProductAlerts(productId, {
+        previousStock,
+        newStock: updatedInv!.available,
+        previousPrice: price,
+        newPrice: price,
+      }).catch(() => undefined);
+    }
+    return updatedInv;
   });
 }
 
@@ -1240,15 +1265,55 @@ export async function vendorReviews(vendorId: number, query: { page?: number; li
     const mine = await tx.product.findMany({ where: { vendor_id: vendorId }, select: { id: true, name: true } });
     const nameBy = new Map(mine.map((p) => [p.id, p.name]));
     const where = { product_id: { in: query.productId ? [query.productId] : mine.map((p) => p.id) } };
-    const [items, total] = await Promise.all([
+    const [items, total, rawQuestions] = await Promise.all([
       tx.review.findMany({
         where, orderBy: { created_at: 'desc' }, skip: (page - 1) * limit, take: limit,
         include: { user: { select: { id: true, first_name: true, last_name: true } } },
       }),
       tx.review.count({ where }),
+      tx.productQuestion.findMany({
+        where,
+        orderBy: { created_at: 'desc' },
+        take: 50,
+        include: {
+          answers: {
+            orderBy: [{ is_vendor: 'desc' }, { created_at: 'asc' }],
+          },
+        },
+      }),
     ]);
+    const qaUserIds = Array.from(
+      new Set([
+        ...rawQuestions.map((q) => q.user_id),
+        ...rawQuestions.flatMap((q) => q.answers.map((a) => a.user_id)),
+      ]),
+    );
+    const qaUsers = qaUserIds.length
+      ? await tx.user.findMany({
+          where: { id: { in: qaUserIds } },
+          select: { id: true, first_name: true, last_name: true },
+        })
+      : [];
+    const qaUserById = new Map(qaUsers.map((u) => [u.id, u]));
     return {
       items: items.map((r) => ({ ...r, productName: nameBy.get(r.product_id) ?? null })),
+      questions: rawQuestions.map((q) => ({
+        id: q.id,
+        product_id: q.product_id,
+        productName: nameBy.get(q.product_id) ?? null,
+        question: q.question,
+        is_answered: q.is_answered,
+        created_at: q.created_at,
+        user: qaUserById.get(q.user_id) ?? null,
+        answers: q.answers.map((a) => ({
+          id: a.id,
+          answer: a.answer,
+          is_vendor: a.is_vendor,
+          is_official: a.is_vendor,
+          created_at: a.created_at,
+          user: qaUserById.get(a.user_id) ?? null,
+        })),
+      })),
       meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
     };
   });

@@ -276,7 +276,7 @@ export async function verifyPayment(userId: number, gateway: GatewayName, refere
   // Resolve ownership and the provider-side intent ID before the network call.
   // This avoids probing a provider for another user's reference and lets
   // intent-based gateways verify against the exact object created at checkout.
-  const transaction = await withTenantContext(getServiceContext('paymentGateway.service'), async (dbtx) =>
+  const transaction = await withTenantContext(paymentUserContext(await resolvePaymentUserTenant(userId)), async (dbtx) =>
     dbtx.paymentTransaction.findUnique({ where: { gateway_gateway_reference: { gateway, gateway_reference: reference } } }),
   );
   if (!transaction) throw createError(404, 'PAYMENT_TRANSACTION_NOT_FOUND', 'No payment transaction matches this reference');

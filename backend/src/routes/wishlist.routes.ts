@@ -23,6 +23,9 @@ router.delete('/lists/:listId', wishlistController.deleteList);
 router.post('/lists/:listId/share', wishlistController.shareList);
 router.post('/items/move', wishlistController.moveItem);
 router.get('/price-drops', wishlistController.priceDrops);
+router.post('/alerts', wishlistController.upsertAlert);
+router.get('/alerts/:productId', wishlistController.getAlertStatus);
+router.delete('/alerts/:productId', wishlistController.disableAlert);
 
 router.delete('/:productId', wishlistController.removeFromWishlist);
 router.get('/:productId/status', wishlistController.isInWishlist);

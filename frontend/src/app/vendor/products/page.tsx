@@ -42,7 +42,6 @@ export default function VendorProductsDashboard() {
   const [drafts, setDrafts] = useState<Array<{ id: number; title: string; updated_at: string }>>([]);
   const [bulkKind, setBulkKind] = useState('archive');
   const [bulkBusy, setBulkBusy] = useState(false);
-  const [revision, setRevision] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -56,7 +55,7 @@ export default function VendorProductsDashboard() {
     } catch {
       setError('Your product catalogue could not be loaded. Please retry.');
     } finally { setLoading(false); }
-  }, [tab, search, type, sort, page, revision]);
+  }, [tab, search, type, sort, page]);
 
   useEffect(() => { const t = setTimeout(load, search ? 300 : 0); return () => clearTimeout(t); }, [load, search]);
 
@@ -71,7 +70,7 @@ export default function VendorProductsDashboard() {
       if (action === 'archive' && !window.confirm(`Archive "${row.name}"? It will disappear from the storefront but can be restored.`)) return;
       const out = await vendorProductsApi.publish(row.id, action);
       toast.success(action === 'publish_now' && out.routedToReview ? 'Submitted for approval' : `Now ${STATUS_LABELS[out.product.status] ?? out.product.status}`);
-      setRevision((r) => r + 1);
+      void load();
     } catch (e) {
       toast.error((e as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message || 'Action failed');
     }
@@ -95,7 +94,7 @@ export default function VendorProductsDashboard() {
     try {
       const out = await vendorProductsApi.bulk([...selected], action);
       toast.success(`${out.affected} of ${out.requested} product(s) updated`);
-      setSelected(new Set()); setRevision((r) => r + 1);
+      setSelected(new Set()); void load();
     } catch { toast.error('Bulk action failed'); }
     setBulkBusy(false);
   }

@@ -12,6 +12,8 @@ import api from '@/lib/api';
 import { REGISTRATION_COUNTRIES, DEFAULT_REGISTRATION_COUNTRY, dialCodeFor, swapPhoneDialCode } from '@/lib/countries';
 import { User } from '@/types/auth.types';
 import { ROLE_LABELS } from '@/lib/constants';
+import AddressBookCard from '@/components/profile/AddressBookCard';
+import PushNotificationSettings from '@/components/notificationCenter/PushNotificationSettings';
 
 export default function ProfilePage() {
   const [user, setUser] = useState<User | null>(null);
@@ -214,6 +216,10 @@ export default function ProfilePage() {
                   </div>
                 )}
               </Card>
+
+              <AddressBookCard />
+
+              <PushNotificationSettings />
 
               <Card title="WMPC Newsletter" subtitle="Marketplace news, offers, product updates and vendor opportunities">
                 <div id="newsletter" className="flex flex-wrap items-center justify-between gap-4">

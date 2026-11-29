@@ -37,10 +37,16 @@ import {
 } from "../../services/catalog.service";
 import {
   addToWishlist,
+  askProductQuestion,
   createReview,
+  getProductAlertStatus,
+  getProductQuestions,
   getProductReviews,
   getWishlist,
   removeFromWishlist,
+  upsertProductAlert,
+  type ProductAlertStatus,
+  type ProductQuestionItem,
 } from "../../services/account.service";
 import { useAppDispatch, useAppSelector } from "../../store";
 import { addToCart } from "../../store/cartSlice";
@@ -80,21 +86,28 @@ export function ProductScreen({ navigation, route }: Props) {
   const [reviewBusy, setReviewBusy] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
   const [question, setQuestion] = useState("");
+  const [askBusy, setAskBusy] = useState(false);
+  const [alertStatus, setAlertStatus] = useState<ProductAlertStatus | null>(
+    null,
+  );
+  const [alertBusy, setAlertBusy] = useState(false);
 
   const { data, loading, error, reload, refresh } = useAsync(async () => {
-    const [product, reviews, related] = await Promise.all([
+    const [product, reviews, related, questions] = await Promise.all([
       getProduct(id),
       getProductReviews(id, 1, 6).catch(() => ({
         items: [] as Review[],
         pagination: { page: 1, limit: 6, total: 0, totalPages: 1 },
       })),
       getRelatedProducts(id, 8).catch(() => [] as Product[]),
+      getProductQuestions(id).catch(() => [] as ProductQuestionItem[]),
     ]);
     return {
       product,
       reviews: reviews.items,
       reviewTotal: reviews.pagination.total,
       related,
+      questions,
     };
   }, [id]);
 
@@ -108,6 +121,11 @@ export function ProductScreen({ navigation, route }: Props) {
     getWishlist()
       .then((items) => {
         if (active) setLiked(items.some((item) => item.product_id === id));
+      })
+      .catch(() => undefined);
+    getProductAlertStatus(id)
+      .then((status) => {
+        if (active && status) setAlertStatus(status);
       })
       .catch(() => undefined);
     return () => {
@@ -560,6 +578,50 @@ export function ProductScreen({ navigation, route }: Props) {
               chevron={false}
             />
             <ListRow
+              icon="notifications-outline"
+              title={
+                inStock
+                  ? alertStatus?.notifyOnPriceDrop
+                    ? "Price-drop alert active"
+                    : "Notify me if price drops"
+                  : alertStatus?.notifyOnRestock
+                    ? "Back-in-stock alert active"
+                    : "Notify me when back in stock"
+              }
+              subtitle="Instant push & in-app alert via your WMPC wishlist"
+              onPress={async () => {
+                if (!guard("set product alerts")) return;
+                if (alertBusy) return;
+                setAlertBusy(true);
+                try {
+                  const next = inStock
+                    ? await upsertProductAlert({
+                        productId: id,
+                        notifyOnPriceDrop: !alertStatus?.notifyOnPriceDrop,
+                      })
+                    : await upsertProductAlert({
+                        productId: id,
+                        notifyOnRestock: !alertStatus?.notifyOnRestock,
+                      });
+                  setAlertStatus(next);
+                  setLiked(true);
+                  toast.success(
+                    inStock
+                      ? next.notifyOnPriceDrop
+                        ? "Price-drop alert enabled"
+                        : "Price-drop alert paused"
+                      : next.notifyOnRestock
+                        ? "Restock alert enabled"
+                        : "Restock alert paused",
+                  );
+                } catch {
+                  toast.error("Could not update product alert");
+                } finally {
+                  setAlertBusy(false);
+                }
+              }}
+            />
+            <ListRow
               icon="refresh-outline"
               title="Returns"
               subtitle="Start a return request from your order once delivered"
@@ -606,15 +668,50 @@ export function ProductScreen({ navigation, route }: Props) {
             )}
           </View>
 
-          <Panel padded={false}>
-            <ListRow
-              icon="help-circle-outline"
-              title="Ask the vendor a question"
-              subtitle="Questions go to the vendor's WMPC inbox"
-              onPress={() => setAskOpen(true)}
-              last
+          <View>
+            <SectionHeader
+              title={`Customer Q&A${data?.questions?.length ? ` (${data.questions.length})` : ""}`}
+              actionLabel="Ask a question"
+              onAction={() => setAskOpen(true)}
             />
-          </Panel>
+            {data?.questions?.length ? (
+              <View style={{ gap: spacing.sm }}>
+                {data.questions.slice(0, 4).map((q) => (
+                  <View key={q.id} style={styles.review}>
+                    <Text style={styles.reviewAuthor}>Q: {q.question}</Text>
+                    {q.answers?.length ? (
+                      q.answers.map((ans) => (
+                        <View key={ans.id} style={styles.vendorReply}>
+                          <Text style={styles.vendorReplyLabel}>
+                            {ans.is_official || ans.isVendor
+                              ? "✓ Official seller answer"
+                              : "Community answer"}
+                          </Text>
+                          <Text style={styles.vendorReplyText}>
+                            {ans.answer}
+                          </Text>
+                        </View>
+                      ))
+                    ) : (
+                      <Text style={styles.metaText}>
+                        Awaiting seller response
+                      </Text>
+                    )}
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Panel padded={false}>
+                <ListRow
+                  icon="help-circle-outline"
+                  title="Ask the vendor a question"
+                  subtitle="Public Q&A answered by verified sellers & buyers"
+                  onPress={() => setAskOpen(true)}
+                  last
+                />
+              </Panel>
+            )}
+          </View>
 
           {data?.related.length ? (
             <View style={{ marginHorizontal: -spacing.lg }}>
@@ -725,17 +822,29 @@ export function ProductScreen({ navigation, route }: Props) {
             multiline
           />
           <Button
-            title="Send question"
-            onPress={() => {
-              if (!guard("message vendors")) return;
-              if (!question.trim()) {
-                toast.error("Write your question first");
+            title="Post question"
+            loading={askBusy}
+            onPress={async () => {
+              if (!guard("ask product questions")) return;
+              if (question.trim().length < 5) {
+                toast.error("Enter a question of at least 5 characters");
                 return;
               }
-              navigation.navigate("Messages");
-              setAskOpen(false);
-              setQuestion("");
-              toast.info("Continue the conversation in Messages");
+              setAskBusy(true);
+              try {
+                await askProductQuestion(id, question.trim());
+                setAskOpen(false);
+                setQuestion("");
+                toast.success("Question posted — the vendor has been notified");
+                refresh();
+              } catch (err) {
+                toast.error(
+                  (err as any)?.response?.data?.error?.message ??
+                    "Could not submit your question",
+                );
+              } finally {
+                setAskBusy(false);
+              }
             }}
             fullWidth
           />
@@ -769,6 +878,27 @@ function ReviewRow({ review }: { review: Review }) {
       </View>
       {review.comment ? (
         <Text style={styles.reviewBody}>{review.comment}</Text>
+      ) : null}
+      {Array.isArray(review.images) && review.images.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: spacing.xs, marginTop: spacing.xs }}
+        >
+          {review.images.map((uri, idx) => (
+            <Image
+              key={`${review.id}-img-${idx}`}
+              source={{ uri }}
+              contentFit="cover"
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: radius.md,
+                backgroundColor: colors.silver[100],
+              }}
+            />
+          ))}
+        </ScrollView>
       ) : null}
       {review.vendor_reply ? (
         <View style={styles.vendorReply}>

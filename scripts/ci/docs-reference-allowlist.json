@@ -43,6 +43,11 @@
       "owner": "platform-engineering"
     },
     {
+      "reference": "operations/evidence/ai-ecosystem/summary.json",
+      "justification": "Runtime simulation evidence output written into the gitignored operations/evidence/ directory when running the AI Agent Ecosystem verification script.",
+      "owner": "platform-engineering"
+    },
+    {
       "reference": "backend/.cache",
       "justification": "Local development database and credential cache created by db:local; intentionally excluded from Git and Arena snapshots.",
       "owner": "developer-experience"

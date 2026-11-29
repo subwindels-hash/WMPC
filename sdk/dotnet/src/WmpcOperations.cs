@@ -6614,17 +6614,21 @@ public sealed class WmpcOperations
     public Task<object?> NotificationDeleteNotification(string id) =>
         _client.Request("DELETE", "/api/v1/notifications/{id}", new Dictionary<string, object?> { ["id"] = id });
 
-    /// <summary>PUT /api/v1/notifications/{id}/archive · operationId: notification_archive · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    /// <summary>POST /api/v1/notifications/{id}/archive · operationId: notification_archive · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> NotificationArchive(string id, object? body) =>
-        _client.Request("PUT", "/api/v1/notifications/{id}/archive", new Dictionary<string, object?> { ["id"] = id }, body: body);
+        _client.Request("POST", "/api/v1/notifications/{id}/archive", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/notifications/{id}/read · operationId: notification_markRead_2 · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationMarkRead_2(string id, object? body) =>
+        _client.Request("POST", "/api/v1/notifications/{id}/read", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
     /// <summary>PUT /api/v1/notifications/{id}/read · operationId: notification_markRead · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> NotificationMarkRead(string id, object? body) =>
         _client.Request("PUT", "/api/v1/notifications/{id}/read", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
-    /// <summary>PUT /api/v1/notifications/{id}/unarchive · operationId: notification_unarchive · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    /// <summary>POST /api/v1/notifications/{id}/unarchive · operationId: notification_unarchive · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> NotificationUnarchive(string id, object? body) =>
-        _client.Request("PUT", "/api/v1/notifications/{id}/unarchive", new Dictionary<string, object?> { ["id"] = id }, body: body);
+        _client.Request("POST", "/api/v1/notifications/{id}/unarchive", new Dictionary<string, object?> { ["id"] = id }, body: body);
 
     /// <summary>POST /api/v1/notifications/archive-all · operationId: notification_archiveAll · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> NotificationArchiveAll(object? body) =>
@@ -6641,6 +6645,26 @@ public sealed class WmpcOperations
     /// <summary>PUT /api/v1/notifications/preferences · operationId: notification_updatePreference · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> NotificationUpdatePreference(object? body) =>
         _client.Request("PUT", "/api/v1/notifications/preferences", body: body);
+
+    /// <summary>GET /api/v1/notifications/push/public-key · operationId: notification_getPushPublicKey · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationGetPushPublicKey() =>
+        _client.Request("GET", "/api/v1/notifications/push/public-key");
+
+    /// <summary>POST /api/v1/notifications/push/subscribe · operationId: notification_registerPushSubscription · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationRegisterPushSubscription(object? body) =>
+        _client.Request("POST", "/api/v1/notifications/push/subscribe", body: body);
+
+    /// <summary>GET /api/v1/notifications/push/subscriptions · operationId: notification_listPushSubscriptions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationListPushSubscriptions() =>
+        _client.Request("GET", "/api/v1/notifications/push/subscriptions");
+
+    /// <summary>DELETE /api/v1/notifications/push/subscriptions/{id} · operationId: notification_removePushSubscription · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationRemovePushSubscription(string id) =>
+        _client.Request("DELETE", "/api/v1/notifications/push/subscriptions/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/notifications/push/test · operationId: notification_sendTestPush · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> NotificationSendTestPush(object? body) =>
+        _client.Request("POST", "/api/v1/notifications/push/test", body: body);
 
     /// <summary>POST /api/v1/notifications/read-all · operationId: notification_markAllRead · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> NotificationMarkAllRead(object? body) =>
@@ -6753,6 +6777,18 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/orders/{id} · operationId: order_getOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> OrderGetOrder(string id) =>
         _client.Request("GET", "/api/v1/orders/{id}", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/orders/{id}/cancel · operationId: order_cancelOrder · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OrderCancelOrder(string id, object? body) =>
+        _client.Request("POST", "/api/v1/orders/{id}/cancel", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/orders/{id}/confirm-delivery · operationId: order_confirmOrderDelivery · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OrderConfirmOrderDelivery(string id, object? body) =>
+        _client.Request("POST", "/api/v1/orders/{id}/confirm-delivery", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/orders/{id}/receipt · operationId: order_getOrderReceipt · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> OrderGetOrderReceipt(string id) =>
+        _client.Request("GET", "/api/v1/orders/{id}/receipt", new Dictionary<string, object?> { ["id"] = id });
 
     /// <summary>PUT /api/v1/orders/{id}/status · operationId: order_updateOrderStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> OrderUpdateOrderStatus(string id, object? body) =>
@@ -7614,6 +7650,18 @@ public sealed class WmpcOperations
     public Task<object?> ProductGetProductOffers(string id) =>
         _client.Request("GET", "/api/v1/products/{id}/offers", new Dictionary<string, object?> { ["id"] = id });
 
+    /// <summary>GET /api/v1/products/{id}/questions · operationId: product_listProductQuestions · public endpoint (no bearer token required)</summary>
+    public Task<object?> ProductListProductQuestions(string id) =>
+        _client.Request("GET", "/api/v1/products/{id}/questions", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/products/{id}/questions · operationId: product_askProductQuestion · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductAskProductQuestion(string id, object? body) =>
+        _client.Request("POST", "/api/v1/products/{id}/questions", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/products/{id}/questions/{questionId}/answers · operationId: product_answerProductQuestion · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductAnswerProductQuestion(string id, string questionId, object? body) =>
+        _client.Request("POST", "/api/v1/products/{id}/questions/{questionId}/answers", new Dictionary<string, object?> { ["id"] = id, ["questionId"] = questionId }, body: body);
+
     /// <summary>PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProductSetReaction(string id, object? body) =>
         _client.Request("PUT", "/api/v1/products/{id}/reaction", new Dictionary<string, object?> { ["id"] = id }, body: body);
@@ -7645,6 +7693,22 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/products/categories/manage · operationId: product_listManagedCategories · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProductListManagedCategories() =>
         _client.Request("GET", "/api/v1/products/categories/manage");
+
+    /// <summary>GET /api/v1/products/compare · operationId: product_compareProducts · public endpoint (no bearer token required)</summary>
+    public Task<object?> ProductCompareProducts() =>
+        _client.Request("GET", "/api/v1/products/compare");
+
+    /// <summary>GET /api/v1/products/compare/saved · operationId: product_getSavedComparison · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductGetSavedComparison() =>
+        _client.Request("GET", "/api/v1/products/compare/saved");
+
+    /// <summary>POST /api/v1/products/compare/saved · operationId: product_addSavedComparison · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductAddSavedComparison(object? body) =>
+        _client.Request("POST", "/api/v1/products/compare/saved", body: body);
+
+    /// <summary>DELETE /api/v1/products/compare/saved/{productId} · operationId: product_removeSavedComparison · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ProductRemoveSavedComparison(string productId) =>
+        _client.Request("DELETE", "/api/v1/products/compare/saved/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
 
     /// <summary>POST /api/v1/products/media-upload · operationId: product_uploadProductMedia · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> ProductUploadProductMedia(object? body) =>
@@ -8105,6 +8169,10 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/reviews/product/{productId} · operationId: review_listProductReviews · public endpoint (no bearer token required)</summary>
     public Task<object?> ReviewListProductReviews(string productId) =>
         _client.Request("GET", "/api/v1/reviews/product/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/reviews/upload-photo · operationId: review_uploadReviewPhoto · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> ReviewUploadReviewPhoto(object? body) =>
+        _client.Request("POST", "/api/v1/reviews/upload-photo", body: body);
 
     /// <summary>GET /api/v1/search · operationId: search_search · public endpoint (no bearer token required)</summary>
     public Task<object?> SearchSearch() =>
@@ -9897,6 +9965,18 @@ public sealed class WmpcOperations
     /// <summary>GET /api/v1/wishlist/{productId}/status · operationId: wishlist_isInWishlist · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> WishlistIsInWishlist(string productId) =>
         _client.Request("GET", "/api/v1/wishlist/{productId}/status", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/wishlist/alerts · operationId: wishlist_upsertAlert · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistUpsertAlert(object? body) =>
+        _client.Request("POST", "/api/v1/wishlist/alerts", body: body);
+
+    /// <summary>GET /api/v1/wishlist/alerts/{productId} · operationId: wishlist_getAlertStatus · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistGetAlertStatus(string productId) =>
+        _client.Request("GET", "/api/v1/wishlist/alerts/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>DELETE /api/v1/wishlist/alerts/{productId} · operationId: wishlist_disableAlert · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> WishlistDisableAlert(string productId) =>
+        _client.Request("DELETE", "/api/v1/wishlist/alerts/{productId}", new Dictionary<string, object?> { ["productId"] = productId });
 
     /// <summary>POST /api/v1/wishlist/items/move · operationId: wishlist_moveItem · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> WishlistMoveItem(object? body) =>

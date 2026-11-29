@@ -592,6 +592,7 @@ model Review {
   rating               Int          // 1–5
   title                String?
   body                 String?
+  images               String[]     @default([])
   is_verified_purchase Boolean      @default(false) @map("is_verified_purchase")
   is_demo              Boolean      @default(false) @map("is_demo")
   vendor_reply         String?      @map("vendor_reply")
@@ -646,6 +647,10 @@ model WishlistItem {
   // Price at the moment the item was saved — drives price-drop tracking.
   saved_price Decimal? @map("saved_price") @db.Decimal(14, 2)
   notified_price Decimal? @map("notified_price") @db.Decimal(14, 2)
+  notify_on_restock Boolean @default(false) @map("notify_on_restock")
+  notify_on_price_drop Boolean @default(true) @map("notify_on_price_drop")
+  target_price Decimal? @map("target_price") @db.Decimal(14, 2)
+  restock_notified_at DateTime? @map("restock_notified_at")
 
   user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
@@ -1390,3 +1395,28 @@ model CommissionRecord {
   @@index([tenant_id])
   @@map("commission_records")
 }
+
+// ---- Web Push & Mobile Push Subscriptions ----
+
+model PushSubscription {
+  id                Int       @id @default(autoincrement())
+  tenant_id         Int?      @map("tenant_id")
+  user_id           Int       @map("user_id")
+  platform          String    // WEB_PUSH | EXPO_IOS | EXPO_ANDROID
+  endpoint          String
+  p256dh_key        String?   @map("p256dh_key")
+  auth_key          String?   @map("auth_key")
+  device_label      String?   @map("device_label")
+  is_active         Boolean   @default(true) @map("is_active")
+  last_delivered_at DateTime? @map("last_delivered_at")
+  created_at        DateTime  @default(now()) @map("created_at")
+  updated_at        DateTime  @updatedAt @map("updated_at")
+
+  user              User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, endpoint])
+  @@index([user_id, is_active])
+  @@index([tenant_id])
+  @@map("push_subscriptions")
+}
+

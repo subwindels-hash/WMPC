@@ -12334,6 +12334,24 @@ type PurchaseOrder {
   updated_at: DateTime!
   account: B2BAccount!
 }
+"""Prisma model `PushSubscription` — see prisma/schema.prisma for constraints.
+Maps to table `push_subscriptions`.
+"""
+type PushSubscription {
+  id: Int!
+  tenant_id: Int
+  user_id: Int!
+  platform: String!
+  endpoint: String!
+  p256dh_key: String
+  auth_key: String
+  device_label: String
+  is_active: Boolean!
+  last_delivered_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  user: User!
+}
 """Prisma model `QaItem` — see prisma/schema.prisma for constraints.
 Maps to table `qa_items`.
 """
@@ -13041,6 +13059,7 @@ type Review {
   rating: Int!
   title: String
   body: String
+  images: [String!]!
   is_verified_purchase: Boolean!
   is_demo: Boolean!
   vendor_reply: String
@@ -15474,6 +15493,7 @@ type User {
   event_waitlists: [EventWaitlist!]!
   notifications: [Notification!]!
   notification_preferences: [NotificationPreference!]!
+  push_subscriptions: [PushSubscription!]!
   analytics_events: [AnalyticsEvent!]!
   analytics_vendor_events: [AnalyticsEvent!]!
   payment_transactions: [PaymentTransaction!]!
@@ -16397,6 +16417,10 @@ type WishlistItem {
   list_id: Int
   saved_price: Decimal
   notified_price: Decimal
+  notify_on_restock: Boolean!
+  notify_on_price_drop: Boolean!
+  target_price: Decimal
+  restock_notified_at: DateTime
   user: User!
   product: Product!
   list: Wishlist
@@ -17993,6 +18017,10 @@ type Query {
   notification_history: JSON
   """GET /api/v1/notifications/preferences · operationId `notification_getPreferences` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   notification_getPreferences: JSON
+  """GET /api/v1/notifications/push/public-key · operationId `notification_getPushPublicKey` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  notification_getPushPublicKey: JSON
+  """GET /api/v1/notifications/push/subscriptions · operationId `notification_listPushSubscriptions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  notification_listPushSubscriptions: JSON
   """GET /api/v1/observability/anomalies · operationId `observability_anomalies` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   observability_anomalies: JSON
   """GET /api/v1/observability/metrics · operationId `observability_get_metrics` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18021,6 +18049,8 @@ type Query {
   order_listOrders: JSON
   """GET /api/v1/orders/{id} · operationId `order_getOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   order_getOrder(id: String!): JSON
+  """GET /api/v1/orders/{id}/receipt · operationId `order_getOrderReceipt` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  order_getOrderReceipt(id: String!): JSON
   """GET /api/v1/organizations/organizations · operationId `organizationBuilder_listOrgs` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   organizationBuilder_listOrgs: JSON
   """GET /api/v1/organizations/organizations/{orgId}/members · operationId `organizationBuilder_listMembers` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18229,6 +18259,8 @@ type Query {
   productDiscovery_frequentlyPurchasedHandler(id: String!): JSON
   """GET /api/v1/products/{id}/offers · operationId `product_getProductOffers` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   product_getProductOffers(id: String!): JSON
+  """GET /api/v1/products/{id}/questions · operationId `product_listProductQuestions` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  product_listProductQuestions(id: String!): JSON
   """GET /api/v1/products/{id}/reactions · operationId `product_getReactions` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   product_getReactions(id: String!): JSON
   """GET /api/v1/products/{id}/similar · operationId `productDiscovery_similarHandler` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -18237,6 +18269,10 @@ type Query {
   product_listCategories: JSON
   """GET /api/v1/products/categories/manage · operationId `product_listManagedCategories` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   product_listManagedCategories: JSON
+  """GET /api/v1/products/compare · operationId `product_compareProducts` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  product_compareProducts: JSON
+  """GET /api/v1/products/compare/saved · operationId `product_getSavedComparison` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  product_getSavedComparison: JSON
   """GET /api/v1/products/reactions · operationId `product_listReactions` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   product_listReactions: JSON
   """GET /api/v1/professional-services/bookings · operationId `professionalService_bookings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -18723,6 +18759,8 @@ type Query {
   wishlist_getMyWishlist: JSON
   """GET /api/v1/wishlist/{productId}/status · operationId `wishlist_isInWishlist` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   wishlist_isInWishlist(productId: String!): JSON
+  """GET /api/v1/wishlist/alerts/{productId} · operationId `wishlist_getAlertStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  wishlist_getAlertStatus(productId: String!): JSON
   """GET /api/v1/wishlist/lists/mine · operationId `wishlist_myLists` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   wishlist_myLists: JSON
   """GET /api/v1/wishlist/price-drops · operationId `wishlist_priceDrops` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20550,16 +20588,24 @@ type Mutation {
   notificationCenter_appendTimeline(entityType: String!, entityId: String!, input: JSON!): JSON
   """DELETE /api/v1/notifications/{id} · operationId `notification_deleteNotification` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   notification_deleteNotification(id: String!): JSON
-  """PUT /api/v1/notifications/{id}/archive · operationId `notification_archive` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  """POST /api/v1/notifications/{id}/archive · operationId `notification_archive` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   notification_archive(id: String!, input: JSON!): JSON
+  """POST /api/v1/notifications/{id}/read · operationId `notification_markRead_2` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  notification_markRead_2(id: String!, input: JSON!): JSON
   """PUT /api/v1/notifications/{id}/read · operationId `notification_markRead` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   notification_markRead(id: String!, input: JSON!): JSON
-  """PUT /api/v1/notifications/{id}/unarchive · operationId `notification_unarchive` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  """POST /api/v1/notifications/{id}/unarchive · operationId `notification_unarchive` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   notification_unarchive(id: String!, input: JSON!): JSON
   """POST /api/v1/notifications/archive-all · operationId `notification_archiveAll` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   notification_archiveAll(input: JSON!): JSON
   """PUT /api/v1/notifications/preferences · operationId `notification_updatePreference` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   notification_updatePreference(input: JSON!): JSON
+  """POST /api/v1/notifications/push/subscribe · operationId `notification_registerPushSubscription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  notification_registerPushSubscription(input: JSON!): JSON
+  """DELETE /api/v1/notifications/push/subscriptions/{id} · operationId `notification_removePushSubscription` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  notification_removePushSubscription(id: String!): JSON
+  """POST /api/v1/notifications/push/test · operationId `notification_sendTestPush` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  notification_sendTestPush(input: JSON!): JSON
   """POST /api/v1/notifications/read-all · operationId `notification_markAllRead` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   notification_markAllRead(input: JSON!): JSON
   """POST /api/v1/observability/health · operationId `observability_health` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20588,6 +20634,10 @@ type Mutation {
   operations_upsertTax(input: JSON!): JSON
   """POST /api/v1/orders · operationId `order_createOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   order_createOrder(input: JSON!): JSON
+  """POST /api/v1/orders/{id}/cancel · operationId `order_cancelOrder` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  order_cancelOrder(id: String!, input: JSON!): JSON
+  """POST /api/v1/orders/{id}/confirm-delivery · operationId `order_confirmOrderDelivery` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  order_confirmOrderDelivery(id: String!, input: JSON!): JSON
   """PUT /api/v1/orders/{id}/status · operationId `order_updateOrderStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   order_updateOrderStatus(id: String!, input: JSON!): JSON
   """POST /api/v1/organizations/members · operationId `organizationBuilder_addMember` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20810,6 +20860,10 @@ type Mutation {
   product_updateProduct(id: String!, input: JSON!): JSON
   """DELETE /api/v1/products/{id} · operationId `product_deleteProduct` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   product_deleteProduct(id: String!): JSON
+  """POST /api/v1/products/{id}/questions · operationId `product_askProductQuestion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  product_askProductQuestion(id: String!, input: JSON!): JSON
+  """POST /api/v1/products/{id}/questions/{questionId}/answers · operationId `product_answerProductQuestion` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  product_answerProductQuestion(id: String!, questionId: String!, input: JSON!): JSON
   """PUT /api/v1/products/{id}/reaction · operationId `product_setReaction` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   product_setReaction(id: String!, input: JSON!): JSON
   """POST /api/v1/products/bulk-csv · operationId `product_bulkUploadCsv` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20818,6 +20872,10 @@ type Mutation {
   product_createCategory(input: JSON!): JSON
   """PATCH /api/v1/products/categories/{id} · operationId `product_updateCategory` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   product_updateCategory(id: String!, input: JSON!): JSON
+  """POST /api/v1/products/compare/saved · operationId `product_addSavedComparison` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  product_addSavedComparison(input: JSON!): JSON
+  """DELETE /api/v1/products/compare/saved/{productId} · operationId `product_removeSavedComparison` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  product_removeSavedComparison(productId: String!): JSON
   """POST /api/v1/products/media-upload · operationId `product_uploadProductMedia` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   product_uploadProductMedia(input: JSON!): JSON
   """POST /api/v1/professional-services/listings · operationId `professionalService_createListing` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20938,6 +20996,8 @@ type Mutation {
   review_replyToReview(id: String!, input: JSON!): JSON
   """PUT /api/v1/reviews/admin/{id}/status · operationId `review_adminSetReviewStatus` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   review_adminSetReviewStatus(id: String!, input: JSON!): JSON
+  """POST /api/v1/reviews/upload-photo · operationId `review_uploadReviewPhoto` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  review_uploadReviewPhoto(input: JSON!): JSON
   """POST /api/v1/search-intelligence/analytics · operationId `searchIntelligence_recordAnalytics` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   searchIntelligence_recordAnalytics(input: JSON!): JSON
   """POST /api/v1/search-intelligence/index · operationId `searchIntelligence_createIndex` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -21458,6 +21518,10 @@ type Mutation {
   wishlist_addToWishlist(input: JSON!): JSON
   """DELETE /api/v1/wishlist/{productId} · operationId `wishlist_removeFromWishlist` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   wishlist_removeFromWishlist(productId: String!): JSON
+  """POST /api/v1/wishlist/alerts · operationId `wishlist_upsertAlert` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  wishlist_upsertAlert(input: JSON!): JSON
+  """DELETE /api/v1/wishlist/alerts/{productId} · operationId `wishlist_disableAlert` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  wishlist_disableAlert(productId: String!): JSON
   """POST /api/v1/wishlist/items/move · operationId `wishlist_moveItem` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   wishlist_moveItem(input: JSON!): JSON
   """POST /api/v1/wishlist/lists · operationId `wishlist_createList` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

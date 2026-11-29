@@ -7418,6 +7418,7 @@
       "badge": null,
       "parentHref": "/",
       "childHrefs": [
+        "/checkout/blockonomics",
         "/checkout/tg",
         "/checkout/wa"
       ],
@@ -7437,6 +7438,33 @@
         "buy",
         "purchase",
         "pay"
+      ]
+    },
+    {
+      "href": "/checkout/blockonomics",
+      "title": "Checkout — Blockonomics",
+      "pageTitle": "Checkout — Blockonomics",
+      "description": "Checkout — Blockonomics workspace and resources on Windels Marketplace Community.",
+      "content": "Checkout — Blockonomics workspace and resources on Windels Marketplace Community. Bitcoin payment Follow the instructions below. Your order will update after the payment is confirmed on the Bitcoin network.",
+      "pageType": "landing",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/checkout",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "checkout",
+        "blockonomics"
       ]
     },
     {
@@ -10412,7 +10440,7 @@
       "title": "Vendor — Products — Reviews",
       "pageTitle": "Vendor — Products — Reviews",
       "description": "Vendor — Products — Reviews workspace and resources on Windels Marketplace Community.",
-      "content": "Vendor — Products — Reviews workspace and resources on Windels Marketplace Community. Customer reviews of your products. Replies appear publicly under the review. {r.is_verified_purchase && VERIFIED PURCHASE } by on `} No reviews yet. They appear here after customers rate delivered orders.",
+      "content": "Vendor — Products — Reviews workspace and resources on Windels Marketplace Community. Reply publicly to verified buyer reviews and answer pre-purchase shopper questions across your listings. {r.is_verified_purchase && VERIFIED PURCHASE } by on `} No reviews yet. They appear here after customers rate delivered orders. Asked by on `} · ▲ Q: No customer questions yet. Questions submitted on your product pages appear here for official seller answers.",
       "pageType": "vendor",
       "group": "Workspace",
       "badge": null,
@@ -19511,6 +19539,28 @@
       "authOnly": true
     },
     {
+      "title": "Checkout — Blockonomics",
+      "url": "/checkout/blockonomics",
+      "destinationPath": "/checkout/blockonomics",
+      "destinationTitle": "Checkout — Blockonomics",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Checkout — Tg",
       "url": "/checkout/tg",
       "destinationPath": "/checkout/tg",
@@ -24807,6 +24857,7 @@
     "/categories",
     "/certifications",
     "/checkout",
+    "/checkout/blockonomics",
     "/checkout/tg",
     "/checkout/wa",
     "/cms",

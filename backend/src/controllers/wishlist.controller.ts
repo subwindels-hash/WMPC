@@ -117,3 +117,33 @@ export async function priceDrops(req: Request, res: Response, next: NextFunction
     successResponse(res, await wishlistService.checkPriceDrops(req.user.userId));
   } catch (error) { next(error); }
 }
+
+export async function getAlertStatus(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const productId = z.coerce.number().int().positive().parse(req.params.productId);
+    successResponse(res, await wishlistService.getProductAlertStatus(req.user.userId, productId));
+  } catch (error) { next(error); }
+}
+
+export async function upsertAlert(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const data = z.object({
+      productId: z.number().int().positive(),
+      notifyOnRestock: z.boolean().optional(),
+      notifyOnPriceDrop: z.boolean().optional(),
+      targetPrice: z.number().positive().nullable().optional(),
+    }).parse(req.body);
+    successResponse(res, await wishlistService.upsertProductAlert(req.user.userId, data));
+  } catch (error) { next(error); }
+}
+
+export async function disableAlert(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const productId = z.coerce.number().int().positive().parse(req.params.productId);
+    successResponse(res, await wishlistService.disableProductAlert(req.user.userId, productId));
+  } catch (error) { next(error); }
+}
+

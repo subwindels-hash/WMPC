@@ -270,6 +270,30 @@
       "delta": 2,
       "reason": "Blockonomics callback correctness/security: add the provider's documented GET callback method to the existing payment and payment-intent webhook paths; callbacks require a configured random secret and API reconciliation.",
       "ticket": "FF-2026-11-27 (docs/ops/owner-tickets/FF-2026-11-27-blockonomics-callback.md; owner sign-off pending)"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 1,
+      "reason": "Pre-existing AI Agent Ecosystem page on main at fb0c630c aligned with measured app/**/page.tsx count (349 total; zero new page.tsx added by post-purchase/push/parity integration).",
+      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 / FF-2026-11-27-POST-PURCHASE-PARITY"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 1,
+      "reason": "PushSubscription model for real RFC 8291 Web Push & Expo Push device token delivery with tenant RLS isolation.",
+      "ticket": "FF-2026-11-27-POST-PURCHASE-PARITY (migration 20261127120000_post_purchase_reviews_alerts_push)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 16,
+      "reason": "Buyer post-purchase self-service (cancel, confirm-delivery escrow release, buy-again), product compare & public Q&A, back-in-stock/price-drop alerts, review photo upload, and Web/Expo Push subscription endpoints mounted on existing routers.",
+      "ticket": "FF-2026-11-27-POST-PURCHASE-PARITY (docs/windels-platform.openapi.yaml regenerated)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 20,
+      "reason": "Operations for post-purchase self-service, product compare & Q&A, restock/price-drop alerts, review photo upload, notification inbox actions, and push subscription management on existing routers.",
+      "ticket": "FF-2026-11-27-POST-PURCHASE-PARITY (docs/windels-platform.openapi.yaml regenerated)"
     }
   ]
 }

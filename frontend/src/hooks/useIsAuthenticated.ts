@@ -10,10 +10,10 @@ import type { RootState } from '@/store';
  * The mounted gate also keeps the initial server/client markup identical.
  */
 export function useIsAuthenticated(): boolean {
-  const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
+  const auth = useSelector((state: RootState) => state?.auth);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
-  return mounted && isAuthenticated && Boolean(user);
+  return mounted && Boolean(auth?.isAuthenticated) && Boolean(auth?.user);
 }

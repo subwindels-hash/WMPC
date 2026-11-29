@@ -11,10 +11,17 @@ const router = Router();
 router.get('/', optionalAuthenticate, productController.listProducts);
 router.get('/categories', productController.listCategories);
 router.get('/categories/manage', authenticate, requireRoles('SUPER_ADMIN'), productController.listManagedCategories);
+router.get('/compare', productController.compareProducts);
+router.get('/compare/saved', authenticate, productController.getSavedComparison);
+router.post('/compare/saved', authenticate, productController.addSavedComparison);
+router.delete('/compare/saved/:productId', authenticate, productController.removeSavedComparison);
 router.get('/reactions', optionalAuthenticate, productReactions.listReactions);
 router.get('/:id/reactions', optionalAuthenticate, productReactions.getReactions);
 // Other sellers offering the same product (verified GTIN or brand + model match).
 router.get('/:id/offers', productController.getProductOffers);
+router.get('/:id/questions', productController.listProductQuestions);
+router.post('/:id/questions', authenticate, productController.askProductQuestion);
+router.post('/:id/questions/:questionId/answers', authenticate, productController.answerProductQuestion);
 router.put('/:id/reaction', authenticate, productReactions.setReaction);
 router.get('/:id', optionalAuthenticate, productController.getProduct);
 

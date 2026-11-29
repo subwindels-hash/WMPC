@@ -22,8 +22,11 @@ import { ListSkeleton } from "../../components/ui/Loading";
 import { useAsync } from "../../hooks/useAsync";
 import { useToast } from "../../components/feedback/Toast";
 import {
+  cancelOrder,
+  confirmOrderDelivery,
   getOrder,
   getShipmentForOrder,
+  reorderOrder,
   requestRefund,
 } from "../../services/orders.service";
 import { addToCart } from "../../store/cartSlice";
@@ -56,6 +59,11 @@ export function OrderDetailScreen({ navigation, route }: Props) {
   const [refundOpen, setRefundOpen] = useState(false);
   const [refundReason, setRefundReason] = useState("");
   const [refundBusy, setRefundBusy] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [reorderBusy, setReorderBusy] = useState(false);
 
   const { data, loading, error, reload, refresh, refreshing } =
     useAsync(async () => {
@@ -100,25 +108,86 @@ export function OrderDetailScreen({ navigation, route }: Props) {
     }
   }
 
-  function reorder() {
-    if (!order?.items?.length) return;
-    order.items.forEach((item) => {
-      dispatch(
-        addToCart({
-          productId: item.product_id,
-          vendorId: Number(order.vendor?.id ?? 0),
-          vendorName:
-            order.vendor?.vendor_profile?.business_name ?? "WMPC vendor",
-          name: item.product_name,
-          price: Number(item.unit_price),
-          image: productImage(item.product ?? undefined),
-          quantity: item.quantity,
-          options: item.options ?? undefined,
-        }),
+  async function submitCancel() {
+    if (!order) return;
+    setCancelBusy(true);
+    try {
+      await cancelOrder(order.id, cancelReason.trim() || undefined);
+      toast.success("Order cancelled — held escrow returned to your wallet");
+      setCancelOpen(false);
+      setCancelReason("");
+      reload();
+    } catch (err) {
+      toast.error(
+        (err as any)?.response?.data?.error?.message ??
+          (err as any)?.response?.data?.message ??
+          "Could not cancel this order",
       );
-    });
-    toast.success("Items added to your cart");
-    navigation.navigate("Cart");
+    } finally {
+      setCancelBusy(false);
+    }
+  }
+
+  async function handleConfirmDelivery() {
+    if (!order) return;
+    setConfirmBusy(true);
+    try {
+      await confirmOrderDelivery(order.id, "Confirmed from WMPC mobile app");
+      toast.success("Delivery confirmed! Escrow released to the vendor.");
+      reload();
+    } catch (err) {
+      toast.error(
+        (err as any)?.response?.data?.error?.message ??
+          (err as any)?.response?.data?.message ??
+          "Could not confirm delivery",
+      );
+    } finally {
+      setConfirmBusy(false);
+    }
+  }
+
+  async function reorder() {
+    if (!order?.items?.length) return;
+    setReorderBusy(true);
+    try {
+      const serverReorder = await reorderOrder(order.id).catch(() => null);
+      if (serverReorder && serverReorder.items.length > 0) {
+        serverReorder.items.forEach((item) => {
+          dispatch(
+            addToCart({
+              productId: item.productId,
+              vendorId: item.vendorId,
+              vendorName: item.vendorName,
+              name: item.name,
+              price: Number(item.price),
+              image: item.image ?? undefined,
+              quantity: item.quantity,
+              options: item.selectedOptions ?? undefined,
+            }),
+          );
+        });
+      } else {
+        order.items.forEach((item) => {
+          dispatch(
+            addToCart({
+              productId: item.product_id,
+              vendorId: Number(order.vendor?.id ?? 0),
+              vendorName:
+                order.vendor?.vendor_profile?.business_name ?? "WMPC vendor",
+              name: item.product_name,
+              price: Number(item.unit_price),
+              image: productImage(item.product ?? undefined),
+              quantity: item.quantity,
+              options: item.options ?? undefined,
+            }),
+          );
+        });
+      }
+      toast.success("Items added to your cart");
+      navigation.navigate("Cart");
+    } finally {
+      setReorderBusy(false);
+    }
   }
 
   if (loading) {
@@ -143,9 +212,14 @@ export function OrderDetailScreen({ navigation, route }: Props) {
     );
   }
 
-  const canRefund = ["DELIVERED", "COMPLETED"].includes(
-    (order.status ?? "").toUpperCase(),
-  );
+  const statusUpper = (order.status ?? "").toUpperCase();
+  const canRefund = ["DELIVERED", "COMPLETED"].includes(statusUpper);
+  const canCancel = ["PENDING", "PAID", "PROCESSING"].includes(statusUpper);
+  const canConfirmDelivery = [
+    "SHIPPED",
+    "OUT_FOR_DELIVERY",
+    "DELIVERED",
+  ].includes(statusUpper);
   const canTrack = Boolean(order.tracking_number || shipment);
 
   return (
@@ -418,16 +492,34 @@ export function OrderDetailScreen({ navigation, route }: Props) {
           />
         </Panel>
 
+        {canConfirmDelivery ? (
+          <Button
+            title="Confirm delivery & release escrow"
+            onPress={handleConfirmDelivery}
+            loading={confirmBusy}
+            icon="checkmark-circle-outline"
+            fullWidth
+          />
+        ) : null}
+
         <View style={styles.actions}>
           <Button
             title="Buy again"
             variant="secondary"
             onPress={reorder}
+            loading={reorderBusy}
             icon="repeat-outline"
             disabled={!order.items?.length}
             style={{ flex: 1 }}
           />
-          {canRefund ? (
+          {canCancel ? (
+            <Button
+              title="Cancel order"
+              variant="ghost"
+              onPress={() => setCancelOpen(true)}
+              style={{ flex: 1 }}
+            />
+          ) : canRefund ? (
             <Button
               title="Request refund"
               variant="ghost"
@@ -447,6 +539,39 @@ export function OrderDetailScreen({ navigation, route }: Props) {
           Last updated {timeAgo(order.updated_at ?? order.created_at)}
         </Text>
       </RefreshScrollView>
+
+      <BottomSheet
+        visible={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        title="Cancel this order"
+      >
+        <View
+          style={{
+            padding: spacing.lg,
+            gap: spacing.md,
+            paddingBottom: insets.bottom + spacing.lg,
+          }}
+        >
+          <Text style={styles.sheetNote}>
+            Cancelling before shipment restores reserved stock and immediately
+            returns any held escrow funds to your WMPC wallet.
+          </Text>
+          <TextArea
+            label="Reason (optional)"
+            value={cancelReason}
+            onChangeText={setCancelReason}
+            placeholder="e.g. Ordered by mistake, updating shipping address…"
+            minHeight={90}
+            maxLength={300}
+          />
+          <Button
+            title="Confirm cancellation"
+            onPress={submitCancel}
+            loading={cancelBusy}
+            fullWidth
+          />
+        </View>
+      </BottomSheet>
 
       <BottomSheet
         visible={refundOpen}

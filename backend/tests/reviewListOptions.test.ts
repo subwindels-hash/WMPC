@@ -15,7 +15,7 @@ import { reviewListOptions } from '../src/services/review.service.js';
 describe('reviewListOptions', () => {
   it('defaults to the relevant order: verified purchases first, then newest', () => {
     expect(reviewListOptions({})).toEqual({
-      sort: 'relevant', rating: null, verifiedOnly: false,
+      sort: 'relevant', rating: null, verifiedOnly: false, withPhotosOnly: false,
       orderBy: [{ is_verified_purchase: 'desc' }, { created_at: 'desc' }],
     });
   });
@@ -27,9 +27,9 @@ describe('reviewListOptions', () => {
     expect(reviewListOptions({ sort: 'recent' }).orderBy).toEqual([{ created_at: 'desc' }]);
   });
 
-  it('filters by a single star rating and by verified purchases', () => {
-    expect(reviewListOptions({ rating: '4', verified: 'true' })).toMatchObject({ rating: 4, verifiedOnly: true });
-    expect(reviewListOptions({ rating: 'all', verified: 'false' })).toMatchObject({ rating: null, verifiedOnly: false });
+  it('filters by a single star rating, verified purchases, and photo reviews', () => {
+    expect(reviewListOptions({ rating: '4', verified: 'true', withPhotos: 'true' })).toMatchObject({ rating: 4, verifiedOnly: true, withPhotosOnly: true });
+    expect(reviewListOptions({ rating: 'all', verified: 'false', withPhotos: 'false' })).toMatchObject({ rating: null, verifiedOnly: false, withPhotosOnly: false });
   });
 
   it.each([

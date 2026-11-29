@@ -340,6 +340,22 @@ export async function updateProduct(productId: number, vendorId: number, data: P
   if (data.images !== undefined) {
     scheduleVisualIndex(updated.id, data.images);
   }
+  if (data.stock !== undefined || data.price !== undefined) {
+    const prevStock = product.stock;
+    const nextStock = updated.stock;
+    const prevPrice = Number(product.price);
+    const nextPrice = Number(updated.price);
+    onPostCommit(() => {
+      void import('./wishlist.service.js')
+        .then((m) => m.dispatchProductAlerts(updated.id, {
+          previousStock: prevStock,
+          newStock: nextStock,
+          previousPrice: prevPrice,
+          newPrice: nextPrice,
+        }))
+        .catch(() => undefined);
+    });
+  }
   return updated;
   });}
 
@@ -864,3 +880,375 @@ export async function bulkCreateProducts(
   if (created > 0) invalidateCatalogCaches();
   return { created, failed };
 }
+
+// ============================================================
+// Visual Side-by-Side Product Comparison & Saved Tray
+// ============================================================
+
+function customerProductEngagementContext(tenantId: number | null): RequestContext {
+  return {
+    tenantId,
+    userId: null,
+    platformRole: tenantId === null ? 'SUPER_ADMIN' : null,
+    tenantRole: null,
+    serviceIdentity: 'product.engagement',
+    requestId: undefined,
+  };
+}
+
+async function resolveEngagementUserTenant(userId: number): Promise<number | null> {
+  const u = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { tenant_id: true, first_name: true, last_name: true } }),
+  );
+  return u?.tenant_id ?? null;
+}
+
+export async function compareProducts(productIds: number[]) {
+  const uniqueIds = Array.from(new Set(productIds.filter((id) => Number.isSafeInteger(id) && id > 0))).slice(0, 4);
+  if (uniqueIds.length === 0) return [];
+
+  return withFreshTenantContext(catalogPlatformContext(), async (dbtx) => {
+    const rows = await dbtx.product.findMany({
+      where: {
+        id: { in: uniqueIds },
+        status: { in: ['ACTIVE', 'PUBLISHED', 'FEATURED', 'OUT_OF_STOCK'] },
+      },
+      include: {
+        category: { select: { id: true, name: true, slug: true } },
+        brand: { select: { id: true, name: true, slug: true } },
+        vendor: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            vendor_profile: {
+              select: { business_name: true, is_verified: true, logo_url: true },
+            },
+          },
+        },
+        attributes: { select: { name: true, value: true } },
+        variations: {
+          where: { is_active: true },
+          select: { id: true, name: true, sku: true, stock: true, regular_price: true, sale_price: true },
+        },
+      },
+    });
+
+    const enriched = await enrichWithFlashSales(rows as never);
+    const byId = new Map(enriched.map((p: any) => [p.id, p]));
+    return uniqueIds
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .map((p: any) => {
+        const media = shapeProductMedia(p.images);
+        const attributes: Record<string, string> = {};
+        for (const attr of p.attributes ?? []) {
+          if (attr.name && attr.value) {
+            attributes[attr.name] = attr.value;
+          }
+        }
+        return {
+          id: p.id,
+          name: p.name,
+          slug: p.slug,
+          price: Number(p.effectivePrice ?? p.price),
+          originalPrice: Number(p.price),
+          compareAtPrice: p.compare_at_price != null ? Number(p.compare_at_price) : null,
+          currency: p.currency || 'NGN',
+          stock: p.stock ?? 0,
+          inStock: (p.stock ?? 0) > 0 && p.status !== 'OUT_OF_STOCK',
+          status: p.status,
+          productType: p.product_type,
+          sku: p.sku ?? null,
+          averageRating: Number(p.average_rating ?? 0),
+          ratingCount: p.rating_count ?? 0,
+          images: media.images,
+          description: p.description ?? '',
+          tags: p.tags ?? [],
+          category: p.category ? { id: p.category.id, name: p.category.name } : null,
+          brand: p.brand ? { id: p.brand.id, name: p.brand.name } : null,
+          vendor: {
+            id: p.vendor.id,
+            name:
+              p.vendor.vendor_profile?.business_name ||
+              `${p.vendor.first_name ?? ''} ${p.vendor.last_name ?? ''}`.trim() ||
+              'Marketplace Seller',
+            isVerified: Boolean(p.vendor.vendor_profile?.is_verified),
+            logoUrl: p.vendor.vendor_profile?.logo_url ?? null,
+          },
+          variantOptions: p.variant_options ?? null,
+          variationCount: (p.variations ?? []).length,
+          attributes,
+        };
+      });
+  });
+}
+
+export async function getSavedComparison(userId: number) {
+  const tenantId = await resolveEngagementUserTenant(userId);
+  const saved = await withTenantContext(customerProductEngagementContext(tenantId), async (dbtx) =>
+    dbtx.productCompare.findMany({
+      where: { user_id: userId },
+      orderBy: { created_at: 'asc' },
+      take: 4,
+      select: { product_id: true },
+    }),
+  );
+  const ids = saved.map((row) => row.product_id);
+  return { productIds: ids, products: await compareProducts(ids) };
+}
+
+export async function addSavedComparison(userId: number, productId: number) {
+  const product = await withFreshTenantContext(catalogPlatformContext(), async (dbtx) =>
+    dbtx.product.findUnique({ where: { id: productId }, select: { id: true } }),
+  );
+  if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+
+  const tenantId = await resolveEngagementUserTenant(userId);
+  await withTenantContext(customerProductEngagementContext(tenantId), async (dbtx) => {
+    const existing = await dbtx.productCompare.findMany({
+      where: { user_id: userId },
+      orderBy: { created_at: 'asc' },
+    });
+    if (!existing.some((r) => r.product_id === productId) && existing.length >= 4) {
+      await dbtx.productCompare.delete({ where: { id: existing[0].id } });
+    }
+    await dbtx.productCompare.upsert({
+      where: { product_id_user_id: { product_id: productId, user_id: userId } },
+      update: {},
+      create: {
+        tenant_id: tenantId,
+        product_id: productId,
+        user_id: userId,
+      },
+    });
+  });
+  return getSavedComparison(userId);
+}
+
+export async function removeSavedComparison(userId: number, productId: number) {
+  const tenantId = await resolveEngagementUserTenant(userId);
+  await withTenantContext(customerProductEngagementContext(tenantId), async (dbtx) => {
+    await dbtx.productCompare.deleteMany({
+      where: { user_id: userId, product_id: productId },
+    });
+  });
+  return getSavedComparison(userId);
+}
+
+// ============================================================
+// Public Product Q&A ("Ask the Seller")
+// ============================================================
+
+export async function listProductQuestions(productId: number, search?: string) {
+  return withFreshTenantContext(catalogPlatformContext(), async (dbtx) => {
+    const trimmed = search?.trim();
+    const questions = await dbtx.productQuestion.findMany({
+      where: {
+        product_id: productId,
+        ...(trimmed ? { question: { contains: trimmed, mode: 'insensitive' } } : {}),
+      },
+      include: {
+        answers: {
+          orderBy: [{ is_vendor: 'desc' }, { created_at: 'asc' }],
+        },
+      },
+      orderBy: [{ is_answered: 'desc' }, { created_at: 'desc' }],
+      take: 50,
+    });
+
+    const userIds = Array.from(
+      new Set([
+        ...questions.map((q) => q.user_id),
+        ...questions.flatMap((q) => q.answers.map((a) => a.user_id)),
+      ]),
+    );
+    const users = userIds.length
+      ? await withFreshTenantContext(authIdentityContext(), (utx) =>
+          utx.user.findMany({
+            where: { id: { in: userIds } },
+            select: {
+              id: true,
+              first_name: true,
+              last_name: true,
+              vendor_profile: { select: { business_name: true, is_verified: true } },
+            },
+          }),
+        )
+      : [];
+    const userMap = new Map(users.map((u) => [u.id, u]));
+
+    return questions.map((q) => {
+      const author = userMap.get(q.user_id);
+      return {
+        id: q.id,
+        productId: q.product_id,
+        userId: q.user_id,
+        question: q.question,
+        isAnswered: q.is_answered,
+        createdAt: q.created_at,
+        authorName: author
+          ? `${author.first_name} ${author.last_name ? `${author.last_name[0]}.` : ''}`.trim()
+          : 'WMPC Shopper',
+        answers: q.answers.map((a) => {
+          const ansAuthor = userMap.get(a.user_id);
+          const sellerName = ansAuthor?.vendor_profile?.business_name;
+          return {
+            id: a.id,
+            questionId: a.question_id,
+            userId: a.user_id,
+            answer: a.answer,
+            isVendor: a.is_vendor,
+            isVerifiedVendor: Boolean(a.is_vendor && ansAuthor?.vendor_profile?.is_verified),
+            authorName: a.is_vendor && sellerName
+              ? sellerName
+              : ansAuthor
+                ? `${ansAuthor.first_name} ${ansAuthor.last_name ? `${ansAuthor.last_name[0]}.` : ''}`.trim()
+                : 'Community Member',
+            createdAt: a.created_at,
+          };
+        }),
+      };
+    });
+  });
+}
+
+export async function askProductQuestion(productId: number, userId: number, questionText: string) {
+  const clean = questionText.trim();
+  if (clean.length < 5) {
+    throw createError(400, 'INVALID_QUESTION', 'Question must be at least 5 characters');
+  }
+  const product = await withFreshTenantContext(catalogPlatformContext(), async (dbtx) =>
+    dbtx.product.findUnique({
+      where: { id: productId },
+      select: { id: true, name: true, vendor_id: true, tenant_id: true },
+    }),
+  );
+  if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+
+  const created = await withTenantContext(
+    customerProductEngagementContext(product.tenant_id ?? null),
+    async (dbtx) =>
+      dbtx.productQuestion.create({
+        data: {
+          tenant_id: product.tenant_id ?? null,
+          product_id: productId,
+          user_id: userId,
+          question: clean,
+          is_answered: false,
+        },
+      }),
+  );
+
+  if (product.vendor_id !== userId) {
+    try {
+      const { notify } = await import('./notification.service.js');
+      await notify(product.vendor_id, {
+        type: 'MARKETPLACE',
+        title: `New shopper question on "${product.name}"`,
+        body: clean.slice(0, 180),
+        data: { productId, questionId: created.id, entityType: 'Product', entityId: productId },
+        channels: ['IN_APP', 'PUSH'],
+      });
+    } catch {
+      /* best-effort */
+    }
+  }
+
+  const all = await listProductQuestions(productId);
+  return all.find((q) => q.id === created.id) ?? created;
+}
+
+export async function answerProductQuestion(
+  productId: number,
+  questionId: number,
+  userId: number,
+  userRole: string,
+  answerText: string,
+) {
+  const clean = answerText.trim();
+  if (clean.length < 2) {
+    throw createError(400, 'INVALID_ANSWER', 'Answer must be at least 2 characters');
+  }
+
+  const { product, question } = await withFreshTenantContext(catalogPlatformContext(), async (dbtx) => {
+    const [p, q] = await Promise.all([
+      dbtx.product.findUnique({
+        where: { id: productId },
+        select: { id: true, name: true, vendor_id: true, tenant_id: true },
+      }),
+      dbtx.productQuestion.findFirst({
+        where: { id: questionId, product_id: productId },
+      }),
+    ]);
+    return { product: p, question: q };
+  });
+
+  if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+  if (!question) throw createError(404, 'QUESTION_NOT_FOUND', 'Question not found for this product');
+
+  const isSellerOrStaff =
+    userId === product.vendor_id || ['ADMIN', 'SUPER_ADMIN', 'CONTROL_ADMIN'].includes(userRole);
+
+  // If not the seller or staff, require the user to be a verified buyer of the product
+  // (or allow helpful community answers from verified buyers only so answers stay trustworthy).
+  if (!isSellerOrStaff) {
+    const verifiedOrder = await withFreshTenantContext(catalogPlatformContext(), async (dbtx) =>
+      dbtx.order.findFirst({
+        where: {
+          customer_id: userId,
+          status: { in: ['DELIVERED', 'COMPLETED'] },
+          items: { some: { product_id: productId } },
+        },
+        select: { id: true },
+      }),
+    );
+    if (!verifiedOrder) {
+      throw createError(
+        403,
+        'NOT_AUTHORIZED_TO_ANSWER',
+        'Only the verified seller, platform staff, or verified purchasers of this product can post answers',
+      );
+    }
+  }
+
+  await withTenantContext(
+    customerProductEngagementContext(product.tenant_id ?? null),
+    async (dbtx) => {
+      await dbtx.productAnswer.create({
+        data: {
+          tenant_id: product.tenant_id ?? null,
+          question_id: questionId,
+          user_id: userId,
+          answer: clean,
+          is_vendor: userId === product.vendor_id,
+        },
+      });
+      await dbtx.productQuestion.update({
+        where: { id: questionId },
+        data: { is_answered: true },
+      });
+    },
+  );
+
+  if (question.user_id !== userId) {
+    try {
+      const { notify } = await import('./notification.service.js');
+      await notify(question.user_id, {
+        type: 'MARKETPLACE',
+        title: userId === product.vendor_id
+          ? `Seller answered your question on "${product.name}"`
+          : `New answer to your question on "${product.name}"`,
+        body: clean.slice(0, 180),
+        data: { productId, questionId, entityType: 'Product', entityId: productId },
+        channels: ['IN_APP', 'PUSH'],
+      });
+    } catch {
+      /* best-effort */
+    }
+  }
+
+  const all = await listProductQuestions(productId);
+  return all.find((q) => q.id === questionId);
+}
+

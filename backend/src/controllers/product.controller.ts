@@ -252,3 +252,97 @@ export async function bulkUploadCsv(req: Request, res: Response, next: NextFunct
     next(error);
   }
 }
+
+export async function compareProducts(req: Request, res: Response, next: NextFunction) {
+  try {
+    const raw = typeof req.query.ids === 'string' ? req.query.ids : '';
+    const ids = raw
+      .split(',')
+      .map((s) => Number(s.trim()))
+      .filter((n) => Number.isSafeInteger(n) && n > 0)
+      .slice(0, 4);
+    const items = await productService.compareProducts(ids);
+    const localized = await localizePricedItems(req, items as never);
+    if (localized.perVisitor) markPerVisitor(res);
+    res.setHeader('Cache-Control', 'no-cache');
+    successResponse(res, localized.items);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getSavedComparison(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const result = await productService.getSavedComparison(req.user.userId);
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function addSavedComparison(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const { productId } = z.object({ productId: z.number().int().positive() }).parse(req.body);
+    const result = await productService.addSavedComparison(req.user.userId, productId);
+    successResponse(res, result, 201);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function removeSavedComparison(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const productId = z.coerce.number().int().positive().parse(req.params.productId);
+    const result = await productService.removeSavedComparison(req.user.userId, productId);
+    successResponse(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listProductQuestions(req: Request, res: Response, next: NextFunction) {
+  try {
+    const productId = z.coerce.number().int().positive().parse(req.params.id);
+    const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+    const items = await productService.listProductQuestions(productId, search);
+    res.setHeader('Cache-Control', 'no-cache');
+    successResponse(res, items);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function askProductQuestion(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const productId = z.coerce.number().int().positive().parse(req.params.id);
+    const { question } = z.object({ question: z.string().trim().min(5).max(1000) }).parse(req.body);
+    const created = await productService.askProductQuestion(productId, req.user.userId, question);
+    successResponse(res, created, 201);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function answerProductQuestion(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const productId = z.coerce.number().int().positive().parse(req.params.id);
+    const questionId = z.coerce.number().int().positive().parse(req.params.questionId);
+    const { answer } = z.object({ answer: z.string().trim().min(2).max(2000) }).parse(req.body);
+    const updated = await productService.answerProductQuestion(
+      productId,
+      questionId,
+      req.user.userId,
+      req.user.roleName,
+      answer,
+    );
+    successResponse(res, updated, 201);
+  } catch (error) {
+    next(error);
+  }
+}
+

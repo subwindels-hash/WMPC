@@ -7,6 +7,7 @@ export interface Review {
   rating: number;
   title?: string | null;
   body?: string | null;
+  images?: string[];
   is_verified_purchase: boolean;
   is_demo?: boolean;
   vendor_reply?: string | null;

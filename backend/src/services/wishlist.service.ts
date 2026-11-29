@@ -351,9 +351,195 @@ export async function checkPriceDrops(userId: number) {
         title: 'Price drop on your wishlist',
         body: `${drop.name} is now ${drop.dropPct}% off.`,
         data: { productId: drop.productId, savedPrice: drop.savedPrice, currentPrice: drop.currentPrice },
-        channels: ['IN_APP'],
+        channels: ['IN_APP', 'PUSH'],
       }).catch(() => undefined);
     }
   }
   return { drops, count: drops.length };
 }
+
+// ==================================================================
+// Back-in-Stock & Target Price-Drop Alerts ("Notify Me")
+// ==================================================================
+
+export async function getProductAlertStatus(userId: number, productId: number) {
+  const tenantId = await resolveWishlistUserTenant(userId);
+  return withTenantContext(wishlistUserContext(tenantId), async (dbtx) => {
+    const item = await dbtx.wishlistItem.findUnique({
+      where: { user_id_product_id: { user_id: userId, product_id: productId } },
+    });
+    if (!item) {
+      return {
+        subscribed: false,
+        inWishlist: false,
+        notifyOnRestock: false,
+        notifyOnPriceDrop: false,
+        targetPrice: null,
+        savedPrice: null,
+      };
+    }
+    return {
+      subscribed: Boolean(item.notify_on_restock || item.notify_on_price_drop),
+      inWishlist: true,
+      notifyOnRestock: item.notify_on_restock,
+      notifyOnPriceDrop: item.notify_on_price_drop,
+      targetPrice: item.target_price != null ? Number(item.target_price) : null,
+      savedPrice: item.saved_price != null ? Number(item.saved_price) : null,
+    };
+  });
+}
+
+export async function upsertProductAlert(
+  userId: number,
+  input: {
+    productId: number;
+    notifyOnRestock?: boolean;
+    notifyOnPriceDrop?: boolean;
+    targetPrice?: number | null;
+  },
+) {
+  const tenantId = await resolveWishlistUserTenant(userId);
+  const product = await withTenantContext(wishlistSharePlatformContext(), async (dbtx) =>
+    dbtx.product.findUnique({
+      where: { id: input.productId },
+      select: { id: true, price: true, stock: true },
+    }),
+  );
+  if (!product) throw createError(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+
+  await withTenantContext(wishlistUserContext(tenantId), async (dbtx) => {
+    const existing = await dbtx.wishlistItem.findUnique({
+      where: { user_id_product_id: { user_id: userId, product_id: input.productId } },
+    });
+    if (existing) {
+      await dbtx.wishlistItem.update({
+        where: { id: existing.id },
+        data: {
+          ...(input.notifyOnRestock !== undefined
+            ? {
+                notify_on_restock: input.notifyOnRestock,
+                ...(input.notifyOnRestock ? { restock_notified_at: null } : {}),
+              }
+            : {}),
+          ...(input.notifyOnPriceDrop !== undefined ? { notify_on_price_drop: input.notifyOnPriceDrop } : {}),
+          ...(input.targetPrice !== undefined ? { target_price: input.targetPrice } : {}),
+          ...(existing.saved_price == null ? { saved_price: product.price } : {}),
+        },
+      });
+    } else {
+      await dbtx.wishlistItem.create({
+        data: {
+          tenant_id: tenantId,
+          user_id: userId,
+          product_id: input.productId,
+          saved_price: product.price,
+          notify_on_restock: input.notifyOnRestock ?? product.stock <= 0,
+          notify_on_price_drop: input.notifyOnPriceDrop ?? true,
+          target_price: input.targetPrice ?? null,
+        },
+      });
+    }
+  });
+
+  return getProductAlertStatus(userId, input.productId);
+}
+
+export async function disableProductAlert(userId: number, productId: number) {
+  const tenantId = await resolveWishlistUserTenant(userId);
+  await withTenantContext(wishlistUserContext(tenantId), async (dbtx) => {
+    await dbtx.wishlistItem.updateMany({
+      where: { user_id: userId, product_id: productId },
+      data: {
+        notify_on_restock: false,
+        notify_on_price_drop: false,
+        target_price: null,
+      },
+    });
+  });
+  return getProductAlertStatus(userId, productId);
+}
+
+/**
+ * Automatic fan-out when a vendor restocks an out-of-stock listing or lowers its price.
+ */
+export async function dispatchProductAlerts(
+  productId: number,
+  change: {
+    previousStock: number;
+    newStock: number;
+    previousPrice: number;
+    newPrice: number;
+  },
+) {
+  const restocked = change.previousStock <= 0 && change.newStock > 0;
+  const priceDecreased = change.newPrice < change.previousPrice;
+  if (!restocked && !priceDecreased) return { restockSent: 0, priceDropSent: 0 };
+
+  const { product, watchers } = await withTenantContext(wishlistSharePlatformContext(), async (dbtx) => {
+    const [p, items] = await Promise.all([
+      dbtx.product.findUnique({ where: { id: productId }, select: { id: true, name: true, currency: true } }),
+      dbtx.wishlistItem.findMany({
+        where: {
+          product_id: productId,
+          OR: [{ notify_on_restock: true }, { notify_on_price_drop: true }],
+        },
+      }),
+    ]);
+    return { product: p, watchers: items };
+  });
+  if (!product || watchers.length === 0) return { restockSent: 0, priceDropSent: 0 };
+
+  const { notify } = await import('./notification.service.js');
+  let restockSent = 0;
+  let priceDropSent = 0;
+
+  for (const item of watchers) {
+    if (restocked && item.notify_on_restock && !item.restock_notified_at) {
+      await withTenantContext(wishlistSharePlatformContext(), (dbtx) =>
+        dbtx.wishlistItem.update({
+          where: { id: item.id },
+          data: { restock_notified_at: new Date(), notify_on_restock: false },
+        }),
+      );
+      await notify(item.user_id, {
+        type: 'MARKETPLACE',
+        title: `Back in stock: ${product.name}`,
+        body: `"${product.name}" is back in stock (${change.newStock} available). Grab yours before it sells out!`,
+        data: { productId, stock: change.newStock, entityType: 'Product', entityId: productId },
+        channels: ['IN_APP', 'PUSH'],
+      }).catch(() => undefined);
+      restockSent++;
+    }
+
+    if (priceDecreased && item.notify_on_price_drop) {
+      const baseline = item.target_price != null
+        ? Number(item.target_price)
+        : item.saved_price != null
+          ? Number(item.saved_price)
+          : change.previousPrice;
+      const alreadyNotified = item.notified_price != null ? Number(item.notified_price) : null;
+      const qualifies =
+        (item.target_price != null ? change.newPrice <= baseline : change.newPrice < baseline) &&
+        (alreadyNotified === null || change.newPrice < alreadyNotified);
+      if (qualifies) {
+        await withTenantContext(wishlistSharePlatformContext(), (dbtx) =>
+          dbtx.wishlistItem.update({
+            where: { id: item.id },
+            data: { notified_price: change.newPrice },
+          }),
+        );
+        await notify(item.user_id, {
+          type: 'PROMOTION',
+          title: `Price drop alert: ${product.name}`,
+          body: `"${product.name}" dropped to ${product.currency || 'NGN'} ${change.newPrice.toLocaleString()}.`,
+          data: { productId, currentPrice: change.newPrice, previousPrice: change.previousPrice, entityType: 'Product', entityId: productId },
+          channels: ['IN_APP', 'PUSH'],
+        }).catch(() => undefined);
+        priceDropSent++;
+      }
+    }
+  }
+
+  return { restockSent, priceDropSent };
+}
+

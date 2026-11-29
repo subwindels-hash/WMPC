@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import api from '@/lib/api';
 import { useRealtimeRevision } from '@/hooks/useRealtimeRevision';
+import PushNotificationSettings from './PushNotificationSettings';
 
 interface Notification {
   notification_id: number | string;
@@ -120,6 +121,7 @@ export default function NotificationCenter() {
       </section>
 
       <aside className="space-y-4">
+        <PushNotificationSettings />
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-sm font-extrabold text-slate-900">Choose what you receive</h2>
           <p className="mt-1 text-xs leading-5 text-slate-600">

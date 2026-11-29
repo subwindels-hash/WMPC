@@ -233,6 +233,21 @@ export function AccountScreen({ navigation }: Props) {
             onPress={() => navigation.navigate("Events")}
           />
           <ListRow
+            icon="card-outline"
+            title="Installment plans"
+            onPress={() => navigation.navigate("Installments")}
+          />
+          <ListRow
+            icon="airplane-outline"
+            title="Flights & travel"
+            onPress={() => navigation.navigate("Flights")}
+          />
+          <ListRow
+            icon="people-outline"
+            title="Community forum"
+            onPress={() => navigation.navigate("Forum")}
+          />
+          <ListRow
             icon="share-social-outline"
             title="Affiliate links"
             onPress={() => navigation.navigate("Affiliate")}

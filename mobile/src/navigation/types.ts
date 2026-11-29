@@ -75,6 +75,11 @@ export type RootStackParamList = {
   /** Post a service into the category that fits it (any signed-in user). */
   PostService: { slug?: string; title?: string } | undefined;
   Affiliate: undefined;
+  CoursePlayer: { id: number; title?: string };
+  Flights: undefined;
+  Installments: undefined;
+  Forum: undefined;
+  ForumTopic: { topicId: number; title?: string };
   RecentlyViewed: undefined;
   Recommendations: undefined;
 
