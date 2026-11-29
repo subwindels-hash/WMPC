@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import type { Product } from '@/types/product.types';
 import ProductActions from './ProductActions';
+import CompareButton from './CompareButton';
 import ProductReactionButtons from './ProductReactionButtons';
 import { SupplierVerificationBadge } from '@/components/marketplace/SupplierCard';
 import { formatMoney } from '@/components/marketplace/formatMoney';
@@ -44,7 +45,10 @@ export default function ProductCard({ product, onClick, catalogDetails = true, s
       </div>
     </Link>
     {product.vendor_id > 0 && <div className={`${metaClass} border-t border-neutral-100 pt-2`}><Link href={`/stores/${product.vendor_id}`} className="block truncate text-[11px] text-neutral-600 hover:text-orange-800">{product.vendor?.vendor_profile?.business_name || 'View supplier'}</Link><SupplierVerificationBadge verified={product.vendor?.vendor_profile?.is_verified} /></div>}
-    <ProductReactionButtons product={product} className={metaClass} />
+    <div className={`${metaClass} flex items-center justify-between gap-2`}>
+      <ProductReactionButtons product={product} className="m-0" />
+      {catalogDetails && !serviceListing && <CompareButton productId={product.id} compact />}
+    </div>
     <div className={styles.cardActions}>{catalogDetails ? <ProductActions product={product} layout="card" /> : <Link href={listingHref} className={`${styles.secondary} w-full`}>{serviceListing ? 'View service →' : 'View product →'}</Link>}</div>
   </article>;
 }

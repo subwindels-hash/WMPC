@@ -16,6 +16,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "../../services/account.service";
+import { registerExpoPushNotifications } from "../../services/pushNotifications.service";
 import { useAppSelector } from "../../store";
 import { timeAgo } from "../../theme/format";
 import { openPath } from "../../navigation/linkRouter";
@@ -93,26 +94,44 @@ export function NotificationsScreen({ navigation }: Props) {
         }
         onBack={() => navigation.goBack()}
         right={
-          unread ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <Pressable
               onPress={async () => {
                 try {
-                  await markAllNotificationsRead();
-                  list.setItems((current) =>
-                    current.map((entry) => ({ ...entry, is_read: true })),
-                  );
-                  toast.success("All notifications marked read");
+                  const res = await registerExpoPushNotifications();
+                  if (res.registered) toast.success("Push alerts enabled on this device");
+                  else toast.info(res.reason || "Push setup skipped");
                 } catch {
-                  toast.error("Could not update notifications");
+                  toast.error("Could not register device push");
                 }
               }}
               accessibilityRole="button"
-              accessibilityLabel="Mark all notifications read"
+              accessibilityLabel="Enable device push notifications"
               hitSlop={6}
             >
-              <Text style={styles.markAll}>Mark all</Text>
+              <Text style={styles.markAll}>Push</Text>
             </Pressable>
-          ) : undefined
+            {unread ? (
+              <Pressable
+                onPress={async () => {
+                  try {
+                    await markAllNotificationsRead();
+                    list.setItems((current) =>
+                      current.map((entry) => ({ ...entry, is_read: true })),
+                    );
+                    toast.success("All notifications marked read");
+                  } catch {
+                    toast.error("Could not update notifications");
+                  }
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Mark all notifications read"
+                hitSlop={6}
+              >
+                <Text style={styles.markAll}>Mark all</Text>
+              </Pressable>
+            ) : null}
+          </View>
         }
       />
 

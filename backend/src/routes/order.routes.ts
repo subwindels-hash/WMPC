@@ -10,6 +10,9 @@ router.use(authenticate);
 // Customer/Vendor: create and view orders
 router.post('/', orderController.createOrder);
 router.get('/', orderController.listOrders);
+router.get('/:id/receipt', orderController.getOrderReceipt);
+router.post('/:id/cancel', orderController.cancelOrder);
+router.post('/:id/confirm-delivery', orderController.confirmOrderDelivery);
 router.get('/:id', orderController.getOrder);
 
 // Vendor/Admin: update order status

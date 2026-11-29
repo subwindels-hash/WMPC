@@ -6610,16 +6610,20 @@ class WmpcOperations:
         return self._client.request("DELETE", "/api/v1/notifications/{id}", path_params={"id": id})
 
     def notification_archive(self, id: str, body: object) -> object:
-        """PUT /api/v1/notifications/{id}/archive · operationId: notification_archive · requires bearer JWT (tenant scoping server-side via RLS)"""
-        return self._client.request("PUT", "/api/v1/notifications/{id}/archive", path_params={"id": id}, body=body)
+        """POST /api/v1/notifications/{id}/archive · operationId: notification_archive · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/notifications/{id}/archive", path_params={"id": id}, body=body)
+
+    def notification_markRead_2(self, id: str, body: object) -> object:
+        """POST /api/v1/notifications/{id}/read · operationId: notification_markRead_2 · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/notifications/{id}/read", path_params={"id": id}, body=body)
 
     def notification_markRead(self, id: str, body: object) -> object:
         """PUT /api/v1/notifications/{id}/read · operationId: notification_markRead · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/notifications/{id}/read", path_params={"id": id}, body=body)
 
     def notification_unarchive(self, id: str, body: object) -> object:
-        """PUT /api/v1/notifications/{id}/unarchive · operationId: notification_unarchive · requires bearer JWT (tenant scoping server-side via RLS)"""
-        return self._client.request("PUT", "/api/v1/notifications/{id}/unarchive", path_params={"id": id}, body=body)
+        """POST /api/v1/notifications/{id}/unarchive · operationId: notification_unarchive · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/notifications/{id}/unarchive", path_params={"id": id}, body=body)
 
     def notification_archiveAll(self, body: object) -> object:
         """POST /api/v1/notifications/archive-all · operationId: notification_archiveAll · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -6636,6 +6640,26 @@ class WmpcOperations:
     def notification_updatePreference(self, body: object) -> object:
         """PUT /api/v1/notifications/preferences · operationId: notification_updatePreference · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/notifications/preferences", body=body)
+
+    def notification_getPushPublicKey(self) -> object:
+        """GET /api/v1/notifications/push/public-key · operationId: notification_getPushPublicKey · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/notifications/push/public-key")
+
+    def notification_registerPushSubscription(self, body: object) -> object:
+        """POST /api/v1/notifications/push/subscribe · operationId: notification_registerPushSubscription · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/notifications/push/subscribe", body=body)
+
+    def notification_listPushSubscriptions(self) -> object:
+        """GET /api/v1/notifications/push/subscriptions · operationId: notification_listPushSubscriptions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/notifications/push/subscriptions")
+
+    def notification_removePushSubscription(self, id: str) -> object:
+        """DELETE /api/v1/notifications/push/subscriptions/{id} · operationId: notification_removePushSubscription · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/notifications/push/subscriptions/{id}", path_params={"id": id})
+
+    def notification_sendTestPush(self, body: object) -> object:
+        """POST /api/v1/notifications/push/test · operationId: notification_sendTestPush · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/notifications/push/test", body=body)
 
     def notification_markAllRead(self, body: object) -> object:
         """POST /api/v1/notifications/read-all · operationId: notification_markAllRead · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -6748,6 +6772,18 @@ class WmpcOperations:
     def order_getOrder(self, id: str) -> object:
         """GET /api/v1/orders/{id} · operationId: order_getOrder · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/orders/{id}", path_params={"id": id})
+
+    def order_cancelOrder(self, id: str, body: object) -> object:
+        """POST /api/v1/orders/{id}/cancel · operationId: order_cancelOrder · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/orders/{id}/cancel", path_params={"id": id}, body=body)
+
+    def order_confirmOrderDelivery(self, id: str, body: object) -> object:
+        """POST /api/v1/orders/{id}/confirm-delivery · operationId: order_confirmOrderDelivery · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/orders/{id}/confirm-delivery", path_params={"id": id}, body=body)
+
+    def order_getOrderReceipt(self, id: str) -> object:
+        """GET /api/v1/orders/{id}/receipt · operationId: order_getOrderReceipt · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/orders/{id}/receipt", path_params={"id": id})
 
     def order_updateOrderStatus(self, id: str, body: object) -> object:
         """PUT /api/v1/orders/{id}/status · operationId: order_updateOrderStatus · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -7609,6 +7645,18 @@ class WmpcOperations:
         """GET /api/v1/products/{id}/offers · operationId: product_getProductOffers · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/products/{id}/offers", path_params={"id": id})
 
+    def product_listProductQuestions(self, id: str) -> object:
+        """GET /api/v1/products/{id}/questions · operationId: product_listProductQuestions · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/products/{id}/questions", path_params={"id": id})
+
+    def product_askProductQuestion(self, id: str, body: object) -> object:
+        """POST /api/v1/products/{id}/questions · operationId: product_askProductQuestion · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/products/{id}/questions", path_params={"id": id}, body=body)
+
+    def product_answerProductQuestion(self, id: str, questionId: str, body: object) -> object:
+        """POST /api/v1/products/{id}/questions/{questionId}/answers · operationId: product_answerProductQuestion · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/products/{id}/questions/{questionId}/answers", path_params={"id": id, "questionId": questionId}, body=body)
+
     def product_setReaction(self, id: str, body: object) -> object:
         """PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("PUT", "/api/v1/products/{id}/reaction", path_params={"id": id}, body=body)
@@ -7640,6 +7688,22 @@ class WmpcOperations:
     def product_listManagedCategories(self) -> object:
         """GET /api/v1/products/categories/manage · operationId: product_listManagedCategories · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/products/categories/manage")
+
+    def product_compareProducts(self) -> object:
+        """GET /api/v1/products/compare · operationId: product_compareProducts · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/products/compare")
+
+    def product_getSavedComparison(self) -> object:
+        """GET /api/v1/products/compare/saved · operationId: product_getSavedComparison · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/products/compare/saved")
+
+    def product_addSavedComparison(self, body: object) -> object:
+        """POST /api/v1/products/compare/saved · operationId: product_addSavedComparison · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/products/compare/saved", body=body)
+
+    def product_removeSavedComparison(self, productId: str) -> object:
+        """DELETE /api/v1/products/compare/saved/{productId} · operationId: product_removeSavedComparison · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/products/compare/saved/{productId}", path_params={"productId": productId})
 
     def product_uploadProductMedia(self, body: object) -> object:
         """POST /api/v1/products/media-upload · operationId: product_uploadProductMedia · requires bearer JWT (tenant scoping server-side via RLS)"""
@@ -8100,6 +8164,10 @@ class WmpcOperations:
     def review_listProductReviews(self, productId: str) -> object:
         """GET /api/v1/reviews/product/{productId} · operationId: review_listProductReviews · public endpoint (no bearer token required)"""
         return self._client.request("GET", "/api/v1/reviews/product/{productId}", path_params={"productId": productId})
+
+    def review_uploadReviewPhoto(self, body: object) -> object:
+        """POST /api/v1/reviews/upload-photo · operationId: review_uploadReviewPhoto · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/reviews/upload-photo", body=body)
 
     def search_search(self) -> object:
         """GET /api/v1/search · operationId: search_search · public endpoint (no bearer token required)"""
@@ -9892,6 +9960,18 @@ class WmpcOperations:
     def wishlist_isInWishlist(self, productId: str) -> object:
         """GET /api/v1/wishlist/{productId}/status · operationId: wishlist_isInWishlist · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/wishlist/{productId}/status", path_params={"productId": productId})
+
+    def wishlist_upsertAlert(self, body: object) -> object:
+        """POST /api/v1/wishlist/alerts · operationId: wishlist_upsertAlert · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/wishlist/alerts", body=body)
+
+    def wishlist_getAlertStatus(self, productId: str) -> object:
+        """GET /api/v1/wishlist/alerts/{productId} · operationId: wishlist_getAlertStatus · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/wishlist/alerts/{productId}", path_params={"productId": productId})
+
+    def wishlist_disableAlert(self, productId: str) -> object:
+        """DELETE /api/v1/wishlist/alerts/{productId} · operationId: wishlist_disableAlert · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("DELETE", "/api/v1/wishlist/alerts/{productId}", path_params={"productId": productId})
 
     def wishlist_moveItem(self, body: object) -> object:
         """POST /api/v1/wishlist/items/move · operationId: wishlist_moveItem · requires bearer JWT (tenant scoping server-side via RLS)"""

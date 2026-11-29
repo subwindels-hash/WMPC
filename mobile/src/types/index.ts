@@ -305,6 +305,7 @@ export interface Review {
   id: number;
   rating: number;
   comment?: string | null;
+  images?: string[] | null;
   created_at: string;
   is_verified_purchase?: boolean;
   helpful_count?: number;
@@ -322,6 +323,9 @@ export interface WishlistItem {
   created_at?: string;
   product?: Product | null;
   price_drop?: number | null;
+  notify_on_restock?: boolean;
+  notify_on_price_drop?: boolean;
+  target_price?: string | number | null;
 }
 
 export interface ChatConversation {

@@ -16,7 +16,7 @@ import { directoryGroups, SITE_PAGES } from '@/lib/siteCatalog';
 
 const SYSTEM_ROUTES = new Set([
   '/', '/login', '/register', '/forgot-password', '/reset-password', '/portal', '/access-denied',
-  '/checkout', '/checkout/tg', '/checkout/wa', '/offline',
+  '/checkout', '/checkout/blockonomics', '/checkout/tg', '/checkout/wa', '/offline',
   // Return leg of the social sign-in redirect. It is never linked from the
   // menu: the backend sends the browser here with a one-time code.
   '/auth/oauth/callback',

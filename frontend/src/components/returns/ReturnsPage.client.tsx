@@ -32,13 +32,17 @@ export default function ReturnsPageClient() {
   const isAuthenticated = useIsAuthenticated();
   const [returns, setReturns] = useState<ReturnRequest[]>([]);
 
-  useEffect(() => {
-    // Returns are private account data. Guests see policy only — no request.
+  const loadReturns = () => {
     if (!getAccessToken()) return;
     api
       .get('/returns')
       .then((response) => setReturns(response.data?.data ?? []))
       .catch(() => setReturns([]));
+  };
+
+  useEffect(() => {
+    // Returns are private account data. Guests see policy only — no request.
+    loadReturns();
   }, [isAuthenticated]);
 
   async function transition(id: number, toStatus: string) {
@@ -89,7 +93,7 @@ export default function ReturnsPageClient() {
       {isAuthenticated ? (
         <div className="space-y-4">
           <DeliveryReturnPanel />
-          <ReturnManager returns={returns} onTransition={transition} />
+          <ReturnManager returns={returns} onTransition={transition} onCreated={loadReturns} />
         </div>
       ) : (
         <section className="rounded-2xl border border-primary-200 bg-white p-6 shadow-sm sm:flex sm:items-center sm:justify-between">

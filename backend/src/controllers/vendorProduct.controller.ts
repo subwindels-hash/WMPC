@@ -307,7 +307,7 @@ export async function reviews(req: Request, res: Response, next: NextFunction) {
   try {
     const q = z.object({ page: z.coerce.number().int().optional(), limit: z.coerce.number().int().optional(), productId: z.coerce.number().int().positive().optional() }).parse(req.query);
     const result = await svc.vendorReviews(vendorId(req), q);
-    successResponse(res, result.items, 200, { pagination: result.meta });
+    successResponse(res, result.items, 200, { pagination: result.meta, questions: result.questions });
   } catch (e) { next(e); }
 }
 export async function replyReview(req: Request, res: Response, next: NextFunction) {

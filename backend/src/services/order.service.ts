@@ -1578,6 +1578,230 @@ export async function updateOrderStatus(
   return updated;
   });}
 
+// ---- Customer Self-Serve Post-Purchase Actions ----
+
+export const CUSTOMER_CANCELLABLE_STATUSES = ['PENDING', 'PAID', 'PROCESSING'] as const;
+export const CUSTOMER_CONFIRMABLE_STATUSES = ['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'] as const;
+
+export function canCustomerCancelOrder(status: string): boolean {
+  return (CUSTOMER_CANCELLABLE_STATUSES as readonly string[]).includes(status);
+}
+
+export function canCustomerConfirmDelivery(status: string): boolean {
+  return (CUSTOMER_CONFIRMABLE_STATUSES as readonly string[]).includes(status);
+}
+
+/**
+ * Customer self-serve cancellation before shipment (`PENDING`, `PAID`, `PROCESSING`).
+ * Restocks inventory + flash stock via `updateOrderStatus` and refunds any held
+ * escrow back to the customer's wallet atomically.
+ */
+export async function cancelOrderByCustomer(orderId: number, customerId: number, reason?: string) {
+  const existing = await withTenantContext(orderPlatformContext(), async (dbtx) =>
+    dbtx.order.findUnique({
+      where: { id: orderId },
+      include: { escrow: true },
+    }),
+  );
+  if (!existing) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
+  if (existing.customer_id !== customerId) {
+    throw createError(403, 'FORBIDDEN', 'Only the buyer who placed this order can cancel it');
+  }
+  if (!canCustomerCancelOrder(existing.status)) {
+    throw createError(
+      400,
+      'ORDER_CANNOT_BE_CANCELLED',
+      `Order in ${existing.status} status can no longer be cancelled directly. Request a return or refund instead.`,
+    );
+  }
+
+  const cancelNote = reason?.trim()
+    ? `Cancelled by customer: ${reason.trim()}`
+    : 'Cancelled by customer prior to shipment';
+
+  await updateOrderStatus(orderId, 'CANCELLED', customerId, cancelNote);
+
+  let escrowRefunded = false;
+  if (existing.escrow && ['HELD', 'PARTIALLY_RELEASED'].includes(existing.escrow.status)) {
+    const { refundEscrow } = await import('./escrow.service.js');
+    await refundEscrow(existing.escrow.id, customerId, cancelNote);
+    escrowRefunded = true;
+    // refundEscrow flips status to REFUNDED; keep cancelled_at set and record history
+    await withTenantContext(orderUserContext(existing.tenant_id ?? null), async (dbtx) => {
+      await dbtx.orderStatusHistory.create({
+        data: withTenantId({
+          order_id: orderId,
+          status: 'REFUNDED' as never,
+          changed_by: customerId,
+          note: 'Escrow refunded to buyer wallet upon pre-shipment cancellation',
+        }),
+      });
+    });
+  }
+
+  try {
+    const { notify } = await import('./notification.service.js');
+    await Promise.allSettled([
+      notify(customerId, {
+        type: 'ORDER',
+        title: `Order #${existing.order_number} cancelled`,
+        body: escrowRefunded
+          ? 'Your order was cancelled and held funds were refunded to your WMPC wallet.'
+          : 'Your order has been cancelled.',
+        data: { orderId, orderNumber: existing.order_number, entityType: 'Order', entityId: orderId },
+        channels: ['IN_APP', 'PUSH'],
+      }),
+      notify(existing.vendor_id, {
+        type: 'ORDER',
+        title: `Buyer cancelled order #${existing.order_number}`,
+        body: cancelNote,
+        data: { orderId, orderNumber: existing.order_number, entityType: 'Order', entityId: orderId },
+        channels: ['IN_APP', 'PUSH'],
+      }),
+    ]);
+  } catch {
+    /* notifications are best-effort */
+  }
+
+  return getOrder(orderId, customerId, 'CUSTOMER');
+}
+
+/**
+ * Buyer confirms delivery (`SHIPPED` / `OUT_FOR_DELIVERY` / `DELIVERED` -> `COMPLETED`)
+ * and releases any held escrow to the vendor's wallet.
+ */
+export async function confirmOrderDeliveryByCustomer(orderId: number, customerId: number, note?: string) {
+  const existing = await withTenantContext(orderPlatformContext(), async (dbtx) =>
+    dbtx.order.findUnique({
+      where: { id: orderId },
+      include: { escrow: true },
+    }),
+  );
+  if (!existing) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
+  if (existing.customer_id !== customerId) {
+    throw createError(403, 'FORBIDDEN', 'Only the buyer who placed this order can confirm delivery');
+  }
+  if (existing.status === 'COMPLETED') {
+    return getOrder(orderId, customerId, 'CUSTOMER');
+  }
+  if (!canCustomerConfirmDelivery(existing.status)) {
+    throw createError(
+      400,
+      'ORDER_CANNOT_CONFIRM_DELIVERY',
+      `Delivery can only be confirmed once shipped or delivered (current status: ${existing.status})`,
+    );
+  }
+
+  const confirmNote = note?.trim()
+    ? `Buyer confirmed delivery: ${note.trim()}`
+    : 'Buyer confirmed receipt of order';
+
+  if (existing.status === 'SHIPPED' || existing.status === 'OUT_FOR_DELIVERY') {
+    await updateOrderStatus(orderId, 'DELIVERED', customerId, confirmNote);
+  }
+  await updateOrderStatus(orderId, 'COMPLETED', customerId, `${confirmNote} — order completed`);
+
+  let escrowReleased = false;
+  if (existing.escrow && ['HELD', 'PARTIALLY_RELEASED'].includes(existing.escrow.status)) {
+    const { releaseEscrow } = await import('./escrow.service.js');
+    await releaseEscrow(existing.escrow.id, customerId, confirmNote);
+    escrowReleased = true;
+  }
+
+  try {
+    const { notify } = await import('./notification.service.js');
+    await Promise.allSettled([
+      notify(existing.vendor_id, {
+        type: 'ESCROW',
+        title: `Delivery confirmed for #${existing.order_number}`,
+        body: escrowReleased
+          ? 'The buyer confirmed delivery and escrow funds have been released to your wallet.'
+          : 'The buyer confirmed delivery of their order.',
+        data: { orderId, orderNumber: existing.order_number, entityType: 'Order', entityId: orderId },
+        channels: ['IN_APP', 'PUSH'],
+      }),
+      notify(customerId, {
+        type: 'ORDER',
+        title: `Order #${existing.order_number} completed`,
+        body: 'Thank you for confirming delivery! You can now leave a verified purchase review.',
+        data: { orderId, orderNumber: existing.order_number, entityType: 'Order', entityId: orderId },
+        channels: ['IN_APP', 'PUSH'],
+      }),
+    ]);
+  } catch {
+    /* best-effort */
+  }
+
+  return getOrder(orderId, customerId, 'CUSTOMER');
+}
+
+/**
+ * Authoritative printable receipt payload for an order (RBAC-checked via getOrder).
+ */
+export async function getOrderReceipt(orderId: number, userId: number, userRole: string) {
+  const order = await getOrder(orderId, userId, userRole);
+  const extra = await withTenantContext(orderPlatformContext(), async (dbtx) => {
+    const [vendorProfile, shipments] = await Promise.all([
+      dbtx.vendorProfile.findUnique({
+        where: { user_id: order.vendor_id },
+        select: { business_name: true, business_description: true, logo_url: true, is_verified: true },
+      }),
+      dbtx.shipment.findMany({
+        where: { order_id: orderId },
+        select: { id: true, tracking_number: true, status: true, provider_code: true, delivered_at: true },
+        orderBy: { id: 'asc' },
+      }),
+    ]);
+    return { vendorProfile, shipments };
+  });
+
+  const subtotal = order.items.reduce((sum, item) => sum + Number(item.total_price ?? Number(item.unit_price) * item.quantity), 0);
+  return {
+    receiptNumber: `RCPT-${order.order_number}`,
+    issuedAt: new Date().toISOString(),
+    orderId: order.id,
+    orderNumber: order.order_number,
+    status: order.status,
+    createdAt: order.created_at,
+    paidAt: order.paid_at,
+    deliveredAt: order.delivered_at,
+    currency: order.currency || 'NGN',
+    paymentMethod: order.payment_method,
+    subtotal: Math.round(subtotal * 100) / 100,
+    discountAmount: Number((order as { discount_amount?: unknown }).discount_amount ?? 0),
+    shippingFee: Number((order as { shipping_fee?: unknown }).shipping_fee ?? 0),
+    totalAmount: Number(order.total_amount),
+    shippingAddress: order.shipping_address,
+    customer: order.customer,
+    vendor: {
+      ...order.vendor,
+      businessName: extra.vendorProfile?.business_name ?? `${order.vendor.first_name} ${order.vendor.last_name}`.trim(),
+      businessEmail: order.vendor.email,
+      logoUrl: extra.vendorProfile?.logo_url ?? null,
+      isVerified: Boolean(extra.vendorProfile?.is_verified),
+    },
+    escrow: order.escrow
+      ? {
+          status: order.escrow.status,
+          amountHeld: Number(order.escrow.amount_held),
+          amountReleased: Number(order.escrow.amount_released),
+          amountRefunded: Number(order.escrow.amount_refunded),
+          releasedAt: order.escrow.released_at,
+        }
+      : null,
+    items: order.items.map((item) => ({
+      id: item.id,
+      productId: item.product_id,
+      productName: item.product_name,
+      quantity: item.quantity,
+      unitPrice: Number(item.unit_price),
+      totalPrice: Number(item.total_price),
+      selectedOptions: (item as { selected_options?: unknown }).selected_options ?? null,
+    })),
+    shipments: extra.shipments,
+  };
+}
+
 /**
  * Session 34 — Legacy checkout → Payment Intent wiring (carried item #1)
  * For non-wallet payments, create a Payment Intent immediately after order creation.
@@ -1616,3 +1840,4 @@ export async function createPaymentIntentForOrder(order: any) {
     throw e;
   }
 }
+

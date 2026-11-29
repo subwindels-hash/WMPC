@@ -5,6 +5,7 @@ import { store } from '@/store';
 import { Toaster } from 'react-hot-toast';
 import { useEffect } from 'react';
 import GlobalAiAgentChat from '@/components/aiAgent/GlobalAiAgentChatLazy';
+import CompareTrayLazy from '@/components/products/CompareTrayLazy';
 import SiteChrome from '@/components/layout/SiteChrome';
 import AuthSession from '@/components/auth/AuthSession';
 import CartSession from '@/components/cart/CartSession';
@@ -112,6 +113,7 @@ export default function Providers({
         <VisitorTracker />
         <VisitorConsentNotice />
         <LocalePreferences />
+        <CompareTrayLazy />
         <GlobalAiAgentChat />
         {/* Inert until an admin enables the Meta Pixel; then consent-gated. */}
         <MetaPixel />

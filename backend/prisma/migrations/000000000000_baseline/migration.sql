@@ -849,6 +849,7 @@ CREATE TABLE "reviews" (
   "rating" INTEGER NOT NULL,
   "title" TEXT,
   "body" TEXT,
+  "images" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   "is_verified_purchase" BOOLEAN NOT NULL DEFAULT false,
   "is_demo" BOOLEAN NOT NULL DEFAULT false,
   "vendor_reply" TEXT,
@@ -881,6 +882,10 @@ CREATE TABLE "wishlist_items" (
   "list_id" INTEGER,
   "saved_price" DECIMAL(14, 2),
   "notified_price" DECIMAL(14, 2),
+  "notify_on_restock" BOOLEAN NOT NULL DEFAULT false,
+  "notify_on_price_drop" BOOLEAN NOT NULL DEFAULT true,
+  "target_price" DECIMAL(14, 2),
+  "restock_notified_at" TIMESTAMP(3),
   CONSTRAINT "wishlist_items_pkey" PRIMARY KEY ("id")
 );
 
@@ -1354,6 +1359,23 @@ CREATE TABLE "commission_records" (
   "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "tenant_id" INTEGER,
   CONSTRAINT "commission_records_pkey" PRIMARY KEY ("id")
+);
+
+-- Table: PushSubscription
+CREATE TABLE "push_subscriptions" (
+  "id" SERIAL NOT NULL,
+  "tenant_id" INTEGER,
+  "user_id" INTEGER NOT NULL,
+  "platform" TEXT NOT NULL,
+  "endpoint" TEXT NOT NULL,
+  "p256dh_key" TEXT,
+  "auth_key" TEXT,
+  "device_label" TEXT,
+  "is_active" BOOLEAN NOT NULL DEFAULT true,
+  "last_delivered_at" TIMESTAMP(3),
+  "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "push_subscriptions_pkey" PRIMARY KEY ("id")
 );
 
 -- Table: Homepage
@@ -15323,6 +15345,12 @@ CREATE INDEX "commission_records_status_idx" ON "commission_records" ("status");
 
 CREATE INDEX "commission_records_tenant_id_idx" ON "commission_records" ("tenant_id");
 
+CREATE UNIQUE INDEX "push_subscriptions_user_id_endpoint_key" ON "push_subscriptions" ("user_id", "endpoint");
+
+CREATE INDEX "push_subscriptions_user_id_is_active_idx" ON "push_subscriptions" ("user_id", "is_active");
+
+CREATE INDEX "push_subscriptions_tenant_id_idx" ON "push_subscriptions" ("tenant_id");
+
 CREATE UNIQUE INDEX "homepages_name_key" ON "homepages" ("name");
 
 CREATE UNIQUE INDEX "homepages_activated_by_key" ON "homepages" ("activated_by");
@@ -19978,6 +20006,8 @@ ALTER TABLE "shipment_status_history" ADD CONSTRAINT "shipment_status_history_sh
 ALTER TABLE "commission_records" ADD CONSTRAINT "commission_records_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "orders" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "commission_records" ADD CONSTRAINT "commission_records_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "users" ("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "push_subscriptions" ADD CONSTRAINT "push_subscriptions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "homepages" ADD CONSTRAINT "homepages_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 

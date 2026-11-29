@@ -10,6 +10,8 @@ import ProductActions from '@/components/products/ProductActions';
 import ProductReactionButtons from '@/components/products/ProductReactionButtons';
 import { formatNaira } from '@/lib/constants';
 import SmartImage from '@/components/ui/SmartImage';
+import api from '@/lib/api';
+import toast from 'react-hot-toast';
 
 export default function WishlistList() {
   const dispatch = useDispatch();
@@ -60,6 +62,28 @@ export default function WishlistList() {
                   Remove
                 </button>
               </div>
+              {item.saved_price && Number(product.price) < Number(item.saved_price) && (
+                <p className="mt-1 rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                  📉 Dropped from {formatNaira(Number(item.saved_price))}
+                </p>
+              )}
+              {Number(product.stock) <= 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void api
+                      .post('/wishlist/alerts', { productId: product.id, notifyOnRestock: !item.notify_on_restock })
+                      .then(() => {
+                        toast.success(item.notify_on_restock ? 'Restock alert off' : 'Back-in-stock alert enabled!');
+                        dispatch(fetchWishlist() as never);
+                      })
+                      .catch(() => toast.error('Could not update restock alert'));
+                  }}
+                  className="mt-1.5 w-full rounded border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-800 hover:bg-slate-100"
+                >
+                  {item.notify_on_restock ? '🔔 Restock Alert On' : '🔔 Notify When In Stock'}
+                </button>
+              )}
               <ProductReactionButtons product={product} className="mt-2" />
               <div className="mt-2">
                 <ProductActions product={product} layout="card" />

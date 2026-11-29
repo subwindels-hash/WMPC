@@ -74,6 +74,7 @@ interface ChannelPrefs {
   inApp: boolean;
   email: boolean;
   sms: boolean;
+  push: boolean;
 }
 
 async function getChannelPrefs(userId: number): Promise<ChannelPrefs> {
@@ -91,6 +92,7 @@ async function getChannelPrefs(userId: number): Promise<ChannelPrefs> {
     inApp: pick('IN_APP', 'in_app_enabled'),
     email: pick('EMAIL', 'email_enabled'),
     sms: pick('SMS', 'sms_enabled'),
+    push: pick('PUSH', 'in_app_enabled'),
   };
 }
 
@@ -125,7 +127,7 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
           hasType: typeof type === 'string',
         });
       }
-      const requested = channels?.length ? channels : ['IN_APP', 'EMAIL'];
+      const requested = channels?.length ? channels : ['IN_APP', 'EMAIL', 'PUSH'];
       const prefs = await getChannelPrefs(userId);
 
       // Recipient resolution spans tenants → platform-scoped read.
@@ -270,6 +272,22 @@ export function startNotificationWorker(): Worker<NotificationJobPayload> {
         const ok = await sendSms(user.phone, `${title}${body ? ` — ${body}` : ''}`);
         if (ok) results.push('sms');
         else failed.push('sms');
+      }
+
+      // 4. Web Push & Mobile Expo Push
+      if (requested.includes('PUSH') && prefs.push) {
+        try {
+          const { dispatchPushToUser } = await import('../services/notification.service.js');
+          const pushRes = await dispatchPushToUser(userId, {
+            title,
+            body,
+            data: { ...(data ?? {}), type },
+          });
+          if (pushRes.deliveredCount > 0) results.push('push');
+          else if (pushRes.attemptedCount > 0) failed.push('push');
+        } catch {
+          failed.push('push');
+        }
       }
 
       // Audit trail for multi-channel dispatch. Explicit tenant stamp:

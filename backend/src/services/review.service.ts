@@ -55,6 +55,7 @@ export interface CreateReviewInput {
   rating: number;
   title?: string;
   body?: string;
+  images?: string[];
 }
 
 export async function createReview(input: CreateReviewInput) {
@@ -93,6 +94,7 @@ export async function createReview(input: CreateReviewInput) {
       rating: input.rating,
       title: input.title,
       body: input.body,
+      images: (input.images ?? []).slice(0, 5),
       is_verified_purchase: Boolean(verifiedOrder),
       status: 'PUBLISHED',
     }),
@@ -144,10 +146,11 @@ export type ReviewSort = (typeof REVIEW_SORTS)[number];
  * (400) rather than silently ignored, so a bookmarked filter never shows a
  * list the customer did not ask for.
  */
-export function reviewListOptions(query: { sort?: unknown; rating?: unknown; verified?: unknown }): {
+export function reviewListOptions(query: { sort?: unknown; rating?: unknown; verified?: unknown; withPhotos?: unknown }): {
   sort: ReviewSort;
   rating: number | null;
   verifiedOnly: boolean;
+  withPhotosOnly: boolean;
   orderBy: Array<Record<string, 'asc' | 'desc'>>;
 } {
   const sort = (query.sort === undefined || query.sort === '' ? 'relevant' : String(query.sort)) as ReviewSort;
@@ -161,7 +164,11 @@ export function reviewListOptions(query: { sort?: unknown; rating?: unknown; ver
   if (query.verified !== undefined && !['true', 'false', '1', '0', ''].includes(String(query.verified))) {
     throw createError(400, 'INVALID_REVIEW_FILTER', 'Verified filter must be true or false');
   }
+  if (query.withPhotos !== undefined && !['true', 'false', '1', '0', ''].includes(String(query.withPhotos))) {
+    throw createError(400, 'INVALID_REVIEW_FILTER', 'withPhotos filter must be true or false');
+  }
   const verifiedOnly = ['true', '1'].includes(String(query.verified));
+  const withPhotosOnly = ['true', '1'].includes(String(query.withPhotos));
   const orderByBySort: Record<ReviewSort, Array<Record<string, 'asc' | 'desc'>>> = {
     relevant: [{ is_verified_purchase: 'desc' }, { created_at: 'desc' }],
     recent: [{ created_at: 'desc' }],
@@ -170,12 +177,12 @@ export function reviewListOptions(query: { sort?: unknown; rating?: unknown; ver
     lowest: [{ rating: 'asc' }, { created_at: 'desc' }],
   };
   const orderBy = orderByBySort[sort];
-  return { sort, rating, verifiedOnly, orderBy };
+  return { sort, rating, verifiedOnly, withPhotosOnly, orderBy };
 }
 
 export async function listProductReviews(
   productId: number,
-  query: { page?: number; limit?: number; sort?: unknown; rating?: unknown; verified?: unknown },
+  query: { page?: number; limit?: number; sort?: unknown; rating?: unknown; verified?: unknown; withPhotos?: unknown },
 ) {
   const { page, limit, skip } = getPagination(query);
   const options = reviewListOptions(query);
@@ -189,6 +196,7 @@ export async function listProductReviews(
       ...base,
       ...(options.rating !== null ? { rating: options.rating } : {}),
       ...(options.verifiedOnly ? { is_verified_purchase: true } : {}),
+      ...(options.withPhotosOnly ? { images: { isEmpty: false } } : {}),
     };
     const [items, total] = await Promise.all([
       prisma.review.findMany({
@@ -216,7 +224,7 @@ export async function listMyReviews(userId: number) {
   });
 }
 
-export async function updateReview(reviewId: number, userId: number, data: { rating?: number; title?: string; body?: string }) {
+export async function updateReview(reviewId: number, userId: number, data: { rating?: number; title?: string; body?: string; images?: string[] }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('review.service'), async (dbtx) => {
@@ -234,6 +242,7 @@ export async function updateReview(reviewId: number, userId: number, data: { rat
       ...(data.rating !== undefined ? { rating: data.rating } : {}),
       ...(data.title !== undefined ? { title: data.title } : {}),
       ...(data.body !== undefined ? { body: data.body } : {}),
+      ...(data.images !== undefined ? { images: data.images.slice(0, 5) } : {}),
     },
   });
   await recalculateProductRating(review.product_id);

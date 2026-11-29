@@ -82,7 +82,10 @@ describe('marketplace-style product detail layout', () => {
     // waitFor: reading it synchronously passed only when the machine happened to
     // flush the update before the next line, which made this test flake under
     // full-suite load.
-    await waitFor(() => expect(screen.getByRole('button', { name: `View image 2 of ${product.name}` })).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(
+      () => expect(screen.getByRole('button', { name: `View image 2 of ${product.name}` })).toHaveAttribute('aria-pressed', 'true'),
+      { timeout: 4000 },
+    );
 
     // Detail column: vendor store link, ratings, price with the list price, bullets and details.
     expect(screen.getByRole('link', { name: `Visit the Abuja Home Essentials store` })).toHaveAttribute('href', '/stores/7');

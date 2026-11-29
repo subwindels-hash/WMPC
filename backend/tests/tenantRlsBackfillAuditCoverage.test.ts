@@ -95,6 +95,8 @@ const NAMED_AUDIT_FILES = [
   // tenant-stamped tables shipped ENABLE + FORCE RLS with the migration and
   // no audit file, leaving the coverage invariant three tables short.
   'tenant-rls-barcode-studio-backfill-audit.sql',
+  // Web Push & Expo mobile push device subscriptions (20261127120000_post_purchase_reviews_alerts_push).
+  'tenant-rls-push-subscriptions-backfill-audit.sql',
 ];
 const BATCH_AUDIT_FILE = 'tenant-rls-batch-backfill-audit.sql';
 

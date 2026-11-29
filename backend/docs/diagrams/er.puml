@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (882 models).
+' Machine-derived from prisma/schema.prisma (883 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -425,6 +425,7 @@ entity "reviews" as Review {
   * rating : Int
   * title : String
   * body : String
+  * images : String[]
   * is_verified_purchase : Boolean
   * is_demo : Boolean
   * vendor_reply : String
@@ -451,6 +452,10 @@ entity "wishlist_items" as WishlistItem {
   * list_id : Int
   * saved_price : Decimal
   * notified_price : Decimal
+  * notify_on_restock : Boolean
+  * notify_on_price_drop : Boolean
+  * target_price : Decimal
+  * restock_notified_at : DateTime
 }
 entity "wishlists" as Wishlist {
   * id : Int
@@ -848,6 +853,20 @@ entity "commission_records" as CommissionRecord {
   * created_at : DateTime
   * updated_at : DateTime
   * tenant_id : Int
+}
+entity "push_subscriptions" as PushSubscription {
+  * id : Int
+  * tenant_id : Int
+  * user_id : Int
+  * platform : String
+  * endpoint : String
+  * p256dh_key : String
+  * auth_key : String
+  * device_label : String
+  * is_active : Boolean
+  * last_delivered_at : DateTime
+  * created_at : DateTime
+  * updated_at : DateTime
 }
 entity "homepages" as Homepage {
   * id : Int
@@ -11938,6 +11957,7 @@ User ||--o{ TicketPurchase : "ticket_purchases"
 User ||--o{ EventWaitlist : "event_waitlists"
 User ||--o{ Notification : "notifications"
 User ||--o{ NotificationPreference : "notification_preferences"
+User ||--o{ PushSubscription : "push_subscriptions"
 User ||--o{ AnalyticsEvent : "analytics_events"
 User ||--o{ AnalyticsEvent : "analytics_vendor_events"
 User ||--o{ PaymentTransaction : "payment_transactions"
@@ -12172,6 +12192,7 @@ Shipment ||--o{ DeliveryProviderBilling : "billing_records"
 ShipmentStatusHistory ||--|| Shipment : "shipment"
 CommissionRecord ||--|| Order : "order"
 CommissionRecord ||--|| User : "vendor"
+PushSubscription ||--|| User : "user"
 Homepage ||--o| User : "manager"
 Homepage ||--o| User : "activator"
 VendorStoreSetting ||--|| User : "vendor"

@@ -261,6 +261,7 @@ model User {
   event_waitlists         EventWaitlist[]
   notifications           Notification[]
   notification_preferences NotificationPreference[]
+  push_subscriptions      PushSubscription[]
   analytics_events        AnalyticsEvent[]
   analytics_vendor_events AnalyticsEvent[]          @relation("AnalyticsVendor")
   payment_transactions    PaymentTransaction[]

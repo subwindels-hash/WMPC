@@ -96,7 +96,7 @@ export async function updatePreference(req: Request, res: Response, next: NextFu
   try {
     if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
     const data = z.object({
-      channel: z.enum(['IN_APP', 'EMAIL', 'SMS']),
+      channel: z.enum(['IN_APP', 'EMAIL', 'SMS', 'PUSH']),
       inAppEnabled: z.boolean().optional(),
       emailEnabled: z.boolean().optional(),
       smsEnabled: z.boolean().optional(),
@@ -107,3 +107,59 @@ export async function updatePreference(req: Request, res: Response, next: NextFu
     next(error);
   }
 }
+
+export async function getPushPublicKey(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await notificationService.getPushPublicKey());
+  } catch (error) { next(error); }
+}
+
+export async function listPushSubscriptions(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await notificationService.listMyPushSubscriptions(req.user.userId));
+  } catch (error) { next(error); }
+}
+
+export async function registerPushSubscription(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const body = z.object({
+      platform: z.enum(['WEB_PUSH', 'EXPO_IOS', 'EXPO_ANDROID']).optional(),
+      endpoint: z.string().min(1).max(2048).optional(),
+      expoPushToken: z.string().min(1).max(512).optional(),
+      keys: z.object({
+        p256dh: z.string().min(16).max(512),
+        auth: z.string().min(16).max(256),
+      }).optional(),
+      deviceLabel: z.string().max(120).optional(),
+    }).parse(req.body);
+
+    const endpoint = body.endpoint || body.expoPushToken || '';
+    const saved = await notificationService.registerPushSubscription(req.user.userId, {
+      platform: body.platform ?? (body.expoPushToken ? 'EXPO_ANDROID' : 'WEB_PUSH'),
+      endpoint,
+      p256dhKey: body.keys?.p256dh,
+      authKey: body.keys?.auth,
+      deviceLabel: body.deviceLabel,
+    });
+    successResponse(res, saved, 201);
+  } catch (error) { next(error); }
+}
+
+export async function removePushSubscription(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const id = z.coerce.number().int().positive().parse(req.params.id);
+    successResponse(res, await notificationService.removePushSubscription(req.user.userId, id));
+  } catch (error) { next(error); }
+}
+
+export async function sendTestPush(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    successResponse(res, await notificationService.sendTestPushNotification(req.user.userId));
+  } catch (error) { next(error); }
+}
+

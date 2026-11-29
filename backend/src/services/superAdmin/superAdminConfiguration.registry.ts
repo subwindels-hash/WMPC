@@ -604,6 +604,17 @@ export const API_INTEGRATIONS: ApiIntegrationDescriptor[] = [
     advancedHref: '/dashboard/super-admin/configuration',
     advancedLabel: 'Currency & FX configuration (default currency, sync, audit)',
   },
+  {
+    id: 'web_push',
+    label: 'Web Push (VAPID)',
+    group: 'messaging',
+    purpose: 'RFC 8292 VAPID P-256 signing key pair for browser Web Push notifications. Falls back to an ephemeral runtime P-256 key pair in development when unset.',
+    credentials: [
+      { name: 'publicKey', label: 'VAPID public key', source: 'env', envVar: 'VAPID_PUBLIC_KEY', required: false },
+      { name: 'privateKey', label: 'VAPID private key', source: 'env', envVar: 'VAPID_PRIVATE_KEY', required: false },
+    ],
+    fields: [],
+  },
 ];
 
 /** Platform settings the hub edits. The value is always a JSON object. */

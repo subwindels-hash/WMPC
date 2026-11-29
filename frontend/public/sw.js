@@ -76,3 +76,49 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+
+// Web Push (RFC 8291 VAPID) notification display & deep-link click routing
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'WMPC Notification',
+    body: 'You have a new marketplace update.',
+    url: '/notification-center',
+  };
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = {
+        title: parsed.title || payload.title,
+        body: parsed.body || payload.body,
+        url: parsed.url || (parsed.data && parsed.data.url) || payload.url,
+      };
+    } catch {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/icon.png',
+      badge: '/icon.png',
+      data: { url: payload.url },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/notification-center';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if ('focus' in client && client.url.includes(self.location.origin)) {
+          client.navigate(targetUrl).catch(() => undefined);
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(targetUrl);
+    })
+  );
+});
+

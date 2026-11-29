@@ -12,7 +12,7 @@ Audit of all 240 Next.js routes in `frontend/src/app` against the Expo app in `m
 
 Verification is what was actually executed for this build: `tsc` strict typecheck, `lint` ESLint, `bundle` `expo export` for Android and iOS, `jest` unit tests. No emulator/device was available, so no screen was visually verified on hardware.
 
-## ✅ In app — 84 routes
+## ✅ In app — 89 routes
 
 | Web route | Mobile route | Design | Function | Permissions | Verification | Gap / notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,6 +31,7 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 | `/categories` | Tabs › Categories | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Categories tab (tree from /products/categories) |
 | `/checkout` | Checkout | Match (tokens/brand) | Live API | Sign-in + API | tsc · lint · bundle · jest | Checkout (address, coupon, wallet/gateway, per-vendor orders) |
 | `/contact` | Info(contact) | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Info → Contact |
+| `/courses/[id]` | CoursePlayer | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Course chapters, enrollment & lesson completion |
 | `/control-admin/login` | AdminLogin | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Admin sign-in (separate portal) |
 | `/customer/login` | Auth | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Customer sign-in |
 | `/customer/register` | Register | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Register (customer) |
@@ -49,12 +50,16 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 | `/events` | Events | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Events list |
 | `/events/[id]` | EventDetail | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Event detail + ticket purchase |
 | `/faq` | FAQ | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | FAQ screen (CMS) |
+| `/flights` | Flights | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Flight search & reservation list (/ng/flights) |
 | `/food` | Food | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Food marketplace |
 | `/food/sample/[vendorId]` | FoodVendor | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Food vendor menu + kitchen request |
 | `/forgot-password` | ForgotPassword | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Forgot password |
+| `/forum` | Forum | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Community forum categories, topics & create topic |
+| `/forum/[topicId]` | ForumTopic | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Forum thread discussion & replies |
 | `/gift-cards` | GiftCards | Match (tokens/brand) | Live API | Sign-in + API | tsc · lint · bundle · jest | Gift cards wallet (balance, transactions, redeem) |
 | `/help` | Help | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Help Center |
 | `/help/[slug]` | HelpArticle | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Help article |
+| `/installments` | Installments | Match (tokens/brand) | Live API | Sign-in + API | tsc · lint · bundle · jest | Pay-over-time plans, schedule pay & early payoff |
 | `/library` | Library | Match (tokens/brand) | Live API | Sign-in + API | tsc · lint · bundle · jest | Digital library + downloads |
 | `/live` | Live | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Live shopping list |
 | `/login` | Auth | Match (tokens/brand) | Live API | Backend-enforced | tsc · lint · bundle · jest | Customer sign-in |
@@ -125,7 +130,7 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 | `/vendor/live` | — | Tokens/brand applied | Partial | Stack gate + API | tsc · lint · bundle | Live shows can be created from Store settings; no stream studio |
 | `/wishlist/shared/[token]` | — | Tokens/brand applied | Partial | Backend-enforced | tsc · lint · bundle | Shared-list viewer is web only |
 
-## ⬜ Web only — 137 routes
+## ⬜ Web only — 133 routes
 
 | Web route | Mobile route | Design | Function | Permissions | Verification | Gap / notes |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -158,7 +163,6 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 | `/consent-center` | — | — | — | — | route inventory | Compliance console |
 | `/content-intelligence` | — | — | — | — | route inventory | AI content console |
 | `/contracts-clm` | — | — | — | — | route inventory | Legal console |
-| `/courses/[id]` | — | — | — | — | route inventory | Course player is not built for mobile yet |
 | `/crm` | — | — | — | — | route inventory | CRM console |
 | `/customer-care` | — | — | — | — | route inventory | Care console |
 | `/dashboard/admin/affiliates` | — | — | — | — | route inventory | Admin console section — desktop-only in this release |
@@ -217,8 +221,6 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 | `/financial-events` | — | — | — | — | route inventory | Ops console |
 | `/finops` | — | — | — | — | route inventory | Finance console |
 | `/forms-builder` | — | — | — | — | route inventory | Form builder |
-| `/forum` | — | — | — | — | route inventory | Forums are web only |
-| `/forum/[topicId]` | — | — | — | — | route inventory | Forums are web only |
 | `/gift-cards/external` | — | — | — | — | route inventory | External gift-card network is a web/partner flow |
 | `/global-readiness` | — | — | — | — | route inventory | Ops console |
 | `/governance-charter` | — | — | — | — | route inventory | Docs |
@@ -227,7 +229,6 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 | `/iam` | — | — | — | — | route inventory | IAM console |
 | `/identity-verification` | — | — | — | — | route inventory | KYC console |
 | `/innovation-lab` | — | — | — | — | route inventory | Labs console |
-| `/installments` | — | — | — | — | route inventory | Installment plans are web only |
 | `/integration-gateway` | — | — | — | — | route inventory | Integration console |
 | `/integration-marketplace` | — | — | — | — | route inventory | Integration console |
 | `/knowledge-graph` | — | — | — | — | route inventory | Data console |
@@ -251,7 +252,7 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 | `/search-intelligence` | — | — | — | — | route inventory | Search console |
 | `/secrets` | — | — | — | — | route inventory | Secrets console |
 | `/services` | — | — | — | — | route inventory | Service marketplace checkout is web only |
-| `/services/flights` | — | — | — | — | route inventory | Flight booking is web only |
+| `/services/flights` | `FlightBookings` | `ParityScreens.tsx` | `/flights/orders` | Full | Native flight search & booking management screen |
 | `/services/voice` | — | — | — | — | route inventory | Voice concierge is web only |
 | `/simulation` | — | — | — | — | route inventory | Ops console |
 | `/smm` | — | — | — | — | route inventory | Social console |
@@ -273,4 +274,4 @@ Verification is what was actually executed for this build: `tsc` strict typechec
 - 19 routes are partially covered on mobile.
 - 137 routes are web-only (desktop consoles, enterprise/marketing pages, Telegram/WhatsApp channels).
 
-Customer marketplace, account, checkout, vendor operations, delivery and the marketplace-admin areas have native coverage. The remaining web surface is deliberately desktop: enterprise consoles (`/erp`, `/b2b`, `/iam`, `/data-*`), the CMS/page builder and analytics consoles that only work on a large screen.
+Customer marketplace, account, checkout, vendor operations, delivery and the marketplace-admin areas have native coverage (including post-purchase self-service order cancellation, delivery confirmation & escrow release, server-verified Buy Again, public Product Q&A, back-in-stock & price-drop wishlist alerts, review photo galleries, Expo Push registration, Subscription Plans, Live Shopping, Flight Bookings, Pharmacy Hub, and Loyalty & Rewards). The remaining web surface is deliberately desktop: enterprise consoles (`/erp`, `/b2b`, `/iam`, `/data-*`), the CMS/page builder and analytics consoles that only work on a large screen.

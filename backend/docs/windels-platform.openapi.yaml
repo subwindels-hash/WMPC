@@ -33799,6 +33799,97 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/notifications/push/public-key:
+    get:
+      operationId: notification_getPushPublicKey
+      summary: Get push public key
+      tags: [Notification]
+      description: Handled by notification.controller.getPushPublicKey
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/notifications/push/subscribe:
+    post:
+      operationId: notification_registerPushSubscription
+      summary: Register push subscription
+      tags: [Notification]
+      description: Handled by notification.controller.registerPushSubscription
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/notifications/push/subscriptions:
+    get:
+      operationId: notification_listPushSubscriptions
+      summary: List push subscriptions
+      tags: [Notification]
+      description: Handled by notification.controller.listPushSubscriptions
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/notifications/push/subscriptions/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      operationId: notification_removePushSubscription
+      summary: Remove push subscription
+      tags: [Notification]
+      description: Handled by notification.controller.removePushSubscription
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/notifications/push/test:
+    post:
+      operationId: notification_sendTestPush
+      summary: Send test push
+      tags: [Notification]
+      description: Handled by notification.controller.sendTestPush
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/notifications/read-all:
     post:
       operationId: notification_markAllRead
@@ -33846,7 +33937,7 @@ paths:
         in: path
         required: true
         schema: { type: string }
-    put:
+    post:
       operationId: notification_archive
       summary: Archive
       tags: [Notification]
@@ -33858,7 +33949,7 @@ paths:
           application/json:
             schema: { type: object, additionalProperties: true }
       responses:
-        '200':
+        '201':
           description: Successful response
           content:
             application/json:
@@ -33892,13 +33983,33 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: notification_markRead_2
+      summary: Mark read
+      tags: [Notification]
+      description: Handled by notification.controller.markRead
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/notifications/{id}/unarchive:
     parameters:
       - name: id
         in: path
         required: true
         schema: { type: string }
-    put:
+    post:
       operationId: notification_unarchive
       summary: Unarchive
       tags: [Notification]
@@ -33910,7 +34021,7 @@ paths:
           application/json:
             schema: { type: object, additionalProperties: true }
       responses:
-        '200':
+        '201':
           description: Successful response
           content:
             application/json:
@@ -34405,6 +34516,79 @@ paths:
       summary: Get order
       tags: [Order]
       description: Handled by order.controller.getOrder
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/orders/{id}/cancel:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: order_cancelOrder
+      summary: Cancel order
+      tags: [Order]
+      description: Handled by order.controller.cancelOrder
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/orders/{id}/confirm-delivery:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: order_confirmOrderDelivery
+      summary: Confirm order delivery
+      tags: [Order]
+      description: Handled by order.controller.confirmOrderDelivery
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/orders/{id}/receipt:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: order_getOrderReceipt
+      summary: Get order receipt
+      tags: [Order]
+      description: Handled by order.controller.getOrderReceipt
       x-schema-derived: false
       responses:
         '200':
@@ -38704,6 +38888,76 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/products/compare:
+    get:
+      operationId: product_compareProducts
+      summary: Compare products
+      tags: [Product]
+      description: Handled by product.controller.compareProducts
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/products/compare/saved:
+    get:
+      operationId: product_getSavedComparison
+      summary: Get saved comparison
+      tags: [Product]
+      description: Handled by product.controller.getSavedComparison
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: product_addSavedComparison
+      summary: Add saved comparison
+      tags: [Product]
+      description: Handled by product.controller.addSavedComparison
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/products/compare/saved/{productId}:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      operationId: product_removeSavedComparison
+      summary: Remove saved comparison
+      tags: [Product]
+      description: Handled by product.controller.removeSavedComparison
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/products/media-upload:
     post:
       operationId: product_uploadProductMedia
@@ -38835,6 +39089,77 @@ paths:
           content:
             application/json:
               schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/products/{id}/questions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: product_listProductQuestions
+      summary: List product questions
+      tags: [Product]
+      description: Handled by product.controller.listProductQuestions
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: product_askProductQuestion
+      summary: Ask product question
+      tags: [Product]
+      description: Handled by product.controller.askProductQuestion
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/products/{id}/questions/{questionId}/answers:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+      - name: questionId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: product_answerProductQuestion
+      summary: Answer product question
+      tags: [Product]
+      description: Handled by product.controller.answerProductQuestion
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/products/{id}/reaction:
@@ -41119,6 +41444,26 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/reviews/upload-photo:
+    post:
+      operationId: review_uploadReviewPhoto
+      summary: Upload review photo
+      tags: [Review]
+      description: Handled by review.controller.uploadReviewPhoto
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/reviews/{id}:
     parameters:
@@ -50272,6 +50617,62 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/wishlist/alerts:
+    post:
+      operationId: wishlist_upsertAlert
+      summary: Upsert alert
+      tags: [Wishlist]
+      description: Handled by wishlist.controller.upsertAlert
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/wishlist/alerts/{productId}:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: wishlist_getAlertStatus
+      summary: Get alert status
+      tags: [Wishlist]
+      description: Handled by wishlist.controller.getAlertStatus
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      operationId: wishlist_disableAlert
+      summary: Disable alert
+      tags: [Wishlist]
+      description: Handled by wishlist.controller.disableAlert
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/wishlist/items/move:
     post:

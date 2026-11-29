@@ -38,13 +38,13 @@ describe('Session 2 — Multi-File Domain Prisma Architecture', () => {
     const dmmf = await getDMMF({ datamodel: entries });
     const cfg = await getConfig({ datamodel: entries, ignoreEnvVarErrors: true });
 
-    // 879 -> 882 (2026-11-21): AI Agent Ecosystem Phase 2 adds AiAgentGoal, AiAgentMessage, AiAgentFinding.
-    expect(dmmf.datamodel.models.length).toBe(882);
+    // 882 -> 883 (2026-11-27): Post-purchase & push notifications adds PushSubscription.
+    expect(dmmf.datamodel.models.length).toBe(883);
     expect(dmmf.datamodel.enums.length).toBe(115);
     expect(path.resolve(getMigrateConfigDir(cfg))).toBe(path.resolve(backendRoot, 'prisma'));
 
     const combined = readPrismaSchema(backendRoot);
-    expect((combined.match(/^model\s+\w+/gm) ?? []).length).toBe(882);
+    expect((combined.match(/^model\s+\w+/gm) ?? []).length).toBe(883);
     expect((combined.match(/^enum\s+\w+/gm) ?? []).length).toBe(115);
   });
 });

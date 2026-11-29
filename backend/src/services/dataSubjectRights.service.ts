@@ -179,6 +179,10 @@ const GROUPS: GroupSpec[] = [
       // material (deleted, never exported), and the two OAuth tables hold
       // short-lived CSRF/replay state plus raw IP and device evidence.
       'oauth_authorization_requests', 'oauth_identities', 'oauth_login_codes',
+      // Web Push / Expo Push device subscriptions hold capability URLs,
+      // p256dh/auth_secret keys and Expo device push tokens — bearer push
+      // credentials erased immediately and excluded from subject-access dumps.
+      'push_subscriptions',
     ],
   },
   {
@@ -360,6 +364,7 @@ export const TABLE_LINKS: Record<string, string | null> = {
   barcode_label_templates: 'user_id',
   barcode_generation_records: 'user_id',
   barcode_bulk_jobs: 'user_id',
+  push_subscriptions: 'user_id',
 };
 
 /** Columns holding personal data inline, which anonymisation must overwrite. */

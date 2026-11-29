@@ -109,9 +109,12 @@ export const vendorProductsApi = {
     data<{ totals: { views: number; addToCart: number; purchases: number; revenue: number; unitsSold: number }; products: Array<{ productId: number; name: string; views: number; addToCart: number; purchases: number; revenue: number; unitsSold: number; conversionRate: number; rating: string | number; ratingCount: number }>; dailyViews: Array<{ date: string; count: number }> }>(api.get('/vendor-products/analytics/overview', { params })),
   reviews: (params: Record<string, unknown>) => api.get('/vendor-products/reviews', { params }).then((r) => ({
     items: (r.data.data ?? []) as Array<Record<string, unknown>>,
+    questions: (r.data.meta?.questions ?? []) as Array<Record<string, unknown>>,
     pagination: (r.data.meta?.pagination ?? { total: 0, totalPages: 1 }) as { total: number; totalPages: number },
   })),
   replyReview: (reviewId: number, reply: string) => data(api.post(`/vendor-products/reviews/${reviewId}/reply`, { reply })),
+  answerQuestion: (productId: number, questionId: number, answer: string) =>
+    data(api.post(`/products/${productId}/questions/${questionId}/answers`, { answer })),
   promotions: () => data<Array<Record<string, unknown>>>(api.get('/vendor-products/promotions')),
   createPromotion: (payload: Record<string, unknown>) => data(api.post('/vendor-products/promotions', payload)),
 

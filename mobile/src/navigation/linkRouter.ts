@@ -109,6 +109,16 @@ export function openPath(
   if (giftCardMatch)
     return nav.navigate("GiftCardDetail", { id: Number(giftCardMatch[1]) });
   if (clean === "/recently-viewed") return nav.navigate("RecentlyViewed");
+  const courseMatch = clean.match(/^\/courses\/(\d+)$/);
+  if (courseMatch)
+    return nav.navigate("CoursePlayer", { id: Number(courseMatch[1]) });
+  if (clean === "/flights" || clean === "/travel")
+    return nav.navigate("Flights");
+  if (clean === "/installments") return nav.navigate("Installments");
+  if (clean === "/forum") return nav.navigate("Forum");
+  const forumTopicMatch = clean.match(/^\/forum\/(\d+)$/);
+  if (forumTopicMatch)
+    return nav.navigate("ForumTopic", { topicId: Number(forumTopicMatch[1]) });
   const chatMatch = clean.match(/^\/messages\/(\d+)$/);
   if (chatMatch)
     return nav.navigate("Chat", { conversationId: Number(chatMatch[1]) });

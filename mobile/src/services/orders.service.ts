@@ -347,3 +347,46 @@ export async function listMyRefunds(): Promise<RefundRow[]> {
     return [];
   }
 }
+
+/* ---------------- Post-purchase self-service ---------------- */
+
+export async function cancelOrder(
+  orderId: number,
+  reason?: string,
+): Promise<Order> {
+  return postData<Order>(`/orders/${orderId}/cancel`, {
+    ...(reason ? { reason } : {}),
+  });
+}
+
+export async function confirmOrderDelivery(
+  orderId: number,
+  note?: string,
+): Promise<Order> {
+  return postData<Order>(`/orders/${orderId}/confirm-delivery`, {
+    ...(note ? { note } : {}),
+  });
+}
+
+export interface ReorderResult {
+  orderId: number;
+  currency: string;
+  items: {
+    productId: number;
+    vendorId: number;
+    vendorName: string;
+    name: string;
+    slug?: string;
+    price: number;
+    image?: string | null;
+    quantity: number;
+    maxStock?: number;
+    selectedOptions?: SelectedOptions | null;
+  }[];
+  unavailableItems: { productId: number; name: string; reason: string }[];
+}
+
+export async function reorderOrder(orderId: number): Promise<ReorderResult> {
+  return postData<ReorderResult>(`/orders/${orderId}/reorder`, {});
+}
+

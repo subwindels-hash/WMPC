@@ -4,12 +4,29 @@ import * as reviewService from '../services/review.service.js';
 import { successResponse } from '../utils/response.js';
 import { createError } from '../middleware/errorHandler.js';
 
+const reviewPhotoUrl = z.string().max(2048).refine(
+  (value) => value.startsWith('/uploads/') || z.string().url().safeParse(value).success,
+  'Photo must be an uploaded image or valid http(s) URL',
+);
+
 const createReviewSchema = z.object({
   productId: z.number().int(),
   rating: z.number().int().min(1).max(5),
   title: z.string().max(150).optional(),
   body: z.string().max(3000).optional(),
+  images: z.array(reviewPhotoUrl).max(5).optional(),
 });
+
+export async function uploadReviewPhoto(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw createError(401, 'UNAUTHORIZED', 'Authentication required');
+    const file = (req as { file?: { filename?: string } }).file;
+    if (!file?.filename) throw createError(400, 'NO_FILE', 'Choose an image file to upload');
+    successResponse(res, { url: `/uploads/${file.filename}` }, 201);
+  } catch (error) {
+    next(error);
+  }
+}
 
 export async function createReview(req: Request, res: Response, next: NextFunction) {
   try {
@@ -48,6 +65,7 @@ export async function updateReview(req: Request, res: Response, next: NextFuncti
       rating: z.number().int().min(1).max(5).optional(),
       title: z.string().max(150).optional(),
       body: z.string().max(3000).optional(),
+      images: z.array(reviewPhotoUrl).max(5).optional(),
     }).parse(req.body);
     const review = await reviewService.updateReview(Number(req.params.id), req.user.userId, data);
     successResponse(res, review);
