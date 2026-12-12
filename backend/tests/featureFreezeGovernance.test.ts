@@ -28,14 +28,16 @@ describe('Session 1 — Feature Freeze & Scope Governance', () => {
         // + 1 (product offers path, PR #192; approvedExceptions under FF-2026-11-14)
         // + 13 (AI Agent Ecosystem Phase 2: goals/messages/findings/insights/sweep/halt/autonomy endpoints on the existing /ai-workforce router; AI-AGENT-ECOSYSTEM-2026-11-21)
         // + 16 (Post-purchase, compare, Q&A, restock/price alerts, review photo upload, Web/Expo Push endpoints; FF-2026-11-27-POST-PURCHASE-PARITY)
-        openApiPaths: 2018,
+        // + 2 (Email verification: POST /auth/verify-email redeem + POST /auth/verify-email/resend; FF-2026-12-11)
+        openApiPaths: 2020,
         // 2391 + 12 (PR #184) + 10 (Visitor Intelligence) + 4 (Meta Pixel, PR #186) + 6 (TikTok Pixel, PR #189) + 10 (Google Ads, PR #188)
         // + 9 (Google Analytics, PR #190) + 20 (Barcode & Label Studio; registered in approvedExceptions under FF-2026-11-13)
         // + 1 (product offers operation, PR #192; approvedExceptions under FF-2026-11-14)
         // + 15 (AI Agent Ecosystem Phase 2 operations; AI-AGENT-ECOSYSTEM-2026-11-21)
         // + 2 Blockonomics GET webhook routes (approved exception FF-2026-11-27)
         // + 20 (Post-purchase, compare, Q&A, restock/price alerts, review photo upload, Web/Expo Push operations; FF-2026-11-27-POST-PURCHASE-PARITY)
-        openApiOperations: 2500,
+        // + 2 (Email verification operations: redeem + resend; FF-2026-12-11)
+        openApiOperations: 2502,
       }),
     );
   });

@@ -168,27 +168,34 @@ export async function register(input: RegisterInput) {
     });
   }
 
-  // Registration marks the address verified and the account ACTIVE.
+  // Account goes ACTIVE immediately either way. `email_verified` reflects
+  // whether we can actually ask the user to prove the address:
   //
-  // There is no email-verification flow in this repository: no token model, no
-  // verify route, no frontend page. Implementing one is a product feature, not a
-  // switch — and flipping this to `email_verified: false` today would make every
-  // new account permanently unverified, because no transactional email provider
-  // is provisioned (EMAIL_FROM unset in every environment this repo can run in).
-  // Accounts that must prove address ownership are gated elsewhere: OAuth
-  // sign-in uses the provider's own verified claim, and auction bidding honours
-  // the per-auction `bidder_verification_required` flag.
+  //   • verification ON and a transport is configured → write `false` and send
+  //     a confirmation link (issued below, after the account is committed).
+  //   • otherwise → write `true`, exactly as before. Writing `false` with no
+  //     transport would strand every new account permanently unverified, which
+  //     silently breaks auction eligibility where `bidder_verification_required`
+  //     is set while changing no other access outcome.
   //
-  // Consequence, stated plainly: `users.email_verified` is NOT evidence of
-  // address ownership for password sign-ups. Tracked as open work in
-  // SESSION_TRACKER.md so it is not mistaken for a completed control.
+  // `email_verified` is not consulted at login; it gates auction bidding and is
+  // consumed by OAuth sign-in. See issueEmailVerification/verifyEmail.
+  const verificationPossible = env.WMPC_EMAIL_VERIFICATION_REQUIRED === 'true' && Boolean(env.EMAIL_FROM);
   await prisma.user.update({
     where: { id: user.id },
     data: {
       account_status: 'ACTIVE',
-      email_verified: true,
+      email_verified: !verificationPossible,
     },
   });
+
+  // Issue the confirmation link only once the account row exists. Failures are
+  // logged by the callee and never roll back a completed registration.
+  if (verificationPossible) {
+    await issueEmailVerification(user.id).catch((err) => {
+      console.warn(`📧 Verification could not be issued for ${maskEmail(user.email)} (${redactError(err)})`);
+    });
+  }
 
   // Session 40 — issue the first 24-hour Security PIN with the account. The
   // PIN is sealed + keyed-hashed; only the expiry leaves this function.
@@ -247,6 +254,29 @@ interface LoginInput {
 
 /** Roles that may sign in while bot protection is misconfigured. */
 const BOT_PROTECTION_BYPASS_ROLES = ['SUPER_ADMIN', 'ADMIN', 'CONTROL_ADMIN'];
+
+/**
+ * Discriminators on `password_reset_tokens.purpose`.
+ *
+ * Both single-use auth flows share one table (and one model) so the schema does
+ * not grow per flow. Every read of the table MUST filter on `purpose` — a
+ * reset token must never be redeemable as a verification token or vice versa.
+ */
+const TOKEN_PURPOSE = {
+  PASSWORD_RESET: 'PASSWORD_RESET',
+  EMAIL_VERIFICATION: 'EMAIL_VERIFICATION',
+} as const;
+
+/**
+ * How many live tokens a token-resolution query may hash-compare.
+ *
+ * `resetPassword` is unauthenticated and `bcrypt.compare` costs ~100ms, so an
+ * unbounded `findMany` let an anonymous caller make the server do one bcrypt
+ * comparison per live token in the whole platform — a cheap CPU/memory DoS.
+ * Resolution is now scoped to one purpose and capped; the cap is well above the
+ * "one live token per account" invariant the writers maintain.
+ */
+const MAX_TOKEN_CANDIDATES = 32;
 
 export interface LoginResult {
   accessToken: string;
@@ -705,6 +735,7 @@ export async function requestPasswordReset(email: string): Promise<string> {
   await prisma.passwordResetToken.create({
     data: withTenantId({
       user_id: user.id,
+      purpose: TOKEN_PURPOSE.PASSWORD_RESET,
       token_hash: tokenHash,
       expires_at: expiry,
     }),
@@ -712,8 +743,17 @@ export async function requestPasswordReset(email: string): Promise<string> {
 
   // Session 1 Deep Batch 2 — only one live reset token per account:
   // requesting a new link revokes all previously-issued unused tokens.
+  //
+  // Scoped to PASSWORD_RESET: an outstanding email-verification token must
+  // survive a password reset, otherwise a user who reset their password while
+  // mid-verification is left with a dead link and an unverified address.
   await prisma.passwordResetToken.updateMany({
-    where: { user_id: user.id, is_used: false, token_hash: { not: tokenHash } },
+    where: {
+      user_id: user.id,
+      purpose: TOKEN_PURPOSE.PASSWORD_RESET,
+      is_used: false,
+      token_hash: { not: tokenHash },
+    },
     data: { is_used: true },
   });
 
@@ -753,13 +793,25 @@ export async function resetPassword(
   // Module 12 — token resolution is platform identity (the reset link is
   // sent by email; the caller carries no tenant header).
   const matchedToken = await withTenantContext(authIdentityContext(), async (dbtx) => {
-    // Find unused, non-expired tokens
+    // Find unused, non-expired tokens for THIS flow only.
+    //
+    // Two hardening changes over the original:
+    //   • `purpose` — a verification token must never be redeemable as a
+    //     password reset. Without this filter both flows share the table and
+    //     either token opens either door.
+    //   • `take` — this endpoint is unauthenticated and bcrypt.compare is
+    //     ~100ms, so an unbounded scan made the server hash-compare every live
+    //     token platform-wide. One live token per account is the writer
+    //     invariant, so a small cap cannot reject a legitimate request.
     const tokens = await dbtx.passwordResetToken.findMany({
       where: {
+        purpose: TOKEN_PURPOSE.PASSWORD_RESET,
         is_used: false,
         expires_at: { gt: new Date() },
       },
       orderBy: { created_at: 'desc' },
+      take: MAX_TOKEN_CANDIDATES,
+      select: { id: true, user_id: true, tenant_id: true, token_hash: true },
     });
 
     let found: { id: number; user_id: number; tenant_id: number | null } | null = null;
@@ -802,6 +854,139 @@ export async function resetPassword(
     data: { is_revoked: true },
   });
   });}
+
+// ---- Email Verification ----
+//
+// Closes the long-standing open item tracked in SESSION_TRACKER.md §5:
+// "no token model, no verify route, no page — registration sets
+// `email_verified: true`". The token half reuses `password_reset_tokens`
+// (see TOKEN_PURPOSE); this section is the issue + redeem half.
+//
+// DESIGN NOTE — why issuing is opt-in:
+// `email_verified` is NOT checked anywhere at login. Only auction bidding
+// (`bidder_verification_required`) and OAuth sign-in consume it. Registration
+// therefore keeps writing `true`: flipping it to `false` with no transport
+// provisioned would silently break auction eligibility for every new account
+// while changing no other access outcome. Once a transactional provider is
+// configured, set WMPC_EMAIL_VERIFICATION_REQUIRED=true and registration
+// writes `false` and issues a token.
+//
+// Consequence, stated plainly: until that flag is on, `email_verified` is still
+// not evidence of address ownership for password sign-ups. What changes is that
+// the flow now EXISTS and is wired end to end.
+
+/** Issue a single-use address-ownership token for a password sign-up. */
+export async function issueEmailVerification(userId: number): Promise<boolean> {
+  const user = await withTenantContext(authIdentityContext(), async (dbtx) =>
+    dbtx.user.findUnique({ where: { id: userId }, select: { id: true, email: true, first_name: true, tenant_id: true, email_verified: true } }),
+  );
+  if (!user) throw createError(404, 'USER_NOT_FOUND', 'Account not found');
+  if (user.email_verified) return false; // already proven — nothing to send
+
+  return withTenantContext(authUserWriteContext(user.tenant_id), async (dbtx) => {
+    const prisma = dbtx;
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = await bcrypt.hash(rawToken, 10);
+    const expiry = new Date();
+    expiry.setHours(expiry.getHours() + 24); // 24 hours — longer than a reset
+
+    await prisma.passwordResetToken.create({
+      data: withTenantId({
+        user_id: user.id,
+        purpose: TOKEN_PURPOSE.EMAIL_VERIFICATION,
+        token_hash: tokenHash,
+        expires_at: expiry,
+      }),
+    });
+
+    // One live verification token per account: issuing a new one retires the
+    // previous, so a re-send cannot leave two links that both work. Scoped to
+    // EMAIL_VERIFICATION — an outstanding reset token is untouched.
+    await prisma.passwordResetToken.updateMany({
+      where: {
+        user_id: user.id,
+        purpose: TOKEN_PURPOSE.EMAIL_VERIFICATION,
+        is_used: false,
+        token_hash: { not: tokenHash },
+      },
+      data: { is_used: true },
+    });
+
+    const verifyLink = `${env.FRONTEND_URL}/verify-email?token=${rawToken}`;
+    try {
+      const rendered = await renderNamedTemplate('email_verification', {
+        first_name: user.first_name,
+        verify_link: verifyLink,
+      });
+      const sent = await sendEmail({ to: user.email, subject: rendered.subject, text: rendered.body });
+      if (!sent) {
+        // Transport returned false (provider unset or rejected). The token is
+        // valid and can be re-sent; never log the link itself (live credential).
+        console.warn(`📧 Verification email NOT delivered for ${maskEmail(user.email)} — token remains valid`);
+      } else {
+        console.log(`📧 Verification email sent to ${maskEmail(user.email)}`);
+      }
+    } catch (err) {
+      // Same posture as the reset flow: email failure never breaks the write.
+      console.warn(`📧 Verification email failed for ${maskEmail(user.email)} (${redactError(err)}) — token remains valid`);
+    }
+    return true;
+  });
+}
+
+/**
+ * Redeem an address-ownership token.
+ *
+ * Idempotent and purpose-scoped: only EMAIL_VERIFICATION tokens are accepted,
+ * so a password-reset token cannot be replayed here to mark an address proven.
+ */
+export async function verifyEmail(token: string): Promise<{ email: string }> {
+  if (!token || typeof token !== 'string' || token.length < 32) {
+    throw createError(400, 'INVALID_VERIFICATION_TOKEN', 'Verification token is invalid or expired');
+  }
+
+  const matched = await withTenantContext(authIdentityContext(), async (dbtx) => {
+    const candidates = await dbtx.passwordResetToken.findMany({
+      where: {
+        purpose: TOKEN_PURPOSE.EMAIL_VERIFICATION,
+        is_used: false,
+        expires_at: { gt: new Date() },
+      },
+      orderBy: { created_at: 'desc' },
+      take: MAX_TOKEN_CANDIDATES,
+      select: { id: true, user_id: true, tenant_id: true, token_hash: true },
+    });
+
+    for (const candidate of candidates) {
+      if (await bcrypt.compare(token, candidate.token_hash)) {
+        return { id: candidate.id, user_id: candidate.user_id, tenant_id: candidate.tenant_id ?? null };
+      }
+    }
+    // One message for "no such token", "expired" and "already used" — the
+    // caller is anonymous and must not learn which.
+    throw createError(400, 'INVALID_VERIFICATION_TOKEN', 'Verification token is invalid or expired');
+  });
+
+  return withTenantContext(authUserWriteContext(matched.tenant_id), async (dbtx) => {
+    const prisma = dbtx;
+    // Conditional update: two concurrent redeems of the same link must not both
+    // report success. `is_used: false` in the WHERE clause makes exactly one win.
+    const claimed = await prisma.passwordResetToken.updateMany({
+      where: { id: matched.id, is_used: false },
+      data: { is_used: true },
+    });
+    if (claimed.count === 0) {
+      throw createError(400, 'INVALID_VERIFICATION_TOKEN', 'Verification token is invalid or expired');
+    }
+
+    const user = await prisma.user.update({
+      where: { id: matched.user_id },
+      data: { email_verified: true },
+      select: { email: true },
+    });
+    return { email: user.email };
+  });
+}
 
 // ---- Helpers ----
 

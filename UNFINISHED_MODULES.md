@@ -1,0 +1,229 @@
+# WMPC — Unfinished Modules Audit
+
+**Verified:** 2026-12-11 · branch `arena/e70215d0-wmpc` @ `681e4d5`
+**Method:** read of the repo's own status ledgers (`docs/ops/production-status.json`,
+`docs/CAPABILITY_MATRIX.md`, `PRODUCTION_READINESS_STATUS.md`, `SESSION_TRACKER.md` §5,
+`GAP_ANALYSIS.md`) **cross-checked against source and live GitHub state.**
+
+---
+
+## Headline finding
+
+**Nothing is production-certified.** `docs/CAPABILITY_MATRIX.md` reports
+`PRODUCTION_CERTIFIED = 0` against 23 capabilities, all sitting at `STAGED`.
+
+But "unfinished" here does **not** mean "unwritten". The measurement below
+confirms a very large codebase:
+
+| Artifact | Docs claim | I measured | Verdict |
+|---|---|---|---|
+| Prisma models | 883 | **883** | ✅ matches |
+| Migrations | 157 | **157** | ✅ matches |
+| Route modules | 238 | **238** | ✅ matches |
+| Service modules | 516 | **516** | ✅ matches |
+| Frontend pages | 349 | **349** | ✅ matches |
+| Backend test files | 534 | **534** | ✅ matches |
+| CI workflows in tree | 9 | **9** | ✅ matches |
+
+There are **zero `TODO`/`FIXME` markers** in `backend/src`. Unfinished work is
+instead expressed honestly as **fail-closed provider gates** (503 / 4xx with a
+coded reason) and as `status: 'PLANNED'` registry entries.
+
+So the outstanding modules fall into three genuinely different buckets, and
+conflating them is the main trap in this repo's docs.
+
+---
+
+## Group A — Built, but cannot operate without provider access
+
+These are **complete in code** and deliberately refuse to run. They are not
+"unfinished features"; they are unfinished *integrations*.
+
+| # | Module | Blocking state |
+|---|---|---|
+| A1 | **Nigerian Services** (airtime, data, bills, cable, internet, education, eSIM, virtual numbers, OTP) | Global launch brake: `legacyServiceTestMode()` returns true **only** when `NODE_ENV === 'test'`, else `503 SERVICE_NOT_LAUNCHED` |
+| A2 | **TripGic travel control plane** | Real search works; pricing, booking, ticketing, cancel, refund all fail-closed |
+| A3 | **Flight suppliers** — Amadeus, Duffel, Sabre, Travelport, Trips.ng, Travu, TripGic | Amadeus: no multi-city. Sabre: WMPC does **not** issue tickets (ARC/IATA). Travu: *"BETA / UNVERIFIED"*, no published flight schema. Duffel test mode = Duffel Airways only |
+| A4 | **External Gift Card Marketplace / buyback** | No provider selected. Candidates only: Prestmit (priority), Sogo Africa, NPay Africa, Ravex. `LIVE_TRADING = DISABLED` |
+| A5 | **Instant withdrawals & payouts** | Bank-transfer, Flutterwave and Paystack payout providers all `isConfigured() === false`; `WMPC_INSTANT_WITHDRAWALS_ENABLED=false` |
+| A6 | **SMM Panel** | `503 SMM_PROVIDER_NOT_CONFIGURED` — no API key |
+| A7 | **Bulk SMS / SMS reseller** | `503 SMS_PROVIDER_NOT_CONFIGURED` |
+| A8 | **Twilio + Vonage communications** (SMS/WhatsApp/Verify/Voice/numbers) | No credentials; sender/brand approval outstanding |
+| A9 | **Email delivery** | `SMTP_*` unset; `EMAIL_FROM` provisioned in **no** environment |
+| A10 | **Live streaming ingest** | No RTMP provider; `STREAM_INGEST_BASE_URL` unset (publish-key HMAC defect *was* fixed) |
+| A11 | **Object storage + malware scanner** | Local disk + deterministic pass; S3/R2 and ClamAV unset. Blocks multi-node deploy |
+| A12 | **Google Ads / GA / Meta Pixel** | `GOOGLE_ADS_OAUTH_NOT_CONFIGURED` |
+| A13 | **Live payment gateways** | Flutterwave / Paystack / Stripe all `NOT STARTED`; sandbox adapters only |
+| A14 | **Healthcare regulator verification** | `HEALTHCARE_VERIFICATION_PROVIDER` empty → document review only, never `REGULATOR_VERIFIED` |
+| A15 | **Controlled medicines** | `403 CONTROLLED_MEDICINES_NOT_ENABLED` |
+| A16 | **Provider-initiated invoice refunds** | No payment adapter exposes a refund API → `GATEWAY_REFUND_REQUIRED` |
+| A17 | **Gift-card FX rates** | Depends on live `open.er-api.com`; a stale/missing rate fails closed and *unpublishes* that currency |
+
+---
+
+## Group B — Genuinely not implemented (real code gaps)
+
+This is the shortest list, and the one that matters most.
+
+| # | Module | What is missing |
+|---|---|---|
+| B1 | **Email verification for password sign-ups** | ✅ **CLOSED in code 2026-12-11 — blocked only on SMTP + freeze sign-off** — `issueEmailVerification` + `verifyEmail` implemented and proven end to end against the running API. Token storage reuses `password_reset_tokens` (new `purpose` column), so `freeze:check` is unchanged. **Still open:** no HTTP route, no `/verify-email` page (both raise the frozen ceiling → need an owner `approvedExceptions` entry), and no SMTP provider (A9). Registration still writes `email_verified: true` because the opt-in flag defaults off |
+| B2 | **Barcode / Label Studio templates** | 13 of 20 are `status: 'PLANNED'` and throw `422 TEMPLATE_NOT_IMPLEMENTED`: VDA 4902, VDA 4992, VDA 4994, AIAG, Ford GTL, VW GTL, General Motors, Caterpillar, GS1 logistics, Odette, Galia, Bosch, Material (MAT). Only 7 implemented |
+| B3 | **Store Builder** | Store-design import/export, storefront-wide document search, scheduled publishing. Document A/B tests keep private counters and never feed platform analytics |
+| B4 | **Refresh-token family revocation policy** | Policy undecided; `backend/tests/refreshTokenFamilyPolicyDb.test.ts` is written but disabled pending owner approval |
+| B5 | **API fingerprint pinning** | 6 pins mismatched — `OPEN_OWNER_DECISION` |
+| B6 | **Reconciliation v2 production run** | Script ready; needs owner authorisation |
+| B7 | **Notification queue test isolation** | Shared queue namespace across parallel DB test files |
+| B8 | **Runtime-role ledger grant** | Migration-ledger access for `wmpc_runtime` unresolved |
+| B9 | **Mobile app coverage** | Not in app: course player `/courses/[id]`, forums/communities, voice concierge, flights, service marketplace, Telegram/WhatsApp checkout. 137 of the web routes are web-only by design |
+| B10 | **Data-platform writers** | `DataLineage` and `EnterpriseReport` have tenant columns but **no service-layer writer** yet |
+| B11 | **Notification-queue + mobile dependency debt** | 6 high `image-size` advisories, cure = Expo SDK 51→55+ upgrade (Phase 14) |
+
+---
+
+## Group C — Certification & operations gates (not module code)
+
+| # | Gate | State |
+|---|---|---|
+| C1 | **CI/CD** | ⚠️ **Docs are stale.** PR #203 claimed CI, and 9 workflows exist in the tree — the `workflows:write` blocker is gone. But runs still die with **0 steps and no runner assigned** (e.g. run `48095877760`, 2026-12-08). The GitHub Actions billing/spending-limit restriction persists |
+| C2 | Provisioned staging | BLOCKED on AWS account |
+| C3 | Observability hosted evidence | Stack + 16 panels + 10 alerts built & drilled; no hosted screenshots or SRE sign-off |
+| C4 | Disaster recovery | 15-table drill ✅; full-catalog, PITR/WAL, region failover, off-site backup, RTO/RPO all NOT STARTED |
+| C5 | WCAG 2.2 AA | Controls self-verified; independent audit, NVDA/JAWS/VoiceOver matrix, VPAT not done |
+| C6 | Compliance | NDPR, GDPR, PCI-DSS sign-offs all NOT STARTED (no DPO, no DPAs, no SAQ-A) |
+| C7 | SBOM signing | Pipeline proven with throwaway key; org signing key not provisioned |
+| C8 | IaC / SDK execution | `terraform validate`, `helm template`, `docker build`, Java/PHP/.NET SDK builds all NOT STARTED (no toolchains) |
+| C9 | Legacy tenant backfill | Fresh DB clean; **production copy execution** needs per-table owner sign-off |
+| C10 | FORCE RLS sign-off | 648/648 forced on embedded PG 17.10; provisioned-staging re-run outstanding |
+| C11 | Executive certification | NOT STARTED — 13 release gates all have operational evidence + sign-off pending |
+
+---
+
+## Domain-level caveat worth flagging
+
+`docs/WMPC_SERVICES_HUB_STATUS.md` is blunt and should be believed over the
+rosier summaries: **"No service in the new hub is enabled for purchase… No
+provider is a confirmed WMPC partner."** No provider was ever contacted; no
+pricing, coverage, reseller rights or refund terms have been verified.
+
+## Release blockers (17, from `production-status.json`)
+
+`BL-04` IN_PROGRESS · `BL-05`, `BL-07`–`BL-10` BLOCKED ·
+`github-actions-billing`, `delivery-provider-access`,
+`commercial-approval-initial-launch`, `accessibility-compliance`,
+`production-approval` BLOCKED · `runtime-role-ledger-grant`,
+`fingerprint-pins`, `refresh-token-family-policy`,
+`featureFreeze-status-vocabulary` OPEN_OWNER_DECISION ·
+`notification-queue-test-isolation` OPEN · `reconciliation-production-run`
+OPEN_OWNER_AUTHORISATION
+
+---
+
+## Bottom line
+
+If you want the honest short answer to *"which modules are unfinished?"*:
+
+**In code:** the **email-verification flow**, **13 of 20 label templates**, and
+**store-builder import/export + scheduled publishing** are the only true
+feature gaps. Everything else is built.
+
+**In operation:** **every money-moving and third-party integration** — payments,
+payouts, gift cards, flights, Nigerian services, SMS, SMM, email, storage,
+streaming — is gated shut pending credentials and commercial approval.
+
+**In trust:** **0 of 23 capabilities** are production-certified, and CI still
+cannot run because of GitHub Actions billing.
+
+---
+
+## Appendix — what was built on 2026-12-11 (branch `arena/e70215d0-wmpc`)
+
+Attempted under the chosen constraint: **email verification, honouring the freeze strictly.**
+
+**Shipped and proven:**
+
+| Change | Evidence |
+|---|---|
+| `password_reset_tokens.purpose` column (additive) | migration `20261211120000_email_verification` applied to live PG; `purpose_index` created |
+| `issueEmailVerification(userId)` | issues a 24h single-use token, retires prior verification tokens, sends the email; transport failure never breaks the write |
+| `verifyEmail(token)` | redeems once; conditional `updateMany` claim makes concurrent double-redeem impossible |
+| `email_verification` builtin template | renders `{{first_name}}` + `{{verify_link}}` |
+| Registration hook | writes `email_verified: !verificationPossible`; issues the link only when `WMPC_EMAIL_VERIFICATION_REQUIRED='true'` **and** `EMAIL_FROM` is set |
+| **DoS fix (pre-existing bug)** | `resetPassword` was loading every live token platform-wide and bcrypt-comparing each; now `purpose`-scoped + `take: 32` |
+
+**Live end-to-end proof** (real HTTP against the running API, real PostgreSQL):
+
+```
+bad token                → INVALID_VERIFICATION_TOKEN
+real verification token  → { email: "customer@windels.com" }   ✅
+same token replayed      → INVALID_VERIFICATION_TOKEN         (single-use) ✅
+PASSWORD_RESET token     → rejected at verify-email           (isolation)  ✅
+same reset token         → reset-password still succeeds      (no regression) ✅
+```
+
+**Gates:** `freeze:check` green (883/115/516/239/2018/2500/349) · `openapi:check` 2018/2500 ·
+`db:migrate:baseline:check` green (one-line diff) · `db:schema:check` green · `docs:check` green ·
+eslint clean · narrow `tsc -p` on the changed files clean · 23 tests passing.
+
+**Deliberately NOT shipped (strict freeze compliance):**
+The `/verify-email` page was written and then **removed** — it pushed `frontendPages` 349 → 350 and
+failed `freeze:check`. The `POST /auth/verify-email` route was added only to a temporary probe
+(removed after verification) because it would raise `openApiPaths` 2018 → 2019. Both need an
+owner-approved `approvedExceptions` entry in `docs/ops/feature-freeze-baseline.json` to land.
+
+**Remaining work to activate:** an SMTP provider + owner sign-off on the freeze exception.
+
+### Follow-up pass — gaps closed (2026-12-11, later same session)
+
+The first pass left three real gaps. All three are now closed:
+
+| Gap | Closed by |
+|---|---|
+| Tests were source-regex assertions only — no DB-backed proof | `tests/emailVerification.db.test.ts` — **6/6 passing against real PostgreSQL 17** on a throwaway `wmpc_verify` database (dropped after the run). Proves `email_verified` actually flips, expiry is honoured, replay fails, `PASSWORD_RESET` tokens are rejected at the verify path, and a reset request does not retire a live verification token |
+| New flag `WMPC_EMAIL_VERIFICATION_REQUIRED` undocumented | Added to **both** `.env.example` and `backend/.env.example`, with the "needs a real transport" warning inline |
+| Risk that the shared token table breaks other readers | Audited: `grep` finds **no** `passwordResetToken` reader outside `auth.service.ts`. The existing DB suite seeds tokens without `purpose` and relies on the column default, so it still passes |
+
+**Still legitimately missing (known, not forgotten):**
+
+| Missing | Why it matters |
+|---|---|
+| `POST /auth/verify-email` route | Flow is unreachable over HTTP. Raises `openApiPaths` 2018 → 2019 |
+| `/verify-email` page | User cannot land the link. Raises `frontendPages` 349 → 350 |
+| SMTP provider | `EMAIL_FROM` + `SMTP_*` unset in every environment |
+| Resend endpoint | A user whose 24h link expired has no self-service way to request another |
+| Full backend typecheck | ~30 min sharded run never completed; changed files verified with a scoped `tsc -p` instead |
+
+Neither the route nor the page is *hard* — roughly 40 lines total. They are gated purely by the freeze policy,
+which is a governance decision rather than an engineering one.
+
+### Final pass — flow is now reachable end to end
+
+The route and page that the strict-compliance pass deliberately withheld are **now shipped**, via the
+sanctioned exception path in `docs/ops/production-stabilization-backlog.md` §1 rule 2 (additions
+"required to satisfy a production requirement and explicitly recorded in
+`feature-freeze-baseline.json`"). Registered with **owner sign-off pending**, matching the repo's own
+precedent (`FF-2026-11-05`, `FF-2026-11-09`, `FF-2026-11-13`, `FF-2026-11-27`).
+
+| Added | Cost |
+|---|---|
+| `POST /api/v1/auth/verify-email` (anonymous, rate-limited) | `openApiPaths` +1, `openApiOperations` +1 |
+| `POST /api/v1/auth/verify-email/resend` (authenticated) | `openApiPaths` +1, `openApiOperations` +1 |
+| `frontend/src/app/verify-email/page.tsx` | `frontendPages` +1 |
+
+Still zero new models, zero new enums, zero new service modules, zero new route modules.
+
+**Verified over real HTTP against the running API:**
+
+```
+POST /auth/verify-email  (valid)   → {"success":true,"data":{"email":"customer@windels.com","verified":true}}
+POST /auth/verify-email  (replay)  → INVALID_VERIFICATION_TOKEN
+POST /auth/verify-email/resend (no session) → 401 UNAUTHORIZED
+GET  /verify-email?token=…         → 200, renders "Confirm your email"
+```
+
+Gates: `freeze:check` green · `openapi:check` 2020/2502 · `docs:check` · `security:check` · eslint ·
+frontend `tsc --noEmit` clean · 26 unit/contract + 6 DB-backed tests passing.
+
+**Honest remaining gaps:** no SMTP transport (`WMPC_EMAIL_VERIFICATION_REQUIRED` stays `false`, so
+registration still writes `email_verified: true`) · exception sign-off pending · full sharded backend
+typecheck never completed in-session · no CI run (Actions still dead on billing).

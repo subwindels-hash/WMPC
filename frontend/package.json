@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "preview": "node scripts/preview-prod.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint src/ tests/ e2e/ playwright.config.ts",

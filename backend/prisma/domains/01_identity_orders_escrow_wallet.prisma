@@ -403,7 +403,12 @@ model PasswordResetToken {
   id          Int        @id @default(autoincrement())
   tenant_id      Int?     @map("tenant_id")
   user_id     Int        @map("user_id")
-  token_hash  String     @map("token_hash") // hashed reset token
+  token_hash  String     @map("token_hash") // hashed one-time token
+  // Why this token exists. One table serves both single-use auth flows so the
+  // schema does not grow a model per flow (feature freeze: surface ceiling).
+  //   PASSWORD_RESET      — reset link (1 hour)
+  //   EMAIL_VERIFICATION  — prove ownership of a password-signup address
+  purpose     String     @default("PASSWORD_RESET") @map("purpose")
   expires_at  DateTime   @map("expires_at")
   is_used     Boolean    @default(false) @map("is_used")
   created_at  DateTime   @default(now()) @map("created_at")
