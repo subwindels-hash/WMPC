@@ -18,6 +18,11 @@ router.post('/2fa/verify', authRateLimiter, authController.loginWithTwoFactor);
 router.post('/refresh-token', authController.refreshToken);
 router.post('/forgot-password', passwordResetRateLimiter, requireBotProtection('password_reset'), authController.requestPasswordReset);
 router.post('/reset-password', passwordResetRateLimiter, authController.resetPassword);
+// Email verification (2026-12-11). Redeem is anonymous (the link is the
+// credential) and shares the token-flow rate limiter; resend requires a session
+// so a link can only be re-issued to the caller's own address.
+router.post('/verify-email', passwordResetRateLimiter, authController.verifyEmail);
+router.post('/verify-email/resend', authenticate, authRateLimiter, authController.resendVerification);
 
 // Configurable social login (Google / Apple). Both are off by default; the
 // start endpoint redirects to the login page with a safe error code when a

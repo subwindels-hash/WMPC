@@ -11960,6 +11960,46 @@ paths:
             application/json:
               schema: { type: object, additionalProperties: true }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auth/verify-email:
+    post:
+      operationId: auth_verifyEmail
+      summary: Verify email
+      tags: [Auth]
+      description: Handled by auth.controller.verifyEmail
+      x-schema-derived: false
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/auth/verify-email/resend:
+    post:
+      operationId: auth_resendVerification
+      summary: Resend verification
+      tags: [Auth]
+      description: Handled by auth.controller.resendVerification
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/b2b-accounts:
     get:
       operationId: b2bAccount_get_

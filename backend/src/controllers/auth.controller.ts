@@ -186,3 +186,44 @@ export async function loginWithTwoFactor(req: Request, res: Response, next: Next
     next(error);
   }
 }
+
+// ---- Email verification (2026-12-11) ----
+//
+// The token half lives in auth.service (issueEmailVerification/verifyEmail).
+// `verifyEmail` is anonymous — the link is the credential — so it carries the
+// same rate limiter as the other two unauthenticated token flows.
+
+export const verifyEmailSchema = z.object({
+  token: z.string().min(32, 'Verification token is malformed').max(256),
+});
+
+export async function verifyEmail(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = verifyEmailSchema.parse(req.body);
+    const result = await authService.verifyEmail(data.token);
+    // Deliberately narrow: echo the confirmed address so the page can show it
+    // and the user can spot an account they did not create.
+    successResponse(res, { email: result.email, verified: true });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Re-send the confirmation link to the signed-in user's own address. */
+export async function resendVerification(req: Request, res: Response, next: NextFunction) {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) throw createError(401, 'UNAUTHORIZED', 'Sign in to request a new confirmation link');
+    const issued = await authService.issueEmailVerification(userId);
+    // Same response either way: "already verified" must not disclose anything
+    // the caller does not already know about their own account.
+    successResponse(res, {
+      sent: issued,
+      message: issued
+        ? 'A new confirmation link has been sent to your email address'
+        : 'This address is already confirmed',
+    });
+  } catch (error) {
+    next(error);
+  }
+}

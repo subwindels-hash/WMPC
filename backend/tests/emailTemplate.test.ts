@@ -10,6 +10,27 @@ describe('email templates: builtins shape', () => {
     expect(names).toContain('payout_processed');
   });
 
+  it('seeds the email-verification template used by issueEmailVerification', () => {
+    const tpl = builtinTemplates().find((t) => t.name === 'email_verification');
+    expect(tpl).toBeTruthy();
+    // The service passes exactly these two variables; a rename here silently
+    // ships a confirmation email with an unreplaced {{verify_link}}.
+    expect(tpl!.body).toContain('{{first_name}}');
+    expect(tpl!.body).toContain('{{verify_link}}');
+    expect(tpl!.subject.toLowerCase()).toContain('confirm');
+  });
+
+  it('renders the email_verification builtin with a real link', () => {
+    const tpl = builtinTemplates().find((t) => t.name === 'email_verification')!;
+    const out = renderTemplate(tpl.body, {
+      first_name: 'Ada',
+      verify_link: 'https://wmpc.ng/verify-email?token=abc',
+    });
+    expect(out).toContain('Hi Ada');
+    expect(out).toContain('token=abc');
+    expect(out).not.toContain('{{');
+  });
+
   it('every builtin has subject + body with placeholders', () => {
     for (const t of builtinTemplates()) {
       expect(t.subject.length).toBeGreaterThan(0);

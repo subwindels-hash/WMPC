@@ -435,6 +435,7 @@ CREATE TABLE "password_reset_tokens" (
   "tenant_id" INTEGER,
   "user_id" INTEGER NOT NULL,
   "token_hash" TEXT NOT NULL,
+  "purpose" TEXT NOT NULL DEFAULT 'PASSWORD_RESET',
   "expires_at" TIMESTAMP(3) NOT NULL,
   "is_used" BOOLEAN NOT NULL DEFAULT false,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

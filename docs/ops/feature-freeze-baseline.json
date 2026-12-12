@@ -294,6 +294,24 @@
       "delta": 20,
       "reason": "Operations for post-purchase self-service, product compare & Q&A, restock/price-drop alerts, review photo upload, notification inbox actions, and push subscription management on existing routers.",
       "ticket": "FF-2026-11-27-POST-PURCHASE-PARITY (docs/windels-platform.openapi.yaml regenerated)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 2,
+      "reason": "Email verification for password sign-ups: POST /api/v1/auth/verify-email (anonymous, single-use token redemption) and POST /api/v1/auth/verify-email/resend (authenticated re-send). Closes the open work item in SESSION_TRACKER.md section 5 that recorded no token model, no verify route and no page. The token half reuses password_reset_tokens via a new purpose column rather than a new model, so prismaModels/prismaEnums are unaffected. Owner sign-off pending.",
+      "ticket": "FF-2026-12-11 (docs/ops/owner-tickets/FF-2026-12-11-email-verification.md; branch arena/e70215d0-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 2,
+      "reason": "Email verification: POST verify-email and POST verify-email/resend, as emitted by the OpenAPI generator from the live route tree. Owner sign-off pending.",
+      "ticket": "FF-2026-12-11 (docs/ops/owner-tickets/FF-2026-12-11-email-verification.md; branch arena/e70215d0-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 1,
+      "reason": "Email verification: frontend/src/app/verify-email/page.tsx, the landing page for the confirmation link. Without it the emailed link has nowhere to resolve, so the flow is unreachable even though the service and routes exist. Owner sign-off pending.",
+      "ticket": "FF-2026-12-11 (docs/ops/owner-tickets/FF-2026-12-11-email-verification.md; branch arena/e70215d0-wmpc; owner sign-off pending)"
     }
   ]
 }

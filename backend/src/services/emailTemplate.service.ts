@@ -31,6 +31,12 @@ export function builtinTemplates(): EmailTemplateSeed[] {
       description: 'Password reset email.',
     },
     {
+      name: 'email_verification',
+      subject: 'Confirm your WMPC email address',
+      body: 'Hi {{first_name}},\n\nConfirm this address to finish setting up your account: {{verify_link}}\n\nThis link expires in 24 hours. If you did not create a WMPC account, ignore this email and nothing further will happen.',
+      description: 'Sent after a password sign-up once an email provider is configured.',
+    },
+    {
       name: 'payout_processed',
       subject: 'Your WMPC payout of {{amount}} was processed',
       body: 'Hi {{first_name}},\n\nA payout of {{amount}} has been processed to your account.',
