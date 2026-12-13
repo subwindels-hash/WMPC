@@ -1,9 +1,8 @@
 // ============================================================
 // Session 32 — Baseline migration DDL builder (build tooling)
 // Deterministic DMMF + raw-schema hybrid → PostgreSQL DDL for the
-// full WMPC schema (additive-only project policy; the baseline is
-// the `000000000000_baseline` migration consumed by
-// `prisma migrate deploy` in CI/staging/prod).
+// current WMPC schema projection. It is drift evidence only, never a
+// replacement for the immutable `000000000000_baseline` migration.
 //
 // Why a hybrid: getDMMF exposes types/defaults/relations/PK/
 // uniques and dbName mappings, but NOT non-unique @@index blocks

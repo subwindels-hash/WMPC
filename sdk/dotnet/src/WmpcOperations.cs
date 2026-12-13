@@ -2282,6 +2282,14 @@ public sealed class WmpcOperations
     public Task<object?> AuthResetPassword(object? body) =>
         _client.Request("POST", "/api/v1/auth/reset-password", body: body);
 
+    /// <summary>POST /api/v1/auth/verify-email · operationId: auth_verifyEmail · public endpoint (no bearer token required)</summary>
+    public Task<object?> AuthVerifyEmail(object? body) =>
+        _client.Request("POST", "/api/v1/auth/verify-email", body: body);
+
+    /// <summary>POST /api/v1/auth/verify-email/resend · operationId: auth_resendVerification · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> AuthResendVerification(object? body) =>
+        _client.Request("POST", "/api/v1/auth/verify-email/resend", body: body);
+
     /// <summary>GET /api/v1/b2b-accounts · operationId: b2bAccount_get_ · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> B2bAccountGet() =>
         _client.Request("GET", "/api/v1/b2b-accounts");
@@ -5926,6 +5934,330 @@ public sealed class WmpcOperations
     public Task<object?> LegalExportMyData() =>
         _client.Request("GET", "/api/v1/legal/export-my-data");
 
+    /// <summary>POST /api/v1/licensing/activations · operationId: licensing_post_activations · signed installation request only (installation signing not included in the generic client)</summary>
+    public Task<object?> LicensingPostActivations(object? body) =>
+        _client.Request("POST", "/api/v1/licensing/activations", body: body);
+
+    /// <summary>POST /api/v1/licensing/activations/{activationId}/deactivate · operationId: licensing_post_activations_activationId_deactivate · owner JWT or signed installation request (installation signing not included in the generic client)</summary>
+    public Task<object?> LicensingPostActivationsActivationIdDeactivate(string activationId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/activations/{activationId}/deactivate", new Dictionary<string, object?> { ["activationId"] = activationId }, body: body);
+
+    /// <summary>GET /api/v1/licensing/admin/branding · operationId: licensing_get_admin_branding · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetAdminBranding(Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/admin/branding", query: query);
+
+    /// <summary>POST /api/v1/licensing/admin/branding/{id} · operationId: licensing_post_admin_branding_id · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostAdminBrandingId(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/admin/branding/{id}", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/licensing/admin/licenses · operationId: licensing_get_admin_licenses · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetAdminLicenses(Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/admin/licenses", query: query);
+
+    /// <summary>POST /api/v1/licensing/admin/licenses/{id}/actions · operationId: licensing_post_admin_licenses_id_actions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostAdminLicensesIdActions(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/admin/licenses/{id}/actions", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/licensing/admin/licenses/{id}/activations · operationId: licensing_get_admin_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetAdminLicensesIdActivations(string id) =>
+        _client.Request("GET", "/api/v1/licensing/admin/licenses/{id}/activations", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/licensing/admin/licenses/{id}/activations/{activationId}/reset · operationId: licensing_post_admin_licenses_id_activations_activationId_reset · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostAdminLicensesIdActivationsActivationIdReset(string id, string activationId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/admin/licenses/{id}/activations/{activationId}/reset", new Dictionary<string, object?> { ["id"] = id, ["activationId"] = activationId }, body: body);
+
+    /// <summary>POST /api/v1/licensing/admin/licenses/{id}/activity-review · operationId: licensing_post_admin_licenses_id_activity_review · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostAdminLicensesIdActivityReview(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/admin/licenses/{id}/activity-review", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/licensing/admin/licenses/{id}/compliance · operationId: licensing_post_admin_licenses_id_compliance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostAdminLicensesIdCompliance(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/admin/licenses/{id}/compliance", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/licensing/admin/licenses/{id}/events · operationId: licensing_get_admin_licenses_id_events · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetAdminLicensesIdEvents(string id) =>
+        _client.Request("GET", "/api/v1/licensing/admin/licenses/{id}/events", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/licensing/admin/licenses/{id}/extensions · operationId: licensing_post_admin_licenses_id_extensions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostAdminLicensesIdExtensions(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/admin/licenses/{id}/extensions", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/licensing/admin/licenses/{id}/payments · operationId: licensing_get_admin_licenses_id_payments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetAdminLicensesIdPayments(string id) =>
+        _client.Request("GET", "/api/v1/licensing/admin/licenses/{id}/payments", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/licensing/admin/licenses/{id}/payments · operationId: licensing_post_admin_licenses_id_payments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostAdminLicensesIdPayments(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/admin/licenses/{id}/payments", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/licensing/admin/reports · operationId: licensing_get_admin_reports · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetAdminReports(Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/admin/reports", query: query);
+
+    /// <summary>GET /api/v1/licensing/admin/support-ratings · operationId: licensing_get_admin_support_ratings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetAdminSupportRatings(Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/admin/support-ratings", query: query);
+
+    /// <summary>POST /api/v1/licensing/admin/support-ratings/{ticketId} · operationId: licensing_post_admin_support_ratings_ticketId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostAdminSupportRatingsTicketId(string ticketId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/admin/support-ratings/{ticketId}", new Dictionary<string, object?> { ["ticketId"] = ticketId }, body: body);
+
+    /// <summary>POST /api/v1/licensing/downloads · operationId: licensing_post_downloads · owner JWT or signed installation request (installation signing not included in the generic client)</summary>
+    public Task<object?> LicensingPostDownloads(object? body) =>
+        _client.Request("POST", "/api/v1/licensing/downloads", body: body);
+
+    /// <summary>POST /api/v1/licensing/downloads/consume · operationId: licensing_post_downloads_consume · owner JWT or signed installation request (installation signing not included in the generic client)</summary>
+    public Task<object?> LicensingPostDownloadsConsume(object? body) =>
+        _client.Request("POST", "/api/v1/licensing/downloads/consume", body: body);
+
+    /// <summary>POST /api/v1/licensing/installations/check · operationId: licensing_post_installations_check · signed installation request only (installation signing not included in the generic client)</summary>
+    public Task<object?> LicensingPostInstallationsCheck(object? body) =>
+        _client.Request("POST", "/api/v1/licensing/installations/check", body: body);
+
+    /// <summary>GET /api/v1/licensing/me/agreements · operationId: licensing_get_me_agreements · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetMeAgreements(Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/me/agreements", query: query);
+
+    /// <summary>POST /api/v1/licensing/me/agreements · operationId: licensing_post_me_agreements · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostMeAgreements(object? body) =>
+        _client.Request("POST", "/api/v1/licensing/me/agreements", body: body);
+
+    /// <summary>GET /api/v1/licensing/me/licenses · operationId: licensing_get_me_licenses · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetMeLicenses(Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/me/licenses", query: query);
+
+    /// <summary>GET /api/v1/licensing/me/licenses/{id}/activations · operationId: licensing_get_me_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetMeLicensesIdActivations(string id) =>
+        _client.Request("GET", "/api/v1/licensing/me/licenses/{id}/activations", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/licensing/me/licenses/{id}/activity-review · operationId: licensing_post_me_licenses_id_activity_review · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostMeLicensesIdActivityReview(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/me/licenses/{id}/activity-review", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/licensing/me/licenses/{id}/compliance · operationId: licensing_post_me_licenses_id_compliance · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostMeLicensesIdCompliance(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/me/licenses/{id}/compliance", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/licensing/me/licenses/{id}/downloads · operationId: licensing_get_me_licenses_id_downloads · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetMeLicensesIdDownloads(string id) =>
+        _client.Request("GET", "/api/v1/licensing/me/licenses/{id}/downloads", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/licensing/me/licenses/{id}/pairings · operationId: licensing_post_me_licenses_id_pairings · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostMeLicensesIdPairings(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/me/licenses/{id}/pairings", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_get_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetMeLicensesIdRenewals(string id) =>
+        _client.Request("GET", "/api/v1/licensing/me/licenses/{id}/renewals", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_post_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostMeLicensesIdRenewals(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/me/licenses/{id}/renewals", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/licensing/me/licenses/{id}/reveal · operationId: licensing_post_me_licenses_id_reveal · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostMeLicensesIdReveal(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/me/licenses/{id}/reveal", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/licensing/me/licenses/{id}/rotate · operationId: licensing_post_me_licenses_id_rotate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostMeLicensesIdRotate(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/me/licenses/{id}/rotate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/licensing/me/licenses/{id}/support-mandate · operationId: licensing_post_me_licenses_id_support_mandate · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostMeLicensesIdSupportMandate(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/me/licenses/{id}/support-mandate", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/licensing/me/licenses/{id}/versions · operationId: licensing_get_me_licenses_id_versions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetMeLicensesIdVersions(string id) =>
+        _client.Request("GET", "/api/v1/licensing/me/licenses/{id}/versions", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/licensing/me/managed-products · operationId: licensing_get_me_managed_products · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetMeManagedProducts() =>
+        _client.Request("GET", "/api/v1/licensing/me/managed-products");
+
+    /// <summary>GET /api/v1/licensing/me/products/{productId}/guides · operationId: licensing_get_me_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetMeProductsProductIdGuides(string productId, Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/me/products/{productId}/guides", new Dictionary<string, object?> { ["productId"] = productId }, query: query);
+
+    /// <summary>GET /api/v1/licensing/me/team-seats · operationId: licensing_get_me_team_seats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetMeTeamSeats() =>
+        _client.Request("GET", "/api/v1/licensing/me/team-seats");
+
+    /// <summary>POST /api/v1/licensing/me/team-seats · operationId: licensing_post_me_team_seats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostMeTeamSeats(object? body) =>
+        _client.Request("POST", "/api/v1/licensing/me/team-seats", body: body);
+
+    /// <summary>GET /api/v1/licensing/me/transfers · operationId: licensing_get_me_transfers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetMeTransfers() =>
+        _client.Request("GET", "/api/v1/licensing/me/transfers");
+
+    /// <summary>POST /api/v1/licensing/me/transfers · operationId: licensing_post_me_transfers · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostMeTransfers(object? body) =>
+        _client.Request("POST", "/api/v1/licensing/me/transfers", body: body);
+
+    /// <summary>GET /api/v1/licensing/products/{productId}/guides · operationId: licensing_get_products_productId_guides · public endpoint (no bearer token required)</summary>
+    public Task<object?> LicensingGetProductsProductIdGuides(string productId, Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/products/{productId}/guides", new Dictionary<string, object?> { ["productId"] = productId }, query: query);
+
+    /// <summary>GET /api/v1/licensing/products/{productId}/plans · operationId: licensing_get_products_productId_plans · public endpoint (no bearer token required)</summary>
+    public Task<object?> LicensingGetProductsProductIdPlans(string productId) =>
+        _client.Request("GET", "/api/v1/licensing/products/{productId}/plans", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/licensing/products/{productId}/support-ratings · operationId: licensing_get_products_productId_support_ratings · public endpoint (no bearer token required)</summary>
+    public Task<object?> LicensingGetProductsProductIdSupportRatings(string productId) =>
+        _client.Request("GET", "/api/v1/licensing/products/{productId}/support-ratings", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>GET /api/v1/licensing/tickets · operationId: licensing_get_tickets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetTickets() =>
+        _client.Request("GET", "/api/v1/licensing/tickets");
+
+    /// <summary>GET /api/v1/licensing/tickets/{ticketId} · operationId: licensing_get_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetTicketsTicketId(string ticketId) =>
+        _client.Request("GET", "/api/v1/licensing/tickets/{ticketId}", new Dictionary<string, object?> { ["ticketId"] = ticketId });
+
+    /// <summary>POST /api/v1/licensing/tickets/{ticketId}/attachments · operationId: licensing_post_tickets_ticketId_attachments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostTicketsTicketIdAttachments(string ticketId) =>
+        _client.Request("POST", "/api/v1/licensing/tickets/{ticketId}/attachments", new Dictionary<string, object?> { ["ticketId"] = ticketId });
+
+    /// <summary>POST /api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access · operationId: licensing_post_tickets_ticketId_attachments_attachmentId_access · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostTicketsTicketIdAttachmentsAttachmentIdAccess(string ticketId, string attachmentId) =>
+        _client.Request("POST", "/api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access", new Dictionary<string, object?> { ["ticketId"] = ticketId, ["attachmentId"] = attachmentId });
+
+    /// <summary>POST /api/v1/licensing/tickets/{ticketId}/rating · operationId: licensing_post_tickets_ticketId_rating · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostTicketsTicketIdRating(string ticketId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/tickets/{ticketId}/rating", new Dictionary<string, object?> { ["ticketId"] = ticketId }, body: body);
+
+    /// <summary>POST /api/v1/licensing/tickets/{ticketId}/replies · operationId: licensing_post_tickets_ticketId_replies · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostTicketsTicketIdReplies(string ticketId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/tickets/{ticketId}/replies", new Dictionary<string, object?> { ["ticketId"] = ticketId }, body: body);
+
+    /// <summary>POST /api/v1/licensing/updates/check · operationId: licensing_post_updates_check · signed installation request only (installation signing not included in the generic client)</summary>
+    public Task<object?> LicensingPostUpdatesCheck(object? body) =>
+        _client.Request("POST", "/api/v1/licensing/updates/check", body: body);
+
+    /// <summary>GET /api/v1/licensing/vendor/licenses · operationId: licensing_get_vendor_licenses · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetVendorLicenses() =>
+        _client.Request("GET", "/api/v1/licensing/vendor/licenses");
+
+    /// <summary>POST /api/v1/licensing/vendor/licenses/{id}/actions · operationId: licensing_post_vendor_licenses_id_actions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorLicensesIdActions(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/licenses/{id}/actions", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>GET /api/v1/licensing/vendor/licenses/{id}/activations · operationId: licensing_get_vendor_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetVendorLicensesIdActivations(string id) =>
+        _client.Request("GET", "/api/v1/licensing/vendor/licenses/{id}/activations", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>GET /api/v1/licensing/vendor/licenses/{id}/events · operationId: licensing_get_vendor_licenses_id_events · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetVendorLicensesIdEvents(string id) =>
+        _client.Request("GET", "/api/v1/licensing/vendor/licenses/{id}/events", new Dictionary<string, object?> { ["id"] = id });
+
+    /// <summary>POST /api/v1/licensing/vendor/licenses/{id}/extensions · operationId: licensing_post_vendor_licenses_id_extensions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorLicensesIdExtensions(string id, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/licenses/{id}/extensions", new Dictionary<string, object?> { ["id"] = id }, body: body);
+
+    /// <summary>POST /api/v1/licensing/vendor/plans/{planId}/revisions · operationId: licensing_post_vendor_plans_planId_revisions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorPlansPlanIdRevisions(string planId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/plans/{planId}/revisions", new Dictionary<string, object?> { ["planId"] = planId }, body: body);
+
+    /// <summary>POST /api/v1/licensing/vendor/plans/{planId}/revisions/{revision}/state · operationId: licensing_post_vendor_plans_planId_revisions_revision_state · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorPlansPlanIdRevisionsRevisionState(string planId, string revision, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/plans/{planId}/revisions/{revision}/state", new Dictionary<string, object?> { ["planId"] = planId, ["revision"] = revision }, body: body);
+
+    /// <summary>GET /api/v1/licensing/vendor/products · operationId: licensing_get_vendor_products · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetVendorProducts() =>
+        _client.Request("GET", "/api/v1/licensing/vendor/products");
+
+    /// <summary>GET /api/v1/licensing/vendor/products/{productId}/agreements · operationId: licensing_get_vendor_products_productId_agreements · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetVendorProductsProductIdAgreements(string productId, Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/vendor/products/{productId}/agreements", new Dictionary<string, object?> { ["productId"] = productId }, query: query);
+
+    /// <summary>POST /api/v1/licensing/vendor/products/{productId}/agreements · operationId: licensing_post_vendor_products_productId_agreements · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorProductsProductIdAgreements(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/products/{productId}/agreements", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/licensing/vendor/products/{productId}/branding · operationId: licensing_get_vendor_products_productId_branding · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetVendorProductsProductIdBranding(string productId, Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/vendor/products/{productId}/branding", new Dictionary<string, object?> { ["productId"] = productId }, query: query);
+
+    /// <summary>POST /api/v1/licensing/vendor/products/{productId}/branding · operationId: licensing_post_vendor_products_productId_branding · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorProductsProductIdBranding(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/products/{productId}/branding", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/licensing/vendor/products/{productId}/guides · operationId: licensing_get_vendor_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetVendorProductsProductIdGuides(string productId, Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/vendor/products/{productId}/guides", new Dictionary<string, object?> { ["productId"] = productId }, query: query);
+
+    /// <summary>POST /api/v1/licensing/vendor/products/{productId}/guides · operationId: licensing_post_vendor_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorProductsProductIdGuides(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/products/{productId}/guides", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/licensing/vendor/products/{productId}/plans · operationId: licensing_get_vendor_products_productId_plans · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetVendorProductsProductIdPlans(string productId) =>
+        _client.Request("GET", "/api/v1/licensing/vendor/products/{productId}/plans", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/licensing/vendor/products/{productId}/plans · operationId: licensing_post_vendor_products_productId_plans · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorProductsProductIdPlans(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/products/{productId}/plans", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/licensing/vendor/products/{productId}/versions · operationId: licensing_get_vendor_products_productId_versions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetVendorProductsProductIdVersions(string productId) =>
+        _client.Request("GET", "/api/v1/licensing/vendor/products/{productId}/versions", new Dictionary<string, object?> { ["productId"] = productId });
+
+    /// <summary>POST /api/v1/licensing/vendor/products/{productId}/versions · operationId: licensing_post_vendor_products_productId_versions · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorProductsProductIdVersions(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/products/{productId}/versions", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/licensing/vendor/products/{productId}/webhooks · operationId: licensing_get_vendor_products_productId_webhooks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetVendorProductsProductIdWebhooks(string productId, Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/vendor/products/{productId}/webhooks", new Dictionary<string, object?> { ["productId"] = productId }, query: query);
+
+    /// <summary>POST /api/v1/licensing/vendor/products/{productId}/webhooks · operationId: licensing_post_vendor_products_productId_webhooks · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorProductsProductIdWebhooks(string productId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/products/{productId}/webhooks", new Dictionary<string, object?> { ["productId"] = productId }, body: body);
+
+    /// <summary>GET /api/v1/licensing/vendor/reports · operationId: licensing_get_vendor_reports · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetVendorReports(Dictionary<string, object?>? query = null) =>
+        _client.Request("GET", "/api/v1/licensing/vendor/reports", query: query);
+
+    /// <summary>GET /api/v1/licensing/vendor/tickets · operationId: licensing_get_vendor_tickets · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetVendorTickets() =>
+        _client.Request("GET", "/api/v1/licensing/vendor/tickets");
+
+    /// <summary>GET /api/v1/licensing/vendor/tickets/{ticketId} · operationId: licensing_get_vendor_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingGetVendorTicketsTicketId(string ticketId) =>
+        _client.Request("GET", "/api/v1/licensing/vendor/tickets/{ticketId}", new Dictionary<string, object?> { ["ticketId"] = ticketId });
+
+    /// <summary>PATCH /api/v1/licensing/vendor/tickets/{ticketId} · operationId: licensing_patch_vendor_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPatchVendorTicketsTicketId(string ticketId, object? body) =>
+        _client.Request("PATCH", "/api/v1/licensing/vendor/tickets/{ticketId}", new Dictionary<string, object?> { ["ticketId"] = ticketId }, body: body);
+
+    /// <summary>POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments · operationId: licensing_post_vendor_tickets_ticketId_attachments · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorTicketsTicketIdAttachments(string ticketId) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/tickets/{ticketId}/attachments", new Dictionary<string, object?> { ["ticketId"] = ticketId });
+
+    /// <summary>POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments/{attachmentId}/access · operationId: licensing_post_vendor_tickets_ticketId_attachments_attachmentId_access · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorTicketsTicketIdAttachmentsAttachmentIdAccess(string ticketId, string attachmentId) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/tickets/{ticketId}/attachments/{attachmentId}/access", new Dictionary<string, object?> { ["ticketId"] = ticketId, ["attachmentId"] = attachmentId });
+
+    /// <summary>POST /api/v1/licensing/vendor/tickets/{ticketId}/replies · operationId: licensing_post_vendor_tickets_ticketId_replies · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorTicketsTicketIdReplies(string ticketId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/tickets/{ticketId}/replies", new Dictionary<string, object?> { ["ticketId"] = ticketId }, body: body);
+
+    /// <summary>PUT /api/v1/licensing/vendor/versions/{versionId}/package · operationId: licensing_put_vendor_versions_versionId_package · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPutVendorVersionsVersionIdPackage(string versionId) =>
+        _client.Request("PUT", "/api/v1/licensing/vendor/versions/{versionId}/package", new Dictionary<string, object?> { ["versionId"] = versionId });
+
+    /// <summary>POST /api/v1/licensing/vendor/versions/{versionId}/publish · operationId: licensing_post_vendor_versions_versionId_publish · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorVersionsVersionIdPublish(string versionId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/versions/{versionId}/publish", new Dictionary<string, object?> { ["versionId"] = versionId }, body: body);
+
+    /// <summary>POST /api/v1/licensing/vendor/versions/{versionId}/withdraw · operationId: licensing_post_vendor_versions_versionId_withdraw · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVendorVersionsVersionIdWithdraw(string versionId, object? body) =>
+        _client.Request("POST", "/api/v1/licensing/vendor/versions/{versionId}/withdraw", new Dictionary<string, object?> { ["versionId"] = versionId }, body: body);
+
+    /// <summary>POST /api/v1/licensing/verify · operationId: licensing_post_verify · requires bearer JWT (tenant scoping server-side via RLS)</summary>
+    public Task<object?> LicensingPostVerify(object? body) =>
+        _client.Request("POST", "/api/v1/licensing/verify", body: body);
+
     /// <summary>GET /api/v1/livestreams · operationId: livestream_listStreams · public endpoint (no bearer token required)</summary>
     public Task<object?> LivestreamListStreams() =>
         _client.Request("GET", "/api/v1/livestreams");
@@ -7027,12 +7359,12 @@ public sealed class WmpcOperations
         _client.Request("GET", "/api/v1/pharmacy/admin/incidents");
 
     /// <summary>GET /api/v1/pharmacy/admin/incidents/{ref} · operationId: pharmacy_adminGetIncident · requires bearer JWT (tenant scoping server-side via RLS)</summary>
-    public Task<object?> PharmacyAdminGetIncident(string ref) =>
-        _client.Request("GET", "/api/v1/pharmacy/admin/incidents/{ref}", new Dictionary<string, object?> { ["ref"] = ref });
+    public Task<object?> PharmacyAdminGetIncident(string @ref) =>
+        _client.Request("GET", "/api/v1/pharmacy/admin/incidents/{ref}", new Dictionary<string, object?> { ["ref"] = @ref });
 
     /// <summary>POST /api/v1/pharmacy/admin/incidents/{ref}/action · operationId: pharmacy_adminActOnIncident · requires bearer JWT (tenant scoping server-side via RLS)</summary>
-    public Task<object?> PharmacyAdminActOnIncident(string ref, object? body) =>
-        _client.Request("POST", "/api/v1/pharmacy/admin/incidents/{ref}/action", new Dictionary<string, object?> { ["ref"] = ref }, body: body);
+    public Task<object?> PharmacyAdminActOnIncident(string @ref, object? body) =>
+        _client.Request("POST", "/api/v1/pharmacy/admin/incidents/{ref}/action", new Dictionary<string, object?> { ["ref"] = @ref }, body: body);
 
     /// <summary>GET /api/v1/pharmacy/admin/incidents/stats · operationId: pharmacy_adminIncidentStats · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> PharmacyAdminIncidentStats() =>
@@ -7175,24 +7507,24 @@ public sealed class WmpcOperations
         _client.Request("POST", "/api/v1/pharmacy/prescriptions", body: body);
 
     /// <summary>GET /api/v1/pharmacy/prescriptions/{ref} · operationId: pharmacy_getMyPrescription · requires bearer JWT (tenant scoping server-side via RLS)</summary>
-    public Task<object?> PharmacyGetMyPrescription(string ref) =>
-        _client.Request("GET", "/api/v1/pharmacy/prescriptions/{ref}", new Dictionary<string, object?> { ["ref"] = ref });
+    public Task<object?> PharmacyGetMyPrescription(string @ref) =>
+        _client.Request("GET", "/api/v1/pharmacy/prescriptions/{ref}", new Dictionary<string, object?> { ["ref"] = @ref });
 
     /// <summary>DELETE /api/v1/pharmacy/prescriptions/{ref} · operationId: pharmacy_deleteMyPrescription · requires bearer JWT (tenant scoping server-side via RLS)</summary>
-    public Task<object?> PharmacyDeleteMyPrescription(string ref) =>
-        _client.Request("DELETE", "/api/v1/pharmacy/prescriptions/{ref}", new Dictionary<string, object?> { ["ref"] = ref });
+    public Task<object?> PharmacyDeleteMyPrescription(string @ref) =>
+        _client.Request("DELETE", "/api/v1/pharmacy/prescriptions/{ref}", new Dictionary<string, object?> { ["ref"] = @ref });
 
     /// <summary>GET /api/v1/pharmacy/prescriptions/{ref}/access-log · operationId: pharmacy_getMyPrescriptionAccess · requires bearer JWT (tenant scoping server-side via RLS)</summary>
-    public Task<object?> PharmacyGetMyPrescriptionAccess(string ref) =>
-        _client.Request("GET", "/api/v1/pharmacy/prescriptions/{ref}/access-log", new Dictionary<string, object?> { ["ref"] = ref });
+    public Task<object?> PharmacyGetMyPrescriptionAccess(string @ref) =>
+        _client.Request("GET", "/api/v1/pharmacy/prescriptions/{ref}/access-log", new Dictionary<string, object?> { ["ref"] = @ref });
 
     /// <summary>POST /api/v1/pharmacy/prescriptions/{ref}/cancel · operationId: pharmacy_cancelMyPrescription · requires bearer JWT (tenant scoping server-side via RLS)</summary>
-    public Task<object?> PharmacyCancelMyPrescription(string ref, object? body) =>
-        _client.Request("POST", "/api/v1/pharmacy/prescriptions/{ref}/cancel", new Dictionary<string, object?> { ["ref"] = ref }, body: body);
+    public Task<object?> PharmacyCancelMyPrescription(string @ref, object? body) =>
+        _client.Request("POST", "/api/v1/pharmacy/prescriptions/{ref}/cancel", new Dictionary<string, object?> { ["ref"] = @ref }, body: body);
 
     /// <summary>POST /api/v1/pharmacy/prescriptions/{ref}/review · operationId: pharmacy_reviewPrescription · requires bearer JWT (tenant scoping server-side via RLS)</summary>
-    public Task<object?> PharmacyReviewPrescription(string ref, object? body) =>
-        _client.Request("POST", "/api/v1/pharmacy/prescriptions/{ref}/review", new Dictionary<string, object?> { ["ref"] = ref }, body: body);
+    public Task<object?> PharmacyReviewPrescription(string @ref, object? body) =>
+        _client.Request("POST", "/api/v1/pharmacy/prescriptions/{ref}/review", new Dictionary<string, object?> { ["ref"] = @ref }, body: body);
 
     /// <summary>GET /api/v1/pharmacy/prescriptions/queue · operationId: pharmacy_listPharmacyPrescriptionQueue · requires bearer JWT (tenant scoping server-side via RLS)</summary>
     public Task<object?> PharmacyListPharmacyPrescriptionQueue() =>

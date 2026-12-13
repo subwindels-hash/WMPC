@@ -6,6 +6,9 @@ import { parse as parseYaml } from 'yaml';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const required = [
+  'docker-compose.licensing.yml',
+  'infra/observability/prometheus/licensing/alerts.yml',
+  'infra/observability/grafana/dashboards/wmpc-licensing.json',
   'infra/observability/prometheus/prometheus.yml',
   'infra/observability/prometheus/rules/wmpc-alerts.yml',
   'infra/observability/alertmanager/alertmanager.yml',
@@ -50,6 +53,31 @@ for (const alert of requiredAlerts) if (!alertText.includes(`alert: ${alert}`)) 
 if (!/wmpc_payment_failure_rate[^\n]*wmpc_payments_total/.test(alertText)) {
   fail('WmpcPaymentFailureRateHigh must be volume-guarded against low-traffic false positives');
 }
+// The licensing overlay is optional; when selected the complete path must agree.
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const overlay = parseYaml(read('docker-compose.licensing.yml')).services;
+const prom = parseYaml(read('infra/observability/prometheus/prometheus.yml'));
+if (!overlay['node-exporter'].command.includes('--collector.textfile.directory=/license-metrics') ||
+    !overlay['node-exporter'].volumes.some(v => v.target === '/license-metrics' && v.read_only && v.source.includes('LICENSE_METRICS_DIR')) ||
+    !overlay.prometheus.volumes.includes('./infra/observability/prometheus/licensing:/etc/prometheus/licensing:ro') ||
+    !prom.rule_files.includes('/etc/prometheus/licensing/*.yml') || !prom.scrape_configs.some(job => job.job_name === 'node'))
+  fail('licensing aggregate collector or rules are not wired');
+const licensingAlerts = parseYaml(read('infra/observability/prometheus/licensing/alerts.yml')).groups[0].rules;
+const incident = licensingAlerts.find(rule => rule.alert === 'WmpcLicenseIncident');
+const stale = licensingAlerts.find(rule => rule.alert === 'WmpcLicenseMonitoringStale');
+if (!incident?.expr.includes('max by (signal, severity)') || !incident.expr.includes('wmpc_license_incidents') ||
+    !stale?.expr.includes('absent(') || !stale.expr.includes('oldest_poll_seconds') || !stale.expr.includes('published_seconds') ||
+    stale.labels.severity !== 'critical') fail('licensing routing or freshness rules missing');
+const am = parseYaml(read('infra/observability/alertmanager/alertmanager.yml'));
+if (!am.inhibit_rules.some(rule => rule.equal.includes('signal')) ||
+    !am.route.routes.some(r => r.receiver === 'wmpc-critical' && r.matchers.includes('severity="critical"')))
+  fail('licensing critical routing or per-signal inhibition missing');
+const licensing = JSON.parse(read('infra/observability/grafana/dashboards/wmpc-licensing.json'));
+if (licensing.panels.length < 10 || licensing.panels.some(p => p.datasource.uid !== 'wmpc-prometheus'))
+  fail('licensing dashboard panels or datasource missing');
+for (const key of ['oldest_poll_seconds', 'published_seconds', 'reporting', 'monitored', 'incidents', 'due', 'delivery_errors_15m']) {
+  if (!licensing.panels.some(p => p.targets.some(t => t.expr.includes(`wmpc_license_${key}`)))) fail(`missing licensing panel for ${key}`);
+}
 const compose = fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8');
 for (const service of ['prometheus:', 'grafana:', 'alertmanager:', 'postgres-exporter:', 'redis-exporter:', 'node-exporter:']) if (!compose.includes(service)) fail(`docker-compose missing ${service}`);
 const metrics = fs.readFileSync(path.join(root, 'backend/src/services/observability.service.ts'), 'utf8');
@@ -66,4 +94,4 @@ const dashboardText = JSON.stringify(dashboard ?? {});
 for (const metric of ['wmpc_payment_failure_rate', 'wmpc_settlements_stuck', 'wmpc_provider_availability', 'wmpc_business_metrics_stale']) {
   if (!dashboardText.includes(metric)) fail(`overview dashboard has no panel for ${metric}`);
 }
-if (!process.exitCode) console.log(`✅ Observability deployment valid: ${dashboard.panels.length} panels · ${alerts} alerts (incl. ${requiredAlerts.length} commerce/integrity) · 6 services · 4 exporters`);
+if (!process.exitCode) console.log(`✅ Observability deployment valid: ${dashboard.panels.length} panels · ${alerts} alerts (incl. ${requiredAlerts.length} commerce/integrity) · licensing overlay: ${licensing.panels.length} panels, ${licensingAlerts.length} rules · 6 services · 4 exporters`);

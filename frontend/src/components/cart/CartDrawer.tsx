@@ -128,7 +128,7 @@ export default function CartDrawer() {
             </div>
           ) : (
             items.map((item) => (
-              <article key={`${item.productId}-${optionsKey(item.options)}`} className="flex gap-3 border-b border-slate-100 pb-3 last:border-0">
+              <article key={`${item.productId}-${item.licenseRevisionId}-${optionsKey(item.options)}`} className="flex gap-3 border-b border-slate-100 pb-3 last:border-0">
                 <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">
                   {item.image ? (
                     <SmartImage src={item.image} alt={item.name} className="h-full w-full object-cover" />
@@ -147,7 +147,7 @@ export default function CartDrawer() {
                     <div className="inline-flex items-center rounded-md border border-slate-300" aria-label={`Quantity of ${item.name}`}>
                       <button
                         type="button"
-                        onClick={() => dispatch(decrementItem({ productId: item.productId, options: item.options }))}
+                        onClick={() => dispatch(decrementItem({ productId: item.productId, licenseRevisionId: item.licenseRevisionId, options: item.options }))}
                         className="flex h-9 w-9 items-center justify-center text-slate-700 hover:bg-slate-50"
                         aria-label={`Decrease quantity of ${item.name}`}
                       >
@@ -156,7 +156,7 @@ export default function CartDrawer() {
                       <span className="min-w-7 text-center text-sm font-semibold" aria-live="polite">{item.quantity}</span>
                       <button
                         type="button"
-                        onClick={() => dispatch(incrementItem({ productId: item.productId, options: item.options }))}
+                        onClick={() => dispatch(incrementItem({ productId: item.productId, licenseRevisionId: item.licenseRevisionId, options: item.options }))}
                         className="flex h-9 w-9 items-center justify-center text-slate-700 hover:bg-slate-50"
                         aria-label={`Increase quantity of ${item.name}`}
                       >
@@ -170,7 +170,7 @@ export default function CartDrawer() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => dispatch(removeItem({ productId: item.productId, options: item.options }))}
+                  onClick={() => dispatch(removeItem({ productId: item.productId, licenseRevisionId: item.licenseRevisionId, options: item.options }))}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
                   aria-label={`Remove ${item.name}`}
                 >

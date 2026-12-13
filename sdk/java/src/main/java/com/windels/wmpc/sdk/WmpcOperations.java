@@ -773,7 +773,7 @@ public final class WmpcOperations
     /** POST /api/v1/admin/global-logistics/{country}/rates/{id}/deactivate · operationId: globalLogistics_post_country_rates_id_deactivate · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object globalLogistics_post_country_rates_id_deactivate(String country, String id, String body)
     {
-        return client.request("POST", "/api/v1/admin/global-logistics/{country}/rates/{id}/deactivate", WmpcClient.of("country", "id", country, id), Map.of(), body);
+        return client.request("POST", "/api/v1/admin/global-logistics/{country}/rates/{id}/deactivate", WmpcClient.of("country", country, "id", id), Map.of(), body);
     }
 
     /** GET /api/v1/admin/google-ads · operationId: admin_getGoogleAdsSettings · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -875,7 +875,7 @@ public final class WmpcOperations
     /** GET /api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history · operationId: adminKnowledge_get_ledger_entityType_entityId_history · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object adminKnowledge_get_ledger_entityType_entityId_history(String entityType, String entityId)
     {
-        return client.request("GET", "/api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history", WmpcClient.of("entityType", "entityId", entityType, entityId), Map.of(), null);
+        return client.request("GET", "/api/v1/admin/knowledge/ledger/{entityType}/{entityId}/history", WmpcClient.of("entityType", entityType, "entityId", entityId), Map.of(), null);
     }
 
     /** GET /api/v1/admin/knowledge/query-insights · operationId: adminKnowledge_get_query_insights · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -905,7 +905,7 @@ public final class WmpcOperations
     /** GET /api/v1/admin/knowledge/records/{entityType}/{entityId} · operationId: adminKnowledge_get_records_entityType_entityId · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object adminKnowledge_get_records_entityType_entityId(String entityType, String entityId)
     {
-        return client.request("GET", "/api/v1/admin/knowledge/records/{entityType}/{entityId}", WmpcClient.of("entityType", "entityId", entityType, entityId), Map.of(), null);
+        return client.request("GET", "/api/v1/admin/knowledge/records/{entityType}/{entityId}", WmpcClient.of("entityType", entityType, "entityId", entityId), Map.of(), null);
     }
 
     /** POST /api/v1/admin/knowledge/retry-failed · operationId: adminKnowledge_post_retry_failed · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -1001,7 +1001,7 @@ public final class WmpcOperations
     /** POST /api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay · operationId: admin_replayDeadLetterJob · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object admin_replayDeadLetterJob(String queue, String jobId, String body)
     {
-        return client.request("POST", "/api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay", WmpcClient.of("queue", "jobId", queue, jobId), Map.of(), body);
+        return client.request("POST", "/api/v1/admin/queues/{queue}/dead-letter/{jobId}/replay", WmpcClient.of("queue", queue, "jobId", jobId), Map.of(), body);
     }
 
     /** GET /api/v1/admin/reports/financial-summary.csv · operationId: admin_exportFinancialSummaryCsv · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -1367,13 +1367,13 @@ public final class WmpcOperations
     /** POST /api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/approve · operationId: aiAgent_approve · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object aiAgent_approve(String sessionId, String messageId, String body)
     {
-        return client.request("POST", "/api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/approve", WmpcClient.of("sessionId", "messageId", sessionId, messageId), Map.of(), body);
+        return client.request("POST", "/api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/approve", WmpcClient.of("sessionId", sessionId, "messageId", messageId), Map.of(), body);
     }
 
     /** POST /api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/confirm · operationId: aiAgent_approve_2 · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object aiAgent_approve_2(String sessionId, String messageId, String body)
     {
-        return client.request("POST", "/api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/confirm", WmpcClient.of("sessionId", "messageId", sessionId, messageId), Map.of(), body);
+        return client.request("POST", "/api/v1/ai-agent/sessions/{sessionId}/messages/{messageId}/confirm", WmpcClient.of("sessionId", sessionId, "messageId", messageId), Map.of(), body);
     }
 
     /** GET /api/v1/ai-agent/tools · operationId: aiAgent_tools · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -2033,7 +2033,7 @@ public final class WmpcOperations
     /** POST /api/v1/ai/assistant/sessions/{id}/messages/{messageId}/confirm · operationId: aiAssistant_confirm · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object aiAssistant_confirm(String id, String messageId, String body)
     {
-        return client.request("POST", "/api/v1/ai/assistant/sessions/{id}/messages/{messageId}/confirm", WmpcClient.of("id", "messageId", id, messageId), Map.of(), body);
+        return client.request("POST", "/api/v1/ai/assistant/sessions/{id}/messages/{messageId}/confirm", WmpcClient.of("id", id, "messageId", messageId), Map.of(), body);
     }
 
     /** POST /api/v1/ai/assistant/turn · operationId: aiAssistant_turn · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -2483,7 +2483,7 @@ public final class WmpcOperations
     /** GET /api/v1/api-lifecycles/api/{apiId}/version/{version} · operationId: apiLifecycle_get_api_apiId_version_version · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object apiLifecycle_get_api_apiId_version_version(String apiId, String version)
     {
-        return client.request("GET", "/api/v1/api-lifecycles/api/{apiId}/version/{version}", WmpcClient.of("apiId", "version", apiId, version), Map.of(), null);
+        return client.request("GET", "/api/v1/api-lifecycles/api/{apiId}/version/{version}", WmpcClient.of("apiId", apiId, "version", version), Map.of(), null);
     }
 
     /** GET /api/v1/api-marketplaces · operationId: apiMarketplace_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -2591,7 +2591,7 @@ public final class WmpcOperations
     /** GET /api/v1/app-permissions/app/{appId}/permission/{permission} · operationId: appPermission_get_app_appId_permission_permission · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object appPermission_get_app_appId_permission_permission(String appId, String permission)
     {
-        return client.request("GET", "/api/v1/app-permissions/app/{appId}/permission/{permission}", WmpcClient.of("appId", "permission", appId, permission), Map.of(), null);
+        return client.request("GET", "/api/v1/app-permissions/app/{appId}/permission/{permission}", WmpcClient.of("appId", appId, "permission", permission), Map.of(), null);
     }
 
     /** GET /api/v1/app-reviews · operationId: appReview_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -2633,7 +2633,7 @@ public final class WmpcOperations
     /** GET /api/v1/app-reviews/app/{appId}/user/{userId} · operationId: appReview_get_app_appId_user_userId · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object appReview_get_app_appId_user_userId(String appId, String userId)
     {
-        return client.request("GET", "/api/v1/app-reviews/app/{appId}/user/{userId}", WmpcClient.of("appId", "userId", appId, userId), Map.of(), null);
+        return client.request("GET", "/api/v1/app-reviews/app/{appId}/user/{userId}", WmpcClient.of("appId", appId, "userId", userId), Map.of(), null);
     }
 
     /** GET /api/v1/app-store-apps · operationId: appStoreApp_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -2717,7 +2717,7 @@ public final class WmpcOperations
     /** GET /api/v1/app-store-versions/app/{appId}/version/{version} · operationId: appStoreVersion_get_app_appId_version_version · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object appStoreVersion_get_app_appId_version_version(String appId, String version)
     {
-        return client.request("GET", "/api/v1/app-store-versions/app/{appId}/version/{version}", WmpcClient.of("appId", "version", appId, version), Map.of(), null);
+        return client.request("GET", "/api/v1/app-store-versions/app/{appId}/version/{version}", WmpcClient.of("appId", appId, "version", version), Map.of(), null);
     }
 
     /** GET /api/v1/app-store/apps · operationId: appStore_listApps · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -2753,19 +2753,19 @@ public final class WmpcOperations
     /** GET /api/v1/applause/{targetType}/{targetId} · operationId: applause_getApplauseState · public endpoint (no bearer token required) */
     public Object applause_getApplauseState(String targetType, String targetId)
     {
-        return client.request("GET", "/api/v1/applause/{targetType}/{targetId}", WmpcClient.of("targetType", "targetId", targetType, targetId), Map.of(), null);
+        return client.request("GET", "/api/v1/applause/{targetType}/{targetId}", WmpcClient.of("targetType", targetType, "targetId", targetId), Map.of(), null);
     }
 
     /** POST /api/v1/applause/{targetType}/{targetId} · operationId: applause_applyApplause · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object applause_applyApplause(String targetType, String targetId, String body)
     {
-        return client.request("POST", "/api/v1/applause/{targetType}/{targetId}", WmpcClient.of("targetType", "targetId", targetType, targetId), Map.of(), body);
+        return client.request("POST", "/api/v1/applause/{targetType}/{targetId}", WmpcClient.of("targetType", targetType, "targetId", targetId), Map.of(), body);
     }
 
     /** PUT /api/v1/applause/{targetType}/{targetId}/enabled · operationId: applause_put_targetType_targetId_enabled · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object applause_put_targetType_targetId_enabled(String targetType, String targetId, String body)
     {
-        return client.request("PUT", "/api/v1/applause/{targetType}/{targetId}/enabled", WmpcClient.of("targetType", "targetId", targetType, targetId), Map.of(), body);
+        return client.request("PUT", "/api/v1/applause/{targetType}/{targetId}/enabled", WmpcClient.of("targetType", targetType, "targetId", targetId), Map.of(), body);
     }
 
     /** GET /api/v1/applause/admin/suspicious · operationId: applause_get_admin_suspicious · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -2879,7 +2879,7 @@ public final class WmpcOperations
     /** GET /api/v1/assessment-results/assessment/{assessmentId}/user/{userId} · operationId: assessmentResult_get_assessment_assessmentId_user_userId · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object assessmentResult_get_assessment_assessmentId_user_userId(String assessmentId, String userId)
     {
-        return client.request("GET", "/api/v1/assessment-results/assessment/{assessmentId}/user/{userId}", WmpcClient.of("assessmentId", "userId", assessmentId, userId), Map.of(), null);
+        return client.request("GET", "/api/v1/assessment-results/assessment/{assessmentId}/user/{userId}", WmpcClient.of("assessmentId", assessmentId, "userId", userId), Map.of(), null);
     }
 
     /** GET /api/v1/assessments · operationId: assessment_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -3035,7 +3035,7 @@ public final class WmpcOperations
     /** GET /api/v1/asset-depreciation/asset/{assetId}/period/{period} · operationId: assetDepreciation_get_asset_assetId_period_period · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object assetDepreciation_get_asset_assetId_period_period(String assetId, String period)
     {
-        return client.request("GET", "/api/v1/asset-depreciation/asset/{assetId}/period/{period}", WmpcClient.of("assetId", "period", assetId, period), Map.of(), null);
+        return client.request("GET", "/api/v1/asset-depreciation/asset/{assetId}/period/{period}", WmpcClient.of("assetId", assetId, "period", period), Map.of(), null);
     }
 
     /** GET /api/v1/asset-depreciation/asset/{assetId}/total · operationId: assetDepreciation_get_asset_assetId_total · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -3179,7 +3179,7 @@ public final class WmpcOperations
     /** GET /api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId} · operationId: attackPrediction_get_target_targetEntityType_targetEntityId · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object attackPrediction_get_target_targetEntityType_targetEntityId(String targetEntityType, String targetEntityId)
     {
-        return client.request("GET", "/api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId}", WmpcClient.of("targetEntityType", "targetEntityId", targetEntityType, targetEntityId), Map.of(), null);
+        return client.request("GET", "/api/v1/attack-predictions/target/{targetEntityType}/{targetEntityId}", WmpcClient.of("targetEntityType", targetEntityType, "targetEntityId", targetEntityId), Map.of(), null);
     }
 
     /** GET /api/v1/auctions · operationId: auction_listAuctions · public endpoint (no bearer token required) */
@@ -3305,7 +3305,7 @@ public final class WmpcOperations
     /** GET /api/v1/audit-logs/entity/{entityType}/{entityId} · operationId: auditLog_get_entity_entityType_entityId · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object auditLog_get_entity_entityType_entityId(String entityType, String entityId)
     {
-        return client.request("GET", "/api/v1/audit-logs/entity/{entityType}/{entityId}", WmpcClient.of("entityType", "entityId", entityType, entityId), Map.of(), null);
+        return client.request("GET", "/api/v1/audit-logs/entity/{entityType}/{entityId}", WmpcClient.of("entityType", entityType, "entityId", entityId), Map.of(), null);
     }
 
     /** GET /api/v1/audit-logs/recent · operationId: auditLog_get_recent · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -3408,6 +3408,18 @@ public final class WmpcOperations
     public Object auth_resetPassword(String body)
     {
         return client.request("POST", "/api/v1/auth/reset-password", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/auth/verify-email · operationId: auth_verifyEmail · public endpoint (no bearer token required) */
+    public Object auth_verifyEmail(String body)
+    {
+        return client.request("POST", "/api/v1/auth/verify-email", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/auth/verify-email/resend · operationId: auth_resendVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object auth_resendVerification(String body)
+    {
+        return client.request("POST", "/api/v1/auth/verify-email/resend", Map.of(), Map.of(), body);
     }
 
     /** GET /api/v1/b2b-accounts · operationId: b2bAccount_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -3947,7 +3959,7 @@ public final class WmpcOperations
     /** POST /api/v1/builder/documents/{id}/versions/{versionId}/restore · operationId: visualBuilder_restoreVersion · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object visualBuilder_restoreVersion(String id, String versionId, String body)
     {
-        return client.request("POST", "/api/v1/builder/documents/{id}/versions/{versionId}/restore", WmpcClient.of("id", "versionId", id, versionId), Map.of(), body);
+        return client.request("POST", "/api/v1/builder/documents/{id}/versions/{versionId}/restore", WmpcClient.of("id", id, "versionId", versionId), Map.of(), body);
     }
 
     /** POST /api/v1/builder/documents/import · operationId: visualBuilder_importDocument · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -5093,7 +5105,7 @@ public final class WmpcOperations
     /** GET /api/v1/currency/listing-price/{entityType}/{entityId} · operationId: currency_listingPrice · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object currency_listingPrice(String entityType, String entityId)
     {
-        return client.request("GET", "/api/v1/currency/listing-price/{entityType}/{entityId}", WmpcClient.of("entityType", "entityId", entityType, entityId), Map.of(), null);
+        return client.request("GET", "/api/v1/currency/listing-price/{entityType}/{entityId}", WmpcClient.of("entityType", entityType, "entityId", entityId), Map.of(), null);
     }
 
     /** POST /api/v1/currency/listing-prices · operationId: currency_listingPricesBatch · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -8876,6 +8888,492 @@ public final class WmpcOperations
         return client.request("GET", "/api/v1/legal/export-my-data", Map.of(), Map.of(), null);
     }
 
+    /** POST /api/v1/licensing/activations · operationId: licensing_post_activations · signed installation request only (installation signing not included in the generic client) */
+    public Object licensing_post_activations(String body)
+    {
+        return client.request("POST", "/api/v1/licensing/activations", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/activations/{activationId}/deactivate · operationId: licensing_post_activations_activationId_deactivate · owner JWT or signed installation request (installation signing not included in the generic client) */
+    public Object licensing_post_activations_activationId_deactivate(String activationId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/activations/{activationId}/deactivate", WmpcClient.of("activationId", activationId), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/admin/branding · operationId: licensing_get_admin_branding · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_admin_branding(Map<String, Object> query)
+    {
+        return client.request("GET", "/api/v1/licensing/admin/branding", Map.of(), query == null ? Map.of() : query, null);
+    }
+
+    /** POST /api/v1/licensing/admin/branding/{id} · operationId: licensing_post_admin_branding_id · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_admin_branding_id(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/admin/branding/{id}", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/admin/licenses · operationId: licensing_get_admin_licenses · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_admin_licenses(Map<String, Object> query)
+    {
+        return client.request("GET", "/api/v1/licensing/admin/licenses", Map.of(), query == null ? Map.of() : query, null);
+    }
+
+    /** POST /api/v1/licensing/admin/licenses/{id}/actions · operationId: licensing_post_admin_licenses_id_actions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_admin_licenses_id_actions(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/admin/licenses/{id}/actions", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/admin/licenses/{id}/activations · operationId: licensing_get_admin_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_admin_licenses_id_activations(String id)
+    {
+        return client.request("GET", "/api/v1/licensing/admin/licenses/{id}/activations", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/admin/licenses/{id}/activations/{activationId}/reset · operationId: licensing_post_admin_licenses_id_activations_activationId_reset · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_admin_licenses_id_activations_activationId_reset(String id, String activationId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/admin/licenses/{id}/activations/{activationId}/reset", WmpcClient.of("id", id, "activationId", activationId), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/admin/licenses/{id}/activity-review · operationId: licensing_post_admin_licenses_id_activity_review · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_admin_licenses_id_activity_review(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/admin/licenses/{id}/activity-review", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/admin/licenses/{id}/compliance · operationId: licensing_post_admin_licenses_id_compliance · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_admin_licenses_id_compliance(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/admin/licenses/{id}/compliance", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/admin/licenses/{id}/events · operationId: licensing_get_admin_licenses_id_events · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_admin_licenses_id_events(String id)
+    {
+        return client.request("GET", "/api/v1/licensing/admin/licenses/{id}/events", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/admin/licenses/{id}/extensions · operationId: licensing_post_admin_licenses_id_extensions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_admin_licenses_id_extensions(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/admin/licenses/{id}/extensions", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/admin/licenses/{id}/payments · operationId: licensing_get_admin_licenses_id_payments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_admin_licenses_id_payments(String id)
+    {
+        return client.request("GET", "/api/v1/licensing/admin/licenses/{id}/payments", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/admin/licenses/{id}/payments · operationId: licensing_post_admin_licenses_id_payments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_admin_licenses_id_payments(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/admin/licenses/{id}/payments", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/admin/reports · operationId: licensing_get_admin_reports · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_admin_reports(Map<String, Object> query)
+    {
+        return client.request("GET", "/api/v1/licensing/admin/reports", Map.of(), query == null ? Map.of() : query, null);
+    }
+
+    /** GET /api/v1/licensing/admin/support-ratings · operationId: licensing_get_admin_support_ratings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_admin_support_ratings(Map<String, Object> query)
+    {
+        return client.request("GET", "/api/v1/licensing/admin/support-ratings", Map.of(), query == null ? Map.of() : query, null);
+    }
+
+    /** POST /api/v1/licensing/admin/support-ratings/{ticketId} · operationId: licensing_post_admin_support_ratings_ticketId · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_admin_support_ratings_ticketId(String ticketId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/admin/support-ratings/{ticketId}", WmpcClient.of("ticketId", ticketId), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/downloads · operationId: licensing_post_downloads · owner JWT or signed installation request (installation signing not included in the generic client) */
+    public Object licensing_post_downloads(String body)
+    {
+        return client.request("POST", "/api/v1/licensing/downloads", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/downloads/consume · operationId: licensing_post_downloads_consume · owner JWT or signed installation request (installation signing not included in the generic client) */
+    public Object licensing_post_downloads_consume(String body)
+    {
+        return client.request("POST", "/api/v1/licensing/downloads/consume", Map.of(), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/installations/check · operationId: licensing_post_installations_check · signed installation request only (installation signing not included in the generic client) */
+    public Object licensing_post_installations_check(String body)
+    {
+        return client.request("POST", "/api/v1/licensing/installations/check", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/me/agreements · operationId: licensing_get_me_agreements · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_me_agreements(Map<String, Object> query)
+    {
+        return client.request("GET", "/api/v1/licensing/me/agreements", Map.of(), query == null ? Map.of() : query, null);
+    }
+
+    /** POST /api/v1/licensing/me/agreements · operationId: licensing_post_me_agreements · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_me_agreements(String body)
+    {
+        return client.request("POST", "/api/v1/licensing/me/agreements", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/me/licenses · operationId: licensing_get_me_licenses · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_me_licenses(Map<String, Object> query)
+    {
+        return client.request("GET", "/api/v1/licensing/me/licenses", Map.of(), query == null ? Map.of() : query, null);
+    }
+
+    /** GET /api/v1/licensing/me/licenses/{id}/activations · operationId: licensing_get_me_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_me_licenses_id_activations(String id)
+    {
+        return client.request("GET", "/api/v1/licensing/me/licenses/{id}/activations", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/activity-review · operationId: licensing_post_me_licenses_id_activity_review · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_me_licenses_id_activity_review(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/me/licenses/{id}/activity-review", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/compliance · operationId: licensing_post_me_licenses_id_compliance · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_me_licenses_id_compliance(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/me/licenses/{id}/compliance", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/me/licenses/{id}/downloads · operationId: licensing_get_me_licenses_id_downloads · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_me_licenses_id_downloads(String id)
+    {
+        return client.request("GET", "/api/v1/licensing/me/licenses/{id}/downloads", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/pairings · operationId: licensing_post_me_licenses_id_pairings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_me_licenses_id_pairings(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/me/licenses/{id}/pairings", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_get_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_me_licenses_id_renewals(String id)
+    {
+        return client.request("GET", "/api/v1/licensing/me/licenses/{id}/renewals", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_post_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_me_licenses_id_renewals(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/me/licenses/{id}/renewals", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/reveal · operationId: licensing_post_me_licenses_id_reveal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_me_licenses_id_reveal(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/me/licenses/{id}/reveal", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/rotate · operationId: licensing_post_me_licenses_id_rotate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_me_licenses_id_rotate(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/me/licenses/{id}/rotate", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/support-mandate · operationId: licensing_post_me_licenses_id_support_mandate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_me_licenses_id_support_mandate(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/me/licenses/{id}/support-mandate", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/me/licenses/{id}/versions · operationId: licensing_get_me_licenses_id_versions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_me_licenses_id_versions(String id)
+    {
+        return client.request("GET", "/api/v1/licensing/me/licenses/{id}/versions", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** GET /api/v1/licensing/me/managed-products · operationId: licensing_get_me_managed_products · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_me_managed_products()
+    {
+        return client.request("GET", "/api/v1/licensing/me/managed-products", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/licensing/me/products/{productId}/guides · operationId: licensing_get_me_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_me_products_productId_guides(String productId, Map<String, Object> query)
+    {
+        return client.request("GET", "/api/v1/licensing/me/products/{productId}/guides", WmpcClient.of("productId", productId), query == null ? Map.of() : query, null);
+    }
+
+    /** GET /api/v1/licensing/me/team-seats · operationId: licensing_get_me_team_seats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_me_team_seats()
+    {
+        return client.request("GET", "/api/v1/licensing/me/team-seats", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/me/team-seats · operationId: licensing_post_me_team_seats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_me_team_seats(String body)
+    {
+        return client.request("POST", "/api/v1/licensing/me/team-seats", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/me/transfers · operationId: licensing_get_me_transfers · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_me_transfers()
+    {
+        return client.request("GET", "/api/v1/licensing/me/transfers", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/me/transfers · operationId: licensing_post_me_transfers · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_me_transfers(String body)
+    {
+        return client.request("POST", "/api/v1/licensing/me/transfers", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/products/{productId}/guides · operationId: licensing_get_products_productId_guides · public endpoint (no bearer token required) */
+    public Object licensing_get_products_productId_guides(String productId, Map<String, Object> query)
+    {
+        return client.request("GET", "/api/v1/licensing/products/{productId}/guides", WmpcClient.of("productId", productId), query == null ? Map.of() : query, null);
+    }
+
+    /** GET /api/v1/licensing/products/{productId}/plans · operationId: licensing_get_products_productId_plans · public endpoint (no bearer token required) */
+    public Object licensing_get_products_productId_plans(String productId)
+    {
+        return client.request("GET", "/api/v1/licensing/products/{productId}/plans", WmpcClient.of("productId", productId), Map.of(), null);
+    }
+
+    /** GET /api/v1/licensing/products/{productId}/support-ratings · operationId: licensing_get_products_productId_support_ratings · public endpoint (no bearer token required) */
+    public Object licensing_get_products_productId_support_ratings(String productId)
+    {
+        return client.request("GET", "/api/v1/licensing/products/{productId}/support-ratings", WmpcClient.of("productId", productId), Map.of(), null);
+    }
+
+    /** GET /api/v1/licensing/tickets · operationId: licensing_get_tickets · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_tickets()
+    {
+        return client.request("GET", "/api/v1/licensing/tickets", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/licensing/tickets/{ticketId} · operationId: licensing_get_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_tickets_ticketId(String ticketId)
+    {
+        return client.request("GET", "/api/v1/licensing/tickets/{ticketId}", WmpcClient.of("ticketId", ticketId), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/tickets/{ticketId}/attachments · operationId: licensing_post_tickets_ticketId_attachments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_tickets_ticketId_attachments(String ticketId)
+    {
+        return client.request("POST", "/api/v1/licensing/tickets/{ticketId}/attachments", WmpcClient.of("ticketId", ticketId), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access · operationId: licensing_post_tickets_ticketId_attachments_attachmentId_access · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_tickets_ticketId_attachments_attachmentId_access(String ticketId, String attachmentId)
+    {
+        return client.request("POST", "/api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access", WmpcClient.of("ticketId", ticketId, "attachmentId", attachmentId), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/tickets/{ticketId}/rating · operationId: licensing_post_tickets_ticketId_rating · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_tickets_ticketId_rating(String ticketId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/tickets/{ticketId}/rating", WmpcClient.of("ticketId", ticketId), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/tickets/{ticketId}/replies · operationId: licensing_post_tickets_ticketId_replies · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_tickets_ticketId_replies(String ticketId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/tickets/{ticketId}/replies", WmpcClient.of("ticketId", ticketId), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/updates/check · operationId: licensing_post_updates_check · signed installation request only (installation signing not included in the generic client) */
+    public Object licensing_post_updates_check(String body)
+    {
+        return client.request("POST", "/api/v1/licensing/updates/check", Map.of(), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/vendor/licenses · operationId: licensing_get_vendor_licenses · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_vendor_licenses()
+    {
+        return client.request("GET", "/api/v1/licensing/vendor/licenses", Map.of(), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/vendor/licenses/{id}/actions · operationId: licensing_post_vendor_licenses_id_actions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_licenses_id_actions(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/licenses/{id}/actions", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/vendor/licenses/{id}/activations · operationId: licensing_get_vendor_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_vendor_licenses_id_activations(String id)
+    {
+        return client.request("GET", "/api/v1/licensing/vendor/licenses/{id}/activations", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** GET /api/v1/licensing/vendor/licenses/{id}/events · operationId: licensing_get_vendor_licenses_id_events · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_vendor_licenses_id_events(String id)
+    {
+        return client.request("GET", "/api/v1/licensing/vendor/licenses/{id}/events", WmpcClient.of("id", id), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/vendor/licenses/{id}/extensions · operationId: licensing_post_vendor_licenses_id_extensions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_licenses_id_extensions(String id, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/licenses/{id}/extensions", WmpcClient.of("id", id), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/vendor/plans/{planId}/revisions · operationId: licensing_post_vendor_plans_planId_revisions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_plans_planId_revisions(String planId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/plans/{planId}/revisions", WmpcClient.of("planId", planId), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/vendor/plans/{planId}/revisions/{revision}/state · operationId: licensing_post_vendor_plans_planId_revisions_revision_state · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_plans_planId_revisions_revision_state(String planId, String revision, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/plans/{planId}/revisions/{revision}/state", WmpcClient.of("planId", planId, "revision", revision), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/vendor/products · operationId: licensing_get_vendor_products · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_vendor_products()
+    {
+        return client.request("GET", "/api/v1/licensing/vendor/products", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/licensing/vendor/products/{productId}/agreements · operationId: licensing_get_vendor_products_productId_agreements · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_vendor_products_productId_agreements(String productId, Map<String, Object> query)
+    {
+        return client.request("GET", "/api/v1/licensing/vendor/products/{productId}/agreements", WmpcClient.of("productId", productId), query == null ? Map.of() : query, null);
+    }
+
+    /** POST /api/v1/licensing/vendor/products/{productId}/agreements · operationId: licensing_post_vendor_products_productId_agreements · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_products_productId_agreements(String productId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/products/{productId}/agreements", WmpcClient.of("productId", productId), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/vendor/products/{productId}/branding · operationId: licensing_get_vendor_products_productId_branding · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_vendor_products_productId_branding(String productId, Map<String, Object> query)
+    {
+        return client.request("GET", "/api/v1/licensing/vendor/products/{productId}/branding", WmpcClient.of("productId", productId), query == null ? Map.of() : query, null);
+    }
+
+    /** POST /api/v1/licensing/vendor/products/{productId}/branding · operationId: licensing_post_vendor_products_productId_branding · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_products_productId_branding(String productId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/products/{productId}/branding", WmpcClient.of("productId", productId), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/vendor/products/{productId}/guides · operationId: licensing_get_vendor_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_vendor_products_productId_guides(String productId, Map<String, Object> query)
+    {
+        return client.request("GET", "/api/v1/licensing/vendor/products/{productId}/guides", WmpcClient.of("productId", productId), query == null ? Map.of() : query, null);
+    }
+
+    /** POST /api/v1/licensing/vendor/products/{productId}/guides · operationId: licensing_post_vendor_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_products_productId_guides(String productId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/products/{productId}/guides", WmpcClient.of("productId", productId), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/vendor/products/{productId}/plans · operationId: licensing_get_vendor_products_productId_plans · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_vendor_products_productId_plans(String productId)
+    {
+        return client.request("GET", "/api/v1/licensing/vendor/products/{productId}/plans", WmpcClient.of("productId", productId), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/vendor/products/{productId}/plans · operationId: licensing_post_vendor_products_productId_plans · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_products_productId_plans(String productId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/products/{productId}/plans", WmpcClient.of("productId", productId), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/vendor/products/{productId}/versions · operationId: licensing_get_vendor_products_productId_versions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_vendor_products_productId_versions(String productId)
+    {
+        return client.request("GET", "/api/v1/licensing/vendor/products/{productId}/versions", WmpcClient.of("productId", productId), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/vendor/products/{productId}/versions · operationId: licensing_post_vendor_products_productId_versions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_products_productId_versions(String productId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/products/{productId}/versions", WmpcClient.of("productId", productId), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/vendor/products/{productId}/webhooks · operationId: licensing_get_vendor_products_productId_webhooks · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_vendor_products_productId_webhooks(String productId, Map<String, Object> query)
+    {
+        return client.request("GET", "/api/v1/licensing/vendor/products/{productId}/webhooks", WmpcClient.of("productId", productId), query == null ? Map.of() : query, null);
+    }
+
+    /** POST /api/v1/licensing/vendor/products/{productId}/webhooks · operationId: licensing_post_vendor_products_productId_webhooks · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_products_productId_webhooks(String productId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/products/{productId}/webhooks", WmpcClient.of("productId", productId), Map.of(), body);
+    }
+
+    /** GET /api/v1/licensing/vendor/reports · operationId: licensing_get_vendor_reports · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_vendor_reports(Map<String, Object> query)
+    {
+        return client.request("GET", "/api/v1/licensing/vendor/reports", Map.of(), query == null ? Map.of() : query, null);
+    }
+
+    /** GET /api/v1/licensing/vendor/tickets · operationId: licensing_get_vendor_tickets · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_vendor_tickets()
+    {
+        return client.request("GET", "/api/v1/licensing/vendor/tickets", Map.of(), Map.of(), null);
+    }
+
+    /** GET /api/v1/licensing/vendor/tickets/{ticketId} · operationId: licensing_get_vendor_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_get_vendor_tickets_ticketId(String ticketId)
+    {
+        return client.request("GET", "/api/v1/licensing/vendor/tickets/{ticketId}", WmpcClient.of("ticketId", ticketId), Map.of(), null);
+    }
+
+    /** PATCH /api/v1/licensing/vendor/tickets/{ticketId} · operationId: licensing_patch_vendor_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_patch_vendor_tickets_ticketId(String ticketId, String body)
+    {
+        return client.request("PATCH", "/api/v1/licensing/vendor/tickets/{ticketId}", WmpcClient.of("ticketId", ticketId), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments · operationId: licensing_post_vendor_tickets_ticketId_attachments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_tickets_ticketId_attachments(String ticketId)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/tickets/{ticketId}/attachments", WmpcClient.of("ticketId", ticketId), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments/{attachmentId}/access · operationId: licensing_post_vendor_tickets_ticketId_attachments_attachmentId_access · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_tickets_ticketId_attachments_attachmentId_access(String ticketId, String attachmentId)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/tickets/{ticketId}/attachments/{attachmentId}/access", WmpcClient.of("ticketId", ticketId, "attachmentId", attachmentId), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/vendor/tickets/{ticketId}/replies · operationId: licensing_post_vendor_tickets_ticketId_replies · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_tickets_ticketId_replies(String ticketId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/tickets/{ticketId}/replies", WmpcClient.of("ticketId", ticketId), Map.of(), body);
+    }
+
+    /** PUT /api/v1/licensing/vendor/versions/{versionId}/package · operationId: licensing_put_vendor_versions_versionId_package · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_put_vendor_versions_versionId_package(String versionId)
+    {
+        return client.request("PUT", "/api/v1/licensing/vendor/versions/{versionId}/package", WmpcClient.of("versionId", versionId), Map.of(), null);
+    }
+
+    /** POST /api/v1/licensing/vendor/versions/{versionId}/publish · operationId: licensing_post_vendor_versions_versionId_publish · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_versions_versionId_publish(String versionId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/versions/{versionId}/publish", WmpcClient.of("versionId", versionId), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/vendor/versions/{versionId}/withdraw · operationId: licensing_post_vendor_versions_versionId_withdraw · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_vendor_versions_versionId_withdraw(String versionId, String body)
+    {
+        return client.request("POST", "/api/v1/licensing/vendor/versions/{versionId}/withdraw", WmpcClient.of("versionId", versionId), Map.of(), body);
+    }
+
+    /** POST /api/v1/licensing/verify · operationId: licensing_post_verify · requires bearer JWT (tenant scoping server-side via RLS) */
+    public Object licensing_post_verify(String body)
+    {
+        return client.request("POST", "/api/v1/licensing/verify", Map.of(), Map.of(), body);
+    }
+
     /** GET /api/v1/livestreams · operationId: livestream_listStreams · public endpoint (no bearer token required) */
     public Object livestream_listStreams()
     {
@@ -9011,7 +9509,7 @@ public final class WmpcOperations
     /** GET /api/v1/localization/restrictions/{country}/{type} · operationId: localization_checkRestriction · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object localization_checkRestriction(String country, String type)
     {
-        return client.request("GET", "/api/v1/localization/restrictions/{country}/{type}", WmpcClient.of("country", "type", country, type), Map.of(), null);
+        return client.request("GET", "/api/v1/localization/restrictions/{country}/{type}", WmpcClient.of("country", country, "type", type), Map.of(), null);
     }
 
     /** GET /api/v1/locations/admin/analytics · operationId: location_analytics · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -9029,7 +9527,7 @@ public final class WmpcOperations
     /** PUT /api/v1/locations/admin/countries/{iso2}/{field} · operationId: location_adminToggleCountry · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object location_adminToggleCountry(String iso2, String field, String body)
     {
-        return client.request("PUT", "/api/v1/locations/admin/countries/{iso2}/{field}", WmpcClient.of("iso2", "field", iso2, field), Map.of(), body);
+        return client.request("PUT", "/api/v1/locations/admin/countries/{iso2}/{field}", WmpcClient.of("iso2", iso2, "field", field), Map.of(), body);
     }
 
     /** GET /api/v1/locations/countries · operationId: location_listCountries · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -9887,13 +10385,13 @@ public final class WmpcOperations
     /** GET /api/v1/notification-center/timeline/{entityType}/{entityId} · operationId: notificationCenter_timeline · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object notificationCenter_timeline(String entityType, String entityId)
     {
-        return client.request("GET", "/api/v1/notification-center/timeline/{entityType}/{entityId}", WmpcClient.of("entityType", "entityId", entityType, entityId), Map.of(), null);
+        return client.request("GET", "/api/v1/notification-center/timeline/{entityType}/{entityId}", WmpcClient.of("entityType", entityType, "entityId", entityId), Map.of(), null);
     }
 
     /** POST /api/v1/notification-center/timeline/{entityType}/{entityId} · operationId: notificationCenter_appendTimeline · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object notificationCenter_appendTimeline(String entityType, String entityId, String body)
     {
-        return client.request("POST", "/api/v1/notification-center/timeline/{entityType}/{entityId}", WmpcClient.of("entityType", "entityId", entityType, entityId), Map.of(), body);
+        return client.request("POST", "/api/v1/notification-center/timeline/{entityType}/{entityId}", WmpcClient.of("entityType", entityType, "entityId", entityId), Map.of(), body);
     }
 
     /** GET /api/v1/notifications · operationId: notification_getMyNotifications · requires bearer JWT (tenant scoping server-side via RLS) */
@@ -11477,7 +11975,7 @@ public final class WmpcOperations
     /** POST /api/v1/products/{id}/questions/{questionId}/answers · operationId: product_answerProductQuestion · requires bearer JWT (tenant scoping server-side via RLS) */
     public Object product_answerProductQuestion(String id, String questionId, String body)
     {
-        return client.request("POST", "/api/v1/products/{id}/questions/{questionId}/answers", WmpcClient.of("id", "questionId", id, questionId), Map.of(), body);
+        return client.request("POST", "/api/v1/products/{id}/questions/{questionId}/answers", WmpcClient.of("id", id, "questionId", questionId), Map.of(), body);
     }
 
     /** PUT /api/v1/products/{id}/reaction · operationId: product_setReaction · requires bearer JWT (tenant scoping server-side via RLS) */

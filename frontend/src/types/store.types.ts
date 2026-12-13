@@ -52,6 +52,7 @@ export interface SelectedOptions {
 }
 
 export interface CartItem {
+  licenseRevisionId?: number;
   productId: number;
   vendorId: number;
   vendorName: string;

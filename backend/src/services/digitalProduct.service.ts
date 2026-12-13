@@ -142,6 +142,7 @@ export async function mintLicenseKeys(vendorId: number, productId: number, count
 
   const dp = await prisma.digitalProduct.findUnique({ where: { product_id: productId }, include: { product: true } });
   if (!dp || dp.product.vendor_id !== vendorId) throw createError(403, 'FORBIDDEN', 'Not your digital product');
+  if (dp.managed_licensing) throw createError(409, 'MANAGED_LICENSE', 'Issued at settlement only');
   if (!dp.license_enabled) throw createError(400, 'LICENSES_DISABLED', 'License keys are disabled for this product');
   const n = Math.min(500, Math.max(1, Math.floor(count)));
   const keys: string[] = [];
@@ -151,7 +152,7 @@ export async function mintLicenseKeys(vendorId: number, productId: number, count
     while (await prisma.licenseKey.findUnique({ where: { key } })) key = generateLicenseKey();
     keys.push(key);
   }
-  await prisma.licenseKey.createMany({ data: keys.map((key) => ({ digital_product_id: dp.id, key })) });
+  await prisma.licenseKey.createMany({ data: keys.map((key) => ({ tenant_id: dp.tenant_id, digital_product_id: dp.id, key })) });
   return { minted: keys.length, keys };
   });}
 
@@ -170,6 +171,7 @@ export async function grantAccess(userId: number, digitalProductId: number, orde
   const dp = await prisma.digitalProduct.findUnique({ where: { id: digitalProductId } });
   if (!dp) throw createError(404, 'NOT_FOUND', 'Digital product not found');
 
+  if (dp.managed_licensing) throw createError(409, 'MANAGED_LICENSE', 'Issued at settlement only');
   const existing = await prisma.digitalAccess.findUnique({ where: { user_id_digital_product_id: { user_id: userId, digital_product_id: digitalProductId } } });
   if (existing) return existing;
 
@@ -188,7 +190,7 @@ export async function grantAccess(userId: number, digitalProductId: number, orde
         data: { status: 'ASSIGNED', assigned_to_user_id: userId },
       });
       if (claimed.count > 0) {
-        licenseKey = available.key;
+        licenseKey = available.key ?? undefined;
         break;
       }
     }
@@ -227,10 +229,20 @@ export async function grantAccessForOrder(orderId: number) {
   const prisma = dbtx;
   const order = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
   if (!order) return { granted: 0 };
+  // Accepted contracts remain managed even if a seller later changes the catalog.
+  const managed = new Set<number>();
+  if (order.managed_units) {
+    const lines = await prisma.licenseLine.findMany({ where: { order_id: order.id } });
+    if (lines.reduce((sum, l) => sum + l.units, 0) !== order.managed_units) {
+      throw createError(409, 'LICENSE_SCOPE', 'Incomplete license contract');
+    }
+    for (const line of lines) managed.add(line.order_item_id);
+  }
   let granted = 0;
   for (const item of order.items) {
+    if (managed.has(item.id)) continue;
     const dp = await prisma.digitalProduct.findUnique({ where: { product_id: item.product_id } });
-    if (!dp) continue;
+    if (!dp || dp.managed_licensing) continue;
     try {
       await grantAccess(order.customer_id, dp.id, orderId);
       granted++;
@@ -253,8 +265,8 @@ export async function myLibrary(userId: number) {
   return withTenantContext(digitalProductUserContext(await resolveDigitalProductUserTenant(userId)), async (dbtx) => {
     const prisma = dbtx;
     return prisma.digitalAccess.findMany({
-      where: { user_id: userId, revoked: false },
-      include: { digital_product: { include: { product: { select: { id: true, name: true, images: true } } } } },
+      where: { user_id: userId, revoked: false, digital_product: { managed_licensing: false } },
+      include: { digital_product: { select: { id:true, content_type:true, max_downloads:true, product: { select: { id: true, name: true, images: true } } } } },
       orderBy: { created_at: 'desc' },
     });
   });
@@ -276,6 +288,7 @@ export async function resolveDownload(userId: number, digitalProductId: number) 
     include: { digital_product: true },
   });
   if (!access) throw createError(403, 'NO_ACCESS', 'You do not have access to this product');
+  if (access.digital_product.managed_licensing) throw createError(409,'MANAGED_LICENSE','Download this product from My Licenses');
   if (access.revoked) throw createError(403, 'ACCESS_REVOKED', 'Access revoked');
   if (access.expires_at && access.expires_at < new Date()) throw createError(403, 'ACCESS_EXPIRED', 'Access expired');
   const maxDownloads = access.digital_product.max_downloads;

@@ -70,7 +70,7 @@ export default function CartPage() {
               </div>
               <div className="divide-y divide-slate-100">
                 {group.items.map((item) => (
-                  <div key={item.productId} className="flex gap-4 px-5 py-4">
+                  <div key={`${item.productId}-${item.licenseRevisionId}-${JSON.stringify(item.options)}`} className="flex gap-4 px-5 py-4">
                     <div className="flex h-20 w-20 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
                       {item.image ? (
                         <SmartImage src={item.image} alt={item.name} className="h-full w-full object-cover" />
@@ -89,7 +89,7 @@ export default function CartPage() {
                       <div className="mt-2 flex flex-wrap items-center gap-3">
                         <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white">
                           <button
-                            onClick={() => dispatch(decrementItem({ productId: item.productId, options: item.options }))}
+                            onClick={() => dispatch(decrementItem({ productId: item.productId, licenseRevisionId: item.licenseRevisionId, options: item.options }))}
                             className="px-2.5 py-1 text-slate-600 transition hover:bg-slate-50"
                             aria-label={`Decrease quantity of ${item.name}`}
                           >
@@ -98,7 +98,7 @@ export default function CartPage() {
                           <span className="min-w-8 px-2 text-center text-xs font-bold text-slate-900">{item.quantity}</span>
                           <button
                             disabled={item.maxStock != null && item.quantity >= item.maxStock}
-                            onClick={() => dispatch(incrementItem({ productId: item.productId, options: item.options }))}
+                            onClick={() => dispatch(incrementItem({ productId: item.productId, licenseRevisionId: item.licenseRevisionId, options: item.options }))}
                             className="px-2.5 py-1 text-slate-600 transition hover:bg-slate-50"
                             aria-label={`Increase quantity of ${item.name}`}
                           >
@@ -106,7 +106,7 @@ export default function CartPage() {
                           </button>
                         </div>
                         <button
-                          onClick={() => dispatch(removeItem({ productId: item.productId, options: item.options }))}
+                          onClick={() => dispatch(removeItem({ productId: item.productId, licenseRevisionId: item.licenseRevisionId, options: item.options }))}
                           className="text-[11px] font-bold text-rose-600 hover:underline"
                         >
                           Remove

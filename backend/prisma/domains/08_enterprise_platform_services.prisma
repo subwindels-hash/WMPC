@@ -153,6 +153,13 @@ model CustomerInteraction {
 
 }
 model SupportTicket {
+  was_resolved Boolean @default(false)
+  public_id        String? @unique @db.Uuid
+  license_id       Int?
+  right_kind       String?
+  opening_revision Int?
+  @@unique([tenant_id, public_id])
+  @@index([tenant_id, license_id, created_at])
   id          Int      @id @default(autoincrement())
   user_id     Int      @map("user_id")
   subject     String
@@ -1433,4 +1440,56 @@ model SustainablePackaging {
   @@index([tenant_id])
   @@map("sustainable_packagings")
 
+}
+
+model TicketReply {
+  id         String @id @db.Uuid
+  tenant_id  Int
+  ticket_id  String @db.Uuid
+  author_id  Int
+  message    String
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([tenant_id, ticket_id, author_id, id], map: "reply_participant")
+  @@index([tenant_id, ticket_id, created_at, id])
+  @@map("ticket_replies")
+}
+
+model TicketAttachment {
+  id         String @id @db.Uuid
+  tenant_id  Int
+  ticket_id  String @db.Uuid
+  author_id  Int
+  reply_id   String? @db.Uuid
+  mime_type  String
+  sha256     String
+  size       Int
+  scan_state String
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  @@index([tenant_id, ticket_id, reply_id])
+  @@map("ticket_attachments")
+}
+
+// Private case feedback. Never include this in generic CRM ticket projections.
+model SupportRating {
+  id Int @id @default(autoincrement())
+  tenant_id Int
+  ticket_id String @db.Uuid
+  customer_id Int
+  seller_id Int
+  digital_product_id Int
+  response Int
+  resolution Int
+  knowledge Int
+  experience Int
+  response_seconds Int?
+  note String?
+  review String @default("NONE")
+  reviewer Int?
+  revision Int @default(1)
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([tenant_id,ticket_id])
+  @@index([tenant_id,digital_product_id,seller_id,customer_id])
+  @@index([tenant_id,review,id])
+  @@map("support_ratings")
 }

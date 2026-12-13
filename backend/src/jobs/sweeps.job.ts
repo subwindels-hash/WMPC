@@ -14,6 +14,26 @@ import { dispatchDueReports } from '../services/biReporting.service.js';
 // ============================================================
 
 export function startSweepSchedulers(): void {
+  let capturing=false;
+  setInterval(async()=>{
+    if(capturing||!process.env.LICENSE_HISTORY_V1)return;
+    capturing=true;
+    try{await (await import('../services/licenseReport.service.js')).captureDaily();}
+    catch{console.error('[sweep] license history capture failed');}
+    finally{capturing=false;}
+  },15*60_000).unref();
+  setInterval(()=>{
+    import('../services/licenseMandate.service.js').then(({sweep})=>sweep())
+      .catch(()=>console.error('[sweep] support mandate sweep failed'));
+  },60000).unref();
+  setInterval(()=>{
+    import('../services/licenseNotice.service.js').then(({sweepLicenseNotices})=>sweepLicenseNotices())
+      .catch(()=>console.error('[sweep] licensing notice sweep failed'));
+  },60000).unref();
+  setInterval(() => {
+    import('../services/licenseWebhook.service.js').then(({ sweepLicenseWebhooks }) => sweepLicenseWebhooks())
+      .catch(() => console.error('[sweep] licensing webhook sweep failed'));
+  }, 60000).unref();
   // Abandoned-cart recovery — every 30 minutes. Idempotent per cart (the
   // reminder_*_sent_at claim makes re-runs no-ops).
   setInterval(() => {

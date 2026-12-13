@@ -1,4 +1,7 @@
 'use client';
+import { RatingSummary } from '@/components/licensing/SupportRatings';
+import Guides from '@/components/licensing/Guides';
+import {Offers, type PackageChoice} from '@/components/licensing/Offer';
 
 import { formatPrice } from '@/lib/money';
 import Link from 'next/link';
@@ -115,6 +118,7 @@ export default function ProductDetailPageClient() {
   const dispatch = useDispatch<AppDispatch>();
   const { detail } = useSelector((state: RootState) => state.products);
   const reviewState = useSelector((state: RootState) => state.reviews);
+  const [choice, setChoice] = useState<PackageChoice | null>();
   const [qty, setQty] = useState(1);
   const [options, setOptions] = useState<SelectedOptions>({});
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -131,6 +135,7 @@ export default function ProductDetailPageClient() {
 
   useEffect(() => {
     let cancelled = false;
+    setChoice(undefined);
     setQty(1);
     setDetailError(null); setLoadedProductId(null);
     if (!Number.isSafeInteger(productId) || productId <= 0) {
@@ -191,6 +196,7 @@ export default function ProductDetailPageClient() {
     if (!pending || pending.productId !== productId || isFetching || detailError || loadedProductId !== productId || !detail || detail.id !== productId) return;
     const { intent } = pending;
     pendingAction.current = null;
+    if (detail.digital_product?.managed_licensing) { toast('Review the license plan before adding to cart'); return; }
     if (Number(detail.stock) <= 0) {
       toast.error('This product is out of stock');
       return;
@@ -256,7 +262,8 @@ export default function ProductDetailPageClient() {
   // What checkout charges for the chosen option (see lib/productDetail): a
   // variant's own price, else the flash-aware listing price. A vendor sale
   // price the checkout does not honour is never quoted here.
-  const unitPrice = selectedVariation
+  const selectedPackage = choice?.productId === product.id ? choice : undefined;
+  const unitPrice = selectedPackage ? selectedPackage.amount : selectedVariation
     ? variationUnitPrice(selectedVariation, Number(product.price))
     : Number(product.display_price ?? product.price);
 
@@ -268,10 +275,11 @@ export default function ProductDetailPageClient() {
   // ---- Stock, choice and price ----------------------------------------
   // With variations, availability belongs to the chosen variation only.
   const { stock: availableStock, needsSelection } = availableStockFor(product, selectedVariation);
-  const inStock = !needsSelection && availableStock > 0;
-  const lowStock = inStock && availableStock <= 5;
+  const packageConflict = !!selectedPackage && !!(flash || product.wholesale_price || product.variations?.length || hasVariantOptions(product.variant_options));
+  const inStock = !needsSelection && (!!selectedPackage || availableStock > 0);
+  const lowStock = !selectedPackage && inStock && availableStock <= 5;
   // The quantity can never exceed what the chosen option has in stock.
-  const maxQty = Math.max(1, availableStock);
+  const maxQty = selectedPackage ? 50 : Math.max(1, availableStock);
   const effectiveQty = Math.min(qty, maxQty);
   // The "was" price: a variant's regular price, or the listing's base price.
   // Only a genuinely higher price is shown as a discount.
@@ -540,6 +548,8 @@ export default function ProductDetailPageClient() {
                 {showAllSpecs ? 'Show fewer product details' : `See more product details (${specRows.length - 8} more)`}
               </button>
             )}
+            {product.digital_product?.managed_licensing && <RatingSummary productId={product.id} />}
+            {product.digital_product && <Guides key={product.id} productId={product.id}/>}
             {product.warranty_info && (
               <div className="mt-4 rounded border border-[#D5D9D9] bg-[#F7FAFA] p-3 text-sm">
                 <p className="font-semibold text-[#0F1111]">Warranty</p>
@@ -552,6 +562,7 @@ export default function ProductDetailPageClient() {
         {/* Buy box */}
         <aside id="product-buy-box" className="min-w-0 scroll-mt-24 space-y-3 lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-span-2 xl:row-start-1">
           <div className="rounded-lg border border-[#D5D9D9] bg-white p-4 shadow-sm xl:sticky xl:top-4">
+            {selectedPackage && <p className="text-sm font-semibold">{selectedPackage.label} · from {formatPrice(Number(product.price), product.currency)} across packages</p>}
             <p className="text-2xl font-medium text-[#0F1111]"><LocalizedPrice amount={unitPrice} currency={product.currency} secondaryClassName="text-[11px] font-normal text-slate-500" /></p>
             {hasDiscount && !flash && (
               <p className="mt-1 text-xs text-slate-600">
@@ -559,10 +570,10 @@ export default function ProductDetailPageClient() {
               </p>
             )}
             {selectedVariation && <p className="mt-1 text-xs text-slate-700">Option: <span className="font-semibold text-[#0F1111]">{selectedVariation.name}</span></p>}
-            <p className="mt-2 text-xs leading-5 text-slate-600">
+            {selectedPackage ? <p className="mt-2 text-xs text-slate-600">Digital delivery · Up to 50 licenses per order.</p> : <p className="mt-2 text-xs leading-5 text-slate-600">
               Delivery options and fees are confirmed at checkout.{' '}
               <Link href="/shipping" className="text-[#007185] hover:text-[#C7511F] hover:underline">Delivery options</Link>
-            </p>
+            </p>}
             {needsSelection ? (
               <p className="mt-2 text-base font-semibold text-[#B12704]">Choose an option to buy</p>
             ) : (
@@ -571,6 +582,8 @@ export default function ProductDetailPageClient() {
               </p>
             )}
 
+            {packageConflict && <p role="alert">Package checkout is unavailable with other pricing or product options.</p>}
+            {product.digital_product?.managed_licensing && <Offers key={product.id} productId={product.id} price={unitPrice} onPackage={setChoice}/>}
             <div className="mt-3 flex items-center justify-between gap-3">
               <label htmlFor="product-quantity" className="text-sm font-semibold text-[#0F1111]">Quantity</label>
               <div className="inline-flex items-center rounded-lg border border-[#D5D9D9] bg-[#F0F2F2]">
@@ -610,7 +623,10 @@ export default function ProductDetailPageClient() {
             </p>
 
             <div className="mt-3">
-              <ProductActions product={product} quantity={effectiveQty} layout="buybox" selectedOptions={options} disabled={!inStock} />
+              <ProductActions product={selectedPackage ? {...product, name: `${product.name} — ${selectedPackage.label}`,
+                price: unitPrice, stock: 50, display_price: undefined, licenseRevisionId: selectedPackage.licenseRevisionId} : product}
+                quantity={effectiveQty} layout="buybox" selectedOptions={options}
+                disabled={!inStock || packageConflict || (!!product.digital_product?.managed_licensing && choice === undefined)} />
             </div>
 
             <ProductAlertControl

@@ -3,11 +3,15 @@
 WINDELS MarketPlace Community — .NET client (net8.0). No NuGet
 dependencies (`HttpClient` + `System.Text.Json`).
 
-- `src/WmpcOperations.cs` — generated (1,548 methods, one per REST
+- `src/WmpcOperations.cs` — generated (one per REST
   operation). Regenerate with `npm --prefix backend run sdk:generate`;
   verify with `sdk:check`. See `GENERATED.md`.
 - `src/WmpcClient.cs` — hand-written runtime: bearer auth, `X-Tenant-ID`,
   JSON bodies, `WmpcApiException` on non-2xx.
+
+## Online licensing v1 (preview)
+
+Use `InstallationClient` with a host signer. Signed release verification additionally requires the native `libsodium` library. See the [server example](examples/InstallationExample.cs) and [licensing integration notes](../licensing/README.md). The generic bearer operations do not perform installation signing.
 
 ## Usage
 
@@ -17,7 +21,7 @@ using Windels.Wmpc;
 var client = new WmpcClient("https://api.windels.com", token: "<jwt>", tenantId: "t_1");
 var api = new WmpcOperations(client);
 
-var data = await api.ProductsGet_();   // or any of the 1,548 operations
+var data = await api.ProductsGet_();   // or another generated operation
 ```
 
 Responses are `object?` (JSON-decoded via `System.Text.Json`): the OpenAPI
@@ -34,6 +38,4 @@ dotnet build sdk/dotnet/WmpcSdk.csproj
 
 - Only `src/WmpcOperations.cs` is machine-derived; untyped OpenAPI shapes
   stay untyped (`object?` bodies/responses).
-- The SDK is contract-derived and structurally verified here (no .NET SDK in
-  the sandbox); end-to-end integration against a live environment is
-  operational evidence.
+- The installation client has shared protocol tests with a recording transport. Real host and network acceptance are separate.

@@ -25,6 +25,7 @@ export interface ProductVendor {
 }
 
 export interface Product {
+  digital_product?: { managed_licensing?: boolean } | null;
   id: number;
   vendor_id: number;
   category_id?: number | null;

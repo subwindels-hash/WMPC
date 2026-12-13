@@ -224,6 +224,7 @@ My flight bookings\tحجوزات رحلاتي
 B2B sourcing\tالتوريد بين الشركات
 Delivery & fulfilment\tالتوصيل والتنفيذ
 Learning & certification\tالتعلم والاعتماد
+My Licenses\tتراخيصي
 Digital library\tالمكتبة الرقمية
 Social media services\tخدمات وسائل التواصل الاجتماعي
 Telegram shopping\tالتسوق عبر تيليجرام

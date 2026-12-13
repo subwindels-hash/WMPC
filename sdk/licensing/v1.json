@@ -1,0 +1,45 @@
+{
+  "config": {
+    "origin": "https://licenses.example.invalid",
+    "tenantId": 7,
+    "productId": 42,
+    "installationId": "33000000-3333-4333-8333-333333333333",
+    "environment": "STAGING",
+    "host": "shop.example.invalid"
+  },
+  "pairing": {
+    "tenantId": 7,
+    "productId": 42,
+    "installationId": "33000000-3333-4333-8333-333333333333",
+    "pairingId": "23000000-2222-4222-8222-222222222222",
+    "challenge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "canonicalTarget": "shop.example.invalid"
+  },
+  "binding": {
+    "licenseId": "11000000-1111-4111-8111-111111111111",
+    "activationId": "22000000-2222-4222-8222-222222222222"
+  },
+  "checks": [
+    [200, {}, {"use":"allow","support":false,"updates":true}],
+    [200, {"status":"EXPIRED","use":{"allowed":false},"activation":{"bindingValid":false}}, {"use":"deny","support":false,"updates":true}],
+    [200, {"status":"REVOKED","use":{"allowed":false},"updates":{"allowed":false},"activation":{"bindingValid":false}}, {"use":"deny","support":false,"updates":false}],
+    [200, {"activation":{"bindingValid":null}}, {"use":"unavailable"}],
+    [200, {"use":{"allowed":"true"}}, {"use":"unavailable"}],
+    [200, {"updates":null}, {"use":"unavailable"}],
+    [200, {"productId":43}, {"use":"unavailable"}],
+    [200, {"licenseId":"11000000-1111-4111-8111-111111111112"}, {"use":"unavailable"}],
+    [200, {"activation":{"bindingValid":null},"use":{"allowed":false}}, {"use":"unavailable"}],
+    [200, {"status":"UNKNOWN"}, {"use":"unavailable"}],
+    [200, {"updates":{"allowed":false},"support":{"allowed":true}}, {"use":"allow","support":true,"updates":false}],
+    [401, {}, {"use":"unavailable"}],
+    [429, {}, {"use":"unavailable"}],
+    [503, {}, {"use":"unavailable"}]
+  ],
+  "package": "synthetic release v1",
+  "manifest": {
+    "keyId":"windels-v1", "tenantId":7, "productId":42,
+    "versionId":"44000000-4444-4444-8444-444444444444",
+    "version":"1.10.0", "channel":"stable", "sequence":4, "minimumVersion":"1.2.0",
+    "publishedAt":"2026-12-01T12:00:00.000Z"
+  }
+}

@@ -1,0 +1,29 @@
+groups:
+  - name: wmpc-licensing
+    rules:
+      - alert: WmpcLicenseIncident
+        expr: max by (signal, severity) (wmpc_license_incidents{job="node"}) > 0
+        labels: { service: licensing, team: operations }
+        annotations:
+          summary: 'Licensing {{ $labels.signal }}: {{ $value }} active incidents'
+          runbook: docs/licensing/deployment.md#stateful-licensing-alerts
+      - alert: WmpcLicenseMonitoringStale
+        expr: |
+          max(
+            absent(wmpc_license_published_seconds{job="node"})
+            or absent(wmpc_license_oldest_poll_seconds{job="node"})
+            or (time() - min(wmpc_license_published_seconds{job="node"}) > 180)
+            or (time() - min(wmpc_license_oldest_poll_seconds{job="node"}) > 180)
+            or (max(wmpc_license_published_seconds{job="node"}) > time() + 30)
+            or (max(wmpc_license_oldest_poll_seconds{job="node"}) > time() + 30)
+            or (count(wmpc_license_incidents{job="node"}) != 16)
+            or absent(wmpc_license_incidents{job="node"})
+            or absent(wmpc_license_reporting{job="node"})
+            or absent(wmpc_license_monitored{job="node"})
+            or (min(wmpc_license_reporting{job="node"}) < max(wmpc_license_monitored{job="node"}))
+          )
+        for: 30s
+        labels: { service: licensing, team: operations, severity: critical }
+        annotations:
+          summary: Licensing monitoring is missing, incomplete or stale. Do not infer recovery.
+          runbook: docs/licensing/deployment.md#stateful-licensing-alerts

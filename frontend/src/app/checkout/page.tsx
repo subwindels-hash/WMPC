@@ -1,5 +1,6 @@
 'use client';
 
+import { licenseLineKey, useLicenseCheckout } from '@/components/licensing/Offer';
 import { useEffect, useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import Link from 'next/link';
@@ -11,7 +12,7 @@ import Input from '@/components/ui/Input';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import { RootState } from '@/store';
-import { groupCartByVendor, selectCartTotal, clearCart } from '@/store/cartSlice';
+import { groupCartByVendor, selectCartTotal, setCartOpen, clearCart } from '@/store/cartSlice';
 import { fetchWallet } from '@/store/walletSlice';
 import { formatNaira } from '@/lib/constants';
 import ChargeCurrencyNotice from '@/components/localization/ChargeCurrencyNotice';
@@ -51,10 +52,13 @@ type PaymentMethod = 'WALLET' | 'PAYSTACK' | 'FLUTTERWAVE' | 'GIFT_CARD';
 function Checkout() {
   const router = useRouter();
   const dispatch = useDispatch<any>();
-  useEffect(() => { void dispatch(fetchWallet()); }, [dispatch]);
+  useEffect(() => { dispatch(setCartOpen(false)); void dispatch(fetchWallet()); }, [dispatch]);
   const { items } = useSelector((state: RootState) => state.cart);
   const { wallet } = useSelector((state: RootState) => state.wallet);
   const groups = groupCartByVendor(items);
+  const licenses = useLicenseCheckout(items);
+  const hasLicenses = licenses.ids.length > 0;
+  const shippingGroups = groups.filter(group => group.items.some(item => !licenses.ids.includes(item.productId)));
   const total = selectCartTotal(items);
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('WALLET');
@@ -104,8 +108,8 @@ function Checkout() {
   // Delivery fees are summed from the STORED quotes only. A vendor group with
   // no quote contributes nothing — and checkout refuses to place the order
   // until every group has one, so a fee can never be silently skipped.
-  const deliveryTotal = groups.reduce((sum, group) => sum + Number(quotes[group.vendorId]?.amount ?? 0), 0);
-  const groupsMissingDelivery = groups.filter((group) => !quotes[group.vendorId]);
+  const deliveryTotal = shippingGroups.reduce((sum, group) => sum + Number(quotes[group.vendorId]?.amount ?? 0), 0);
+  const groupsMissingDelivery = shippingGroups.filter((group) => !quotes[group.vendorId]);
   const grandTotal = Math.max(0, total - discount) + deliveryTotal;
   const checkoutTracked = useRef('');
   useEffect(() => {
@@ -170,7 +174,7 @@ function Checkout() {
     country: shipping.country.trim(),
     address: shipping.address.trim(),
     addressId: selectedAddressId,
-    carts: groups.map((group) => ({
+    carts: shippingGroups.map((group) => ({
       vendorId: group.vendorId,
       items: group.items.map((item) => `${item.productId}x${item.quantity}`),
     })),
@@ -182,7 +186,7 @@ function Checkout() {
   useEffect(() => {
     const city = shipping.city.trim();
     const state = shipping.state.trim();
-    if (!city || !state || groups.length === 0) {
+    if (!city || !state || shippingGroups.length === 0) {
       setOptionState({});
       setQuotes({});
       return;
@@ -191,11 +195,11 @@ function Checkout() {
     setQuotes({});
     setOptionState(
       Object.fromEntries(
-        groups.map((group) => [group.vendorId, { loading: true, quoting: false, error: null, options: [], notes: [] }]),
+        shippingGroups.map((group) => [group.vendorId, { loading: true, quoting: false, error: null, options: [], notes: [] }]),
       ),
     );
     void (async () => {
-      for (const group of groups) {
+      for (const group of shippingGroups) {
         try {
           const result = await listDeliveryOptions({
             vendorId: group.vendorId,
@@ -316,7 +320,11 @@ function Checkout() {
     }
     // Shipping-zone validation seam (Step 21; full engine in Session 10):
     // physical items require an address. The server re-validates per vendor.
-    if (shipping.address.trim() === '' || shipping.city.trim() === '') {
+    if (!licenses.valid || (hasLicenses && paymentMethod === 'GIFT_CARD')) {
+      toast.error('Accept each license plan and choose wallet payment');
+      return;
+    }
+    if (shippingGroups.length && (shipping.address.trim() === '' || shipping.city.trim() === '')) {
       toast.error('A shipping address is required');
       return;
     }
@@ -354,10 +362,12 @@ function Checkout() {
       const key = resolveCheckoutKey(checkoutSignature(groups, coupon, paymentMethod));
       for (let idx = 0; idx < groups.length; idx++) {
         const group = groups[idx];
+        const ships = shippingGroups.includes(group);
         const res = await api.post('/orders', {
           vendorId: group.vendorId,
           items: group.items.map((i) => ({
             productId: i.productId,
+            ...licenses.selection[licenseLineKey(i)],
             ...(i.options?.variationId ? { variationId: i.options.variationId } : {}),
             productName: i.name,
             quantity: i.quantity,
@@ -365,8 +375,8 @@ function Checkout() {
             ...(i.options ? { options: i.options } : {}),
           })),
           paymentMethod,
-          shippingAddress: shipping,
-          giftCardCode: giftCardCode.trim() || undefined,
+          shippingAddress: ships ? shipping : undefined,
+          giftCardCode: hasLicenses ? undefined : giftCardCode.trim() || undefined,
           customerLocation: `${shipping.city}, ${shipping.country}`,
           notes: `Customer: ${shipping.fullName || 'n/a'}${coupon ? ' | coupon=' + coupon : ''}`,
           couponCode: coupon && idx === 0 ? coupon : undefined,
@@ -377,11 +387,13 @@ function Checkout() {
           // Delivery: the opaque quote reference is authoritative. The amount
           // is sent alongside solely so the server can detect a tampered
           // client total; it never becomes the charged fee.
+          ...(ships && {
           deliveryQuoteRef: quotes[group.vendorId]?.quoteRef,
           deliveryShippingFee: quotes[group.vendorId]?.amount,
           deliveryMethod: quotes[group.vendorId]?.method,
           deliveryProviderCode: quotes[group.vendorId]?.providerCode ?? undefined,
           deliveryInstructions: instructions.trim() || undefined,
+          }),
         });
         results.push(res.data?.data?.order_number ?? `vendor-${group.vendorId}`);
       }
@@ -401,8 +413,9 @@ function Checkout() {
       clearCheckoutKey();
       dispatch(clearCart());
       toast.success(`${results.length} order(s) placed 🎉`);
-      router.push('/orders');
+      router.push(hasLicenses ? '/orders?licenses=1' : '/orders');
     } catch (err: any) {
+      if (err?.response?.data?.error?.code === 'REQUOTE_REQUIRED') licenses.refresh();
       const msg = err?.response?.data?.error?.message;
       if (msg?.includes('SHIPPING_ZONE') || msg?.includes('shipping')) {
         toast.error('One or more items cannot ship to your address (shipping zone).');
@@ -451,6 +464,8 @@ function Checkout() {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left: shipping + payment */}
         <div className="space-y-6">
+          {licenses.panel}
+          {shippingGroups.length > 0 ? <>
           <Card title="Delivery address" subtitle="Saved addresses are validated again against every vendor's delivery coverage">
             {addresses.length > 0 && (
               <div className="mb-4">
@@ -505,7 +520,7 @@ function Checkout() {
           <Card title="Delivery method" subtitle="Priced by WMPC from the destination, parcel size and the carrier actually serving this route">
             {groups.length === 0 && <p className="text-sm text-slate-600">Add items to see delivery options.</p>}
             <div className="space-y-4">
-              {groups.map((group) => {
+              {shippingGroups.map((group) => {
                 const state = optionState[group.vendorId];
                 const selected = quotes[group.vendorId];
                 const bestKey = selected ? `${selected.method}:${selected.serviceLevel ?? ''}:${selected.providerCode ?? ''}` : null;
@@ -569,6 +584,7 @@ function Checkout() {
             </div>
           </Card>
 
+          </> : <p className="rounded-xl border bg-white p-4 text-sm">Digital delivery · Your licenses appear in My Licenses after payment confirmation. No shipping fee.</p>}
           <Card title="Payment method">
             <p className="mb-3 text-xs text-slate-600">External card payments are not shown until availability for this market has been verified. Checkout amounts are shown in NGN.</p>
             <div className="space-y-3">
@@ -577,6 +593,7 @@ function Checkout() {
                 { value: 'GIFT_CARD', label: 'Gift Card', icon: '🎁', desc: 'Redeem WMPC gift card' },
               ] as { value: PaymentMethod; label: string; icon: string; desc: string }[]).map((pm) => (
                 <button
+                  disabled={hasLicenses && pm.value === 'GIFT_CARD'}
                   key={pm.value}
                   onClick={() => setPaymentMethod(pm.value)}
                   className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
@@ -592,7 +609,7 @@ function Checkout() {
               ))}
             </div>
 
-            <div className="mt-5 pt-5 border-t border-gray-100">
+            {hasLicenses ? <p className="mt-3 text-sm">Gift cards are not supported for managed licenses. Select Wallet to continue.</p> : <div className="mt-5 pt-5 border-t border-gray-100">
               <Input
                 label="Gift card code (optional)"
                 value={giftCardCode}
@@ -602,7 +619,7 @@ function Checkout() {
               <p className="mt-1 text-xs text-gray-400">
                 Gift card is validated at checkout and redeemed when payment completes. Choose Gift Card as payment method if it covers the total.
               </p>
-            </div>
+            </div>}
 
             {insufficientWallet && (
               <p className="mt-3 text-sm text-rose-600">
@@ -623,7 +640,7 @@ function Checkout() {
                 <p className="text-sm font-semibold text-gray-900">🏪 {group.vendorName}</p>
                 <ul className="mt-2 space-y-1 text-sm text-gray-600">
                   {group.items.map((i) => (
-                    <li key={i.productId} className="flex justify-between">
+                    <li key={`${licenseLineKey(i)}-${JSON.stringify(i.options)}`} className="flex justify-between">
                       <span className="truncate pr-2">
                         {i.name} × {i.quantity}
                         {formatOptions(i.options) && <span className="block text-xs text-gray-500">{formatOptions(i.options)}</span>}
@@ -642,7 +659,7 @@ function Checkout() {
             <span className="font-semibold text-gray-900">Subtotal</span>
             <span className="font-bold text-primary-700">{formatNaira(total)}</span>
           </div>
-          {groups.map((group) => {
+          {shippingGroups.map((group) => {
             const quote = quotes[group.vendorId];
             return (
               <div key={`fee-${group.vendorId}`} className="mt-2 flex justify-between text-sm text-gray-600">
@@ -748,7 +765,7 @@ function Checkout() {
               Select a delivery option for every vendor to continue. We only charge delivery we can actually fulfil.
             </p>
           )}
-          <Button className="w-full mt-5" size="lg" isLoading={placing} disabled={groupsMissingDelivery.length > 0} onClick={placeOrder}>
+          <Button className="w-full mt-5" size="lg" isLoading={placing} disabled={!licenses.valid || groupsMissingDelivery.length > 0 || (hasLicenses && paymentMethod==='GIFT_CARD')} onClick={placeOrder}>
             {paymentMethod === 'WALLET' ? `Pay ${formatNaira(grandTotal)} from wallet` : `Place ${groups.length} order(s)`}
           </Button>
         </Card>

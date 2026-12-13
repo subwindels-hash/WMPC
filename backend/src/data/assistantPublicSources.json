@@ -3210,7 +3210,9 @@
       "group": "Services & Experiences",
       "badge": null,
       "parentHref": "/",
-      "childHrefs": [],
+      "childHrefs": [
+        "/library/licenses"
+      ],
       "navigationLocations": [
         "Global Footer → Shop by Category → Digital library",
         "All Pages Directory → Services & Experiences → Digital library"
@@ -3576,6 +3578,7 @@
       "parentHref": "/",
       "childHrefs": [
         "/developer/api",
+        "/developer/licensing/v1",
         "/developer/sms"
       ],
       "navigationLocations": [
@@ -3596,6 +3599,38 @@
       "keywords": [
         "developer",
         "platform"
+      ]
+    },
+    {
+      "href": "/developer/licensing/v1",
+      "title": "Licensing API",
+      "pageTitle": "Licensing API v1 — WMPC Developers",
+      "description": "Pair installations, interpret decisions and explore licensing v1 examples.",
+      "content": "Pair installations, interpret decisions and explore licensing v1 examples.",
+      "pageType": "landing",
+      "group": "Sell & Grow",
+      "badge": null,
+      "parentHref": "/developer",
+      "childHrefs": [],
+      "navigationLocations": [
+        "All Pages Directory → Sell & Grow → Licensing API"
+      ],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "licensing",
+        "api",
+        "developer",
+        "v1"
       ]
     },
     {
@@ -5918,6 +5953,7 @@
         "/vendor/products/analytics",
         "/vendor/products/bulk",
         "/vendor/products/inventory",
+        "/vendor/products/licensing",
         "/vendor/products/media",
         "/vendor/products/new",
         "/vendor/products/promotions",
@@ -6841,6 +6877,36 @@
       ]
     },
     {
+      "href": "/library/licenses",
+      "title": "My Licenses",
+      "pageTitle": "My Licenses",
+      "description": "View software licenses, installations, updates and product support.",
+      "content": "View software licenses, installations, updates and product support. · · Registered {['LOCALHOST', 'STAGING'].includes(item.environment) && !item.closedAt && ( Activation reference: )} This releases one slot. The installation will need to pair again. This license has a dispute hold. Contact Windels about this license for review. Resolving the dispute requires a separate access decision. {d.status === \"REVOKED\" ? \"This license is no longer active.\" : \"Access is on hold while payment or refund details are reviewed.\"} For help, contact Windels about this license. {r.mode === \"NONE\" ? \"Not included\" : !r.allowed ? \"Unavailable\" : r.daysRemaining === null ? \"Lifetime\" : `$ days left`} Purchase details Order details stay with the original payer. Purchased · Issued of slots in use Package terms and list price. See orders and payment history for amounts paid. No installations yet. {updates ? \"Compare stable releases with your purchase, not the version currently installed. Access is checked again before download.\" : \"Manage your software, installations and support coverage.\"} Loading library… Technical support: Software updates",
+      "pageType": "landing",
+      "group": "My Account",
+      "badge": null,
+      "parentHref": "/library",
+      "childHrefs": [],
+      "navigationLocations": [
+        "All Pages Directory → My Account → My Licenses"
+      ],
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "my",
+        "licenses",
+        "library"
+      ]
+    },
+    {
       "href": "/cart",
       "title": "Shopping cart",
       "pageTitle": "Shopping cart",
@@ -7412,7 +7478,7 @@
       "title": "Checkout",
       "pageTitle": "Checkout",
       "description": "Submit an order and select available checkout options.",
-      "content": "Submit an order and select available checkout options. Add products to your cart to check out. Review your delivery details, supplier groups and available payment methods. Saved addresses Add items to see delivery options. Checking delivery options for this address… Delivery is unavailable for this vendor right now: Locking in this price… Price locked until — the order charges exactly . External card payments are not shown until availability for this market has been verified. Checkout amounts are shown in NGN. Gift card is validated at checkout and redeemed when payment completes. Choose Gift Card as payment method if it covers the total. Wallet balance is — you need . Top up Product prices are confirmed server-side. Delivery fees come from the network quote shown above; the order service re-validates that quote and rejects any mismatched total. 0 ? 'text-emerald-600' : 'text-rose-500'}`}> Prescription required One or more items in this cart are prescription-only. Choose an approved prescription — a licensed pharmacist must have reviewed it before payment. Checkout will refuse the order without one. You have no approved prescription yet. Submit a prescription Prescription quantities and covered items are verified item by item. Partial approvals only cover the approved lines. Select a delivery option for every vendor to continue. We only charge delivery we can actually fulfil.",
+      "content": "Submit an order and select available checkout options. Add products to your cart to check out. Review your delivery details, supplier groups and available payment methods. Saved addresses Add items to see delivery options. Checking delivery options for this address… Delivery is unavailable for this vendor right now: Locking in this price… Price locked until — the order charges exactly . Digital delivery · Your licenses appear in My Licenses after payment confirmation. No shipping fee. External card payments are not shown until availability for this market has been verified. Checkout amounts are shown in NGN. Gift cards are not supported for managed licenses. Select Wallet to continue. Gift card is validated at checkout and redeemed when payment completes. Choose Gift Card as payment method if it covers the total. Wallet balance is — you need . Top up Product prices are confirmed server-side. Delivery fees come from the network quote shown above; the order service re-validates that quote and rejects any mismatched total. 0 ? 'text-emerald-600' : 'text-rose-500'}`}> Prescription required One or more items in this cart are prescription-only. Choose an approved prescription — a licensed pharmacist must have reviewed it before payment. Checkout will refuse the order without one. You have no approved prescription yet. Submit a prescription",
       "pageType": "landing",
       "group": "Workspace",
       "badge": null,
@@ -7628,6 +7694,7 @@
         "/dashboard/admin/gift-card-network",
         "/dashboard/admin/google-analytics",
         "/dashboard/admin/launch-readiness",
+        "/dashboard/admin/licensing",
         "/dashboard/admin/location",
         "/dashboard/admin/locations",
         "/dashboard/admin/marketing/google-ads",
@@ -8079,6 +8146,31 @@
         "admin",
         "launch",
         "readiness"
+      ]
+    },
+    {
+      "href": "/dashboard/admin/licensing",
+      "title": "Dashboard — Admin — Licensing",
+      "pageTitle": "Dashboard — Admin — Licensing",
+      "description": "Dashboard — Admin — Licensing workspace and resources on Windels Marketplace Community.",
+      "content": "Dashboard — Admin — Licensing workspace and resources on Windels Marketplace Community. Amounts are whole order totals, not per-license revenue. Resolve payment holds through finance, not reinstatement. Release . Other active installations stay registered. Pending pairings will be cancelled. Complimentary support only. No payment or update coverage change. Dispute hold active. Review the associated orders in Payments. downloads started · denied activations in 24 hours Recent support tickets No linked tickets. No installations registered. Opened · ` : \"Active\"} Tenant · Managed licenses No licenses match this search. Marketplace infrastructure Review registrations, payments and moderation history. Each inspection is recorded.",
+      "pageType": "admin",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/dashboard/admin",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "dashboard",
+        "admin",
+        "licensing"
       ]
     },
     {
@@ -9940,7 +10032,7 @@
       "title": "Password recovery",
       "pageTitle": "Password recovery",
       "description": "Start the password reset process for your account.",
-      "content": "Start the password reset process for your account. Enter your email and we'll send you a reset link",
+      "content": "Start the password reset process for your account. Enter your email and we'll send you a reset link Lost access to the account used to buy software? Contact Windels support and keep your receipt ready. Never send a license key, password or verification code in a message.",
       "pageType": "landing",
       "group": "Marketplace",
       "badge": null,
@@ -10355,6 +10447,32 @@
         "vendor",
         "products",
         "inventory"
+      ]
+    },
+    {
+      "href": "/vendor/products/licensing",
+      "title": "Vendor — Products — Licensing",
+      "pageTitle": "Vendor — Products — Licensing",
+      "description": "Vendor — Products — Licensing workspace and resources on Windels Marketplace Community.",
+      "content": "Vendor — Products — Licensing workspace and resources on Windels Marketplace Community. Manage terms, installations, technical support and software releases. Check that you have seller licensing access and the product has a saved digital file. Show all products · Managed sales ))} {sections.map((name, i) => (i === 4 && !can('report')) || (i === 7 && !(can('publish') && scope.product.branding)) || (i === 6 && !(can('publish') && scope.product.webhooks)) ? null : ( ), )} /> ) : tab === 1 ? ( ) : tab === 2 ? ( can('support') ? ( ) : ( Technical support permission required. Loading licensing…",
+      "pageType": "vendor",
+      "group": "Workspace",
+      "badge": null,
+      "parentHref": "/vendor/products",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true,
+      "keywords": [
+        "vendor",
+        "products",
+        "licensing"
       ]
     },
     {
@@ -10787,6 +10905,34 @@
         "vendor",
         "retail",
         "transfers"
+      ]
+    },
+    {
+      "href": "/verify-email",
+      "title": "Verify Email",
+      "pageTitle": "Verify Email",
+      "description": "Verify Email workspace and resources on Windels Marketplace Community.",
+      "content": "Verify Email workspace and resources on Windels Marketplace Community. Confirming your address…",
+      "pageType": "landing",
+      "group": "Marketplace",
+      "badge": null,
+      "parentHref": "/",
+      "childHrefs": [],
+      "navigationLocations": [],
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false,
+      "keywords": [
+        "verify",
+        "email"
       ]
     }
   ],
@@ -11346,6 +11492,11 @@
             "authOnly": false
           },
           {
+            "label": "Licensing API",
+            "href": "/developer/licensing/v1",
+            "authOnly": false
+          },
+          {
             "label": "API Documentation",
             "href": "/developer/api",
             "authOnly": false
@@ -11583,6 +11734,11 @@
           {
             "label": "My orders",
             "href": "/orders",
+            "authOnly": true
+          },
+          {
+            "label": "My Licenses",
+            "href": "/library/licenses",
             "authOnly": true
           },
           {
@@ -15123,6 +15279,50 @@
       "authOnly": false
     },
     {
+      "title": "My Licenses",
+      "url": "/library/licenses",
+      "destinationPath": "/library/licenses",
+      "destinationTitle": "My Licenses",
+      "sourcePage": "/library",
+      "sourcePages": [
+        "/library"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "All Pages Directory → My Account → My Licenses",
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Update Center",
+      "url": "/library/licenses?view=updates",
+      "destinationPath": "/library/licenses",
+      "destinationTitle": "My Licenses",
+      "sourcePage": "/library",
+      "sourcePages": [
+        "/library"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "All Pages Directory → My Account → My Licenses",
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Find your next download",
       "url": "/products",
       "destinationPath": "/products",
@@ -15792,6 +15992,29 @@
       ],
       "linkType": "directory",
       "navigationPath": "Global Footer → Make Money with Us → Developer platform",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Licensing API",
+      "url": "/developer/licensing/v1",
+      "destinationPath": "/developer/licensing/v1",
+      "destinationTitle": "Licensing API",
+      "sourcePage": "All Pages Directory → Sell & Grow → Licensing API",
+      "sourcePages": [
+        "All Pages Directory → Sell & Grow → Licensing API"
+      ],
+      "linkType": "directory",
+      "navigationPath": "All Pages Directory → Sell & Grow → Licensing API",
       "visibility": "PUBLIC",
       "allowedRoles": [
         "PUBLIC",
@@ -18991,6 +19214,118 @@
       "authOnly": true
     },
     {
+      "title": "View My Licenses",
+      "url": "/library/licenses",
+      "destinationPath": "/library/licenses",
+      "destinationTitle": "My Licenses",
+      "sourcePage": "/orders",
+      "sourcePages": [
+        "/orders"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "All Pages Directory → My Account → My Licenses",
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "My Licenses",
+      "url": "/library/licenses",
+      "destinationPath": "/library/licenses",
+      "destinationTitle": "My Licenses",
+      "sourcePage": "All Pages Directory → My Account → My Licenses",
+      "sourcePages": [
+        "All Pages Directory → My Account → My Licenses"
+      ],
+      "linkType": "account",
+      "navigationPath": "All Pages Directory → My Account → My Licenses",
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Open digital library",
+      "url": "/library",
+      "destinationPath": "/library",
+      "destinationTitle": "Digital library",
+      "sourcePage": "/library/licenses",
+      "sourcePages": [
+        "/library/licenses"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "Global Footer → Shop by Category → Digital library",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "← Digital library",
+      "url": "/library",
+      "destinationPath": "/library",
+      "destinationTitle": "Digital library",
+      "sourcePage": "/library/licenses",
+      "sourcePages": [
+        "/library/licenses"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "Global Footer → Shop by Category → Digital library",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Contact Windels support",
+      "url": "/support",
+      "destinationPath": "/support",
+      "destinationTitle": "Support requests",
+      "sourcePage": "/library/licenses",
+      "sourcePages": [
+        "/library/licenses"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "All Pages Directory → Help & Legal → Support requests",
+      "visibility": "AUTHENTICATED",
+      "allowedRoles": [
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
       "title": "Shopping cart",
       "url": "/cart",
       "destinationPath": "/cart",
@@ -20084,6 +20419,25 @@
       "url": "/dashboard/admin/launch-readiness",
       "destinationPath": "/dashboard/admin/launch-readiness",
       "destinationTitle": "Dashboard — Admin — Launch Readiness",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Dashboard — Admin — Licensing",
+      "url": "/dashboard/admin/licensing",
+      "destinationPath": "/dashboard/admin/licensing",
+      "destinationTitle": "Dashboard — Admin — Licensing",
       "sourcePage": "Site Directory (Workspace)",
       "sourcePages": [
         "Site Directory (Workspace)"
@@ -21914,6 +22268,29 @@
       "authOnly": false
     },
     {
+      "title": "Contact Windels support",
+      "url": "/contact",
+      "destinationPath": "/contact",
+      "destinationTitle": "Contact us",
+      "sourcePage": "/forgot-password",
+      "sourcePages": [
+        "/forgot-password"
+      ],
+      "linkType": "contextual",
+      "navigationPath": "Global Footer → Get to Know Us → Contact us",
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
       "title": "← Back to sign in",
       "url": "/login",
       "destinationPath": "/login",
@@ -22338,6 +22715,66 @@
         "Site Directory (Workspace)"
       ],
       "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Vendor — Products — Licensing",
+      "url": "/vendor/products/licensing",
+      "destinationPath": "/vendor/products/licensing",
+      "destinationTitle": "Vendor — Products — Licensing",
+      "sourcePage": "Site Directory (Workspace)",
+      "sourcePages": [
+        "Site Directory (Workspace)"
+      ],
+      "linkType": "account",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Products",
+      "url": "/vendor/products",
+      "destinationPath": "/vendor/products",
+      "destinationTitle": "Product catalogue tools",
+      "sourcePage": "/vendor/products/licensing",
+      "sourcePages": [
+        "/vendor/products/licensing"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "ROLE_RESTRICTED",
+      "allowedRoles": [
+        "VENDOR",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": true
+    },
+    {
+      "title": "Add product",
+      "url": "/vendor/products/new",
+      "destinationPath": "/vendor/products/new",
+      "destinationTitle": "Vendor — Products — New",
+      "sourcePage": "/vendor/products/licensing",
+      "sourcePages": [
+        "/vendor/products/licensing"
+      ],
+      "linkType": "contextual",
       "navigationPath": null,
       "visibility": "ROLE_RESTRICTED",
       "allowedRoles": [
@@ -22797,6 +23234,75 @@
         "SUPER_ADMIN"
       ],
       "authOnly": true
+    },
+    {
+      "title": "Verify Email",
+      "url": "/verify-email",
+      "destinationPath": "/verify-email",
+      "destinationTitle": "Verify Email",
+      "sourcePage": "Site Directory (Marketplace)",
+      "sourcePages": [
+        "Site Directory (Marketplace)"
+      ],
+      "linkType": "directory",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Continue to sign in",
+      "url": "/login",
+      "destinationPath": "/login",
+      "destinationTitle": "Sign in",
+      "sourcePage": "/verify-email",
+      "sourcePages": [
+        "/verify-email"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
+    },
+    {
+      "title": "Sign in to request a new link",
+      "url": "/login",
+      "destinationPath": "/login",
+      "destinationTitle": "Sign in",
+      "sourcePage": "/verify-email",
+      "sourcePages": [
+        "/verify-email"
+      ],
+      "linkType": "contextual",
+      "navigationPath": null,
+      "visibility": "PUBLIC",
+      "allowedRoles": [
+        "PUBLIC",
+        "CUSTOMER",
+        "VENDOR",
+        "DELIVERY",
+        "ADMIN",
+        "CONTROL_ADMIN",
+        "SUPER_ADMIN"
+      ],
+      "authOnly": false
     },
     {
       "title": "Creating your WMPC account",
@@ -24896,6 +25402,7 @@
     "/dashboard/admin/gift-card-network",
     "/dashboard/admin/google-analytics",
     "/dashboard/admin/launch-readiness",
+    "/dashboard/admin/licensing",
     "/dashboard/admin/location",
     "/dashboard/admin/location/analytics",
     "/dashboard/admin/locations",
@@ -24985,6 +25492,7 @@
     "/design-system",
     "/developer",
     "/developer/api",
+    "/developer/licensing/v1",
     "/developer/sms",
     "/digital-identity",
     "/digital-twin",
@@ -25046,6 +25554,7 @@
     "/learning",
     "/learning-kb",
     "/library",
+    "/library/licenses",
     "/live",
     "/localization",
     "/login",
@@ -25145,6 +25654,7 @@
     "/vendor/products/analytics",
     "/vendor/products/bulk",
     "/vendor/products/inventory",
+    "/vendor/products/licensing",
     "/vendor/products/media",
     "/vendor/products/new",
     "/vendor/products/promotions",
@@ -25164,6 +25674,7 @@
     "/vendor/retail/transfers",
     "/vendor/subscription-commerce",
     "/vendor/success",
+    "/verify-email",
     "/wallet",
     "/wishlist",
     "/wishlist/shared/[token]"

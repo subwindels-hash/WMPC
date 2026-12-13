@@ -74,6 +74,8 @@ function collectOperations(openapi) {
         pathParams: [...params.values()].map((p) => p.name),
         queryParams,
         hasBody,
+        installation: op.security?.some(s => s.installationSignature) ?
+          (op.security.some(s => s.bearerAuth) ? 'owner JWT or signed installation request' : 'signed installation request only') : null,
         requiresAuth: !(Array.isArray(op.security) && op.security.length === 0),
       });
     }
@@ -166,7 +168,7 @@ function headerComment(lang) {
 }
 
 function docLines(op) {
-  const auth = op.requiresAuth ? 'requires bearer JWT (tenant scoping server-side via RLS)' : 'public endpoint (no bearer token required)';
+  const auth = op.installation ? `${op.installation} (installation signing not included in the generic client)` : op.requiresAuth ? 'requires bearer JWT (tenant scoping server-side via RLS)' : 'public endpoint (no bearer token required)';
   return `${op.method} ${op.route} · operationId: ${op.id} · ${auth}`;
 }
 
@@ -179,8 +181,9 @@ function emitTypescript(ops, names) {
     const opts = [`method: '${op.method}'`];
     if (op.pathParams.length) opts.push(`pathParams: { ${op.pathParams.join(', ')} }`);
     if (op.queryParams.length) {
-      const q = op.queryParams.map((p) => `${p.name}: string | number | boolean`).join(', ');
-      opts.push(`query: { ${q} }`);
+      const q = op.queryParams.map((p) => `${JSON.stringify(p.name)}${p.required ? "" : "?"}: string | number | boolean`).join(', ');
+      args.push(`query${op.queryParams.some(p => p.required) ? '' : '?'}: { ${q} }`);
+      opts.push('query');
     }
     if (op.hasBody) opts.push('body');
     out.push(`  /** ${docLines(op)} */`);
@@ -201,7 +204,7 @@ function emitPython(ops, names) {
     const args = [...op.pathParams.map((p) => `${p}: str`), ...(op.hasBody ? ['body: object'] : [])];
     const call = [`"${op.method}"`, `"${op.route}"`];
     if (op.pathParams.length) call.push(`path_params={${op.pathParams.map((p) => `"${p}": ${p}`).join(', ')}}`);
-    if (op.queryParams.length) call.push(`query={${op.queryParams.map((p) => `"${p.name}": ${p.name}`).join(', ')}}`);
+    if (op.queryParams.length) { args.push('query: Any = None'); call.push('query=query'); }
     if (op.hasBody) call.push('body=body');
     out.push(`    def ${name}(${['self', ...args].join(', ')}) -> object:`);
     out.push(`        """${docLines(op)}"""`);
@@ -219,7 +222,7 @@ function emitPhp(ops, names) {
     const args = [...op.pathParams.map((p) => `string $${p}`), ...(op.hasBody ? ['array $body'] : [])];
     const call = [`'${op.method}'`, `'${op.route}'`];
     if (op.pathParams.length) call.push(`[${op.pathParams.map((p) => `'${p}' => $${p}`).join(', ')}]`);
-    if (op.queryParams.length) call.push(`query: [${op.queryParams.map((p) => `'${p.name}' => $${p.name}`).join(', ')}]`);
+    if (op.queryParams.length) { args.push('array $query = []'); call.push('query: $query'); }
     if (op.hasBody) call.push('body: $body');
     out.push(`    /** ${docLines(op)} */`);
     out.push(`    public function ${name}(${args.join(', ')}): mixed`);
@@ -239,11 +242,10 @@ function emitJava(ops, names) {
     const name = names.get(op.id).java;
     const args = [...op.pathParams.map((p) => `String ${p}`), ...(op.hasBody ? ['String body'] : [])];
     const pathP = op.pathParams.length
-      ? `WmpcClient.of("${op.pathParams.join('", "')}", ${op.pathParams.join(', ')})`
+      ? `WmpcClient.of(${op.pathParams.map(p => `"${p}", ${p}`).join(', ')})`
       : 'Map.of()';
-    const queryP = op.queryParams.length
-      ? `WmpcClient.of("${op.queryParams.map((p) => p.name).join('", "')}", ${op.queryParams.map((p) => p.name).join(', ')})`
-      : 'Map.of()';
+    if (op.queryParams.length) args.push('Map<String, Object> query');
+    const queryP = op.queryParams.length ? 'query == null ? Map.of() : query' : 'Map.of()';
     const bodyP = op.hasBody ? 'body' : 'null';
     out.push(`    /** ${docLines(op)} */`);
     out.push(`    public Object ${name}(${args.join(', ')})`);
@@ -258,13 +260,15 @@ function emitJava(ops, names) {
 
 /* ---------- C# ---------- */
 function emitCs(ops, names) {
+  // C# reserved identifiers like {ref} need escaping in code, never on the wire.
+  const identifier = (p) => p === 'ref' ? '@ref' : p;
   const out = [headerComment('cs'), '', 'using System;', 'using System.Collections.Generic;', 'using System.Threading.Tasks;', '', 'namespace Windels.Wmpc;', '', 'public sealed class WmpcOperations', '{', '    private readonly WmpcClient _client;', '', '    public WmpcOperations(WmpcClient client)', '    {', '        _client = client;', '    }', ''];
   for (const op of ops) {
     const name = names.get(op.id).cs;
-    const args = [...op.pathParams.map((p) => `string ${p}`), ...(op.hasBody ? ['object? body'] : [])];
+    const args = [...op.pathParams.map((p) => `string ${identifier(p)}`), ...(op.hasBody ? ['object? body'] : [])];
     const call = [`"${op.method}"`, `"${op.route}"`];
-    if (op.pathParams.length) call.push(`new Dictionary<string, object?> { ${op.pathParams.map((p) => `["${p}"] = ${p}`).join(', ')} }`);
-    if (op.queryParams.length) call.push(`new Dictionary<string, object?> { ${op.queryParams.map((p) => `["${p.name}"] = ${p.name}`).join(', ')} }`);
+    if (op.pathParams.length) call.push(`new Dictionary<string, object?> { ${op.pathParams.map((p) => `["${p}"] = ${identifier(p)}`).join(', ')} }`);
+    if (op.queryParams.length) { args.push('Dictionary<string, object?>? query = null'); call.push('query: query'); }
     if (op.hasBody) call.push('body: body');
     out.push(`    /// <summary>${docLines(op)}</summary>`);
     out.push(`    public Task<object?> ${name}(${args.join(', ')}) =>`);

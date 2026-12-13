@@ -1,0 +1,780 @@
+{
+  "version": 1,
+  "migrations": [
+    {
+      "name": "000000000000_baseline",
+      "sha256": "e63540a478813d42b832e5e4093f7bea53ed33a8828648cc27f578507033d39b"
+    },
+    {
+      "name": "20260811000000_tenant_rls_foundation",
+      "sha256": "60e491653640578ed407c16f61e9d83a0ed80f093ffefa091046bfad08f39d2e"
+    },
+    {
+      "name": "20260811000001_tenant_rls_core_commerce",
+      "sha256": "bfc2b5d487cf31d31e3c9b763d283eadd306a0ea5a049afb105e25eb7864897b"
+    },
+    {
+      "name": "20260811000002_tenant_rls_communication",
+      "sha256": "7f2bdbc08e4a88eef4349364a2374e29a105ca9be693bd1b65d8e5934afc236b"
+    },
+    {
+      "name": "20260811000003_tenant_rls_analytics_bi",
+      "sha256": "cc70a95d288d7615c18c45c5ec9b816d0c94f460075c7e6ae1863acc2676d57d"
+    },
+    {
+      "name": "20260811000004_tenant_rls_affiliate_commission",
+      "sha256": "ce1a1dc49913ca9b5a4ec8fe398571c9098bb4c02496396ea4e7bb6b40730491"
+    },
+    {
+      "name": "20260811000005_tenant_rls_subscription_giftcard_payments",
+      "sha256": "1edfa0eb76ff9b7541a4db45176b2a6ce42d0933a5ca3547daf79610a5c1922c"
+    },
+    {
+      "name": "20260811000006_tenant_rls_customer_care_ai",
+      "sha256": "7f78c582f52db2b3764310094ed395a126f20f1e82a9dd9770b2f934f614fc37"
+    },
+    {
+      "name": "20260811000007_tenant_rls_data_platform_mesh_content",
+      "sha256": "b0cfe74bc163a4f5a46cc334bf509c9bc055637d10719d1ec3fd8047520968ea"
+    },
+    {
+      "name": "20260811000008_tenant_rls_workflow_search_governance",
+      "sha256": "29a4597815dfcc5ec589b1c6661b988ad35d705c8a876995a6aa8f3405ee0f84"
+    },
+    {
+      "name": "20260811000009_tenant_rls_ab_test",
+      "sha256": "6530698a68c5b1045145213322f69c8a4aefb4d89a6c92f13d1d0a2d47c5c4af"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_09",
+      "sha256": "24cc9066c0eb29bbf48be674418883d557a62a1574c9a8c0fbdb404d2afbae10"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_10",
+      "sha256": "c83e665526b154780baeb3c6658991db3d907034429fbf8f3fab5ee0d6403dd3"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_11",
+      "sha256": "112a1a31d9940ee2c9f1187b91649ef8c54d9c84813c2d9a3d1ab78ddd73490f"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_12",
+      "sha256": "657702e4360c699e5c4d2f99f719fc111a73573f327361031618460739b0f083"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_13",
+      "sha256": "f17984529f515e5d8f98518a143ef069b822a06420095f74516cd3b4c8c570b3"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_14",
+      "sha256": "3924327fbf0923823b58ca59638aee7a1d0007d2c33b7b81f407b11477bd9233"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_15",
+      "sha256": "74822e7f82d8508bc4c577ce5772d466936ee845ed9e347de6e4ee8a81a6385f"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_16",
+      "sha256": "6f3d9e643236cea190f8469da3af0d4e9c51dba4f53f050e615d94923e191ea7"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_17",
+      "sha256": "23c1e6134fbd2752044edb0971eb358c71f80bafad6dbcdb484533ed9ff36287"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_18",
+      "sha256": "e83c54d814c1065138af35695a344609445f7cb1853753c5a1824eac71a8efda"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_19",
+      "sha256": "01a138cbf656805eeaec1a78d85e8f4f401f85e84b6856d984b1a89ad7e00b7c"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_20",
+      "sha256": "071cceea9294b468d1f4a782332df453331389f068382bd1f0c03a211395c899"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_21",
+      "sha256": "3a4f952cf89a9ed400068d29e2e8c9a4a0c67d67d3fe322d1246010fb4d5f2ec"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_22",
+      "sha256": "afde3a77feb8725b25e85670148e8378af048f9db14f28998fa070382779497b"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_23",
+      "sha256": "e0323427163d821df42cf1b9953185379eb86f1afc2c5dca5db75fc487635742"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_24",
+      "sha256": "57d4c6a573f6de2e09905e4567e632e8e114612d270e15aa9e73de158000f1ff"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_25",
+      "sha256": "1382eca902185766473cc9cc28db2c8f9c32b47064dd501967d517baaf7bb394"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_26",
+      "sha256": "a72f4c05e16d1480d3fd4c7ef1a0b14eaff8909374c65d88b371801b75690c0c"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_27",
+      "sha256": "fbddc39f7a296f6e16c8b742374e8ffcbca07418c6f916bb50a2d77c795a5dcd"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_28",
+      "sha256": "df4eb48b70be78c37ceddeeac23fffff2fcc3079c365d3f90954496bd6705fda"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_29",
+      "sha256": "66caa6c08b76c768d59fafe699c4e0a65385e5b62326d657f76d3ca073d46982"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_30",
+      "sha256": "36076d818f5816960858f4430eef25c8d54eb3531b5fe14e28773a1879d9a6f0"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_31",
+      "sha256": "07af437444bec0ab12154fcf4cc0dab8d648fe7342d522ab978747d3b536adc8"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_32",
+      "sha256": "a478901301d6e3c0091469e39ec2f283c439f0be50fe6ef174ec3b14db3c3860"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_33",
+      "sha256": "d17e42b76ffa976030a3ffcb1d2cfdd62c038f4de67103b54279182f9c6c8ce2"
+    },
+    {
+      "name": "20260811011356_tenant_rls_batch_34",
+      "sha256": "a158e994109ebeff113e6a6345eb874eadc1bc408c2fc1023b33a745ed261d68"
+    },
+    {
+      "name": "20260811012000_animal_livestock_commerce",
+      "sha256": "72a5548bfe02eba6a1edfc3b78f94ed78c5cfb42614adfb1d500b98602b9d41b"
+    },
+    {
+      "name": "20260811013500_announcement_bar",
+      "sha256": "b15fd64075259e7a17610c82cda9a6195c2215ce3456bfc3a9a5e81faad6e7b0"
+    },
+    {
+      "name": "20260811015000_gift_card_checkout_redemption",
+      "sha256": "625dd9ce1533d723db8e6fb4daa4da28ab60a561b80c443ee3591ee8eae537c2"
+    },
+    {
+      "name": "20260811020500_promotion_engine_completion",
+      "sha256": "51fa2e87d09651a2ac46e5bce1f2bf222c3a0471516e2797252634a844d94710"
+    },
+    {
+      "name": "20260811022000_cart_recovery_completion",
+      "sha256": "852530ff65a164655c5755d94797d48765a6574e6d150dbf36901442b6b94489"
+    },
+    {
+      "name": "20260811023500_notification_center_history",
+      "sha256": "5724552e48a896bb13d3e10608fc957a938662eb222401e83c72635ea800c827"
+    },
+    {
+      "name": "20260811025000_nigerian_services_transaction_core",
+      "sha256": "663c21c983d1e84f01085c5f078877748d81590b71df668794035ce633536c02"
+    },
+    {
+      "name": "20260811030000_vtpass_provider_adapter",
+      "sha256": "b3095eaba0e5958fd437d0d030409373b923a0ca88458317aeba11cbcf4ae52b"
+    },
+    {
+      "name": "20260811031500_communications_provider_lifecycle",
+      "sha256": "0b216afda2332be5a6791794e0318af98b80ff7dc375070417a8281c2595201a"
+    },
+    {
+      "name": "20260811033000_esim_provider_pricing",
+      "sha256": "82d4e304b3422efe249c18789b86d6de978f51a88f0767d7bcc962f56592671a"
+    },
+    {
+      "name": "20260811034500_nigerian_service_gateway_checkout",
+      "sha256": "3b7bfbef32b864a23bcec290f711688aea29ebba618bf8d9240622a87456b244"
+    },
+    {
+      "name": "20260811040000_nigerian_service_reconciliation",
+      "sha256": "127e0ceee0247e8d29c4ad7dbf40605a70f49be14565a1e1305d362fcf005207"
+    },
+    {
+      "name": "20260811041500_marketplace_homepage_variant",
+      "sha256": "2ec248473d65b15dde97829a574b91842fb64397748f97b870d06b9d7087e0b1"
+    },
+    {
+      "name": "20260811041600_seed_marketplace_homepage_variant",
+      "sha256": "08be7714d8f906adea8201e283751efcdde69cf0fe10719dc5b58f7a8fa8b4ce"
+    },
+    {
+      "name": "20260811050000_tenant_rls_batch_remaining",
+      "sha256": "41b033484379090ef42d50acec98c818b6d252c45df4f3cefdfa73d3cb847478"
+    },
+    {
+      "name": "20260812000000_enterprise_homepage_variant",
+      "sha256": "50a8ec083f35ccc6ee64b85cd9e01ce8273cc50ecd30d32f80299e65e9ea7f38"
+    },
+    {
+      "name": "20260812000100_seed_enterprise_homepage_variant",
+      "sha256": "4f247e359393cc421f9b35c550dd9a13b4ce28969c336be912d40000ac591c3a"
+    },
+    {
+      "name": "20260812020000_commerce_homepage_variant",
+      "sha256": "645206b3492d72452351ef6f2e0f994a00e79c08ec96afdafd7e02ece2f1347f"
+    },
+    {
+      "name": "20260812020100_seed_commerce_homepage_variant",
+      "sha256": "ce45dc8f0f294ae2f6b4bd124009d9691dce42fabc078382fda731bf0c275542"
+    },
+    {
+      "name": "20260812030000_sourcing_homepage_variant",
+      "sha256": "7514512bb4b75e8015886a126d4a3fa368e60369734726f08da60f705eea0a85"
+    },
+    {
+      "name": "20260812030100_seed_sourcing_homepage_variant",
+      "sha256": "774ffefb6e717f8948cf6725d2845da0791f77bea94e01d2b29bf3ca2b659793"
+    },
+    {
+      "name": "20260812040000_b2b_homepage_variant",
+      "sha256": "ad5a4e5dd8660481f2554910e76bd18690c1e30fa870b418b2d610500a7adf9f"
+    },
+    {
+      "name": "20260812040100_seed_b2b_homepage_variant",
+      "sha256": "6f35b3905ae08c6d36491f38d58c517d2c516adbcc90ad8e7ad93f4091f28591"
+    },
+    {
+      "name": "20260812100000_marketplace_rfq",
+      "sha256": "00a4cb2529c391907af1370f5a625bc5f5dab0ef056e31d0ea91196611724f92"
+    },
+    {
+      "name": "20260812100100_api_analytics_unique",
+      "sha256": "6a49b2f9406e2a83188157e131331d19bd8cd960f99cf3bccad05f259a70293b"
+    },
+    {
+      "name": "20260813000000_christmas_homepage_variant",
+      "sha256": "3b754db56fbcace8376635d39b4bf893e1fe8beca79c80ea8f2587fa169ea1ec"
+    },
+    {
+      "name": "20260813000100_seed_christmas_homepage_variant",
+      "sha256": "e0b94bde432a8110df0c747d5686254c8717ace30e1d974fb21ac9857b3d828f"
+    },
+    {
+      "name": "20260813010000_seasonal_wishlists",
+      "sha256": "05c25dd835a2dbee5ebae968a6eb1b938c184b102337f6afe93234210519d480"
+    },
+    {
+      "name": "20260813020000_campaign_announcement_clicks",
+      "sha256": "fc032bb2eccd4cafc13796a8288527237040e1b020e83d2cf4a811e29d0c9661"
+    },
+    {
+      "name": "20260814000000_spec_gap_tables",
+      "sha256": "8a8cbd1f6bdf495ab823e736e828c05c9340bf066db86ff3e513d4ca89cf8a4f"
+    },
+    {
+      "name": "20260815000000_gift_card_first_party",
+      "sha256": "1271bc1bf0cab2f6f6ed7d54b33bc30b07485a11a36c130e2c8043647b984a95"
+    },
+    {
+      "name": "20260815010000_gift_card_merchant_network",
+      "sha256": "aaae4d209f0ee2b93d1c1c429c4ec1ec2b64daafdbdbb78d3453ccc7a28124b5"
+    },
+    {
+      "name": "20260815020000_gift_card_wallet_redemption",
+      "sha256": "b587f09a57e71fe0b135a6fe8593403a4548580cc94a4ba49bcadb62890418f4"
+    },
+    {
+      "name": "20260815030000_gift_card_info_expiration",
+      "sha256": "512c5c7cffd0cdc87fc1bb149e0f46d0500cf34101aa9075527baff4c8637dbd"
+    },
+    {
+      "name": "20260815040000_ng_services_completion",
+      "sha256": "958e64a38e8633813ce6877c2486488ced6306309f073d572f505beb8991b0da"
+    },
+    {
+      "name": "20260815050000_gift_card_completion",
+      "sha256": "55a568f7041a3ea08ef82673417295faa70408f2c1ec6d46d91fd81027e05d39"
+    },
+    {
+      "name": "20260815060000_product_type_engine",
+      "sha256": "66b0c88b194cdb4107007f5571342881aec027eb1c3d58f96f529cca665edcd6"
+    },
+    {
+      "name": "20260815070000_checkout_entitlements",
+      "sha256": "b6094b9f65534fe42f31e6616272b46617c3c2fae277433980519223e838f9bd"
+    },
+    {
+      "name": "20260815080000_external_gift_card_marketplace",
+      "sha256": "bb1df35d011d3cdaa4ea3fb2c875c1a744db4eb65cd25bf16f7afc17c3ec61ca"
+    },
+    {
+      "name": "20260815100000_parts_xvi_xxi_commerce",
+      "sha256": "f7bb6d788b8ac4a5df07189f24432d89779b6f8d89abbc212148c3323f4857cf"
+    },
+    {
+      "name": "20260816150000_add_control_admin_role",
+      "sha256": "278f3900f7bea40501fc4ce33deb8124070e365606937858ff5418389eacbe10"
+    },
+    {
+      "name": "20260819090000_smm_remove_verify_action",
+      "sha256": "ad1db6e619a8601e57f96e78a1bb3dc54162d8d69e85a92bf782ce2818bb4d94"
+    },
+    {
+      "name": "20260819120000_smm_panel_engine",
+      "sha256": "6d8c7c817c64234fe216e8b69c3c0f354cb3755d4f592f018640149227b0d7b5"
+    },
+    {
+      "name": "20260819140000_visual_store_builder",
+      "sha256": "dd2920bf43d72b6c66be1629e52725a0252bfa52eecbf4812c3cefec831dd225"
+    },
+    {
+      "name": "20260819160000_smm_panel_phase2",
+      "sha256": "d97b928abc320b0cabf6edcd2340c82011a3b01bac4aef81d668c9d4fe29ad54"
+    },
+    {
+      "name": "20260819180000_visual_builder_phase2",
+      "sha256": "0c88e77e5d49225c64696bcb05f9d10de8be76710ee51eeb730835110528cbe9"
+    },
+    {
+      "name": "20261016000000_marketplace_applause",
+      "sha256": "21b83745966140661d0150699ee570ed7198d47362e802748d4ef0e7cb845fd8"
+    },
+    {
+      "name": "20261017000000_ai_workforce_orchestration",
+      "sha256": "6e0f14dc5f4acd2ad1bb6490109278ab2385168d18762c8a5878893fb85154bb"
+    },
+    {
+      "name": "20261018090000_food_vendor_homepage_section",
+      "sha256": "3117a9ef5c1ea22e2da9d56bd5f17e58e33a6027c843c735d9426ded68b7a4e0"
+    },
+    {
+      "name": "20261018110000_activate_global_b2b_marketplace",
+      "sha256": "6254d27e77a42fee503128314df954c8ae1ede92bda9fbc78bf1506c240571f9"
+    },
+    {
+      "name": "20261018120000_activate_classic_storefront",
+      "sha256": "0e7cb785b5057c1b9d5db8449cf5e3bf47a4bacda8251306410affbced895e28"
+    },
+    {
+      "name": "20261018130000_activate_premium_marketplace",
+      "sha256": "3961129964528f4c80e3ed99c0b0a5d100a284f270c0d11c85f29b355cb9f611"
+    },
+    {
+      "name": "20261018140000_user_country",
+      "sha256": "9bb929352510192ff68a1f40815c65c16322065601fe3c9fe6d327ce20c5abb3"
+    },
+    {
+      "name": "20261018150000_product_variant_options",
+      "sha256": "f93c90ddbf419716863b06c6c2e5ad9d4e99dccd94099aa470c5b650c1c0dcf6"
+    },
+    {
+      "name": "20261019000000_vendor_affiliate_controls",
+      "sha256": "7435025d0b5b2955b2f92d5b15d0919cf3200293aff4266b5c7bfa2071fb9d9b"
+    },
+    {
+      "name": "20261020000000_auction_system",
+      "sha256": "393e912db7728a0326748a17b15d7d95adce0365c999ac6eaeb356a443c1b554"
+    },
+    {
+      "name": "20261020120000_gift_card_trading_redemption",
+      "sha256": "cce3ab298fe2f3601e1c5c8221b8c2602d32886eeb7f8845bf2d7d35c343e314"
+    },
+    {
+      "name": "20261021120000_blog_articles",
+      "sha256": "319350289075e290bab05438bf1831300206d90a1a2e83207dd1197231a7f1b4"
+    },
+    {
+      "name": "20261022080000_realtime_event_outbox",
+      "sha256": "77b36221a19224d7f4c44a21de17c91bec59cde93fd76419f0f85661d6cb47f2"
+    },
+    {
+      "name": "20261022120000_event_ticket_retention",
+      "sha256": "c3b55aafc31e73bfc837c258ec616cdeede4dc6f7d9b14d9d6192d1e27189579"
+    },
+    {
+      "name": "20261022140000_professional_services_discovery",
+      "sha256": "ceed90d2ab7d0a44cc932c63ecdfdb51e78e06a02f1e99555c1347133410d3c9"
+    },
+    {
+      "name": "20261023120000_auth_providers",
+      "sha256": "9aefb5060c6ef63cbc7b68d7c309222609c329db672d151a103ecb3034454ab5"
+    },
+    {
+      "name": "20261023120000_multi_currency_listing_pricing",
+      "sha256": "05966a3a1739f5fef73def143e75a1d4858a47c11205ca2d26cdb9b2d789b95d"
+    },
+    {
+      "name": "20261023130000_seed_currency_master_data",
+      "sha256": "a20b2e5e7399df35539a79807dc294409df5c24aec035e4a619cc410f2187246"
+    },
+    {
+      "name": "20261023180000_gift_card_public_api",
+      "sha256": "0612f1fc9d1ee519b0c4320db322d51a478d26b1dead453978ba3fdd1806cd6b"
+    },
+    {
+      "name": "20261023181000_gift_card_api_event_routing",
+      "sha256": "fc498789dd8c0d86aadd07289216eb53efb3ccd44c17357db74d1fb3437f165b"
+    },
+    {
+      "name": "20261023182000_developer_production_access_request",
+      "sha256": "3cdda007d6be0d45b6e8400d26262d051ba4eb3859f94b33294e973becd7e86f"
+    },
+    {
+      "name": "20261023183000_gift_card_api_tenant_rls",
+      "sha256": "cfb7f6d5a37c09ba440597879c5c9e77fb354d505558dea392101137e757d045"
+    },
+    {
+      "name": "20261024090000_gift_card_api_hardening",
+      "sha256": "ababd57544f5bf8174f1a9bc02596911d566d1218638a3c4e1bb7ccc4f4a0da9"
+    },
+    {
+      "name": "20261024120000_gift_card_store",
+      "sha256": "47427742fa1f1f03faeb500a521bb711ad02648d65017e41b8dc5a5bcd8120c9"
+    },
+    {
+      "name": "20261024150000_catalog_performance_indexes",
+      "sha256": "cb4248c9f69e286d367f0116ed40d2460f4bc0941a06e2a75f491e230298c0ce"
+    },
+    {
+      "name": "20261025090000_product_barcode_search",
+      "sha256": "25627afe4380d38a03d979f2b5cf6f9cdcc45a1ded82ad77da4f570882afc0a2"
+    },
+    {
+      "name": "20261025120000_vendor_payout_automation",
+      "sha256": "3a3d97d49d492c05fdd7f680175fe57a6b2166154c73627b9bedd75faa31cd7b"
+    },
+    {
+      "name": "20261025120500_vendor_payout_confirmations",
+      "sha256": "e721b4f27abff268aa6c99d4955c8fde5ced88c6c24af69d4ce0f57c6009c32e"
+    },
+    {
+      "name": "20261025130000_marketplace_funding",
+      "sha256": "a28831c0e2ebad2a946ce6bf784be69c07398c3874933e658a7eef7c1a083723"
+    },
+    {
+      "name": "20261025140000_gift_card_instant_withdrawal",
+      "sha256": "d44f1322efc4c795e2c35973adaaa708b3d2af803446638e1a2d10d7dd369ec2"
+    },
+    {
+      "name": "20261025160000_security_identity_payout_protection",
+      "sha256": "1b75957ceb6e01f4cf9008e8f338a160d894182613f9649c24081c3d9eea23c6"
+    },
+    {
+      "name": "20261025170000_schema_drift_repair_vendor_profiles",
+      "sha256": "50233b7a9bfa07af1b5990dac9830b9f638b832b85ad53a4a92b4f8f39ba8574"
+    },
+    {
+      "name": "20261025180000_pharmacy_healthcare_marketplace",
+      "sha256": "d121f33605cf6df264c8c68ceaf4078f2695e0727598dcde474c43c482d4883c"
+    },
+    {
+      "name": "20261026000000_private_security_hire",
+      "sha256": "ffe6be99d44d3680605bfabec7bc9a3dff30311b18ce843161cc0e28e6ab2aa8"
+    },
+    {
+      "name": "20261026120000_gift_card_fx_pricing",
+      "sha256": "7d1c6ebfe209a07d1a1a7a9134c9fbfb9d62dcc6f4a182ff8ad02fe48be9dd39"
+    },
+    {
+      "name": "20261027000000_vendor_invoicing",
+      "sha256": "4c10ebe4d281e85305fb8bff835830d1c4197e6d4ec1478a526ccaec5cf2f798"
+    },
+    {
+      "name": "20261027120000_product_reactions",
+      "sha256": "eb21b25698518967d28b214616513b3c18e41da4de6d30e7c3df28585095a2f2"
+    },
+    {
+      "name": "20261027120000_vendor_invoicing_rls",
+      "sha256": "fd673ddd06b99df8365fadd49eac418d8d44aad4b2516aa5ac86798ca1fbf00f"
+    },
+    {
+      "name": "20261027130000_notification_type_invoice",
+      "sha256": "65ecd7097086c81c56920d05125fe48da2c3b03087ef827b452767dc3525f75e"
+    },
+    {
+      "name": "20261027140000_promotional_shopping_carousel",
+      "sha256": "864df0cd619a486ebc97fda98827aaf1f1aaa054b03ab343e1abd2f302f8202c"
+    },
+    {
+      "name": "20261028000000_bulk_sms_reseller",
+      "sha256": "85e08ec0832fdcdfeba33ca41be0bef87c241bb894978343e0236bf821bbd670"
+    },
+    {
+      "name": "20261029120000_delivery_service_engine",
+      "sha256": "df533a247b88eeae71f749ba98184fd95d3d5c4a8989db8f4d8bdc885174f9fd"
+    },
+    {
+      "name": "20261029120000_event_cover_local_artwork",
+      "sha256": "8b4d020ce118641b811b6e07014041c5ef795466221bbbbc7892e584f430dc27"
+    },
+    {
+      "name": "20261030120000_rename_more_finds",
+      "sha256": "9fca007a85f5dfdb9fe7ea772c4e47052da0ed72c0099b70652929f68e262d16"
+    },
+    {
+      "name": "20261030130000_category_icons",
+      "sha256": "f31df7e80e1501b89e8ec04301b5fc8a325077962554b6ca85a3aff96b66e7ff"
+    },
+    {
+      "name": "20261031120000_product_management_engine",
+      "sha256": "287e6a5836632feb850474ba33c2ea4658950ea867b4eb756c08845051c96431"
+    },
+    {
+      "name": "20261031150000_demo_catalog_integration",
+      "sha256": "ef69bf8be30cbb0b957e49d606b6a0273ce015d92c3af2b2dc0f1f9f0eafa4ce"
+    },
+    {
+      "name": "20261031150000_omnichannel_pos_retail",
+      "sha256": "6116ce5373d273be28dfbb4bc10680143c11d1f9b1ffdf7a5f098b7fc7e7d5cd"
+    },
+    {
+      "name": "20261031170000_demo_catalog_idempotency",
+      "sha256": "2281376a6456fa9971026e091260d922f2a299570ea87ead45cad683c079cabb"
+    },
+    {
+      "name": "20261031180000_demo_order_provenance",
+      "sha256": "19d47c38539170dcb0f02f28917ed3faa8862c8890780755e53729242b64918f"
+    },
+    {
+      "name": "20261031200000_flight_booking_platform",
+      "sha256": "7af85f65feba7c7c4bc6d0031117314376addffb18b9a396969745be9a004326"
+    },
+    {
+      "name": "20261101130000_tripgic_service_control",
+      "sha256": "8d9318657598025a516ab46456f5665de482439dc9eb58306d4c065be00edcfc"
+    },
+    {
+      "name": "20261101190000_knowledge_sync_ledger",
+      "sha256": "e1df4ee2a90f328c950964296dd967c5391e4b5c561d5d508a0cde754fdedafd"
+    },
+    {
+      "name": "20261101191500_knowledge_pg_trgm",
+      "sha256": "dcfed9f5fa6af0facf639cffc02124cd0e5dea20c7a0db9d37a685d45606a57c"
+    },
+    {
+      "name": "20261101193000_knowledge_vectors",
+      "sha256": "c188dc18712ce973ded25b1ac0a719561b9f4df2b402e1d911d229b6888b17c2"
+    },
+    {
+      "name": "20261101200000_search_aliases",
+      "sha256": "915997d8bd2bd0107f203a5c885a41932cb5f63996cd6448c75785a8ed77018b"
+    },
+    {
+      "name": "20261101210000_knowledge_tenant_rls",
+      "sha256": "7f46ec61b70c564c8f3326590498b4c9178fb74e4a0a8f062047f35c6b043e3e"
+    },
+    {
+      "name": "20261105100000_global_logistics_registry",
+      "sha256": "e9d1c22845ceb4ca0e3d12b6d36624ab7a087eb4465868679aa5b4fb1897185a"
+    },
+    {
+      "name": "20261105100000_refresh_token_sha256_lookup",
+      "sha256": "8882a840c4b5f007a28f57d846cf6a30df2fe5ad8e4d951e3cdbca350a53780e"
+    },
+    {
+      "name": "20261105101000_global_logistics_role",
+      "sha256": "c112747d3f213a84d9b4c24965159bfb144be8e27a8f3e14945d361ffcc021cc"
+    },
+    {
+      "name": "20261105102000_global_logistics_hardening",
+      "sha256": "ae66a8e163834b951d4429e7cf4f30e42515e749a2cd17d39431727448eeec8c"
+    },
+    {
+      "name": "20261105103000_auth_token_version",
+      "sha256": "2bf417b08a20fbdee1811c15ca9e39f8b20dc7d98582ff0eba31cf9ff755aa38"
+    },
+    {
+      "name": "20261105104000_audit_logs_immutability",
+      "sha256": "cf6a8fd911f4411065de916d26ea28443395341c9d7e282444c56876afd35707"
+    },
+    {
+      "name": "20261106120000_localization_currency_registry",
+      "sha256": "35be0eea298acc5431938d80af09e357db9b41928d45961c04c3fde91799c92a"
+    },
+    {
+      "name": "20261106180000_order_fx_snapshot",
+      "sha256": "5f798c992d6ff4fdf264c4e1537cd1cd3e0d83227aed4c89530394f8b800517f"
+    },
+    {
+      "name": "20261107120000_gbp_gift_card_ladder",
+      "sha256": "2e79dccf78ef2b332ba64d262bad8b2c96dfd59fdfee2a23380be5fc5a5b5cfe"
+    },
+    {
+      "name": "20261107130000_eur_ngn_gift_card_ladders",
+      "sha256": "6e862ad3a94c72c86db39de58ffd397637430f117a1fb80b457c05d906ca71ae"
+    },
+    {
+      "name": "20261107140000_cad_aud_gift_card_ladders",
+      "sha256": "91a5d327faeeeb55074346ada27080af7d4f2e79cee8a9c89bbf29c10cf3c5b6"
+    },
+    {
+      "name": "20261107150000_ghs_kes_zar_aed_inr_gift_card_ladders",
+      "sha256": "f55ad6f546295c69b0c2f875b05d153655c78c8e3d8053019e023a55a620240e"
+    },
+    {
+      "name": "20261109120000_visitor_intelligence",
+      "sha256": "35fac358d20a0acd89a379797e2902dc672fc36e87ac43fc264ffb91ef9ea85d"
+    },
+    {
+      "name": "20261110120000_google_ads_integration",
+      "sha256": "bbdbe49314a423053297cb04b1205febd242a52bfeb0b4cd020a68f792d105f8"
+    },
+    {
+      "name": "20261113120000_barcode_label_studio",
+      "sha256": "40d157cbb241f8a3cfc7da3d45bd200b639a93bec430d473bde3ecd0785213f7"
+    },
+    {
+      "name": "20261121000000_ai_agent_ecosystem",
+      "sha256": "c8b28b8d9261ed93b76f7726629463c3943abf4c1311d647cef7e824181e0e4d"
+    },
+    {
+      "name": "20261127120000_post_purchase_reviews_alerts_push",
+      "sha256": "1c0ae52b2723862345d2ebdce172417d1cd4e3f17eed214a90f3f8d2cad0709c"
+    },
+    {
+      "name": "20261211120000_email_verification",
+      "sha256": "de5cbf995e36e07a7e70e45f33eba6379ee5b0f982d6ea1ed6f499eda20093eb"
+    },
+    {
+      "name": "20261213120000_managed_licensing",
+      "sha256": "f2e94f7a33ac94b5416bbbf99d7ccdf818e1f18c266f6877c48265e384dc7470"
+    },
+    {
+      "name": "20261213123000_license_integrity",
+      "sha256": "8eb75f810415cfc56850adcbf5c547ec801b5f13d6d017838dec11798c0f3696"
+    },
+    {
+      "name": "20261213140000_license_activations",
+      "sha256": "f97ec9dc098a0f8feaef5d64b92c38c5e704929597a70a07d05a5171620b64bb"
+    },
+    {
+      "name": "20261213160000_license_support_versions",
+      "sha256": "8e8c2c8f15895c113ec5d3b585b0c8c32dbdb024c983ba6717fb89937169eae5"
+    },
+    {
+      "name": "20261213163000_license_plan_publication",
+      "sha256": "a3eeb0b348d6c301e001db28a820fa03492bdb4b9d19310a4768f1b9d2d39b6b"
+    },
+    {
+      "name": "20261213164500_ticket_attachments",
+      "sha256": "3d4dd0740fe91cac8033e492c3e8ebb9ecf0bd109052a0d452ff1212faced966"
+    },
+    {
+      "name": "20261213173000_seller_licensing_indexes",
+      "sha256": "43cc1470a8baceb391b854e2d12711dc05cff70cc6a68906d84b3e7e8f425a14"
+    },
+    {
+      "name": "20261213190000_license_delivery",
+      "sha256": "45ae0ff4801a6a0bfabeb1b1d2b58955cd7a2c6a50acd60831e4a99839346699"
+    },
+    {
+      "name": "20261213200000_license_changes",
+      "sha256": "24c2262c19ed8d30cfb3b2c54dcf394286e34cc4b765d5271fa889843193da42"
+    },
+    {
+      "name": "20261213210000_license_admin_index",
+      "sha256": "8d2c72309132bd7113536acc1d571f4fab17b5cc8ee697c5bae7e620ff55a1e6"
+    },
+    {
+      "name": "20261213220000_license_notices",
+      "sha256": "b01f3fba16db15cf7966d57cecf92edcba3f208dae25a67f9f4f75b329b733f6"
+    },
+    {
+      "name": "20261213230000_release_compatibility",
+      "sha256": "5858429241b8e97663c527a34d22ffabc8827d92597627959dedfb5f6b0729bb"
+    },
+    {
+      "name": "20261213233000_product_guides",
+      "sha256": "d51046d21124145da66d61eb12403d84d3c4f1655fcbcd7b561e75c979d41c92"
+    },
+    {
+      "name": "20261213234500_support_ratings",
+      "sha256": "b944de42aa41021f1e28ea9921be97af4dca6b24911cd740a4d5bc6072984330"
+    },
+    {
+      "name": "20261213235500_license_refund_effects",
+      "sha256": "b3a8b0923b0b75b9b4de9b831be1b0850b86110e190b2307e7ec47af98cd603e"
+    },
+    {
+      "name": "20261213235900_license_dispute_holds",
+      "sha256": "353a809f446de1d348bfc51f326d06e077d24ed9c8212a3a0ee0fbd0c89c6f94"
+    },
+    {
+      "name": "20261213235930_license_packages",
+      "sha256": "7f582f1071938e8454322073cd90deba46f144e7cdd96803a834cf5cef1b4cd5"
+    },
+    {
+      "name": "20261213235940_license_upgrades",
+      "sha256": "bb4f297be856bae9d8b6ae21841e9611b98cd22b503e3aca4bf2f88e3a0085a0"
+    },
+    {
+      "name": "20261213235950_license_recovery_reviews",
+      "sha256": "c58f639c9b89e6a712d7afbad552d0ce4bbdba1f0b9b3ae6c0af3c62072f644e"
+    },
+    {
+      "name": "20261213235955_license_ownership",
+      "sha256": "e591cbb5c145d1f2caca7e41aff19e54ed64f060374e87a0fef693ca64ce0317"
+    },
+    {
+      "name": "20261213235958_license_team_seats",
+      "sha256": "34bfca1bafecbe200c8f503428170b064555e860e9c92a7a439e6f69fc89c84e"
+    },
+    {
+      "name": "20261213235959_license_team_scope",
+      "sha256": "ce791d24f1f491135afd373f88b07e4fa3a088989a2ee988245f143264dcfe24"
+    },
+    {
+      "name": "20261213235959_license_team_scope_billing",
+      "sha256": "6bb79a0ecd1eb76317a3161cb1d0bea8e0e1a9c56af5aacc50fa4ec17c58a26c"
+    },
+    {
+      "name": "20261213235959_license_team_terms",
+      "sha256": "60b4706db29daca4628c1e78ef7cc138bf4d7dad0165412133850dd1231d402e"
+    },
+    {
+      "name": "20261213235959_license_team_wallet",
+      "sha256": "b7379259589ca059662841b7aa62d355c7f7a6aa79da139adb64d7b8e08917a2"
+    },
+    {
+      "name": "20261213235959_license_team_wallet_steward",
+      "sha256": "7c1b1002cc6e9456d046de3d58e95cc5df9c2694fc33cc7e1b43863b16801577"
+    },
+    {
+      "name": "20261213235959_license_team_wallet_succession",
+      "sha256": "22204b0607eb57ebd632f380dc80f7ffcf7d65b8d8ab6e0fea0372cb231afc1d"
+    },
+    {
+      "name": "20261213235959_license_transfer",
+      "sha256": "48164f9dd6e9d48117a00e98de68ab7cf279b1315d39bc304092c198beeead6b"
+    },
+    {
+      "name": "20261213235959_license_transfer_receipts",
+      "sha256": "6f34b93d8191c778570f86a603ac6b037acd46666b0d5484646c8fadc0aff0a3"
+    },
+    {
+      "name": "20261213235959_license_wallet_support",
+      "sha256": "399bc128f552d0caf196cad6150d72e61fce02ee345007e97b8ed7531e8165bc"
+    },
+    {
+      "name": "20261213235959_license_webhooks",
+      "sha256": "f6af85cf9132d03697dfde543e64fd0d982a97627fcbc733f919961a969366b1"
+    },
+    {
+      "name": "20261213235959_license_white_label",
+      "sha256": "f88751dd1f0ae09db0e5d5cf22a77ebcec62371dbe2b4a678730ef07218e0e57"
+    },
+    {
+      "name": "20261213235959_license_workflow_compliance",
+      "sha256": "cfc90c7b027f28471821898c2a1174da18715936008d015f6f269343d6bb1ed3"
+    },
+    {
+      "name": "20261213235959_license_workflow_signals",
+      "sha256": "fd7a18eb177aee57ee8a7a54b1800959c08fe8bfa37aa91d90ae36037177131a"
+    },
+    {
+      "name": "20261213235959_license_workflow_snapshots",
+      "sha256": "5734f910a883074d1b31b7c5c71cc3288c5bc8626bfe455a9680f6d388efb632"
+    }
+  ],
+  "providerLock": "99836963713b4f5b269ad49af0ed3d7b0b2e336115c2f92dc9ac683d139d0900",
+  "schema": "4410ffb36e9dce5762521f2653dfc3e09001160be1f958ee4aa15bbe93b0f5c1",
+  "projection": "335493c9a1ae850c77f2f0b13ef03e5806fe4f80442905faeb95142373b44508"
+}

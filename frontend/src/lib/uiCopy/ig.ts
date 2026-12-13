@@ -224,6 +224,7 @@ My flight bookings\tNdebanye ụgbọ elu m
 B2B sourcing\tỊzụta B2B
 Delivery & fulfilment\tNnyefe na mmezu
 Learning & certification\tMmụta na asambodo
+My Licenses\tAkwụkwọ ikike m
 Digital library\tỌbá akwụkwọ dijitalụ
 Social media services\tỌrụ mgbasa ozi ọha
 Telegram shopping\tỊzụ ahịa site na Telegram

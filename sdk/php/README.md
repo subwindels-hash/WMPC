@@ -3,7 +3,7 @@
 WINDELS MarketPlace Community — PHP client. Zero dependencies
 (HTTP stream contexts), PHP ≥ 8.1, PSR-4 `Windels\Wmpc\`.
 
-- `src/WmpcOperations.php` — generated (1,548 methods, one per REST
+- `src/WmpcOperations.php` — generated (one per REST
   operation). Regenerate with `npm --prefix backend run sdk:generate`;
   verify with `sdk:check`. See `GENERATED.md`.
 - `src/WmpcClient.php` / `src/WmpcApiException.php` — hand-written runtime:
@@ -34,10 +34,12 @@ composer require windels/wmpc-sdk:@dev
 # composer config repositories.wmpc path ../../sdk/php
 ```
 
+## Installation licensing v1 (preview)
+
+Use [InstallationClient](src/InstallationClient.php) instead of generated operations for signed requests. See the [WordPress example](examples/wordpress.php) and [integration notes](../licensing/README.md). Requires PHP 8.1+, Sodium and WordPress HTTP or cURL.
+
 ## Honest limits
 
 - Only `src/WmpcOperations.php` is machine-derived; untyped OpenAPI shapes
   stay untyped (`array` bodies, `mixed` responses).
-- The SDK is contract-derived and structurally verified here (no PHP runtime
-  in the sandbox); end-to-end integration against a live environment is
-  operational evidence.
+- The generic client has structural checks. The installation client has shared protocol tests with a stubbed WordPress HTTP layer, not live WordPress acceptance.

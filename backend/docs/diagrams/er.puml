@@ -1,6 +1,6 @@
 @startuml er
 ' WMPC — Entity-Relationship diagram
-' Machine-derived from prisma/schema.prisma (883 models).
+' Machine-derived from prisma/schema.prisma (904 models).
 ' Regenerate: node scripts/generate-diagrams.mjs
 hide circle
 skinparam classAttributeIconSize 0
@@ -74,6 +74,7 @@ entity "password_reset_tokens" as PasswordResetToken {
   * tenant_id : Int
   * user_id : Int
   * token_hash : String
+  * purpose : String
   * expires_at : DateTime
   * is_used : Boolean
   * created_at : DateTime
@@ -102,6 +103,7 @@ entity "audit_logs" as AuditLog {
   * created_at : DateTime
 }
 entity "orders" as Order {
+  * managed_units : Int
   * id : Int
   * tenant_id : Int
   * order_number : String
@@ -151,6 +153,8 @@ entity "product_demo_metadata" as ProductDemo {
   * created_at : DateTime
 }
 entity "order_items" as OrderItem {
+  * license_revision_id : Int
+  * license_quote_digest : String
   * id : Int
   * tenant_id : Int
   * order_id : Int
@@ -1804,6 +1808,7 @@ entity "smm_order_events" as SmmOrderEvent {
   * created_at : DateTime
 }
 entity "digital_products" as DigitalProduct {
+  * managed_licensing : Boolean
   * id : Int
   * tenant_id : Int
   * product_id : Int
@@ -1832,6 +1837,17 @@ entity "digital_access" as DigitalAccess {
   * created_at : DateTime
 }
 entity "license_keys" as LicenseKey {
+  * public_id : String
+  * base_line_id : Int
+  * suspended_by : String
+  * unit_ordinal : Int
+  * seller_id : Int
+  * purchased_at : DateTime
+  * activation_cap : Int
+  * key_digest : String
+  * key_envelope : String
+  * key_suffix : String
+  * key_version : Int
   * id : Int
   * tenant_id : Int
   * digital_product_id : Int
@@ -1969,6 +1985,281 @@ entity "product_region_pricing" as ProductRegionPricing {
   * valid_until : DateTime
   * is_active : Boolean
   * created_at : DateTime
+}
+entity "license_plan_revisions" as LicensePlanRevision {
+  * id : Int
+  * tenant_id : Int
+  * digital_product_id : Int
+  * seller_id : Int
+  * plan_id : String
+  * revision : Int
+  * terms : Json
+  * published_at : DateTime
+  * retired_at : DateTime
+}
+entity "license_lines" as LicenseLine {
+  * agreement_id : Int
+  * checkout_digest : String
+  * purchased_version_id : String
+  * id : Int
+  * tenant_id : Int
+  * order_id : Int
+  * order_item_id : Int
+  * digital_product_id : Int
+  * seller_id : Int
+  * customer_id : Int
+  * revision_id : Int
+  * units : Int
+  * created_at : DateTime
+}
+entity "license_rights" as LicenseRight {
+  * id : BigInt
+  * tenant_id : Int
+  * license_id : Int
+  * kind : String
+  * mode : String
+  * starts_at : DateTime
+  * ends_at : DateTime
+}
+entity "license_changes" as LicenseChange {
+  * transfer_to : Int
+  * transfer_actor : Int
+  * transfer_until : DateTime
+  * seat_scope : String
+  * seat_contract : String
+  * seat_member_id : Int
+  * seat_user_id : Int
+  * seat_actor_id : Int
+  * seat_until : DateTime
+  * recovery_proof_id : Int
+  * recovery_reviewer_id : Int
+  * upgrade_revision_id : Int
+  * dispute_id : Int
+  * dispute_reviewer_id : Int
+  * refund_credit_id : Int
+  * change_order_id : Int
+  * purchase : Json
+  * id : BigInt
+  * tenant_id : Int
+  * license_id : Int
+  * sequence : Int
+  * kind : String
+  * source_fact_id : String
+  * payment_transaction_id : Int
+  * wallet_ledger_id : Int
+  * created_at : DateTime
+}
+entity "license_activations" as LicenseActivation {
+  * ownership_epoch : Int
+  * id : String
+  * tenant_id : Int
+  * license_id : Int
+  * installation_id : String
+  * public_key : String
+  * target_digest : String
+  * target_envelope : String
+  * environment : String
+  * installed_version : String
+  * challenge_digest : String
+  * expires_at : DateTime
+  * created_at : DateTime
+  * opened_at : DateTime
+  * closed_at : DateTime
+  * close_reason : String
+}
+entity "license_requests" as LicenseRequest {
+  * license_id : Int
+  * ownership_epoch : Int
+  * tenant_id : Int
+  * principal : String
+  * operation : String
+  * token : String
+  * request_digest : String
+  * resource_id : String
+  * created_at : DateTime
+}
+entity "product_versions" as ProductVersion {
+  * compatibility : Json
+  * id : String
+  * tenant_id : Int
+  * digital_product_id : Int
+  * seller_id : Int
+  * version : String
+  * channel : String
+  * kind : String
+  * changelog : String
+  * minimum_version : String
+  * size : Int
+  * sha256 : String
+  * scan_state : String
+  * sequence : Int
+  * manifest : String
+  * signature : String
+  * created_at : DateTime
+  * published_at : DateTime
+  * withdrawn_at : DateTime
+  * withdrawal_reason : String
+}
+entity "product_download_records" as ProductDownloadRecord {
+  * ownership_epoch : Int
+  * id : String
+  * tenant_id : Int
+  * license_id : Int
+  * digital_product_id : Int
+  * seller_id : Int
+  * version_id : String
+  * customer_id : Int
+  * activation_id : String
+  * grant_digest : String
+  * created_at : DateTime
+  * expires_at : DateTime
+  * consumed_at : DateTime
+}
+entity "license_notices" as LicenseNotice {
+  * id : BigInt
+  * tenant_id : Int
+  * license_id : Int
+  * version_id : String
+  * audience : String
+  * kind : String
+  * event_key : String
+  * right_kind : String
+  * deadline : DateTime
+  * due_at : DateTime
+  * after_id : Int
+  * attempts : Int
+  * lease : String
+  * lease_until : DateTime
+  * inbox_done : Boolean
+  * outcome : String
+}
+entity "product_guide_revisions" as ProductGuideRevision {
+  * id : Int
+  * tenant_id : Int
+  * digital_product_id : Int
+  * seller_id : Int
+  * guide_id : String
+  * revision : Int
+  * locale : String
+  * audience : String
+  * from_version : String
+  * before_version : String
+  * content : Json
+  * created_at : DateTime
+  * published_at : DateTime
+  * retired_at : DateTime
+}
+entity "license_agreements" as LicenseAgreement {
+  * id : Int
+  * public_id : String
+  * tenant_id : Int
+  * org_id : Int
+  * owner_member_id : Int
+  * owner_id : Int
+  * seller_id : Int
+  * digital_product_id : Int
+  * product_id : Int
+  * revision_id : Int
+  * amount : Decimal
+  * seats : Int
+  * currency : String
+  * digest : String
+  * offered_at : DateTime
+  * expires_at : DateTime
+  * decision : String
+  * decided_at : DateTime
+}
+entity "license_hooks" as LicenseHook {
+  * id : String
+  * tenant_id : Int
+  * seller_id : Int
+  * product_id : Int
+  * digital_product_id : Int
+  * destination : String
+  * topics : String[]
+  * state : String
+  * key_version : Int
+  * created_at : DateTime
+}
+entity "license_hook_deliveries" as LicenseHookDelivery {
+  * id : String
+  * tenant_id : Int
+  * hook_id : String
+  * change_id : BigInt
+  * topic : String
+  * created_at : DateTime
+  * state : String
+  * attempts : Int
+  * replays : Int
+  * due_at : DateTime
+  * lease : String
+  * last_status : Int
+}
+entity "license_support_cycles" as LicenseSupportCycle {
+  * id : String
+  * mandate_id : String
+  * cycle : Int
+  * tenant_id : Int
+  * license_id : Int
+  * owner_id : Int
+  * consent : Json
+  * accepted_at : DateTime
+  * notified_at : DateTime
+  * coverage_end : DateTime
+  * due_at : DateTime
+  * attempts : Int
+  * state : String
+  * paid_order_id : Int
+}
+entity "license_brand_revisions" as LicenseBrandRevision {
+  * id : Int
+  * tenant_id : Int
+  * seller_id : Int
+  * product_id : Int
+  * revision : Int
+  * content : Json
+  * state : String
+  * reviewer_id : Int
+  * created_at : DateTime
+  * version : Int
+}
+entity "license_compliance_events" as LicenseComplianceEvent {
+  * id : String
+  * tenant_id : Int
+  * license_id : Int
+  * sequence : Int
+  * revision_id : Int
+  * actor_id : Int
+  * action : String
+  * evidence : Json
+  * created_at : DateTime
+  * expires_at : DateTime
+}
+entity "license_activity_reviews" as LicenseActivityReview {
+  * id : String
+  * tenant_id : Int
+  * license_id : Int
+  * sequence : Int
+  * actor_id : Int
+  * action : String
+  * reason : String
+  * snapshot : Json
+  * observed_at : DateTime
+  * created_at : DateTime
+}
+entity "license_daily_observations" as LicenseDailyObservation {
+  * tenant_id : Int
+  * seller_id : Int
+  * product_id : Int
+  * day : DateTime
+  * observed_at : DateTime
+  * units : Int
+  * holders : Int
+  * usable : Int
+  * active : Int
+  * reporting : Int
+  * current_release : String
+  * adopted : Int
 }
 entity "conversation_reports" as ConversationReport {
   * id : Int
@@ -3757,6 +4048,11 @@ entity "customer_interactions" as CustomerInteraction {
   * created_at : DateTime
 }
 entity "support_tickets" as SupportTicket {
+  * was_resolved : Boolean
+  * public_id : String
+  * license_id : Int
+  * right_kind : String
+  * opening_revision : Int
   * id : Int
   * user_id : Int
   * subject : String
@@ -4513,6 +4809,44 @@ entity "sustainable_packagings" as SustainablePackaging {
   * material : String
   * is_recyclable : Boolean
   * carbon_saved_kg : Decimal
+  * created_at : DateTime
+}
+entity "ticket_replies" as TicketReply {
+  * id : String
+  * tenant_id : Int
+  * ticket_id : String
+  * author_id : Int
+  * message : String
+  * created_at : DateTime
+}
+entity "ticket_attachments" as TicketAttachment {
+  * id : String
+  * tenant_id : Int
+  * ticket_id : String
+  * author_id : Int
+  * reply_id : String
+  * mime_type : String
+  * sha256 : String
+  * size : Int
+  * scan_state : String
+  * created_at : DateTime
+}
+entity "support_ratings" as SupportRating {
+  * id : Int
+  * tenant_id : Int
+  * ticket_id : String
+  * customer_id : Int
+  * seller_id : Int
+  * digital_product_id : Int
+  * response : Int
+  * resolution : Int
+  * knowledge : Int
+  * experience : Int
+  * response_seconds : Int
+  * note : String
+  * review : String
+  * reviewer : Int
+  * revision : Int
   * created_at : DateTime
 }
 entity "app_store_apps" as AppStoreApp {

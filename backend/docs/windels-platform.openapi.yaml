@@ -334,6 +334,8 @@ tags:
     description: Operations mounted at /api/v1/learning
   - name: Legal
     description: Operations mounted at /api/v1/legal
+  - name: Licensing
+    description: Operations mounted at /api/v1/licensing
   - name: Livestream
     description: Operations mounted at /api/v1/livestreams
   - name: Localization
@@ -30346,6 +30348,2599 @@ paths:
               schema: { type: object, additionalProperties: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/activations:
+    post:
+      operationId: licensing_post_activations
+      summary: POST /api/v1/licensing/activations
+      tags: [Licensing]
+      x-schema-derived: false
+      security: [{ installationSignature: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/activations/{activationId}/deactivate:
+    parameters:
+      - name: activationId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_activations_activationId_deactivate
+      summary: POST /api/v1/licensing/activations/{activationId}/deactivate
+      tags: [Licensing]
+      x-schema-derived: false
+      security: [{ bearerAuth: [] }, { installationSignature: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/branding:
+    get:
+      operationId: licensing_get_admin_branding
+      summary: GET /api/v1/licensing/admin/branding
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: before, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: X-Case-Reason, in: header, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/branding/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_admin_branding_id
+      summary: POST /api/v1/licensing/admin/branding/{id}
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, reason]
+              properties:
+                action: { type: string, enum: [APPROVE, REJECT] }
+                reason: { type: string, minLength: 3, maxLength: 500 }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/licenses:
+    get:
+      operationId: licensing_get_admin_licenses
+      summary: GET /api/v1/licensing/admin/licenses
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: pendingActivity, in: query, description: Open activity escalations and appeals for authorized reviewers, schema: { type: string, const: "1" } }
+        - { name: pendingUsage, in: query, description: Declarations and appeals awaiting authorized review, schema: { type: string, const: "1" } }
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: X-Case-Reason, in: header, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/licenses/{id}/actions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_admin_licenses_id_actions
+      summary: POST /api/v1/licensing/admin/licenses/{id}/actions
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [action, reason]
+                  additionalProperties: false
+                  properties:
+                    action: { type: string, enum: [SUSPEND, REINSTATE, REVOKE] }
+                    reason: { type: string, minLength: 3, maxLength: 500 }
+                - type: object
+                  description: Identity support purchase evidence only. Does not grant access.
+                  required: [action, reason, orderNumber, currency, total, paidDate, reviewed]
+                  additionalProperties: false
+                  properties:
+                    action: { type: string, enum: [RECOVERY_OPEN, RECOVERY_CONFIRM] }
+                    reason: { type: string, pattern: '^LIC-[A-Z0-9]{6,24}$' }
+                    orderNumber: { type: string, minLength: 6, maxLength: 48 }
+                    paidDate: { type: string, format: date }
+                    currency: { type: string, pattern: '^[A-Z]{3}$' }
+                    total: { type: string, pattern: '^[0-9]{1,10}[.][0-9]{2}$' }
+                    reviewed: { type: boolean, enum: [true] }
+                - type: object
+                  required: [action, reason, reviewed]
+                  additionalProperties: false
+                  properties:
+                    action: { type: string, enum: [RECOVERY_DECLINE] }
+                    reason: { type: string, pattern: '^LIC-[A-Z0-9]{6,24}$' }
+                    reviewed: { type: boolean, enum: [true] }
+                - type: object
+                  description: Unit-specific order dispute decision. Release requires a different reviewer and resolved or closed case.
+                  required: [action, disputeId, reason]
+                  additionalProperties: false
+                  properties:
+                    action: { type: string, enum: [DISPUTE_HOLD, DISPUTE_RELEASE] }
+                    disputeId: { type: integer, minimum: 1, maximum: 2147483647 }
+                    reason: { type: string, minLength: 3, maxLength: 500 }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/licenses/{id}/activations:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_admin_licenses_id_activations
+      summary: GET /api/v1/licensing/admin/licenses/{id}/activations
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: X-Case-Reason, in: header, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [ownership]
+                    properties:
+                      activityReview:
+                        description: Optional independent activity summary. No IP or site identifiers. Staff previews are not findings.
+                        type: object
+                        properties:
+                          version: { type: integer, minimum: 1 }
+                          actions: { type: array, items: { type: string } }
+                          preview: { type: [object, 'null'] }
+                          items: { type: array, maxItems: 10, items: { type: object } }
+                      compliance:
+                        description: Optional scoped advisory review. Absent outside the pilot or without reviewer access. Does not grant rights.
+                        type: object
+                        properties:
+                          version: { type: integer, minimum: 1 }
+                          licenseRevision: { type: integer, minimum: 1 }
+                          status: { type: string, enum: [NONE, DECLARE, CLEAR, FINDING, APPEAL, UPHOLD, OVERTURN, EXCEPTION, EXPIRED] }
+                          policy: { type: object, description: Purchased terms and immutable checkout digest }
+                          actions: { type: array, items: { type: string } }
+                          items: { type: array, maxItems: 10, items: { type: object } }
+                      ownership:
+                        description: Current holder interval. Ownership does not establish current access.
+                        type: object
+                        additionalProperties: false
+                        required: [epoch, cause, holderType, unitOrdinal, effectiveFrom, recordedAt, holderId, payerId]
+                        properties:
+                          epoch: { type: integer, minimum: 1 }
+                          cause: { type: string, enum: [ISSUE, TRANSFER] }
+                          holderType: { type: string, enum: [USER, ORGANIZATION] }
+                          teamSeats: { type: integer, minimum: 1, maximum: 100 }
+                          operatorChangedAt: { type: string, format: date-time }
+                          unitOrdinal: { type: integer, minimum: 1 }
+                          effectiveFrom: { type: string, format: date-time }
+                          recordedAt: { type: string, format: date-time }
+                          operatorId: { type: integer, minimum: 1 }
+                          holderId: { type: integer }
+                          payerId: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/licenses/{id}/activations/{activationId}/reset:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+      - name: activationId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_admin_licenses_id_activations_activationId_reset
+      summary: POST /api/v1/licensing/admin/licenses/{id}/activations/{activationId}/reset
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/licenses/{id}/activity-review:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_admin_licenses_id_activity_review
+      summary: POST /api/v1/licensing/admin/licenses/{id}/activity-review
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: Advisory activity review. If-Match must quote activityReview.version. No entitlement actions.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, reason, digest]
+                  properties:
+                    action: { const: DISMISS }
+                    reason: { type: string, enum: [MIGRATION, REINSTALL, EXPECTED_USE, INSUFFICIENT_EVIDENCE] }
+                    digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                - type: object
+                  additionalProperties: false
+                  required: [action, reason, digest]
+                  properties:
+                    action: { const: ESCALATE }
+                    reason: { type: string, enum: [UNEXPLAINED] }
+                    digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                - type: object
+                  additionalProperties: false
+                  required: [action, reason]
+                  properties:
+                    action: { const: OVERTURN }
+                    reason: { type: string, enum: [EXPECTED_USE, INSUFFICIENT_EVIDENCE] }
+                - type: object
+                  additionalProperties: false
+                  required: [action, reason]
+                  properties:
+                    action: { const: RESOLVE }
+                    reason: { type: string, enum: [EXPECTED_USE, INSUFFICIENT_EVIDENCE] }
+                - type: object
+                  additionalProperties: false
+                  required: [action, reason]
+                  properties:
+                    action: { const: UPHOLD }
+                    reason: { type: string, enum: [REVIEWED] }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/licenses/{id}/compliance:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_admin_licenses_id_compliance
+      summary: POST /api/v1/licensing/admin/licenses/{id}/compliance
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: Advisory only. Use the quoted compliance version for If-Match. Appeals require another reviewer.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, reason]
+                  properties:
+                    action: { type: string, enum: [CLEAR, FINDING, UPHOLD, OVERTURN] }
+                    reason: { type: string, minLength: 3, maxLength: 160 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, reason, days]
+                  properties:
+                    action: { const: EXCEPTION }
+                    reason: { type: string, minLength: 3, maxLength: 160 }
+                    days: { type: integer, minimum: 1, maximum: 30 }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/licenses/{id}/events:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_admin_licenses_id_events
+      summary: GET /api/v1/licensing/admin/licenses/{id}/events
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: X-Case-Reason, in: header, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/licenses/{id}/extensions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_admin_licenses_id_extensions
+      summary: POST /api/v1/licensing/admin/licenses/{id}/extensions
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/licenses/{id}/payments:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_admin_licenses_id_payments
+      summary: GET /api/v1/licensing/admin/licenses/{id}/payments
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: X-Case-Reason, in: header, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: licensing_post_admin_licenses_id_payments
+      summary: POST /api/v1/licensing/admin/licenses/{id}/payments
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Bind an existing exact wallet refund credit to one verified purchase unit. No money movement.
+              additionalProperties: false
+              required: [creditId, orderItemId, unit, reason]
+              properties:
+                creditId: { type: integer, minimum: 1 }
+                orderItemId: { type: integer, minimum: 1 }
+                unit: { type: integer, minimum: 1, maximum: 50 }
+                reason: { type: string, minLength: 3, maxLength: 500 }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/reports:
+    get:
+      operationId: licensing_get_admin_reports
+      summary: GET /api/v1/licensing/admin/reports
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: X-Case-Reason, in: header, required: true, schema: { type: string } }
+        - { name: format, in: query, description: Audited attachment for one enrolled product. Requires export_report permission., schema: { type: string, const: json } }
+        - { name: from, in: query, required: true, description: Inclusive UTC date within a maximum 366-day interval, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, description: Inclusive UTC date within a maximum 366-day interval, schema: { type: string, format: date } }
+        - { name: productId, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: sellerId, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                oneOf:
+                  - required: [success]
+                  - required: [schema, exportId, tenantId, filters]
+                properties:
+                  success: { type: boolean, const: true }
+                  schema: { type: string, const: license-report.v1 }
+                  exportId: { type: string, format: uuid }
+                  tenantId: { type: integer }
+                  filters: { type: object, description: Applied dates and product scope. No case reason. }
+                  data:
+                    type: object
+                    required: [from, to, asOf, balances, activity, revenue, insights]
+                    properties:
+                      from: { type: string, format: date }
+                      to: { type: string, format: date }
+                      asOf: { type: string, format: date-time }
+                      canExport: { type: boolean, description: Present on interactive responses only }
+                      balances: { type: object, description: Current counts independent of the date filter }
+                      activity: { type: object }
+                      revenue: { type: array, items: { type: object }, description: Amendment payments only }
+                      insights:
+                        type: [object, 'null']
+                        description: Enrolled product only. Missing observations are not zeros. Not a settlement statement.
+                        required: [daily, cohorts, support, sales, unallocated, reconciliation]
+                        properties:
+                          daily:
+                            type: array
+                            maxItems: 366
+                            items:
+                              type: object
+                              properties:
+                                day: { type: string, format: date }
+                                observedAt: { type: string, format: date-time }
+                                release: { type: [string, 'null'] }
+                                units: { type: integer }
+                                holders: { type: integer }
+                                usable: { type: integer }
+                                active: { type: [integer, 'null'] }
+                                reporting: { type: [integer, 'null'] }
+                                adopted: { type: [integer, 'null'] }
+                          cohorts:
+                            type: array
+                            maxItems: 13
+                            items:
+                              type: object
+                              properties:
+                                month: { type: string }
+                                deadlines: { type: integer }
+                                units: { type: integer }
+                                buyers: { type: integer }
+                                renewed: { type: integer }
+                                cancelled: { type: integer }
+                                lapsed: { type: integer }
+                                unresolved: { type: integer }
+                          support:
+                            type: [object, 'null']
+                            properties:
+                              tickets: { type: integer }
+                              answered: { type: integer }
+                              resolved: { type: integer }
+                              averageHours: { type: [number, 'null'] }
+                          unallocated: { type: integer }
+                          reconciliation:
+                            type: array
+                            description: Attributable orders by currency. Internal checks do not verify bank receipt.
+                            items:
+                              type: object
+                              required: [currency, orders, missing, pending, refunded, review, matched, matchedPayout]
+                              properties:
+                                currency: { type: string }
+                                orders: { type: integer }
+                                missing: { type: integer }
+                                pending: { type: integer }
+                                refunded: { type: integer }
+                                review: { type: integer }
+                                matched: { type: integer }
+                                matchedPayout: { type: string }
+                          sales:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                kind: { type: string, enum: [BASE, CHANGE] }
+                                currency: { type: string }
+                                orders: { type: integer }
+                                gross: { type: string }
+                                refunded: { type: string }
+                                net: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/support-ratings:
+    get:
+      operationId: licensing_get_admin_support_ratings
+      summary: GET /api/v1/licensing/admin/support-ratings
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: before, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: X-Case-Reason, in: header, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/admin/support-ratings/{ticketId}:
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_admin_support_ratings_ticketId
+      summary: POST /api/v1/licensing/admin/support-ratings/{ticketId}
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [ADMIN, SUPER_ADMIN]
+      parameters:
+        - { name: X-Tenant-ID, in: header, required: true, schema: { type: string } }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [accept, reason]
+              properties:
+                accept: { type: boolean }
+                reason: { type: string, minLength: 3, maxLength: 500 }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '409': { description: Stale rating or conflicting request key }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/downloads:
+    post:
+      operationId: licensing_post_downloads
+      summary: POST /api/v1/licensing/downloads
+      tags: [Licensing]
+      x-schema-derived: false
+      security: [{ bearerAuth: [] }, { installationSignature: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/downloads/consume:
+    post:
+      operationId: licensing_post_downloads_consume
+      summary: POST /api/v1/licensing/downloads/consume
+      tags: [Licensing]
+      x-schema-derived: false
+      security: [{ bearerAuth: [] }, { installationSignature: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '409': { description: GRANT_IN_PROGRESS or GRANT_USED. Check download history rather than automatically replaying. }
+        '503': { description: DELIVERY_BUSY or FILE_UNAVAILABLE. No transfer started by this request. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/installations/check:
+    post:
+      operationId: licensing_post_installations_check
+      summary: POST /api/v1/licensing/installations/check
+      tags: [Licensing]
+      x-schema-derived: false
+      security: [{ installationSignature: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/agreements:
+    get:
+      operationId: licensing_get_me_agreements
+      summary: GET /api/v1/licensing/me/agreements
+      tags: [Licensing]
+      x-schema-derived: false
+      parameters:
+        - { name: before, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: licensing_post_me_agreements
+      summary: POST /api/v1/licensing/me/agreements
+      tags: [Licensing]
+      x-schema-derived: false
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: Only PAY_WALLET can charge a reviewed total. Offers and acceptance do not issue licenses.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, agreementId, digest]
+                  properties:
+                    action: { type: string, enum: [ACCEPT, DECLINE, REVIEW_TOTAL] }
+                    agreementId: { type: string, format: uuid }
+                    digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                - type: object
+                  additionalProperties: false
+                  required: [action, agreementId, digest, checkoutDigest, expiresAt, confirm]
+                  properties:
+                    action: { type: string, enum: [PAY_WALLET] }
+                    agreementId: { type: string, format: uuid }
+                    digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    checkoutDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    expiresAt: { type: string, format: date-time }
+                    confirm: { type: boolean, enum: [true] }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '409': { description: Decision already made or reviewed terms no longer available }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/licenses:
+    get:
+      operationId: licensing_get_me_licenses
+      summary: GET /api/v1/licensing/me/licenses
+      tags: [Licensing]
+      x-schema-derived: false
+      parameters:
+        - { name: view, in: query, schema: { type: string, enum: [updates, newer, security] }, description: Optional stable release summary per owned license; not a download grant }
+        - { name: cursor, in: query, schema: { type: string, format: uuid } }
+        - { name: orderId, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/licenses/{id}/activations:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_me_licenses_id_activations
+      summary: GET /api/v1/licensing/me/licenses/{id}/activations
+      tags: [Licensing]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [ownership]
+                    properties:
+                      activityReview:
+                        description: Optional independent activity summary. No IP or site identifiers. Staff previews are not findings.
+                        type: object
+                        properties:
+                          version: { type: integer, minimum: 1 }
+                          actions: { type: array, items: { type: string } }
+                          preview: { type: [object, 'null'] }
+                          items: { type: array, maxItems: 10, items: { type: object } }
+                      compliance:
+                        description: Optional scoped advisory review. Absent outside the pilot or without reviewer access. Does not grant rights.
+                        type: object
+                        properties:
+                          version: { type: integer, minimum: 1 }
+                          licenseRevision: { type: integer, minimum: 1 }
+                          status: { type: string, enum: [NONE, DECLARE, CLEAR, FINDING, APPEAL, UPHOLD, OVERTURN, EXCEPTION, EXPIRED] }
+                          policy: { type: object, description: Purchased terms and immutable checkout digest }
+                          actions: { type: array, items: { type: string } }
+                          items: { type: array, maxItems: 10, items: { type: object } }
+                      ownership:
+                        description: Current holder interval. Ownership does not establish current access.
+                        type: object
+                        additionalProperties: false
+                        required: [epoch, cause, holderType, unitOrdinal, effectiveFrom, recordedAt, isHolder, isPurchaser]
+                        properties:
+                          epoch: { type: integer, minimum: 1 }
+                          cause: { type: string, enum: [ISSUE, TRANSFER] }
+                          holderType: { type: string, enum: [USER, ORGANIZATION] }
+                          teamSeats: { type: integer, minimum: 1, maximum: 100 }
+                          operatorChangedAt: { type: string, format: date-time }
+                          unitOrdinal: { type: integer, minimum: 1 }
+                          effectiveFrom: { type: string, format: date-time }
+                          recordedAt: { type: string, format: date-time }
+                          isHolder: { type: boolean }
+                          isPurchaser: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/licenses/{id}/activity-review:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_me_licenses_id_activity_review
+      summary: POST /api/v1/licensing/me/licenses/{id}/activity-review
+      tags: [Licensing]
+      x-schema-derived: false
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: If-Match, in: header, required: true, description: Quoted version of the corresponding review from activation history, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: Advisory activity review. If-Match must quote activityReview.version. No entitlement actions.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, reason]
+                  properties:
+                    action: { const: APPEAL }
+                    reason: { type: string, enum: [MIGRATION, REINSTALL, TRANSFER_SUPPORT, OTHER] }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/licenses/{id}/compliance:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_me_licenses_id_compliance
+      summary: POST /api/v1/licensing/me/licenses/{id}/compliance
+      tags: [Licensing]
+      x-schema-derived: false
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: If-Match, in: header, required: true, description: Quoted version of the corresponding review from activation history, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: Advisory usage only. No installation identifiers or credentials.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, confirm, acceptedDigest, licenseRevision, usage]
+                  properties:
+                    action: { const: DECLARE }
+                    confirm: { const: true }
+                    acceptedDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    licenseRevision: { type: integer, minimum: 1 }
+                    usage:
+                      type: object
+                      additionalProperties: false
+                      required: [installations, environments]
+                      properties:
+                        installations: { type: integer, minimum: 0, maximum: 1000000 }
+                        environments: { type: array, maxItems: 4, uniqueItems: true, items: { type: string, enum: [PRODUCTION, STAGING, DEVELOPMENT, LOCALHOST] } }
+                - type: object
+                  additionalProperties: false
+                  required: [action, grounds]
+                  properties:
+                    action: { const: APPEAL }
+                    grounds: { type: string, enum: [PURCHASE_RECORD, SCOPE_INTERPRETATION, PRIOR_EXCEPTION] }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/licenses/{id}/downloads:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_me_licenses_id_downloads
+      summary: GET /api/v1/licensing/me/licenses/{id}/downloads
+      tags: [Licensing]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/licenses/{id}/pairings:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_me_licenses_id_pairings
+      summary: POST /api/v1/licensing/me/licenses/{id}/pairings
+      tags: [Licensing]
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/licenses/{id}/renewals:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_me_licenses_id_renewals
+      summary: GET /api/v1/licensing/me/licenses/{id}/renewals
+      tags: [Licensing]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: licensing_post_me_licenses_id_renewals
+      summary: POST /api/v1/licensing/me/licenses/{id}/renewals
+      tags: [Licensing]
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/licenses/{id}/reveal:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_me_licenses_id_reveal
+      summary: POST /api/v1/licensing/me/licenses/{id}/reveal
+      tags: [Licensing]
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/licenses/{id}/rotate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_me_licenses_id_rotate
+      summary: POST /api/v1/licensing/me/licenses/{id}/rotate
+      tags: [Licensing]
+      x-schema-derived: false
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: If-Match, in: header, required: true, description: Quoted license decision revision, schema: { type: string } }
+        - { name: X-Step-Up-Token, in: header, required: true, description: Fresh ROTATE_LICENSE_KEY grant scoped to this license, schema: { type: string, writeOnly: true } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [confirmDisconnect]
+              properties:
+                confirmDisconnect: { type: boolean, enum: [true] }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/licenses/{id}/support-mandate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_me_licenses_id_support_mandate
+      summary: POST /api/v1/licensing/me/licenses/{id}/support-mandate
+      tags: [Licensing]
+      x-schema-derived: false
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Step-Up-Token, in: header, description: Fresh license-bound LICENSE_SUPPORT_MANDATE grant required for START only, schema: { type: string, writeOnly: true } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: Development pilot. START accepts the monthly support offer from GET renewals. STOP cancels future debits without refunding prior payments.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, confirm, authorization, expiresAt]
+                  properties:
+                    action: { const: START }
+                    confirm: { const: true }
+                    authorization: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    expiresAt: { type: string, format: date-time }
+                - type: object
+                  additionalProperties: false
+                  required: [action, mandateId]
+                  properties:
+                    action: { const: STOP }
+                    mandateId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/licenses/{id}/versions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_me_licenses_id_versions
+      summary: GET /api/v1/licensing/me/licenses/{id}/versions
+      tags: [Licensing]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/managed-products:
+    get:
+      operationId: licensing_get_me_managed_products
+      summary: GET /api/v1/licensing/me/managed-products
+      tags: [Licensing]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/products/{productId}/guides:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_me_products_productId_guides
+      summary: GET /api/v1/licensing/me/products/{productId}/guides
+      tags: [Licensing]
+      x-schema-derived: false
+      parameters:
+        - { name: before, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: licenseId, in: query, description: Required for managed products, schema: { type: string, format: uuid } }
+        - { name: edition, in: query, schema: { type: string, enum: [purchase, latest, original], default: purchase } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/team-seats:
+    get:
+      operationId: licensing_get_me_team_seats
+      summary: GET /api/v1/licensing/me/team-seats
+      tags: [Licensing]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: First visible team or null in data.team. When more than one unit is visible, data.teams contains all visible units. Only owners receive the organization reservation totals.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: licensing_post_me_team_seats
+      summary: POST /api/v1/licensing/me/team-seats
+      tags: [Licensing]
+      x-schema-derived: false
+      parameters:
+        - { name: X-Step-Up-Token, in: header, description: Required for SUCCESSOR nomination and acceptance with a license-bound LICENSE_SUCCESSION grant, schema: { type: string, writeOnly: true } }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: Status seats by default. SUCCESSOR requires confirmation and fresh verification for both parties. TEST_ADMIN, SEAT_STEWARD and BILLING_REVIEW must be explicitly offered and accepted. Billing review does not permit payment. Disconnect applies only to staging and localhost.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, contract, revision, memberId]
+                  properties:
+                    action: { type: string, enum: [INVITE] }
+                    contract: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    revision: { type: integer, minimum: 1 }
+                    memberId: { type: integer, minimum: 1 }
+                    scope: { type: string, enum: [TEST_ADMIN, SEAT_STEWARD, BILLING_REVIEW] }
+                - type: object
+                  additionalProperties: false
+                  required: [action, contract, revision, memberId, scope, confirm]
+                  properties:
+                    action: { type: string, enum: [INVITE] }
+                    contract: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    revision: { type: integer, minimum: 1 }
+                    memberId: { type: integer, minimum: 1 }
+                    scope: { type: string, enum: [SUCCESSOR] }
+                    confirm: { type: boolean, enum: [true] }
+                - type: object
+                  additionalProperties: false
+                  required: [action, contract, revision, inviteId]
+                  properties:
+                    action: { type: string, enum: [ACCEPT] }
+                    contract: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    revision: { type: integer, minimum: 1 }
+                    inviteId: { type: string, format: uuid }
+                    scope: { type: string, enum: [TEST_ADMIN, SEAT_STEWARD, BILLING_REVIEW] }
+                - type: object
+                  additionalProperties: false
+                  required: [action, contract, revision, inviteId, scope, confirm]
+                  properties:
+                    action: { type: string, enum: [ACCEPT] }
+                    contract: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    revision: { type: integer, minimum: 1 }
+                    inviteId: { type: string, format: uuid }
+                    scope: { type: string, enum: [SUCCESSOR] }
+                    confirm: { type: boolean, enum: [true] }
+                - type: object
+                  additionalProperties: false
+                  required: [action, contract, revision, inviteId]
+                  properties:
+                    action: { type: string, enum: [DECLINE, REVOKE] }
+                    contract: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    revision: { type: integer, minimum: 1 }
+                    inviteId: { type: string, format: uuid }
+                - type: object
+                  additionalProperties: false
+                  required: [action, contract, revision, inviteId, activationId, confirm]
+                  properties:
+                    action: { type: string, enum: [DISCONNECT] }
+                    contract: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    revision: { type: integer, minimum: 1 }
+                    inviteId: { type: string, format: uuid }
+                    activationId: { type: string, format: uuid }
+                    confirm: { type: boolean, enum: [true] }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '409': { description: Seat unavailable or agreement or revision changed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/me/transfers:
+    get:
+      operationId: licensing_get_me_transfers
+      summary: GET /api/v1/licensing/me/transfers
+      tags: [Licensing]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Up to 20 pending offers addressed to this verified account, ordered by deadline, with coverage and download usage.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: licensing_post_me_transfers
+      summary: POST /api/v1/licensing/me/transfers
+      tags: [Licensing]
+      x-schema-derived: false
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: X-Step-Up-Token, in: header, description: Fresh LICENSE_TRANSFER grant scoped to the unit for OFFER and ACCEPT, schema: { type: string, writeOnly: true } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: One-time personal transfer. Only the intended recipient can accept or decline. Only the current holder can offer or cancel.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, licenseId, revision, customerId, email, confirm]
+                  properties:
+                    action: { type: string, enum: [OFFER] }
+                    licenseId: { type: string, format: uuid }
+                    revision: { type: integer, minimum: 1 }
+                    customerId: { type: string, pattern: '^[0-9]{6}$' }
+                    email: { type: string, format: email, maxLength: 254 }
+                    confirm: { type: boolean, enum: [true] }
+                - type: object
+                  additionalProperties: false
+                  required: [action, licenseId, revision, offerId, consumed, confirm]
+                  properties:
+                    action: { type: string, enum: [ACCEPT] }
+                    licenseId: { type: string, format: uuid }
+                    revision: { type: integer, minimum: 1 }
+                    offerId: { type: string, format: uuid }
+                    consumed: { type: integer, minimum: 0 }
+                    confirm: { type: boolean, enum: [true] }
+                - type: object
+                  additionalProperties: false
+                  required: [action, licenseId, revision, offerId]
+                  properties:
+                    action: { type: string, enum: [DECLINE] }
+                    licenseId: { type: string, format: uuid }
+                    revision: { type: integer, minimum: 1 }
+                    offerId: { type: string, format: uuid }
+                - type: object
+                  additionalProperties: false
+                  required: [action, licenseId, revision, offerId]
+                  properties:
+                    action: { type: string, enum: [CANCEL] }
+                    licenseId: { type: string, format: uuid }
+                    revision: { type: integer, minimum: 1 }
+                    offerId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '409': { description: Offer expired or already decided, or eligibility, quota or revision changed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/products/{productId}/guides:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_products_productId_guides
+      summary: GET /api/v1/licensing/products/{productId}/guides
+      tags: [Licensing]
+      x-schema-derived: false
+      parameters:
+        - { name: before, in: query, schema: { type: integer, minimum: 1 } }
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/products/{productId}/plans:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_products_productId_plans
+      summary: GET /api/v1/licensing/products/{productId}/plans
+      tags: [Licensing]
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/products/{productId}/support-ratings:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_products_productId_support_ratings
+      summary: GET /api/v1/licensing/products/{productId}/support-ratings
+      tags: [Licensing]
+      x-schema-derived: false
+      security: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/tickets:
+    get:
+      operationId: licensing_get_tickets
+      summary: GET /api/v1/licensing/tickets
+      tags: [Licensing]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/tickets/{ticketId}:
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_tickets_ticketId
+      summary: GET /api/v1/licensing/tickets/{ticketId}
+      tags: [Licensing]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/tickets/{ticketId}/attachments:
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_tickets_ticketId_attachments
+      summary: POST /api/v1/licensing/tickets/{ticketId}/attachments
+      tags: [Licensing]
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          'image/*':
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access:
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: attachmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_tickets_ticketId_attachments_attachmentId_access
+      summary: POST /api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access
+      tags: [Licensing]
+      x-schema-derived: false
+      responses:
+        '200':
+          description: Successful response
+          content:
+            'image/*':
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/tickets/{ticketId}/rating:
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_tickets_ticketId_rating
+      summary: POST /api/v1/licensing/tickets/{ticketId}/rating
+      tags: [Licensing]
+      x-schema-derived: false
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: If-Match, in: header, description: Quoted revision required on edit or appeal and omitted on creation, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, response, resolution, knowledge, experience]
+                  properties:
+                    action: { const: RATE }
+                    response: { type: integer, minimum: 1, maximum: 5 }
+                    resolution: { type: integer, minimum: 1, maximum: 5 }
+                    knowledge: { type: integer, minimum: 1, maximum: 5 }
+                    experience: { type: integer, minimum: 1, maximum: 5 }
+                    note: { type: string, minLength: 1, maxLength: 500 }
+                - type: object
+                  additionalProperties: false
+                  required: [action]
+                  properties:
+                    action: { const: APPEAL }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '409': { description: Stale rating or conflicting request key }
+        '422': { description: Ineligible case }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/tickets/{ticketId}/replies:
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_tickets_ticketId_replies
+      summary: POST /api/v1/licensing/tickets/{ticketId}/replies
+      tags: [Licensing]
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/updates/check:
+    post:
+      operationId: licensing_post_updates_check
+      summary: POST /api/v1/licensing/updates/check
+      tags: [Licensing]
+      x-schema-derived: false
+      security: [{ installationSignature: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/licenses:
+    get:
+      operationId: licensing_get_vendor_licenses
+      summary: GET /api/v1/licensing/vendor/licenses
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/licenses/{id}/actions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_vendor_licenses_id_actions
+      summary: POST /api/v1/licensing/vendor/licenses/{id}/actions
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/licenses/{id}/activations:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_vendor_licenses_id_activations
+      summary: GET /api/v1/licensing/vendor/licenses/{id}/activations
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/licenses/{id}/events:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_vendor_licenses_id_events
+      summary: GET /api/v1/licensing/vendor/licenses/{id}/events
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/licenses/{id}/extensions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_vendor_licenses_id_extensions
+      summary: POST /api/v1/licensing/vendor/licenses/{id}/extensions
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/plans/{planId}/revisions:
+    parameters:
+      - name: planId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_vendor_plans_planId_revisions
+      summary: POST /api/v1/licensing/vendor/plans/{planId}/revisions
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/plans/{planId}/revisions/{revision}/state:
+    parameters:
+      - name: planId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: revision
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_vendor_plans_planId_revisions_revision_state
+      summary: POST /api/v1/licensing/vendor/plans/{planId}/revisions/{revision}/state
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/products:
+    get:
+      operationId: licensing_get_vendor_products
+      summary: GET /api/v1/licensing/vendor/products
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/products/{productId}/agreements:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_vendor_products_productId_agreements
+      summary: GET /api/v1/licensing/vendor/products/{productId}/agreements
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      parameters:
+        - { name: before, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: licensing_post_vendor_products_productId_agreements
+      summary: POST /api/v1/licensing/vendor/products/{productId}/agreements
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: Only PAY_WALLET can charge a reviewed total. Offers and acceptance do not issue licenses.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, agreementId, digest]
+                  properties:
+                    action: { type: string, enum: [WITHDRAW] }
+                    agreementId: { type: string, format: uuid }
+                    digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                - type: object
+                  additionalProperties: false
+                  required: [action, channel, revisionId, amount, seats, validDays]
+                  properties:
+                    action: { type: string, enum: [OFFER] }
+                    channel: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    revisionId: { type: integer, minimum: 1 }
+                    amount: { type: string, description: Positive NGN amount before tax, pattern: '^(0|[1-9][0-9]{0,9})[.][0-9]{2}$' }
+                    seats: { type: integer, minimum: 1, maximum: 100 }
+                    validDays: { type: integer, minimum: 1, maximum: 30 }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '409': { description: Decision already made or reviewed terms no longer available }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/products/{productId}/branding:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_vendor_products_productId_branding
+      summary: GET /api/v1/licensing/vendor/products/{productId}/branding
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      parameters:
+        - { name: before, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: licensing_post_vendor_products_productId_branding
+      summary: POST /api/v1/licensing/vendor/products/{productId}/branding
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: Development pilot. Submit for staff review before publication. Bind changes to both the selected and live versions.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, content]
+                  properties:
+                    action: { const: SUBMIT }
+                    content:
+                      type: object
+                      additionalProperties: false
+                      required: [name, color, docsUrl, helpUrl, labels]
+                      properties:
+                        name: { type: string, minLength: 2, maxLength: 48 }
+                        color: { type: string, pattern: '^#[a-fA-F0-9]{6}$', description: Minimum 4.5 to 1 contrast against white }
+                        logo: { type: string, contentEncoding: base64, contentMediaType: image/png, maxLength: 87384 }
+                        docsUrl: { type: string, format: uri, maxLength: 256 }
+                        helpUrl: { type: string, format: uri, maxLength: 256 }
+                        labels:
+                          type: array
+                          minItems: 1
+                          maxItems: 6
+                          items:
+                            type: object
+                            additionalProperties: false
+                            required: [locale, docs, help]
+                            properties:
+                              locale: { type: string, pattern: '^[a-z]{2}(-[A-Z]{2})?$' }
+                              docs: { type: string, minLength: 2, maxLength: 48 }
+                              help: { type: string, minLength: 2, maxLength: 48 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, id, version, liveId, liveVersion]
+                  properties:
+                    action: { type: string, enum: [PUBLISH, ROLLBACK, RESET] }
+                    id: { type: integer, minimum: 1 }
+                    version: { type: integer, minimum: 1 }
+                    liveId: { type: [integer, 'null'], minimum: 1 }
+                    liveVersion: { type: [integer, 'null'], minimum: 1 }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/products/{productId}/guides:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_vendor_products_productId_guides
+      summary: GET /api/v1/licensing/vendor/products/{productId}/guides
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      parameters:
+        - { name: before, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: licensing_post_vendor_products_productId_guides
+      summary: POST /api/v1/licensing/vendor/products/{productId}/guides
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, id]
+                  properties:
+                    action: { type: string, enum: [PUBLISH, RETIRE] }
+                    id: { type: integer, minimum: 1 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, locale, audience, content]
+                  properties:
+                    action: { const: DRAFT }
+                    previousId: { type: integer, minimum: 1 }
+                    locale: { type: string, minLength: 2, maxLength: 35 }
+                    audience: { type: string, enum: [PUBLIC, BUYER] }
+                    fromVersion: { type: string, description: Inclusive x.y.z }
+                    beforeVersion: { type: string, description: Exclusive x.y.z }
+                    content:
+                      type: object
+                      additionalProperties: false
+                      required: [kind, title, body]
+                      properties:
+                        kind: { type: string, enum: [INSTALLATION, CONFIGURATION, VIDEO, API, TROUBLESHOOTING] }
+                        title: { type: string, minLength: 1, maxLength: 140 }
+                        body: { type: string, minLength: 1, maxLength: 16000 }
+                        videoUrl: { type: string, format: uri, description: Direct HTTPS YouTube or Vimeo URL }
+                        captionsConfirmed: { const: true }
+                      if: { properties: { kind: { const: VIDEO } } }
+                      then: { required: [videoUrl, captionsConfirmed] }
+                      else: { not: { anyOf: [{ required: [videoUrl] }, { required: [captionsConfirmed] }] } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/products/{productId}/plans:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_vendor_products_productId_plans
+      summary: GET /api/v1/licensing/vendor/products/{productId}/plans
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: licensing_post_vendor_products_productId_plans
+      summary: POST /api/v1/licensing/vendor/products/{productId}/plans
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/products/{productId}/versions:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_vendor_products_productId_versions
+      summary: POST /api/v1/licensing/vendor/products/{productId}/versions
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, kind, changelog, size, sha256, contentType]
+              properties:
+                version: { type: string, description: Numeric major.minor.patch }
+                channel: { type: string, enum: [stable, beta], default: stable }
+                kind: { type: string, enum: [FEATURE, BUGFIX, SECURITY] }
+                changelog: { type: string, minLength: 1, maxLength: 10000 }
+                minimumVersion: { type: string, description: Minimum installed product version }
+                size: { type: integer, minimum: 1, maximum: 16777216 }
+                sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+                contentType: { type: string, enum: [application/octet-stream] }
+                compatibility:
+                  type: object
+                  description: Immutable seller declaration. Version ranges are half-open and cannot overlap for the same target.
+                  required: [rules]
+                  additionalProperties: false
+                  properties:
+                    memoryMiB: { type: integer, minimum: 1, maximum: 2147483647 }
+                    storageMiB: { type: integer, minimum: 1, maximum: 2147483647 }
+                    cores: { type: integer, minimum: 1, maximum: 4096 }
+                    notes: { type: string, minLength: 1, maxLength: 600 }
+                    testedOn: { type: string, format: date }
+                    rules:
+                      type: array
+                      maxItems: 32
+                      items:
+                        type: object
+                        required: [kind, status]
+                        additionalProperties: false
+                        properties:
+                          kind: { type: string, enum: [PHP, WORDPRESS, OS, BROWSER, DEPENDENCY] }
+                          name: { type: string, minLength: 1, maxLength: 80, description: Required only for OS and browser and dependency rules }
+                          min: { type: string, description: Inclusive numeric version }
+                          before: { type: string, description: Exclusive numeric version }
+                          optional: { type: boolean, description: Only dependencies may be optional }
+                          status: { type: string, enum: [TESTED, UNSUPPORTED] }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      operationId: licensing_get_vendor_products_productId_versions
+      summary: GET /api/v1/licensing/vendor/products/{productId}/versions
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/products/{productId}/webhooks:
+    parameters:
+      - name: productId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_vendor_products_productId_webhooks
+      summary: GET /api/v1/licensing/vendor/products/{productId}/webhooks
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      parameters:
+        - { name: before, in: query, schema: { type: string, format: uuid } }
+        - { name: failed, in: query, schema: { type: string, const: "1" } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      operationId: licensing_post_vendor_products_productId_webhooks
+      summary: POST /api/v1/licensing/vendor/products/{productId}/webhooks
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              description: Development pilot. Operator-approved receiver only; no destination URLs in requests.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, receiver, topics]
+                  properties:
+                    action: { const: SUBSCRIBE }
+                    receiver: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    topics: { type: array, uniqueItems: true, minItems: 1, maxItems: 6, items: { type: string, enum: [ISSUE, ACTIVATE, DEACTIVATE, SUSPEND, REINSTATE, REVOKE] } }
+                - type: object
+                  additionalProperties: false
+                  required: [action, subscriptionId, keyVersion]
+                  properties:
+                    action: { const: ROTATE }
+                    subscriptionId: { type: string, format: uuid }
+                    keyVersion: { type: integer, minimum: 1 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, subscriptionId, keyVersion]
+                  properties:
+                    action: { const: DISABLE }
+                    subscriptionId: { type: string, format: uuid }
+                    keyVersion: { type: integer, minimum: 1 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, subscriptionId, keyVersion, deliveryId]
+                  properties:
+                    action: { const: REDELIVER }
+                    subscriptionId: { type: string, format: uuid }
+                    keyVersion: { type: integer, minimum: 1 }
+                    deliveryId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/reports:
+    get:
+      operationId: licensing_get_vendor_reports
+      summary: GET /api/v1/licensing/vendor/reports
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      parameters:
+        - { name: format, in: query, description: Audited attachment for one enrolled product. Requires export_report permission., schema: { type: string, const: json } }
+        - { name: from, in: query, required: true, description: Inclusive UTC date within a maximum 366-day interval, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, description: Inclusive UTC date within a maximum 366-day interval, schema: { type: string, format: date } }
+        - { name: productId, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: sellerId, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                oneOf:
+                  - required: [success]
+                  - required: [schema, exportId, tenantId, filters]
+                properties:
+                  success: { type: boolean, const: true }
+                  schema: { type: string, const: license-report.v1 }
+                  exportId: { type: string, format: uuid }
+                  tenantId: { type: integer }
+                  filters: { type: object, description: Applied dates and product scope. No case reason. }
+                  data:
+                    type: object
+                    required: [from, to, asOf, balances, activity, revenue, insights]
+                    properties:
+                      from: { type: string, format: date }
+                      to: { type: string, format: date }
+                      asOf: { type: string, format: date-time }
+                      canExport: { type: boolean, description: Present on interactive responses only }
+                      balances: { type: object, description: Current counts independent of the date filter }
+                      activity: { type: object }
+                      revenue: { type: array, items: { type: object }, description: Amendment payments only }
+                      insights:
+                        type: [object, 'null']
+                        description: Enrolled product only. Missing observations are not zeros. Not a settlement statement.
+                        required: [daily, cohorts, support, sales, unallocated, reconciliation]
+                        properties:
+                          daily:
+                            type: array
+                            maxItems: 366
+                            items:
+                              type: object
+                              properties:
+                                day: { type: string, format: date }
+                                observedAt: { type: string, format: date-time }
+                                release: { type: [string, 'null'] }
+                                units: { type: integer }
+                                holders: { type: integer }
+                                usable: { type: integer }
+                                active: { type: [integer, 'null'] }
+                                reporting: { type: [integer, 'null'] }
+                                adopted: { type: [integer, 'null'] }
+                          cohorts:
+                            type: array
+                            maxItems: 13
+                            items:
+                              type: object
+                              properties:
+                                month: { type: string }
+                                deadlines: { type: integer }
+                                units: { type: integer }
+                                buyers: { type: integer }
+                                renewed: { type: integer }
+                                cancelled: { type: integer }
+                                lapsed: { type: integer }
+                                unresolved: { type: integer }
+                          support:
+                            type: [object, 'null']
+                            properties:
+                              tickets: { type: integer }
+                              answered: { type: integer }
+                              resolved: { type: integer }
+                              averageHours: { type: [number, 'null'] }
+                          unallocated: { type: integer }
+                          reconciliation:
+                            type: array
+                            description: Attributable orders by currency. Internal checks do not verify bank receipt.
+                            items:
+                              type: object
+                              required: [currency, orders, missing, pending, refunded, review, matched, matchedPayout]
+                              properties:
+                                currency: { type: string }
+                                orders: { type: integer }
+                                missing: { type: integer }
+                                pending: { type: integer }
+                                refunded: { type: integer }
+                                review: { type: integer }
+                                matched: { type: integer }
+                                matchedPayout: { type: string }
+                          sales:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                kind: { type: string, enum: [BASE, CHANGE] }
+                                currency: { type: string }
+                                orders: { type: integer }
+                                gross: { type: string }
+                                refunded: { type: string }
+                                net: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/tickets:
+    get:
+      operationId: licensing_get_vendor_tickets
+      summary: GET /api/v1/licensing/vendor/tickets
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/tickets/{ticketId}:
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: licensing_get_vendor_tickets_ticketId
+      summary: GET /api/v1/licensing/vendor/tickets/{ticketId}
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    patch:
+      operationId: licensing_patch_vendor_tickets_ticketId
+      summary: PATCH /api/v1/licensing/vendor/tickets/{ticketId}
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/tickets/{ticketId}/attachments:
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_vendor_tickets_ticketId_attachments
+      summary: POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          'image/*':
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/tickets/{ticketId}/attachments/{attachmentId}/access:
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema: { type: string }
+      - name: attachmentId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_vendor_tickets_ticketId_attachments_attachmentId_access
+      summary: POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments/{attachmentId}/access
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            'image/*':
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/tickets/{ticketId}/replies:
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_vendor_tickets_ticketId_replies
+      summary: POST /api/v1/licensing/vendor/tickets/{ticketId}/replies
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/versions/{versionId}/package:
+    parameters:
+      - name: versionId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: licensing_put_vendor_versions_versionId_package
+      summary: PUT /api/v1/licensing/vendor/versions/{versionId}/package
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/versions/{versionId}/publish:
+    parameters:
+      - name: versionId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_vendor_versions_versionId_publish
+      summary: POST /api/v1/licensing/vendor/versions/{versionId}/publish
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/vendor/versions/{versionId}/withdraw:
+    parameters:
+      - name: versionId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: licensing_post_vendor_versions_versionId_withdraw
+      summary: POST /api/v1/licensing/vendor/versions/{versionId}/withdraw
+      tags: [Licensing]
+      x-schema-derived: false
+      x-required-roles: [VENDOR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/licensing/verify:
+    post:
+      operationId: licensing_post_verify
+      summary: POST /api/v1/licensing/verify
+      tags: [Licensing]
+      x-schema-derived: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/livestreams:
     get:
       operationId: livestream_listStreams
@@ -50971,6 +53566,11 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
 components:
   securitySchemes:
+    installationSignature:
+      type: apiKey
+      in: header
+      name: Signature
+      description: Ed25519 HTTP Message Signature with Signature-Input, Content-Digest, X-Tenant-ID and Idempotency-Key (see licensing API contract).
     bearerAuth:
       type: http
       scheme: bearer

@@ -224,6 +224,7 @@ My flight bookings\tAjiyar jiragena
 B2B sourcing\tSayan kaya na B2B
 Delivery & fulfilment\tIsarwa da cikawa
 Learning & certification\tKoyo da takardar shaida
+My Licenses\tLasisi na
 Digital library\tLaburaren dijital
 Social media services\tAyyukan kafofin sada zumunta
 Telegram shopping\tSiyayya ta Telegram

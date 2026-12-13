@@ -129,7 +129,7 @@ for (const doc of tracked) {
   }
 
   // --- 2. npm scripts ---
-  for (const m of text.matchAll(/npm\s+(?:--prefix\s+(\S+)\s+)?run\s+([A-Za-z0-9:_-]+)/g)) {
+  for (const m of text.matchAll(/npm\s+(?:--prefix\s+(\S+)\s+)?run\s+(?:(?:-s|--silent)\s+)?([A-Za-z0-9:_-]+)/g)) {
     const prefix = m[1] ? m[1].replace(/^\.\//, '').replace(/\/$/, '') : '';
     const script = m[2];
     const names = scriptsFor(prefix);

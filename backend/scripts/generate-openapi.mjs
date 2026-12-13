@@ -328,22 +328,682 @@ function buildYaml(doc) {
       if (op.description) L.push(`      description: ${q(op.description)}`);
       L.push(`      x-schema-derived: ${op.schemaDerived}`);
       if (op.roles) L.push(`      x-required-roles: [${op.roles.map(q).join(', ')}]`);
-      if (!op.auth) L.push('      security: []');
-      if (['post', 'put', 'patch'].includes(verb)) {
+      const activityAppeal = p === '/api/v1/licensing/me/licenses/{id}/activity-review';
+      const activityReview = p === '/api/v1/licensing/admin/licenses/{id}/activity-review';
+      const usageDeclaration = p === '/api/v1/licensing/me/licenses/{id}/compliance';
+      const usageDecision = p === '/api/v1/licensing/admin/licenses/{id}/compliance';
+      if (usageDeclaration || activityAppeal) {
+        L.push('      parameters:');
+        L.push('        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }');
+        L.push('        - { name: If-Match, in: header, required: true, description: Quoted version of the corresponding review from activation history, schema: { type: string } }');
+      }
+      const supportMandate = p === '/api/v1/licensing/me/licenses/{id}/support-mandate';
+      if (supportMandate) {
+        L.push('      parameters:');
+        L.push('        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }');
+        L.push('        - { name: X-Step-Up-Token, in: header, description: Fresh license-bound LICENSE_SUPPORT_MANDATE grant required for START only, schema: { type: string, writeOnly: true } }');
+      }
+      const sellerBrand = p === '/api/v1/licensing/vendor/products/{productId}/branding';
+      if (sellerBrand) {
+        L.push('      parameters:');
+        L.push(verb === 'post' ? '        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }' : '        - { name: before, in: query, schema: { type: integer, minimum: 1 } }');
+      }
+      const licenseHook = p === '/api/v1/licensing/vendor/products/{productId}/webhooks';
+      if (licenseHook) {
+        L.push('      parameters:');
+        if (verb === 'post') L.push('        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }');
+        else L.push('        - { name: before, in: query, schema: { type: string, format: uuid } }',
+          '        - { name: failed, in: query, schema: { type: string, const: "1" } }');
+      }
+      const personalTransfer = p === '/api/v1/licensing/me/transfers';
+      if (personalTransfer && verb === 'post') {
+        L.push('      parameters:');
+        L.push('        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }');
+        L.push('        - { name: X-Step-Up-Token, in: header, description: Fresh LICENSE_TRANSFER grant scoped to the unit for OFFER and ACCEPT, schema: { type: string, writeOnly: true } }');
+      }
+      const sellerAgreement = p === '/api/v1/licensing/vendor/products/{productId}/agreements';
+      const agreement = sellerAgreement || p === '/api/v1/licensing/me/agreements';
+      if (agreement) {
+        L.push('      parameters:');
+        L.push(verb === 'post' ? '        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }' : '        - { name: before, in: query, schema: { type: integer, minimum: 1 } }');
+      }
+      const teamSeats = p === '/api/v1/licensing/me/team-seats';
+      if (teamSeats && verb === 'post') {
+        L.push('      parameters:');
+        L.push('        - { name: X-Step-Up-Token, in: header, description: Required for SUCCESSOR nomination and acceptance with a license-bound LICENSE_SUCCESSION grant, schema: { type: string, writeOnly: true } }');
+        L.push('        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }');
+      }
+      const rotateKey = p === '/api/v1/licensing/me/licenses/{id}/rotate';
+      if (rotateKey) {
+        L.push('      parameters:');
+        L.push('        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }');
+        L.push('        - { name: If-Match, in: header, required: true, description: Quoted license decision revision, schema: { type: string } }');
+        L.push('        - { name: X-Step-Up-Token, in: header, required: true, description: Fresh ROTATE_LICENSE_KEY grant scoped to this license, schema: { type: string, writeOnly: true } }');
+      }
+      const supportRating = p === '/api/v1/licensing/tickets/{ticketId}/rating';
+      const ratingReview = p === '/api/v1/licensing/admin/support-ratings/{ticketId}';
+      if (supportRating) {
+        L.push('      parameters:');
+        L.push('        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }');
+        L.push('        - { name: If-Match, in: header, description: Quoted revision required on edit or appeal and omitted on creation, schema: { type: string } }');
+      }
+      const productGuides = p.startsWith('/api/v1/licensing/') && p.endsWith('/products/{productId}/guides');
+      if (productGuides) {
+        L.push('      parameters:');
+        if (verb === 'post') {
+          L.push('        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, format: uuid } }');
+        } else {
+          L.push('        - { name: before, in: query, schema: { type: integer, minimum: 1 } }');
+          if (p.includes('/me/')) {
+            L.push('        - { name: licenseId, in: query, description: Required for managed products, schema: { type: string, format: uuid } }');
+            L.push('        - { name: edition, in: query, schema: { type: string, enum: [purchase, latest, original], default: purchase } }');
+          }
+        }
+      }
+      if (verb === 'get' && p === '/api/v1/licensing/me/licenses') {
+        L.push('      parameters:');
+        L.push('        - { name: view, in: query, schema: { type: string, enum: [updates, newer, security] }, description: Optional stable release summary per owned license; not a download grant }');
+        L.push('        - { name: cursor, in: query, schema: { type: string, format: uuid } }');
+        L.push('        - { name: orderId, in: query, schema: { type: integer, minimum: 1 } }');
+        L.push('        - { name: q, in: query, schema: { type: string, maxLength: 100 } }');
+      }
+      if (p.startsWith('/api/v1/licensing/admin/')) {
+        L.push('      parameters:');
+        if (p === '/api/v1/licensing/admin/licenses') L.push('        - { name: pendingActivity, in: query, description: Open activity escalations and appeals for authorized reviewers, schema: { type: string, const: "1" } }');
+        if (p === '/api/v1/licensing/admin/licenses') L.push('        - { name: pendingUsage, in: query, description: Declarations and appeals awaiting authorized review, schema: { type: string, const: "1" } }');
+        if (p === '/api/v1/licensing/admin/support-ratings' || p === '/api/v1/licensing/admin/branding') L.push('        - { name: before, in: query, schema: { type: integer, minimum: 1 } }');
+        const headers = verb === 'get' ? ['X-Tenant-ID','X-Case-Reason'] : ['X-Tenant-ID','If-Match','Idempotency-Key'];
+        for (const name of headers) L.push(`        - { name: ${name}, in: header, required: true, schema: { type: string } }`);
+      }
+      const licenseReport = verb==='get' && ['/api/v1/licensing/vendor/reports','/api/v1/licensing/admin/reports'].includes(p);
+      if (licenseReport) {
+        if (p.includes('/vendor/')) L.push('      parameters:');
+        L.push('        - { name: format, in: query, description: Audited attachment for one enrolled product. Requires export_report permission., schema: { type: string, const: json } }');
+        for (const name of ['from','to']) L.push(`        - { name: ${name}, in: query, required: true, description: Inclusive UTC date within a maximum 366-day interval, schema: { type: string, format: date } }`);
+        for (const name of ['productId','sellerId']) L.push(`        - { name: ${name}, in: query, schema: { type: integer, minimum: 1 } }`);
+      }
+      const signedInstallation = ['/api/v1/licensing/activations', '/api/v1/licensing/installations/check', '/api/v1/licensing/updates/check'].includes(p);
+      const packageAccess = p === '/api/v1/licensing/downloads/consume';
+      const packageGrant = p === '/api/v1/licensing/downloads';
+      if (packageAccess || packageGrant || p === '/api/v1/licensing/activations/{activationId}/deactivate') L.push('      security: [{ bearerAuth: [] }, { installationSignature: [] }]');
+      else if (signedInstallation) L.push('      security: [{ installationSignature: [] }]');
+      else if (!op.auth) L.push('      security: []');
+      const imageUpload = p.startsWith('/api/v1/licensing/') && p.endsWith('/attachments');
+      const imageAccess = p.startsWith('/api/v1/licensing/') && p.endsWith('/attachments/{attachmentId}/access');
+      if (!imageAccess && ['post', 'put', 'patch'].includes(verb)) {
         L.push('      requestBody:');
         L.push('        required: true');
         L.push('        content:');
-        L.push('          application/json:');
-        L.push('            schema: { type: object, additionalProperties: true }');
+        if (licenseHook) {
+          L.push(`          application/json:
+            schema:
+              description: Development pilot. Operator-approved receiver only; no destination URLs in requests.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, receiver, topics]
+                  properties:
+                    action: { const: SUBSCRIBE }
+                    receiver: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    topics: { type: array, uniqueItems: true, minItems: 1, maxItems: 6, items: { type: string, enum: [ISSUE, ACTIVATE, DEACTIVATE, SUSPEND, REINSTATE, REVOKE] } }`);
+          for (const action of ['ROTATE','DISABLE','REDELIVER']) {
+            L.push(`                - type: object
+                  additionalProperties: false
+                  required: [action, subscriptionId, keyVersion${action==='REDELIVER'?', deliveryId':''}]
+                  properties:
+                    action: { const: ${action} }
+                    subscriptionId: { type: string, format: uuid }
+                    keyVersion: { type: integer, minimum: 1 }`);
+            if(action==='REDELIVER') L.push('                    deliveryId: { type: string, format: uuid }');
+          }
+        } else if (sellerBrand) {
+          L.push(`          application/json:
+            schema:
+              description: Development pilot. Submit for staff review before publication. Bind changes to both the selected and live versions.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, content]
+                  properties:
+                    action: { const: SUBMIT }
+                    content:
+                      type: object
+                      additionalProperties: false
+                      required: [name, color, docsUrl, helpUrl, labels]
+                      properties:
+                        name: { type: string, minLength: 2, maxLength: 48 }
+                        color: { type: string, pattern: '^#[a-fA-F0-9]{6}$', description: Minimum 4.5 to 1 contrast against white }
+                        logo: { type: string, contentEncoding: base64, contentMediaType: image/png, maxLength: 87384 }
+                        docsUrl: { type: string, format: uri, maxLength: 256 }
+                        helpUrl: { type: string, format: uri, maxLength: 256 }
+                        labels:
+                          type: array
+                          minItems: 1
+                          maxItems: 6
+                          items:
+                            type: object
+                            additionalProperties: false
+                            required: [locale, docs, help]
+                            properties:
+                              locale: { type: string, pattern: '^[a-z]{2}(-[A-Z]{2})?$' }
+                              docs: { type: string, minLength: 2, maxLength: 48 }
+                              help: { type: string, minLength: 2, maxLength: 48 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, id, version, liveId, liveVersion]
+                  properties:
+                    action: { type: string, enum: [PUBLISH, ROLLBACK, RESET] }
+                    id: { type: integer, minimum: 1 }
+                    version: { type: integer, minimum: 1 }
+                    liveId: { type: [integer, 'null'], minimum: 1 }
+                    liveVersion: { type: [integer, 'null'], minimum: 1 }`);
+        } else if (p === '/api/v1/licensing/admin/branding/{id}') {
+          L.push(`          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, reason]
+              properties:
+                action: { type: string, enum: [APPROVE, REJECT] }
+                reason: { type: string, minLength: 3, maxLength: 500 }`);
+        } else if (activityAppeal || activityReview) {
+          L.push(`          application/json:
+            schema:
+              description: Advisory activity review. If-Match must quote activityReview.version. No entitlement actions.
+              oneOf:`);
+          const variants = activityAppeal ? [['APPEAL','MIGRATION, REINSTALL, TRANSFER_SUPPORT, OTHER']] : [
+            ['DISMISS','MIGRATION, REINSTALL, EXPECTED_USE, INSUFFICIENT_EVIDENCE'],
+            ['ESCALATE','UNEXPLAINED'],['OVERTURN','EXPECTED_USE, INSUFFICIENT_EVIDENCE'],
+            ['RESOLVE','EXPECTED_USE, INSUFFICIENT_EVIDENCE'],['UPHOLD','REVIEWED']];
+          for(const [action,reasons] of variants){
+            const preview=['DISMISS','ESCALATE'].includes(action);
+            L.push(`                - type: object
+                  additionalProperties: false
+                  required: [action, reason${preview?', digest':''}]
+                  properties:
+                    action: { const: ${action} }
+                    reason: { type: string, enum: [${reasons}] }`);
+            if(preview)L.push("                    digest: { type: string, pattern: '^[a-f0-9]{64}$' }");
+          }
+        } else if (usageDeclaration) {
+          L.push(`          application/json:
+            schema:
+              description: Advisory usage only. No installation identifiers or credentials.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, confirm, acceptedDigest, licenseRevision, usage]
+                  properties:
+                    action: { const: DECLARE }
+                    confirm: { const: true }
+                    acceptedDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    licenseRevision: { type: integer, minimum: 1 }
+                    usage:
+                      type: object
+                      additionalProperties: false
+                      required: [installations, environments]
+                      properties:
+                        installations: { type: integer, minimum: 0, maximum: 1000000 }
+                        environments: { type: array, maxItems: 4, uniqueItems: true, items: { type: string, enum: [PRODUCTION, STAGING, DEVELOPMENT, LOCALHOST] } }
+                - type: object
+                  additionalProperties: false
+                  required: [action, grounds]
+                  properties:
+                    action: { const: APPEAL }
+                    grounds: { type: string, enum: [PURCHASE_RECORD, SCOPE_INTERPRETATION, PRIOR_EXCEPTION] }`);
+        } else if (usageDecision) {
+          L.push(`          application/json:
+            schema:
+              description: Advisory only. Use the quoted compliance version for If-Match. Appeals require another reviewer.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, reason]
+                  properties:
+                    action: { type: string, enum: [CLEAR, FINDING, UPHOLD, OVERTURN] }
+                    reason: { type: string, minLength: 3, maxLength: 160 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, reason, days]
+                  properties:
+                    action: { const: EXCEPTION }
+                    reason: { type: string, minLength: 3, maxLength: 160 }
+                    days: { type: integer, minimum: 1, maximum: 30 }`);
+        } else if (supportMandate) {
+          L.push(`          application/json:
+            schema:
+              description: Development pilot. START accepts the monthly support offer from GET renewals. STOP cancels future debits without refunding prior payments.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, confirm, authorization, expiresAt]
+                  properties:
+                    action: { const: START }
+                    confirm: { const: true }
+                    authorization: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    expiresAt: { type: string, format: date-time }
+                - type: object
+                  additionalProperties: false
+                  required: [action, mandateId]
+                  properties:
+                    action: { const: STOP }
+                    mandateId: { type: string, format: uuid }`);
+        } else if (personalTransfer) {
+          L.push(`          application/json:
+            schema:
+              description: One-time personal transfer. Only the intended recipient can accept or decline. Only the current holder can offer or cancel.
+              oneOf:`);
+          for (const action of ['OFFER','ACCEPT','DECLINE','CANCEL']) {
+            const extra = action === 'OFFER' ? 'customerId, email, confirm' : action === 'ACCEPT' ? 'offerId, consumed, confirm' : 'offerId';
+            L.push(`                - type: object
+                  additionalProperties: false
+                  required: [action, licenseId, revision, ${extra}]
+                  properties:
+                    action: { type: string, enum: [${action}] }
+                    licenseId: { type: string, format: uuid }
+                    revision: { type: integer, minimum: 1 }`);
+            if (action === 'OFFER') L.push(`                    customerId: { type: string, pattern: '^[0-9]{6}$' }
+                    email: { type: string, format: email, maxLength: 254 }`);
+            else L.push('                    offerId: { type: string, format: uuid }');
+            if (action === 'ACCEPT') L.push('                    consumed: { type: integer, minimum: 0 }');
+            if (action === 'ACCEPT' || action === 'OFFER') L.push('                    confirm: { type: boolean, enum: [true] }');
+          }
+        } else if (agreement) {
+          L.push(`          application/json:
+            schema:
+              description: Only PAY_WALLET can charge a reviewed total. Offers and acceptance do not issue licenses.
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, agreementId, digest]
+                  properties:
+                    action: { type: string, enum: [${sellerAgreement ? 'WITHDRAW' : 'ACCEPT, DECLINE, REVIEW_TOTAL'}] }
+                    agreementId: { type: string, format: uuid }
+                    digest: { type: string, pattern: '^[a-f0-9]{64}$' }`);
+          if (!sellerAgreement) L.push(`                - type: object
+                  additionalProperties: false
+                  required: [action, agreementId, digest, checkoutDigest, expiresAt, confirm]
+                  properties:
+                    action: { type: string, enum: [PAY_WALLET] }
+                    agreementId: { type: string, format: uuid }
+                    digest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    checkoutDigest: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    expiresAt: { type: string, format: date-time }
+                    confirm: { type: boolean, enum: [true] }`);
+          if (sellerAgreement) L.push(`                - type: object
+                  additionalProperties: false
+                  required: [action, channel, revisionId, amount, seats, validDays]
+                  properties:
+                    action: { type: string, enum: [OFFER] }
+                    channel: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    revisionId: { type: integer, minimum: 1 }
+                    amount: { type: string, description: Positive NGN amount before tax, pattern: '^(0|[1-9][0-9]{0,9})[.][0-9]{2}$' }
+                    seats: { type: integer, minimum: 1, maximum: 100 }
+                    validDays: { type: integer, minimum: 1, maximum: 30 }`);
+        } else if (teamSeats) {
+          L.push(`          application/json:
+            schema:
+              description: Status seats by default. SUCCESSOR requires confirmation and fresh verification for both parties. TEST_ADMIN, SEAT_STEWARD and BILLING_REVIEW must be explicitly offered and accepted. Billing review does not permit payment. Disconnect applies only to staging and localhost.
+              oneOf:`);
+          for (const [actions, field, schema] of [
+            ['INVITE', 'memberId', 'type: integer, minimum: 1'],
+            ['ACCEPT', 'inviteId', 'type: string, format: uuid'],
+            ['DECLINE, REVOKE', 'inviteId', 'type: string, format: uuid'],
+            ['DISCONNECT', 'inviteId', 'type: string, format: uuid'],
+          ]) {
+            L.push(`                - type: object
+                  additionalProperties: false
+                  required: [action, contract, revision, ${field}${actions === 'DISCONNECT' ? ', activationId, confirm' : ''}]
+                  properties:
+                    action: { type: string, enum: [${actions}] }
+                    contract: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    revision: { type: integer, minimum: 1 }
+                    ${field}: { ${schema} }`);
+            if (actions === 'INVITE' || actions === 'ACCEPT') L.push('                    scope: { type: string, enum: [TEST_ADMIN, SEAT_STEWARD, BILLING_REVIEW] }');
+            if (actions === 'INVITE' || actions === 'ACCEPT') L.push(`                - type: object
+                  additionalProperties: false
+                  required: [action, contract, revision, ${field}, scope, confirm]
+                  properties:
+                    action: { type: string, enum: [${actions}] }
+                    contract: { type: string, pattern: '^[a-f0-9]{64}$' }
+                    revision: { type: integer, minimum: 1 }
+                    ${field}: { ${schema} }
+                    scope: { type: string, enum: [SUCCESSOR] }
+                    confirm: { type: boolean, enum: [true] }`);
+            if (actions === 'DISCONNECT') L.push(`                    activationId: { type: string, format: uuid }
+                    confirm: { type: boolean, enum: [true] }`);
+          }
+        } else if (rotateKey) {
+          L.push(`          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [confirmDisconnect]
+              properties:
+                confirmDisconnect: { type: boolean, enum: [true] }`);
+        } else if (p === '/api/v1/licensing/admin/licenses/{id}/actions' && verb === 'post') {
+          L.push(`          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [action, reason]
+                  additionalProperties: false
+                  properties:
+                    action: { type: string, enum: [SUSPEND, REINSTATE, REVOKE] }
+                    reason: { type: string, minLength: 3, maxLength: 500 }
+                - type: object
+                  description: Identity support purchase evidence only. Does not grant access.
+                  required: [action, reason, orderNumber, currency, total, paidDate, reviewed]
+                  additionalProperties: false
+                  properties:
+                    action: { type: string, enum: [RECOVERY_OPEN, RECOVERY_CONFIRM] }
+                    reason: { type: string, pattern: '^LIC-[A-Z0-9]{6,24}$' }
+                    orderNumber: { type: string, minLength: 6, maxLength: 48 }
+                    paidDate: { type: string, format: date }
+                    currency: { type: string, pattern: '^[A-Z]{3}$' }
+                    total: { type: string, pattern: '^[0-9]{1,10}[.][0-9]{2}$' }
+                    reviewed: { type: boolean, enum: [true] }
+                - type: object
+                  required: [action, reason, reviewed]
+                  additionalProperties: false
+                  properties:
+                    action: { type: string, enum: [RECOVERY_DECLINE] }
+                    reason: { type: string, pattern: '^LIC-[A-Z0-9]{6,24}$' }
+                    reviewed: { type: boolean, enum: [true] }
+                - type: object
+                  description: Unit-specific order dispute decision. Release requires a different reviewer and resolved or closed case.
+                  required: [action, disputeId, reason]
+                  additionalProperties: false
+                  properties:
+                    action: { type: string, enum: [DISPUTE_HOLD, DISPUTE_RELEASE] }
+                    disputeId: { type: integer, minimum: 1, maximum: 2147483647 }
+                    reason: { type: string, minLength: 3, maxLength: 500 }`);
+        } else if (p === '/api/v1/licensing/admin/licenses/{id}/payments' && verb === 'post') {
+          L.push(`          application/json:
+            schema:
+              type: object
+              description: Bind an existing exact wallet refund credit to one verified purchase unit. No money movement.
+              additionalProperties: false
+              required: [creditId, orderItemId, unit, reason]
+              properties:
+                creditId: { type: integer, minimum: 1 }
+                orderItemId: { type: integer, minimum: 1 }
+                unit: { type: integer, minimum: 1, maximum: 50 }
+                reason: { type: string, minLength: 3, maxLength: 500 }`);
+        } else if (supportRating) {
+          L.push(`          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, response, resolution, knowledge, experience]
+                  properties:
+                    action: { const: RATE }
+                    response: { type: integer, minimum: 1, maximum: 5 }
+                    resolution: { type: integer, minimum: 1, maximum: 5 }
+                    knowledge: { type: integer, minimum: 1, maximum: 5 }
+                    experience: { type: integer, minimum: 1, maximum: 5 }
+                    note: { type: string, minLength: 1, maxLength: 500 }
+                - type: object
+                  additionalProperties: false
+                  required: [action]
+                  properties:
+                    action: { const: APPEAL }`);
+        } else if (ratingReview) {
+          L.push(`          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [accept, reason]
+              properties:
+                accept: { type: boolean }
+                reason: { type: string, minLength: 3, maxLength: 500 }`);
+        } else if (productGuides) {
+          L.push(`          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action, id]
+                  properties:
+                    action: { type: string, enum: [PUBLISH, RETIRE] }
+                    id: { type: integer, minimum: 1 }
+                - type: object
+                  additionalProperties: false
+                  required: [action, locale, audience, content]
+                  properties:
+                    action: { const: DRAFT }
+                    previousId: { type: integer, minimum: 1 }
+                    locale: { type: string, minLength: 2, maxLength: 35 }
+                    audience: { type: string, enum: [PUBLIC, BUYER] }
+                    fromVersion: { type: string, description: Inclusive x.y.z }
+                    beforeVersion: { type: string, description: Exclusive x.y.z }
+                    content:
+                      type: object
+                      additionalProperties: false
+                      required: [kind, title, body]
+                      properties:
+                        kind: { type: string, enum: [INSTALLATION, CONFIGURATION, VIDEO, API, TROUBLESHOOTING] }
+                        title: { type: string, minLength: 1, maxLength: 140 }
+                        body: { type: string, minLength: 1, maxLength: 16000 }
+                        videoUrl: { type: string, format: uri, description: Direct HTTPS YouTube or Vimeo URL }
+                        captionsConfirmed: { const: true }
+                      if: { properties: { kind: { const: VIDEO } } }
+                      then: { required: [videoUrl, captionsConfirmed] }
+                      else: { not: { anyOf: [{ required: [videoUrl] }, { required: [captionsConfirmed] }] } }`);
+        } else if (imageUpload) {
+          L.push("          'image/*':");
+          L.push('            schema: { type: string, format: binary }');
+        } else if (p === '/api/v1/licensing/vendor/versions/{versionId}/package') {
+          L.push('          application/octet-stream:');
+          L.push('            schema: { type: string, format: binary }');
+        } else if (verb === 'post' && p === '/api/v1/licensing/vendor/products/{productId}/versions') {
+          L.push(`          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, kind, changelog, size, sha256, contentType]
+              properties:
+                version: { type: string, description: Numeric major.minor.patch }
+                channel: { type: string, enum: [stable, beta], default: stable }
+                kind: { type: string, enum: [FEATURE, BUGFIX, SECURITY] }
+                changelog: { type: string, minLength: 1, maxLength: 10000 }
+                minimumVersion: { type: string, description: Minimum installed product version }
+                size: { type: integer, minimum: 1, maximum: 16777216 }
+                sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+                contentType: { type: string, enum: [application/octet-stream] }
+                compatibility:
+                  type: object
+                  description: Immutable seller declaration. Version ranges are half-open and cannot overlap for the same target.
+                  required: [rules]
+                  additionalProperties: false
+                  properties:
+                    memoryMiB: { type: integer, minimum: 1, maximum: 2147483647 }
+                    storageMiB: { type: integer, minimum: 1, maximum: 2147483647 }
+                    cores: { type: integer, minimum: 1, maximum: 4096 }
+                    notes: { type: string, minLength: 1, maxLength: 600 }
+                    testedOn: { type: string, format: date }
+                    rules:
+                      type: array
+                      maxItems: 32
+                      items:
+                        type: object
+                        required: [kind, status]
+                        additionalProperties: false
+                        properties:
+                          kind: { type: string, enum: [PHP, WORDPRESS, OS, BROWSER, DEPENDENCY] }
+                          name: { type: string, minLength: 1, maxLength: 80, description: Required only for OS and browser and dependency rules }
+                          min: { type: string, description: Inclusive numeric version }
+                          before: { type: string, description: Exclusive numeric version }
+                          optional: { type: boolean, description: Only dependencies may be optional }
+                          status: { type: string, enum: [TESTED, UNSUPPORTED] }`);
+        } else {
+          L.push('          application/json:');
+          L.push('            schema: { type: object, additionalProperties: true }');
+        }
       }
       L.push('      responses:');
-      const ok = verb === 'post' ? '201' : '200';
+      const licensingAction = !imageUpload && p.startsWith('/api/v1/licensing/') && !p.endsWith('/pairings') && !p.endsWith('/activations') && !p.endsWith('/replies') && !p.endsWith('/versions') && !p.endsWith('/plans') && !p.endsWith('/revisions');
+      const ok = verb === 'post' && !licensingAction ? '201' : '200';
       L.push(`        '${ok}':`);
-      L.push('          description: Successful response');
+      if (personalTransfer && verb === 'get') L.push('          description: Up to 20 pending offers addressed to this verified account, ordered by deadline, with coverage and download usage.');
+      else if (teamSeats && verb === 'get') L.push('          description: First visible team or null in data.team. When more than one unit is visible, data.teams contains all visible units. Only owners receive the organization reservation totals.');
+      else L.push('          description: Successful response');
       L.push('          content:');
-      L.push('            application/json:');
-      L.push('              schema: { type: object, additionalProperties: true }');
-      if (op.auth) {
+      const ownerHistory = p === '/api/v1/licensing/me/licenses/{id}/activations';
+      const staffHistory = p === '/api/v1/licensing/admin/licenses/{id}/activations';
+      if (licenseReport) {
+        L.push(`            application/json:
+              schema:
+                type: object
+                required: [data]
+                oneOf:
+                  - required: [success]
+                  - required: [schema, exportId, tenantId, filters]
+                properties:
+                  success: { type: boolean, const: true }
+                  schema: { type: string, const: license-report.v1 }
+                  exportId: { type: string, format: uuid }
+                  tenantId: { type: integer }
+                  filters: { type: object, description: Applied dates and product scope. No case reason. }
+                  data:
+                    type: object
+                    required: [from, to, asOf, balances, activity, revenue, insights]
+                    properties:
+                      from: { type: string, format: date }
+                      to: { type: string, format: date }
+                      asOf: { type: string, format: date-time }
+                      canExport: { type: boolean, description: Present on interactive responses only }
+                      balances: { type: object, description: Current counts independent of the date filter }
+                      activity: { type: object }
+                      revenue: { type: array, items: { type: object }, description: Amendment payments only }
+                      insights:
+                        type: [object, 'null']
+                        description: Enrolled product only. Missing observations are not zeros. Not a settlement statement.
+                        required: [daily, cohorts, support, sales, unallocated, reconciliation]
+                        properties:
+                          daily:
+                            type: array
+                            maxItems: 366
+                            items:
+                              type: object
+                              properties:
+                                day: { type: string, format: date }
+                                observedAt: { type: string, format: date-time }
+                                release: { type: [string, 'null'] }
+                                units: { type: integer }
+                                holders: { type: integer }
+                                usable: { type: integer }
+                                active: { type: [integer, 'null'] }
+                                reporting: { type: [integer, 'null'] }
+                                adopted: { type: [integer, 'null'] }
+                          cohorts:
+                            type: array
+                            maxItems: 13
+                            items:
+                              type: object
+                              properties:
+                                month: { type: string }`);
+        for (const key of ['deadlines','units','buyers','renewed','cancelled','lapsed','unresolved']) L.push(`                                ${key}: { type: integer }`);
+        L.push(`                          support:
+                            type: [object, 'null']
+                            properties:
+                              tickets: { type: integer }
+                              answered: { type: integer }
+                              resolved: { type: integer }
+                              averageHours: { type: [number, 'null'] }
+                          unallocated: { type: integer }
+                          reconciliation:
+                            type: array
+                            description: Attributable orders by currency. Internal checks do not verify bank receipt.
+                            items:
+                              type: object
+                              required: [currency, orders, missing, pending, refunded, review, matched, matchedPayout]
+                              properties:
+                                currency: { type: string }
+                                orders: { type: integer }
+                                missing: { type: integer }
+                                pending: { type: integer }
+                                refunded: { type: integer }
+                                review: { type: integer }
+                                matched: { type: integer }
+                                matchedPayout: { type: string }
+                          sales:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                kind: { type: string, enum: [BASE, CHANGE] }
+                                currency: { type: string }
+                                orders: { type: integer }
+                                gross: { type: string }
+                                refunded: { type: string }
+                                net: { type: string }`);
+      } else if (verb === 'get' && (ownerHistory || staffHistory)) {
+        const roles = ownerHistory ? ['isHolder', 'isPurchaser'] : ['holderId', 'payerId'];
+        L.push(`            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [ownership]
+                    properties:
+                      activityReview:
+                        description: Optional independent activity summary. No IP or site identifiers. Staff previews are not findings.
+                        type: object
+                        properties:
+                          version: { type: integer, minimum: 1 }
+                          actions: { type: array, items: { type: string } }
+                          preview: { type: [object, 'null'] }
+                          items: { type: array, maxItems: 10, items: { type: object } }
+                      compliance:
+                        description: Optional scoped advisory review. Absent outside the pilot or without reviewer access. Does not grant rights.
+                        type: object
+                        properties:
+                          version: { type: integer, minimum: 1 }
+                          licenseRevision: { type: integer, minimum: 1 }
+                          status: { type: string, enum: [NONE, DECLARE, CLEAR, FINDING, APPEAL, UPHOLD, OVERTURN, EXCEPTION, EXPIRED] }
+                          policy: { type: object, description: Purchased terms and immutable checkout digest }
+                          actions: { type: array, items: { type: string } }
+                          items: { type: array, maxItems: 10, items: { type: object } }
+                      ownership:
+                        description: Current holder interval. Ownership does not establish current access.
+                        type: object
+                        additionalProperties: false
+                        required: [epoch, cause, holderType, unitOrdinal, effectiveFrom, recordedAt, ${roles.join(', ')}]
+                        properties:
+                          epoch: { type: integer, minimum: 1 }
+                          cause: { type: string, enum: [ISSUE, TRANSFER] }
+                          holderType: { type: string, enum: [USER, ORGANIZATION] }
+                          teamSeats: { type: integer, minimum: 1, maximum: 100 }
+                          operatorChangedAt: { type: string, format: date-time }
+                          unitOrdinal: { type: integer, minimum: 1 }
+                          effectiveFrom: { type: string, format: date-time }
+                          recordedAt: { type: string, format: date-time }`);
+        if (!ownerHistory) L.push('                          operatorId: { type: integer, minimum: 1 }');
+        for (const role of roles) L.push(`                          ${role}: { type: ${ownerHistory ? 'boolean' : 'integer'} }`);
+      } else if (packageAccess) {
+        L.push('            application/octet-stream:');
+        L.push('              schema: { type: string, format: binary }');
+      } else if (imageAccess) {
+        L.push("            'image/*':");
+        L.push('              schema: { type: string, format: binary }');
+      } else {
+        L.push('            application/json:');
+        L.push('              schema: { type: object, additionalProperties: true }');
+      }
+      if (packageAccess) {
+        L.push("        '409': { description: GRANT_IN_PROGRESS or GRANT_USED. Check download history rather than automatically replaying. }");
+        L.push("        '503': { description: DELIVERY_BUSY or FILE_UNAVAILABLE. No transfer started by this request. }");
+      }
+      if (personalTransfer && verb === 'post') L.push("        '409': { description: Offer expired or already decided, or eligibility, quota or revision changed }");
+      if (agreement && verb === 'post') L.push("        '409': { description: Decision already made or reviewed terms no longer available }");
+      if (teamSeats && verb === 'post') L.push("        '409': { description: Seat unavailable or agreement or revision changed }");
+      if (supportRating || ratingReview) L.push("        '409': { description: Stale rating or conflicting request key }");
+      if (supportRating) L.push("        '422': { description: Ineligible case }");
+      if (op.auth || signedInstallation) {
         L.push("        '401': { $ref: '#/components/responses/Unauthorized' }");
       }
       if (op.roles) {
@@ -360,6 +1020,11 @@ function buildYaml(doc) {
 
   L.push('components:');
   L.push('  securitySchemes:');
+  L.push('    installationSignature:');
+  L.push('      type: apiKey');
+  L.push('      in: header');
+  L.push('      name: Signature');
+  L.push('      description: Ed25519 HTTP Message Signature with Signature-Input, Content-Digest, X-Tenant-ID and Idempotency-Key (see licensing API contract).');
   L.push('    bearerAuth:');
   L.push('      type: http');
   L.push('      scheme: bearer');

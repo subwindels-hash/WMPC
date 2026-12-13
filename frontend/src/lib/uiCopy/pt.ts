@@ -224,6 +224,7 @@ My flight bookings\tMinhas reservas de voo
 B2B sourcing\tAprovisionamento B2B
 Delivery & fulfilment\tEntrega e cumprimento
 Learning & certification\tAprendizagem e certificação
+My Licenses\tMinhas licenças
 Digital library\tBiblioteca digital
 Social media services\tServiços de redes sociais
 Telegram shopping\tCompras pelo Telegram

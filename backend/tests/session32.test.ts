@@ -1,6 +1,7 @@
 import { readPrismaSchema } from './helpers/prismaSchema.js';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
+import { contract, verifyContract } from '../scripts/migration-contract.js';
 import path from 'node:path';
 import pkg from '@prisma/internals';
 import {
@@ -279,10 +280,15 @@ describe('baseline DDL builder — full schema generation', () => {
     expect(built.sql).not.toContain('auction_winners_one_live');
   }, 30000);
 
-  it('checked-in baseline migration matches the schema (no drift)', async () => {
+  it('locks the historical migration chain independently of the current DDL projection', async () => {
     const dmmf = (await pkg.getDMMF({ datamodel })) as unknown as Parameters<typeof buildBaselineSql>[0]['dmmf'];
     const fresh = buildBaselineSql({ datamodel, dmmf }).sql;
-    const checkedIn = fs.readFileSync(path.join(root, 'prisma', 'migrations', '000000000000_baseline', 'migration.sql'), 'utf8');
-    expect(checkedIn.replace(/\r\n?/g, '\n')).toBe(fresh.replace(/\r\n?/g, '\n'));
+    const saved = JSON.parse(fs.readFileSync(path.join(root, 'prisma', 'migration-contract.json'), 'utf8'));
+    const actual = contract(root, datamodel, fresh);
+    expect(actual).toEqual(saved);
+    expect(() => verifyContract(saved, actual)).not.toThrow();
+    const historical = fs.readFileSync(path.join(root, 'prisma/migrations/000000000000_baseline/migration.sql'), 'utf8');
+    expect(historical).not.toContain('CREATE TABLE "license_plan_revisions"');
+    expect(fresh).toContain('CREATE TABLE "license_plan_revisions"');
   }, 30000);
 });

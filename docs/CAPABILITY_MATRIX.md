@@ -98,17 +98,17 @@ which is the correct reading while hosted blockers remain open.
 
 | Artifact | Count | Measured from |
 |---|---|---|
-| Prisma models | 883 | `backend/prisma/schema.prisma` |
+| Prisma models | 904 | `backend/prisma/schema.prisma` |
 | Prisma enums | 115 | `backend/prisma/schema.prisma` |
-| Migrations | 157 | `backend/prisma/migrations/` |
-| Mounted API route groups | 239 | `backend/src/routes/index.ts` |
-| Route modules | 238 | `backend/src/routes/*.routes.ts` |
-| Service modules | 516 | `backend/src/services/` |
+| Migrations | 193 | `backend/prisma/migrations/` |
+| Mounted API route groups | 240 | `backend/src/routes/index.ts` |
+| Route modules | 239 | `backend/src/routes/*.routes.ts` |
+| Service modules | 536 | `backend/src/services/` |
 | Queue workers | 4 | `backend/src/queue/*.worker.ts` |
-| Backend test files | 534 | `backend/tests/` |
-| Frontend test files | 222 | `frontend/tests/` |
-| Browser E2E specs | 11 | `frontend/e2e/` |
-| Frontend pages | 349 | `frontend/src/app/**/page.tsx` |
+| Backend test files | 556 | `backend/tests/` |
+| Frontend test files | 241 | `frontend/tests/` |
+| Browser E2E specs | 18 | `frontend/e2e/` |
+| Frontend pages | 354 | `frontend/src/app/**/page.tsx` |
 | CI/CD workflows | 9 | `.github/workflows/` |
 | Operational runbooks | 15 | `docs/ops/*-runbook.md` |
 

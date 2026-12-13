@@ -41,6 +41,7 @@ import {
  *  slimmer shapes returned by discovery/recommendation endpoints and the
  *  public shared-wishlist projection. */
 export interface PurchasableProduct {
+  licenseRevisionId?: number;
   id: number;
   name: string;
   price: string | number;
@@ -114,6 +115,7 @@ export function toCartPayload(
   const variation = product.variations?.find(v => v.id === chosen?.variationId);
   return {
     productId: product.id,
+    licenseRevisionId: product.licenseRevisionId,
     vendorId: Number(product.vendor_id) || 0,
     vendorName: product.vendor?.vendor_profile?.business_name || 'WMPC Vendor',
     name: product.name,

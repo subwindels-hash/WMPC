@@ -909,6 +909,7 @@ enum OnboardingStatus {
 // ---- Digital product extension (Step 101) ----
 
 model DigitalProduct {
+  managed_licensing Boolean @default(false)
 
   id                    Int      @id @default(autoincrement())
   tenant_id      Int?     @map("tenant_id")
@@ -961,11 +962,27 @@ model DigitalAccess {
 // ---- License keys (Step 101 license management) ----
 
 model LicenseKey {
+  // Legacy inventory has a plaintext key. Managed rows only have a sealed key.
+  public_id       String? @unique @db.Uuid
+  base_line_id    Int?
+  suspended_by    String?
+  unit_ordinal    Int?
+  seller_id       Int?
+  purchased_at    DateTime? @db.Timestamptz(3)
+  activation_cap  Int?
+  key_digest      String? @unique
+  key_envelope    String?
+  key_suffix      String?
+  key_version     Int?
+  @@unique([tenant_id, base_line_id, unit_ordinal])
+  @@unique([tenant_id, id])
+  @@index([tenant_id, seller_id, created_at, id])
+  @@index([tenant_id, assigned_to_user_id, created_at, id])
 
   id                  Int              @id @default(autoincrement())
   tenant_id      Int?     @map("tenant_id")
   digital_product_id  Int              @map("digital_product_id")
-  key                 String           @unique
+  key                 String?          @unique
   status              LicenseKeyStatus @default(AVAILABLE)
   assigned_to_user_id Int?             @map("assigned_to_user_id")
   created_at          DateTime         @default(now()) @map("created_at")
@@ -1244,4 +1261,359 @@ model ProductRegionPricing {
   @@index([tenant_id])
   @@map("product_region_pricing")
 
+}
+
+// Managed licensing: composite ownership FKs and immutability are enforced
+// in migration 20261213120000_managed_licensing, including legacy parents.
+model LicensePlanRevision {
+  id                 Int @id @default(autoincrement())
+  tenant_id          Int
+  digital_product_id Int
+  seller_id          Int
+  plan_id            String @db.Uuid
+  revision           Int
+  terms              Json
+  published_at       DateTime? @default(now()) @db.Timestamptz(3)
+  retired_at         DateTime? @db.Timestamptz(3)
+  @@unique([tenant_id, plan_id, revision])
+  @@unique([tenant_id, id, digital_product_id, seller_id])
+  @@index([tenant_id, digital_product_id, retired_at])
+  @@map("license_plan_revisions")
+}
+
+model LicenseLine {
+  agreement_id Int? @unique
+  checkout_digest String?
+  purchased_version_id String? @db.Uuid
+  id                 Int @id @default(autoincrement())
+  tenant_id          Int
+  order_id           Int
+  order_item_id      Int
+  digital_product_id Int
+  seller_id          Int
+  customer_id        Int
+  revision_id        Int
+  units              Int
+  created_at         DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([tenant_id, order_item_id])
+  @@unique([tenant_id, id, digital_product_id, seller_id, customer_id], map: "license_line_owner")
+  @@index([tenant_id, order_id])
+  @@map("license_lines")
+}
+
+model LicenseRight {
+  id         BigInt @id @default(autoincrement())
+  tenant_id  Int
+  license_id Int
+  kind       String
+  mode       String
+  starts_at  DateTime? @db.Timestamptz(3)
+  ends_at    DateTime? @db.Timestamptz(3)
+  @@unique([tenant_id, license_id, kind])
+  @@index([tenant_id, kind, ends_at, id])
+  @@map("license_rights")
+}
+
+model LicenseChange {
+  transfer_to Int?
+  transfer_actor Int?
+  transfer_until DateTime? @db.Timestamptz(3)
+  seat_scope String?
+  seat_contract String?
+  seat_member_id Int?
+  seat_user_id Int?
+  seat_actor_id Int?
+  seat_until DateTime? @db.Timestamptz(3)
+  recovery_proof_id Int?
+  recovery_reviewer_id Int?
+  upgrade_revision_id Int?
+  dispute_id             Int?
+  dispute_reviewer_id    Int?
+  @@unique([tenant_id, license_id, dispute_id, kind], map: "license_dispute_action")
+  refund_credit_id       Int? @unique
+  change_order_id        Int? @unique
+  purchase               Json?
+  id                     BigInt @id @default(autoincrement())
+  tenant_id              Int
+  license_id             Int
+  sequence               Int
+  kind                   String
+  source_fact_id         String
+  payment_transaction_id Int?
+  wallet_ledger_id       Int?
+  created_at             DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([tenant_id, license_id, sequence])
+  @@unique([tenant_id, license_id, source_fact_id, kind])
+  @@index([tenant_id, kind, created_at, id])
+  @@map("license_changes")
+}
+
+// A pending pairing becomes an activation only when opened_at is set.
+model LicenseActivation {
+  ownership_epoch Int @default(1)
+  id                 String    @id @db.Uuid
+  tenant_id          Int
+  license_id         Int
+  installation_id    String    @db.Uuid
+  public_key         String
+  target_digest      String
+  target_envelope    String
+  environment        String
+  installed_version  String?
+  challenge_digest   String?
+  expires_at         DateTime  @db.Timestamptz(3)
+  created_at         DateTime  @default(now()) @db.Timestamptz(3)
+  opened_at          DateTime? @db.Timestamptz(3)
+  closed_at          DateTime? @db.Timestamptz(3)
+  close_reason       String?
+  @@index([tenant_id, license_id, opened_at, id])
+  @@map("license_activations")
+}
+
+model LicenseRequest {
+  license_id Int?
+  ownership_epoch Int?
+  tenant_id      Int
+  principal      String
+  operation      String
+  token          String @db.Uuid
+  request_digest String
+  resource_id    String @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(3)
+  @@id([tenant_id, principal, operation, token])
+  @@index([tenant_id, created_at])
+  @@map("license_requests")
+}
+
+// Publication is an irreversible transition. Withdrawal preserves the manifest.
+model ProductVersion {
+  compatibility      Json?
+  id                 String @id @db.Uuid
+  tenant_id          Int
+  digital_product_id Int
+  seller_id          Int
+  version            String
+  channel            String
+  kind               String
+  changelog          String
+  minimum_version    String?
+  size               Int
+  sha256             String
+  scan_state         String @default("PENDING")
+  sequence           Int?
+  manifest           String?
+  signature          String?
+  created_at         DateTime @default(now()) @db.Timestamptz(3)
+  published_at       DateTime? @db.Timestamptz(3)
+  withdrawn_at       DateTime? @db.Timestamptz(3)
+  withdrawal_reason  String?
+  @@unique([tenant_id, digital_product_id, channel, version], map: "product_release_number")
+  @@unique([tenant_id, digital_product_id, channel, sequence], map: "product_release_sequence")
+  @@unique([tenant_id, digital_product_id, seller_id, id], map: "product_release_owner")
+  @@map("product_versions")
+}
+
+// Single-use, principal-bound ticket. Only the digest is persisted.
+model ProductDownloadRecord {
+  ownership_epoch Int @default(1)
+  id                 String @id @db.Uuid
+  tenant_id          Int
+  license_id         Int
+  digital_product_id Int
+  seller_id          Int
+  version_id         String @db.Uuid
+  customer_id        Int
+  activation_id      String? @db.Uuid
+  grant_digest       String @unique
+  created_at         DateTime @db.Timestamptz(3)
+  expires_at         DateTime @db.Timestamptz(3)
+  consumed_at        DateTime? @db.Timestamptz(3)
+  @@index([tenant_id, license_id, created_at, id], map: "license_download_history")
+  @@map("product_download_records")
+}
+
+// Transactional outbox. Only opaque references and scheduling data, never credentials.
+model LicenseNotice {
+  id BigInt @id @default(autoincrement())
+  tenant_id Int
+  license_id Int?
+  version_id String? @db.Uuid
+  audience String
+  kind String
+  event_key String
+  right_kind String?
+  deadline DateTime? @db.Timestamptz(3)
+  due_at DateTime @default(now()) @db.Timestamptz(3)
+  after_id Int @default(0)
+  attempts Int @default(0)
+  lease String? @db.Uuid
+  lease_until DateTime? @db.Timestamptz(3)
+  inbox_done Boolean @default(false)
+  outcome String?
+  @@unique([tenant_id,event_key,audience])
+  @@map("license_notices")
+}
+
+// Authoring and restricted instructions must not enter public catalog attachments.
+model ProductGuideRevision {
+  id                 Int @id @default(autoincrement())
+  tenant_id          Int
+  digital_product_id Int
+  seller_id          Int
+  guide_id           String @db.Uuid
+  revision           Int
+  locale             String
+  audience           String
+  from_version       String?
+  before_version     String?
+  content            Json
+  created_at         DateTime @default(now()) @db.Timestamptz(3)
+  published_at       DateTime? @db.Timestamptz(3)
+  retired_at         DateTime? @db.Timestamptz(3)
+  @@unique([tenant_id,guide_id,revision], map: "product_guide_revision")
+  @@index([tenant_id,digital_product_id,seller_id,id],map: "product_guide_list")
+  @@map("product_guide_revisions")
+}
+
+model LicenseAgreement {
+  id Int @id @default(autoincrement())
+  public_id String @unique @db.Uuid
+  tenant_id Int
+  org_id Int
+  owner_member_id Int
+  owner_id Int
+  seller_id Int
+  digital_product_id Int
+  product_id Int
+  revision_id Int
+  amount Decimal @db.Decimal(12,2)
+  seats Int
+  currency String
+  digest String
+  offered_at DateTime @db.Timestamptz(3)
+  expires_at DateTime @db.Timestamptz(3)
+  decision String?
+  decided_at DateTime? @db.Timestamptz(3)
+  @@index([tenant_id,seller_id,product_id,id],map:"agreement_seller")
+  @@index([tenant_id,owner_id,org_id,id],map:"agreement_owner")
+  @@map("license_agreements")
+}
+
+model LicenseHook {
+  id                 String @id @db.Uuid
+  tenant_id          Int
+  seller_id          Int
+  product_id         Int
+  digital_product_id Int
+  destination        String
+  topics             String[]
+  state              String @default("PENDING")
+  key_version        Int @default(1)
+  created_at         DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([tenant_id, id])
+  @@map("license_hooks")
+}
+
+model LicenseHookDelivery {
+  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   Int
+  hook_id     String @db.Uuid
+  change_id   BigInt?
+  topic       String
+  created_at  DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  state       String @default("QUEUED")
+  attempts    Int @default(0)
+  replays     Int @default(0)
+  due_at      DateTime @default(now()) @db.Timestamptz(3)
+  lease       String? @db.Uuid
+  last_status Int?
+  @@unique([hook_id, change_id])
+  @@index([tenant_id, hook_id, created_at(sort: Desc), id], map: "license_hook_history")
+  @@map("license_hook_deliveries")
+}
+
+model LicenseSupportCycle {
+  id            String   @id @db.Uuid
+  mandate_id    String   @db.Uuid
+  cycle         Int
+  tenant_id     Int
+  license_id    Int
+  owner_id      Int
+  consent       Json
+  accepted_at   DateTime @db.Timestamptz(3)
+  notified_at   DateTime @db.Timestamptz(3)
+  coverage_end  DateTime @db.Timestamptz(3)
+  due_at        DateTime @db.Timestamptz(3)
+  attempts      Int      @default(0)
+  state         String   @default("SCHEDULED")
+  paid_order_id Int?     @unique
+  @@unique([tenant_id, mandate_id, cycle])
+  @@index([tenant_id, license_id, notified_at(sort: Desc)], map: "license_support_history")
+  @@index([tenant_id, license_id, coverage_end, notified_at(sort: Desc)], map: "support_cycle_cohorts")
+  @@map("license_support_cycles")
+}
+
+model LicenseBrandRevision {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int
+  seller_id   Int
+  product_id  Int
+  revision    Int
+  content     Json
+  state       String   @default("PENDING")
+  reviewer_id Int?
+  created_at  DateTime @default(now()) @db.Timestamptz(3)
+  version     Int      @default(1)
+
+  @@unique([tenant_id, seller_id, product_id, revision])
+  @@index([tenant_id, state, id], map: "license_brand_review")
+  @@map("license_brand_revisions")
+}
+
+model LicenseComplianceEvent {
+  id          String    @id @db.Uuid
+  tenant_id   Int
+  license_id  Int
+  sequence    Int
+  revision_id Int
+  actor_id    Int
+  action      String
+  evidence    Json
+  created_at  DateTime  @db.Timestamptz(3)
+  expires_at  DateTime? @db.Timestamptz(3)
+
+  @@unique([tenant_id, license_id, sequence])
+  @@map("license_compliance_events")
+}
+
+model LicenseActivityReview {
+  id          String   @id @db.Uuid
+  tenant_id   Int
+  license_id  Int
+  sequence    Int
+  actor_id    Int
+  action      String
+  reason      String
+  snapshot    Json
+  observed_at DateTime @db.Timestamptz(3)
+  created_at  DateTime @db.Timestamptz(3)
+  @@unique([tenant_id, license_id, sequence])
+  @@map("license_activity_reviews")
+}
+
+model LicenseDailyObservation {
+  tenant_id       Int
+  seller_id       Int
+  product_id      Int
+  day             DateTime @db.Date
+  observed_at     DateTime @db.Timestamptz(3)
+  units           Int
+  holders         Int
+  usable          Int
+  active          Int?
+  reporting       Int?
+  current_release String?
+  adopted         Int?
+  @@id([tenant_id, product_id, day])
+  @@map("license_daily_observations")
 }

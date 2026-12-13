@@ -176,11 +176,14 @@ async function certifyStorage(): Promise<void> {
     if (!bytes || !Buffer.from(bytes).equals(content)) throw new Error('downloaded bytes differ');
     await client.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }));
   });
-  await check('storage.malware.clean', async () => { await scanBufferForMalware(content); });
+  await check('storage.malware.clean', async () => {
+    const scan = await scanBufferForMalware(content);
+    if (!scan.clean || scan.response === 'scanner-disabled-development') throw new Error('Scanner did not verify the sample');
+  });
   await check('storage.malware.eicar-rejected', async () => {
     const eicar = Buffer.from('X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*');
     await scanBufferForMalware(eicar).then(() => { throw new Error('EICAR test file was accepted'); }, (error: unknown) => {
-      if (!clean(error).includes('malware scanner')) throw error;
+      if (!(error instanceof Error) || !('code' in error) || error.code !== 'MALWARE_DETECTED') throw error;
     });
   });
 }

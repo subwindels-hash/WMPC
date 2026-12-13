@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 const LINKS = [
   { href: '/vendor/products', label: 'Overview', icon: '📊', exact: true },
   { href: '/vendor/products/new', label: 'Add New Product', icon: '➕' },
+  { href: '/vendor/products/licensing', label: 'Licensing', icon: '🔑' },
   { href: '/vendor/products/media', label: 'Media Library', icon: '🖼️' },
   { href: '/vendor/products/inventory', label: 'Inventory & Warehouses', icon: '📦' },
   { href: '/vendor/products/bulk', label: 'Bulk Import / Export', icon: '📥' },

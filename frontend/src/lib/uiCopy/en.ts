@@ -252,6 +252,7 @@ export const EN_UI_COPY: readonly string[] = [
   'B2B sourcing',
   'Delivery & fulfilment',
   'Learning & certification',
+  'My Licenses',
   'Digital library',
   'Social media services',
   'Telegram shopping',

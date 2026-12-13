@@ -80,7 +80,7 @@ const SECRET_KEYS = [
   'password', 'pass', 'secret', 'token', 'accesstoken', 'refreshtoken', 'apikey', 'api_key',
   'authorization', 'auth', 'cookie', 'session', 'otp', 'code', 'pin', 'cvv', 'card', 'cardnumber',
   'pan', 'privatekey', 'private_key', 'signature', 'bvn', 'nin', 'ssn', 'accountnumber',
-  'account_number',
+  'account_number', 'grant', 'challenge', 'licensekey', 'license_key', 'key_envelope', 'key_digest', 'grant_digest', 'xstepuptoken',
 ];
 
 const PERSONAL_KEYS: Record<string, 'email' | 'phone' | 'partial'> = {
@@ -105,6 +105,8 @@ const LONG_DIGITS = /\b\d{7,}\b/g;
 
 export function redactText(value: string): string {
   return value
+    .replace(/\bWIND(?:-[A-Z2-7]{4}){8}\b/gi, '[redacted]')
+    .replace(/(["']?(?:grant|challenge)["']?\s*[:=]\s*["']?)[a-f0-9]{64}\b/gi, '$1[redacted]')
     .replace(EMAIL_PATTERN, (match) => maskValue(match, 'email'))
     .replace(LONG_DIGITS, (match) => maskValue(match, 'phone'));
 }

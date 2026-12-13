@@ -27,7 +27,7 @@ const authLimit = 'Also limited to 20 authentication attempts per 15 minutes per
 
 export const PUBLIC_OPERATIONS = [
   { id: 'auth_login', group: 'Authentication', title: 'Sign in', controller: 'auth', schema: 'loginSchema', body: true,
-    description: 'Authenticate an existing account. A two-factor-enabled account returns twoFactorRequired and twoFactorUserId instead of tokens; complete the two-factor endpoint before calling protected operations.',
+    description: 'Authenticate an existing account. Some deployments require the interactive sign-in flow. If specifying a portal, use the same portal through both steps. A two-factor-enabled account returns twoFactorRequired and twoFactorUserId instead of tokens; complete the two-factor endpoint before calling protected operations.',
     request: { email: 'developer@example.invalid', password: '<your-password>' },
     data: { oneOf: [login, object({ twoFactorRequired: { const: true }, twoFactorUserId: integer, user: profile })] },
     example: { ...tokenExample, user: userExample }, limit: authLimit, errors: ['401', '403'] },
@@ -81,7 +81,7 @@ export const PUBLIC_OPERATIONS = [
     description: 'Requires access to the order as its buyer or seller. Returns the shipment, or null when none is recorded. Unrelated callers receive an authorization error.',
     data: { anyOf: [shipment, { type: 'null' }] }, example: null, errors: ['403', '404'] },
   { id: 'creator_myLibrary', group: 'Digital products', title: 'Read your purchased library', controller: 'creator',
-    description: 'Lists the caller’s non-revoked digital access records. Expiry and download restrictions still apply; a library entry does not imply unlimited downloads. This operation does not resolve or consume a download.',
+    description: 'Lists the caller’s non-revoked legacy digital access records. Managed licenses are separate; see My Licenses and the Licensing API v1 guide. Expiry and download restrictions still apply; a library entry does not imply unlimited downloads. This operation does not resolve or consume a download.',
     data: list(access), example: [] },
   { id: 'appointment_upcoming', group: 'Bookings', title: 'List your upcoming appointments', controller: 'appointment',
     description: 'Returns the caller’s future, non-cancelled customer appointments, ordered by start time. This is not the vendor’s schedule. No booking, cancellation or payment is performed by this read.', data: list(appointment), example: [] },

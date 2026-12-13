@@ -34,7 +34,7 @@ import {
   verifySecurityPin,
   viewMySecurityPin,
 } from '../src/services/identitySecurity/securityPin.service.js';
-import { issueStepUpToken } from '../src/services/identitySecurity/stepUp.service.js';
+import { issueStepUpToken, verifyStepUpToken } from '../src/services/identitySecurity/stepUp.service.js';
 import { listSecurityAudit, verifySecurityAuditChain } from '../src/services/identitySecurity/securityAudit.service.js';
 
 const TEST_PASSWORD = 'CorrectHorseBatteryStaple1!';
@@ -253,6 +253,35 @@ describeDb('Customer identification, Security PIN and identification privacy (Se
     const ids = registrations.map((r) => r.customerId);
     expect(new Set(ids).size).toBe(registrations.length);
     ids.forEach((id) => expect(id).toMatch(/^\d{6}$/));
+  });
+
+  itDb('binds a key replacement grant to its owner, purpose and selected license',async()=>{
+    const user=await createUser('rotation');
+    createdUserIds.push(user.userId);
+    const licenseId=crypto.randomUUID();
+    const grant=await issueStepUpToken({userId:user.userId,password:TEST_PASSWORD,purpose:'ROTATE_LICENSE_KEY',licenseId});
+    expect(verifyStepUpToken(grant.token,'ROTATE_LICENSE_KEY')).toMatchObject({licenseId,userId:user.userId});
+    expect(()=>verifyStepUpToken(grant.token,'REVEAL_LICENSE_KEY')).toThrow();
+  });
+
+  itDb('isolates a succession grant from ordinary rotation and key reveal', async () => {
+    const user = await createUser('succession');
+    createdUserIds.push(user.userId);
+    const licenseId = crypto.randomUUID();
+    const grant = await issueStepUpToken({ userId: user.userId, password: TEST_PASSWORD, purpose: 'LICENSE_SUCCESSION', licenseId });
+    expect(grant.expiresIn).toBe(300);
+    expect(verifyStepUpToken(grant.token, 'LICENSE_SUCCESSION')).toMatchObject({ licenseId, userId: user.userId });
+    expect(() => verifyStepUpToken(grant.token, 'ROTATE_LICENSE_KEY')).toThrow();
+    expect(() => verifyStepUpToken(grant.token, 'REVEAL_LICENSE_KEY')).toThrow();
+  });
+
+  itDb('binds personal transfer confirmation separately from organization succession', async () => {
+    const user = await createUser('transfer');
+    createdUserIds.push(user.userId);
+    const licenseId = crypto.randomUUID();
+    const grant = await issueStepUpToken({ userId: user.userId, password: TEST_PASSWORD, purpose: 'LICENSE_TRANSFER', licenseId });
+    expect(verifyStepUpToken(grant.token, 'LICENSE_TRANSFER')).toMatchObject({ licenseId, userId: user.userId });
+    expect(() => verifyStepUpToken(grant.token, 'LICENSE_SUCCESSION')).toThrow();
   });
 
   itDb('AC-06: no administrator can read a password or a reusable PIN', async () => {

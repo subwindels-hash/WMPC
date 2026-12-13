@@ -1,5 +1,6 @@
 'use client';
 
+import Guides from '@/components/licensing/Guides';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
@@ -82,6 +83,7 @@ function LibraryWorkspace() {
                 </div>
                 <Button size="sm" onClick={() => download(item.digital_product.id, item.digital_product.product.name)}>Download</Button>
               </div>
+              <Guides buyer productId={item.digital_product.product.id}/>
             </Card>
           ))}
         </div>
@@ -107,9 +109,11 @@ export default function LibraryPage() {
       eyebrow="Services & Experiences · Digital library"
       actions={
         isAuthenticated ? (
+          <><Link href="/library/licenses" className="rounded-lg bg-orange-700 px-5 py-2.5 text-xs font-bold text-white">My Licenses</Link>
+          <Link href="/library/licenses?view=updates" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-slate-100">Update Center</Link>
           <Link href="/products" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-[#E5E7EB]">
             Find your next download
-          </Link>
+          </Link></>
         ) : (
           <>
             <Link href="/login?redirect=%2Flibrary" className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-[#E5E7EB]">

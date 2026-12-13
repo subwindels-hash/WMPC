@@ -1,0 +1,175 @@
+{
+  "base": "/api/v1/licensing",
+  "operations": [
+    {
+      "id": "plans",
+      "title": "List plans",
+      "path": "/products/{productId}/plans",
+      "auth": "Public",
+      "status": 200,
+      "body": null,
+      "notes": "Read published offers for an active digital product. An empty list is not a grant. Use nextBefore as before for the next page.",
+      "method": "GET"
+    },
+    {
+      "id": "verify",
+      "title": "Verify a license",
+      "path": "/verify",
+      "auth": "Owner",
+      "status": 200,
+      "body": {
+        "productId": 42,
+        "key": "<owner-entered license key>"
+      },
+      "notes": "Check ownership and read the current decision. No seat is reserved. Never send a customer token to installed software.",
+      "method": "POST"
+    },
+    {
+      "id": "pair",
+      "title": "Create a pairing",
+      "path": "/me/licenses/{id}/pairings",
+      "auth": "Owner",
+      "status": 201,
+      "body": {
+        "productId": 42,
+        "key": "<owner-entered license key>",
+        "installationId": "33000000-3333-4333-8333-333333333333",
+        "publicKey": "<43-character public key>",
+        "host": "studio.example",
+        "environment": "PRODUCTION",
+        "installedVersion": "1.2.0"
+      },
+      "notes": "Use the public license UUID for id. The owner approves the descriptor. Hand the pairing ID and five-minute challenge back to the same installation.",
+      "method": "POST"
+    },
+    {
+      "id": "activate",
+      "title": "Activate an installation",
+      "path": "/activations",
+      "auth": "Installation",
+      "status": 201,
+      "body": {
+        "pairingId": "22000000-2222-4222-8222-222222222222",
+        "installationId": "33000000-3333-4333-8333-333333333333",
+        "productId": 42,
+        "challenge": "<pairing challenge>"
+      },
+      "notes": "Redeem the pairing using its ID as keyid. Keep the returned activationId for further calls. Only an open installation consumes a seat.",
+      "method": "POST"
+    },
+    {
+      "id": "check",
+      "title": "Check an installation",
+      "path": "/installations/check",
+      "auth": "Installation",
+      "status": 200,
+      "body": {
+        "activationId": "22000000-2222-4222-8222-222222222222",
+        "productId": 42,
+        "installedVersion": "1.2.0"
+      },
+      "notes": "Read the decision directly from data. installedVersion is optional. A successful response can still deny use.",
+      "method": "POST"
+    },
+    {
+      "id": "release",
+      "title": "Release a seat",
+      "path": "/activations/{activationId}/deactivate",
+      "auth": "Owner or installation",
+      "status": 200,
+      "body": {
+        "reason": "Moving to a new host"
+      },
+      "notes": "Close the binding with a reason of 3–500 characters. The response contains closedAt, used and limit. A new target must pair again.",
+      "method": "POST"
+    },
+    {
+      "id": "update",
+      "title": "Check for updates",
+      "path": "/updates/check",
+      "auth": "Installation",
+      "status": 200,
+      "body": {
+        "activationId": "22000000-2222-4222-8222-222222222222",
+        "productId": 42,
+        "installedVersion": "1.2.0",
+        "channel": "stable"
+      },
+      "notes": "Use a three-part numeric installedVersion. Check eligible and compatible, not just available. A release announcement alone does not authorize a download.",
+      "method": "POST"
+    },
+    {
+      "id": "grant",
+      "title": "Request a download",
+      "path": "/downloads",
+      "auth": "Owner or installation",
+      "status": 200,
+      "body": {
+        "licenseId": "11000000-1111-4111-8111-111111111111",
+        "versionId": "44000000-4444-4444-8444-444444444444",
+        "activationId": "22000000-2222-4222-8222-222222222222"
+      },
+      "notes": "Signed installations include activationId; owners omit it. The response includes a short-lived grant, expiresAt, size and SHA-256 digest. Keep the grant in memory.",
+      "method": "POST"
+    },
+    {
+      "id": "consume",
+      "title": "Download a release",
+      "path": "/downloads/consume",
+      "auth": "Owner or installation",
+      "status": 200,
+      "body": {
+        "grant": "<single-use grant>",
+        "activationId": "22000000-2222-4222-8222-222222222222"
+      },
+      "notes": "Use the same identity as the grant request. Owners omit activationId. Expect binary bytes. Validate the size and digest before installing. Never put the grant in a URL. On a conflict or interrupted delivery, check download history instead of automatically retrying.",
+      "method": "POST"
+    },
+    {
+      "id": "renew",
+      "title": "Review renewals",
+      "path": "/me/licenses/{id}/renewals",
+      "auth": "Owner",
+      "status": 200,
+      "body": null,
+      "notes": "Use the public license UUID for id. Read available offers and paid changes. Direct the owner to My Licenses for payment and recheck each right afterward.",
+      "method": "GET"
+    }
+  ],
+  "helper": "// Use only with the fresh response to your signed installation check.\n// This is a decision reader, not a signature verifier or an offline lease.\nexport function installationUse(\n  status: number,\n  body: unknown,\n  expected: { productId: number; licenseId: string },\n): 'allow' | 'deny' | 'unavailable' {\n  const object = (value: unknown): value is Record<string, unknown> =>\n    typeof value === 'object' && value !== null && !Array.isArray(value);\n  if (status !== 200 || !object(body) || body.success !== true || !object(body.data)) {\n    return 'unavailable';\n  }\n  const d = body.data;\n  if (\n    !Number.isSafeInteger(expected.productId) ||\n    expected.productId < 1 ||\n    !/^[\\da-f]{8}-(?:[\\da-f]{4}-){3}[\\da-f]{12}$/i.test(expected.licenseId) ||\n    d.productId !== expected.productId ||\n    d.licenseId !== expected.licenseId ||\n    !object(d.use) ||\n    !object(d.activation) ||\n    typeof d.activation.bindingValid !== 'boolean' ||\n    typeof d.use.allowed !== 'boolean'\n  )\n    return 'unavailable';\n  if (d.use.allowed === false || d.activation.bindingValid === false) return 'deny';\n  return d.status === 'ACTIVE' && d.use.allowed === true && d.activation.bindingValid === true\n    ? 'allow'\n    : 'unavailable';\n}\n",
+  "receiver": "// Use on a server, before processing the delivery. Never take the pin from the request.\nexport async function verifyLicenseWebhook(\n  rawBody: string,\n  headers: Headers,\n  expected: {\n    publicKey: string;\n    keyVersion: number;\n    subscriptionId: string;\n    tenantId: number;\n    productId: number;\n    topics: readonly string[];\n  },\n): Promise<boolean> {\n  try {\n    const timestamp = headers.get('X-WMPC-Timestamp') ?? '';\n    const version = headers.get('X-WMPC-Key-Version');\n    const signature = headers.get('X-WMPC-Signature') ?? '';\n    const time = Date.parse(timestamp);\n    if (\n      !Number.isFinite(time) ||\n      Math.abs(Date.now() - time) > 300_000 ||\n      version !== String(expected.keyVersion) ||\n      !/^ed25519=[A-Za-z0-9+/]{86}==$/.test(signature) ||\n      !/^[A-Za-z0-9_-]{43}$/.test(expected.publicKey)\n    )\n      return false;\n    const bytes = (value: string) => Uint8Array.from(atob(value), (c) => c.charCodeAt(0));\n    const key = await crypto.subtle.importKey(\n      'raw',\n      bytes(expected.publicKey.replace(/-/g, '+').replace(/_/g, '/') + '='),\n      'Ed25519',\n      false,\n      ['verify'],\n    );\n    const message = new TextEncoder().encode(`${timestamp}.${version}.${rawBody}`);\n    if (!(await crypto.subtle.verify('Ed25519', key, bytes(signature.slice(8)), message))) return false;\n    const event = JSON.parse(rawBody);\n    return (\n      event.version === 1 &&\n      event.subscriptionId === expected.subscriptionId &&\n      event.tenantId === expected.tenantId &&\n      event.productId === expected.productId &&\n      typeof event.deliveryId === 'string' &&\n      event.deliveryId.length === 36 &&\n      (event.topic === 'VERIFY'\n        ? typeof event.challenge === 'string' && event.challenge.length === 36\n        : expected.topics.includes(event.topic) &&\n          typeof event.licenseId === 'string' &&\n          Number.isSafeInteger(event.sequence) &&\n          event.sequence > 0)\n    );\n  } catch {\n    return false;\n  }\n}\n",
+  "examples": {
+    "TypeScript": {
+      "path": "sdk/typescript/examples/installation.ts",
+      "runtime": "Node.js 22+ with WebCrypto.",
+      "download": "downloadUpdate",
+      "code": "import { InstallationClient, type InstallationConfig } from '../src/installation';\n\n// Server side. Keep the private key in host storage across restarts.\nexport function connect(config: InstallationConfig, key: CryptoKey) {\n  return new InstallationClient(config, (bytes) => crypto.subtle.sign('Ed25519', key, bytes));\n}\n\n// Use the descriptor in My Licenses first. Save the returned binding.\nexport async function pair(client: InstallationClient, approval: unknown, requestId: string) {\n  return client.activate(approval, requestId);\n}\n\nexport async function check(client: InstallationClient, binding: Awaited<ReturnType<typeof pair>>) {\n  const decision = await client.check(binding, '1.2.0');\n  return decision.use; // allow | deny | unavailable\n}\n"
+    },
+    "PHP / WordPress": {
+      "path": "sdk/php/examples/wordpress.php",
+      "runtime": "PHP 8.1+ with Sodium and either WordPress HTTP or cURL.",
+      "download": "downloadUpdate",
+      "code": "<?php\nnamespace Example\\Licensing;\n\nuse Windels\\Wmpc\\InstallationClient;\n\n// Load the SDK with Composer. The host signer returns 64 raw bytes.\nfunction connect(array $config, \\Closure $sign): InstallationClient {\n    return new InstallationClient($config, $sign, InstallationClient::wordpress(...));\n}\n\n// Use the descriptor in My Licenses first. Save the returned binding.\nfunction pair(InstallationClient $client, array $approval, string $requestId): array {\n    return $client->activate($approval, $requestId);\n}\n\nfunction check(InstallationClient $client, array $binding): string {\n    $decision = $client->check($binding, '1.2.0');\n    return $decision['use']; // allow | deny | unavailable\n}\n"
+    },
+    "Python": {
+      "path": "sdk/python/examples/installation.py",
+      "runtime": "Python 3.9+ with the licensing extra (cryptography 44+).",
+      "download": "download_update",
+      "code": "from wmpc.installation import InstallationClient\n\n\ndef connect(config, signer):\n    # signer accepts bytes and returns the raw Ed25519 signature.\n    return InstallationClient(config, signer)\n\n\ndef pair(client, approval, request_id):\n    return client.activate(approval, request_id)\n\n\ndef check(client, binding):\n    return client.check(binding, \"1.2.0\")[\"use\"]\n"
+    },
+    "Java": {
+      "path": "sdk/java/examples/InstallationExample.java",
+      "runtime": "JDK 17 with Gson 2.13.2. Supply stable or beta as the fourth download argument.",
+      "download": "downloadUpdate",
+      "code": "import com.google.gson.JsonObject;\nimport com.windels.wmpc.sdk.InstallationClient;\n\nclass InstallationExample {\n    static InstallationClient connect(JsonObject config, InstallationClient.Signer signer) {\n        return new InstallationClient(config, signer);\n    }\n\n    static InstallationClient.Binding pair(InstallationClient client, JsonObject approval, String requestId) {\n        return client.activate(approval, requestId);\n    }\n\n    static String check(InstallationClient client, InstallationClient.Binding binding) {\n        return client.check(binding, \"1.2.0\").use();\n    }\n}\n"
+    },
+    ".NET": {
+      "path": "sdk/dotnet/examples/InstallationExample.cs",
+      "runtime": ".NET 8 with native libsodium for release verification. Use the async methods.",
+      "download": "DownloadUpdateAsync",
+      "code": "using System;\nusing System.Text.Json;\nusing System.Threading.Tasks;\nusing Windels.Wmpc;\n\nstatic class InstallationExample\n{\n    public static InstallationClient Connect(\n        InstallationClient.Config config, Func<byte[], byte[]> signer)\n        => new InstallationClient(config, signer);\n\n    public static Task<InstallationClient.Binding> Pair(\n        InstallationClient client, JsonElement approval, Guid requestId)\n        => client.ActivateAsync(approval, requestId);\n\n    public static async Task<string> Check(\n        InstallationClient client, InstallationClient.Binding binding)\n        => (await client.CheckAsync(binding, \"1.2.0\")).Use;\n}\n"
+    }
+  },
+  "licenseId": "11000000-1111-4111-8111-111111111111",
+  "productId": 42
+}

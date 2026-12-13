@@ -1,0 +1,14 @@
+# Opt-in overlay. Mount aggregate gauges only, never the private alert state.
+services:
+  node-exporter:
+    command: ["--path.rootfs=/host", "--collector.textfile.directory=/license-metrics"]
+    volumes:
+      - type: bind
+        source: ${LICENSE_METRICS_DIR:?Set the dedicated aggregate textfile directory}
+        target: /license-metrics
+        read_only: true
+        bind:
+          create_host_path: false
+  prometheus:
+    volumes:
+      - ./infra/observability/prometheus/licensing:/etc/prometheus/licensing:ro

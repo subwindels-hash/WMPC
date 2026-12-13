@@ -139,6 +139,49 @@ npm --prefix backend run observability:drill
 
 The drill touches no production traffic. It proves Detection → Alert → Investigation → Recovery → Verification → Incident Record and writes evidence to `operations/observability/incident-drill-latest.md`.
 
+## Licensing monitoring overlay
+
+The **WMPC Licensing Operations** dashboard is provisioned from `wmpc-licensing.json`. Its ten panels use the existing `wmpc-prometheus` data source. Without the optional overlay, no licensing series or licensing alerts are expected. The API metrics endpoint and bearer-token policy do not change.
+
+### One aggregate publisher per environment
+
+1. Follow [stateful licensing alerts](../licensing/deployment.md#stateful-licensing-alerts) for the private state directory and one-minute tenant probes. Use the same release for the pollers and publisher. Keep all checkpoints and aggregate output outside the checkout. Never mount the state directory as the textfile source. Use a dedicated host with trusted operators: the standard Node Exporter also has a read-only host root mount.
+2. Supply `LICENSE_MONITOR_TENANTS` privately as a comma-separated roster of 1–1,000 distinct positive tenant IDs, no spaces. Set `LICENSE_METRICS_DIR` to an absolute, separate directory writable only by the publisher and readable by the exporter. Neither directory may contain the other. Refresh all checkpoints after upgrading. Compare roster size to the approved inventory; an omitted tenant cannot be detected by the publisher.
+3. From `backend/`, after every polling round run `npm run -s license:metrics -- "$LICENSE_ALERT_STATE_DIR" "$LICENSE_METRICS_DIR"`. Process alerts even when probes report incidents. Exit 0 means publication, not tenant health. Exit 2 means publication failed: investigate immediately. Missing or malformed checkpoints preserve the old file and its timestamps. `wmpc-license.prom` is replaced atomically. Only aggregate counts, Unix seconds and fixed signal, severity, queue and reason labels leave the private state. No tenant IDs are exported. The queue and delivery totals are omitted when any reading is unavailable.
+4. On an approved isolated host with the existing Compose prerequisites, run from the repository root:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.licensing.yml --profile observability config --quiet
+docker compose -f docker-compose.yml -f docker-compose.licensing.yml --profile observability up -d node-exporter prometheus grafana
+```
+
+Keep the monitoring network private. Confirm the `node` scrape, `node_textfile_scrape_error == 0`, monitored/reporting counts and both ages before interpreting other panels. The overlay assumes **one** publishing node per environment. Do not sum replicas. `WmpcLicenseMonitoringStale` fires after 30 seconds of missing or incomplete coverage, timestamps over 30 seconds ahead or age over 180 seconds. An exporter outage can also make a signal disappear: **do not close incidents on disappearance**. Check private checkpoints and independent evidence.
+
+`WmpcLicenseIncident` tracks active counts by signal and severity, including recovery pending. Alertmanager groups alerts; critical alerts inhibit warnings only for the same alert name, service and signal. The default receivers retain notifications internally. Alertmanager timing is independent of CLI reminder timing. Never treat an aggregate severity transition as proof of individual recovery. Use the private tenant reports for investigation.
+
+### Loopback delivery drill
+
+From `backend/`, run `npm run -s license:drill` with Node Exporter 1.9.1, Prometheus 3.5.0 and Alertmanager 0.28.1 on `PATH`. On Linux with those approved Compose images already present, `bash scripts/license-drill-images.sh` extracts their binaries temporarily without pulling or starting containers. Use an isolated host with an executable temporary filesystem. The drill requires no credentials, running application, database or external receiver.
+
+The drill starts fresh loopback processes with temporary storage, uses the licensing rules and actual routing matchers, shortens evaluation and grouping delays, and substitutes a local webhook. It injects a synthetic integrity failure, waits for the critical firing receipt, queries every panel expression, then confirms recovery with backdated clean samples and waits for a resolved receipt. Require exit 0, 11 successful queries and exactly `firing,resolved` in order. Exit 2 or missing receipts are not evidence. This is not a Grafana rendering check, scheduler test, real-time recovery measurement or hosted delivery certification.
+
+### Licensing monitoring CI gate
+
+The `license-monitoring` job in `.github/workflows/ci.yml` runs independently of the other checks. `release-gate` depends on it in addition to the existing jobs. No staging secrets, database, Grafana server or hosted receiver are needed. The job validates Compose configuration and pulls just the three versioned monitoring images. It does not start the application stack.
+
+To reproduce on Linux with Docker, Node 22 and the approved images already cached, run from a clean checkout in `backend/`:
+
+```bash
+npm ci --ignore-scripts
+npm run observability:check
+node_modules/.bin/vitest run tests/license{Alerts,Metrics,Monitoring}.test.ts --maxWorkers=2
+bash scripts/license-drill-images.sh
+```
+
+The wrapper extracts the binaries, runs `amtool check-config`, `promtool check rules` and `promtool test rules`, then starts the temporary loopback drill. Running `npm run -s license:drill` directly only runs that last step. The generated fixture file is temporary and never loaded into the deployed rules directory. Its 28 alert assertions cover warning, escalation, resolution, missing series, incomplete coverage, age boundaries and clock skew. The 11 dashboard assertions use the provisioned expressions and compare sample labels and values. When changing a panel or query, review its expected results by panel ID and target reference in `backend/scripts/license-rule-cases.ts`. Do not regenerate expected results from query output.
+
+A successful job retains only the drill JSON for 14 days as `licensing-drill-<SHA>-<attempt>`. Inspect the Actions logs for configuration, rule, dashboard or receipt failures. Missing tools, missing samples, incorrect receipt order, incomplete JSON and timeouts must fail the job. A green job is synthetic integration evidence only. It does not prove Grafana rendering, production receiver delivery or deployment approval.
+
 ## Validation
 
 ```bash

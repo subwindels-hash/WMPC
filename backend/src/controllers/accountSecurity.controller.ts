@@ -35,6 +35,11 @@ const stepUpPurpose = z.enum([
   'SECURITY_HOLD_DECISION',
   'WITHDRAWAL_APPROVAL',
   'ADMIN_PIN_VERIFY',
+  'REVEAL_LICENSE_KEY',
+  'ROTATE_LICENSE_KEY',
+  'LICENSE_SUCCESSION',
+  'LICENSE_TRANSFER',
+  'LICENSE_SUPPORT_MANDATE',
 ]);
 
 function stepUpToken(req: Request): string | null {
@@ -72,12 +77,15 @@ export async function issueStepUp(req: Request, res: Response, next: NextFunctio
       password: z.string().min(1).max(256),
       totpCode: z.string().trim().min(6).max(10).optional(),
       purpose: stepUpPurpose,
-    }).strict().parse(req.body);
+      licenseId: z.string().uuid().toLowerCase().optional(),
+    }).strict().refine(v => (['ROTATE_LICENSE_KEY','LICENSE_SUCCESSION','LICENSE_TRANSFER','LICENSE_SUPPORT_MANDATE'].includes(v.purpose)) === !!v.licenseId,
+      'Provide a license ID only for key rotation, transfer, support auto-renewal or operator handover').parse(req.body);
     const grant = await stepUp.issueStepUpToken({
       userId: userId(req),
       password: body.password,
       totpCode: body.totpCode,
       purpose: body.purpose,
+      licenseId: body.licenseId,
       ipAddress: req.ip ?? null,
       userAgent: req.header('user-agent') ?? null,
     });

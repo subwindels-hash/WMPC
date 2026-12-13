@@ -17,7 +17,7 @@ function tablesIn(sql: string, regex: RegExp): string[] {
 describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
   const { enabled, forced, candidates } = census();
 
-  it('census matches reality: 855 tenant-bound tables, 154 already FORCE, 701 candidates', () => {
+  it('census matches reality: 877 tenant-bound tables, 177 already FORCE, 700 candidates', () => {
     // 731 static `ALTER TABLE "x" ENABLE ROW LEVEL SECURITY` statements +
     // 60 tables across PL/pgSQL `FOREACH ... IN ARRAY ARRAY[...]` additive
     // verticals (vendor payout, marketplace funding, security identity,
@@ -76,9 +76,12 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     // table (push_subscriptions) ships ENABLE+FORCE from
     // 20261127120000_post_purchase_reviews_alerts_push, moving `enabled` and
     // `forced` together while keeping the ENABLE-only candidate set at 701.
-    expect(enabled.size).toBe(856);
-    expect(forced.size).toBe(155);
-    expect(candidates.length).toBe(701); // 856 enabled - 155 already FORCE
+    // Licensing adds 21 forced tables and makes existing license_keys FORCE.
+    expect(enabled.size).toBe(877);
+    expect(forced.size).toBe(177);
+    expect(candidates.length).toBe(700);
+    expect(forced.has('license_keys')).toBe(true);
+    expect(rollback).not.toContain('ALTER TABLE "license_keys" NO FORCE');
   });
 
   it('covers every ENABLE-only candidate exactly once in the cutover script', () => {
@@ -95,7 +98,7 @@ describe('FORCE-RLS cutover artifacts (phase 5b + phase 6)', () => {
     expect([...unforced].sort()).toEqual([...candidates].sort());
   });
 
-  it('never re-flips the 29 already-FORCE foundation tables', () => {
+  it('never re-flips already-FORCE tables', () => {
     for (const table of forced) {
       expect(cutover, `already-FORCE table ${table}`).not.toContain(`ALTER TABLE "${table}" FORCE ROW LEVEL SECURITY;`);
     }

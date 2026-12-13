@@ -73,7 +73,7 @@
           "Authentication"
         ],
         "summary": "Sign in",
-        "description": "Authenticate an existing account. A two-factor-enabled account returns twoFactorRequired and twoFactorUserId instead of tokens; complete the two-factor endpoint before calling protected operations.",
+        "description": "Authenticate an existing account. Some deployments require the interactive sign-in flow. If specifying a portal, use the same portal through both steps. A two-factor-enabled account returns twoFactorRequired and twoFactorUserId instead of tokens; complete the two-factor endpoint before calling protected operations.",
         "security": [],
         "parameters": [
           {
@@ -6762,7 +6762,7 @@
           "Digital products"
         ],
         "summary": "Read your purchased library",
-        "description": "Lists the caller’s non-revoked digital access records. Expiry and download restrictions still apply; a library entry does not imply unlimited downloads. This operation does not resolve or consume a download.",
+        "description": "Lists the caller’s non-revoked legacy digital access records. Managed licenses are separate; see My Licenses and the Licensing API v1 guide. Expiry and download restrictions still apply; a library entry does not imply unlimited downloads. This operation does not resolve or consume a download.",
         "security": [
           {
             "bearerAuth": []

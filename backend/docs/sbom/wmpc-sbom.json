@@ -2,7 +2,7 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "version": 1,
-  "serialNumber": "urn:uuid:700ba2ed205d",
+  "serialNumber": "urn:uuid:7a49590b233a",
   "metadata": {
     "component": {
       "type": "application",
@@ -5114,6 +5114,18 @@
       "name": "ioredis",
       "version": "6.0.0",
       "purl": "pkg:npm/ioredis@6.0.0",
+      "licenses": [
+        {
+          "license": "MIT"
+        }
+      ],
+      "group": "wmpc-backend"
+    },
+    {
+      "type": "library",
+      "name": "ipaddr.js",
+      "version": "2.2.0",
+      "purl": "pkg:npm/ipaddr.js@2.2.0",
       "licenses": [
         {
           "license": "MIT"

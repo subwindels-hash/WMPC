@@ -75,6 +75,9 @@ export default function ForgotPasswordPage() {
             </>
           )}
 
+          <p className="mt-5 text-sm text-gray-600">
+            Lost access to the account used to buy software? <a href="/contact" className="font-semibold underline">Contact Windels support</a> and keep your receipt ready. Never send a license key, password or verification code in a message.
+          </p>
           <div className="mt-6 text-center">
             <a href="/login" className="text-sm text-primary-600 hover:text-primary-700">
               ← Back to sign in

@@ -10,7 +10,7 @@ package "AI & Intelligence (47 models)" {
     sample tables: fraud_alerts, fraud_rules, analytics_events, recommendation_feedback, risk_scores, …
   end note
 }
-package "Catalog & Fulfillment (113 models)" {
+package "Catalog & Fulfillment (116 models)" {
   component "Catalog & Fulfillment" as C_CatalogFulfillment
   note right of C_CatalogFulfillment
     sample tables: product_demo_metadata, product_categories, products, product_barcodes, product_visual_index, …
@@ -28,7 +28,7 @@ package "Communication (32 models)" {
     sample tables: notifications, notification_preferences, conversations, conversation_participants, chat_messages, …
   end note
 }
-package "Events, Learning & Community (33 models)" {
+package "Events, Learning & Community (35 models)" {
   component "Events, Learning & Community" as C_EventsLearningCommunity
   note right of C_EventsLearningCommunity
     sample tables: events, event_tickets, ticket_purchases, event_ticket_cleanups, event_waitlists, …
@@ -52,7 +52,7 @@ package "Media & Assets (26 models)" {
     sample tables: banner_ads, pages, page_blocks, video_calls, model_deployments, …
   end note
 }
-package "Platform Core (474 models)" {
+package "Platform Core (490 models)" {
   component "Platform Core" as C_PlatformCore
   note right of C_PlatformCore
     sample tables: vendor_profiles, login_activity, live_streams, live_stream_products, applause_counters, …

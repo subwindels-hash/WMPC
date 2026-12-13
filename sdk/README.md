@@ -13,8 +13,12 @@ Status: ✅ DONE (2026-08-15, session 39) — closes the audit row
 | Java (`sdk/java`) | JDK `HttpURLConnection`, zero deps | `.../WmpcOperations.java` | structure (guard test) |
 | .NET (`sdk/dotnet`) | `HttpClient` + `System.Text.Json` | `src/WmpcOperations.cs` | structure (guard test) |
 
-Each SDK exposes 1,548 operations — one method per REST operation of the
+Each generic SDK exposes one method per REST operation of the
 live router tree, named from its `operationId`.
+
+## Licensing v1 (development preview)
+
+[TypeScript, PHP/WordPress, Python, Java and .NET installation clients](licensing/README.md) are separate from the generated API surface. Only the installation clients implement the signed licensing profile. Do not put owner tokens in distributed plugins.
 
 ## Derivation
 

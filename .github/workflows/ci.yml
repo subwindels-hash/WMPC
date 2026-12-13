@@ -35,6 +35,7 @@
 #                      FORCE-RLS cutover, tenant-isolation negative tests,
 #                      DB-gated suites, read-posture probes, backfill census,
 #                      DR restore drill
+#   license-monitoring dashboard contracts, native rule tests and loopback delivery
 #   release-gate       codified 14-criteria production release gate
 #                      (scripts/release-gate.mjs) — runs only if every
 #                      upstream job is green
@@ -67,6 +68,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Include both parents of the pull request merge revision.
+          fetch-depth: 2
+
+      - name: Reject changes to previously committed migration files
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git diff --exit-code --name-status --no-renames --diff-filter=MDT "$BASE_SHA" HEAD -- backend/prisma/migrations
 
       - uses: actions/setup-node@v5
         with:
@@ -107,7 +117,7 @@ jobs:
         run: npm run site-catalog:check
         working-directory: backend
 
-      - name: Baseline schema drift check
+      - name: Check immutable migration history and current schema projection
         run: npm run db:migrate:baseline:check
         working-directory: backend
 
@@ -133,6 +143,28 @@ jobs:
       # request/response contracts; never publish the internal full inventory.
       - name: Public API reference contracts and drift check
         run: npm run api-reference:check
+        working-directory: backend
+
+      - name: Licensing guide contract and TypeScript examples
+        run: npm run licensing-guide:check
+        working-directory: backend
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - name: Licensing SDK interoperability (all five runtimes)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libsodium-dev
+          python3 -m venv "$RUNNER_TEMP/licensing-python"
+          source "$RUNNER_TEMP/licensing-python/bin/activate"
+          python3 -m pip install '../sdk/python[licensing]'
+          bash ../sdk/licensing/prepare.sh
+          npm run licensing-sdk:check
         working-directory: backend
 
       # STEP 202/224 -- same guarantee for the event catalog + AsyncAPI doc.
@@ -572,6 +604,12 @@ jobs:
         env:
           DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
 
+      - name: Compare replayed migration checksums and PostgreSQL columns to Prisma
+        run: npm run db:migrate:contract:verify
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://wmpc:wmpc_dev@127.0.0.1:5432/wmpc
+
       # Phase 5b (runtime-role grant) + phase 6 (FORCE flips, 9 domains).
       # Executed on every run so a regression that makes the cutover
       # unapplicable fails CI instead of failing a staging maintenance window.
@@ -690,11 +728,51 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  license-monitoring:
+    name: Licensing monitoring (rules, dashboard, delivery)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Check collector, routing and dashboard contracts
+        working-directory: backend
+        run: |
+          npm ci --ignore-scripts
+          npm run observability:check
+          node_modules/.bin/vitest run tests/license{Alerts,Metrics,Monitoring}.test.ts --maxWorkers=2
+      - name: Validate overlay and fetch versioned monitoring images only
+        env:
+          LICENSE_METRICS_DIR: ${{ runner.temp }}/license-textfile
+        run: |
+          mkdir -p "$LICENSE_METRICS_DIR"
+          docker compose -f docker-compose.yml -f docker-compose.licensing.yml --profile observability config --quiet
+          docker compose --profile observability pull node-exporter prometheus alertmanager
+      - name: Test Prometheus rules and require loopback firing and resolution
+        working-directory: backend
+        run: |
+          bash scripts/license-drill-images.sh > "$RUNNER_TEMP/licensing-drill.json"
+          jq -se 'length == 1 and (.[0] | .ok == true and .scope == "loopback-synthetic" and .queries == 11 and .receipts == ["firing","resolved"])' "$RUNNER_TEMP/licensing-drill.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: licensing-drill-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/licensing-drill.json
+          if-no-files-found: error
+          retention-days: 14
+
   release-gate:
     name: Production release gate (13 criteria)
     runs-on: ubuntu-latest
     needs:
-      [backend-gates, frontend-gates, browser-e2e, mobile-gates, dependency-audit, secret-scan, rls-evidence]
+      [backend-gates, frontend-gates, browser-e2e, mobile-gates, dependency-audit, secret-scan, rls-evidence, license-monitoring]
     steps:
       - uses: actions/checkout@v5
 

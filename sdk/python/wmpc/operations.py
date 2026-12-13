@@ -2277,6 +2277,14 @@ class WmpcOperations:
         """POST /api/v1/auth/reset-password · operationId: auth_resetPassword · public endpoint (no bearer token required)"""
         return self._client.request("POST", "/api/v1/auth/reset-password", body=body)
 
+    def auth_verifyEmail(self, body: object) -> object:
+        """POST /api/v1/auth/verify-email · operationId: auth_verifyEmail · public endpoint (no bearer token required)"""
+        return self._client.request("POST", "/api/v1/auth/verify-email", body=body)
+
+    def auth_resendVerification(self, body: object) -> object:
+        """POST /api/v1/auth/verify-email/resend · operationId: auth_resendVerification · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/auth/verify-email/resend", body=body)
+
     def b2bAccount_get_(self) -> object:
         """GET /api/v1/b2b-accounts · operationId: b2bAccount_get_ · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/b2b-accounts")
@@ -5920,6 +5928,330 @@ class WmpcOperations:
     def legal_exportMyData(self) -> object:
         """GET /api/v1/legal/export-my-data · operationId: legal_exportMyData · requires bearer JWT (tenant scoping server-side via RLS)"""
         return self._client.request("GET", "/api/v1/legal/export-my-data")
+
+    def licensing_post_activations(self, body: object) -> object:
+        """POST /api/v1/licensing/activations · operationId: licensing_post_activations · signed installation request only (installation signing not included in the generic client)"""
+        return self._client.request("POST", "/api/v1/licensing/activations", body=body)
+
+    def licensing_post_activations_activationId_deactivate(self, activationId: str, body: object) -> object:
+        """POST /api/v1/licensing/activations/{activationId}/deactivate · operationId: licensing_post_activations_activationId_deactivate · owner JWT or signed installation request (installation signing not included in the generic client)"""
+        return self._client.request("POST", "/api/v1/licensing/activations/{activationId}/deactivate", path_params={"activationId": activationId}, body=body)
+
+    def licensing_get_admin_branding(self, query: Any = None) -> object:
+        """GET /api/v1/licensing/admin/branding · operationId: licensing_get_admin_branding · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/admin/branding", query=query)
+
+    def licensing_post_admin_branding_id(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/admin/branding/{id} · operationId: licensing_post_admin_branding_id · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/admin/branding/{id}", path_params={"id": id}, body=body)
+
+    def licensing_get_admin_licenses(self, query: Any = None) -> object:
+        """GET /api/v1/licensing/admin/licenses · operationId: licensing_get_admin_licenses · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/admin/licenses", query=query)
+
+    def licensing_post_admin_licenses_id_actions(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/admin/licenses/{id}/actions · operationId: licensing_post_admin_licenses_id_actions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/admin/licenses/{id}/actions", path_params={"id": id}, body=body)
+
+    def licensing_get_admin_licenses_id_activations(self, id: str) -> object:
+        """GET /api/v1/licensing/admin/licenses/{id}/activations · operationId: licensing_get_admin_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/admin/licenses/{id}/activations", path_params={"id": id})
+
+    def licensing_post_admin_licenses_id_activations_activationId_reset(self, id: str, activationId: str, body: object) -> object:
+        """POST /api/v1/licensing/admin/licenses/{id}/activations/{activationId}/reset · operationId: licensing_post_admin_licenses_id_activations_activationId_reset · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/admin/licenses/{id}/activations/{activationId}/reset", path_params={"id": id, "activationId": activationId}, body=body)
+
+    def licensing_post_admin_licenses_id_activity_review(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/admin/licenses/{id}/activity-review · operationId: licensing_post_admin_licenses_id_activity_review · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/admin/licenses/{id}/activity-review", path_params={"id": id}, body=body)
+
+    def licensing_post_admin_licenses_id_compliance(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/admin/licenses/{id}/compliance · operationId: licensing_post_admin_licenses_id_compliance · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/admin/licenses/{id}/compliance", path_params={"id": id}, body=body)
+
+    def licensing_get_admin_licenses_id_events(self, id: str) -> object:
+        """GET /api/v1/licensing/admin/licenses/{id}/events · operationId: licensing_get_admin_licenses_id_events · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/admin/licenses/{id}/events", path_params={"id": id})
+
+    def licensing_post_admin_licenses_id_extensions(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/admin/licenses/{id}/extensions · operationId: licensing_post_admin_licenses_id_extensions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/admin/licenses/{id}/extensions", path_params={"id": id}, body=body)
+
+    def licensing_get_admin_licenses_id_payments(self, id: str) -> object:
+        """GET /api/v1/licensing/admin/licenses/{id}/payments · operationId: licensing_get_admin_licenses_id_payments · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/admin/licenses/{id}/payments", path_params={"id": id})
+
+    def licensing_post_admin_licenses_id_payments(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/admin/licenses/{id}/payments · operationId: licensing_post_admin_licenses_id_payments · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/admin/licenses/{id}/payments", path_params={"id": id}, body=body)
+
+    def licensing_get_admin_reports(self, query: Any = None) -> object:
+        """GET /api/v1/licensing/admin/reports · operationId: licensing_get_admin_reports · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/admin/reports", query=query)
+
+    def licensing_get_admin_support_ratings(self, query: Any = None) -> object:
+        """GET /api/v1/licensing/admin/support-ratings · operationId: licensing_get_admin_support_ratings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/admin/support-ratings", query=query)
+
+    def licensing_post_admin_support_ratings_ticketId(self, ticketId: str, body: object) -> object:
+        """POST /api/v1/licensing/admin/support-ratings/{ticketId} · operationId: licensing_post_admin_support_ratings_ticketId · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/admin/support-ratings/{ticketId}", path_params={"ticketId": ticketId}, body=body)
+
+    def licensing_post_downloads(self, body: object) -> object:
+        """POST /api/v1/licensing/downloads · operationId: licensing_post_downloads · owner JWT or signed installation request (installation signing not included in the generic client)"""
+        return self._client.request("POST", "/api/v1/licensing/downloads", body=body)
+
+    def licensing_post_downloads_consume(self, body: object) -> object:
+        """POST /api/v1/licensing/downloads/consume · operationId: licensing_post_downloads_consume · owner JWT or signed installation request (installation signing not included in the generic client)"""
+        return self._client.request("POST", "/api/v1/licensing/downloads/consume", body=body)
+
+    def licensing_post_installations_check(self, body: object) -> object:
+        """POST /api/v1/licensing/installations/check · operationId: licensing_post_installations_check · signed installation request only (installation signing not included in the generic client)"""
+        return self._client.request("POST", "/api/v1/licensing/installations/check", body=body)
+
+    def licensing_get_me_agreements(self, query: Any = None) -> object:
+        """GET /api/v1/licensing/me/agreements · operationId: licensing_get_me_agreements · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/me/agreements", query=query)
+
+    def licensing_post_me_agreements(self, body: object) -> object:
+        """POST /api/v1/licensing/me/agreements · operationId: licensing_post_me_agreements · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/me/agreements", body=body)
+
+    def licensing_get_me_licenses(self, query: Any = None) -> object:
+        """GET /api/v1/licensing/me/licenses · operationId: licensing_get_me_licenses · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/me/licenses", query=query)
+
+    def licensing_get_me_licenses_id_activations(self, id: str) -> object:
+        """GET /api/v1/licensing/me/licenses/{id}/activations · operationId: licensing_get_me_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/me/licenses/{id}/activations", path_params={"id": id})
+
+    def licensing_post_me_licenses_id_activity_review(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/me/licenses/{id}/activity-review · operationId: licensing_post_me_licenses_id_activity_review · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/me/licenses/{id}/activity-review", path_params={"id": id}, body=body)
+
+    def licensing_post_me_licenses_id_compliance(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/me/licenses/{id}/compliance · operationId: licensing_post_me_licenses_id_compliance · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/me/licenses/{id}/compliance", path_params={"id": id}, body=body)
+
+    def licensing_get_me_licenses_id_downloads(self, id: str) -> object:
+        """GET /api/v1/licensing/me/licenses/{id}/downloads · operationId: licensing_get_me_licenses_id_downloads · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/me/licenses/{id}/downloads", path_params={"id": id})
+
+    def licensing_post_me_licenses_id_pairings(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/me/licenses/{id}/pairings · operationId: licensing_post_me_licenses_id_pairings · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/me/licenses/{id}/pairings", path_params={"id": id}, body=body)
+
+    def licensing_get_me_licenses_id_renewals(self, id: str) -> object:
+        """GET /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_get_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/me/licenses/{id}/renewals", path_params={"id": id})
+
+    def licensing_post_me_licenses_id_renewals(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_post_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/me/licenses/{id}/renewals", path_params={"id": id}, body=body)
+
+    def licensing_post_me_licenses_id_reveal(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/me/licenses/{id}/reveal · operationId: licensing_post_me_licenses_id_reveal · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/me/licenses/{id}/reveal", path_params={"id": id}, body=body)
+
+    def licensing_post_me_licenses_id_rotate(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/me/licenses/{id}/rotate · operationId: licensing_post_me_licenses_id_rotate · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/me/licenses/{id}/rotate", path_params={"id": id}, body=body)
+
+    def licensing_post_me_licenses_id_support_mandate(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/me/licenses/{id}/support-mandate · operationId: licensing_post_me_licenses_id_support_mandate · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/me/licenses/{id}/support-mandate", path_params={"id": id}, body=body)
+
+    def licensing_get_me_licenses_id_versions(self, id: str) -> object:
+        """GET /api/v1/licensing/me/licenses/{id}/versions · operationId: licensing_get_me_licenses_id_versions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/me/licenses/{id}/versions", path_params={"id": id})
+
+    def licensing_get_me_managed_products(self) -> object:
+        """GET /api/v1/licensing/me/managed-products · operationId: licensing_get_me_managed_products · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/me/managed-products")
+
+    def licensing_get_me_products_productId_guides(self, productId: str, query: Any = None) -> object:
+        """GET /api/v1/licensing/me/products/{productId}/guides · operationId: licensing_get_me_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/me/products/{productId}/guides", path_params={"productId": productId}, query=query)
+
+    def licensing_get_me_team_seats(self) -> object:
+        """GET /api/v1/licensing/me/team-seats · operationId: licensing_get_me_team_seats · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/me/team-seats")
+
+    def licensing_post_me_team_seats(self, body: object) -> object:
+        """POST /api/v1/licensing/me/team-seats · operationId: licensing_post_me_team_seats · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/me/team-seats", body=body)
+
+    def licensing_get_me_transfers(self) -> object:
+        """GET /api/v1/licensing/me/transfers · operationId: licensing_get_me_transfers · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/me/transfers")
+
+    def licensing_post_me_transfers(self, body: object) -> object:
+        """POST /api/v1/licensing/me/transfers · operationId: licensing_post_me_transfers · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/me/transfers", body=body)
+
+    def licensing_get_products_productId_guides(self, productId: str, query: Any = None) -> object:
+        """GET /api/v1/licensing/products/{productId}/guides · operationId: licensing_get_products_productId_guides · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/licensing/products/{productId}/guides", path_params={"productId": productId}, query=query)
+
+    def licensing_get_products_productId_plans(self, productId: str) -> object:
+        """GET /api/v1/licensing/products/{productId}/plans · operationId: licensing_get_products_productId_plans · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/licensing/products/{productId}/plans", path_params={"productId": productId})
+
+    def licensing_get_products_productId_support_ratings(self, productId: str) -> object:
+        """GET /api/v1/licensing/products/{productId}/support-ratings · operationId: licensing_get_products_productId_support_ratings · public endpoint (no bearer token required)"""
+        return self._client.request("GET", "/api/v1/licensing/products/{productId}/support-ratings", path_params={"productId": productId})
+
+    def licensing_get_tickets(self) -> object:
+        """GET /api/v1/licensing/tickets · operationId: licensing_get_tickets · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/tickets")
+
+    def licensing_get_tickets_ticketId(self, ticketId: str) -> object:
+        """GET /api/v1/licensing/tickets/{ticketId} · operationId: licensing_get_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/tickets/{ticketId}", path_params={"ticketId": ticketId})
+
+    def licensing_post_tickets_ticketId_attachments(self, ticketId: str) -> object:
+        """POST /api/v1/licensing/tickets/{ticketId}/attachments · operationId: licensing_post_tickets_ticketId_attachments · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/tickets/{ticketId}/attachments", path_params={"ticketId": ticketId})
+
+    def licensing_post_tickets_ticketId_attachments_attachmentId_access(self, ticketId: str, attachmentId: str) -> object:
+        """POST /api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access · operationId: licensing_post_tickets_ticketId_attachments_attachmentId_access · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access", path_params={"ticketId": ticketId, "attachmentId": attachmentId})
+
+    def licensing_post_tickets_ticketId_rating(self, ticketId: str, body: object) -> object:
+        """POST /api/v1/licensing/tickets/{ticketId}/rating · operationId: licensing_post_tickets_ticketId_rating · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/tickets/{ticketId}/rating", path_params={"ticketId": ticketId}, body=body)
+
+    def licensing_post_tickets_ticketId_replies(self, ticketId: str, body: object) -> object:
+        """POST /api/v1/licensing/tickets/{ticketId}/replies · operationId: licensing_post_tickets_ticketId_replies · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/tickets/{ticketId}/replies", path_params={"ticketId": ticketId}, body=body)
+
+    def licensing_post_updates_check(self, body: object) -> object:
+        """POST /api/v1/licensing/updates/check · operationId: licensing_post_updates_check · signed installation request only (installation signing not included in the generic client)"""
+        return self._client.request("POST", "/api/v1/licensing/updates/check", body=body)
+
+    def licensing_get_vendor_licenses(self) -> object:
+        """GET /api/v1/licensing/vendor/licenses · operationId: licensing_get_vendor_licenses · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/vendor/licenses")
+
+    def licensing_post_vendor_licenses_id_actions(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/licenses/{id}/actions · operationId: licensing_post_vendor_licenses_id_actions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/licenses/{id}/actions", path_params={"id": id}, body=body)
+
+    def licensing_get_vendor_licenses_id_activations(self, id: str) -> object:
+        """GET /api/v1/licensing/vendor/licenses/{id}/activations · operationId: licensing_get_vendor_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/vendor/licenses/{id}/activations", path_params={"id": id})
+
+    def licensing_get_vendor_licenses_id_events(self, id: str) -> object:
+        """GET /api/v1/licensing/vendor/licenses/{id}/events · operationId: licensing_get_vendor_licenses_id_events · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/vendor/licenses/{id}/events", path_params={"id": id})
+
+    def licensing_post_vendor_licenses_id_extensions(self, id: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/licenses/{id}/extensions · operationId: licensing_post_vendor_licenses_id_extensions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/licenses/{id}/extensions", path_params={"id": id}, body=body)
+
+    def licensing_post_vendor_plans_planId_revisions(self, planId: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/plans/{planId}/revisions · operationId: licensing_post_vendor_plans_planId_revisions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/plans/{planId}/revisions", path_params={"planId": planId}, body=body)
+
+    def licensing_post_vendor_plans_planId_revisions_revision_state(self, planId: str, revision: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/plans/{planId}/revisions/{revision}/state · operationId: licensing_post_vendor_plans_planId_revisions_revision_state · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/plans/{planId}/revisions/{revision}/state", path_params={"planId": planId, "revision": revision}, body=body)
+
+    def licensing_get_vendor_products(self) -> object:
+        """GET /api/v1/licensing/vendor/products · operationId: licensing_get_vendor_products · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/vendor/products")
+
+    def licensing_get_vendor_products_productId_agreements(self, productId: str, query: Any = None) -> object:
+        """GET /api/v1/licensing/vendor/products/{productId}/agreements · operationId: licensing_get_vendor_products_productId_agreements · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/vendor/products/{productId}/agreements", path_params={"productId": productId}, query=query)
+
+    def licensing_post_vendor_products_productId_agreements(self, productId: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/products/{productId}/agreements · operationId: licensing_post_vendor_products_productId_agreements · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/products/{productId}/agreements", path_params={"productId": productId}, body=body)
+
+    def licensing_get_vendor_products_productId_branding(self, productId: str, query: Any = None) -> object:
+        """GET /api/v1/licensing/vendor/products/{productId}/branding · operationId: licensing_get_vendor_products_productId_branding · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/vendor/products/{productId}/branding", path_params={"productId": productId}, query=query)
+
+    def licensing_post_vendor_products_productId_branding(self, productId: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/products/{productId}/branding · operationId: licensing_post_vendor_products_productId_branding · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/products/{productId}/branding", path_params={"productId": productId}, body=body)
+
+    def licensing_get_vendor_products_productId_guides(self, productId: str, query: Any = None) -> object:
+        """GET /api/v1/licensing/vendor/products/{productId}/guides · operationId: licensing_get_vendor_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/vendor/products/{productId}/guides", path_params={"productId": productId}, query=query)
+
+    def licensing_post_vendor_products_productId_guides(self, productId: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/products/{productId}/guides · operationId: licensing_post_vendor_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/products/{productId}/guides", path_params={"productId": productId}, body=body)
+
+    def licensing_get_vendor_products_productId_plans(self, productId: str) -> object:
+        """GET /api/v1/licensing/vendor/products/{productId}/plans · operationId: licensing_get_vendor_products_productId_plans · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/vendor/products/{productId}/plans", path_params={"productId": productId})
+
+    def licensing_post_vendor_products_productId_plans(self, productId: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/products/{productId}/plans · operationId: licensing_post_vendor_products_productId_plans · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/products/{productId}/plans", path_params={"productId": productId}, body=body)
+
+    def licensing_get_vendor_products_productId_versions(self, productId: str) -> object:
+        """GET /api/v1/licensing/vendor/products/{productId}/versions · operationId: licensing_get_vendor_products_productId_versions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/vendor/products/{productId}/versions", path_params={"productId": productId})
+
+    def licensing_post_vendor_products_productId_versions(self, productId: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/products/{productId}/versions · operationId: licensing_post_vendor_products_productId_versions · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/products/{productId}/versions", path_params={"productId": productId}, body=body)
+
+    def licensing_get_vendor_products_productId_webhooks(self, productId: str, query: Any = None) -> object:
+        """GET /api/v1/licensing/vendor/products/{productId}/webhooks · operationId: licensing_get_vendor_products_productId_webhooks · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/vendor/products/{productId}/webhooks", path_params={"productId": productId}, query=query)
+
+    def licensing_post_vendor_products_productId_webhooks(self, productId: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/products/{productId}/webhooks · operationId: licensing_post_vendor_products_productId_webhooks · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/products/{productId}/webhooks", path_params={"productId": productId}, body=body)
+
+    def licensing_get_vendor_reports(self, query: Any = None) -> object:
+        """GET /api/v1/licensing/vendor/reports · operationId: licensing_get_vendor_reports · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/vendor/reports", query=query)
+
+    def licensing_get_vendor_tickets(self) -> object:
+        """GET /api/v1/licensing/vendor/tickets · operationId: licensing_get_vendor_tickets · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/vendor/tickets")
+
+    def licensing_get_vendor_tickets_ticketId(self, ticketId: str) -> object:
+        """GET /api/v1/licensing/vendor/tickets/{ticketId} · operationId: licensing_get_vendor_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("GET", "/api/v1/licensing/vendor/tickets/{ticketId}", path_params={"ticketId": ticketId})
+
+    def licensing_patch_vendor_tickets_ticketId(self, ticketId: str, body: object) -> object:
+        """PATCH /api/v1/licensing/vendor/tickets/{ticketId} · operationId: licensing_patch_vendor_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PATCH", "/api/v1/licensing/vendor/tickets/{ticketId}", path_params={"ticketId": ticketId}, body=body)
+
+    def licensing_post_vendor_tickets_ticketId_attachments(self, ticketId: str) -> object:
+        """POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments · operationId: licensing_post_vendor_tickets_ticketId_attachments · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/tickets/{ticketId}/attachments", path_params={"ticketId": ticketId})
+
+    def licensing_post_vendor_tickets_ticketId_attachments_attachmentId_access(self, ticketId: str, attachmentId: str) -> object:
+        """POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments/{attachmentId}/access · operationId: licensing_post_vendor_tickets_ticketId_attachments_attachmentId_access · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/tickets/{ticketId}/attachments/{attachmentId}/access", path_params={"ticketId": ticketId, "attachmentId": attachmentId})
+
+    def licensing_post_vendor_tickets_ticketId_replies(self, ticketId: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/tickets/{ticketId}/replies · operationId: licensing_post_vendor_tickets_ticketId_replies · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/tickets/{ticketId}/replies", path_params={"ticketId": ticketId}, body=body)
+
+    def licensing_put_vendor_versions_versionId_package(self, versionId: str) -> object:
+        """PUT /api/v1/licensing/vendor/versions/{versionId}/package · operationId: licensing_put_vendor_versions_versionId_package · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("PUT", "/api/v1/licensing/vendor/versions/{versionId}/package", path_params={"versionId": versionId})
+
+    def licensing_post_vendor_versions_versionId_publish(self, versionId: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/versions/{versionId}/publish · operationId: licensing_post_vendor_versions_versionId_publish · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/versions/{versionId}/publish", path_params={"versionId": versionId}, body=body)
+
+    def licensing_post_vendor_versions_versionId_withdraw(self, versionId: str, body: object) -> object:
+        """POST /api/v1/licensing/vendor/versions/{versionId}/withdraw · operationId: licensing_post_vendor_versions_versionId_withdraw · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/vendor/versions/{versionId}/withdraw", path_params={"versionId": versionId}, body=body)
+
+    def licensing_post_verify(self, body: object) -> object:
+        """POST /api/v1/licensing/verify · operationId: licensing_post_verify · requires bearer JWT (tenant scoping server-side via RLS)"""
+        return self._client.request("POST", "/api/v1/licensing/verify", body=body)
 
     def livestream_listStreams(self) -> object:
         """GET /api/v1/livestreams · operationId: livestream_listStreams · public endpoint (no bearer token required)"""

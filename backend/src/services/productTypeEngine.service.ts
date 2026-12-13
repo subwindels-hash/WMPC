@@ -904,7 +904,7 @@ export async function getTypedProduct(productId: number) {
     const product = await prisma.product.findUnique({
       where: { id: productId },
       include: {
-        digital_product: true,
+        digital_product: { select: { managed_licensing: true, version: true, file_size_bytes: true, content_type: true, max_downloads: true, expiry_days: true, license_enabled: true } },
         service_extension: true,
         course_extension: true,
         booking_extension: true,

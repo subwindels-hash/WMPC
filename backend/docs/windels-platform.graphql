@@ -1090,6 +1090,31 @@ type Error {
   message: String
 }
 
+# ----- Synthesized response payload types (inline OpenAPI objects) -----
+
+type licensing_get_admin_licenses_id_activationsPayload {
+  data: JSON!
+}
+type licensing_get_admin_reportsPayload {
+  success: Boolean
+  schema: String
+  exportId: String
+  tenantId: Int
+  filters: JSON
+  data: JSON!
+}
+type licensing_get_me_licenses_id_activationsPayload {
+  data: JSON!
+}
+type licensing_get_vendor_reportsPayload {
+  success: Boolean
+  schema: String
+  exportId: String
+  tenantId: Int
+  filters: JSON
+  data: JSON!
+}
+
 # ----- Domain models (Prisma) -----
 
 """Prisma model `AbacPolicy` — see prisma/schema.prisma for constraints.
@@ -5265,6 +5290,7 @@ type DigitalIdentity {
 Maps to table `digital_products`.
 """
 type DigitalProduct {
+  managed_licensing: Boolean!
   id: Int!
   tenant_id: Int
   product_id: Int!
@@ -9182,19 +9208,297 @@ type LegalDocument {
   updated_at: DateTime!
   acceptances: [LegalAcceptance!]!
 }
+"""Prisma model `LicenseActivation` — see prisma/schema.prisma for constraints.
+Maps to table `license_activations`.
+"""
+type LicenseActivation {
+  ownership_epoch: Int!
+  id: String!
+  tenant_id: Int!
+  license_id: Int!
+  installation_id: String!
+  public_key: String!
+  target_digest: String!
+  target_envelope: String!
+  environment: String!
+  installed_version: String
+  challenge_digest: String
+  expires_at: DateTime!
+  created_at: DateTime!
+  opened_at: DateTime
+  closed_at: DateTime
+  close_reason: String
+}
+"""Prisma model `LicenseActivityReview` — see prisma/schema.prisma for constraints.
+Maps to table `license_activity_reviews`.
+"""
+type LicenseActivityReview {
+  id: String!
+  tenant_id: Int!
+  license_id: Int!
+  sequence: Int!
+  actor_id: Int!
+  action: String!
+  reason: String!
+  snapshot: JSON!
+  observed_at: DateTime!
+  created_at: DateTime!
+}
+"""Prisma model `LicenseAgreement` — see prisma/schema.prisma for constraints.
+Maps to table `license_agreements`.
+"""
+type LicenseAgreement {
+  id: Int!
+  public_id: String!
+  tenant_id: Int!
+  org_id: Int!
+  owner_member_id: Int!
+  owner_id: Int!
+  seller_id: Int!
+  digital_product_id: Int!
+  product_id: Int!
+  revision_id: Int!
+  amount: Decimal!
+  seats: Int!
+  currency: String!
+  digest: String!
+  offered_at: DateTime!
+  expires_at: DateTime!
+  decision: String
+  decided_at: DateTime
+}
+"""Prisma model `LicenseBrandRevision` — see prisma/schema.prisma for constraints.
+Maps to table `license_brand_revisions`.
+"""
+type LicenseBrandRevision {
+  id: Int!
+  tenant_id: Int!
+  seller_id: Int!
+  product_id: Int!
+  revision: Int!
+  content: JSON!
+  state: String!
+  reviewer_id: Int
+  created_at: DateTime!
+  version: Int!
+}
+"""Prisma model `LicenseChange` — see prisma/schema.prisma for constraints.
+Maps to table `license_changes`.
+"""
+type LicenseChange {
+  transfer_to: Int
+  transfer_actor: Int
+  transfer_until: DateTime
+  seat_scope: String
+  seat_contract: String
+  seat_member_id: Int
+  seat_user_id: Int
+  seat_actor_id: Int
+  seat_until: DateTime
+  recovery_proof_id: Int
+  recovery_reviewer_id: Int
+  upgrade_revision_id: Int
+  dispute_id: Int
+  dispute_reviewer_id: Int
+  refund_credit_id: Int
+  change_order_id: Int
+  purchase: JSON
+  id: BigInt!
+  tenant_id: Int!
+  license_id: Int!
+  sequence: Int!
+  kind: String!
+  source_fact_id: String!
+  payment_transaction_id: Int
+  wallet_ledger_id: Int
+  created_at: DateTime!
+}
+"""Prisma model `LicenseComplianceEvent` — see prisma/schema.prisma for constraints.
+Maps to table `license_compliance_events`.
+"""
+type LicenseComplianceEvent {
+  id: String!
+  tenant_id: Int!
+  license_id: Int!
+  sequence: Int!
+  revision_id: Int!
+  actor_id: Int!
+  action: String!
+  evidence: JSON!
+  created_at: DateTime!
+  expires_at: DateTime
+}
+"""Prisma model `LicenseDailyObservation` — see prisma/schema.prisma for constraints.
+Maps to table `license_daily_observations`.
+"""
+type LicenseDailyObservation {
+  tenant_id: Int!
+  seller_id: Int!
+  product_id: Int!
+  day: DateTime!
+  observed_at: DateTime!
+  units: Int!
+  holders: Int!
+  usable: Int!
+  active: Int
+  reporting: Int
+  current_release: String
+  adopted: Int
+}
+"""Prisma model `LicenseHook` — see prisma/schema.prisma for constraints.
+Maps to table `license_hooks`.
+"""
+type LicenseHook {
+  id: String!
+  tenant_id: Int!
+  seller_id: Int!
+  product_id: Int!
+  digital_product_id: Int!
+  destination: String!
+  topics: [String!]!
+  state: String!
+  key_version: Int!
+  created_at: DateTime!
+}
+"""Prisma model `LicenseHookDelivery` — see prisma/schema.prisma for constraints.
+Maps to table `license_hook_deliveries`.
+"""
+type LicenseHookDelivery {
+  id: String!
+  tenant_id: Int!
+  hook_id: String!
+  change_id: BigInt
+  topic: String!
+  created_at: DateTime!
+  state: String!
+  attempts: Int!
+  replays: Int!
+  due_at: DateTime!
+  lease: String
+  last_status: Int
+}
 """Prisma model `LicenseKey` — see prisma/schema.prisma for constraints.
 Maps to table `license_keys`.
 """
 type LicenseKey {
+  public_id: String
+  base_line_id: Int
+  suspended_by: String
+  unit_ordinal: Int
+  seller_id: Int
+  purchased_at: DateTime
+  activation_cap: Int
+  key_digest: String
+  key_envelope: String
+  key_suffix: String
+  key_version: Int
   id: Int!
   tenant_id: Int
   digital_product_id: Int!
-  key: String!
+  key: String
   status: LicenseKeyStatus!
   assigned_to_user_id: Int
   created_at: DateTime!
   digital_product: DigitalProduct!
   owner: User
+}
+"""Prisma model `LicenseLine` — see prisma/schema.prisma for constraints.
+Maps to table `license_lines`.
+"""
+type LicenseLine {
+  agreement_id: Int
+  checkout_digest: String
+  purchased_version_id: String
+  id: Int!
+  tenant_id: Int!
+  order_id: Int!
+  order_item_id: Int!
+  digital_product_id: Int!
+  seller_id: Int!
+  customer_id: Int!
+  revision_id: Int!
+  units: Int!
+  created_at: DateTime!
+}
+"""Prisma model `LicenseNotice` — see prisma/schema.prisma for constraints.
+Maps to table `license_notices`.
+"""
+type LicenseNotice {
+  id: BigInt!
+  tenant_id: Int!
+  license_id: Int
+  version_id: String
+  audience: String!
+  kind: String!
+  event_key: String!
+  right_kind: String
+  deadline: DateTime
+  due_at: DateTime!
+  after_id: Int!
+  attempts: Int!
+  lease: String
+  lease_until: DateTime
+  inbox_done: Boolean!
+  outcome: String
+}
+"""Prisma model `LicensePlanRevision` — see prisma/schema.prisma for constraints.
+Maps to table `license_plan_revisions`.
+"""
+type LicensePlanRevision {
+  id: Int!
+  tenant_id: Int!
+  digital_product_id: Int!
+  seller_id: Int!
+  plan_id: String!
+  revision: Int!
+  terms: JSON!
+  published_at: DateTime
+  retired_at: DateTime
+}
+"""Prisma model `LicenseRequest` — see prisma/schema.prisma for constraints.
+Maps to table `license_requests`.
+"""
+type LicenseRequest {
+  license_id: Int
+  ownership_epoch: Int
+  tenant_id: Int!
+  principal: String!
+  operation: String!
+  token: String!
+  request_digest: String!
+  resource_id: String!
+  created_at: DateTime!
+}
+"""Prisma model `LicenseRight` — see prisma/schema.prisma for constraints.
+Maps to table `license_rights`.
+"""
+type LicenseRight {
+  id: BigInt!
+  tenant_id: Int!
+  license_id: Int!
+  kind: String!
+  mode: String!
+  starts_at: DateTime
+  ends_at: DateTime
+}
+"""Prisma model `LicenseSupportCycle` — see prisma/schema.prisma for constraints.
+Maps to table `license_support_cycles`.
+"""
+type LicenseSupportCycle {
+  id: String!
+  mandate_id: String!
+  cycle: Int!
+  tenant_id: Int!
+  license_id: Int!
+  owner_id: Int!
+  consent: JSON!
+  accepted_at: DateTime!
+  notified_at: DateTime!
+  coverage_end: DateTime!
+  due_at: DateTime!
+  attempts: Int!
+  state: String!
+  paid_order_id: Int
 }
 """Prisma model `ListingPrice` — see prisma/schema.prisma for constraints.
 Maps to table `listing_prices`.
@@ -10272,6 +10576,7 @@ type OperationalAlert {
 Maps to table `orders`.
 """
 type Order {
+  managed_units: Int!
   id: Int!
   tenant_id: Int
   order_number: String!
@@ -10329,6 +10634,8 @@ type Order {
 Maps to table `order_items`.
 """
 type OrderItem {
+  license_revision_id: Int
+  license_quote_digest: String
   id: Int!
   tenant_id: Int
   order_id: Int!
@@ -10476,6 +10783,7 @@ type PasswordResetToken {
   tenant_id: Int
   user_id: Int!
   token_hash: String!
+  purpose: String!
   expires_at: DateTime!
   is_used: Boolean!
   created_at: DateTime!
@@ -11617,6 +11925,24 @@ type ProductDocument {
   created_at: DateTime!
   product: Product!
 }
+"""Prisma model `ProductDownloadRecord` — see prisma/schema.prisma for constraints.
+Maps to table `product_download_records`.
+"""
+type ProductDownloadRecord {
+  ownership_epoch: Int!
+  id: String!
+  tenant_id: Int!
+  license_id: Int!
+  digital_product_id: Int!
+  seller_id: Int!
+  version_id: String!
+  customer_id: Int!
+  activation_id: String
+  grant_digest: String!
+  created_at: DateTime!
+  expires_at: DateTime!
+  consumed_at: DateTime
+}
 """Prisma model `ProductDraft` — see prisma/schema.prisma for constraints.
 Maps to table `product_drafts`.
 """
@@ -11642,6 +11968,25 @@ type ProductFavorite {
   user_id: Int!
   created_at: DateTime!
   product: Product!
+}
+"""Prisma model `ProductGuideRevision` — see prisma/schema.prisma for constraints.
+Maps to table `product_guide_revisions`.
+"""
+type ProductGuideRevision {
+  id: Int!
+  tenant_id: Int!
+  digital_product_id: Int!
+  seller_id: Int!
+  guide_id: String!
+  revision: Int!
+  locale: String!
+  audience: String!
+  from_version: String
+  before_version: String
+  content: JSON!
+  created_at: DateTime!
+  published_at: DateTime
+  retired_at: DateTime
 }
 """Prisma model `ProductImportError` — see prisma/schema.prisma for constraints.
 Maps to table `product_import_errors`.
@@ -12058,6 +12403,31 @@ type ProductVariationOption {
   value: String!
   created_at: DateTime!
   variation: ProductVariation!
+}
+"""Prisma model `ProductVersion` — see prisma/schema.prisma for constraints.
+Maps to table `product_versions`.
+"""
+type ProductVersion {
+  compatibility: JSON
+  id: String!
+  tenant_id: Int!
+  digital_product_id: Int!
+  seller_id: Int!
+  version: String!
+  channel: String!
+  kind: String!
+  changelog: String!
+  minimum_version: String
+  size: Int!
+  sha256: String!
+  scan_state: String!
+  sequence: Int
+  manifest: String
+  signature: String
+  created_at: DateTime!
+  published_at: DateTime
+  withdrawn_at: DateTime
+  withdrawal_reason: String
 }
 """Prisma model `ProductVideo` — see prisma/schema.prisma for constraints.
 Maps to table `product_videos`.
@@ -14768,10 +15138,36 @@ type SupportAccessSession {
   created_at: DateTime!
   updated_at: DateTime!
 }
+"""Prisma model `SupportRating` — see prisma/schema.prisma for constraints.
+Maps to table `support_ratings`.
+"""
+type SupportRating {
+  id: Int!
+  tenant_id: Int!
+  ticket_id: String!
+  customer_id: Int!
+  seller_id: Int!
+  digital_product_id: Int!
+  response: Int!
+  resolution: Int!
+  knowledge: Int!
+  experience: Int!
+  response_seconds: Int
+  note: String
+  review: String!
+  reviewer: Int
+  revision: Int!
+  created_at: DateTime!
+}
 """Prisma model `SupportTicket` — see prisma/schema.prisma for constraints.
 Maps to table `support_tickets`.
 """
 type SupportTicket {
+  was_resolved: Boolean!
+  public_id: String
+  license_id: Int
+  right_kind: String
+  opening_revision: Int
   id: Int!
   user_id: Int!
   subject: String!
@@ -15172,6 +15568,21 @@ type ThreatModel {
   threats: JSON!
   created_at: DateTime!
 }
+"""Prisma model `TicketAttachment` — see prisma/schema.prisma for constraints.
+Maps to table `ticket_attachments`.
+"""
+type TicketAttachment {
+  id: String!
+  tenant_id: Int!
+  ticket_id: String!
+  author_id: Int!
+  reply_id: String
+  mime_type: String!
+  sha256: String!
+  size: Int!
+  scan_state: String!
+  created_at: DateTime!
+}
 """Prisma model `TicketPurchase` — see prisma/schema.prisma for constraints.
 Maps to table `ticket_purchases`.
 """
@@ -15196,6 +15607,17 @@ type TicketPurchase {
   event: Event!
   ticket: EventTicket!
   user: User!
+}
+"""Prisma model `TicketReply` — see prisma/schema.prisma for constraints.
+Maps to table `ticket_replies`.
+"""
+type TicketReply {
+  id: String!
+  tenant_id: Int!
+  ticket_id: String!
+  author_id: Int!
+  message: String!
+  created_at: DateTime!
 }
 """Prisma model `TraceEntry` — see prisma/schema.prisma for constraints.
 Maps to table `trace_entries`.
@@ -17857,6 +18279,76 @@ type Query {
   legal_getActiveDocument(type: String!): JSON
   """GET /api/v1/legal/export-my-data · operationId `legal_exportMyData` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   legal_exportMyData: JSON
+  """GET /api/v1/licensing/admin/branding · operationId `licensing_get_admin_branding` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_admin_branding(before: Int): JSON
+  """GET /api/v1/licensing/admin/licenses · operationId `licensing_get_admin_licenses` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_admin_licenses(pendingActivity: String, pendingUsage: String): JSON
+  """GET /api/v1/licensing/admin/licenses/{id}/activations · operationId `licensing_get_admin_licenses_id_activations` · requires bearer JWT (tenant scoping server-side via RLS) · response inline (x-schema-derived: false → JSON)"""
+  licensing_get_admin_licenses_id_activations(id: String!): licensing_get_admin_licenses_id_activationsPayload
+  """GET /api/v1/licensing/admin/licenses/{id}/events · operationId `licensing_get_admin_licenses_id_events` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_admin_licenses_id_events(id: String!): JSON
+  """GET /api/v1/licensing/admin/licenses/{id}/payments · operationId `licensing_get_admin_licenses_id_payments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_admin_licenses_id_payments(id: String!): JSON
+  """GET /api/v1/licensing/admin/reports · operationId `licensing_get_admin_reports` · requires bearer JWT (tenant scoping server-side via RLS) · response inline (x-schema-derived: false → JSON)"""
+  licensing_get_admin_reports(format: String, from: String!, to: String!, productId: Int, sellerId: Int): licensing_get_admin_reportsPayload
+  """GET /api/v1/licensing/admin/support-ratings · operationId `licensing_get_admin_support_ratings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_admin_support_ratings(before: Int): JSON
+  """GET /api/v1/licensing/me/agreements · operationId `licensing_get_me_agreements` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_me_agreements(before: Int): JSON
+  """GET /api/v1/licensing/me/licenses · operationId `licensing_get_me_licenses` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_me_licenses(view: String, cursor: String, orderId: Int, q: String): JSON
+  """GET /api/v1/licensing/me/licenses/{id}/activations · operationId `licensing_get_me_licenses_id_activations` · requires bearer JWT (tenant scoping server-side via RLS) · response inline (x-schema-derived: false → JSON)"""
+  licensing_get_me_licenses_id_activations(id: String!): licensing_get_me_licenses_id_activationsPayload
+  """GET /api/v1/licensing/me/licenses/{id}/downloads · operationId `licensing_get_me_licenses_id_downloads` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_me_licenses_id_downloads(id: String!): JSON
+  """GET /api/v1/licensing/me/licenses/{id}/renewals · operationId `licensing_get_me_licenses_id_renewals` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_me_licenses_id_renewals(id: String!): JSON
+  """GET /api/v1/licensing/me/licenses/{id}/versions · operationId `licensing_get_me_licenses_id_versions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_me_licenses_id_versions(id: String!): JSON
+  """GET /api/v1/licensing/me/managed-products · operationId `licensing_get_me_managed_products` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_me_managed_products: JSON
+  """GET /api/v1/licensing/me/products/{productId}/guides · operationId `licensing_get_me_products_productId_guides` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_me_products_productId_guides(productId: String!, before: Int, licenseId: String, edition: String): JSON
+  """GET /api/v1/licensing/me/team-seats · operationId `licensing_get_me_team_seats` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_me_team_seats: JSON
+  """GET /api/v1/licensing/me/transfers · operationId `licensing_get_me_transfers` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_me_transfers: JSON
+  """GET /api/v1/licensing/products/{productId}/guides · operationId `licensing_get_products_productId_guides` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_products_productId_guides(productId: String!, before: Int): JSON
+  """GET /api/v1/licensing/products/{productId}/plans · operationId `licensing_get_products_productId_plans` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_products_productId_plans(productId: String!): JSON
+  """GET /api/v1/licensing/products/{productId}/support-ratings · operationId `licensing_get_products_productId_support_ratings` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_products_productId_support_ratings(productId: String!): JSON
+  """GET /api/v1/licensing/tickets · operationId `licensing_get_tickets` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_tickets: JSON
+  """GET /api/v1/licensing/tickets/{ticketId} · operationId `licensing_get_tickets_ticketId` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_tickets_ticketId(ticketId: String!): JSON
+  """GET /api/v1/licensing/vendor/licenses · operationId `licensing_get_vendor_licenses` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_licenses: JSON
+  """GET /api/v1/licensing/vendor/licenses/{id}/activations · operationId `licensing_get_vendor_licenses_id_activations` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_licenses_id_activations(id: String!): JSON
+  """GET /api/v1/licensing/vendor/licenses/{id}/events · operationId `licensing_get_vendor_licenses_id_events` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_licenses_id_events(id: String!): JSON
+  """GET /api/v1/licensing/vendor/products · operationId `licensing_get_vendor_products` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_products: JSON
+  """GET /api/v1/licensing/vendor/products/{productId}/agreements · operationId `licensing_get_vendor_products_productId_agreements` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_products_productId_agreements(productId: String!, before: Int): JSON
+  """GET /api/v1/licensing/vendor/products/{productId}/branding · operationId `licensing_get_vendor_products_productId_branding` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_products_productId_branding(productId: String!, before: Int): JSON
+  """GET /api/v1/licensing/vendor/products/{productId}/guides · operationId `licensing_get_vendor_products_productId_guides` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_products_productId_guides(productId: String!, before: Int): JSON
+  """GET /api/v1/licensing/vendor/products/{productId}/plans · operationId `licensing_get_vendor_products_productId_plans` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_products_productId_plans(productId: String!): JSON
+  """GET /api/v1/licensing/vendor/products/{productId}/versions · operationId `licensing_get_vendor_products_productId_versions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_products_productId_versions(productId: String!): JSON
+  """GET /api/v1/licensing/vendor/products/{productId}/webhooks · operationId `licensing_get_vendor_products_productId_webhooks` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_products_productId_webhooks(productId: String!, before: String, failed: String): JSON
+  """GET /api/v1/licensing/vendor/reports · operationId `licensing_get_vendor_reports` · requires bearer JWT (tenant scoping server-side via RLS) · response inline (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_reports(format: String, from: String!, to: String!, productId: Int, sellerId: Int): licensing_get_vendor_reportsPayload
+  """GET /api/v1/licensing/vendor/tickets · operationId `licensing_get_vendor_tickets` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_tickets: JSON
+  """GET /api/v1/licensing/vendor/tickets/{ticketId} · operationId `licensing_get_vendor_tickets_ticketId` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_get_vendor_tickets_ticketId(ticketId: String!): JSON
   """GET /api/v1/livestreams · operationId `livestream_listStreams` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   livestream_listStreams: JSON
   """GET /api/v1/livestreams/{id} · operationId `livestream_getStream` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
@@ -19378,6 +19870,10 @@ type Mutation {
   auth_register(input: JSON!): JSON
   """POST /api/v1/auth/reset-password · operationId `auth_resetPassword` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
   auth_resetPassword(input: JSON!): JSON
+  """POST /api/v1/auth/verify-email · operationId `auth_verifyEmail` · public (no auth) · response untyped (x-schema-derived: false → JSON)"""
+  auth_verifyEmail(input: JSON!): JSON
+  """POST /api/v1/auth/verify-email/resend · operationId `auth_resendVerification` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  auth_resendVerification(input: JSON!): JSON
   """POST /api/v1/b2b-accounts · operationId `b2bAccount_post_` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   b2bAccount_post_(input: JSON!): JSON
   """PATCH /api/v1/b2b-accounts/{id} · operationId `b2bAccount_patch_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
@@ -20400,6 +20896,98 @@ type Mutation {
   legal_publishDocument(input: JSON!): JSON
   """POST /api/v1/legal/data-requests · operationId `legal_createDataRequest` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   legal_createDataRequest(input: JSON!): JSON
+  """POST /api/v1/licensing/activations · operationId `licensing_post_activations` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_activations(input: JSON!): JSON
+  """POST /api/v1/licensing/activations/{activationId}/deactivate · operationId `licensing_post_activations_activationId_deactivate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_activations_activationId_deactivate(activationId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/admin/branding/{id} · operationId `licensing_post_admin_branding_id` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_admin_branding_id(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/admin/licenses/{id}/actions · operationId `licensing_post_admin_licenses_id_actions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_admin_licenses_id_actions(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/admin/licenses/{id}/activations/{activationId}/reset · operationId `licensing_post_admin_licenses_id_activations_activationId_reset` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_admin_licenses_id_activations_activationId_reset(id: String!, activationId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/admin/licenses/{id}/activity-review · operationId `licensing_post_admin_licenses_id_activity_review` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_admin_licenses_id_activity_review(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/admin/licenses/{id}/compliance · operationId `licensing_post_admin_licenses_id_compliance` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_admin_licenses_id_compliance(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/admin/licenses/{id}/extensions · operationId `licensing_post_admin_licenses_id_extensions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_admin_licenses_id_extensions(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/admin/licenses/{id}/payments · operationId `licensing_post_admin_licenses_id_payments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_admin_licenses_id_payments(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/admin/support-ratings/{ticketId} · operationId `licensing_post_admin_support_ratings_ticketId` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_admin_support_ratings_ticketId(ticketId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/downloads · operationId `licensing_post_downloads` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_downloads(input: JSON!): JSON
+  """POST /api/v1/licensing/downloads/consume · operationId `licensing_post_downloads_consume` · requires bearer JWT (tenant scoping server-side via RLS) · response no-body (x-schema-derived: false → JSON)"""
+  licensing_post_downloads_consume(input: JSON!): JSON
+  """POST /api/v1/licensing/installations/check · operationId `licensing_post_installations_check` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_installations_check(input: JSON!): JSON
+  """POST /api/v1/licensing/me/agreements · operationId `licensing_post_me_agreements` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_me_agreements(input: JSON!): JSON
+  """POST /api/v1/licensing/me/licenses/{id}/activity-review · operationId `licensing_post_me_licenses_id_activity_review` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_me_licenses_id_activity_review(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/me/licenses/{id}/compliance · operationId `licensing_post_me_licenses_id_compliance` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_me_licenses_id_compliance(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/me/licenses/{id}/pairings · operationId `licensing_post_me_licenses_id_pairings` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_me_licenses_id_pairings(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/me/licenses/{id}/renewals · operationId `licensing_post_me_licenses_id_renewals` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_me_licenses_id_renewals(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/me/licenses/{id}/reveal · operationId `licensing_post_me_licenses_id_reveal` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_me_licenses_id_reveal(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/me/licenses/{id}/rotate · operationId `licensing_post_me_licenses_id_rotate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_me_licenses_id_rotate(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/me/licenses/{id}/support-mandate · operationId `licensing_post_me_licenses_id_support_mandate` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_me_licenses_id_support_mandate(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/me/team-seats · operationId `licensing_post_me_team_seats` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_me_team_seats(input: JSON!): JSON
+  """POST /api/v1/licensing/me/transfers · operationId `licensing_post_me_transfers` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_me_transfers(input: JSON!): JSON
+  """POST /api/v1/licensing/tickets/{ticketId}/attachments · operationId `licensing_post_tickets_ticketId_attachments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_tickets_ticketId_attachments(ticketId: String!): JSON
+  """POST /api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access · operationId `licensing_post_tickets_ticketId_attachments_attachmentId_access` · requires bearer JWT (tenant scoping server-side via RLS) · response no-body (x-schema-derived: false → JSON)"""
+  licensing_post_tickets_ticketId_attachments_attachmentId_access(ticketId: String!, attachmentId: String!): JSON
+  """POST /api/v1/licensing/tickets/{ticketId}/rating · operationId `licensing_post_tickets_ticketId_rating` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_tickets_ticketId_rating(ticketId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/tickets/{ticketId}/replies · operationId `licensing_post_tickets_ticketId_replies` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_tickets_ticketId_replies(ticketId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/updates/check · operationId `licensing_post_updates_check` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_updates_check(input: JSON!): JSON
+  """POST /api/v1/licensing/vendor/licenses/{id}/actions · operationId `licensing_post_vendor_licenses_id_actions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_licenses_id_actions(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/vendor/licenses/{id}/extensions · operationId `licensing_post_vendor_licenses_id_extensions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_licenses_id_extensions(id: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/vendor/plans/{planId}/revisions · operationId `licensing_post_vendor_plans_planId_revisions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_plans_planId_revisions(planId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/vendor/plans/{planId}/revisions/{revision}/state · operationId `licensing_post_vendor_plans_planId_revisions_revision_state` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_plans_planId_revisions_revision_state(planId: String!, revision: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/vendor/products/{productId}/agreements · operationId `licensing_post_vendor_products_productId_agreements` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_products_productId_agreements(productId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/vendor/products/{productId}/branding · operationId `licensing_post_vendor_products_productId_branding` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_products_productId_branding(productId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/vendor/products/{productId}/guides · operationId `licensing_post_vendor_products_productId_guides` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_products_productId_guides(productId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/vendor/products/{productId}/plans · operationId `licensing_post_vendor_products_productId_plans` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_products_productId_plans(productId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/vendor/products/{productId}/versions · operationId `licensing_post_vendor_products_productId_versions` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_products_productId_versions(productId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/vendor/products/{productId}/webhooks · operationId `licensing_post_vendor_products_productId_webhooks` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_products_productId_webhooks(productId: String!, input: JSON!): JSON
+  """PATCH /api/v1/licensing/vendor/tickets/{ticketId} · operationId `licensing_patch_vendor_tickets_ticketId` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_patch_vendor_tickets_ticketId(ticketId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments · operationId `licensing_post_vendor_tickets_ticketId_attachments` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_tickets_ticketId_attachments(ticketId: String!): JSON
+  """POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments/{attachmentId}/access · operationId `licensing_post_vendor_tickets_ticketId_attachments_attachmentId_access` · requires bearer JWT (tenant scoping server-side via RLS) · response no-body (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_tickets_ticketId_attachments_attachmentId_access(ticketId: String!, attachmentId: String!): JSON
+  """POST /api/v1/licensing/vendor/tickets/{ticketId}/replies · operationId `licensing_post_vendor_tickets_ticketId_replies` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_tickets_ticketId_replies(ticketId: String!, input: JSON!): JSON
+  """PUT /api/v1/licensing/vendor/versions/{versionId}/package · operationId `licensing_put_vendor_versions_versionId_package` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_put_vendor_versions_versionId_package(versionId: String!): JSON
+  """POST /api/v1/licensing/vendor/versions/{versionId}/publish · operationId `licensing_post_vendor_versions_versionId_publish` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_versions_versionId_publish(versionId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/vendor/versions/{versionId}/withdraw · operationId `licensing_post_vendor_versions_versionId_withdraw` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_vendor_versions_versionId_withdraw(versionId: String!, input: JSON!): JSON
+  """POST /api/v1/licensing/verify · operationId `licensing_post_verify` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
+  licensing_post_verify(input: JSON!): JSON
   """POST /api/v1/livestreams · operationId `livestream_createStream` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""
   livestream_createStream(input: JSON!): JSON
   """PUT /api/v1/livestreams/{id} · operationId `livestream_updateStream` · requires bearer JWT (tenant scoping server-side via RLS) · response untyped (x-schema-derived: false → JSON)"""

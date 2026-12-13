@@ -2837,6 +2837,16 @@ export class WmpcOperations {
     return this.client.request('/api/v1/auth/reset-password', { method: 'POST', body });
   }
 
+  /** POST /api/v1/auth/verify-email · operationId: auth_verifyEmail · public endpoint (no bearer token required) */
+  async auth_verifyEmail(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auth/verify-email', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/auth/verify-email/resend · operationId: auth_resendVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+  async auth_resendVerification(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/auth/verify-email/resend', { method: 'POST', body });
+  }
+
   /** GET /api/v1/b2b-accounts · operationId: b2bAccount_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
   async b2bAccount_get_(): Promise<unknown> {
     return this.client.request('/api/v1/b2b-accounts', { method: 'GET' });
@@ -7390,6 +7400,411 @@ export class WmpcOperations {
   /** GET /api/v1/legal/export-my-data · operationId: legal_exportMyData · requires bearer JWT (tenant scoping server-side via RLS) */
   async legal_exportMyData(): Promise<unknown> {
     return this.client.request('/api/v1/legal/export-my-data', { method: 'GET' });
+  }
+
+  /** POST /api/v1/licensing/activations · operationId: licensing_post_activations · signed installation request only (installation signing not included in the generic client) */
+  async licensing_post_activations(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/activations', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/licensing/activations/{activationId}/deactivate · operationId: licensing_post_activations_activationId_deactivate · owner JWT or signed installation request (installation signing not included in the generic client) */
+  async licensing_post_activations_activationId_deactivate(activationId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/activations/{activationId}/deactivate', { method: 'POST', pathParams: { activationId }, body });
+  }
+
+  /** GET /api/v1/licensing/admin/branding · operationId: licensing_get_admin_branding · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_admin_branding(query?: { "before"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/branding', { method: 'GET', query });
+  }
+
+  /** POST /api/v1/licensing/admin/branding/{id} · operationId: licensing_post_admin_branding_id · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_admin_branding_id(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/branding/{id}', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/licensing/admin/licenses · operationId: licensing_get_admin_licenses · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_admin_licenses(query?: { "pendingActivity"?: string | number | boolean, "pendingUsage"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/licenses', { method: 'GET', query });
+  }
+
+  /** POST /api/v1/licensing/admin/licenses/{id}/actions · operationId: licensing_post_admin_licenses_id_actions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_admin_licenses_id_actions(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/licenses/{id}/actions', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/licensing/admin/licenses/{id}/activations · operationId: licensing_get_admin_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_admin_licenses_id_activations(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/licenses/{id}/activations', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/licensing/admin/licenses/{id}/activations/{activationId}/reset · operationId: licensing_post_admin_licenses_id_activations_activationId_reset · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_admin_licenses_id_activations_activationId_reset(id: string, activationId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/licenses/{id}/activations/{activationId}/reset', { method: 'POST', pathParams: { id, activationId }, body });
+  }
+
+  /** POST /api/v1/licensing/admin/licenses/{id}/activity-review · operationId: licensing_post_admin_licenses_id_activity_review · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_admin_licenses_id_activity_review(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/licenses/{id}/activity-review', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/licensing/admin/licenses/{id}/compliance · operationId: licensing_post_admin_licenses_id_compliance · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_admin_licenses_id_compliance(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/licenses/{id}/compliance', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/licensing/admin/licenses/{id}/events · operationId: licensing_get_admin_licenses_id_events · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_admin_licenses_id_events(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/licenses/{id}/events', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/licensing/admin/licenses/{id}/extensions · operationId: licensing_post_admin_licenses_id_extensions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_admin_licenses_id_extensions(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/licenses/{id}/extensions', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/licensing/admin/licenses/{id}/payments · operationId: licensing_get_admin_licenses_id_payments · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_admin_licenses_id_payments(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/licenses/{id}/payments', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/licensing/admin/licenses/{id}/payments · operationId: licensing_post_admin_licenses_id_payments · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_admin_licenses_id_payments(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/licenses/{id}/payments', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/licensing/admin/reports · operationId: licensing_get_admin_reports · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_admin_reports(query: { "format"?: string | number | boolean, "from": string | number | boolean, "to": string | number | boolean, "productId"?: string | number | boolean, "sellerId"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/reports', { method: 'GET', query });
+  }
+
+  /** GET /api/v1/licensing/admin/support-ratings · operationId: licensing_get_admin_support_ratings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_admin_support_ratings(query?: { "before"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/support-ratings', { method: 'GET', query });
+  }
+
+  /** POST /api/v1/licensing/admin/support-ratings/{ticketId} · operationId: licensing_post_admin_support_ratings_ticketId · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_admin_support_ratings_ticketId(ticketId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/admin/support-ratings/{ticketId}', { method: 'POST', pathParams: { ticketId }, body });
+  }
+
+  /** POST /api/v1/licensing/downloads · operationId: licensing_post_downloads · owner JWT or signed installation request (installation signing not included in the generic client) */
+  async licensing_post_downloads(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/downloads', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/licensing/downloads/consume · operationId: licensing_post_downloads_consume · owner JWT or signed installation request (installation signing not included in the generic client) */
+  async licensing_post_downloads_consume(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/downloads/consume', { method: 'POST', body });
+  }
+
+  /** POST /api/v1/licensing/installations/check · operationId: licensing_post_installations_check · signed installation request only (installation signing not included in the generic client) */
+  async licensing_post_installations_check(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/installations/check', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/licensing/me/agreements · operationId: licensing_get_me_agreements · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_me_agreements(query?: { "before"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/agreements', { method: 'GET', query });
+  }
+
+  /** POST /api/v1/licensing/me/agreements · operationId: licensing_post_me_agreements · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_me_agreements(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/agreements', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/licensing/me/licenses · operationId: licensing_get_me_licenses · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_me_licenses(query?: { "view"?: string | number | boolean, "cursor"?: string | number | boolean, "orderId"?: string | number | boolean, "q"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/licenses', { method: 'GET', query });
+  }
+
+  /** GET /api/v1/licensing/me/licenses/{id}/activations · operationId: licensing_get_me_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_me_licenses_id_activations(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/licenses/{id}/activations', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/licensing/me/licenses/{id}/activity-review · operationId: licensing_post_me_licenses_id_activity_review · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_me_licenses_id_activity_review(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/licenses/{id}/activity-review', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/licensing/me/licenses/{id}/compliance · operationId: licensing_post_me_licenses_id_compliance · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_me_licenses_id_compliance(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/licenses/{id}/compliance', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/licensing/me/licenses/{id}/downloads · operationId: licensing_get_me_licenses_id_downloads · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_me_licenses_id_downloads(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/licenses/{id}/downloads', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/licensing/me/licenses/{id}/pairings · operationId: licensing_post_me_licenses_id_pairings · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_me_licenses_id_pairings(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/licenses/{id}/pairings', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_get_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_me_licenses_id_renewals(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/licenses/{id}/renewals', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_post_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_me_licenses_id_renewals(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/licenses/{id}/renewals', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/licensing/me/licenses/{id}/reveal · operationId: licensing_post_me_licenses_id_reveal · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_me_licenses_id_reveal(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/licenses/{id}/reveal', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/licensing/me/licenses/{id}/rotate · operationId: licensing_post_me_licenses_id_rotate · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_me_licenses_id_rotate(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/licenses/{id}/rotate', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/licensing/me/licenses/{id}/support-mandate · operationId: licensing_post_me_licenses_id_support_mandate · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_me_licenses_id_support_mandate(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/licenses/{id}/support-mandate', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/licensing/me/licenses/{id}/versions · operationId: licensing_get_me_licenses_id_versions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_me_licenses_id_versions(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/licenses/{id}/versions', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/licensing/me/managed-products · operationId: licensing_get_me_managed_products · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_me_managed_products(): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/managed-products', { method: 'GET' });
+  }
+
+  /** GET /api/v1/licensing/me/products/{productId}/guides · operationId: licensing_get_me_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_me_products_productId_guides(productId: string, query?: { "before"?: string | number | boolean, "licenseId"?: string | number | boolean, "edition"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/products/{productId}/guides', { method: 'GET', pathParams: { productId }, query });
+  }
+
+  /** GET /api/v1/licensing/me/team-seats · operationId: licensing_get_me_team_seats · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_me_team_seats(): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/team-seats', { method: 'GET' });
+  }
+
+  /** POST /api/v1/licensing/me/team-seats · operationId: licensing_post_me_team_seats · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_me_team_seats(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/team-seats', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/licensing/me/transfers · operationId: licensing_get_me_transfers · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_me_transfers(): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/transfers', { method: 'GET' });
+  }
+
+  /** POST /api/v1/licensing/me/transfers · operationId: licensing_post_me_transfers · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_me_transfers(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/me/transfers', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/licensing/products/{productId}/guides · operationId: licensing_get_products_productId_guides · public endpoint (no bearer token required) */
+  async licensing_get_products_productId_guides(productId: string, query?: { "before"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/products/{productId}/guides', { method: 'GET', pathParams: { productId }, query });
+  }
+
+  /** GET /api/v1/licensing/products/{productId}/plans · operationId: licensing_get_products_productId_plans · public endpoint (no bearer token required) */
+  async licensing_get_products_productId_plans(productId: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/products/{productId}/plans', { method: 'GET', pathParams: { productId } });
+  }
+
+  /** GET /api/v1/licensing/products/{productId}/support-ratings · operationId: licensing_get_products_productId_support_ratings · public endpoint (no bearer token required) */
+  async licensing_get_products_productId_support_ratings(productId: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/products/{productId}/support-ratings', { method: 'GET', pathParams: { productId } });
+  }
+
+  /** GET /api/v1/licensing/tickets · operationId: licensing_get_tickets · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_tickets(): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/tickets', { method: 'GET' });
+  }
+
+  /** GET /api/v1/licensing/tickets/{ticketId} · operationId: licensing_get_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_tickets_ticketId(ticketId: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/tickets/{ticketId}', { method: 'GET', pathParams: { ticketId } });
+  }
+
+  /** POST /api/v1/licensing/tickets/{ticketId}/attachments · operationId: licensing_post_tickets_ticketId_attachments · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_tickets_ticketId_attachments(ticketId: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/tickets/{ticketId}/attachments', { method: 'POST', pathParams: { ticketId } });
+  }
+
+  /** POST /api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access · operationId: licensing_post_tickets_ticketId_attachments_attachmentId_access · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_tickets_ticketId_attachments_attachmentId_access(ticketId: string, attachmentId: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access', { method: 'POST', pathParams: { ticketId, attachmentId } });
+  }
+
+  /** POST /api/v1/licensing/tickets/{ticketId}/rating · operationId: licensing_post_tickets_ticketId_rating · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_tickets_ticketId_rating(ticketId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/tickets/{ticketId}/rating', { method: 'POST', pathParams: { ticketId }, body });
+  }
+
+  /** POST /api/v1/licensing/tickets/{ticketId}/replies · operationId: licensing_post_tickets_ticketId_replies · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_tickets_ticketId_replies(ticketId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/tickets/{ticketId}/replies', { method: 'POST', pathParams: { ticketId }, body });
+  }
+
+  /** POST /api/v1/licensing/updates/check · operationId: licensing_post_updates_check · signed installation request only (installation signing not included in the generic client) */
+  async licensing_post_updates_check(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/updates/check', { method: 'POST', body });
+  }
+
+  /** GET /api/v1/licensing/vendor/licenses · operationId: licensing_get_vendor_licenses · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_vendor_licenses(): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/licenses', { method: 'GET' });
+  }
+
+  /** POST /api/v1/licensing/vendor/licenses/{id}/actions · operationId: licensing_post_vendor_licenses_id_actions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_licenses_id_actions(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/licenses/{id}/actions', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** GET /api/v1/licensing/vendor/licenses/{id}/activations · operationId: licensing_get_vendor_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_vendor_licenses_id_activations(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/licenses/{id}/activations', { method: 'GET', pathParams: { id } });
+  }
+
+  /** GET /api/v1/licensing/vendor/licenses/{id}/events · operationId: licensing_get_vendor_licenses_id_events · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_vendor_licenses_id_events(id: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/licenses/{id}/events', { method: 'GET', pathParams: { id } });
+  }
+
+  /** POST /api/v1/licensing/vendor/licenses/{id}/extensions · operationId: licensing_post_vendor_licenses_id_extensions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_licenses_id_extensions(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/licenses/{id}/extensions', { method: 'POST', pathParams: { id }, body });
+  }
+
+  /** POST /api/v1/licensing/vendor/plans/{planId}/revisions · operationId: licensing_post_vendor_plans_planId_revisions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_plans_planId_revisions(planId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/plans/{planId}/revisions', { method: 'POST', pathParams: { planId }, body });
+  }
+
+  /** POST /api/v1/licensing/vendor/plans/{planId}/revisions/{revision}/state · operationId: licensing_post_vendor_plans_planId_revisions_revision_state · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_plans_planId_revisions_revision_state(planId: string, revision: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/plans/{planId}/revisions/{revision}/state', { method: 'POST', pathParams: { planId, revision }, body });
+  }
+
+  /** GET /api/v1/licensing/vendor/products · operationId: licensing_get_vendor_products · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_vendor_products(): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/products', { method: 'GET' });
+  }
+
+  /** GET /api/v1/licensing/vendor/products/{productId}/agreements · operationId: licensing_get_vendor_products_productId_agreements · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_vendor_products_productId_agreements(productId: string, query?: { "before"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/products/{productId}/agreements', { method: 'GET', pathParams: { productId }, query });
+  }
+
+  /** POST /api/v1/licensing/vendor/products/{productId}/agreements · operationId: licensing_post_vendor_products_productId_agreements · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_products_productId_agreements(productId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/products/{productId}/agreements', { method: 'POST', pathParams: { productId }, body });
+  }
+
+  /** GET /api/v1/licensing/vendor/products/{productId}/branding · operationId: licensing_get_vendor_products_productId_branding · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_vendor_products_productId_branding(productId: string, query?: { "before"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/products/{productId}/branding', { method: 'GET', pathParams: { productId }, query });
+  }
+
+  /** POST /api/v1/licensing/vendor/products/{productId}/branding · operationId: licensing_post_vendor_products_productId_branding · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_products_productId_branding(productId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/products/{productId}/branding', { method: 'POST', pathParams: { productId }, body });
+  }
+
+  /** GET /api/v1/licensing/vendor/products/{productId}/guides · operationId: licensing_get_vendor_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_vendor_products_productId_guides(productId: string, query?: { "before"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/products/{productId}/guides', { method: 'GET', pathParams: { productId }, query });
+  }
+
+  /** POST /api/v1/licensing/vendor/products/{productId}/guides · operationId: licensing_post_vendor_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_products_productId_guides(productId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/products/{productId}/guides', { method: 'POST', pathParams: { productId }, body });
+  }
+
+  /** GET /api/v1/licensing/vendor/products/{productId}/plans · operationId: licensing_get_vendor_products_productId_plans · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_vendor_products_productId_plans(productId: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/products/{productId}/plans', { method: 'GET', pathParams: { productId } });
+  }
+
+  /** POST /api/v1/licensing/vendor/products/{productId}/plans · operationId: licensing_post_vendor_products_productId_plans · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_products_productId_plans(productId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/products/{productId}/plans', { method: 'POST', pathParams: { productId }, body });
+  }
+
+  /** GET /api/v1/licensing/vendor/products/{productId}/versions · operationId: licensing_get_vendor_products_productId_versions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_vendor_products_productId_versions(productId: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/products/{productId}/versions', { method: 'GET', pathParams: { productId } });
+  }
+
+  /** POST /api/v1/licensing/vendor/products/{productId}/versions · operationId: licensing_post_vendor_products_productId_versions · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_products_productId_versions(productId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/products/{productId}/versions', { method: 'POST', pathParams: { productId }, body });
+  }
+
+  /** GET /api/v1/licensing/vendor/products/{productId}/webhooks · operationId: licensing_get_vendor_products_productId_webhooks · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_vendor_products_productId_webhooks(productId: string, query?: { "before"?: string | number | boolean, "failed"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/products/{productId}/webhooks', { method: 'GET', pathParams: { productId }, query });
+  }
+
+  /** POST /api/v1/licensing/vendor/products/{productId}/webhooks · operationId: licensing_post_vendor_products_productId_webhooks · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_products_productId_webhooks(productId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/products/{productId}/webhooks', { method: 'POST', pathParams: { productId }, body });
+  }
+
+  /** GET /api/v1/licensing/vendor/reports · operationId: licensing_get_vendor_reports · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_vendor_reports(query: { "format"?: string | number | boolean, "from": string | number | boolean, "to": string | number | boolean, "productId"?: string | number | boolean, "sellerId"?: string | number | boolean }): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/reports', { method: 'GET', query });
+  }
+
+  /** GET /api/v1/licensing/vendor/tickets · operationId: licensing_get_vendor_tickets · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_vendor_tickets(): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/tickets', { method: 'GET' });
+  }
+
+  /** GET /api/v1/licensing/vendor/tickets/{ticketId} · operationId: licensing_get_vendor_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_get_vendor_tickets_ticketId(ticketId: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/tickets/{ticketId}', { method: 'GET', pathParams: { ticketId } });
+  }
+
+  /** PATCH /api/v1/licensing/vendor/tickets/{ticketId} · operationId: licensing_patch_vendor_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_patch_vendor_tickets_ticketId(ticketId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/tickets/{ticketId}', { method: 'PATCH', pathParams: { ticketId }, body });
+  }
+
+  /** POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments · operationId: licensing_post_vendor_tickets_ticketId_attachments · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_tickets_ticketId_attachments(ticketId: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/tickets/{ticketId}/attachments', { method: 'POST', pathParams: { ticketId } });
+  }
+
+  /** POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments/{attachmentId}/access · operationId: licensing_post_vendor_tickets_ticketId_attachments_attachmentId_access · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_tickets_ticketId_attachments_attachmentId_access(ticketId: string, attachmentId: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/tickets/{ticketId}/attachments/{attachmentId}/access', { method: 'POST', pathParams: { ticketId, attachmentId } });
+  }
+
+  /** POST /api/v1/licensing/vendor/tickets/{ticketId}/replies · operationId: licensing_post_vendor_tickets_ticketId_replies · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_tickets_ticketId_replies(ticketId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/tickets/{ticketId}/replies', { method: 'POST', pathParams: { ticketId }, body });
+  }
+
+  /** PUT /api/v1/licensing/vendor/versions/{versionId}/package · operationId: licensing_put_vendor_versions_versionId_package · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_put_vendor_versions_versionId_package(versionId: string): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/versions/{versionId}/package', { method: 'PUT', pathParams: { versionId } });
+  }
+
+  /** POST /api/v1/licensing/vendor/versions/{versionId}/publish · operationId: licensing_post_vendor_versions_versionId_publish · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_versions_versionId_publish(versionId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/versions/{versionId}/publish', { method: 'POST', pathParams: { versionId }, body });
+  }
+
+  /** POST /api/v1/licensing/vendor/versions/{versionId}/withdraw · operationId: licensing_post_vendor_versions_versionId_withdraw · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_vendor_versions_versionId_withdraw(versionId: string, body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/vendor/versions/{versionId}/withdraw', { method: 'POST', pathParams: { versionId }, body });
+  }
+
+  /** POST /api/v1/licensing/verify · operationId: licensing_post_verify · requires bearer JWT (tenant scoping server-side via RLS) */
+  async licensing_post_verify(body: Record<string, unknown>): Promise<unknown> {
+    return this.client.request('/api/v1/licensing/verify', { method: 'POST', body });
   }
 
   /** GET /api/v1/livestreams · operationId: livestream_listStreams · public endpoint (no bearer token required) */

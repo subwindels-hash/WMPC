@@ -143,12 +143,12 @@ const CHECKS = [
     id: 2,
     criterion: 'Additive DB migrations succeed',
     async run() {
-      if (!exists('backend/prisma/migrations/000000000000_baseline/migration.sql')) return fail('baseline migration missing — run npm --prefix backend run db:migrate:baseline');
+      if (!exists('backend/prisma/migrations/000000000000_baseline/migration.sql')) return fail('baseline migration missing — restore the original reviewed bytes');
       if (!fileContains('backend/prisma/migrations/migration_lock.toml', /provider = "postgresql"/)) return fail('migration_lock.toml missing/incorrect');
       const chk = sh('npx tsx scripts/generate-baseline-migration.ts --check', path.join(root, 'backend'), { allowFail: true });
-      if (!chk.ok) return fail(`baseline drift — schema changed without regenerating:\n${chk.out.slice(-600)}`);
+      if (!chk.ok) return fail(`migration history or current schema contract drift:\n${chk.out.slice(-600)}`);
       if (!fileContains('backend/prisma/migrations/000000000000_baseline/migration.sql', /additive-only/i)) return fail('baseline missing additive-only policy header');
-      pass('baseline exists, regenerates byte-identical (no schema drift), additive policy marker present');
+      pass('historical checksums and current schema projection match; PostgreSQL replay checked separately in rls-evidence');
     },
   },
   {
