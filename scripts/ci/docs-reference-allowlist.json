@@ -71,6 +71,16 @@
       "reference": "pdp-screenshots",
       "justification": "Session 43 verification note in SESSION_TRACKER.md explicitly cites screenshots captured outside the repo in workspace pdp-screenshots/ during headless Chromium runs.",
       "owner": "frontend-platform"
+    },
+    {
+      "reference": ".next/standalone",
+      "justification": "Next.js build output named as the production preview entrypoint in docs/ops/production-preview-mode.md. Produced by `npm run build` and never tracked (gitignored), so it is absent from a fresh clone and from CI until a build runs. The document is describing how to start the built server, not a source file.",
+      "owner": "frontend-platform"
+    },
+    {
+      "reference": ".next/standalone/server.js",
+      "justification": "Next.js build output named as the production preview entrypoint in docs/ops/production-preview-mode.md. Produced by `npm run build` and never tracked (gitignored), so it is absent from a fresh clone and from CI until a build runs. The document is describing how to start the built server, not a source file.",
+      "owner": "frontend-platform"
     }
   ],
   "scripts": []
