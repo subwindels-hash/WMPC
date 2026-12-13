@@ -29,6 +29,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { census } from './force-rls-cutover.mjs';
 import { readCombinedPrismaSchema } from './prisma-schema-loader.mjs';
 
 const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -70,44 +71,8 @@ function openApiCounts() {
 const schema = readCombinedPrismaSchema(backendDir);
 const openApi = openApiCounts();
 
-/**
- * Tenant tables under row-level security.
- *
- * This repeats the census logic from `force-rls-cutover.mjs` rather than
- * importing it: that module writes the cutover SQL as a side effect of being
- * loaded, and a verification gate that rewrites the repository while
- * checking it could quietly "fix" the very drift it is meant to report.
- * The regex is identical and `forceRlsCutoverScript.test.ts` pins the
- * result, so the two cannot disagree for long.
- */
-function rlsEnabledTables() {
-  const dir = path.join(backendDir, 'prisma', 'migrations');
-  const enabled = new Set();
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const file = path.join(dir, entry.name, 'migration.sql');
-    if (!fs.existsSync(file)) continue;
-    const sql = fs.readFileSync(file, 'utf8');
-    for (const match of sql.matchAll(/ALTER TABLE "([a-z0-9_]+)" ENABLE ROW LEVEL SECURITY/g)) {
-      enabled.add(match[1]);
-    }
-    // Additive verticals (vendor payout, pharmacy/healthcare, private security,
-    // vendor invoicing) install ENABLE/FORCE + tenant_isolation for a list of
-    // tables from a PL/pgSQL FOREACH loop instead of naming each table
-    // statically. Counting only the static form understated the isolated table
-    // surface by 37 (731 vs the 768 a migrated database reports) — the README
-    // sentence this derives was therefore wrong while the guard called it
-    // verified. Read both spellings, exactly like
-    // tests/tenantRlsMigrationIntegrity.test.ts does.
-    if (/ALTER TABLE %I ENABLE ROW LEVEL SECURITY/.test(sql)) {
-      for (const block of sql.matchAll(/FOREACH\s+\w+\s+IN\s+ARRAY\s+ARRAY\[([\s\S]*?)\]/g)) {
-        for (const name of block[1].matchAll(/'([a-z0-9_]+)'/g)) enabled.add(name[1]);
-      }
-    }
-  }
-  return enabled;
-}
-
+// The cutover generator guards its CLI writes with isMain. Reuse the same
+// read-only census for quoted, unquoted and FOREACH migration statements.
 const DERIVED = {
   prismaModels: (schema.match(/^model /gm) ?? []).length,
   prismaEnums: (schema.match(/^enum /gm) ?? []).length,
@@ -115,7 +80,7 @@ const DERIVED = {
   openApiOperations: openApi.operations,
   graphQlQueries: graphQlFields('Query'),
   graphQlMutations: graphQlFields('Mutation'),
-  rlsTenantTables: rlsEnabledTables().size,
+  rlsTenantTables: census().enabled.size,
 };
 
 /* ---------------------------------------------------------------- *

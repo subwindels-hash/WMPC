@@ -1,3 +1,4 @@
+import { priceLicensePackages, bindLicenseLines, checkLicenseReplay, issuePaidLicenses } from './licensing.service.js';
 import { PrismaClient } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
@@ -448,6 +449,8 @@ interface CreateOrderInput {
   vendorId: number;
   items: {
     productId: number;
+    licenseRevisionId?: number;
+    acceptedTermsDigest?: string;
     productName: string;
     quantity: number;
     unitPrice: number;
@@ -557,6 +560,7 @@ export async function createOrder(input: CreateOrderInput) {
       if (existing.customer_id !== input.customerId) {
         throw createError(409, 'IDEMPOTENCY_KEY_CONFLICT', 'This idempotency key belongs to another checkout');
       }
+      await checkLicenseReplay(prisma, existing, input.items, input);
       return existing;
     }
   }
@@ -659,6 +663,7 @@ export async function createOrder(input: CreateOrderInput) {
     securityPriceOverrides ?? auctionPriceOverrides
   );
 
+  const pins = await priceLicensePackages(prisma,input,priced,!!(securityPriceOverrides||auctionPriceOverrides));
   const subtotal = priced.subtotal;
 
   // WMPC Animal & Livestock: reuse ONE cart/checkout/order/payment engine,
@@ -871,8 +876,9 @@ export async function createOrder(input: CreateOrderInput) {
             ? { auction_id: auctionLink.auctionId, auction_winner_id: auctionLink.auctionWinnerId }
             : {}),
           items: {
-            create: priced.lines.map((line) =>
+            create: priced.lines.map((line,index) =>
               withTenantId({
+                ...pins.get(index),
                 product_id: line.productId,
                 variation_id: line.variationId ?? null,
                 product_name: line.productName,
@@ -897,6 +903,8 @@ export async function createOrder(input: CreateOrderInput) {
           status_history: true,
         },
       });
+
+      await bindLicenseLines(tx, created, input.items);
 
       // Coupon claim (Session 6): moved INSIDE the transaction from the
       // controller's post-create "non-fatal" block. Conflict → 409 rolls back
@@ -989,6 +997,7 @@ export async function createOrder(input: CreateOrderInput) {
           if (existing.customer_id !== input.customerId) {
             throw createError(409, 'IDEMPOTENCY_KEY_CONFLICT', 'This idempotency key belongs to another checkout');
           }
+          await checkLicenseReplay(prisma, existing, input.items, input);
           return existing;
         }
       }
@@ -1163,7 +1172,7 @@ export async function payOrderWithWallet(input: {
   // settlement to a vendor of their choosing).
   const payable = await prisma.order.findUnique({
     where: { id: input.orderId },
-    select: { customer_id: true, vendor_id: true, total_amount: true, is_demo: true },
+    select: { customer_id: true, vendor_id: true, total_amount: true, is_demo: true, managed_units: true },
   });
   if (!payable) throw createError(404, 'ORDER_NOT_FOUND', 'Order not found');
   if (payable.is_demo) throw createError(409, 'DEMO_PAYMENT_DISABLED', 'Demo orders cannot collect payment. Replace the demo vendor and publish a verified listing first.');
@@ -1254,7 +1263,7 @@ export async function payOrderWithWallet(input: {
     // 3. Immutable ledger DEBIT row (contra: platform escrow payable)
     const refreshed = await tx.wallet.findUniqueOrThrow({ where: { id: wallet.id } });
     const balanceAfter = Number(refreshed.balance);
-    await tx.walletLedger.create({
+    const debit = await tx.walletLedger.create({
       data: withTenantId({
         wallet_id: wallet.id,
         type: 'DEBIT',
@@ -1271,6 +1280,8 @@ export async function payOrderWithWallet(input: {
         metadata: { contra: 'escrow_payable', escrow_order_id: input.orderId },
       }),
     });
+
+    if (payable.managed_units) await issuePaidLicenses(tx, input.orderId, { kind: 'wallet', id: debit.id });
 
     await appendRealtimeEvent(tx, {
       eventType: 'wallet.balance_updated', entityType: 'wallet', entityId: wallet.id,

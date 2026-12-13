@@ -321,3 +321,65 @@ export async function storePublicBuffer(buffer: Buffer, extension: string, conte
   }
   return `/uploads/${filename}`;
 }
+
+/** Only a server-derived tenant, release UUID and verified digest may name a
+ * package. Never place it below the public /uploads directory or S3 prefix. */
+export async function storePrivateFile(buffer: Buffer, tenant: number, id: string, digest: string, purpose: 'releases' | 'support') {
+  if (!Number.isSafeInteger(tenant) || !/^[0-9a-f-]{36}$/.test(id) || !/^[a-f0-9]{64}$/.test(digest)
+    || crypto.createHash('sha256').update(buffer).digest('hex') !== digest) {
+    throw createError(422,'PACKAGE_MISMATCH','Release does not match its declared digest');
+  }
+  if (!env.MALWARE_SCAN_HOST && env.NODE_ENV !== 'test') {
+    throw createError(503,'MALWARE_SCANNER_UNAVAILABLE','Private files require malware scanning');
+  }
+  const result = await scanBufferForMalware(buffer);
+  if (!result.clean) throw createError(422,'MALWARE_DETECTED','Private file rejected');
+  const scan = result.response === 'scanner-disabled-development' ? 'TEST_ONLY' : 'CLEAN';
+  if (scan === 'TEST_ONLY' && env.NODE_ENV !== 'test') throw createError(503,'SCAN_REQUIRED','Scan required');
+  const relative = `${purpose}/${tenant}/${id}/${digest}`;
+  if (env.STORAGE_PROVIDER === 's3') {
+    const bucket = process.env.LICENSE_PRIVATE_BUCKET;
+    if (!bucket || bucket === env.S3_BUCKET || scan !== 'CLEAN') throw createError(503,'PRIVATE_STORAGE_REQUIRED','Configure dedicated private storage');
+    await s3().send(new PutObjectCommand({ Bucket: bucket, Key: relative, Body: buffer,
+      ServerSideEncryption: 'AES256', ContentType: 'application/octet-stream', CacheControl: 'private, no-store',
+      ChecksumSHA256: Buffer.from(digest,'hex').toString('base64') }));
+  } else {
+    if (env.NODE_ENV === 'production') throw createError(503,'PRIVATE_STORAGE_REQUIRED','Private object storage required');
+    const file = path.resolve('uploads-private',relative);
+    if (file.startsWith(`${getStorageDir()}${path.sep}`)) throw createError(503,'PRIVATE_STORAGE_REQUIRED','Private storage overlaps public uploads');
+    await fs.promises.mkdir(path.dirname(file),{ recursive: true, mode: 0o700 });
+    const temp = `${file}.${crypto.randomUUID()}`;
+    try {
+      await fs.promises.writeFile(temp,buffer,{ flag: 'wx', mode: 0o600 });
+      await fs.promises.rename(temp,file);
+    } finally { await fs.promises.rm(temp,{ force: true }); }
+  }
+  return scan;
+}
+
+/** Read only after participant/entitlement checks. Never return a storage URL. */
+export async function readPrivateFile(tenant: number, id: string, digest: string, size: number, purpose: 'support'|'releases') {
+  const unavailable = () => createError(503,'FILE_UNAVAILABLE','Private file unavailable');
+  if (!Number.isSafeInteger(tenant) || !/^[0-9a-f-]{36}$/.test(id) || !/^[a-f0-9]{64}$/.test(digest)
+    || !Number.isSafeInteger(size) || size<=0 || size > (purpose==='support'?MAX_VERIFIED_IMAGE_BYTES:16*1024*1024)) throw unavailable();
+  const relative = `${purpose}/${tenant}/${id}/${digest}`;
+  let bytes: Buffer;
+  if (env.STORAGE_PROVIDER === 's3') {
+    const bucket = process.env.LICENSE_PRIVATE_BUCKET;
+    if (!bucket || bucket === env.S3_BUCKET) throw unavailable();
+    const result = await s3().send(new GetObjectCommand({ Bucket: bucket, Key: relative, Range: `bytes=0-${size}` }),
+      { abortSignal: AbortSignal.timeout(20000) });
+    if (!result.Body || result.ContentLength !== size) {
+      if (result.Body instanceof Readable) result.Body.destroy();
+      throw unavailable();
+    }
+    bytes = Buffer.from(await result.Body.transformToByteArray());
+  } else {
+    if (env.NODE_ENV === 'production') throw unavailable();
+    const file = path.resolve('uploads-private',relative);
+    if ((await fs.promises.stat(file)).size!==size) throw unavailable();
+    bytes = await fs.promises.readFile(file);
+  }
+  if (bytes.length !== size || crypto.createHash('sha256').update(bytes).digest('hex') !== digest) throw unavailable();
+  return bytes;
+}

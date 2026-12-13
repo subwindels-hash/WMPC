@@ -20,3 +20,7 @@ export class Wmpc {
 }
 
 export default Wmpc;
+export { installationUse } from './licensing';
+export { InstallationClient } from './installation';
+export type { Binding, InstallationConfig, InstallationDecision } from './installation';
+export { verifyLicenseWebhook } from './webhook';

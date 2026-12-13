@@ -7,11 +7,11 @@ import { optionsKey } from '@/lib/variantOptions';
  * A cart line is a product plus the options chosen for it. A bare product id
  * matches the line without options (kept for existing callers).
  */
-export type CartLineRef = number | { productId: number; options?: SelectedOptions };
+export type CartLineRef = number | { productId: number; licenseRevisionId?: number; options?: SelectedOptions };
 
 function lineMatches(item: CartItem, ref: CartLineRef): boolean {
-  if (typeof ref === 'number') return item.productId === ref && !item.options;
-  return item.productId === ref.productId && optionsKey(item.options) === optionsKey(ref.options);
+  if (typeof ref === 'number') return item.productId === ref && !item.options && !item.licenseRevisionId;
+  return item.productId === ref.productId && item.licenseRevisionId === ref.licenseRevisionId && optionsKey(item.options) === optionsKey(ref.options);
 }
 
 // ============================================================
@@ -35,6 +35,7 @@ function persist(items: CartItem[]) {
 }
 
 interface AddItemPayload {
+  licenseRevisionId?: number;
   productId: number;
   vendorId: number;
   vendorName: string;
@@ -63,7 +64,7 @@ export const cartSlice = createSlice({
     addToCart(state, action: PayloadAction<AddItemPayload>) {
       const { productId, quantity = 1, maxStock, options } = action.payload;
       const existing = state.items.find(
-        (i) => i.productId === productId && optionsKey(i.options) === optionsKey(options),
+        (i) => lineMatches(i, action.payload),
       );
       if (existing) {
         const next = existing.quantity + quantity;
@@ -71,6 +72,7 @@ export const cartSlice = createSlice({
       } else {
         state.items.push({
           productId,
+          ...(action.payload.licenseRevisionId ? { licenseRevisionId: action.payload.licenseRevisionId } : {}),
           vendorId: action.payload.vendorId,
           vendorName: action.payload.vendorName,
           name: action.payload.name,
@@ -86,7 +88,7 @@ export const cartSlice = createSlice({
       state.open = true;
       persist(state.items);
     },
-    setQuantity(state, action: PayloadAction<{ productId: number; options?: SelectedOptions; quantity: number }>) {
+    setQuantity(state, action: PayloadAction<{ productId: number; licenseRevisionId?: number; options?: SelectedOptions; quantity: number }>) {
       const item = state.items.find((i) => lineMatches(i, action.payload));
       if (!item) return;
       const qty = Math.max(1, action.payload.quantity);

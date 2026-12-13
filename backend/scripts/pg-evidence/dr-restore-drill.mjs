@@ -10,7 +10,8 @@
  *      then the FORCE-RLS cutover — recovering the isolation posture is part
  *      of recovering the database, not a separate act of memory.
  *   3. LOAD: CSV files are loaded with `session_replication_role = replica`
- *      (FK triggers deferred — the documented load strategy).
+ *      (FK triggers deferred — the documented load strategy). Advance owned
+ *      sequences in this new target only, with all writers stopped.
  *   4. VERIFY: row counts match AND the restored tables re-dump to the same
  *      sha256 checksums (content equality, not just counts).
  *   5. RECORD: BackupRecord + DrDrill/testRestore rows written to the source
@@ -42,6 +43,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { captureSequences, restoreDrillSequences } from './dr-sequences.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -201,6 +203,8 @@ for (const table of TABLES) {
   const { rows } = await adminSource.query(`SELECT count(*)::int AS c FROM "${table}"`);
   counts[table] = rows[0].c;
 }
+// Sequence state is not MVCC: keep drill source writers stopped.
+const sourceSequences = await captureSequences(adminSource, TABLES);
 await adminSource.query('COMMIT');
 const backupDurationMs = Date.now() - backupStartedAt;
 const restoreStartedAt = Date.now();
@@ -278,6 +282,9 @@ for (const table of TABLES) {
 }
 await target.query(`SET session_replication_role = DEFAULT`);
 
+const sequences = await restoreDrillSequences(target, TABLES, sourceSequences);
+console.log('RESTORE sequences', sequences);
+
 // 4. VERIFY — counts + content checksums (re-dump the restored table).
 let verified = 0;
 let mismatched = 0;
@@ -310,7 +317,7 @@ await adminSource.query(`
 const { rows: backupRows } = await adminSource.query(`SELECT id FROM backup_records ORDER BY id DESC LIMIT 1`);
 await adminSource.query(`
   INSERT INTO dr_drills (type, status, started_at, completed_at, report)
-  VALUES ('recovery', 'COMPLETED', now(), now(), '{\"tables\":${TABLES.length},\"verified\":${verified}}')
+  VALUES ('recovery', 'COMPLETED', now(), now(), '{"tables":${TABLES.length},"verified":${verified}}')
 `).catch(() => null);
 
 await target.end();
@@ -326,6 +333,7 @@ const evidence = {
   databaseEngine: 'PostgreSQL',
   tableCount: TABLES.length,
   verifiedTables: verified,
+  sequences,
   mismatchedTables: mismatched,
   totalRows: Object.values(counts).reduce((sum, count) => sum + count, 0),
   backupSizeBytes,
@@ -349,12 +357,14 @@ Scope: ${evidence.scope} (${TABLES.length} tables) on real PostgreSQL.
 | Backup | ${TABLES.length}/${TABLES.length} tables, ${backupSizeBytes} bytes, ${backupDurationMs} ms |
 | Restore into fresh database | ${recoveryDurationMs} ms |
 | Verify | ${verified}/${TABLES.length}, ${mismatched} mismatched |
+| Owned sequences | ${sequences.verified} verified; ${sequences.advanced} advanced, ${sequences.behindRows} behind restored IDs before adjustment |
 | Data integrity | Row counts and SHA-256 content equality |
 | Measured logical RPO | ${evidence.rpoSeconds} seconds from snapshot boundary |
 | Total drill duration | ${totalDurationMs} ms |
 | BackupRecord id | ${backupRows[0]?.id ?? 'n/a'} |
 | Result | ${passed ? 'PASS' : 'FAIL'} |
 
+Sequence validation assumes quiescent writers and covers owned public sequences on copied tables only.
 This evidence proves a logical backup → fresh database → migration → load →
 full content verification cycle. It does not prove hosted RDS point-in-time or
 cross-region recovery; those require the protected hosted DR workflow.

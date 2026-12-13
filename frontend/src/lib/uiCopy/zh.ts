@@ -225,6 +225,7 @@ My flight bookings\t我的航班预订
 B2B sourcing\tB2B 采购
 Delivery & fulfilment\t配送与履约
 Learning & certification\t学习与认证
+My Licenses\t我的许可证
 Digital library\t数字图书馆
 Social media services\t社交媒体服务
 Telegram shopping\tTelegram 购物

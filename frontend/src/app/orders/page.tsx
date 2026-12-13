@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
@@ -17,6 +18,7 @@ function OrdersContent() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-gray-900">Orders &amp; Post-Purchase</h1>
+      {searchParams.get('licenses')==='1' && <div className="rounded-xl border bg-white p-4 text-sm">Licenses are issued after payment confirmation. <Link className="font-semibold text-orange-800 underline" href="/library/licenses">View My Licenses</Link></div>}
       {selectedId !== null && (
         <OrderDetailPanel
           orderId={selectedId}

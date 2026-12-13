@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Remove="examples/**/*.cs" /></ItemGroup>
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>

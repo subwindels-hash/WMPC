@@ -12,3 +12,6 @@ license = { text = "UNLICENSED" }
 
 [tool.setuptools]
 packages = ["wmpc"]
+
+[project.optional-dependencies]
+licensing = ["cryptography>=44"]

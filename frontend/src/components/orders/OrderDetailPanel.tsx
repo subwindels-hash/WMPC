@@ -174,6 +174,7 @@ export default function OrderDetailPanel({
       subtitle={`Placed ${new Date(order.created_at).toLocaleString()} · Payment: ${order.payment_method || 'WALLET'}`}
     >
       <div className="space-y-6">
+        {order.managed_units>0 && <div className="rounded-lg bg-orange-50 p-3 text-sm">{order.managed_units} managed license(s) · {order.status==='PENDING'?'Awaiting payment confirmation':<Link href={`/library/licenses?orderId=${order.id}`} className="font-semibold text-orange-800 underline">View licenses for this order</Link>}</div>}
         {/* Top bar & Status */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4">
           <div className="flex flex-wrap items-center gap-2">

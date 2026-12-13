@@ -2,11 +2,15 @@
 
 WINDELS MarketPlace Community — TypeScript client (Node.js ≥ 18, global fetch).
 
-- `src/operations.ts` — generated (1,548 methods, one per REST operation).
+- `src/operations.ts` — generated (one per REST operation).
   Regenerate with `npm --prefix backend run sdk:generate`; verify with
   `sdk:check`. See `GENERATED.md`.
 - `src/runtime.ts` — hand-written client: bearer auth, `X-Tenant-ID`,
   JSON bodies, `WmpcApiError` on non-2xx.
+
+## Installation licensing v1 (preview)
+
+Use [InstallationClient](src/installation.ts) on Node 22+ with WebCrypto, not generated operations. See the [example](examples/installation.ts) and [integration notes](../licensing/README.md).
 
 ## Usage
 

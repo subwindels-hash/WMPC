@@ -100,6 +100,7 @@ const EXCLUDED_PREFIXES: ReadonlyArray<readonly [prefix: string, reason: Exclusi
   ['/track', 'credential'],
   ['/r', 'credential'],
   ['/reset-password', 'credential'],
+  ['/verify-email', 'credential'],
   ['/auth', 'credential'],
   ['/checkout/tg', 'credential'],
   ['/checkout/wa', 'credential'],

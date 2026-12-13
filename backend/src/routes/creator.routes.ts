@@ -1,3 +1,4 @@
+import { verifyOwnedLicense } from './licensing.routes.js';
 import { Router } from 'express';
 import * as creatorController from '../controllers/creator.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
@@ -13,7 +14,11 @@ router.post('/digital/mint-licenses', creatorController.mintLicenses);
 // Customer library + download + license verify
 router.get('/library', creatorController.myLibrary);
 router.post('/library/:digitalProductId/download', creatorController.download);
-router.post('/licenses/verify', creatorController.verifyLicense);
+const dispatchManaged: import('express').RequestHandler = (req,res,next) => {
+  if (typeof req.body?.key === 'string' && /^WIND-/i.test(req.body.key.trim())) return verifyOwnedLicense(req,res,next);
+  next();
+};
+router.post('/licenses/verify', dispatchManaged, creatorController.verifyLicense);
 
 // Course progress
 router.post('/progress', creatorController.upsertProgress);

@@ -11,6 +11,7 @@ interface Notification {
   notification_id: number | string;
   title?: string;
   message?: string;
+  workspace?: 'myLicenses' | 'sellerLicensing';
   priority?: string;
   is_read?: boolean;
   created_at?: string;
@@ -113,6 +114,8 @@ export default function NotificationCenter() {
                   </div>
                 </div>
                 {item.message && <p className="mt-1.5 text-xs leading-5 text-slate-600">{item.message}</p>}
+                {item.workspace==='myLicenses'&&<Link className="text-xs font-semibold text-orange-800 underline" href="/library/licenses">My Licenses →</Link>}
+                {item.workspace==='sellerLicensing'&&<Link className="text-xs font-semibold text-orange-800 underline" href="/vendor/products/licensing">Product licensing →</Link>}
                 {item.created_at && <p className="mt-2 text-[10px] text-slate-400">{new Date(item.created_at).toLocaleString()}</p>}
               </article>
             ))

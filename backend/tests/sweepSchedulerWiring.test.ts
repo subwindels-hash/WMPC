@@ -96,7 +96,8 @@ describe('sweep schedulers are wired to the entry point, not to module import', 
     // recovery) makes 22.
     // 22 -> 25 (2026-11-09: Visitor Intelligence expiry (60s), rollup (5m)
     // and retention (24h) schedulers inside startSweepSchedulers()).
-    expect(count).toBe(25);
+    // License notifications, webhooks, monthly mandates and daily observations.
+    expect(count).toBe(29);
   });
 
   it('keeps the previously orphaned sweeps inside the function body', () => {

@@ -80,6 +80,7 @@ const NAMED_AUDIT_FILES = [
   'tenant-rls-webhooks-integrations-finish-backfill-audit.sql',
   'tenant-rls-event-ticket-cleanup-backfill-audit.sql',
   'tenant-rls-realtime-event-outbox-backfill-audit.sql',
+  'tenant-rls-licensing-backfill-audit.sql',
 ];
 
 // Parse table names from an audit file's `SELECT 'tbl'` lines.
@@ -167,7 +168,7 @@ if (doCheckFiles) {
   console.log(`  generated audit file: ${fileSet.size} tables (expected ${expected.length} = batch ∪ foundation − named − finish)`);
   console.log(`  dupes: ${dupes ? 'YES (FAIL)' : '0'}`);
   console.log(`  missing: ${missing.length}  extra: ${extra.length}`);
-  console.log(`  combined coverage (named ∪ file): ${new Set([...named.keys(), ...fileTables]).size} (expect 645)`);
+  console.log(`  combined coverage (named ∪ file): ${new Set([...named.keys(), ...fileTables]).size}`);
   if (dupes || missing.length || extra.length) process.exit(1);
   console.log('CHECK-FILES OK');
   process.exit(0);

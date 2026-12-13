@@ -35,11 +35,17 @@ export const STEP_UP_PURPOSES = [
   'SECURITY_HOLD_DECISION',
   'WITHDRAWAL_APPROVAL',
   'ADMIN_PIN_VERIFY',
+  'REVEAL_LICENSE_KEY',
+  'ROTATE_LICENSE_KEY',
+  'LICENSE_SUCCESSION',
+  'LICENSE_TRANSFER',
+  'LICENSE_SUPPORT_MANDATE',
 ] as const;
 
 export type StepUpPurpose = (typeof STEP_UP_PURPOSES)[number];
 
 export interface StepUpClaims {
+  licenseId?: string;
   userId: number;
   purpose: StepUpPurpose;
   reauthenticatedAt: string;
@@ -51,10 +57,12 @@ function stepUpSecret(): string {
   return `${env.JWT_ACCESS_SECRET}::step-up-v1`;
 }
 
+const lifetime = (purpose: StepUpPurpose) => ['ROTATE_LICENSE_KEY','LICENSE_SUCCESSION','LICENSE_TRANSFER','LICENSE_SUPPORT_MANDATE'].includes(purpose) ? 300 : STEP_UP_TTL_SECONDS;
+
 export function signStepUpToken(claims: StepUpClaims): string {
   return jwt.sign({ ...claims, typ: 'step-up' }, stepUpSecret(), {
     algorithm: STEP_UP_ALGORITHM,
-    expiresIn: STEP_UP_TTL_SECONDS,
+    expiresIn: lifetime(claims.purpose),
     issuer: 'wmpc',
     audience: 'wmpc-step-up',
   });
@@ -77,7 +85,10 @@ export function verifyStepUpToken(token: string, purpose?: StepUpPurpose): StepU
   if (purpose && decoded.purpose !== purpose) {
     throw createError(401, 'STEP_UP_PURPOSE_MISMATCH', 'This re-authentication was granted for a different action');
   }
-  return { userId: decoded.userId, purpose: decoded.purpose, reauthenticatedAt: decoded.reauthenticatedAt };
+  return {
+    userId: decoded.userId, purpose: decoded.purpose, reauthenticatedAt: decoded.reauthenticatedAt,
+    ...(decoded.licenseId ? { licenseId: decoded.licenseId } : {}),
+  };
 }
 
 export interface StepUpGrant {
@@ -96,6 +107,7 @@ export interface StepUpGrant {
 export async function issueStepUpToken(input: {
   userId: number;
   password: string;
+  licenseId?: string;
   totpCode?: string;
   purpose: StepUpPurpose;
   ipAddress?: string | null;
@@ -143,7 +155,10 @@ export async function issueStepUpToken(input: {
   }
 
   const reauthenticatedAt = new Date().toISOString();
-  const token = signStepUpToken({ userId: user.id, purpose: input.purpose, reauthenticatedAt });
+  const token = signStepUpToken({
+    userId: user.id, purpose: input.purpose, reauthenticatedAt,
+    ...(['ROTATE_LICENSE_KEY','LICENSE_SUCCESSION','LICENSE_TRANSFER','LICENSE_SUPPORT_MANDATE'].includes(input.purpose) ? { licenseId: input.licenseId } : {}),
+  });
   await recordSecurityAudit({
     ...auditBase,
     action: 'STEP_UP_GRANTED',
@@ -153,7 +168,7 @@ export async function issueStepUpToken(input: {
   });
   return {
     token,
-    expiresIn: STEP_UP_TTL_SECONDS,
+    expiresIn: lifetime(input.purpose),
     purpose: input.purpose,
     reauthenticatedAt,
     twoFactorVerified: user.two_factor_enabled,

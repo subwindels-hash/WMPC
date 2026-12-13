@@ -3403,6 +3403,18 @@ final class WmpcOperations
         return $this->client->request('POST', '/api/v1/auth/reset-password', body: $body);
     }
 
+    /** POST /api/v1/auth/verify-email · operationId: auth_verifyEmail · public endpoint (no bearer token required) */
+    public function auth_verifyEmail(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/auth/verify-email', body: $body);
+    }
+
+    /** POST /api/v1/auth/verify-email/resend · operationId: auth_resendVerification · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function auth_resendVerification(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/auth/verify-email/resend', body: $body);
+    }
+
     /** GET /api/v1/b2b-accounts · operationId: b2bAccount_get_ · requires bearer JWT (tenant scoping server-side via RLS) */
     public function b2bAccount_get_(): mixed
     {
@@ -8867,6 +8879,492 @@ final class WmpcOperations
     public function legal_exportMyData(): mixed
     {
         return $this->client->request('GET', '/api/v1/legal/export-my-data');
+    }
+
+    /** POST /api/v1/licensing/activations · operationId: licensing_post_activations · signed installation request only (installation signing not included in the generic client) */
+    public function licensing_post_activations(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/activations', body: $body);
+    }
+
+    /** POST /api/v1/licensing/activations/{activationId}/deactivate · operationId: licensing_post_activations_activationId_deactivate · owner JWT or signed installation request (installation signing not included in the generic client) */
+    public function licensing_post_activations_activationId_deactivate(string $activationId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/activations/{activationId}/deactivate', ['activationId' => $activationId], body: $body);
+    }
+
+    /** GET /api/v1/licensing/admin/branding · operationId: licensing_get_admin_branding · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_admin_branding(array $query = []): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/admin/branding', query: $query);
+    }
+
+    /** POST /api/v1/licensing/admin/branding/{id} · operationId: licensing_post_admin_branding_id · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_admin_branding_id(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/admin/branding/{id}', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/licensing/admin/licenses · operationId: licensing_get_admin_licenses · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_admin_licenses(array $query = []): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/admin/licenses', query: $query);
+    }
+
+    /** POST /api/v1/licensing/admin/licenses/{id}/actions · operationId: licensing_post_admin_licenses_id_actions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_admin_licenses_id_actions(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/admin/licenses/{id}/actions', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/licensing/admin/licenses/{id}/activations · operationId: licensing_get_admin_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_admin_licenses_id_activations(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/admin/licenses/{id}/activations', ['id' => $id]);
+    }
+
+    /** POST /api/v1/licensing/admin/licenses/{id}/activations/{activationId}/reset · operationId: licensing_post_admin_licenses_id_activations_activationId_reset · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_admin_licenses_id_activations_activationId_reset(string $id, string $activationId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/admin/licenses/{id}/activations/{activationId}/reset', ['id' => $id, 'activationId' => $activationId], body: $body);
+    }
+
+    /** POST /api/v1/licensing/admin/licenses/{id}/activity-review · operationId: licensing_post_admin_licenses_id_activity_review · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_admin_licenses_id_activity_review(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/admin/licenses/{id}/activity-review', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/licensing/admin/licenses/{id}/compliance · operationId: licensing_post_admin_licenses_id_compliance · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_admin_licenses_id_compliance(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/admin/licenses/{id}/compliance', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/licensing/admin/licenses/{id}/events · operationId: licensing_get_admin_licenses_id_events · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_admin_licenses_id_events(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/admin/licenses/{id}/events', ['id' => $id]);
+    }
+
+    /** POST /api/v1/licensing/admin/licenses/{id}/extensions · operationId: licensing_post_admin_licenses_id_extensions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_admin_licenses_id_extensions(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/admin/licenses/{id}/extensions', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/licensing/admin/licenses/{id}/payments · operationId: licensing_get_admin_licenses_id_payments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_admin_licenses_id_payments(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/admin/licenses/{id}/payments', ['id' => $id]);
+    }
+
+    /** POST /api/v1/licensing/admin/licenses/{id}/payments · operationId: licensing_post_admin_licenses_id_payments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_admin_licenses_id_payments(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/admin/licenses/{id}/payments', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/licensing/admin/reports · operationId: licensing_get_admin_reports · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_admin_reports(array $query = []): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/admin/reports', query: $query);
+    }
+
+    /** GET /api/v1/licensing/admin/support-ratings · operationId: licensing_get_admin_support_ratings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_admin_support_ratings(array $query = []): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/admin/support-ratings', query: $query);
+    }
+
+    /** POST /api/v1/licensing/admin/support-ratings/{ticketId} · operationId: licensing_post_admin_support_ratings_ticketId · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_admin_support_ratings_ticketId(string $ticketId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/admin/support-ratings/{ticketId}', ['ticketId' => $ticketId], body: $body);
+    }
+
+    /** POST /api/v1/licensing/downloads · operationId: licensing_post_downloads · owner JWT or signed installation request (installation signing not included in the generic client) */
+    public function licensing_post_downloads(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/downloads', body: $body);
+    }
+
+    /** POST /api/v1/licensing/downloads/consume · operationId: licensing_post_downloads_consume · owner JWT or signed installation request (installation signing not included in the generic client) */
+    public function licensing_post_downloads_consume(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/downloads/consume', body: $body);
+    }
+
+    /** POST /api/v1/licensing/installations/check · operationId: licensing_post_installations_check · signed installation request only (installation signing not included in the generic client) */
+    public function licensing_post_installations_check(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/installations/check', body: $body);
+    }
+
+    /** GET /api/v1/licensing/me/agreements · operationId: licensing_get_me_agreements · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_me_agreements(array $query = []): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/me/agreements', query: $query);
+    }
+
+    /** POST /api/v1/licensing/me/agreements · operationId: licensing_post_me_agreements · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_me_agreements(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/me/agreements', body: $body);
+    }
+
+    /** GET /api/v1/licensing/me/licenses · operationId: licensing_get_me_licenses · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_me_licenses(array $query = []): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/me/licenses', query: $query);
+    }
+
+    /** GET /api/v1/licensing/me/licenses/{id}/activations · operationId: licensing_get_me_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_me_licenses_id_activations(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/me/licenses/{id}/activations', ['id' => $id]);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/activity-review · operationId: licensing_post_me_licenses_id_activity_review · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_me_licenses_id_activity_review(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/me/licenses/{id}/activity-review', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/compliance · operationId: licensing_post_me_licenses_id_compliance · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_me_licenses_id_compliance(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/me/licenses/{id}/compliance', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/licensing/me/licenses/{id}/downloads · operationId: licensing_get_me_licenses_id_downloads · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_me_licenses_id_downloads(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/me/licenses/{id}/downloads', ['id' => $id]);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/pairings · operationId: licensing_post_me_licenses_id_pairings · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_me_licenses_id_pairings(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/me/licenses/{id}/pairings', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_get_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_me_licenses_id_renewals(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/me/licenses/{id}/renewals', ['id' => $id]);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/renewals · operationId: licensing_post_me_licenses_id_renewals · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_me_licenses_id_renewals(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/me/licenses/{id}/renewals', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/reveal · operationId: licensing_post_me_licenses_id_reveal · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_me_licenses_id_reveal(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/me/licenses/{id}/reveal', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/rotate · operationId: licensing_post_me_licenses_id_rotate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_me_licenses_id_rotate(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/me/licenses/{id}/rotate', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/licensing/me/licenses/{id}/support-mandate · operationId: licensing_post_me_licenses_id_support_mandate · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_me_licenses_id_support_mandate(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/me/licenses/{id}/support-mandate', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/licensing/me/licenses/{id}/versions · operationId: licensing_get_me_licenses_id_versions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_me_licenses_id_versions(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/me/licenses/{id}/versions', ['id' => $id]);
+    }
+
+    /** GET /api/v1/licensing/me/managed-products · operationId: licensing_get_me_managed_products · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_me_managed_products(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/me/managed-products');
+    }
+
+    /** GET /api/v1/licensing/me/products/{productId}/guides · operationId: licensing_get_me_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_me_products_productId_guides(string $productId, array $query = []): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/me/products/{productId}/guides', ['productId' => $productId], query: $query);
+    }
+
+    /** GET /api/v1/licensing/me/team-seats · operationId: licensing_get_me_team_seats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_me_team_seats(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/me/team-seats');
+    }
+
+    /** POST /api/v1/licensing/me/team-seats · operationId: licensing_post_me_team_seats · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_me_team_seats(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/me/team-seats', body: $body);
+    }
+
+    /** GET /api/v1/licensing/me/transfers · operationId: licensing_get_me_transfers · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_me_transfers(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/me/transfers');
+    }
+
+    /** POST /api/v1/licensing/me/transfers · operationId: licensing_post_me_transfers · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_me_transfers(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/me/transfers', body: $body);
+    }
+
+    /** GET /api/v1/licensing/products/{productId}/guides · operationId: licensing_get_products_productId_guides · public endpoint (no bearer token required) */
+    public function licensing_get_products_productId_guides(string $productId, array $query = []): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/products/{productId}/guides', ['productId' => $productId], query: $query);
+    }
+
+    /** GET /api/v1/licensing/products/{productId}/plans · operationId: licensing_get_products_productId_plans · public endpoint (no bearer token required) */
+    public function licensing_get_products_productId_plans(string $productId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/products/{productId}/plans', ['productId' => $productId]);
+    }
+
+    /** GET /api/v1/licensing/products/{productId}/support-ratings · operationId: licensing_get_products_productId_support_ratings · public endpoint (no bearer token required) */
+    public function licensing_get_products_productId_support_ratings(string $productId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/products/{productId}/support-ratings', ['productId' => $productId]);
+    }
+
+    /** GET /api/v1/licensing/tickets · operationId: licensing_get_tickets · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_tickets(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/tickets');
+    }
+
+    /** GET /api/v1/licensing/tickets/{ticketId} · operationId: licensing_get_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_tickets_ticketId(string $ticketId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/tickets/{ticketId}', ['ticketId' => $ticketId]);
+    }
+
+    /** POST /api/v1/licensing/tickets/{ticketId}/attachments · operationId: licensing_post_tickets_ticketId_attachments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_tickets_ticketId_attachments(string $ticketId): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/tickets/{ticketId}/attachments', ['ticketId' => $ticketId]);
+    }
+
+    /** POST /api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access · operationId: licensing_post_tickets_ticketId_attachments_attachmentId_access · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_tickets_ticketId_attachments_attachmentId_access(string $ticketId, string $attachmentId): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/tickets/{ticketId}/attachments/{attachmentId}/access', ['ticketId' => $ticketId, 'attachmentId' => $attachmentId]);
+    }
+
+    /** POST /api/v1/licensing/tickets/{ticketId}/rating · operationId: licensing_post_tickets_ticketId_rating · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_tickets_ticketId_rating(string $ticketId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/tickets/{ticketId}/rating', ['ticketId' => $ticketId], body: $body);
+    }
+
+    /** POST /api/v1/licensing/tickets/{ticketId}/replies · operationId: licensing_post_tickets_ticketId_replies · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_tickets_ticketId_replies(string $ticketId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/tickets/{ticketId}/replies', ['ticketId' => $ticketId], body: $body);
+    }
+
+    /** POST /api/v1/licensing/updates/check · operationId: licensing_post_updates_check · signed installation request only (installation signing not included in the generic client) */
+    public function licensing_post_updates_check(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/updates/check', body: $body);
+    }
+
+    /** GET /api/v1/licensing/vendor/licenses · operationId: licensing_get_vendor_licenses · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_vendor_licenses(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/vendor/licenses');
+    }
+
+    /** POST /api/v1/licensing/vendor/licenses/{id}/actions · operationId: licensing_post_vendor_licenses_id_actions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_licenses_id_actions(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/licenses/{id}/actions', ['id' => $id], body: $body);
+    }
+
+    /** GET /api/v1/licensing/vendor/licenses/{id}/activations · operationId: licensing_get_vendor_licenses_id_activations · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_vendor_licenses_id_activations(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/vendor/licenses/{id}/activations', ['id' => $id]);
+    }
+
+    /** GET /api/v1/licensing/vendor/licenses/{id}/events · operationId: licensing_get_vendor_licenses_id_events · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_vendor_licenses_id_events(string $id): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/vendor/licenses/{id}/events', ['id' => $id]);
+    }
+
+    /** POST /api/v1/licensing/vendor/licenses/{id}/extensions · operationId: licensing_post_vendor_licenses_id_extensions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_licenses_id_extensions(string $id, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/licenses/{id}/extensions', ['id' => $id], body: $body);
+    }
+
+    /** POST /api/v1/licensing/vendor/plans/{planId}/revisions · operationId: licensing_post_vendor_plans_planId_revisions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_plans_planId_revisions(string $planId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/plans/{planId}/revisions', ['planId' => $planId], body: $body);
+    }
+
+    /** POST /api/v1/licensing/vendor/plans/{planId}/revisions/{revision}/state · operationId: licensing_post_vendor_plans_planId_revisions_revision_state · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_plans_planId_revisions_revision_state(string $planId, string $revision, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/plans/{planId}/revisions/{revision}/state', ['planId' => $planId, 'revision' => $revision], body: $body);
+    }
+
+    /** GET /api/v1/licensing/vendor/products · operationId: licensing_get_vendor_products · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_vendor_products(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/vendor/products');
+    }
+
+    /** GET /api/v1/licensing/vendor/products/{productId}/agreements · operationId: licensing_get_vendor_products_productId_agreements · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_vendor_products_productId_agreements(string $productId, array $query = []): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/vendor/products/{productId}/agreements', ['productId' => $productId], query: $query);
+    }
+
+    /** POST /api/v1/licensing/vendor/products/{productId}/agreements · operationId: licensing_post_vendor_products_productId_agreements · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_products_productId_agreements(string $productId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/products/{productId}/agreements', ['productId' => $productId], body: $body);
+    }
+
+    /** GET /api/v1/licensing/vendor/products/{productId}/branding · operationId: licensing_get_vendor_products_productId_branding · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_vendor_products_productId_branding(string $productId, array $query = []): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/vendor/products/{productId}/branding', ['productId' => $productId], query: $query);
+    }
+
+    /** POST /api/v1/licensing/vendor/products/{productId}/branding · operationId: licensing_post_vendor_products_productId_branding · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_products_productId_branding(string $productId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/products/{productId}/branding', ['productId' => $productId], body: $body);
+    }
+
+    /** GET /api/v1/licensing/vendor/products/{productId}/guides · operationId: licensing_get_vendor_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_vendor_products_productId_guides(string $productId, array $query = []): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/vendor/products/{productId}/guides', ['productId' => $productId], query: $query);
+    }
+
+    /** POST /api/v1/licensing/vendor/products/{productId}/guides · operationId: licensing_post_vendor_products_productId_guides · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_products_productId_guides(string $productId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/products/{productId}/guides', ['productId' => $productId], body: $body);
+    }
+
+    /** GET /api/v1/licensing/vendor/products/{productId}/plans · operationId: licensing_get_vendor_products_productId_plans · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_vendor_products_productId_plans(string $productId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/vendor/products/{productId}/plans', ['productId' => $productId]);
+    }
+
+    /** POST /api/v1/licensing/vendor/products/{productId}/plans · operationId: licensing_post_vendor_products_productId_plans · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_products_productId_plans(string $productId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/products/{productId}/plans', ['productId' => $productId], body: $body);
+    }
+
+    /** GET /api/v1/licensing/vendor/products/{productId}/versions · operationId: licensing_get_vendor_products_productId_versions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_vendor_products_productId_versions(string $productId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/vendor/products/{productId}/versions', ['productId' => $productId]);
+    }
+
+    /** POST /api/v1/licensing/vendor/products/{productId}/versions · operationId: licensing_post_vendor_products_productId_versions · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_products_productId_versions(string $productId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/products/{productId}/versions', ['productId' => $productId], body: $body);
+    }
+
+    /** GET /api/v1/licensing/vendor/products/{productId}/webhooks · operationId: licensing_get_vendor_products_productId_webhooks · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_vendor_products_productId_webhooks(string $productId, array $query = []): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/vendor/products/{productId}/webhooks', ['productId' => $productId], query: $query);
+    }
+
+    /** POST /api/v1/licensing/vendor/products/{productId}/webhooks · operationId: licensing_post_vendor_products_productId_webhooks · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_products_productId_webhooks(string $productId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/products/{productId}/webhooks', ['productId' => $productId], body: $body);
+    }
+
+    /** GET /api/v1/licensing/vendor/reports · operationId: licensing_get_vendor_reports · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_vendor_reports(array $query = []): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/vendor/reports', query: $query);
+    }
+
+    /** GET /api/v1/licensing/vendor/tickets · operationId: licensing_get_vendor_tickets · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_vendor_tickets(): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/vendor/tickets');
+    }
+
+    /** GET /api/v1/licensing/vendor/tickets/{ticketId} · operationId: licensing_get_vendor_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_get_vendor_tickets_ticketId(string $ticketId): mixed
+    {
+        return $this->client->request('GET', '/api/v1/licensing/vendor/tickets/{ticketId}', ['ticketId' => $ticketId]);
+    }
+
+    /** PATCH /api/v1/licensing/vendor/tickets/{ticketId} · operationId: licensing_patch_vendor_tickets_ticketId · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_patch_vendor_tickets_ticketId(string $ticketId, array $body): mixed
+    {
+        return $this->client->request('PATCH', '/api/v1/licensing/vendor/tickets/{ticketId}', ['ticketId' => $ticketId], body: $body);
+    }
+
+    /** POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments · operationId: licensing_post_vendor_tickets_ticketId_attachments · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_tickets_ticketId_attachments(string $ticketId): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/tickets/{ticketId}/attachments', ['ticketId' => $ticketId]);
+    }
+
+    /** POST /api/v1/licensing/vendor/tickets/{ticketId}/attachments/{attachmentId}/access · operationId: licensing_post_vendor_tickets_ticketId_attachments_attachmentId_access · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_tickets_ticketId_attachments_attachmentId_access(string $ticketId, string $attachmentId): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/tickets/{ticketId}/attachments/{attachmentId}/access', ['ticketId' => $ticketId, 'attachmentId' => $attachmentId]);
+    }
+
+    /** POST /api/v1/licensing/vendor/tickets/{ticketId}/replies · operationId: licensing_post_vendor_tickets_ticketId_replies · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_tickets_ticketId_replies(string $ticketId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/tickets/{ticketId}/replies', ['ticketId' => $ticketId], body: $body);
+    }
+
+    /** PUT /api/v1/licensing/vendor/versions/{versionId}/package · operationId: licensing_put_vendor_versions_versionId_package · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_put_vendor_versions_versionId_package(string $versionId): mixed
+    {
+        return $this->client->request('PUT', '/api/v1/licensing/vendor/versions/{versionId}/package', ['versionId' => $versionId]);
+    }
+
+    /** POST /api/v1/licensing/vendor/versions/{versionId}/publish · operationId: licensing_post_vendor_versions_versionId_publish · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_versions_versionId_publish(string $versionId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/versions/{versionId}/publish', ['versionId' => $versionId], body: $body);
+    }
+
+    /** POST /api/v1/licensing/vendor/versions/{versionId}/withdraw · operationId: licensing_post_vendor_versions_versionId_withdraw · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_vendor_versions_versionId_withdraw(string $versionId, array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/vendor/versions/{versionId}/withdraw', ['versionId' => $versionId], body: $body);
+    }
+
+    /** POST /api/v1/licensing/verify · operationId: licensing_post_verify · requires bearer JWT (tenant scoping server-side via RLS) */
+    public function licensing_post_verify(array $body): mixed
+    {
+        return $this->client->request('POST', '/api/v1/licensing/verify', body: $body);
     }
 
     /** GET /api/v1/livestreams · operationId: livestream_listStreams · public endpoint (no bearer token required) */

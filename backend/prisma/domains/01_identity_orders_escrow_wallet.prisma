@@ -471,6 +471,7 @@ model AuditLog {
 // ---- Orders ----
 
 model Order {
+  managed_units Int @default(0)
   id              Int          @id @default(autoincrement())
   tenant_id       Int?         @map("tenant_id")
   order_number    String       @unique @map("order_number") // Human-readable: WMPC-20260803-0001
@@ -573,6 +574,9 @@ model ProductDemo {
 }
 
 model OrderItem {
+  license_revision_id Int?
+  license_quote_digest String?
+  @@unique([order_id,product_id,license_revision_id], map: "order_license_package")
   id            Int     @id @default(autoincrement())
   tenant_id     Int?    @map("tenant_id")
   order_id      Int     @map("order_id")

@@ -59,37 +59,37 @@
       "metric": "prismaModels",
       "delta": 6,
       "reason": "Visitor Analytics & Real-Time User Monitoring: VisitorSession, VisitorActivity, VisitorLocation, VisitorPageView, VisitorAnalyticsDaily, VisitorTrackingConfiguration (spec-mandated data model).",
-      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendServices",
       "delta": 2,
       "reason": "Visitor Intelligence write path (visitorTracking.service.ts) and dashboard/read/realtime path (visitorAnalytics.service.ts).",
-      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendRoutes",
       "delta": 1,
       "reason": "Mounted /visitor-intelligence router (public track + admin monitoring + super-admin config).",
-      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "openApiPaths",
       "delta": 9,
       "reason": "Visitor Intelligence surface: track, session/end, online, map, analytics, traffic-sources, reports, realtime/stream, config.",
-      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "openApiOperations",
       "delta": 10,
       "reason": "Visitor Intelligence operations (10 across the 9 paths; config has GET+PUT).",
-      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "frontendPages",
       "delta": 11,
       "reason": "Six Visitor Intelligence pages under dashboard/super-admin (incl. Analytics Configuration) and five under dashboard/admin.",
-      "ticket": "Visitor Intelligence feature \u2014 docs/security/visitor-intelligence-privacy-security.md"
+      "ticket": "Visitor Intelligence feature — docs/security/visitor-intelligence-privacy-security.md"
     },
     {
       "metric": "backendServices",
@@ -190,7 +190,7 @@
     {
       "metric": "prismaModels",
       "delta": 3,
-      "reason": "WINDELS Barcode & Label Studio: BarcodeStudioTemplate, BarcodeGenerationRecord and BarcodeBulkJob \u2014 saved templates, metadata-only generation history (payloads never persisted) and durable bulk-job state.",
+      "reason": "WINDELS Barcode & Label Studio: BarcodeStudioTemplate, BarcodeGenerationRecord and BarcodeBulkJob — saved templates, metadata-only generation history (payloads never persisted) and durable bulk-job state.",
       "ticket": "FF-2026-11-13 (WINDELS Barcode & Label Studio, branch arena/54d7728f-wmpc; owner sign-off pending)"
     },
     {
@@ -244,14 +244,14 @@
     {
       "metric": "prismaModels",
       "delta": 3,
-      "reason": "AI Agent Ecosystem Phase 2: AiAgentGoal (objective ledger), AiAgentMessage (agent-to-agent communication), AiAgentFinding (autonomous monitor findings) \u2014 first-class, tenant-isolated tables required by the autonomous-operations brief; JSON-in-task would not give the filtering/uniqueness/attribution the security model needs.",
-      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md \u00a74; migration 20261121000000_ai_agent_ecosystem)"
+      "reason": "AI Agent Ecosystem Phase 2: AiAgentGoal (objective ledger), AiAgentMessage (agent-to-agent communication), AiAgentFinding (autonomous monitor findings) — first-class, tenant-isolated tables required by the autonomous-operations brief; JSON-in-task would not give the filtering/uniqueness/attribution the security model needs.",
+      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md §4; migration 20261121000000_ai_agent_ecosystem)"
     },
     {
       "metric": "backendServices",
       "delta": 1,
-      "reason": "AI Agent Ecosystem Phase 2: aiAgentAutonomy.service.ts \u2014 goal decomposition/execution, playbooks, monitors and learning, built entirely on the existing governed workforce orchestrator (no parallel runtime).",
-      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md \u00a73)"
+      "reason": "AI Agent Ecosystem Phase 2: aiAgentAutonomy.service.ts — goal decomposition/execution, playbooks, monitors and learning, built entirely on the existing governed workforce orchestrator (no parallel runtime).",
+      "ticket": "AI-AGENT-ECOSYSTEM-2026-11-21 (AI_AGENT_ECOSYSTEM.md §3)"
     },
     {
       "metric": "openApiPaths",
@@ -312,6 +312,204 @@
       "delta": 1,
       "reason": "Email verification: frontend/src/app/verify-email/page.tsx, the landing page for the confirmation link. Without it the emailed link has nowhere to resolve, so the flow is unreachable even though the service and routes exist. Owner sign-off pending.",
       "ticket": "FF-2026-12-11 (docs/ops/owner-tickets/FF-2026-12-11-email-verification.md; branch arena/e70215d0-wmpc; owner sign-off pending)"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 4,
+      "reason": "Approved managed licensing foundation: immutable plan revisions, order license lines, independent rights and payment-linked change history.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 1,
+      "reason": "Approved transaction-bound managed license issuance in wallet and gateway settlement.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 2,
+      "reason": "Managed licensing: Activation bindings and request deduplication.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 1,
+      "reason": "Managed licensing: Verification, activation and moderation service.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "backendRoutes",
+      "delta": 1,
+      "reason": "Managed licensing: Central licensing router.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 12,
+      "reason": "Managed licensing: License verification, owner, installation, seller and staff endpoints.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 12,
+      "reason": "Managed licensing: License verification, owner, installation, seller and staff operations.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 3,
+      "reason": "Managed licensing: Private case replies, attachments and software versions.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 3,
+      "reason": "Managed licensing: Plan revision controls, CRM-linked technical support and release management.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 21,
+      "reason": "Managed licensing: Seller plans, software releases, technical tickets and support extensions.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 23,
+      "reason": "Managed licensing: Seller plan management, update checks, support, release and attachment operations.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 1,
+      "reason": "Managed licensing: seller product dashboard and scoped inventory, event and release queries.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 3,
+      "reason": "Managed licensing: seller product dashboard and scoped inventory, event and release queries.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 4,
+      "reason": "Managed licensing: seller product dashboard and scoped inventory, event and release queries.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 1,
+      "reason": "Managed licensing: seller product dashboard and scoped inventory, event and release queries.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 2,
+      "reason": "Managed licensing: customer library, published offer disclosure and checkout discovery.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 2,
+      "reason": "Managed licensing: customer library, published offer disclosure and checkout discovery.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 1,
+      "reason": "Managed licensing: customer library, published offer disclosure and checkout discovery.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 1,
+      "reason": "Managed licensing: private package grants, single-use delivery and owner history.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 1,
+      "reason": "Managed licensing: private package grants, single-use delivery and owner history.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 3,
+      "reason": "Managed licensing: private package grants, single-use delivery and owner history.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 3,
+      "reason": "Managed licensing: private package grants, single-use delivery and owner history.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 1,
+      "reason": "Managed licensing: one-time wallet renewals and capacity add-ons.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 1,
+      "reason": "Managed licensing: one-time wallet renewals and capacity add-ons.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 2,
+      "reason": "Managed licensing: one-time wallet renewals and capacity add-ons.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 1,
+      "reason": "Managed licensing: selected-tenant staff inventory, audit, payment inspection and activation reset.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 4,
+      "reason": "Managed licensing: selected-tenant staff inventory, audit, payment inspection and activation reset.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 4,
+      "reason": "Managed licensing: selected-tenant staff inventory, audit, payment inspection and activation reset.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "frontendPages",
+      "delta": 1,
+      "reason": "Managed licensing: selected-tenant staff inventory, audit, payment inspection and activation reset.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "prismaModels",
+      "delta": 1,
+      "reason": "Managed licensing: transactional notices and scoped seller and staff reports.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "backendServices",
+      "delta": 2,
+      "reason": "Managed licensing: transactional notices and scoped seller and staff reports.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiPaths",
+      "delta": 2,
+      "reason": "Managed licensing: transactional notices and scoped seller and staff reports.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
+    },
+    {
+      "metric": "openApiOperations",
+      "delta": 2,
+      "reason": "Managed licensing: transactional notices and scoped seller and staff reports.",
+      "ticket": "FF-2026-12-13 (docs/ops/owner-tickets/FF-2026-12-13-licensing.md)"
     }
   ]
 }

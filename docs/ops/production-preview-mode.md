@@ -28,14 +28,14 @@ npm run preview            # builds if needed, then serves standalone on :3000
 `npm run preview` is `node scripts/preview-prod.mjs`, which:
 
 1. builds when `.next/BUILD_ID` is missing or older than `src/`,
-2. copies `public/` and `.next/static` into `.next/standalone/` (Next does not do
+2. copies `public/` and `.next/static` into the generated `.next/standalone` directory (Next does not do
    this automatically for `output: 'standalone'`),
 3. starts `node .next/standalone/server.js` bound to `0.0.0.0:3000`.
 
 ## Why standalone
 
 `next.config.mjs` sets `output: 'standalone'`. Under that setting `next start`
-prints a warning and is not the supported entrypoint; `.next/standalone/server.js`
+prints a warning and is not the supported entrypoint; `node .next/standalone/server.js`
 is. The script uses the supported path so the preview matches what
 `infra/docker/frontend.Dockerfile` actually ships.
 

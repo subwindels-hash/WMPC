@@ -1,14 +1,18 @@
 # WMPC Java SDK
 
-WINDELS MarketPlace Community — Java client. JDK 17 only, zero
+WINDELS MarketPlace Community — Java client. Generic runtime: JDK 17 only, zero
 dependencies (`HttpURLConnection`).
 
 - `src/main/java/com/windels/wmpc/sdk/WmpcOperations.java` — generated
-  (1,548 methods, one per REST operation). Regenerate with
+  (one per REST operation). Regenerate with
   `npm --prefix backend run sdk:generate`; verify with `sdk:check`. See
   `GENERATED.md`.
 - `WmpcClient.java` / `WmpcApiException.java` — hand-written runtime: bearer
   auth, `X-Tenant-ID`, raw-JSON bodies, structured errors.
+
+## Online licensing v1 (preview)
+
+Use JDK 17 and add `com.google.code.gson:gson:2.13.2` to the consuming application for `InstallationClient`. The generic runtime does not use Gson. See the [server example](examples/InstallationExample.java) and [licensing integration notes](../licensing/README.md). The generic bearer operations do not perform installation signing.
 
 ## Usage
 
@@ -21,7 +25,7 @@ WmpcClient client = new WmpcClient("https://api.windels.com")
         .setTenantId("t_1");
 WmpcOperations api = new WmpcOperations(client);
 
-Object data = api.productsGet_();   // or any of the 1,548 operations
+Object data = api.productsGet_();   // or another generated operation
 ```
 
 Request bodies are raw JSON `String`s; responses are raw JSON `String`s
@@ -37,6 +41,4 @@ mvn -f sdk/java/pom.xml package
 
 - Only `WmpcOperations.java` is machine-derived; untyped OpenAPI shapes stay
   untyped (`String` raw JSON).
-- The SDK is contract-derived and structurally verified here (no JDK/Maven in
-  the sandbox); end-to-end integration against a live environment is
-  operational evidence.
+- The installation client has shared protocol tests with a recording transport. Real host and network acceptance are separate.

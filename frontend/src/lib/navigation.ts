@@ -119,7 +119,8 @@ export type { PageGroup };
 
 /** Routes where the public site chrome (menu/footer) must not render. */
 const CHROME_FREE_PREFIXES = [
-  '/dashboard', '/admin', '/super-admin', '/control-admin', '/vendor/',
+  '/developer/licensing/',
+  '/library/licenses', '/dashboard', '/admin', '/super-admin', '/control-admin', '/vendor/',
   '/login', '/register', '/forgot-password', '/reset-password', '/portal', '/access-denied',
 ];
 

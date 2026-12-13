@@ -607,6 +607,7 @@ export default function ProductWizard({ kind = 'simple', productId, draftId: ini
               </div>
               {savedId && (
                 <p className="text-xs text-slate-600">
+                  {!adminMode && isDigital && <Link href={`/vendor/products/licensing?productId=${savedId}`} className="block text-[#c54300] underline">Configure managed licensing</Link>}
                   Customer page: <Link href={`/products/${savedId}`} className="text-[#c54300] underline">/products/{savedId}</Link>
                   {kind === 'auction' || form.saleMode === 'AUCTION' ? <> · <Link href="/vendor/auctions" className="text-[#c54300] underline">Configure auction dates & bidding →</Link></> : null}
                 </p>

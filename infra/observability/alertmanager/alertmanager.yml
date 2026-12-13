@@ -15,7 +15,7 @@ route:
 inhibit_rules:
   - source_matchers: [severity="critical"]
     target_matchers: [severity="warning"]
-    equal: [alertname, service]
+    equal: [alertname, service, signal]
 
 # Safe defaults retain alerts in Alertmanager without sending them outside WMPC.
 # Operations can add an approved internal webhook/email receiver in a deployment

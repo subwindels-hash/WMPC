@@ -1,3 +1,4 @@
+import { issuePaidLicenses } from './licensing.service.js';
 import { PrismaClient, Prisma, GatewayName } from '@prisma/client';
 import { prismaClientOptions } from '../config/prismaAdapter.js';
 import crypto from 'crypto';
@@ -531,6 +532,7 @@ async function settleSuccessfulPayment(userId: number, gateway: GatewayName, ref
         data: { status: 'PAID', paid_at: new Date(), payment_reference: reference },
       });
       if (transitioned.count > 0) {
+        if (order.managed_units) await issuePaidLicenses(prisma, order.id, { kind: 'gateway', id: tx.id });
         // Google Ads consumes the committed order, never the webhook payload.
         // Registered only by the PENDING→PAID winner; replay-safe and isolated.
         onPostCommit(async () => {

@@ -71,9 +71,18 @@ export async function markRead(userId: number, notificationId: number) {
   });}
 
 export async function listInbox(userId: number, unreadOnly = false) {
-  return withTenantContext(await resolveUserReadContext(userId), (tx) =>
-    tx.notificationInbox.findMany({ where: { user_id: userId, ...(unreadOnly ? { is_read: false } : {}) }, orderBy: { created_at: 'desc' }, take: 50 }),
-  );
+  return withTenantContext(await resolveUserReadContext(userId), async (tx) => {
+    const rows=await tx.notificationInbox.findMany({where:{user_id:userId,...(unreadOnly?{is_read:false}:{})},orderBy:{created_at:'desc'},take:50});
+    if(!rows.length)return rows;
+    const messages=await tx.notification.findMany({where:{user_id:userId,channel:'IN_APP',id:{in:rows.map(r=>r.notification_id)}},select:{id:true,title:true,body:true,data:true,read_at:true}});
+    const byId=new Map(messages.map(m=>[m.id,m]));
+    return rows.map(row=>{
+      const m=byId.get(row.notification_id);
+      const workspace=(m?.data as {workspace?:string}|null)?.workspace;
+      if(!m||!['myLicenses','sellerLicensing'].includes(workspace??''))return row;
+      return {...row,title:m.title,message:m.body,is_read:row.is_read||!!m.read_at,workspace};
+    }).filter(r=>!unreadOnly||!r.is_read);
+  });
 }
 
 export async function recordDelivery(notificationId: number, channel: string, status = 'PENDING') {

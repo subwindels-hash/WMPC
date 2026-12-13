@@ -372,3 +372,9 @@ export function clearTenantContext(): void {
 }
 
 export default prisma;
+
+// Isolate from an enclosing transaction but propagate this new transaction
+// to nested services (wallet, escrow and tax) via withTenantContext.
+export function withFreshCommerceContext<T>(ctx:RequestContext,callback:(tx:Prisma.TransactionClient)=>Promise<T>) {
+  return activeTxStorage.run(null as unknown as Prisma.TransactionClient,()=>withTenantContext(ctx,callback));
+}

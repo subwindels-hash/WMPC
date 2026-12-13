@@ -239,6 +239,7 @@ export default function VendorProductsDashboard() {
                   <div className="flex flex-wrap gap-1">
                     <Link href={`/products/${row.id}`} className={mini}>View</Link>
                     <Link href={`/vendor/products/${row.id}/edit`} className={mini}>Edit</Link>
+                    {row.productType === "DIGITAL" && <Link href={`/vendor/products/licensing?productId=${row.id}`} className={mini}>Licensing</Link>}
                     <button className={mini} onClick={() => rowAction(row, 'duplicate')}>Duplicate</button>
                     {['DRAFT', 'APPROVED', 'INACTIVE', 'REJECTED'].includes(row.status) && <button className={mini} onClick={() => rowAction(row, 'publish_now')}>Publish</button>}
                     {row.status === 'DRAFT' && <button className={mini} onClick={() => rowAction(row, 'submit_review')}>Submit</button>}

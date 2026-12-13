@@ -80,6 +80,7 @@ import { smmPanelRoutes } from './smmPanel.routes.js';
 import { visualBuilderRoutes } from './visualBuilder.routes.js';
 import { voiceCallRoutes } from './voiceCall.routes.js';
 import { creatorRoutes } from './creator.routes.js';
+import { licensingRoutes } from './licensing.routes.js';
 import { locationRoutes } from './location.routes.js';
 import { securityCommRoutes } from './securityComm.routes.js';
 import { accountSecurityRoutes } from './accountSecurity.routes.js';
@@ -364,6 +365,7 @@ router.use('/builder', visualBuilderRoutes);
 router.use('/voice', voiceCallRoutes);
 // Session 9 — Creator economy
 router.use('/creator', creatorRoutes);
+router.use('/licensing', licensingRoutes);
 // Session 10 — Vendor Location Control Module
 router.use('/locations', locationRoutes);
 // Session 13 — Enterprise AI, Security & Communication

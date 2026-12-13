@@ -218,14 +218,14 @@ describe('<GoogleAnalyticsPage /> what is measured', () => {
     const lines = within(screen.getByTestId('google-analytics-coverage')).getAllByRole('listitem').map((item) => (item.textContent ?? '').replace(/\s+/g, ' '));
     expect(lines.map((line) => [Number(line.match(/^\d+/)?.[0]), line.replace(/^\d+ ?/, '').split('.')[0]])).toEqual([
       [34, 'Measured with their address'],
-      [148, 'Measured as a kind of page'],
-      [77, 'Never measured — staff areas'],
+      [150, 'Measured as a kind of page'],
+      [78, 'Never measured — staff areas'],
       [57, 'Never measured — operator consoles'],
       [18, 'Never measured — pharmacy and health'],
-      [13, 'Never measured — pages opened from a personal link'],
+      [14, 'Never measured — pages opened from a personal link'],
       [2, 'Never measured — identity checks'],
     ]);
-    expect(screen.getByText(/All 349 pages of this site are classified/)).toBeInTheDocument();
+    expect(screen.getByText(/All 353 pages of this site are classified/)).toBeInTheDocument();
     expect(screen.getByText(/they cannot be switched off here/)).toBeInTheDocument();
   });
 

@@ -444,6 +444,12 @@
     "menu": true
   },
   {
+    "href": "/developer/licensing/v1",
+    "label": "Licensing API",
+    "group": "Sell & Grow",
+    "description": "Pair installations, interpret decisions and explore licensing v1 examples."
+  },
+  {
     "href": "/developer/api",
     "label": "API Documentation",
     "group": "Sell & Grow",
@@ -1234,6 +1240,14 @@
     "label": "My orders",
     "group": "My Account",
     "description": "Track current orders, review past purchases and manage returns.",
+    "menu": true,
+    "authOnly": true
+  },
+  {
+    "href": "/library/licenses",
+    "label": "My Licenses",
+    "group": "My Account",
+    "description": "View software licenses, installations, updates and product support.",
     "menu": true,
     "authOnly": true
   },

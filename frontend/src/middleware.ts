@@ -28,6 +28,7 @@ const PRIVATE_PREFIXES = [
   '/cart',
   '/wallet',
   '/orders',
+  '/library/licenses',
   '/messages',
   '/account',
   '/profile',

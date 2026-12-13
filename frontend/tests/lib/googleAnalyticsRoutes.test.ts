@@ -43,12 +43,16 @@ describe('every page of the site is classified', () => {
 
   it('pins how many pages fall in each area — a change here is a decision, not a side effect', () => {
     const count = (area: string) => ALL.filter((page) => page.area === area).length;
-    // 348 -> 349 pages, 147 -> 148 standard: /checkout/blockonomics synced from pageRoutes.json.
+    // Buyer and vendor licensing use page categories; staff licensing and token links stay private.
+    for (const pattern of ['/library/licenses', '/vendor/products/licensing']) {
+      expect(ALL.find(page => page.pattern === pattern)?.area).toBe('standard');
+    }
+    expect(ALL.find(page => page.pattern === '/dashboard/admin/licensing')?.excludedBecause).toBe('staff');
     expect({ total: ALL.length, excluded: count('excluded'), standard: count('standard'), catalogue: count('catalogue') })
-      .toEqual({ total: 349, excluded: 167, standard: 148, catalogue: 34 });
+      .toEqual({ total: 353, excluded: 169, standard: 150, catalogue: 34 });
     const reasons: Record<string, number> = {};
     for (const page of ALL) if (page.excludedBecause) reasons[page.excludedBecause] = (reasons[page.excludedBecause] ?? 0) + 1;
-    expect(reasons).toEqual({ staff: 77, console: 57, health: 18, credential: 13, identity: 2 });
+    expect(reasons).toEqual({ staff: 78, console: 57, health: 18, credential: 14, identity: 2 });
   });
 
   it('the eleven pages of Visitor Intelligence (the site\'s own statistics, on main since PR #187) are staff areas: never measured', () => {
@@ -119,7 +123,7 @@ describe('excluded sections', () => {
     ['/identity-verification', 'identity'], ['/digital-identity', 'identity'],
     ['/invoice/abcDEF123token', 'credential'], ['/wishlist/shared/tok_9f8e', 'credential'],
     ['/gift-cards/claim/CODE-1234', 'credential'], ['/gift-cards/card/SER123', 'credential'], ['/gift-cards/verify/REF9', 'credential'],
-    ['/track/TRK123456', 'credential'], ['/r/friendcode', 'credential'], ['/reset-password', 'credential'],
+    ['/track/TRK123456', 'credential'], ['/r/friendcode', 'credential'], ['/reset-password', 'credential'], ['/verify-email', 'credential'],
     ['/auth/oauth/callback', 'credential'], ['/checkout/tg', 'credential'], ['/checkout/wa', 'credential'],
     ['/account/link-telegram', 'credential'], ['/telegram-mini-app', 'credential'],
   ])('%s is excluded (%s)', (pathname, reason) => {

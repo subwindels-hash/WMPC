@@ -160,3 +160,11 @@ describe('notification delivery cannot claim a send it did not make', () => {
     expect(worker).toContain("failed.push('email')");
   });
 });
+
+it('removes download grants, challenges, step-up credentials and license keys',()=>{
+  const grant='a'.repeat(64);
+  const key='WIND'+'-AAAA'.repeat(8);
+  const safe=JSON.stringify(redact({grant,challenge:grant,'X-Step-Up-Token':grant,message:`download ${key}`,body:JSON.stringify({grant})}));
+  expect(safe).not.toContain(grant);
+  expect(safe).not.toContain(key);
+});

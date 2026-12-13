@@ -225,6 +225,7 @@ My flight bookings\tMy flight booking dem
 B2B sourcing\tB2B sourcing
 Delivery & fulfilment\tDelivery and fulfilment
 Learning & certification\tLearning and certification
+My Licenses\tMy licence dem
 Digital library\tDigital library
 Social media services\tSocial media services
 Telegram shopping\tTelegram shopping

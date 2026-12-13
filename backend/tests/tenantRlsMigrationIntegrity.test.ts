@@ -112,6 +112,32 @@ describe('tenant RLS migration integrity', () => {
         }
       }
     }
+    // Managed licensing uses a dedicated policy. Require the tenant predicate,
+    // not just the policy name, in both the loop and static forms.
+    const licensed = new Set<string>();
+    for (const file of allMigrations) {
+      const sql = fs.readFileSync(file, 'utf8');
+      const policy = /^CREATE POLICY license_tenant ON (\w+|%I) USING\s*\(tenant_id\s*=\s*nullif\(current_setting\('app\.tenant_id',true\),''\)::int(?:eger)?\)$/;
+      for (const statement of sql.matchAll(/^CREATE POLICY license_tenant ON [^;]+;/gm)) {
+        const match = policy.exec(statement[0].slice(0, -1));
+        expect(match, file).not.toBeNull();
+        licensed.add(match![1]);
+      }
+      for (const loop of sql.matchAll(/FOREACH t IN ARRAY ARRAY\[([^\]]+)\] LOOP([\s\S]*?)END LOOP;/g)) {
+        const statement = loop[2].match(/EXECUTE format\('(CREATE POLICY license_tenant ON %I .*)',t\);/);
+        if (!statement) continue;
+        expect(statement[1].replaceAll("''", "'"), file).toMatch(policy);
+        for (const table of loop[1].matchAll(/'(\w+)'/g)) licensed.add(table[1]);
+      }
+    }
+    expect(licensed.size).toBe(21);
+    const audit = fs.readFileSync(path.resolve(__dirname, '../scripts/tenant-rls-licensing-backfill-audit.sql'), 'utf8');
+    const targets = [...audit.matchAll(/^SELECT '(\w+)' AS table_name, count\(\*\) AS missing_tenant FROM "\1" WHERE tenant_id IS NULL/gm)];
+    expect(targets.map(match => match[1]).sort()).toEqual([...licensed].sort());
+    for (const table of licensed) {
+      expect(realTables.has(table), table).toBe(true);
+      covered.add(table);
+    }
     // PR #188 (Google Ads) ships two tenant-stamped tables under deliberately
     // different policy names. Both statements are asserted to exist — evidence,
     // not a blind skip — so the completeness guard still fails if either
@@ -224,6 +250,7 @@ describe('tenant RLS migration integrity', () => {
     // 851 -> 852 (2026-11-27): Push Subscriptions (push_subscriptions) carries
     // tenant_id plus ENABLE + FORCE + tenant_isolation policy in
     // 20261127120000_post_purchase_reviews_alerts_push.
-    expect(tenantBoundTables.size).toBe(852);
+    // Managed licensing: 21 additional tenant-bound models.
+    expect(tenantBoundTables.size).toBe(873);
   });
 });

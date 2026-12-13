@@ -68,7 +68,7 @@ api.interceptors.request.use(
     if (config.headers) {
       try {
         const tenantId = typeof window !== 'undefined' ? window.localStorage.getItem('wmpc_tenant_id') : null;
-        if (tenantId && tenantId.trim()) {
+        if (tenantId && tenantId.trim() && !config.headers.has('X-Tenant-ID')) {
           (config.headers as Record<string, string>)['X-Tenant-ID'] = tenantId.trim();
         }
       } catch {

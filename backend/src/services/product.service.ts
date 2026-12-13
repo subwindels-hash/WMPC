@@ -420,7 +420,7 @@ async function executeGetProduct(productId: number, includeInactive: boolean, cu
       service_extension: true,
       course_extension: true,
       membership_extension: true,
-      digital_product: true,
+      digital_product: { select: { managed_licensing: true, version: true, file_size_bytes: true, content_type: true, max_downloads: true, expiry_days: true, license_enabled: true } },
       demo_metadata: true,
       dishes: { include: { menu_category: true } },
     },

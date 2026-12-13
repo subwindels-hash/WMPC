@@ -943,6 +943,7 @@ erDiagram
         Int tenant_id
         Int user_id
         String token_hash
+        String purpose
         DateTime expires_at
         Boolean is_used
         DateTime created_at
@@ -971,6 +972,7 @@ erDiagram
         DateTime created_at
     }
     ORDER {
+        Int managed_units
         Int id
         Int tenant_id
         String order_number
@@ -1020,6 +1022,8 @@ erDiagram
         DateTime created_at
     }
     ORDERITEM {
+        Int license_revision_id
+        String license_quote_digest
         Int id
         Int tenant_id
         Int order_id
@@ -2673,6 +2677,7 @@ erDiagram
         DateTime created_at
     }
     DIGITALPRODUCT {
+        Boolean managed_licensing
         Int id
         Int tenant_id
         Int product_id
@@ -2701,6 +2706,17 @@ erDiagram
         DateTime created_at
     }
     LICENSEKEY {
+        String public_id
+        Int base_line_id
+        String suspended_by
+        Int unit_ordinal
+        Int seller_id
+        DateTime purchased_at
+        Int activation_cap
+        String key_digest
+        String key_envelope
+        String key_suffix
+        Int key_version
         Int id
         Int tenant_id
         Int digital_product_id
@@ -2838,6 +2854,281 @@ erDiagram
         DateTime valid_until
         Boolean is_active
         DateTime created_at
+    }
+    LICENSEPLANREVISION {
+        Int id
+        Int tenant_id
+        Int digital_product_id
+        Int seller_id
+        String plan_id
+        Int revision
+        Json terms
+        DateTime published_at
+        DateTime retired_at
+    }
+    LICENSELINE {
+        Int agreement_id
+        String checkout_digest
+        String purchased_version_id
+        Int id
+        Int tenant_id
+        Int order_id
+        Int order_item_id
+        Int digital_product_id
+        Int seller_id
+        Int customer_id
+        Int revision_id
+        Int units
+        DateTime created_at
+    }
+    LICENSERIGHT {
+        BigInt id
+        Int tenant_id
+        Int license_id
+        String kind
+        String mode
+        DateTime starts_at
+        DateTime ends_at
+    }
+    LICENSECHANGE {
+        Int transfer_to
+        Int transfer_actor
+        DateTime transfer_until
+        String seat_scope
+        String seat_contract
+        Int seat_member_id
+        Int seat_user_id
+        Int seat_actor_id
+        DateTime seat_until
+        Int recovery_proof_id
+        Int recovery_reviewer_id
+        Int upgrade_revision_id
+        Int dispute_id
+        Int dispute_reviewer_id
+        Int refund_credit_id
+        Int change_order_id
+        Json purchase
+        BigInt id
+        Int tenant_id
+        Int license_id
+        Int sequence
+        String kind
+        String source_fact_id
+        Int payment_transaction_id
+        Int wallet_ledger_id
+        DateTime created_at
+    }
+    LICENSEACTIVATION {
+        Int ownership_epoch
+        String id
+        Int tenant_id
+        Int license_id
+        String installation_id
+        String public_key
+        String target_digest
+        String target_envelope
+        String environment
+        String installed_version
+        String challenge_digest
+        DateTime expires_at
+        DateTime created_at
+        DateTime opened_at
+        DateTime closed_at
+        String close_reason
+    }
+    LICENSEREQUEST {
+        Int license_id
+        Int ownership_epoch
+        Int tenant_id
+        String principal
+        String operation
+        String token
+        String request_digest
+        String resource_id
+        DateTime created_at
+    }
+    PRODUCTVERSION {
+        Json compatibility
+        String id
+        Int tenant_id
+        Int digital_product_id
+        Int seller_id
+        String version
+        String channel
+        String kind
+        String changelog
+        String minimum_version
+        Int size
+        String sha256
+        String scan_state
+        Int sequence
+        String manifest
+        String signature
+        DateTime created_at
+        DateTime published_at
+        DateTime withdrawn_at
+        String withdrawal_reason
+    }
+    PRODUCTDOWNLOADRECORD {
+        Int ownership_epoch
+        String id
+        Int tenant_id
+        Int license_id
+        Int digital_product_id
+        Int seller_id
+        String version_id
+        Int customer_id
+        String activation_id
+        String grant_digest
+        DateTime created_at
+        DateTime expires_at
+        DateTime consumed_at
+    }
+    LICENSENOTICE {
+        BigInt id
+        Int tenant_id
+        Int license_id
+        String version_id
+        String audience
+        String kind
+        String event_key
+        String right_kind
+        DateTime deadline
+        DateTime due_at
+        Int after_id
+        Int attempts
+        String lease
+        DateTime lease_until
+        Boolean inbox_done
+        String outcome
+    }
+    PRODUCTGUIDEREVISION {
+        Int id
+        Int tenant_id
+        Int digital_product_id
+        Int seller_id
+        String guide_id
+        Int revision
+        String locale
+        String audience
+        String from_version
+        String before_version
+        Json content
+        DateTime created_at
+        DateTime published_at
+        DateTime retired_at
+    }
+    LICENSEAGREEMENT {
+        Int id
+        String public_id
+        Int tenant_id
+        Int org_id
+        Int owner_member_id
+        Int owner_id
+        Int seller_id
+        Int digital_product_id
+        Int product_id
+        Int revision_id
+        Decimal amount
+        Int seats
+        String currency
+        String digest
+        DateTime offered_at
+        DateTime expires_at
+        String decision
+        DateTime decided_at
+    }
+    LICENSEHOOK {
+        String id
+        Int tenant_id
+        Int seller_id
+        Int product_id
+        Int digital_product_id
+        String destination
+        String topics[]
+        String state
+        Int key_version
+        DateTime created_at
+    }
+    LICENSEHOOKDELIVERY {
+        String id
+        Int tenant_id
+        String hook_id
+        BigInt change_id
+        String topic
+        DateTime created_at
+        String state
+        Int attempts
+        Int replays
+        DateTime due_at
+        String lease
+        Int last_status
+    }
+    LICENSESUPPORTCYCLE {
+        String id
+        String mandate_id
+        Int cycle
+        Int tenant_id
+        Int license_id
+        Int owner_id
+        Json consent
+        DateTime accepted_at
+        DateTime notified_at
+        DateTime coverage_end
+        DateTime due_at
+        Int attempts
+        String state
+        Int paid_order_id
+    }
+    LICENSEBRANDREVISION {
+        Int id
+        Int tenant_id
+        Int seller_id
+        Int product_id
+        Int revision
+        Json content
+        String state
+        Int reviewer_id
+        DateTime created_at
+        Int version
+    }
+    LICENSECOMPLIANCEEVENT {
+        String id
+        Int tenant_id
+        Int license_id
+        Int sequence
+        Int revision_id
+        Int actor_id
+        String action
+        Json evidence
+        DateTime created_at
+        DateTime expires_at
+    }
+    LICENSEACTIVITYREVIEW {
+        String id
+        Int tenant_id
+        Int license_id
+        Int sequence
+        Int actor_id
+        String action
+        String reason
+        Json snapshot
+        DateTime observed_at
+        DateTime created_at
+    }
+    LICENSEDAILYOBSERVATION {
+        Int tenant_id
+        Int seller_id
+        Int product_id
+        DateTime day
+        DateTime observed_at
+        Int units
+        Int holders
+        Int usable
+        Int active
+        Int reporting
+        String current_release
+        Int adopted
     }
     CONVERSATIONREPORT {
         Int id
@@ -4626,6 +4917,11 @@ erDiagram
         DateTime created_at
     }
     SUPPORTTICKET {
+        Boolean was_resolved
+        String public_id
+        Int license_id
+        String right_kind
+        Int opening_revision
         Int id
         Int user_id
         String subject
@@ -5382,6 +5678,44 @@ erDiagram
         String material
         Boolean is_recyclable
         Decimal carbon_saved_kg
+        DateTime created_at
+    }
+    TICKETREPLY {
+        String id
+        Int tenant_id
+        String ticket_id
+        Int author_id
+        String message
+        DateTime created_at
+    }
+    TICKETATTACHMENT {
+        String id
+        Int tenant_id
+        String ticket_id
+        Int author_id
+        String reply_id
+        String mime_type
+        String sha256
+        Int size
+        String scan_state
+        DateTime created_at
+    }
+    SUPPORTRATING {
+        Int id
+        Int tenant_id
+        String ticket_id
+        Int customer_id
+        Int seller_id
+        Int digital_product_id
+        Int response
+        Int resolution
+        Int knowledge
+        Int experience
+        Int response_seconds
+        String note
+        String review
+        Int reviewer
+        Int revision
         DateTime created_at
     }
     APPSTOREAPP {

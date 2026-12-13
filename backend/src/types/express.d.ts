@@ -20,6 +20,7 @@ export interface DeveloperPrincipal {
 declare global {
   namespace Express {
     interface StepUpClaimsShape {
+      licenseId?: string;
       userId: number;
       purpose:
         | 'VIEW_SECURITY_PIN'
@@ -28,6 +29,11 @@ declare global {
         | 'SUPPORT_SESSION_START'
         | 'SECURITY_HOLD_DECISION'
         | 'WITHDRAWAL_APPROVAL'
+        | 'REVEAL_LICENSE_KEY'
+        | 'ROTATE_LICENSE_KEY'
+        | 'LICENSE_SUCCESSION'
+        | 'LICENSE_TRANSFER'
+        | 'LICENSE_SUPPORT_MANDATE'
         | 'ADMIN_PIN_VERIFY';
       reauthenticatedAt: string;
     }

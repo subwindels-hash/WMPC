@@ -224,6 +224,7 @@ My flight bookings\tUhifadhi wangu wa ndege
 B2B sourcing\tUnunuzi wa B2B
 Delivery & fulfilment\tUsafirishaji na utekelezaji
 Learning & certification\tMafunzo na vyeti
+My Licenses\tLeseni zangu
 Digital library\tMaktaba ya kidijitali
 Social media services\tHuduma za mitandao ya kijamii
 Telegram shopping\tUnunuzi kupitia Telegram

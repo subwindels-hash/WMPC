@@ -150,14 +150,14 @@ export function supportAdminContext(): RequestContext {
   return { tenantId: null, userId: null, platformRole: 'SUPER_ADMIN', tenantRole: null, serviceIdentity: 'support.admin', requestId: undefined };
 }
 
-export async function createSupportTicket(userId: number, subject: string, description: string, priority = 'MEDIUM') {
+export async function createSupportTicket(userId: number, subject: string, description: string, priority = 'MEDIUM', link?: { public_id: string; license_id: number; opening_revision: number }) {
   // Module 8/phase 4 (FORCE-RLS adoption): run inside a GUC-scoped
   // tenant transaction. `prisma` below is shadowed onto the scoped tx.
   return withTenantContext(getServiceContext('customer360.service'), async (dbtx) => {
   const prisma = dbtx;
 
-  const ticket = await prisma.supportTicket.create({ data: withTenantId({ user_id: userId, subject, description, priority, status: 'OPEN' }) });
-  await prisma.customer360Profile.update({ where: { user_id: userId }, data: { support_tickets_count: { increment: 1 } } }).catch(() => {});
+  const ticket = await prisma.supportTicket.create({ data: withTenantId({ user_id: userId, subject, description, priority, status: 'OPEN', ...(link && { ...link, right_kind: 'SUPPORT' }) }) });
+  await prisma.customer360Profile.updateMany({ where: { user_id: userId }, data: { support_tickets_count: { increment: 1 } } });
   return ticket;
   });}
 
@@ -184,6 +184,10 @@ export async function updateSupportTicket(ticketId: number, input: { status?: Su
   return withTenantContext(supportAdminContext(), async (dbtx) => {
     const ticket = await dbtx.supportTicket.findUnique({ where: { id: ticketId } });
     if (!ticket) throw createError(404, 'SUPPORT_TICKET_NOT_FOUND', 'Support ticket not found');
+    // Licensed cases may only be reopened through the entitlement-checked workflow.
+    if (ticket.license_id && ticket.status === 'RESOLVED' && input.status === 'IN_PROGRESS') {
+      throw createError(409, 'LICENSE_SUPPORT_REQUIRED', 'Reopen through product support');
+    }
     if (input.status && input.status !== ticket.status && !canTransitionSupportTicket(ticket.status, input.status)) {
       throw createError(409, 'INVALID_TICKET_TRANSITION', `Cannot move support ticket from ${ticket.status} to ${input.status}`);
     }

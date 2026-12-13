@@ -60,10 +60,11 @@ export function census() {
   const forced = new Set();
   for (const file of migrationFiles()) {
     const sql = fs.readFileSync(file, 'utf8');
-    for (const m of sql.matchAll(/ALTER TABLE "([a-z0-9_]+)" ENABLE ROW LEVEL SECURITY/g)) enabled.add(m[1]);
-    // Real FORCE statements only (comment mentions of "FORCE ROW LEVEL SECURITY
-    // deferred" must not count).
-    for (const m of sql.matchAll(/^[ \t]*ALTER TABLE "([a-z0-9_]+)" FORCE ROW LEVEL SECURITY;/gm)) forced.add(m[1]);
+    // Operators must not undo a FORCE already supplied by a migration.
+    // Match complete statements with either quoted or bare table identifiers.
+    for (const m of sql.matchAll(/^[ \t]*ALTER TABLE (?:"([a-z0-9_]+)"|([a-z0-9_]+)) (ENABLE|FORCE) ROW LEVEL SECURITY;/gm)) {
+      (m[3] === 'ENABLE' ? enabled : forced).add(m[1] ?? m[2]);
+    }
     // Additive verticals also install ENABLE / FORCE from PL/pgSQL FOREACH
     // loops (`EXECUTE format('ALTER TABLE %I ENABLE/FORCE ROW LEVEL SECURITY', t)`).
     for (const doBlock of sql.matchAll(/DO\s+\$\$[\s\S]*?END\s+\$\$;/g)) {

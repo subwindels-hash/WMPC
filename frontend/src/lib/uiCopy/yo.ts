@@ -224,6 +224,7 @@ My flight bookings\tÀwọn ìwé ìfiṣura ọkọ̀ òfúrufú mi
 B2B sourcing\tRírà ọjà B2B
 Delivery & fulfilment\tÌfijíṣẹ́ àti ìmúṣẹ
 Learning & certification\tẸ̀kọ́ àti ìjẹ́rìí
+My Licenses\tÀwọn ìwé àṣẹ mi
 Digital library\tIlé-ìkàwé ẹ̀rọ
 Social media services\tÀwọn iṣẹ́ ẹ̀rọ ìbánisọ̀rọ̀
 Telegram shopping\tRírà nípasẹ̀ Telegram

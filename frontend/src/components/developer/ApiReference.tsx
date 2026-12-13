@@ -139,7 +139,7 @@ export default function ApiReference() {
       <p className="text-xs font-bold uppercase tracking-widest">WMPC · REST API v1 · Reference {document.info.version}</p>
       <h1 className="mt-3 text-3xl font-black sm:text-4xl">API Documentation</h1>
       <p className="mt-4 max-w-3xl text-sm leading-6">A reviewed integration reference for {API_OPERATIONS.length} implemented operations, separate from customer Help &amp; Guides and private platform engineering documentation. This is a limited public subset, not a promise that every platform capability is available as an integration API.</p>
-      <div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold"><a href="/developer/api/openapi.json" download="wmpc-public-api-v1.json" className="underline">Download OpenAPI 3.1</a><Link href="/support" className="underline">Integration support</Link><a href="#authentication" className="underline">Authentication guide</a></div>
+      <div className="mt-5 flex flex-wrap gap-4 text-sm font-semibold"><a href="/developer/api/openapi.json" download="wmpc-public-api-v1.json" className="underline">Download OpenAPI 3.1</a><Link href="/support" className="underline">Integration support</Link><Link href="/developer/licensing/v1" className="underline">Licensing API v1</Link><a href="#authentication" className="underline">Authentication guide</a></div>
     </header>
     <div className="mb-8 grid gap-4 lg:grid-cols-2">
       <section id="authentication" className="min-w-0 rounded-xl border border-slate-300 p-5">

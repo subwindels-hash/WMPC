@@ -10,10 +10,19 @@
   <packaging>jar</packaging>
 
   <name>WMPC SDK</name>
-  <description>WINDELS MarketPlace Community — Java client SDK (JDK-only, no dependencies)</description>
+  <description>WINDELS MarketPlace Community — Java client SDK</description>
 
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
+  <dependencies>
+    <!-- Only the installation client needs JSON decoding. -->
+    <dependency>
+      <groupId>com.google.code.gson</groupId>
+      <artifactId>gson</artifactId>
+      <version>2.13.2</version>
+      <optional>true</optional>
+    </dependency>
+  </dependencies>
 </project>
